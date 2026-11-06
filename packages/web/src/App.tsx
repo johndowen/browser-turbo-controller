@@ -1,14 +1,20 @@
 import { useEffect, useReducer, useState } from "react";
-import { Library, type StoredWorkout } from "@turbo/core";
+import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
+import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
-import { RideScreen } from "./RideScreen.js";
-import { indexedDbLibraryStore, requestPersistentStorage } from "./storage.js";
+import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
+import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
+  const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
+  const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [riding, setRiding] = useState<StoredWorkout | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
@@ -17,17 +23,60 @@ export function App() {
     indexedDbLibraryStore()
       .then((store) => Library.open(store, () => crypto.randomUUID()))
       .then(setLibrary)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => setError(message(e)));
+    indexedDbRideFileStore((e) => setWriteError(message(e)))
+      .then(async (store) => {
+        setRideFiles(store);
+        setInterrupted(await findInterruptedRide(store));
+      })
+      .catch((e: unknown) => setError(message(e)));
   }, []);
+
+  const resume = () => {
+    if (!rideFiles || !interrupted) return;
+    const sim = createSimulation(interrupted.state.lastTs + 1000);
+    const result = Ride.recover({ file: rideFiles.file(interrupted.id, interrupted.lines), clock: sim.clock });
+    if (!result.ok) return setError(result.message);
+    setInterrupted(null);
+    setRiding({ kind: "recovered", ride: result.ride, sim });
+  };
+
+  const discard = () => {
+    if (!rideFiles || !interrupted) return;
+    if (!window.confirm("Discard the interrupted Ride? Its Ride File will be deleted and cannot be recovered.")) return;
+    rideFiles.file(interrupted.id).clear();
+    setInterrupted(null);
+  };
+
+  const close = () => {
+    setRiding(null);
+    if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
+  };
 
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
       <h1>Browser Turbo Controller</h1>
-      {error ? <p role="alert">Browser storage is unavailable, so the Workout Library cannot open: {error}</p> : null}
-      {library && riding ? (
-        <RideScreen workout={riding} ftp={library.ftp} onClose={() => setRiding(null)} />
+      {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
+      {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
+      {library && rideFiles && riding ? (
+        <RideScreen source={riding} ftp={library.ftp} rideFiles={rideFiles} onClose={close} />
       ) : library ? (
         <>
+          {interrupted ? (
+            <section role="alert" style={{ border: "1px solid #e0b252", background: "#fff8e6", borderRadius: 4, padding: "8px 12px", marginBottom: 12 }}>
+              <p style={{ margin: "0 0 6px" }}>
+                The Ride <b>{interrupted.state.name}</b> was interrupted at {formatClock(interrupted.state.workoutSeconds)} of
+                Workout time. Resume it to carry on in the same Ride File; it comes back Paused and you pair the Turbo again
+                first.
+              </p>
+              <button type="button" onClick={resume} disabled={!rideFiles}>
+                Resume Ride
+              </button>{" "}
+              <button type="button" onClick={discard} style={{ color: "#c0392b" }}>
+                Discard…
+              </button>
+            </section>
+          ) : null}
           <ProfileForm
             ftp={library.ftp}
             onSave={async (ftp) => {
@@ -36,7 +85,12 @@ export function App() {
               return result;
             }}
           />
-          <WorkoutLibrary library={library} ftp={library.ftp} onChange={refresh} onRide={setRiding} />
+          <WorkoutLibrary
+            library={library}
+            ftp={library.ftp}
+            onChange={refresh}
+            onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
+          />
         </>
       ) : error ? null : (
         <p>Loading…</p>
