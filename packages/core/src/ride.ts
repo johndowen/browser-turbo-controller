@@ -1,0 +1,521 @@
+/**
+ * A Ride is a fold over its Ride File: an append-only JSONL log of events
+ * (ADR 0001). Every Rider action and device event is decided against the
+ * current state, appended to the file as one line, and only then applied, so
+ * folding the file always reproduces the Ride exactly.
+ *
+ * Lifecycle: a Ride starts Paused ("waiting") with the Turbo at a low default;
+ * the Workout clock starts when the Rider pedals above a small threshold; each
+ * second while riding the Step's target (scaled by the Intensity Adjustment) is
+ * sent to the Turbo and a sample is recorded; Pause stops recording and drops to
+ * the low default; Resume is manual; after the last Step the Ride records in
+ * cool-down at the low default until Finish.
+ */
+import type { Device, Turbo } from "./device.js";
+import { parseWorkout, planWorkout, type Plan, type WorkoutStep } from "./workout.js";
+
+/** The resistance the Turbo holds whenever the Workout is not being ridden. */
+export const LOW_DEFAULT_WATTS = 50;
+/** Power above which the Rider counts as pedalling. */
+export const PEDAL_THRESHOLD_WATTS = 20;
+/** The Intensity Adjustment limit, in percent either way. */
+export const MAX_INTENSITY_ADJUSTMENT = 25;
+
+export type PauseReason = "rider" | "turbo-disconnected" | "crash-recovery";
+
+/** One line of the Ride File. Timestamps are milliseconds since the epoch. */
+export type RideEvent =
+  | {
+      readonly type: "ride-start";
+      readonly ts: number;
+      readonly name: string;
+      /** The Workout notation as ridden. */
+      readonly text: string;
+      readonly ftp: number;
+      /** The Workout's Steps with every target resolved to watts. */
+      readonly steps: readonly WorkoutStep[];
+      readonly heartRateStrap: boolean;
+    }
+  | { readonly type: "pedal"; readonly ts: number }
+  | {
+      readonly type: "sample";
+      readonly ts: number;
+      readonly power: number;
+      readonly heartRate: number | null;
+      readonly cadence: number | null;
+      readonly target: number;
+      readonly adjustment: number;
+    }
+  | { readonly type: "pause"; readonly ts: number; readonly reason: PauseReason }
+  | { readonly type: "resume"; readonly ts: number }
+  | { readonly type: "adjust"; readonly ts: number; readonly delta: number }
+  | { readonly type: "skip"; readonly ts: number }
+  | { readonly type: "lap"; readonly ts: number }
+  | { readonly type: "turbo-drop"; readonly ts: number }
+  | { readonly type: "turbo-return"; readonly ts: number }
+  | { readonly type: "heart-rate-drop"; readonly ts: number }
+  | { readonly type: "heart-rate-return"; readonly ts: number }
+  | { readonly type: "finish"; readonly ts: number }
+  | { readonly type: "crash-recovery"; readonly ts: number };
+
+export type RidePhase = "waiting" | "riding" | "paused" | "cooldown" | "finished";
+
+export interface RideSample {
+  readonly ts: number;
+  /** Workout time of the sample; cool-down continues past the Workout's end. */
+  readonly workoutSecond: number;
+  readonly power: number;
+  readonly heartRate: number | null;
+  readonly cadence: number | null;
+  readonly target: number;
+  readonly adjustment: number;
+}
+
+export interface Lap {
+  readonly kind: "step" | "manual" | "cooldown";
+  /** The Step the Lap belongs to, or null in cool-down. */
+  readonly stepIndex: number | null;
+  readonly startSecond: number;
+  /** null while the Lap is open. */
+  readonly endSecond: number | null;
+  /** Index of the Lap's first sample and how many samples it holds. */
+  readonly firstSample: number;
+  readonly sampleCount: number;
+  readonly skipped: boolean;
+}
+
+export interface Gap {
+  readonly from: number;
+  /** null while still Paused. */
+  readonly to: number | null;
+  readonly reason: PauseReason;
+  readonly workoutSecond: number;
+}
+
+export type ConnectionState = "connected" | "dropped" | "none";
+
+export interface RideState {
+  readonly name: string;
+  readonly text: string;
+  readonly ftp: number;
+  readonly plan: Plan;
+  readonly phase: RidePhase;
+  readonly pauseReason: PauseReason | null;
+  /** Seconds of Workout time reached. */
+  readonly workoutSeconds: number;
+  readonly cooldownSeconds: number;
+  readonly pedalled: boolean;
+  readonly adjustment: number;
+  readonly turbo: ConnectionState;
+  readonly heartRate: ConnectionState;
+  readonly samples: readonly RideSample[];
+  readonly laps: readonly Lap[];
+  readonly pauses: readonly Gap[];
+  readonly lastTs: number;
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type State = Mutable<Omit<RideState, "samples" | "laps" | "pauses">> & {
+  samples: RideSample[];
+  laps: Mutable<Lap>[];
+  pauses: Mutable<Gap>[];
+};
+
+function openLap(s: State, kind: Lap["kind"], stepIndex: number | null): void {
+  s.laps.push({
+    kind,
+    stepIndex,
+    startSecond: s.workoutSeconds + s.cooldownSeconds,
+    endSecond: null,
+    firstSample: s.samples.length,
+    sampleCount: 0,
+    skipped: false,
+  });
+}
+
+function closeLap(s: State, skipped = false): void {
+  const lap = s.laps[s.laps.length - 1];
+  if (!lap || lap.endSecond !== null) return;
+  lap.endSecond = s.workoutSeconds + s.cooldownSeconds;
+  if (skipped) lap.skipped = true;
+}
+
+function enterCooldown(s: State): void {
+  closeLap(s);
+  s.workoutSeconds = s.plan.durationSeconds;
+  openLap(s, "cooldown", null);
+  s.phase = "cooldown";
+}
+
+const currentStep = (s: RideState) => s.plan.stepAt[Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
+
+function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
+  const s: State = {
+    name: event.name,
+    text: event.text,
+    ftp: event.ftp,
+    plan: planWorkout({ steps: event.steps }, event.ftp),
+    phase: "waiting",
+    pauseReason: null,
+    workoutSeconds: 0,
+    cooldownSeconds: 0,
+    pedalled: false,
+    adjustment: 0,
+    turbo: "connected",
+    heartRate: event.heartRateStrap ? "connected" : "none",
+    samples: [],
+    laps: [],
+    pauses: [],
+    lastTs: event.ts,
+  };
+  openLap(s, "step", 0);
+  return s;
+}
+
+/** Applies one event to the state in place. */
+function apply(s: State, event: RideEvent): void {
+  switch (event.type) {
+    case "ride-start":
+      throw new Error("A Ride File has only one ride-start, on its first line");
+    case "pedal":
+      s.phase = "riding";
+      s.pedalled = true;
+      break;
+    case "sample": {
+      if (s.phase !== "riding" && s.phase !== "cooldown") break;
+      const lap = () => s.laps[s.laps.length - 1]!;
+      if (s.phase === "riding") {
+        const step = currentStep(s);
+        if (lap().stepIndex !== step) {
+          closeLap(s);
+          openLap(s, "step", step);
+        }
+      }
+      const { ts, power, heartRate, cadence, target, adjustment } = event;
+      s.samples.push({ ts, workoutSecond: s.workoutSeconds + s.cooldownSeconds, power, heartRate, cadence, target, adjustment });
+      lap().sampleCount++;
+      if (s.phase === "cooldown") s.cooldownSeconds++;
+      else if (++s.workoutSeconds >= s.plan.durationSeconds) enterCooldown(s);
+      break;
+    }
+    case "pause":
+      s.phase = "paused";
+      s.pauseReason = event.reason;
+      s.pauses.push({ from: event.ts, to: null, reason: event.reason, workoutSecond: s.workoutSeconds + s.cooldownSeconds });
+      break;
+    case "resume": {
+      const gap = s.pauses[s.pauses.length - 1];
+      if (gap && gap.to === null) gap.to = event.ts;
+      s.phase = !s.pedalled ? "waiting" : s.workoutSeconds >= s.plan.durationSeconds ? "cooldown" : "riding";
+      s.pauseReason = null;
+      break;
+    }
+    case "adjust":
+      s.adjustment += event.delta;
+      break;
+    case "skip": {
+      const next = currentStep(s) + 1;
+      closeLap(s, true);
+      const nextStep = s.plan.steps[next];
+      if (!nextStep) {
+        enterCooldown(s);
+      } else {
+        s.workoutSeconds = nextStep.startSeconds;
+        openLap(s, "step", next);
+      }
+      break;
+    }
+    case "lap":
+      closeLap(s);
+      openLap(s, "manual", currentStep(s));
+      break;
+    case "turbo-drop":
+      s.turbo = "dropped";
+      break;
+    case "turbo-return":
+      s.turbo = "connected";
+      break;
+    case "heart-rate-drop":
+      s.heartRate = "dropped";
+      break;
+    case "heart-rate-return":
+      s.heartRate = "connected";
+      break;
+    case "finish":
+      closeLap(s);
+      s.phase = "finished";
+      break;
+    case "crash-recovery":
+      // The gap runs from the last line written before the crash.
+      s.pauses.push({ from: s.lastTs, to: null, reason: "crash-recovery", workoutSecond: s.workoutSeconds + s.cooldownSeconds });
+      s.phase = "paused";
+      s.pauseReason = "crash-recovery";
+      if (s.turbo !== "none") s.turbo = "dropped";
+      if (s.heartRate !== "none") s.heartRate = "dropped";
+      break;
+  }
+  if (event.type !== "crash-recovery") s.lastTs = event.ts;
+}
+
+function foldEvents(events: readonly RideEvent[]): State {
+  const [first, ...rest] = events;
+  if (first?.type !== "ride-start") throw new Error("A Ride File starts with a ride-start line");
+  const s = begin(first);
+  for (const event of rest) apply(s, event);
+  return s;
+}
+
+/** Rebuilds a Ride's state from the lines of its Ride File. */
+export function foldRideFile(lines: readonly string[]): RideState {
+  return foldEvents(lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent));
+}
+
+/** The power the Turbo should hold now. */
+export function targetPower(s: RideState): number {
+  if (s.phase !== "riding") return LOW_DEFAULT_WATTS;
+  const planned = s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
+  return Math.round(planned * (1 + s.adjustment / 100));
+}
+
+/** Where the Ride File's lines are kept. In memory for now. */
+export interface RideFile {
+  append(line: string): void;
+  lines(): readonly string[];
+  clear(): void;
+}
+
+export function memoryRideFile(initial: readonly string[] = []): RideFile {
+  let lines = [...initial];
+  return {
+    append: (line) => void lines.push(line),
+    lines: () => lines,
+    clear: () => void (lines = []),
+  };
+}
+
+export interface Clock {
+  /** Milliseconds since the epoch. */
+  now(): number;
+}
+
+export type ActionResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
+
+export type StartResult = { readonly ok: true; readonly ride: Ride } | { readonly ok: false; readonly message: string };
+
+export interface RideOptions {
+  readonly name: string;
+  readonly text: string;
+  readonly ftp: number | null;
+  readonly turbo: Turbo;
+  readonly heartRateStrap: Device | null;
+  readonly clock: Clock;
+  readonly file: RideFile;
+}
+
+const OK: ActionResult = { ok: true };
+const refuse = (message: string): ActionResult => ({ ok: false, message });
+
+/** A Ride in progress: Rider commands and device events in, Ride File lines and Turbo commands out. */
+export class Ride {
+  private discarded = false;
+  private lastSent: number | null = null;
+  private readonly unsubscribe: (() => void)[] = [];
+
+  private constructor(
+    private readonly s: State,
+    private readonly options: RideOptions,
+  ) {
+    const { turbo, heartRateStrap } = options;
+    this.unsubscribe.push(turbo.onConnectionChange((connected) => this.onTurbo(connected)));
+    if (heartRateStrap) this.unsubscribe.push(heartRateStrap.onConnectionChange((connected) => this.onHeartRate(connected)));
+    this.applyTarget();
+  }
+
+  static start(options: RideOptions): StartResult {
+    const parsed = parseWorkout(options.text);
+    if (!parsed.ok) return { ok: false, message: "This Workout has errors, so it cannot be ridden. Fix it in the editor." };
+    if (options.ftp === null) return { ok: false, message: "Set your FTP before riding, so every target resolves to watts." };
+    if (!options.turbo.connected) return { ok: false, message: "The Turbo is not connected. Pair it before starting the Ride." };
+    const ftp = options.ftp;
+    const steps = parsed.workout.steps.map((step): WorkoutStep => {
+      const watts = (value: number) => (step.target.unit === "w" ? value : (value * ftp) / 100);
+      const target =
+        step.target.kind === "ramp"
+          ? { kind: "ramp" as const, from: watts(step.target.from), to: watts(step.target.to), unit: "w" as const }
+          : { kind: "steady" as const, value: watts(step.target.value), unit: "w" as const };
+      return { ...step, target };
+    });
+    const event: RideEvent = {
+      type: "ride-start",
+      ts: options.clock.now(),
+      name: options.name,
+      text: options.text,
+      ftp,
+      steps,
+      heartRateStrap: options.heartRateStrap !== null,
+    };
+    options.file.append(JSON.stringify(event));
+    return { ok: true, ride: new Ride(begin(event), options) };
+  }
+
+  get state(): RideState {
+    return this.s;
+  }
+
+  /** The power the Turbo is being asked to hold. */
+  get target(): number {
+    return targetPower(this.s);
+  }
+
+  /** Records one second: detects pedalling, then samples while riding or in cool-down. */
+  tick(): void {
+    if (this.closed) return;
+    const { turbo, heartRateStrap } = this.options;
+    if (this.s.turbo !== "connected") return;
+    const reading = turbo.reading();
+    if (this.s.phase === "waiting") {
+      if ((reading.power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
+    } else if (this.s.phase === "riding" || this.s.phase === "cooldown") {
+      const heartRate = heartRateStrap && this.s.heartRate === "connected" ? heartRateStrap.reading().heartRate : null;
+      this.record({
+        type: "sample",
+        ts: this.now(),
+        power: reading.power ?? 0,
+        heartRate,
+        cadence: reading.cadence,
+        target: this.target,
+        adjustment: this.s.adjustment,
+      });
+    }
+    this.applyTarget();
+  }
+
+  pause(): ActionResult {
+    const p = this.s.phase;
+    if (p === "paused") return refuse("The Ride is already Paused.");
+    if (p !== "riding" && p !== "cooldown") return refuse(this.idleMessage("pause"));
+    return this.act({ type: "pause", ts: this.now(), reason: "rider" });
+  }
+
+  resume(): ActionResult {
+    if (this.closed) return refuse("There is no Ride in progress.");
+    if (this.s.phase !== "paused") {
+      return refuse(this.s.phase === "waiting" ? "The Ride starts when you start pedalling." : "The Ride is not Paused.");
+    }
+    if (this.s.turbo !== "connected") return refuse("The Turbo is not connected. Re-pair it before resuming.");
+    return this.act({ type: "resume", ts: this.now() });
+  }
+
+  /** Changes the Intensity Adjustment by one percent, +1 or -1. */
+  adjust(delta: number): ActionResult {
+    const p = this.s.phase;
+    if (this.closed || (p !== "waiting" && p !== "riding" && p !== "paused")) {
+      return refuse("Intensity can only be adjusted before or during the Workout.");
+    }
+    if (delta !== 1 && delta !== -1) return refuse("Intensity is adjusted in 1% steps.");
+    if (Math.abs(this.s.adjustment + delta) > MAX_INTENSITY_ADJUSTMENT) {
+      return refuse(`Intensity Adjustment is limited to ${MAX_INTENSITY_ADJUSTMENT}% either way.`);
+    }
+    return this.act({ type: "adjust", ts: this.now(), delta });
+  }
+
+  skip(): ActionResult {
+    if (this.s.phase !== "riding") return refuse(this.idleMessage("skip a Step"));
+    return this.act({ type: "skip", ts: this.now() });
+  }
+
+  lap(): ActionResult {
+    if (this.s.phase !== "riding") return refuse(this.idleMessage("add a Lap"));
+    return this.act({ type: "lap", ts: this.now() });
+  }
+
+  /** Ends the Ride and keeps it, however early. */
+  finish(): ActionResult {
+    if (this.closed) return refuse("There is no Ride in progress.");
+    if (this.s.samples.length === 0) return refuse("Nothing recorded yet, so there is no Ride to keep. Discard it instead.");
+    const result = this.act({ type: "finish", ts: this.now() });
+    this.stopListening();
+    return result;
+  }
+
+  /** Throws the Ride away, emptying its Ride File. The UI confirms first. */
+  discard(): void {
+    if (this.discarded) return;
+    this.discarded = true;
+    this.options.file.clear();
+    this.sendLowDefault();
+    this.stopListening();
+  }
+
+  private get closed(): boolean {
+    return this.discarded || this.s.phase === "finished";
+  }
+
+  private idleMessage(action: string): string {
+    switch (this.s.phase) {
+      case "waiting":
+        return `Start pedalling before you ${action}.`;
+      case "paused":
+        return `The Ride is Paused. Resume before you ${action}.`;
+      case "cooldown":
+        return `The Workout is over; you can't ${action} in cool-down.`;
+      default:
+        return "There is no Ride in progress.";
+    }
+  }
+
+  private onTurbo(connected: boolean): void {
+    if (this.closed) return;
+    if (connected) {
+      if (this.s.turbo === "dropped") this.record({ type: "turbo-return", ts: this.now() });
+      this.lastSent = null;
+      this.applyTarget();
+      return;
+    }
+    if (this.s.turbo !== "connected") return;
+    const recording = this.s.phase === "riding" || this.s.phase === "cooldown";
+    this.record({ type: "turbo-drop", ts: this.now() });
+    if (recording) this.record({ type: "pause", ts: this.now(), reason: "turbo-disconnected" });
+  }
+
+  private onHeartRate(connected: boolean): void {
+    if (this.closed) return;
+    if (connected && this.s.heartRate === "dropped") this.record({ type: "heart-rate-return", ts: this.now() });
+    if (!connected && this.s.heartRate === "connected") this.record({ type: "heart-rate-drop", ts: this.now() });
+  }
+
+  private act(event: RideEvent): ActionResult {
+    if (this.discarded) return refuse("This Ride was discarded.");
+    this.record(event);
+    this.applyTarget();
+    return OK;
+  }
+
+  /** Appends the event to the Ride File, then applies it. */
+  private record(event: RideEvent): void {
+    this.options.file.append(JSON.stringify(event));
+    apply(this.s, event);
+  }
+
+  private applyTarget(): void {
+    if (this.s.turbo !== "connected" || !this.options.turbo.connected) return;
+    const target = this.target;
+    if (target === this.lastSent) return;
+    this.options.turbo.setTargetPower(target);
+    this.lastSent = target;
+  }
+
+  private sendLowDefault(): void {
+    if (!this.options.turbo.connected || this.lastSent === LOW_DEFAULT_WATTS) return;
+    this.options.turbo.setTargetPower(LOW_DEFAULT_WATTS);
+    this.lastSent = LOW_DEFAULT_WATTS;
+  }
+
+  private stopListening(): void {
+    for (const unsubscribe of this.unsubscribe.splice(0)) unsubscribe();
+  }
+
+  private now(): number {
+    return this.options.clock.now();
+  }
+}

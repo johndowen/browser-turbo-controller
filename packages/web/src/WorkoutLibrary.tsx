@@ -29,7 +29,17 @@ const draftOf = (w: StoredWorkout): Draft => ({ id: w.id, name: w.name, text: w.
  * The Workout Library: a list of saved Workouts beside the editor for the one
  * selected. Edits are a draft until saved, and an invalid draft cannot be saved.
  */
-export function WorkoutLibrary({ library, ftp, onChange }: { library: Library; ftp: number | null; onChange: () => void }) {
+export function WorkoutLibrary({
+  library,
+  ftp,
+  onChange,
+  onRide,
+}: {
+  library: Library;
+  ftp: number | null;
+  onChange: () => void;
+  onRide: (workout: StoredWorkout) => void;
+}) {
   const [draft, setDraft] = useState<Draft>(() => (library.workouts[0] ? draftOf(library.workouts[0]) : newDraft()));
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -160,6 +170,14 @@ export function WorkoutLibrary({ library, ftp, onChange }: { library: Library; f
           </button>
           <button type="button" onClick={remove} disabled={!saved}>
             Delete
+          </button>
+          <button
+            type="button"
+            onClick={() => saved && leave() && onRide(saved)}
+            disabled={!saved || ftp === null}
+            title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
+          >
+            Ride
           </button>
           <small style={{ color: "#6b7280" }}>
             {dirty ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
