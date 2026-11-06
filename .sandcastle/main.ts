@@ -36,7 +36,7 @@ await run({
       // onSandboxReady runs once after the sandbox is initialised and the repo is
       // synced in, before the agent starts. Use it to install dependencies or run
       // any other setup steps your project needs.
-      onSandboxReady: [{ command: "pnpm install --frozen-lockfile", timeoutMs: 300_000 }],
+      onSandboxReady: [{ command: "pnpm install --frozen-lockfile --config.node-linker=hoisted", timeoutMs: 300_000 }],
     },
   },
 });
