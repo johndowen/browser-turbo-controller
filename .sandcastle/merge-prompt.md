@@ -1,0 +1,37 @@
+# TASK
+
+Merge the following branches into the current branch:
+
+{{BRANCHES}}
+
+For each branch:
+
+1. Run `git merge <branch> --no-edit`
+2. If there are merge conflicts, resolve them intelligently by reading both sides and choosing the correct resolution
+3. After resolving conflicts, run `pnpm typecheck`, `pnpm test` and `pnpm build` to verify everything works
+4. If tests fail, fix the issues before proceeding to the next branch
+5. If two branches changed `pnpm-lock.yaml`, regenerate it with `pnpm install` rather than hand-merging it, and make sure it is committed and in sync with the package.json files.
+
+After all branches are merged, make a single commit summarizing the merge.
+
+# CLOSE ISSUES
+
+For each branch that was merged, read the issue with `gh issue view <ID>`. Close it only if every acceptance criterion is met by the merged code:
+
+`gh issue close <ID> --comment "Completed by Sandcastle"`
+
+If a criterion cannot be met yet (for example it needs a feature a later ticket builds, or a manual account step such as importing the repo into Vercel), do not close the issue. Run the check below instead.
+
+# UNMET CRITERIA
+
+Never close a ticket that has criteria not implemented. Move each unmet criterion into a new issue:
+
+1. `gh issue create --title "<ticket number>b: <what remains>" --label ready-for-agent` with a "## Parent" of #1, a short "What to build" and the moved criteria.
+2. Block the new issue on the ticket that makes it possible, and add it under #1, using `gh api` (`repos/<repo>/issues/<n>/dependencies/blocked_by` and `repos/<repo>/issues/1/sub_issues`, each with the other issue's database id from `gh api repos/<repo>/issues/<n> --jq .id`).
+3. Close the original with a comment naming the new issue.
+
+Here are all the issues:
+
+{{ISSUES}}
+
+Once you've merged everything you can, output <promise>COMPLETE</promise>.

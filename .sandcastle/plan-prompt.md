@@ -1,0 +1,37 @@
+# ISSUES
+
+These are the open tickets labelled `ready-for-agent` whose blocking tickets are all closed. The spec issue (#1) is a parent, not a ticket, and is excluded.
+
+<issues-json>
+
+!`bash .sandcastle/ready-issues.sh`
+
+</issues-json>
+
+Blocking is taken from GitHub's native "blocked by" links, so every issue above is already unblocked by the ticket graph.
+
+# TASK
+
+Choose which of the issues above can be worked in parallel right now. Each is already unblocked by the ticket graph, so the remaining question is whether two of them would collide.
+
+An issue B is **blocked by** issue A if:
+
+- B requires code or infrastructure that A introduces
+- B and A modify overlapping files or modules, making concurrent work likely to produce merge conflicts
+- B's requirements depend on a decision or API shape that A will establish
+
+Drop an issue from this round if it would clash with another chosen issue, and prefer the one with the lower ticket number (its title begins with the ticket number).
+
+For each unblocked issue, assign a branch name using the exact format `sandcastle/issue-{id}` (no slug or other suffix). This must be deterministic so that re-planning the same issue always produces the same branch name and accumulated progress is preserved.
+
+# OUTPUT
+
+Output your plan as a JSON object wrapped in `<plan>` tags:
+
+<plan>
+{"issues": [{"id": "42", "title": "Fix auth bug", "branch": "sandcastle/issue-42"}]}
+</plan>
+
+Include only issues that are safe to run in parallel this round.
+
+Always emit the `<plan>` tags, even when there is nothing to do. If there are no issues to work on at all, output `<plan>{"issues": []}</plan>` so the run can exit cleanly.
