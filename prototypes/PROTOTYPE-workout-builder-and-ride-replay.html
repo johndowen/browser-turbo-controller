@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE - Workout builder and ride replay</title>
+<style>
+  :root { --bg:#f7f7f5; --panel:#fff; --ink:#1d2330; --mute:#6b7280; --line:#e2e4e8; --accent:#2f5fd0; --bad:#c0392b; --ok:#2e7d4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { padding:20px 28px 12px; max-width:1200px; margin:0 auto; }
+  .badge { display:inline-block; background:#1d2330; color:#fff; font-size:11px; letter-spacing:.08em; padding:2px 8px; border-radius:3px; }
+  h1 { margin:8px 0 6px; font-size:22px; }
+  .question { background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--accent); padding:12px 16px; border-radius:4px; color:#333; font-size:14px; }
+  .question p { margin:4px 0; }
+  nav { max-width:1200px; margin:12px auto 0; padding:0 28px; display:flex; gap:4px; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); background:#ececea; padding:7px 12px; border-radius:4px 4px 0 0; cursor:pointer; font:inherit; font-size:13px; color:var(--mute); }
+  nav button.on { background:var(--panel); color:var(--ink); border-bottom-color:var(--panel); font-weight:600; }
+  main { max-width:1200px; margin:0 auto; padding:0 28px 60px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:0 4px 4px 4px; padding:18px; }
+  .row { display:flex; gap:18px; flex-wrap:wrap; }
+  .col { flex:1 1 380px; min-width:300px; }
+  label.t { font-size:12px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em; display:block; margin-bottom:4px; }
+  textarea { width:100%; height:330px; font:13px/1.5 ui-monospace,Consolas,monospace; border:1px solid var(--line); border-radius:4px; padding:10px; resize:vertical; }
+  input[type=number] { width:80px; font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; }
+  select { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:4px; }
+  button.b { font:inherit; font-size:13px; padding:6px 11px; border:1px solid var(--line); background:#fff; border-radius:4px; cursor:pointer; margin:0 6px 6px 0; }
+  button.b:hover { border-color:var(--accent); color:var(--accent); }
+  button.b.warn:hover { border-color:var(--bad); color:var(--bad); }
+  .grp { margin-bottom:10px; }
+  .grp h4 { margin:0 0 6px; font-size:12px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:6px 0 12px; }
+  .stat { border:1px solid var(--line); border-radius:4px; padding:6px 10px; }
+  .stat span { display:block; font-size:11px; color:var(--mute); text-transform:uppercase; }
+  .stat b { font-size:19px; }
+  .zone { display:grid; grid-template-columns:34px 1fr 74px 50px; gap:8px; align-items:center; font-size:13px; margin:3px 0; }
+  .zone .bar { height:10px; background:#eee; border-radius:2px; overflow:hidden; } .zone .bar i { display:block; height:100%; }
+  .errs { margin:8px 0; padding:8px 12px; background:#fdeceb; border:1px solid #f2c4bf; border-radius:4px; color:var(--bad); font-size:13px; }
+  .okbox { margin:8px 0; padding:6px 12px; background:#e8f4ec; border:1px solid #bfdcc9; border-radius:4px; color:var(--ok); font-size:13px; }
+  .f { display:flex; justify-content:space-between; gap:12px; padding:5px 8px; border-bottom:1px solid var(--line); font-size:14px; }
+  .f span { color:var(--mute); } .f b { font-weight:600; text-align:right; }
+  .f.chg { background:#fff7d6; }
+  .msg { margin:8px 0; padding:8px 12px; border-radius:4px; font-size:14px; background:#eef2fb; border:1px solid #cfdaf3; }
+  .msg.bad { background:#fdeceb; border-color:#f2c4bf; color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:13px; } th,td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); } th { color:var(--mute); font-weight:600; }
+  pre { margin:0; background:#12151c; color:#cfd6e4; padding:10px; border-radius:4px; font-size:11.5px; max-height:210px; overflow:auto; }
+  .scen { background:#f3f6fd; border:1px solid #cfdaf3; border-radius:4px; padding:12px 16px; margin-bottom:14px; }
+  .scen ol { margin:8px 0 0; padding-left:0; list-style:none; }
+  .scen li { margin:4px 0; display:flex; gap:8px; align-items:center; }
+  .scen li .n { width:22px; color:var(--mute); text-align:right; }
+  .scen button { font:inherit; font-size:13px; padding:5px 10px; border-radius:4px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  .scen button:disabled { background:#fff; color:#aaa; border-color:var(--line); cursor:default; }
+  .scen li.done button { background:#e8f4ec; color:var(--ok); border-color:#bfdcc9; }
+  h3 { margin:14px 0 6px; font-size:14px; }
+  svg { width:100%; height:auto; display:block; background:#fbfbfa; border:1px solid var(--line); border-radius:4px; }
+  small.mute { color:var(--mute); }
+  .gw { position:relative; } .gw svg { cursor:crosshair; }
+  .tip { position:absolute; display:none; pointer-events:none; background:#12151c; color:#fff; font-size:12px; line-height:1.4; padding:6px 9px; border-radius:4px; white-space:nowrap; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">PROTOTYPE - THROWAWAY</span>
+  <h1>Workout builder and ride replay</h1>
+  <div class="question">
+    <p><b>Questions.</b> (1) Does the plain-text Workout notation (your example, intervals.icu style) parse and give the live preview you want: graph, Load, zones, Normalized/Average, kJ? (2) Does the Ride lifecycle hold together when the <i>only</i> thing persisted is an append-only Ride File: start Paused, pause, intensity adjustment, skip, Turbo drop, crash then Resume Paused?</p>
+    <p><b>Assumption (the request was ambiguous between "how should it look" and "does the model work"):</b> this is a logic prototype. The look is a rough sketch; the parser, calculation module and ride state machine in the first <code>&lt;script&gt;</code> are pure and written to be lifted out. Time is simulated, so no Bluetooth is involved. The simulated Rider and Turbo add small random noise to power.</p>
+  </div>
+</header>
+<nav id="tabs"></nav>
+<main><div class="card" id="view"></div></main>
+
+<script id="pure">
+/* ============ PURE MODULES (no DOM). These are the parts worth keeping. ============ */
+
+const Plan = (() => {
+  const ZONES = [
+    {n:'Z1', name:'Active recovery', c:'#4aa3a2'}, {n:'Z2', name:'Endurance', c:'#3f9d4a'},
+    {n:'Z3', name:'Tempo', c:'#d6a21c'},          {n:'Z4', name:'Threshold', c:'#d9731e'},
+    {n:'Z5', name:'VO2max', c:'#cc3b3b'},         {n:'Z6', name:'Anaerobic', c:'#8e4dc2'},
+    {n:'Z7', name:'Neuromuscular', c:'#d94a96'}];
+  const zoneOf = pct => pct<56?0 : pct<76?1 : pct<91?2 : pct<106?3 : pct<121?4 : pct<151?5 : 6;
+
+  function parseDur(t) {
+    const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(t);
+    if (!t || !m) return null;
+    const s = (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0);
+    return s > 0 && s <= 43200 ? s : null;
+  }
+
+  // Notation: label lines, "-<dur> <target>" steps, "Nx" token starts a repeat block
+  // that runs until a blank line, the next label line, or end of text.
+  function parse(text) {
+    const steps = [], errors = [];
+    let label = '', rep = null;
+    const flush = () => {
+      if (!rep) return;
+      for (let r = 1; r <= rep.count; r++)
+        rep.steps.forEach(st => steps.push({...st, rep: rep.count > 1 ? r + '/' + rep.count : null}));
+      rep = null;
+    };
+    text.split(/\r?\n/).forEach((raw, i) => {
+      const ln = i + 1, line = raw.trim();
+      if (!line) { flush(); return; }
+      if (line[0] !== '-') {                       // a label line
+        flush();
+        const m = /(^|\s)(\d+)x(?=\s|$)/i.exec(line);
+        if (m) {
+          const count = +m[2];
+          if (count < 1) errors.push({ln, msg:'Repeat count must be at least 1'});
+          const rest = line.replace(m[0], ' ').trim();
+          if (rest) label = rest;                  // "Sets" then "10x" keeps the label "Sets"
+          rep = {count: Math.max(count, 1), steps: []};
+        } else label = line;
+        return;
+      }
+      const s = line.replace(/^-\s*/, '');
+      const m = /^(\S+)\s+(?:(ramp)\s+)?(.+)$/i.exec(s);
+      if (!m) { errors.push({ln, msg:'Expected "-<duration> <target>", e.g. -10m 58%'}); return; }
+      const dur = parseDur(m[1]);
+      if (!dur) { errors.push({ln, msg:'"' + m[1] + '" is not a duration (try 30s, 10m, 1h, 1m30s)'}); return; }
+      let st;
+      if (m[2]) {
+        const t = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(m[3]);
+        if (!t) { errors.push({ln, msg:'A ramp looks like "ramp 30-80%" or "ramp 100-200w"'}); return; }
+        st = {kind:'ramp', from:+t[1], to:+t[2], unit:t[3].toLowerCase()};
+      } else {
+        const t = /^(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(m[3]);
+        if (!t) { errors.push({ln, msg:'"' + m[3] + '" is not a target (try 58% or 250w)'}); return; }
+        st = {kind:'steady', from:+t[1], to:+t[1], unit:t[2].toLowerCase()};
+      }
+      (rep ? rep.steps : steps).push({...st, dur, label, ln});
+    });
+    flush();
+    if (!steps.length && !errors.length) errors.push({ln:1, msg:'Workout has no steps'});
+    return {steps, errors};
+  }
+
+  // One shared calculation over a per-second watts series (planned OR recorded).
+  function stats(w, ftp) {
+    const n = w.length; if (!n) return null;
+    const sum = w.reduce((a, b) => a + b, 0), avg = sum / n;
+    let np = avg;
+    if (n >= 30) {
+      let win = 0, acc = 0, cnt = 0;
+      for (let i = 0; i < n; i++) {
+        win += w[i]; if (i >= 30) win -= w[i-30];
+        if (i >= 29) { acc += Math.pow(win/30, 4); cnt++; }
+      }
+      np = Math.pow(acc/cnt, .25);
+    }
+    const IF = np / ftp, zoneSecs = [0,0,0,0,0,0,0];
+    w.forEach(p => zoneSecs[zoneOf(p / ftp * 100)]++);
+    return {n, avg, np, vi: np/avg, IF, load: IF*IF*(n/3600)*100,
+            kj: sum/1000, kjOver: w.reduce((a, p) => a + Math.max(0, p - ftp), 0)/1000, zoneSecs};
+  }
+
+  function build(text, ftp) {
+    const {steps, errors} = parse(text);
+    const watts = [], stepOf = [], starts = [];
+    const toW = (v, u) => u === 'w' ? v : v * ftp / 100;
+    steps.forEach((st, i) => {
+      starts.push(watts.length);
+      const a = toW(st.from, st.unit), b = toW(st.to, st.unit);
+      for (let s = 0; s < st.dur; s++) { watts.push(st.kind === 'ramp' ? a + (b-a)*(s+.5)/st.dur : a); stepOf.push(i); }
+    });
+    return {steps, errors, watts, stepOf, starts, total: watts.length, ftp, stats: stats(watts, ftp)};
+  }
+  const targetText = st => st.kind === 'ramp' ? 'ramp ' + st.from + '-' + st.to + st.unit : st.from + st.unit;
+  const lapName = (plan, i) => { const st = plan.steps[i]; return (st.label || 'Step') + (st.rep ? ' ' + st.rep : '') + ' (' + targetText(st) + ')'; };
+  return {ZONES, zoneOf, parse, build, stats, targetText, lapName};
+})();
+
+/* The Ride is a fold over events. The event log IS the Ride File (JSONL), so
+   crash recovery = fold the file again. reduce() mutates and returns the state it is given. */
+const Ride = (() => {
+  const LOW = 50, MAXADJ = 25;
+  const blank = () => ({phase:'idle', pauseReason:null, plan:null, ftp:null, elapsed:0, cool:0, adj:0, started:false,
+    turbo:'connected', hr:'connected', samples:[], laps:[], pauses:[], lastTs:0, skips:0});
+
+  function openLap(s, kind, label, stepIndex) {
+    s.laps.push({kind, label, stepIndex, start:s.elapsed, end:null, n:0, w:0, nh:0, hr:0, t:0, skipped:false});
+  }
+  function closeLap(s, skipped) {
+    const l = s.laps[s.laps.length-1];
+    if (l && l.end === null) { l.end = s.elapsed; if (skipped) l.skipped = true; }
+  }
+  function enterCooldown(s) { closeLap(s); openLap(s, 'cooldown', 'Cool-down', -1); s.phase = 'cooldown'; }
+
+  function reduce(s, ev) {
+    switch (ev.type) {
+      case 'ride-start':
+        s.plan = Plan.build(ev.text, ev.ftp); s.ftp = ev.ftp; s.text = ev.text; s.phase = 'waiting';
+        openLap(s, 'step', Plan.lapName(s.plan, 0), 0); break;
+      case 'pedal': s.phase = 'running'; s.started = true; break;
+      case 'sample': {
+        if (s.phase === 'running') {
+          const idx = s.plan.stepOf[s.elapsed], cur = s.laps[s.laps.length-1];
+          if (cur.stepIndex !== idx) { closeLap(s); openLap(s, 'step', Plan.lapName(s.plan, idx), idx); }
+          s.samples.push({ts:ev.ts, t:s.elapsed, watts:ev.watts, hr:ev.hr, target:ev.target});
+          const l = s.laps[s.laps.length-1];
+          l.n++; l.w += ev.watts; l.t += ev.target; if (ev.hr != null) { l.nh++; l.hr += ev.hr; }
+          s.elapsed++;
+          if (s.elapsed >= s.plan.total) enterCooldown(s);
+        } else if (s.phase === 'cooldown') {
+          s.samples.push({ts:ev.ts, t:s.plan.total + s.cool, watts:ev.watts, hr:ev.hr, target:ev.target});
+          const l = s.laps[s.laps.length-1];
+          l.n++; l.w += ev.watts; l.t += ev.target; if (ev.hr != null) { l.nh++; l.hr += ev.hr; }
+          s.cool++;
+        }
+        break; }
+      case 'pause': s.phase = 'paused'; s.pauseReason = ev.reason; s.pauses.push({from:ev.ts, to:null, reason:ev.reason, at:s.elapsed}); break;
+      case 'resume': {
+        const p = s.pauses[s.pauses.length-1]; if (p && p.to === null) p.to = ev.ts;
+        s.phase = !s.started ? 'waiting' : s.elapsed >= s.plan.total ? 'cooldown' : 'running'; s.pauseReason = null; break; }
+      case 'adjust': s.adj = Math.max(-MAXADJ, Math.min(MAXADJ, s.adj + ev.delta)); break;
+      case 'skip': {
+        const idx = s.plan.stepOf[s.elapsed], next = idx + 1;
+        closeLap(s, true); s.skips++;
+        if (next >= s.plan.steps.length) { s.elapsed = s.plan.total; enterCooldown(s); }
+        else { s.elapsed = s.plan.starts[next]; openLap(s, 'step', Plan.lapName(s.plan, next), next); }
+        break; }
+      case 'lap': {
+        const idx = s.plan.stepOf[s.elapsed];
+        closeLap(s); openLap(s, 'manual', 'Manual lap', idx); break; }
+      case 'turbo-drop': s.turbo = 'dropped'; break;
+      case 'turbo-back': s.turbo = 'connected'; break;
+      case 'hr-drop': s.hr = 'dropped'; break;
+      case 'hr-back': s.hr = 'connected'; break;
+      case 'finish': closeLap(s); s.phase = 'finished'; break;
+      case 'crash-recovery': {
+        s.pauses.push({from:s.lastTs, to:null, reason:'Recovered after crash', at:s.elapsed});
+        s.phase = 'paused'; s.pauseReason = 'Recovered after crash'; s.turbo = 'dropped'; s.hr = 'dropped'; break; }
+    }
+    if (ev.type !== 'crash-recovery') s.lastTs = ev.ts;
+    return s;
+  }
+
+  const fromFile = text => { const s = blank(); text.split('\n').filter(Boolean).forEach(l => reduce(s, JSON.parse(l))); return s; };
+
+  // What the Turbo is told to do right now.
+  function targetNow(s) {
+    if (s.phase !== 'running') return LOW;
+    return Math.round(s.plan.watts[Math.min(s.elapsed, s.plan.total-1)] * (1 + s.adj/100));
+  }
+
+  // Decide which events an action produces, or why it is illegal.
+  function act(s, a, ts) {
+    const bad = error => ({events:[], error}), ok = (...events) => ({events});
+    const p = s.phase;
+    switch (a.type) {
+      case 'start': {
+        if (p !== 'idle' && p !== 'finished') return bad('A ride is already in progress - finish it first.');
+        if (Plan.build(a.text, a.ftp).errors.length) return bad('This workout has errors, so it cannot be ridden. Fix it in the builder.');
+        return ok({type:'ride-start', ts, text:a.text, ftp:a.ftp}); }
+      case 'pedal':
+        if (p === 'waiting') return ok({type:'pedal', ts});
+        return bad(p === 'idle' ? 'Start a ride first.' : p === 'running' ? 'You are already riding.' : p === 'paused' ? 'Use Resume - the ride is paused.' : 'Nothing to start.');
+      case 'tick':
+        if ((p === 'running' || p === 'cooldown') && s.turbo === 'connected')
+          return ok({type:'sample', ts, watts:a.watts, hr:s.hr === 'connected' ? a.hr : null, target:targetNow(s), adj:s.adj});
+        return ok();
+      case 'pause':
+        return p === 'running' ? ok({type:'pause', ts, reason:'Rider paused'}) : bad('You can only pause while riding the workout.');
+      case 'resume':
+        if (p !== 'paused') return bad(p === 'waiting' ? 'Not paused yet - start pedalling to begin.' : 'The ride is not paused.');
+        if (s.turbo !== 'connected') return bad('The Turbo is not connected. Re-pair it first (the browser only reconnects after a click).');
+        return ok({type:'resume', ts});
+      case 'adjust':
+        if (p !== 'running' && p !== 'paused' && p !== 'waiting') return bad('Nothing to adjust right now.');
+        if (Math.abs(s.adj + a.delta) > MAXADJ) return bad('Intensity adjustment is limited to +/-' + MAXADJ + '%.');
+        return ok({type:'adjust', ts, delta:a.delta});
+      case 'skip': return p === 'running' ? ok({type:'skip', ts}) : bad('You can only skip a step while riding the workout.');
+      case 'lap': return p === 'running' ? ok({type:'lap', ts}) : bad('Manual laps are only available while riding.');
+      case 'turbo-drop':
+        if (p === 'idle' || p === 'finished') return bad('No ride in progress.');
+        if (s.turbo === 'dropped') return bad('Turbo is already disconnected.');
+        return p === 'running' ? ok({type:'turbo-drop', ts}, {type:'pause', ts, reason:'Turbo disconnected'}) : ok({type:'turbo-drop', ts});
+      case 'turbo-back': return s.turbo === 'dropped' ? ok({type:'turbo-back', ts}) : bad('Turbo is already connected.');
+      case 'hr-drop': return s.hr === 'connected' && p !== 'idle' ? ok({type:'hr-drop', ts}) : bad('Nothing to drop.');
+      case 'hr-back': return s.hr === 'dropped' ? ok({type:'hr-back', ts}) : bad('Strap is already connected.');
+      case 'finish':
+        if (p === 'idle' || p === 'finished') return bad('No ride to finish.');
+        if (!s.samples.length) return bad('Nothing recorded yet - there is nothing to save.');
+        return ok({type:'finish', ts});
+    }
+    return bad('Unknown action');
+  }
+  return {LOW, MAXADJ, blank, reduce, fromFile, targetNow, act};
+})();
+</script>
+
+<script id="page">
+/* ============ THROWAWAY PAGE ============ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = s => { s = Math.round(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return h ? h+'h'+String(m).padStart(2,'0')+'m' : m ? m+'m'+(x?String(x).padStart(2,'0')+'s':'') : x+'s'; };
+const clock = s => { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+
+const DEMO = `Warmup
+-2m ramp 40-70%
+
+Intervals 3x
+-1m 120%
+-1m 50%
+
+Cooldown
+-1m ramp 60-40%`;
+const SAMPLES = {
+  'Screenshot-style 5 x 8 threshold': `Warmup\n-10m ramp 30-90%\n\n-2m 68%\n\nMain set 5x\n-8m 98%\n-4m 55%\n\n-3m ramp 55-30%`,
+  'Your pasted example': `Warmup\n-10m ramp 30-80%\n\n-5m 58%\n\nSets\n10x\n-20s 150%\n-40s 40%\n\n\n-10m 58%\n\n10x\n-20s 150%\n-40s 40%\n\n-10m 58%\n\n10x\n-20s 150%\n-40s 40%\n\n-3m 55%\n-10m ramp 75-30%`,
+  'Short demo (9 min, used by the walkthroughs)': DEMO,
+  'Absolute watts + a mistake': `Warm up\n-5m ramp 100-200w\n\nBlocks 2x\n-3m 250w\n-3 min 120w\n\n-5m 6O%`
+};
+
+let tab = 'builder', workoutText = SAMPLES['Screenshot-style 5 x 8 threshold'], workoutFtp = 280;
+let S = Ride.blank(), log = [], wall = 0, crashed = false, persisted = '', msg = null, prev = {};
+
+/* ---- simulated rider + turbo ---- */
+function simPower(target, ts) { const n = Math.sin(ts*12.9898)*43758.5453, r = n - Math.floor(n) - .5; return Math.max(0, Math.round(target*(1 + r*.05))); }
+function simHr(w) { return Math.round(92 + (w/(S.ftp||250))*52 + Math.min(S.elapsed/60, 30)*.6); }
+
+/* ---- dispatch ---- */
+function dispatch(a, quiet) {
+  if (crashed) { msg = {t:'The app is not running. Press "Reopen app".', bad:true}; return false; }
+  if (a.type === 'start' && S.phase === 'finished') { S = Ride.blank(); log = []; }
+  const r = Ride.act(S, a, wall);
+  if (r.error) { msg = {t:r.error, bad:true}; return false; }
+  r.events.forEach(ev => { log.push(ev); Ride.reduce(S, ev); });
+  if (!quiet && a.type !== 'tick') msg = {t:r.events.map(e => e.type).join(' + ') + ' recorded in the Ride File.', bad:false};
+  return true;
+}
+function advance(n, untilStepChange) {
+  if (crashed) { msg = {t:'The app is not running. Press "Reopen app".', bad:true}; return; }
+  const start = S.phase === 'running' ? S.plan.stepOf[Math.min(S.elapsed, S.plan.total-1)] : null;
+  for (let i = 0; i < n; i++) {
+    wall++;
+    const t = Ride.targetNow(S), w = simPower(t, wall);
+    dispatch({type:'tick', watts:w, hr:simHr(w)}, true);
+    if (S.phase === 'finished') break;
+    if (untilStepChange && (S.phase !== 'running' || S.plan.stepOf[Math.min(S.elapsed, S.plan.total-1)] !== start)) break;
+  }
+  msg = {t:'Simulated time moved on to ' + clock(wall) + (S.phase === 'paused' || S.phase === 'waiting' ? ' (nothing is recorded while paused)' : '') + '.', bad:false};
+}
+const A = {
+  start:()=>dispatch({type:'start', text:workoutText, ftp:workoutFtp}),
+  pedal:()=>dispatch({type:'pedal'}), pause:()=>dispatch({type:'pause'}), resume:()=>dispatch({type:'resume'}),
+  adj:(d, n=1)=>{ for (let i=0;i<n;i++) if (!dispatch({type:'adjust', delta:d}, true)) return; msg = {t:'Intensity adjustment is now ' + (S.adj>0?'+':'') + S.adj + '%.', bad:false}; },
+  skip:()=>dispatch({type:'skip'}), lap:()=>dispatch({type:'lap'}),
+  turboDrop:()=>dispatch({type:'turbo-drop'}), turboBack:()=>dispatch({type:'turbo-back'}),
+  hrDrop:()=>dispatch({type:'hr-drop'}), hrBack:()=>dispatch({type:'hr-back'}), finish:()=>dispatch({type:'finish'}),
+  adv:(n, u)=>advance(n, u),
+  crash:()=>{ if (S.phase === 'idle' || crashed) { msg = {t:'Nothing to crash.', bad:true}; return; }
+    persisted = log.map(e => JSON.stringify(e)).join('\n'); crashed = true; S = null;
+    msg = {t:'The app crashed. Everything in memory is gone; only the Ride File (' + log.length + ' lines) survives.', bad:true}; },
+  reopen:()=>{ if (!crashed) { msg = {t:'The app is already running.', bad:true}; return; }
+    S = Ride.fromFile(persisted); crashed = false;
+    const ev = {type:'crash-recovery', ts:wall}; log.push(ev); Ride.reduce(S, ev);
+    msg = {t:'Rebuilt the whole Ride from the Ride File. It comes back Paused, with no resistance applied.', bad:false}; }
+};
+function resetRide() { S = Ride.blank(); log = []; wall = 0; crashed = false; persisted = ''; msg = null; prev = {}; }
+
+/* ---- graph ---- */
+const GRAPHS = {}; let gid = 0;
+function drawPlan(plan, ftp, o = {}) {
+  const W = 760, H = o.h || 190, padL = 38, padB = 20, gw = W - padL - 6, gh = H - padB - 6;
+  if (!plan.total) return '<svg viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+  let max = Math.max(ftp*1.25, ...plan.watts); (o.samples||[]).forEach(s => { if (s.watts > max) max = s.watts; });
+  max = Math.ceil(max/50)*50;
+  const total = Math.max(plan.total, o.extend || 0);
+  const id = 'g' + (++gid);
+  const bySec = {}; (o.samples || []).forEach(p => { bySec[p.t] = p; });
+  GRAPHS[id] = {plan, ftp, bySec, total, padL, gw, W};
+  Object.keys(GRAPHS).slice(0, -6).forEach(k => delete GRAPHS[k]);
+  const x = t =>padL + t/total*gw, y = w => 6 + gh - w/max*gh, dx = gw/total;
+  const paths = Plan.ZONES.map(() => '');
+  plan.watts.forEach((w, i) => { const z = Plan.zoneOf(w/ftp*100);
+    paths[z] += 'M' + x(i).toFixed(1) + ' ' + y(w).toFixed(1) + 'h' + (dx + .4).toFixed(2) + 'V' + y(0).toFixed(1) + 'h-' + (dx + .4).toFixed(2) + 'z'; });
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+  for (let g = 0; g <= max; g += 100) s += '<line x1="' + padL + '" x2="' + (W-6) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="#e5e7eb"/><text x="' + (padL-4) + '" y="' + (y(g)+4) + '" font-size="10" text-anchor="end" fill="#888">' + g + '</text>';
+  paths.forEach((d, z) => { if (d) s += '<path d="' + d + '" fill="' + Plan.ZONES[z].c + '" opacity="' + (o.faint ? .35 : .9) + '"/>'; });
+  s += '<line x1="' + padL + '" x2="' + (W-6) + '" y1="' + y(ftp) + '" y2="' + y(ftp) + '" stroke="#555" stroke-dasharray="4 3"/><text x="' + (W-8) + '" y="' + (y(ftp)-3) + '" font-size="10" text-anchor="end" fill="#555">FTP ' + ftp + 'w</text>';
+  const ticks = 6; for (let k = 0; k <= ticks; k++) { const t = total*k/ticks; s += '<text x="' + x(t) + '" y="' + (H-5) + '" font-size="10" text-anchor="middle" fill="#888">' + clock(t) + '</text>'; }
+  if (o.samples && o.samples.length) {
+    s += '<polyline fill="none" stroke="#111" stroke-width="1.3" points="' + o.samples.map(p => x(Math.min(p.t, total)).toFixed(1) + ',' + y(p.watts).toFixed(1)).join(' ') + '"/>';
+    s += '<polyline fill="none" stroke="#2f5fd0" stroke-width="1.2" stroke-dasharray="3 2" points="' + o.samples.map(p => x(Math.min(p.t, total)).toFixed(1) + ',' + y(p.target).toFixed(1)).join(' ') + '"/>';
+  }
+  if (o.playhead != null) s += '<line x1="' + x(o.playhead) + '" x2="' + x(o.playhead) + '" y1="6" y2="' + (6+gh) + '" stroke="#2f5fd0" stroke-width="2"/>';
+  s += '<line class="cur" y1="6" y2="' + (6 + gh) + '" stroke="#111" stroke-width="1" style="display:none"/>';
+  return '<div class="gw" data-g="' + id + '">' + s + '</svg><div class="tip"></div></div>';
+}
+
+/* Hover readout: watts for the effort under the cursor (and what was actually ridden). */
+function hideTips() { document.querySelectorAll('.gw .tip').forEach(t => t.style.display = 'none'); document.querySelectorAll('.gw .cur').forEach(c => c.style.display = 'none'); }
+document.addEventListener('mousemove', e => {
+  const box = e.target.closest && e.target.closest('.gw');
+  if (!box) { hideTips(); return; }
+  const g = GRAPHS[box.dataset.g], svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cur = box.querySelector('.cur');
+  if (!g) return;
+  const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * g.W;
+  const t = Math.floor((vx - g.padL) / g.gw * g.total);
+  if (t < 0 || t >= g.total) { tip.style.display = 'none'; cur.style.display = 'none'; return; }
+  const lines = [];
+  if (t < g.plan.total) {
+    const w = g.plan.watts[t], st = g.plan.steps[g.plan.stepOf[t]], z = Plan.ZONES[Plan.zoneOf(w / g.ftp * 100)];
+    lines.push('<b>' + clock(t) + '</b> &nbsp; planned <b>' + Math.round(w) + ' W</b> (' + Math.round(w / g.ftp * 100) + '% FTP, ' + z.n + ' ' + z.name + ')');
+    lines.push(esc((st.label || 'Step') + (st.rep ? ' ' + st.rep : '') + ': ' + Plan.targetText(st)));
+  } else lines.push('<b>' + clock(t) + '</b> &nbsp; cool-down');
+  const p = g.bySec[t];
+  if (p) lines.push('ridden <b>' + p.watts + ' W</b>' + (p.hr != null ? ', ' + p.hr + ' bpm' : ', no HR') + ', target ' + p.target + ' W');
+  tip.innerHTML = lines.join('<br>'); tip.style.display = 'block';
+  const b = box.getBoundingClientRect(), left = e.clientX - b.left + 14;
+  tip.style.left = Math.min(left, b.width - tip.offsetWidth - 4) + 'px';
+  tip.style.top = Math.max(0, e.clientY - b.top - tip.offsetHeight - 10) + 'px';
+  const cx = g.padL + (t + .5) / g.total * g.gw;
+  cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.style.display = '';
+});
+document.addEventListener('mouseleave', hideTips);
+
+/* ---- builder tab ---- */
+function statBox(l, v) { return '<div class="stat"><span>' + l + '</span><b>' + v + '</b></div>'; }
+function builderResult() {
+  const plan = Plan.build(workoutText, workoutFtp), st = plan.stats;
+  let h = '';
+  if (plan.errors.length) h += '<div class="errs"><b>Save refused</b> - ' + plan.errors.length + ' problem(s):<br>' + plan.errors.map(e => 'Line ' + e.ln + ': ' + esc(e.msg)).join('<br>') + '</div>';
+  else h += '<div class="okbox">Valid - this Workout can be saved and ridden.</div>';
+  if (st) {
+    h += '<div class="stats">' + statBox('Duration', fmt(st.n)) + statBox('Load', Math.round(st.load)) + statBox('Intensity (IF)', st.IF.toFixed(2)) +
+      statBox('Normalized', Math.round(st.np) + 'w') + statBox('Average', Math.round(st.avg) + 'w') + statBox('Variability', st.vi.toFixed(2)) +
+      statBox('Work', Math.round(st.kj) + ' kJ') + statBox('Work &gt; FTP', Math.round(st.kjOver) + ' kJ') + statBox('Steps', plan.steps.length) + '</div>';
+    st.zoneSecs.forEach((sec, z) => { if (sec) h += '<div class="zone"><b>' + Plan.ZONES[z].n + '</b><div class="bar"><i style="width:' + (sec/st.n*100) + '%;background:' + Plan.ZONES[z].c + '"></i></div><span>' + fmt(sec) + '</span><span>' + (sec/st.n*100).toFixed(1) + '%</span></div>'; });
+    h += '<h3>Workout graph</h3>' + drawPlan(plan, workoutFtp);
+  }
+  return h;
+}
+function renderBuilder() {
+  $('#view').innerHTML = '<div class="row"><div class="col"><label class="t">Workout notation</label><textarea id="wtext" spellcheck="false"></textarea>' +
+    '<div style="margin-top:8px">Sample: <select id="sample">' + Object.keys(SAMPLES).map(k => '<option>' + esc(k) + '</option>').join('') + '</select> ' +
+    '&nbsp; FTP <input id="ftp" type="number" min="50" max="600"> w</div>' +
+    '<p><small class="mute">Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code>, <code>-3m 250w</code>. <code>Nx</code> as its own word (e.g. <code>Sets 10x</code> or just <code>10x</code>) repeats the steps below it until a blank line or the next label. <code>5x8 threshold</code> is only a label.</small></p></div>' +
+    '<div class="col" id="bres"></div></div>';
+  $('#wtext').value = workoutText; $('#ftp').value = workoutFtp;
+  $('#wtext').oninput = e => { workoutText = e.target.value; $('#bres').innerHTML = builderResult(); };
+  $('#ftp').oninput = e => { workoutFtp = Math.max(50, +e.target.value || 250); $('#bres').innerHTML = builderResult(); };
+  $('#sample').onchange = e => { workoutText = SAMPLES[e.target.value]; $('#wtext').value = workoutText; $('#bres').innerHTML = builderResult(); };
+  $('#bres').innerHTML = builderResult();
+}
+
+/* ---- ride tab ---- */
+const SCENARIOS = {
+  clean: {name:'Clean ride', text:'The happy path on the 9-minute demo workout. Watch: the ride starts <b>Paused</b> and the clock only runs once you pedal; the Turbo is told 50 W until then; every step becomes a Lap; after the last step you keep recording in cool-down until you press Finish.',
+    steps:[['Start the ride', ()=>A.start()], ['Rider starts pedalling', ()=>A.pedal()], ['Ride 2 minutes (warmup)', ()=>A.adv(120)], ['Ride through the first 1-minute interval', ()=>A.adv(60)],
+      ['Ride until the workout ends (~6 min)', ()=>A.adv(400)], ['Keep spinning 30 s in cool-down', ()=>A.adv(30)], ['Finish the ride', ()=>A.finish()]]},
+  crash: {name:'Crash mid-interval', text:'The browser tab dies during a hard interval. Watch: <b>nothing in memory survives</b>, yet the whole Ride is rebuilt from the Ride File alone. It comes back <b>Paused</b> at the same workout time, with only 50 W applied, so you are not hit with 120% on reopening. Resume is refused until the Turbo is re-paired.',
+    steps:[['Start the ride', ()=>A.start()], ['Rider starts pedalling', ()=>A.pedal()], ['Ride 2m30s (inside the first hard interval)', ()=>A.adv(150)], ['The app crashes', ()=>A.crash()],
+      ['Reopen the app', ()=>A.reopen()], ['Try Resume before re-pairing the Turbo (should be refused)', ()=>A.resume()], ['Rider recovers for 2 minutes (nothing recorded)', ()=>A.adv(120)], ['Re-pair the Turbo', ()=>A.turboBack()],
+      ['Resume the ride', ()=>A.resume()], ['Ride 2 minutes', ()=>A.adv(120)], ['Finish the ride', ()=>A.finish()]]},
+  turbo: {name:'Turbo unplugs', text:'The Turbo disconnects mid-interval, and later the heart-rate strap does. Watch: a Turbo drop auto-Pauses the ride; the strap dropping does not, it just leaves heart-rate blank in the samples.',
+    steps:[['Start the ride', ()=>A.start()], ['Rider starts pedalling', ()=>A.pedal()], ['Ride 2m20s', ()=>A.adv(140)], ['Turbo disconnects', ()=>A.turboDrop()], ['30 seconds pass (nothing recorded)', ()=>A.adv(30)],
+      ['Try Resume while the Turbo is still gone (refused)', ()=>A.resume()], ['Turbo reconnects', ()=>A.turboBack()], ['Resume the ride', ()=>A.resume()], ['HR strap drops', ()=>A.hrDrop()],
+      ['Ride 60 s (watch the HR column in the file)', ()=>A.adv(60)], ['HR strap returns', ()=>A.hrBack()], ['Ride 30 s', ()=>A.adv(30)]]},
+  adjust: {name:'Adjust and skip', text:'Intensity adjustment in 1% steps up to 25%, plus Skip step and a manual Lap. Watch: the target (blue dashed line) shifts but the Workout itself is unchanged; the skipped step shows as a short Lap flagged skipped; the limit refuses the 26th click.',
+    steps:[['Start the ride', ()=>A.start()], ['Rider starts pedalling', ()=>A.pedal()], ['Ride 2 minutes (warmup)', ()=>A.adv(120)], ['Press +1% ten times', ()=>A.adj(1, 10)], ['Ride 30 s (target is now +10%)', ()=>A.adv(30)],
+      ['Press +1% thirty more times (hits the limit)', ()=>A.adj(1, 30)], ['Skip this step', ()=>A.skip()], ['Add a manual Lap', ()=>A.lap()], ['Reset adjustment (press -1% x 25)', ()=>A.adj(-1, 25)], ['Ride to the end', ()=>A.adv(400)], ['Finish the ride', ()=>A.finish()]]},
+  illegal: {name:'Illegal moves', text:'A string of things that should be refused. Each press should show a red message and change nothing. If one of them is allowed, that is a bug in the idea.',
+    steps:[['Try Resume with no ride', ()=>A.resume()], ['Start the ride', ()=>A.start()], ['Try Skip before pedalling', ()=>A.skip()], ['Try Finish with nothing recorded', ()=>A.finish()], ['Try Pause before pedalling', ()=>A.pause()],
+      ['Rider starts pedalling', ()=>A.pedal()], ['Try pedalling again', ()=>A.pedal()], ['Try starting a second ride', ()=>A.start()], ['Pause', ()=>A.pause()], ['Try pausing again', ()=>A.pause()], ['Try Skip while paused', ()=>A.skip()], ['Try Resume (this one is legal)', ()=>A.resume()]]}
+};
+let scen = null, scenStep = 0;
+
+function field(label, val) { const changed = prev[label] !== undefined && prev[label] !== val; prev[label] = val; return '<div class="f' + (changed ? ' chg' : '') + '"><span>' + label + '</span><b>' + val + '</b></div>'; }
+
+function statePanel() {
+  if (crashed) return '<div class="msg bad"><b>The app is not running.</b> Nothing is in memory. The Ride File on disk has ' + persisted.split('\n').length + ' lines.</div>';
+  const s = S, p = s.phase;
+  const status = {idle:'No ride yet', waiting:'Paused - waiting for you to start pedalling', running:'Riding the workout', paused:'Paused - ' + esc(s.pauseReason || ''),
+    cooldown:'Workout complete - cooling down, still recording', finished:'Finished and saved'}[p];
+  let h = field('Status', status);
+  if (s.plan) {
+    const idx = s.plan.stepOf[Math.min(s.elapsed, s.plan.total-1)], stp = s.plan.steps[idx];
+    h += field('Workout clock', clock(s.elapsed) + ' / ' + clock(s.plan.total));
+    h += field('Current step', p === 'cooldown' || p === 'finished' ? 'Cool-down' : esc(Plan.lapName(s.plan, idx)));
+    const tgt = Ride.targetNow(s);
+    h += field('Turbo is told to apply', tgt + ' W' + (p === 'running' ? (s.adj ? ' (incl. ' + (s.adj>0?'+':'') + s.adj + '%)' : '') : ' (low default - not riding)'));
+    h += field('Intensity adjustment', (s.adj>0?'+':'') + s.adj + '%');
+    h += field('Turbo / HR strap', s.turbo + ' / ' + s.hr);
+    h += field('Seconds recorded', s.samples.length);
+    h += field('Steps skipped', s.skips);
+    const gaps = s.pauses.map(g => clock(g.from) + ' to ' + (g.to === null ? 'now' : clock(g.to)) + ' (' + esc(g.reason) + ')');
+    h += field('Gaps in the file', gaps.length ? gaps.join('<br>') : 'none');
+    const st = Plan.stats(s.samples.map(x => x.watts), s.ftp);
+    h += field('Actual so far (same calc module)', st ? 'avg ' + Math.round(st.avg) + ' W, NP ' + Math.round(st.np) + ' W, Load ' + st.load.toFixed(1) : '-');
+  } else h += field('Workout', 'built from the Builder tab');
+  return h;
+}
+function lapsTable() {
+  if (crashed || !S.laps.length) return '<small class="mute">No laps yet.</small>';
+  return '<table><tr><th>#</th><th>Lap</th><th>Workout time</th><th>Avg W</th><th>Avg target</th><th>Avg HR</th><th></th></tr>' +
+    S.laps.map((l, i) => '<tr><td>' + (i+1) + '</td><td>' + esc(l.label) + '</td><td>' + clock(l.start) + '-' + (l.end === null ? '...' : clock(l.end)) + '</td><td>' + (l.n ? Math.round(l.w/l.n) : '-') + '</td><td>' + (l.n ? Math.round(l.t/l.n) : '-') + '</td><td>' + (l.nh ? Math.round(l.hr/l.nh) : '-') + '</td><td>' + (l.skipped ? 'skipped' : l.kind === 'manual' ? 'manual' : '') + '</td></tr>').join('') + '</table>';
+}
+function rideFile() {
+  const lines = crashed ? persisted.split('\n') : log.map(e => JSON.stringify(e));
+  const shown = lines.slice(-12);
+  return '<pre>' + esc(shown.join('\n') || '(empty)') + '</pre><small class="mute">' + lines.length + ' lines in the Ride File' + (lines.length > 12 ? ' (showing the last 12)' : '') + '. Every sample and action is one appended line.</small>';
+}
+function renderRide() {
+  const plan = crashed ? Plan.build(workoutText, workoutFtp) : (S.plan || Plan.build(workoutText, workoutFtp));
+  const ftp = crashed ? workoutFtp : (S.ftp || workoutFtp);
+  let h = '';
+  if (scen) {
+    const sc = SCENARIOS[scen];
+    h += '<div class="scen"><b>' + sc.name + '</b><div>' + sc.text + '</div><ol>' + sc.steps.map((st, i) =>
+      '<li class="' + (i < scenStep ? 'done' : '') + '"><span class="n">' + (i+1) + '</span><button data-s="' + i + '" ' + (i === scenStep ? '' : 'disabled') + '>' + esc(st[0]) + '</button></li>').join('') + '</ol></div>';
+  }
+  h += '<div class="row"><div class="col">';
+  if (msg) h += '<div class="msg' + (msg.bad ? ' bad' : '') + '">' + esc(msg.t) + '</div>';
+  h += '<div class="grp"><h4>State</h4>' + statePanel() + '</div>';
+  h += '<div class="grp"><h4>Rider</h4><button class="b" data-a="start">Start ride</button><button class="b" data-a="pedal">Rider starts pedalling</button><button class="b" data-a="pause">Pause</button><button class="b" data-a="resume">Resume</button><button class="b" data-a="finish">Finish ride</button></div>';
+  h += '<div class="grp"><h4>During the ride</h4><button class="b" data-a="adjm">-1%</button><button class="b" data-a="adjp">+1%</button><button class="b" data-a="skip">Skip step</button><button class="b" data-a="lap">Manual lap</button></div>';
+  h += '<div class="grp"><h4>Move simulated time on</h4><button class="b" data-a="t1">+1 s</button><button class="b" data-a="t10">+10 s</button><button class="b" data-a="t60">+1 min</button><button class="b" data-a="t300">+5 min</button><button class="b" data-a="tstep">to next step</button></div>';
+  h += '<div class="grp"><h4>Things going wrong</h4><button class="b warn" data-a="turboDrop">Turbo disconnects</button><button class="b" data-a="turboBack">Re-pair Turbo</button><button class="b warn" data-a="hrDrop">HR strap drops</button><button class="b" data-a="hrBack">HR strap returns</button><button class="b warn" data-a="crash">App crashes</button><button class="b" data-a="reopen">Reopen app</button></div>';
+  h += '<small class="mute">Simulated clock: ' + clock(wall) + ' (keeps moving while paused, so gaps show up)</small>';
+  h += '</div><div class="col"><h3 style="margin-top:0">Plan (faint) vs ride (black = power, blue dashed = target)</h3>' +
+    drawPlan(plan, ftp, {faint:true, samples:crashed ? [] : S.samples, extend:plan.total + (crashed ? 0 : S.cool), playhead:crashed || !S.plan ? null : Math.min(S.elapsed + S.cool, plan.total + S.cool)}) +
+    '<h3>Laps</h3>' + lapsTable() + '<h3>Ride File (JSONL on disk)</h3>' + rideFile() + '</div></div>';
+  $('#view').innerHTML = h;
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { act(b.dataset.a); });
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { SCENARIOS[scen].steps[+b.dataset.s][1](); scenStep = Math.max(scenStep, +b.dataset.s + 1); render(); });
+}
+function act(k) {
+  const m = {start:()=>A.start(), pedal:()=>A.pedal(), pause:()=>A.pause(), resume:()=>A.resume(), finish:()=>A.finish(), adjm:()=>A.adj(-1), adjp:()=>A.adj(1), skip:()=>A.skip(), lap:()=>A.lap(),
+    t1:()=>A.adv(1), t10:()=>A.adv(10), t60:()=>A.adv(60), t300:()=>A.adv(300), tstep:()=>A.adv(3600, true), turboDrop:()=>A.turboDrop(), turboBack:()=>A.turboBack(),
+    hrDrop:()=>A.hrDrop(), hrBack:()=>A.hrBack(), crash:()=>A.crash(), reopen:()=>A.reopen()};
+  m[k](); render();
+}
+
+/* ---- tabs ---- */
+function setTab(t) {
+  tab = t;
+  if (t === 'builder') { scen = null; }
+  else if (t === 'free') { scen = null; resetRide(); }
+  else { scen = t; scenStep = 0; resetRide(); workoutText = DEMO; workoutFtp = 250; }
+  render();
+}
+function render() {
+  const names = [['builder','1. Workout builder'], ['free','2. Ride replay (free play)']].concat(Object.keys(SCENARIOS).map(k => [k, 'Walkthrough: ' + SCENARIOS[k].name]));
+  $('#tabs').innerHTML = names.map(n => '<button class="' + (tab === n[0] ? 'on' : '') + '" data-t="' + n[0] + '">' + n[1] + '</button>').join('');
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => setTab(b.dataset.t));
+  if (tab === 'builder') renderBuilder(); else renderRide();
+}
+render();
+</script>
+</body>
+</html>
