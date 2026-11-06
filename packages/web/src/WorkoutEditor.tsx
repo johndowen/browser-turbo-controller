@@ -1,19 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ZONES, calculate, parseWorkout, planWorkout } from "@turbo/core";
 import { formatDuration } from "./format.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
-
-const EXAMPLE = `Warmup
--10m ramp 30-90%
-
--2m 68%
-
-Main set 5x
--8m 98%
--4m 55%
-
-Cooldown
--3m ramp 55-30%`;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -26,15 +14,19 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 /**
  * The Workout editor: as the Rider types, the notation is parsed and previewed.
- * Until an FTP is set the preview is percent-only. Load is shown rounded; how
+ * The FTP comes from the Rider's profile; until it is set the preview is
+ * percent-only. Load is shown rounded; how
  * intervals.icu displays it (it appears to truncate) is unverified.
  */
-export function WorkoutEditor() {
-  const [text, setText] = useState(EXAMPLE);
-  const [ftpInput, setFtpInput] = useState("");
-  const ftpValue = Number(ftpInput);
-  const ftp = ftpInput.trim() !== "" && Number.isFinite(ftpValue) && ftpValue > 0 ? Math.round(ftpValue) : null;
-
+export function WorkoutEditor({
+  text,
+  onTextChange,
+  ftp,
+}: {
+  text: string;
+  onTextChange: (text: string) => void;
+  ftp: number | null;
+}) {
   const parsed = useMemo(() => parseWorkout(text), [text]);
   const plan = useMemo(() => (parsed.ok ? planWorkout(parsed.workout, ftp) : null), [parsed, ftp]);
   // Stats are computed in watts when an FTP is set, otherwise in percent of FTP
@@ -58,24 +50,14 @@ export function WorkoutEditor() {
           id="workout-text"
           value={text}
           spellCheck={false}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => onTextChange(e.target.value)}
           style={{ width: "100%", height: 330, font: "13px/1.5 ui-monospace, Consolas, monospace", padding: 10, boxSizing: "border-box" }}
         />
-        <p>
-          <label>
-            FTP{" "}
-            <input
-              type="number"
-              min={1}
-              value={ftpInput}
-              placeholder="not set"
-              onChange={(e) => setFtpInput(e.target.value)}
-              style={{ width: 90 }}
-            />{" "}
-            W
-          </label>
-          {ftp === null ? <small style={{ color: "#6b7280" }}> Set your FTP to see watts.</small> : null}
-        </p>
+        {ftp === null ? (
+          <p>
+            <small style={{ color: "#6b7280" }}>Set your FTP to see watts.</small>
+          </p>
+        ) : null}
         <p>
           <small style={{ color: "#6b7280" }}>
             Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A standalone{" "}

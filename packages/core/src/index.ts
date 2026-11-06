@@ -12,3 +12,13 @@ export {
   type WorkoutStep,
 } from "./workout.js";
 export { ZONES, zoneOf, type Zone } from "./zones.js";
+export {
+  Library,
+  memoryLibraryStore,
+  type FtpResult,
+  type LibraryStore,
+  type Profile,
+  type SaveResult,
+  type StoredWorkout,
+  type WorkoutFile,
+} from "./library.js";
