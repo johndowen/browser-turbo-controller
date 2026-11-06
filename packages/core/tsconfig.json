@@ -1,0 +1,21 @@
+{
+  // DOM-free by construction: "lib" omits DOM and "types" is empty, so any
+  // use of window, document or other browser APIs is a compile error. rootDir
+  // keeps every import inside src, so UI code cannot be reached either.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDir": "src",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}

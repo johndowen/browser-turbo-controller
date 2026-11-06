@@ -2,11 +2,19 @@
   "name": "browser-turbo-controller",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.7.0",
+  "engines": {
+    "node": ">=22"
+  },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.14.0",
     "tsx": "4.23.15"
   },
   "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
     "sandcastle": "tsx .sandcastle/main.ts"
   }
 }
