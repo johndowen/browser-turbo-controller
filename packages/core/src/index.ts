@@ -45,6 +45,7 @@ export {
   type Gap,
   type Lap,
   type PauseReason,
+  type RecoverOptions,
   type RideEvent,
   type RideFile,
   type RideOptions,
@@ -53,3 +54,4 @@ export {
   type RideState,
   type StartResult,
 } from "./ride.js";
+export { findInterruptedRide, memoryRideFileStore, type InterruptedRide, type RideFileStore } from "./ridefile.js";

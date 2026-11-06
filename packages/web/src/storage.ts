@@ -1,9 +1,12 @@
-import type { LibraryStore, Profile, StoredWorkout } from "@turbo/core";
+import type { LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
 
 const DB_NAME = "browser-turbo-controller";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const WORKOUTS = "workouts";
 const PROFILE = "profile";
+/** One record per Ride File line, keyed by [ride, seq] (ADR 0003). */
+const RIDE_LINES = "rideLines";
+const BY_RIDE = "byRide";
 const PROFILE_KEY = "rider";
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
@@ -19,6 +22,9 @@ function openDatabase(): Promise<IDBDatabase> {
     const db = req.result;
     if (!db.objectStoreNames.contains(WORKOUTS)) db.createObjectStore(WORKOUTS, { keyPath: "id" });
     if (!db.objectStoreNames.contains(PROFILE)) db.createObjectStore(PROFILE);
+    if (!db.objectStoreNames.contains(RIDE_LINES)) {
+      db.createObjectStore(RIDE_LINES, { keyPath: ["ride", "seq"] }).createIndex(BY_RIDE, "ride");
+    }
   };
   return request(req);
 }
@@ -34,9 +40,12 @@ function write(db: IDBDatabase, store: string, action: (s: IDBObjectStore) => vo
   });
 }
 
+let database: Promise<IDBDatabase> | null = null;
+const shared = () => (database ??= openDatabase());
+
 /** The Workout Library and profile kept in IndexedDB, local to this browser. */
 export async function indexedDbLibraryStore(): Promise<LibraryStore> {
-  const db = await openDatabase();
+  const db = await shared();
   return {
     listWorkouts: () => request(db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<StoredWorkout[]>),
     putWorkout: (workout) => write(db, WORKOUTS, (s) => s.put(workout)),
@@ -44,6 +53,61 @@ export async function indexedDbLibraryStore(): Promise<LibraryStore> {
     getProfile: async () =>
       ((await request(db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY))) as Profile | undefined) ?? null,
     putProfile: (profile) => write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
+  };
+}
+
+interface RideLine {
+  readonly ride: string;
+  readonly seq: number;
+  readonly line: string;
+}
+
+const linesOf = (id: string) => IDBKeyRange.bound([id, 0], [id, Infinity]);
+
+/**
+ * Ride Files kept in IndexedDB, one record per line (ADR 0003). Each append is
+ * its own transaction, committed in order, so a crash loses at most the line
+ * in flight. A failed write is reported, never retried silently.
+ */
+export async function indexedDbRideFileStore(onWriteError: (error: unknown) => void): Promise<RideFileStore> {
+  const db = await shared();
+  const fail = (e: unknown) => onWriteError(e);
+  return {
+    async ids() {
+      const ids: string[] = [];
+      const cursors = db.transaction(RIDE_LINES).objectStore(RIDE_LINES).index(BY_RIDE).openKeyCursor(null, "nextunique");
+      await new Promise<void>((resolve, reject) => {
+        cursors.onerror = () => reject(cursors.error);
+        cursors.onsuccess = () => {
+          const cursor = cursors.result;
+          if (!cursor) return resolve();
+          ids.push(cursor.key as string);
+          cursor.continue();
+        };
+      });
+      return ids;
+    },
+    async read(id) {
+      const rows = (await request(db.transaction(RIDE_LINES).objectStore(RIDE_LINES).getAll(linesOf(id)))) as RideLine[];
+      return rows.map((r) => r.line);
+    },
+    file(id, initial = []) {
+      let lines = [...initial];
+      let seq = lines.length;
+      return {
+        append(line) {
+          lines.push(line);
+          const row: RideLine = { ride: id, seq: seq++, line };
+          write(db, RIDE_LINES, (s) => s.put(row)).catch(fail);
+        },
+        lines: () => lines,
+        clear() {
+          lines = [];
+          seq = 0;
+          write(db, RIDE_LINES, (s) => s.delete(linesOf(id))).catch(fail);
+        },
+      };
+    },
   };
 }
 

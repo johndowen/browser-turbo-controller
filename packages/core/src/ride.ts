@@ -10,6 +10,10 @@
  * sent to the Turbo and a sample is recorded; Pause stops recording and drops to
  * the low default; Resume is manual; after the last Step the Ride records in
  * cool-down at the low default until Finish.
+ *
+ * Crash Resume: re-folding a surviving Ride File and appending a
+ * crash-recovery line gives a Paused Ride whose devices must be re-paired
+ * (Bluetooth connections do not survive a crash) before the Rider can Resume.
  */
 import type { Device, Turbo } from "./device.js";
 import { parseWorkout, planWorkout, type Plan, type WorkoutStep } from "./workout.js";
@@ -90,6 +94,8 @@ export interface Gap {
   readonly to: number | null;
   readonly reason: PauseReason;
   readonly workoutSecond: number;
+  /** For a crash gap, when the Ride was recovered; the crash lies between `from` and this. */
+  readonly recoveredAt?: number;
 }
 
 export type ConnectionState = "connected" | "dropped" | "none";
@@ -245,16 +251,26 @@ function apply(s: State, event: RideEvent): void {
       closeLap(s);
       s.phase = "finished";
       break;
-    case "crash-recovery":
-      // The gap runs from the last line written before the crash.
-      s.pauses.push({ from: s.lastTs, to: null, reason: "crash-recovery", workoutSecond: s.workoutSeconds + s.cooldownSeconds });
+    case "crash-recovery": {
+      // A pause open at the crash ends at the last line written before it;
+      // the crash gap runs from there until the Rider Resumes.
+      const open = s.pauses[s.pauses.length - 1];
+      if (open && open.to === null) open.to = s.lastTs;
+      s.pauses.push({
+        from: s.lastTs,
+        to: null,
+        reason: "crash-recovery",
+        workoutSecond: s.workoutSeconds + s.cooldownSeconds,
+        recoveredAt: event.ts,
+      });
       s.phase = "paused";
       s.pauseReason = "crash-recovery";
       if (s.turbo !== "none") s.turbo = "dropped";
       if (s.heartRate !== "none") s.heartRate = "dropped";
       break;
+    }
   }
-  if (event.type !== "crash-recovery") s.lastTs = event.ts;
+  s.lastTs = event.ts;
 }
 
 function foldEvents(events: readonly RideEvent[]): State {
@@ -265,9 +281,11 @@ function foldEvents(events: readonly RideEvent[]): State {
   return s;
 }
 
+const parseLines = (lines: readonly string[]) => lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent);
+
 /** Rebuilds a Ride's state from the lines of its Ride File. */
 export function foldRideFile(lines: readonly string[]): RideState {
-  return foldEvents(lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent));
+  return foldEvents(parseLines(lines));
 }
 
 /** The power the Turbo should hold now. */
@@ -277,10 +295,11 @@ export function targetPower(s: RideState): number {
   return Math.round(planned * (1 + s.adjustment / 100));
 }
 
-/** Where the Ride File's lines are kept. In memory for now. */
+/** Where a Ride File's lines are kept. Appends are written through to storage as they happen. */
 export interface RideFile {
   append(line: string): void;
   lines(): readonly string[];
+  /** Deletes the Ride File. */
   clear(): void;
 }
 
@@ -302,6 +321,12 @@ export type ActionResult = { readonly ok: true } | { readonly ok: false; readonl
 
 export type StartResult = { readonly ok: true; readonly ride: Ride } | { readonly ok: false; readonly message: string };
 
+export interface RecoverOptions {
+  /** The surviving Ride File, holding its lines. */
+  readonly file: RideFile;
+  readonly clock: Clock;
+}
+
 export interface RideOptions {
   readonly name: string;
   readonly text: string;
@@ -319,17 +344,16 @@ const refuse = (message: string): ActionResult => ({ ok: false, message });
 export class Ride {
   private discarded = false;
   private lastSent: number | null = null;
-  private readonly unsubscribe: (() => void)[] = [];
+  private turbo: Turbo | null = null;
+  private strap: Device | null = null;
+  private unsubscribeTurbo: (() => void) | null = null;
+  private unsubscribeStrap: (() => void) | null = null;
 
   private constructor(
     private readonly s: State,
-    private readonly options: RideOptions,
-  ) {
-    const { turbo, heartRateStrap } = options;
-    this.unsubscribe.push(turbo.onConnectionChange((connected) => this.onTurbo(connected)));
-    if (heartRateStrap) this.unsubscribe.push(heartRateStrap.onConnectionChange((connected) => this.onHeartRate(connected)));
-    this.applyTarget();
-  }
+    private readonly file: RideFile,
+    private readonly clock: Clock,
+  ) {}
 
   static start(options: RideOptions): StartResult {
     const parsed = parseWorkout(options.text);
@@ -355,7 +379,28 @@ export class Ride {
       heartRateStrap: options.heartRateStrap !== null,
     };
     options.file.append(JSON.stringify(event));
-    return { ok: true, ride: new Ride(begin(event), options) };
+    const ride = new Ride(begin(event), options.file, options.clock);
+    ride.connectTurbo(options.turbo);
+    if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
+    return { ok: true, ride };
+  }
+
+  /**
+   * Resumes a Ride after a crash from its surviving Ride File. The Ride comes
+   * back Paused with no devices; pair the Turbo (and optionally the strap)
+   * before the Rider can Resume.
+   */
+  static recover(options: RecoverOptions): StartResult {
+    let state: State;
+    try {
+      state = foldEvents(parseLines(options.file.lines()));
+    } catch {
+      return { ok: false, message: "This Ride File cannot be read, so the Ride cannot be Resumed." };
+    }
+    if (state.phase === "finished") return { ok: false, message: "This Ride is already finished." };
+    const ride = new Ride(state, options.file, options.clock);
+    ride.record({ type: "crash-recovery", ts: ride.now() });
+    return { ok: true, ride };
   }
 
   get state(): RideState {
@@ -370,13 +415,13 @@ export class Ride {
   /** Records one second: detects pedalling, then samples while riding or in cool-down. */
   tick(): void {
     if (this.closed) return;
-    const { turbo, heartRateStrap } = this.options;
-    if (this.s.turbo !== "connected") return;
+    const { turbo, strap } = this;
+    if (!turbo || this.s.turbo !== "connected") return;
     const reading = turbo.reading();
     if (this.s.phase === "waiting") {
       if ((reading.power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
     } else if (this.s.phase === "riding" || this.s.phase === "cooldown") {
-      const heartRate = heartRateStrap && this.s.heartRate === "connected" ? heartRateStrap.reading().heartRate : null;
+      const heartRate = strap && this.s.heartRate === "connected" ? strap.reading().heartRate : null;
       this.record({
         type: "sample",
         ts: this.now(),
@@ -402,7 +447,7 @@ export class Ride {
     if (this.s.phase !== "paused") {
       return refuse(this.s.phase === "waiting" ? "The Ride starts when you start pedalling." : "The Ride is not Paused.");
     }
-    if (this.s.turbo !== "connected") return refuse("The Turbo is not connected. Re-pair it before resuming.");
+    if (this.s.turbo !== "connected" || !this.turbo) return refuse("The Turbo is not connected. Re-pair it before resuming.");
     return this.act({ type: "resume", ts: this.now() });
   }
 
@@ -429,6 +474,25 @@ export class Ride {
     return this.act({ type: "lap", ts: this.now() });
   }
 
+  /** Pairs a Turbo to this Ride, replacing any earlier one, as after a crash. It is held at the low default while Paused. */
+  pairTurbo(turbo: Turbo): ActionResult {
+    if (this.closed) return refuse("There is no Ride in progress.");
+    if (!turbo.connected) return refuse("The Turbo is not connected. Try pairing it again.");
+    this.connectTurbo(turbo);
+    if (this.s.turbo !== "connected") this.record({ type: "turbo-return", ts: this.now() });
+    this.applyTarget();
+    return OK;
+  }
+
+  /** Pairs a heart-rate strap to this Ride, replacing any earlier one. */
+  pairHeartRateStrap(strap: Device): ActionResult {
+    if (this.closed) return refuse("There is no Ride in progress.");
+    if (!strap.connected) return refuse("The heart-rate strap is not connected. Try pairing it again.");
+    this.connectStrap(strap);
+    if (this.s.heartRate !== "connected") this.record({ type: "heart-rate-return", ts: this.now() });
+    return OK;
+  }
+
   /** Ends the Ride and keeps it, however early. */
   finish(): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
@@ -442,7 +506,7 @@ export class Ride {
   discard(): void {
     if (this.discarded) return;
     this.discarded = true;
-    this.options.file.clear();
+    this.file.clear();
     this.sendLowDefault();
     this.stopListening();
   }
@@ -462,6 +526,20 @@ export class Ride {
       default:
         return "There is no Ride in progress.";
     }
+  }
+
+  private connectTurbo(turbo: Turbo): void {
+    this.unsubscribeTurbo?.();
+    this.turbo = turbo;
+    this.lastSent = null;
+    this.unsubscribeTurbo = turbo.onConnectionChange((connected) => this.onTurbo(connected));
+    this.applyTarget();
+  }
+
+  private connectStrap(strap: Device): void {
+    this.unsubscribeStrap?.();
+    this.strap = strap;
+    this.unsubscribeStrap = strap.onConnectionChange((connected) => this.onHeartRate(connected));
   }
 
   private onTurbo(connected: boolean): void {
@@ -493,29 +571,31 @@ export class Ride {
 
   /** Appends the event to the Ride File, then applies it. */
   private record(event: RideEvent): void {
-    this.options.file.append(JSON.stringify(event));
+    this.file.append(JSON.stringify(event));
     apply(this.s, event);
   }
 
   private applyTarget(): void {
-    if (this.s.turbo !== "connected" || !this.options.turbo.connected) return;
+    if (this.s.turbo !== "connected" || !this.turbo?.connected) return;
     const target = this.target;
     if (target === this.lastSent) return;
-    this.options.turbo.setTargetPower(target);
+    this.turbo.setTargetPower(target);
     this.lastSent = target;
   }
 
   private sendLowDefault(): void {
-    if (!this.options.turbo.connected || this.lastSent === LOW_DEFAULT_WATTS) return;
-    this.options.turbo.setTargetPower(LOW_DEFAULT_WATTS);
+    if (!this.turbo?.connected || this.lastSent === LOW_DEFAULT_WATTS) return;
+    this.turbo.setTargetPower(LOW_DEFAULT_WATTS);
     this.lastSent = LOW_DEFAULT_WATTS;
   }
 
   private stopListening(): void {
-    for (const unsubscribe of this.unsubscribe.splice(0)) unsubscribe();
+    this.unsubscribeTurbo?.();
+    this.unsubscribeStrap?.();
+    this.unsubscribeTurbo = this.unsubscribeStrap = null;
   }
 
   private now(): number {
-    return this.options.clock.now();
+    return this.clock.now();
   }
 }

@@ -2,12 +2,12 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
   Ride,
-  memoryRideFile,
   simulatedHeartRateStrap,
   simulatedTurbo,
   type ActionResult,
+  type Gap,
+  type RideFileStore,
   type RideState,
-  type StoredWorkout,
 } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
@@ -15,9 +15,15 @@ import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 const SPEEDS = [0, 1, 10, 60] as const;
 type Speed = (typeof SPEEDS)[number];
 
-/** The simulated devices and the clock that drives them, created once per Ride screen. */
-function createSimulation() {
-  let now = Date.now();
+export type Simulation = ReturnType<typeof createSimulation>;
+
+/**
+ * The simulated devices and the clock that drives them, created once per Ride
+ * screen. The clock starts no earlier than `start`, so a recovered Ride that
+ * was ridden at simulated speed never sees time run backwards.
+ */
+export function createSimulation(start = Date.now()) {
+  let now = Math.max(start, Date.now());
   return {
     turbo: simulatedTurbo(),
     strap: simulatedHeartRateStrap(90),
@@ -37,7 +43,9 @@ function status(state: RideState): string {
       return state.pauseReason === "turbo-disconnected"
         ? "Paused: the Turbo disconnected"
         : state.pauseReason === "crash-recovery"
-          ? "Paused: recovered after a crash"
+          ? state.turbo === "connected"
+            ? "Paused: recovered after a crash. Resume when you are ready"
+            : "Paused: recovered after a crash. Pair the Turbo before you Resume"
           : "Paused";
     case "cooldown":
       return "Cool-down: the Workout is over, keep spinning and press Finish when done";
@@ -46,14 +54,23 @@ function status(state: RideState): string {
   }
 }
 
+export interface RideScreenProps {
+  /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
+  readonly source: { readonly kind: "new"; readonly name: string; readonly text: string } | { readonly kind: "recovered"; readonly ride: Ride; readonly sim: Simulation };
+  readonly ftp: number | null;
+  readonly rideFiles: RideFileStore;
+  readonly onClose: () => void;
+}
+
 /**
  * Riding a Workout against the simulated Turbo. A time control drives the
  * simulated clock, and the simulated Rider can pedal, add noise, or have the
- * Turbo and heart-rate strap drop out. The Ride File is kept in memory.
+ * Turbo and heart-rate strap drop out. Every line of the Ride File is stored
+ * as it is written, so a crash can be Resumed.
  */
-export function RideScreen({ workout, ftp, onClose }: { workout: StoredWorkout; ftp: number | null; onClose: () => void }) {
-  const sim = useRef(createSimulation()).current;
-  const [ride, setRide] = useState<Ride | null>(null);
+export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps) {
+  const sim = useRef(source.kind === "recovered" ? source.sim : createSimulation()).current;
+  const [ride, setRide] = useState<Ride | null>(source.kind === "recovered" ? source.ride : null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
@@ -94,14 +111,15 @@ export function RideScreen({ workout, ftp, onClose }: { workout: StoredWorkout; 
   };
 
   const start = () => {
+    if (source.kind !== "new") return;
     const result = Ride.start({
-      name: workout.name,
-      text: workout.text,
+      name: source.name,
+      text: source.text,
       ftp,
       turbo: sim.turbo,
       heartRateStrap: sim.strap,
       clock: sim.clock,
-      file: memoryRideFile(),
+      file: rideFiles.file(crypto.randomUUID()),
     });
     if (result.ok) {
       setRide(result.ride);
@@ -136,7 +154,7 @@ export function RideScreen({ workout, ftp, onClose }: { workout: StoredWorkout; 
         <button type="button" onClick={close}>
           Back to Library
         </button>
-        <b style={{ fontSize: 18 }}>Ride: {workout.name}</b>
+        <b style={{ fontSize: 18 }}>Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
       </p>
 
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -187,6 +205,21 @@ export function RideScreen({ workout, ftp, onClose }: { workout: StoredWorkout; 
               +1 min
             </button>
           </Group>
+
+          {ride && !over && (state!.turbo === "dropped" && sim.turbo.connected || state!.heartRate === "dropped" && sim.strap.connected) ? (
+            <Group title="Pairing">
+              {state!.turbo === "dropped" && sim.turbo.connected ? (
+                <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(sim.turbo))}>
+                  Pair Turbo
+                </button>
+              ) : null}
+              {state!.heartRate === "dropped" && sim.strap.connected ? (
+                <button type="button" onClick={() => act("Heart-rate strap paired", ride.pairHeartRateStrap(sim.strap))}>
+                  Pair heart-rate strap
+                </button>
+              ) : null}
+            </Group>
+          ) : null}
 
           <Group title="Simulated Rider and devices">
             <button type="button" onClick={() => device(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
@@ -278,8 +311,31 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
       <dd style={{ margin: 0 }}>
         {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
       </dd>
+      <dt>Gaps</dt>
+      <dd style={{ margin: 0 }}>
+        {state.pauses.length === 0 ? "None" : (
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {state.pauses.map((gap, i) => (
+              <li key={i}>{describeGap(gap)}</li>
+            ))}
+          </ul>
+        )}
+      </dd>
     </dl>
   );
+}
+
+const GAP_REASONS: Record<Gap["reason"], string> = {
+  rider: "Paused",
+  "turbo-disconnected": "Turbo disconnected",
+  "crash-recovery": "Crash",
+};
+
+function describeGap(gap: Gap): string {
+  const seconds = (to: number) => formatClock((to - gap.from) / 1000);
+  const length = gap.to === null ? "ongoing" : seconds(gap.to);
+  const crash = gap.recoveredAt === undefined ? "" : `, ${seconds(gap.recoveredAt)} until recovery`;
+  return `${GAP_REASONS[gap.reason]} at ${formatClock(gap.workoutSecond)}: ${length}${crash}`;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
