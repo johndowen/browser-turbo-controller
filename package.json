@@ -1,0 +1,12 @@
+{
+  "name": "browser-turbo-controller",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.0",
+    "tsx": "4.23.15"
+  },
+  "scripts": {
+    "sandcastle": "tsx .sandcastle/main.ts"
+  }
+}
