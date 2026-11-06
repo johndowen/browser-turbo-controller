@@ -24,6 +24,8 @@ export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
 /** The Intensity Adjustment limit, in percent either way. */
 export const MAX_INTENSITY_ADJUSTMENT = 25;
+/** One sample per second of Workout time. */
+const SAMPLE_MS = 1000;
 
 export type PauseReason = "rider" | "turbo-disconnected" | "crash-recovery";
 
@@ -118,6 +120,11 @@ export interface RideState {
   readonly laps: readonly Lap[];
   readonly pauses: readonly Gap[];
   readonly lastTs: number;
+  /**
+   * When the next one-second sample falls due, or null when not recording. The
+   * Workout clock is derived from this timestamp, never from counting ticks.
+   */
+  readonly nextSampleAt: number | null;
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -173,6 +180,7 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     laps: [],
     pauses: [],
     lastTs: event.ts,
+    nextSampleAt: null,
   };
   openLap(s, "step", 0);
   return s;
@@ -186,6 +194,7 @@ function apply(s: State, event: RideEvent): void {
     case "pedal":
       s.phase = "riding";
       s.pedalled = true;
+      s.nextSampleAt = event.ts + SAMPLE_MS;
       break;
     case "sample": {
       if (s.phase !== "riding" && s.phase !== "cooldown") break;
@@ -202,11 +211,13 @@ function apply(s: State, event: RideEvent): void {
       lap().sampleCount++;
       if (s.phase === "cooldown") s.cooldownSeconds++;
       else if (++s.workoutSeconds >= s.plan.durationSeconds) enterCooldown(s);
+      s.nextSampleAt = ts + SAMPLE_MS;
       break;
     }
     case "pause":
       s.phase = "paused";
       s.pauseReason = event.reason;
+      s.nextSampleAt = null;
       s.pauses.push({ from: event.ts, to: null, reason: event.reason, workoutSecond: s.workoutSeconds + s.cooldownSeconds });
       break;
     case "resume": {
@@ -214,6 +225,7 @@ function apply(s: State, event: RideEvent): void {
       if (gap && gap.to === null) gap.to = event.ts;
       s.phase = !s.pedalled ? "waiting" : s.workoutSeconds >= s.plan.durationSeconds ? "cooldown" : "riding";
       s.pauseReason = null;
+      s.nextSampleAt = s.phase === "waiting" ? null : event.ts + SAMPLE_MS;
       break;
     }
     case "adjust":
@@ -250,6 +262,7 @@ function apply(s: State, event: RideEvent): void {
     case "finish":
       closeLap(s);
       s.phase = "finished";
+      s.nextSampleAt = null;
       break;
     case "crash-recovery": {
       // A pause open at the crash ends at the last line written before it;
@@ -265,6 +278,7 @@ function apply(s: State, event: RideEvent): void {
       });
       s.phase = "paused";
       s.pauseReason = "crash-recovery";
+      s.nextSampleAt = null;
       if (s.turbo !== "none") s.turbo = "dropped";
       if (s.heartRate !== "none") s.heartRate = "dropped";
       break;
@@ -412,19 +426,36 @@ export class Ride {
     return targetPower(this.s);
   }
 
-  /** Records one second: detects pedalling, then samples while riding or in cool-down. */
+  /**
+   * Brings the Ride up to the clock: detects pedalling, then records one
+   * sample for every second of Workout time that has fallen due since the last
+   * one. Ticks may come late or bunched (a throttled tab); they only delay the
+   * samples, never change how many there are or where Step boundaries fall.
+   */
   tick(): void {
     if (this.closed) return;
-    const { turbo, strap } = this;
+    const { turbo } = this;
     if (!turbo || this.s.turbo !== "connected") return;
-    const reading = turbo.reading();
     if (this.s.phase === "waiting") {
-      if ((reading.power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
-    } else if (this.s.phase === "riding" || this.s.phase === "cooldown") {
-      const heartRate = strap && this.s.heartRate === "connected" ? strap.reading().heartRate : null;
+      if ((turbo.reading().power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
+    } else {
+      this.catchUp();
+    }
+    this.applyTarget();
+  }
+
+  /** Records every sample due by now, using the latest device readings. */
+  private catchUp(): void {
+    const { turbo, strap } = this;
+    if (this.closed || !turbo || this.s.turbo !== "connected") return;
+    const now = this.now();
+    if (this.s.nextSampleAt === null || this.s.nextSampleAt > now) return;
+    const reading = turbo.reading();
+    const heartRate = strap && this.s.heartRate === "connected" ? strap.reading().heartRate : null;
+    while (this.s.nextSampleAt !== null && this.s.nextSampleAt <= now) {
       this.record({
         type: "sample",
-        ts: this.now(),
+        ts: this.s.nextSampleAt,
         power: reading.power ?? 0,
         heartRate,
         cadence: reading.cadence,
@@ -432,10 +463,10 @@ export class Ride {
         adjustment: this.s.adjustment,
       });
     }
-    this.applyTarget();
   }
 
   pause(): ActionResult {
+    this.catchUp();
     const p = this.s.phase;
     if (p === "paused") return refuse("The Ride is already Paused.");
     if (p !== "riding" && p !== "cooldown") return refuse(this.idleMessage("pause"));
@@ -453,6 +484,7 @@ export class Ride {
 
   /** Changes the Intensity Adjustment by one percent, +1 or -1. */
   adjust(delta: number): ActionResult {
+    this.catchUp();
     const p = this.s.phase;
     if (this.closed || (p !== "waiting" && p !== "riding" && p !== "paused")) {
       return refuse("Intensity can only be adjusted before or during the Workout.");
@@ -465,11 +497,13 @@ export class Ride {
   }
 
   skip(): ActionResult {
+    this.catchUp();
     if (this.s.phase !== "riding") return refuse(this.idleMessage("skip a Step"));
     return this.act({ type: "skip", ts: this.now() });
   }
 
   lap(): ActionResult {
+    this.catchUp();
     if (this.s.phase !== "riding") return refuse(this.idleMessage("add a Lap"));
     return this.act({ type: "lap", ts: this.now() });
   }
@@ -496,6 +530,7 @@ export class Ride {
   /** Ends the Ride and keeps it, however early. */
   finish(): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
+    this.catchUp();
     if (this.s.samples.length === 0) return refuse("Nothing recorded yet, so there is no Ride to keep. Discard it instead.");
     const result = this.act({ type: "finish", ts: this.now() });
     this.stopListening();

@@ -55,3 +55,11 @@ export {
   type StartResult,
 } from "./ride.js";
 export { findInterruptedRide, memoryRideFileStore, type InterruptedRide, type RideFileStore } from "./ridefile.js";
+export {
+  focusWarning,
+  screenWakeLock,
+  wantsWakeLock,
+  type ScreenWakeLock,
+  type WakeLockPort,
+  type WakeLockSentinelPort,
+} from "./timing.js";

@@ -153,7 +153,7 @@ describe("crash Resume", () => {
   });
 
   it("re-pairing the heart-rate strap brings heart rate back; without it heart rate stays blank", async () => {
-    const { store, clock, turbo, run } = setup();
+    const { store, clock, turbo, run, wait } = setup();
     turbo.setPedalling(true);
     run(5);
     const { ride } = await crashAndRecover(store, clock);
@@ -161,9 +161,13 @@ describe("crash Resume", () => {
     newTurbo.setPedalling(true);
     ride.pairTurbo(newTurbo);
     ride.resume();
-    for (let i = 0; i < 2; i++) ride.tick();
+    const second = () => {
+      wait(1000);
+      ride.tick();
+    };
+    for (let i = 0; i < 2; i++) second();
     expect(ride.pairHeartRateStrap(simulatedHeartRateStrap(140))).toEqual({ ok: true });
-    for (let i = 0; i < 2; i++) ride.tick();
+    for (let i = 0; i < 2; i++) second();
     expect(ride.state.samples.map((s) => s.heartRate).slice(-4)).toEqual([null, null, 140, 140]);
   });
 
@@ -182,7 +186,7 @@ describe("crash Resume", () => {
   });
 
   it("a crash during cool-down resumes into cool-down at the low default", async () => {
-    const { store, clock, turbo: oldTurbo, run } = setup();
+    const { store, clock, turbo: oldTurbo, run, wait } = setup();
     oldTurbo.setPedalling(true);
     run(250);
     const { ride } = await crashAndRecover(store, clock);
@@ -191,6 +195,7 @@ describe("crash Resume", () => {
     ride.pairTurbo(turbo);
     ride.resume();
     expect(ride.state.phase).toBe("cooldown");
+    wait(1000);
     ride.tick();
     expect(turbo.commands).toEqual([LOW_DEFAULT_WATTS]);
     expect(ride.state.cooldownSeconds).toBe(10);

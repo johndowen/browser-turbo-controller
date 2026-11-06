@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
   Ride,
+  focusWarning,
   simulatedHeartRateStrap,
   simulatedTurbo,
   type ActionResult,
@@ -11,6 +12,7 @@ import {
 } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
+import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 
 const SPEEDS = [0, 1, 10, 60] as const;
 type Speed = (typeof SPEEDS)[number];
@@ -19,17 +21,29 @@ export type Simulation = ReturnType<typeof createSimulation>;
 
 /**
  * The simulated devices and the clock that drives them, created once per Ride
- * screen. The clock starts no earlier than `start`, so a recovered Ride that
- * was ridden at simulated speed never sees time run backwards.
+ * screen. The clock follows real time scaled by the chosen speed, so a
+ * throttled tab only delays ticks and the Ride catches up from timestamps. It
+ * starts no earlier than `start`, so a recovered Ride that was ridden at
+ * simulated speed never sees time run backwards.
  */
 export function createSimulation(start = Date.now()) {
-  let now = Math.max(start, Date.now());
+  let base = Math.max(start, Date.now());
+  let realBase = Date.now();
+  let speed = 1;
+  const now = () => base + (Date.now() - realBase) * speed;
   return {
     turbo: simulatedTurbo(),
     strap: simulatedHeartRateStrap(90),
-    clock: { now: () => now },
-    advance: () => (now += 1000),
+    clock: { now },
+    setSpeed(next: number) {
+      base = now();
+      realBase = Date.now();
+      speed = next;
+    },
+    /** Jumps simulated time forward. */
+    skip: (ms: number) => void (base += ms),
     heartRate: 90,
+    heartRateAt: now(),
   };
 }
 
@@ -76,11 +90,13 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
-  const second = () => {
-    sim.advance();
+  const update = () => {
+    const now = sim.clock.now();
+    const seconds = Math.max(0, (now - sim.heartRateAt) / 1000);
+    sim.heartRateAt = now;
     const power = sim.turbo.reading().power ?? 0;
     const goal = 90 + 70 * Math.min(1.5, ftp ? power / ftp : 0);
-    sim.heartRate += (goal - sim.heartRate) * 0.08;
+    sim.heartRate += (goal - sim.heartRate) * (1 - 0.92 ** seconds);
     sim.strap.setHeartRate(Math.round(sim.heartRate));
     ride?.tick();
   };
@@ -88,14 +104,20 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
   useEffect(() => {
     if (speed === 0 || discarded) return;
     const id = window.setInterval(() => {
-      second();
+      update();
       refresh();
-    }, 1000 / speed);
+    }, 250);
     return () => window.clearInterval(id);
   });
 
+  const changeSpeed = (next: Speed) => {
+    sim.setSpeed(next);
+    setSpeed(next);
+  };
+
   const run = (seconds: number) => {
-    for (let i = 0; i < seconds; i++) second();
+    sim.skip(seconds * 1000);
+    update();
     refresh();
   };
 
@@ -147,6 +169,10 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
 
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
+  const phase = !state || discarded ? null : state.phase;
+  const [wakeLockProblem, setWakeLockProblem] = useState<string | null>(null);
+  useScreenWakeLock(phase, setWakeLockProblem);
+  const background = focusWarning(phase, useTabInFront());
 
   return (
     <section>
@@ -156,6 +182,12 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
         </button>
         <b style={{ fontSize: 18 }}>Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
       </p>
+
+      {background || wakeLockProblem ? (
+        <p role="status" style={{ background: "#fff7e0", border: "1px solid #f0d58a", padding: "6px 10px", borderRadius: 4 }}>
+          {[background, wakeLockProblem].filter(Boolean).join(" ")}
+        </p>
+      ) : null}
 
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "flex-start" }}>
         <div style={{ flex: "0 0 300px" }}>
@@ -197,7 +229,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
           <Group title="Simulated time">
             {SPEEDS.map((s) => (
               <label key={s} style={{ marginRight: 6 }}>
-                <input type="radio" name="speed" checked={speed === s} onChange={() => setSpeed(s)} />{" "}
+                <input type="radio" name="speed" checked={speed === s} onChange={() => changeSpeed(s)} />{" "}
                 {s === 0 ? "Stopped" : `${s}x`}
               </label>
             ))}
