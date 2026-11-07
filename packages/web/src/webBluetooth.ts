@@ -4,9 +4,17 @@ import {
   CONTROL_POINT,
   FTMS_SERVICE,
   INDOOR_BIKE_DATA,
+  CYCLING_POWER_MEASUREMENT,
+  CYCLING_POWER_SERVICE,
+  HEART_RATE_MEASUREMENT,
+  HEART_RATE_SERVICE,
   connectFtmsTurbo,
+  connectHeartRateStrap,
+  connectPowerMeter,
   type FtmsLink,
   type FtmsTurbo,
+  type Sensor,
+  type SensorLink,
 } from "@turbo/core";
 
 // Web Bluetooth is not in TypeScript's DOM lib; these are the parts used here.
@@ -120,3 +128,65 @@ export async function pairTurbo(onError: (message: string) => void): Promise<Pai
     return { ok: false, message: /cancel|chosen/i.test(message) ? "No Turbo was chosen." : `Could not pair the Turbo: ${message}` };
   }
 }
+
+function sensorLinkTo(device: BluetoothDevice, serviceId: number, characteristicId: number): SensorLink {
+  let disconnectListener: () => void = () => {};
+  let intentional = false;
+  device.addEventListener("gattserverdisconnected", () => {
+    if (!intentional) disconnectListener();
+  });
+  let listener: (data: Uint8Array) => void = () => {};
+  const open = async () => {
+    const server = await device.gatt!.connect();
+    const service = await server.getPrimaryService(serviceId);
+    const characteristic = await service.getCharacteristic(characteristicId);
+    characteristic.addEventListener("characteristicvaluechanged", (event) => {
+      const value = (event.target as Characteristic).value;
+      if (value) listener(bytesOf(value));
+    });
+    await characteristic.startNotifications();
+  };
+  return {
+    name: device.name ?? "Sensor",
+    async subscribe(next) {
+      listener = next;
+      await open();
+    },
+    onDisconnect: (next) => void (disconnectListener = next),
+    async reconnect() {
+      try {
+        await open();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    disconnect() {
+      intentional = true;
+      device.gatt?.disconnect();
+    },
+  };
+}
+
+export type PairSensorResult = { ok: true; sensor: Sensor } | { ok: false; message: string };
+
+async function pairSensor(label: string, serviceId: number, characteristicId: number, connect: typeof connectHeartRateStrap): Promise<PairSensorResult> {
+  const api = bluetooth();
+  if (!api) return { ok: false, message: bluetoothUnsupported };
+  try {
+    const device = await api.requestDevice({ filters: [{ services: [serviceId] }] });
+    const sensor = await connect(sensorLinkTo(device, serviceId, characteristicId), {
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    });
+    return { ok: true, sensor };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Pairing failed.";
+    return { ok: false, message: /cancel|chosen/i.test(message) ? `No ${label} was chosen.` : `Could not pair the ${label}: ${message}` };
+  }
+}
+
+/** Opens the browser chooser (from a click) for a heart-rate strap. */
+export const pairHeartRateStrap = () => pairSensor("heart-rate strap", HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT, connectHeartRateStrap);
+
+/** Opens the browser chooser (from a click) for a power meter. */
+export const pairPowerMeter = () => pairSensor("power meter", CYCLING_POWER_SERVICE, CYCLING_POWER_MEASUREMENT, connectPowerMeter);

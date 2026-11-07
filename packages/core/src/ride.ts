@@ -15,7 +15,7 @@
  * crash-recovery line gives a Paused Ride whose devices must be re-paired
  * (Bluetooth connections do not survive a crash) before the Rider can Resume.
  */
-import type { Device, Turbo } from "./device.js";
+import type { Device, Reading, Turbo } from "./device.js";
 import { parseWorkout, planWorkout, type Plan, type WorkoutStep } from "./workout.js";
 
 /** The resistance the Turbo holds whenever the Workout is not being ridden. */
@@ -41,6 +41,8 @@ export type RideEvent =
       /** The Workout's Steps with every target resolved to watts. */
       readonly steps: readonly WorkoutStep[];
       readonly heartRateStrap: boolean;
+      /** True when a separate power meter was chosen to override the Turbo's power. */
+      readonly powerMeter?: boolean;
     }
   | { readonly type: "pedal"; readonly ts: number }
   | {
@@ -347,6 +349,8 @@ export interface RideOptions {
   readonly ftp: number | null;
   readonly turbo: Turbo;
   readonly heartRateStrap: Device | null;
+  /** Optional power meter; while connected its power overrides the Turbo's. */
+  readonly powerMeter?: Device | null;
   readonly clock: Clock;
   readonly file: RideFile;
 }
@@ -360,6 +364,7 @@ export class Ride {
   private lastSent: number | null = null;
   private turbo: Turbo | null = null;
   private strap: Device | null = null;
+  private meter: Device | null = null;
   private unsubscribeTurbo: (() => void) | null = null;
   private unsubscribeStrap: (() => void) | null = null;
 
@@ -391,11 +396,13 @@ export class Ride {
       ftp,
       steps,
       heartRateStrap: options.heartRateStrap !== null,
+      powerMeter: options.powerMeter != null,
     };
     options.file.append(JSON.stringify(event));
     const ride = new Ride(begin(event), options.file, options.clock);
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
+    ride.meter = options.powerMeter ?? null;
     return { ok: true, ride };
   }
 
@@ -437,11 +444,18 @@ export class Ride {
     const { turbo } = this;
     if (!turbo || this.s.turbo !== "connected") return;
     if (this.s.phase === "waiting") {
-      if ((turbo.reading().power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
+      if ((this.powerReading(turbo).power ?? 0) > PEDAL_THRESHOLD_WATTS) this.record({ type: "pedal", ts: this.now() });
     } else {
       this.catchUp();
     }
     this.applyTarget();
+  }
+
+  /** The Turbo's reading, with power taken from the power meter when one is connected and reporting. */
+  private powerReading(turbo: Turbo): Reading {
+    const reading = turbo.reading();
+    const meterPower = this.meter?.connected ? this.meter.reading().power : null;
+    return meterPower === null ? reading : { ...reading, power: meterPower };
   }
 
   /** Records every sample due by now, using the latest device readings. */
@@ -450,7 +464,7 @@ export class Ride {
     if (this.closed || !turbo || this.s.turbo !== "connected") return;
     const now = this.now();
     if (this.s.nextSampleAt === null || this.s.nextSampleAt > now) return;
-    const reading = turbo.reading();
+    const reading = this.powerReading(turbo);
     const heartRate = strap && this.s.heartRate === "connected" ? strap.reading().heartRate : null;
     while (this.s.nextSampleAt !== null && this.s.nextSampleAt <= now) {
       this.record({
@@ -524,6 +538,14 @@ export class Ride {
     if (!strap.connected) return refuse("The heart-rate strap is not connected. Try pairing it again.");
     this.connectStrap(strap);
     if (this.s.heartRate !== "connected") this.record({ type: "heart-rate-return", ts: this.now() });
+    return OK;
+  }
+
+  /** Chooses a power meter for this Ride (or none), overriding the Turbo's power while it is connected. */
+  pairPowerMeter(meter: Device | null): ActionResult {
+    if (this.closed) return refuse("There is no Ride in progress.");
+    if (meter && !meter.connected) return refuse("The power meter is not connected. Try pairing it again.");
+    this.meter = meter;
     return OK;
   }
 

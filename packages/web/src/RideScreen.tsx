@@ -6,12 +6,13 @@ import {
   simulatedHeartRateStrap,
   simulatedTurbo,
   type ActionResult,
+  type Device,
   type Gap,
   type RideFileStore,
   type RideState,
   type Turbo,
 } from "@turbo/core";
-import { bluetoothSupported, bluetoothUnsupported, pairTurbo } from "./webBluetooth.js";
+import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -89,6 +90,8 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
   const [ride, setRide] = useState<Ride | null>(source.kind === "recovered" ? source.ride : null);
   const [realTurbo, setRealTurbo] = useState<Turbo | null>(null);
   const turbo: Turbo = realTurbo ?? sim.turbo;
+  const [realStrap, setRealStrap] = useState<Device | null>(null);
+  const [powerMeter, setPowerMeter] = useState<Device | null>(null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
@@ -143,7 +146,8 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
       text: source.text,
       ftp,
       turbo,
-      heartRateStrap: sim.strap,
+      heartRateStrap: realStrap ?? sim.strap,
+      powerMeter,
       clock: sim.clock,
       file: rideFiles.file(crypto.randomUUID()),
     });
@@ -161,6 +165,17 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
     if (result.ok) {
       setRealTurbo(result.turbo);
       setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
+    } else {
+      setMessage({ text: result.message, bad: true });
+    }
+  };
+
+  const pairOptional = async (pairing: ReturnType<typeof pairHeartRateStrap>, set: (device: Device) => void, label: string) => {
+    setMessage({ text: `Choose your ${label} in the browser's Bluetooth chooser…`, bad: false });
+    const result = await pairing;
+    if (result.ok) {
+      set(result.sensor);
+      setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
     } else {
       setMessage({ text: result.message, bad: true });
     }
@@ -216,6 +231,16 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
                 ) : (
                   <p role="note" style={{ margin: 0, fontSize: 13 }}>{bluetoothUnsupported}</p>
                 )}
+                {bluetoothSupported() ? (
+                  <>
+                    <button type="button" onClick={() => void pairOptional(pairHeartRateStrap(), setRealStrap, "heart-rate strap")}>
+                      {realStrap ? "Pair a different heart-rate strap" : "Pair heart-rate strap (optional)"}
+                    </button>
+                    <button type="button" onClick={() => void pairOptional(pairPowerMeter(), setPowerMeter, "power meter")}>
+                      {powerMeter ? "Pair a different power meter" : "Pair power meter (optional, overrides Turbo power)"}
+                    </button>
+                  </>
+                ) : null}
                 <button type="button" onClick={start}>
                   Start Ride{realTurbo ? "" : " with the simulated Turbo"}
                 </button>

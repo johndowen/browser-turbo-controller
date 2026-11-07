@@ -24,10 +24,12 @@ export {
 } from "./library.js";
 export {
   simulatedHeartRateStrap,
+  simulatedPowerMeter,
   simulatedTurbo,
   type Device,
   type Reading,
   type SimulatedHeartRateStrap,
+  type SimulatedPowerMeter,
   type SimulatedTurbo,
   type Turbo,
 } from "./device.js";
@@ -83,3 +85,16 @@ export {
   type LapRow,
   type RideSummary,
 } from "./analysis.js";
+export {
+  CYCLING_POWER_MEASUREMENT,
+  CYCLING_POWER_SERVICE,
+  HEART_RATE_MEASUREMENT,
+  HEART_RATE_SERVICE,
+  connectHeartRateStrap,
+  connectPowerMeter,
+  parseCyclingPowerMeasurement,
+  parseHeartRateMeasurement,
+  type Sensor,
+  type SensorLink,
+  type SensorOptions,
+} from "./sensors.js";

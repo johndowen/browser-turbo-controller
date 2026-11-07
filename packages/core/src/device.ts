@@ -129,3 +129,27 @@ export function simulatedHeartRateStrap(bpm = 120): SimulatedHeartRateStrap {
     reconnect: () => connection.set(true),
   };
 }
+
+export interface SimulatedPowerMeter extends Device {
+  setPower(watts: number): void;
+  drop(): void;
+  reconnect(): void;
+}
+
+export function simulatedPowerMeter(watts = 0): SimulatedPowerMeter {
+  const connection = new Connection();
+  let power = watts;
+  return {
+    name: "Simulated power meter",
+    get connected() {
+      return connection.connected;
+    },
+    reading: () => (connection.connected ? { power, cadence: null, heartRate: null } : NOTHING),
+    onConnectionChange: (listener) => connection.subscribe(listener),
+    setPower(value) {
+      power = value;
+    },
+    drop: () => connection.set(false),
+    reconnect: () => connection.set(true),
+  };
+}
