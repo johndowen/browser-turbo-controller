@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { backupChunks, deleteAllData, parseBackup, restoreBackup, type Library, type RideFileStore } from "@turbo/core";
+import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { RiderForm } from "./RiderForm.js";
 import { askConfirm, useBack } from "./remoteNavigation.js";
@@ -93,6 +94,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
         }}
       />
       <h3>Data</h3>
+      {rideFiles ? <ImportFit rideFiles={rideFiles} library={library} onImported={onDataChanged} onError={(m) => setBackup({ text: m, failed: true })} /> : null}
       <p>
         <button type="button" onClick={backUp} disabled={backingUp || !rideFiles}>
           Back up

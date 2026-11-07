@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { analyseRide, buildCalendar, fitnessStart, importFitFiles, type FileImport, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
+import { useEffect, useState } from "react";
+import { analyseRide, buildCalendar, fitnessStart, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
+import { ImportFit } from "./ImportFit.js";
 import { formatDuration } from "./format.js";
 import { OutdoorRidePanel, loadSourceText } from "./OutdoorRidePanel.js";
 import { AnalysisView } from "./RideHistory.js";
@@ -18,46 +19,15 @@ const weekLabel = (w: CalendarWeek) => {
   return `${parseDate(w.weekStart).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${end.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
-const importResultText = (r: FileImport) => {
-  switch (r.status) {
-    case "imported":
-      return "Imported";
-    case "duplicate":
-    case "recorded":
-      return `Skipped. ${r.message}`;
-    case "failed":
-      return `Failed. ${r.message}`;
-  }
-};
-
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({ rideFiles, library, refreshKey, startingForm }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [results, setResults] = useState<FileImport[] | null>(null);
-  const [importing, setImporting] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) => setError(errorMessage(e)));
   }, [rideFiles, refreshKey, version]);
-
-  const importFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    setImporting(true);
-    try {
-      const read = await Promise.all([...files].map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
-      setResults(await importFitFiles(read, { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate }, rideFiles));
-      setVersion((v) => v + 1);
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setImporting(false);
-      if (fileInput.current) fileInput.current.value = "";
-    }
-  };
 
   const show = async (id: string) => {
     try {
@@ -90,21 +60,7 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
   return (
     <section className="calendar">
       <h2>Calendar</h2>
-      <p>
-        <button type="button" disabled={importing} onClick={() => fileInput.current?.click()}>
-          {importing ? "Importing…" : "Import FIT files"}
-        </button>
-        <input ref={fileInput} type="file" accept=".fit" multiple hidden onChange={(e) => void importFiles(e.target.files)} />
-      </p>
-      {results ? (
-        <ul className="calendar-import-results" aria-label="Import results">
-          {results.map((r, i) => (
-            <li key={i} role={r.status === "failed" ? "alert" : undefined}>
-              <b>{r.name}</b>: {importResultText(r)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ImportFit rideFiles={rideFiles} library={library} onImported={() => setVersion((v) => v + 1)} onError={setError} />
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
       {weeks.map((w) => (
