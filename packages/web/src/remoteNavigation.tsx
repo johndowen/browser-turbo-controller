@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import {
-  createRemote,
-  isRideControl,
-  rideRemote,
-  type ActionResult,
-  type GamepadSnapshot,
-  type Ride,
-  type RemoteInput,
-} from "@turbo/core";
+import { createRemote, isRideControl, rideRemote, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput } from "@turbo/core";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { pickNext, type Direction } from "./spatialFocus.js";
 
@@ -33,19 +25,14 @@ export function useBack(handler: () => void, enabled = true) {
 }
 
 // The Ride the Remote controls while the Ride screen is open and a Ride is under way.
-let rideControl: {
-  handle: (input: RemoteInput, repeat: boolean) => void;
-} | null = null;
+let rideControl: { handle: (input: RemoteInput, repeat: boolean) => void } | null = null;
 
 /**
  * While mounted with a Ride, the Remote controls it: Start toggles Paused,
  * d-pad up/down or RB/LB change Intensity. Up and down no longer move focus, so
  * left and right step through the controls in page order instead.
  */
-export function useRideRemote(
-  ride: Ride | null,
-  report: (result: ActionResult) => void,
-) {
+export function useRideRemote(ride: Ride | null, report: (result: ActionResult) => void) {
   const latest = useRef(report);
   latest.current = report;
   useEffect(() => {
@@ -66,10 +53,7 @@ export function useRideRemote(
 
 function step(offset: 1 | -1) {
   const all = candidates();
-  const at =
-    document.activeElement instanceof HTMLElement
-      ? all.indexOf(document.activeElement)
-      : -1;
+  const at = document.activeElement instanceof HTMLElement ? all.indexOf(document.activeElement) : -1;
   const target = at < 0 ? all[0] : all[(at + offset + all.length) % all.length];
   target?.focus();
   target?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -78,36 +62,23 @@ function step(offset: 1 | -1) {
 function candidates(): HTMLElement[] {
   const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
   const root = dialog ?? document;
-  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => {
-      if (
-        el.matches(":disabled") ||
-        (el instanceof HTMLInputElement && el.type === "hidden")
-      )
-        return false;
-      if (el.closest("[inert]")) return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    },
-  );
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => {
+    if (el.matches(":disabled") || (el instanceof HTMLInputElement && el.type === "hidden")) return false;
+    if (el.closest("[inert]")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
 }
 
 function move(direction: Direction) {
   const all = candidates();
-  const active =
-    document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   if (!active || !all.includes(active)) {
     all[0]?.focus();
     return;
   }
   const others = all.filter((el) => el !== active);
-  const next = pickNext(
-    active.getBoundingClientRect(),
-    others.map((el) => el.getBoundingClientRect()),
-    direction,
-  );
+  const next = pickNext(active.getBoundingClientRect(), others.map((el) => el.getBoundingClientRect()), direction);
   const target = next === null ? undefined : others[next];
   if (target) {
     target.focus();
@@ -117,30 +88,17 @@ function move(direction: Direction) {
 
 /** Apply an abstract Remote input to the page. */
 export function handleRemoteInput(input: RemoteInput, repeat = false) {
-  if (rideControl && isRideControl(input))
-    return rideControl.handle(input, repeat);
+  if (rideControl && isRideControl(input)) return rideControl.handle(input, repeat);
   if (input === "start" || input === "next" || input === "previous") return;
   if (input === "left" || input === "right") {
     const active = document.activeElement;
-    if (
-      active instanceof HTMLElement &&
-      active.hasAttribute("data-steps-days")
-    ) {
-      active.dispatchEvent(
-        new CustomEvent(STEP_DAY_EVENT, { detail: input === "left" ? -1 : 1 }),
-      );
+    if (active instanceof HTMLElement && active.hasAttribute("data-steps-days")) {
+      active.dispatchEvent(new CustomEvent(STEP_DAY_EVENT, { detail: input === "left" ? -1 : 1 }));
       return;
     }
   }
-  if (rideControl && (input === "left" || input === "right"))
-    return step(input === "left" ? -1 : 1);
-  if (
-    input === "up" ||
-    input === "down" ||
-    input === "left" ||
-    input === "right"
-  )
-    return move(input);
+  if (rideControl && (input === "left" || input === "right")) return step(input === "left" ? -1 : 1);
+  if (input === "up" || input === "down" || input === "left" || input === "right") return move(input);
   if (input === "back") return backHandlers[backHandlers.length - 1]?.();
   if (input === "select") {
     const el = document.activeElement;
@@ -160,14 +118,12 @@ const KEYS: Record<string, RemoteInput> = {
 
 const typesText = (el: Element | null) =>
   el instanceof HTMLTextAreaElement ||
-  (el instanceof HTMLInputElement &&
-    !["button", "checkbox", "radio", "submit", "range"].includes(el.type));
+  (el instanceof HTMLInputElement && !["button", "checkbox", "radio", "submit", "range"].includes(el.type));
 
 const usesArrowsNatively = (el: Element | null) =>
   typesText(el) ||
   el instanceof HTMLSelectElement ||
-  (el instanceof HTMLInputElement &&
-    (el.type === "range" || el.type === "radio"));
+  (el instanceof HTMLInputElement && (el.type === "range" || el.type === "radio"));
 
 export type PadStatus = "none" | "connected" | "unsupported";
 
@@ -222,15 +178,11 @@ export function startRemoteNavigation(): () => void {
   const remote = createRemote();
   let frame = 0;
   const tick = (now: number) => {
-    const pads =
-      typeof navigator.getGamepads === "function"
-        ? navigator.getGamepads()
-        : [];
+    const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
     const seen = pads.filter((p): p is Gamepad => p !== null && p.connected);
     const pad = seen.find((p) => p.mapping === "standard") ?? null;
     setPadStatus(pad ? "connected" : seen.length > 0 ? "unsupported" : "none");
-    for (const press of remote.pollPresses(pad ? snapshot(pad) : null, now))
-      handleRemoteInput(press.input, press.repeat);
+    for (const press of remote.pollPresses(pad ? snapshot(pad) : null, now)) handleRemoteInput(press.input, press.repeat);
     frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
@@ -280,13 +232,7 @@ export function ConfirmHost() {
   ) : null;
 }
 
-function ConfirmDialog({
-  message,
-  onAnswer,
-}: {
-  message: string;
-  onAnswer: (ok: boolean) => void;
-}) {
+function ConfirmDialog({ message, onAnswer }: { message: string; onAnswer: (ok: boolean) => void }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const opener = useRef(document.activeElement);
   useBack(() => onAnswer(false));
@@ -299,12 +245,7 @@ function ConfirmDialog({
   }, []);
   return (
     <div className="dialog-backdrop">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Confirm"
-        className="dialog"
-      >
+      <div role="dialog" aria-modal="true" aria-label="Confirm" className="dialog">
         <p className="dialog__message">{message}</p>
         <div className="dialog__actions">
           <button type="button" ref={cancel} onClick={() => onAnswer(false)}>

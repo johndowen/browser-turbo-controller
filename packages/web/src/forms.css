@@ -1,6 +1,5 @@
 /* Settings, first-run setup, Profile and integrations forms, and in-app dialogs, all on tokens. */
-.settings,
-.setup {
+.settings {
   max-width: 640px;
 }
 .setup {
