@@ -159,8 +159,9 @@ export const startsSameRide = (a: number, b: number): boolean => Math.abs(a - b)
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
- * Imports each FIT file in turn. A file that is already stored (same identity) is
- * skipped, as is one starting within the window of any Ride in the app (the Ride in the app wins); a bad file fails with a reason; neither stops the others.
+ * Imports each FIT file in turn. A file is skipped when it is already stored (same
+ * identity) or starts within the window of any Ride in the app (that Ride wins).
+ * A bad file fails with a reason. No file stops the others.
  */
 export async function importFitFiles(files: readonly FitFile[], thresholds: Thresholds, store: RideFileStore): Promise<FileImport[]> {
   const results: FileImport[] = [];
