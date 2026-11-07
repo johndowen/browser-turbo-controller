@@ -79,13 +79,18 @@ function accuracy(power: number | null, target: number | null): number | null {
   return power === null || target === null || target === 0 ? null : (power / target) * 100;
 }
 
+function stepLabel(label: string | undefined, stepIndex: number | null): string {
+  if (label?.trim()) return label;
+  return stepIndex === null ? "Cool-down" : `Step ${stepIndex + 1}`;
+}
+
 function lapRows(state: RideState): LapRow[] {
   return state.laps.map((lap) => {
     const samples = state.samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount);
     const step = lap.stepIndex === null ? undefined : state.plan.steps[lap.stepIndex];
     const averagePower = mean(samples.map((s) => s.power));
     const averageTarget = mean(samples.map((s) => s.target));
-    const base = step?.label.trim() ? step.label : lap.stepIndex === null ? "Cool-down" : `Step ${lap.stepIndex + 1}`;
+    const base = stepLabel(step?.label, lap.stepIndex);
     return {
       kind: lap.kind,
       stepIndex: lap.stepIndex,
@@ -170,7 +175,7 @@ function groupLaps(state: RideState, laps: readonly LapRow[]): LapGroup[] {
 
 function gapRows(state: RideState, startedAt: number): GapRow[] {
   return state.pauses.map((g: Gap) => {
-    const to = g.recoveredAt !== undefined ? (g.to ?? g.recoveredAt) : (g.to ?? state.lastTs);
+    const to = g.to ?? g.recoveredAt ?? state.lastTs;
     return { reason: g.reason, from: g.from, startSecond: (g.from - startedAt) / 1000, seconds: Math.max(0, (to - g.from) / 1000) };
   });
 }
