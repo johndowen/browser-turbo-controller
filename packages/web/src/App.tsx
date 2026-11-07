@@ -23,6 +23,7 @@ export function App() {
   const [writeError, setWriteError] = useState<string | null>(null);
   const [view, setView] = useState<"history" | "calendar" | "fitness">("history");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dataVersion, setDataVersion] = useState(0);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
@@ -88,7 +89,7 @@ export function App() {
           }}
         />
       ) : library && settingsOpen ? (
-        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} />
+        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
       ) : library ? (
         <>
           {interrupted ? (
@@ -121,9 +122,9 @@ export function App() {
                   </button>
                 ))}
               </nav>
-              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} />}
-              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={interrupted} startingForm={library.startingForm} />}
-              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={interrupted} startingForm={library.startingForm} />}
+              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} />}
+              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} startingForm={library.startingForm} />}
+              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} startingForm={library.startingForm} />}
             </>
           ) : null}
         </>

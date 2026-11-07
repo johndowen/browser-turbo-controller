@@ -38,6 +38,8 @@ export interface LibraryStore {
   deleteWorkout(id: string): Promise<void>;
   getProfile(): Promise<Profile | null>;
   putProfile(profile: Profile): Promise<void>;
+  /** Removes the Profile entirely, so the Library reads as never set up. */
+  clearProfile(): Promise<void>;
 }
 
 export type SaveResult =
@@ -210,6 +212,27 @@ export class Library {
     return this.patch(result.values.weight === undefined ? {} : { riderWeight: result.values.weight });
   }
 
+  /**
+   * Replaces the whole Profile and every Workout, as a restore does. The
+   * intervals.icu credentials are dropped: a backup never carries them.
+   */
+  async replaceAll(profile: Profile, workouts: readonly StoredWorkout[]): Promise<void> {
+    for (const w of this.list) await this.store.deleteWorkout(w.id);
+    this.list = [];
+    for (const w of workouts) await this.store.putWorkout(w);
+    this.list = [...workouts].sort(byName);
+    await this.replaceProfile(profile);
+  }
+
+  /** Removes the Profile and every Workout. The Library then needs setup again. */
+  async clearAll(): Promise<void> {
+    for (const w of this.list) await this.store.deleteWorkout(w.id);
+    this.list = [];
+    await this.store.clearProfile();
+    this.profile = { ftp: null };
+    this.profileSaved = false;
+  }
+
   private patch(change: Partial<Profile>): Promise<{ readonly ok: true }> {
     return this.replaceProfile({ ...this.profile, ...change });
   }
@@ -260,5 +283,6 @@ export function memoryLibraryStore(): LibraryStore {
     deleteWorkout: async (id) => void workouts.delete(id),
     getProfile: async () => profile,
     putProfile: async (p) => void (profile = { ...p }),
+    clearProfile: async () => void (profile = null),
   };
 }

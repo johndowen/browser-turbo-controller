@@ -53,6 +53,7 @@ export async function indexedDbLibraryStore(): Promise<LibraryStore> {
     getProfile: async () =>
       ((await request(db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY))) as Profile | undefined) ?? null,
     putProfile: (profile) => write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
+    clearProfile: () => write(db, PROFILE, (s) => s.delete(PROFILE_KEY)),
   };
 }
 

@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { backupChunks, type Library, type RideFileStore } from "@turbo/core";
+import { useRef, useState } from "react";
+import { backupChunks, deleteAllData, parseBackup, restoreBackup, type Library, type RideFileStore } from "@turbo/core";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { RiderForm } from "./RiderForm.js";
-import { useBack } from "./remoteNavigation.js";
+import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
 
 /** Settings: the Rider's Profile, their integrations, and (later) their data. Back returns to the previous screen. */
-export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetup }: { library: Library; rideFiles: RideFileStore | null; onChange: () => void; onBack: () => void; onRunSetup: () => void }) {
+export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetup, onDataChanged }: { library: Library; rideFiles: RideFileStore | null; onChange: () => void; onBack: () => void; onRunSetup: () => void; onDataChanged: () => void }) {
   useBack(onBack);
   const [backup, setBackup] = useState<{ text: string; failed: boolean } | null>(null);
   const [backingUp, setBackingUp] = useState(false);
@@ -33,6 +33,37 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
       setBackup({ text: `Backup failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
     } finally {
       setBackingUp(false);
+    }
+  };
+  const fileInput = useRef<HTMLInputElement>(null);
+  const restore = async (file: File) => {
+    if (!rideFiles) return;
+    const parsed = parseBackup(await file.text());
+    if (!parsed.ok) {
+      setBackup({ text: parsed.message, failed: true });
+      return;
+    }
+    if (!(await askConfirm("Restoring replaces ALL existing data (Profile, Workouts and Ride Files) with the contents of this backup. This cannot be undone. Replace everything?"))) {
+      setBackup({ text: "Restore cancelled. Nothing was changed.", failed: false });
+      return;
+    }
+    try {
+      await restoreBackup(parsed.backup, { library, rides: rideFiles });
+      onDataChanged();
+      setBackup({ text: "Restored. Backups never include your intervals.icu key: enter it again under Integrations.", failed: false });
+    } catch (e) {
+      setBackup({ text: `Restore failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
+    }
+  };
+  const deleteEverything = async () => {
+    if (!rideFiles) return;
+    if (!(await askConfirm("Delete ALL data: your Profile, every Workout and every Ride File? This cannot be undone. Back up first if you may want it."))) return;
+    try {
+      await deleteAllData({ library, rides: rideFiles });
+      onDataChanged();
+      setBackup({ text: "All data deleted.", failed: false });
+    } catch (e) {
+      setBackup({ text: `Delete failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
     }
   };
   return (
@@ -72,7 +103,29 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
           </span>
         ) : null}
       </p>
-      <p>Restore and delete your data will appear here.</p>
+      <p>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="Backup file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void restore(file);
+          }}
+        />
+        <button type="button" onClick={() => fileInput.current?.click()} disabled={!rideFiles}>
+          Restore
+        </button>{" "}
+        <span style={{ color: "#666" }}>Replaces all existing data with a backup file.</span>
+      </p>
+      <p>
+        <button type="button" onClick={deleteEverything} disabled={!rideFiles}>
+          Delete all data
+        </button>
+      </p>
     </section>
   );
 }

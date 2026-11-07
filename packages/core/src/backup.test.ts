@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_VERSION, Library, backupChunks, memoryLibraryStore, memoryRideFileStore, serialiseBackup } from "./index.js";
+import { BACKUP_VERSION, Library, backupChunks, deleteAllData, parseBackup, restoreBackup, memoryLibraryStore, memoryRideFileStore, serialiseBackup } from "./index.js";
 
 const API_KEY = "secret-api-key-123";
 
@@ -67,5 +67,79 @@ describe("backup", () => {
     expect(maxReading).toBe(1);
     expect(chunks.length).toBe(ids.length + 2);
     expect(JSON.parse(chunks.join("")).rides).toHaveLength(300);
+  });
+});
+
+describe("restore", () => {
+  const parse = (text: string) => {
+    const r = parseBackup(text);
+    if (!r.ok) throw new Error(r.message);
+    return r.backup;
+  };
+
+  it("a backup then restore round trip loses nothing", async () => {
+    const source = await setup();
+    const text = await backup(source);
+    let n = 0;
+    const library = await Library.open(memoryLibraryStore(), () => `x${++n}`);
+    const rides = memoryRideFileStore();
+    rides.file("old").append("old line");
+    await restoreBackup(parse(text), { library, rides });
+    expect(library.workouts).toEqual(source.library.workouts);
+    expect(library.ftp).toBe(250);
+    expect(library.riderWeight).toBe(70);
+    expect(library.needsSetup).toBe(false);
+    expect(library.intervalsCredentials).toBeNull();
+    expect(await rides.ids()).toEqual(["r1", "r2"]);
+    expect(await rides.read("r1")).toEqual(['{"type":"start"}', '{"type":"sample"}']);
+    expect(await backup({ library, rides })).toBe(text);
+  });
+
+  it("restore reaches the store, so a reopened Library sees it", async () => {
+    const store = memoryLibraryStore();
+    const library = await Library.open(store, () => "n");
+    await restoreBackup(parse(await backup(await setup())), { library, rides: memoryRideFileStore() });
+    const reopened = await Library.open(store, () => "n");
+    expect(reopened.workouts.map((w) => w.name)).toEqual(["Threshold"]);
+    expect(reopened.ftp).toBe(250);
+  });
+
+  const good = async () => await backup(await setup());
+  const bad: [string, () => Promise<string>][] = [
+    ["empty", async () => "  "],
+    ["damaged", async () => (await good()).slice(0, 40)],
+    ["not a backup", async () => "[1,2]"],
+    ["unknown version", async () => JSON.stringify({ ...JSON.parse(await good()), version: "x" })],
+    ["newer version", async () => JSON.stringify({ ...JSON.parse(await good()), version: BACKUP_VERSION + 1 })],
+    ["damaged Workout", async () => JSON.stringify({ ...JSON.parse(await good()), workouts: [{ id: 1 }] })],
+    ["damaged Ride File", async () => JSON.stringify({ ...JSON.parse(await good()), rides: [{ id: "r", lines: [3] }] })],
+    ["missing Profile", async () => JSON.stringify({ version: 1, workouts: [], rides: [] })],
+  ];
+  it.each(bad)("a %s file is rejected with a message", async (_name, make) => {
+    const result = parseBackup(await make());
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.message).toMatch(/Nothing was changed/);
+  });
+
+  it("existing data is untouched after a rejected file", async () => {
+    const existing = await setup();
+    const before = await backup(existing);
+    for (const [, make] of bad) {
+      const result = parseBackup(await make());
+      if (result.ok) await restoreBackup(result.backup, { library: existing.library, rides: existing.rides });
+    }
+    expect(await backup(existing)).toBe(before);
+  });
+});
+
+describe("delete all data", () => {
+  it("removes the Profile, Workouts and Ride Files", async () => {
+    const { library, rides } = await setup();
+    await deleteAllData({ library, rides });
+    expect(library.workouts).toEqual([]);
+    expect(library.ftp).toBeNull();
+    expect(library.intervalsCredentials).toBeNull();
+    expect(library.needsSetup).toBe(true);
+    expect(await rides.ids()).toEqual([]);
   });
 });
