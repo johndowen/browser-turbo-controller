@@ -22,11 +22,11 @@ export function LapTable({ state }: { state: RideState }) {
   }, [current]);
 
   return (
-    <div style={{ maxHeight: 280, overflowY: "auto", marginTop: 12, border: "1px solid #e5e7eb" }}>
-      <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 14 }}>
-        <caption style={{ textAlign: "left", fontWeight: 600, padding: "4px 8px" }}>Laps</caption>
+    <div className="lap-table">
+      <table>
+        <caption>Laps</caption>
         <thead>
-          <tr style={{ position: "sticky", top: 0, background: "#f3f4f6", textAlign: "left" }}>
+          <tr>
             <th>#</th>
             <th>Lap</th>
             <th>Start</th>
@@ -44,7 +44,7 @@ export function LapTable({ state }: { state: RideState }) {
                 key={row.stepIndex}
                 ref={isCurrent ? currentRef : undefined}
                 aria-current={isCurrent ? "step" : undefined}
-                style={{ background: isCurrent ? "#fff3c4" : undefined, fontWeight: isCurrent ? 700 : undefined, opacity: row.status === "upcoming" ? 0.8 : 1 }}
+                className={isCurrent ? "lap-current" : row.status === "upcoming" ? "lap-upcoming" : undefined}
               >
                 <td>{row.stepIndex + 1}</td>
                 <td>

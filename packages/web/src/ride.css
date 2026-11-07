@@ -1,0 +1,34 @@
+/* Ride screen: full-width dark, centred; main column first on phones. */
+.ride-screen { max-width: 1100px; margin: 0 auto; }
+.ride-layout { display: flex; flex-wrap: wrap-reverse; gap: var(--space-5); justify-content: center; align-items: flex-start; }
+.ride-main { flex: 1 1 420px; min-width: 0; max-width: 700px; }
+.ride-controls { flex: 0 1 300px; }
+.ride-notice { background: var(--color-highlight); border: 1px solid var(--color-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+
+.ride-dial { position: relative; width: min(86vw, 460px); margin: var(--space-3) auto; }
+.ride-dial svg { width: 100%; display: block; }
+.ride-dial-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ride-dial-text b { font-size: min(26vw, 7.5rem); font-weight: 300; line-height: 1; }
+.ride-dial-unit { color: var(--color-muted); font-size: var(--text-lg); min-height: 1.5em; }
+.ride-zone { font-style: normal; font-weight: 600; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-4); font-size: var(--text-md); }
+
+.ride-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); margin-bottom: var(--space-2); }
+.ride-pill { background: var(--color-card); border: 1px solid var(--color-border); box-shadow: var(--shadow-card); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); text-align: center; }
+.ride-pill b { display: block; font-size: var(--text-xl); font-weight: 600; line-height: 1.2; }
+.ride-pill-label, .ride-pill-unit { display: block; color: var(--color-muted); font-size: var(--text-sm); min-height: 1em; }
+
+.ride-card { background: var(--color-card); border: 1px solid var(--color-border); box-shadow: var(--shadow-card); border-radius: var(--radius-lg); padding: var(--space-3); margin: var(--space-3) 0; }
+.ride-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); }
+.ride-times .ride-pill { border: 0; box-shadow: none; background: transparent; }
+.ride-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--space-3); }
+.ride-details dt { color: var(--color-muted); }
+.ride-details dd { margin: 0; }
+.ride-state { font-weight: 600; }
+
+.lap-table { max-height: 320px; overflow-y: auto; margin-top: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-card); }
+.lap-table table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+.lap-table caption { text-align: left; font-weight: 600; padding: var(--space-1) var(--space-2); }
+.lap-table th, .lap-table td { padding: var(--space-1) var(--space-2); text-align: left; }
+.lap-table thead tr { position: sticky; top: 0; background: var(--color-card); color: var(--color-muted); }
+.lap-current { background: var(--color-highlight); font-weight: 700; box-shadow: inset 3px 0 0 var(--color-accent); }
+.lap-upcoming { color: var(--color-muted); }

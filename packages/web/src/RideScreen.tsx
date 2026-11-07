@@ -18,6 +18,8 @@ import {
 import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
 import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
+import { arcFraction, onZoneColour } from "./dial.js";
+import "./ride.css";
 import { LapTable } from "./LapTable.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -217,7 +219,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   const background = focusWarning(phase, useTabInFront());
 
   return (
-    <section>
+    <section className="ride-screen">
       <p style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <button type="button" onClick={() => void close()}>
           Back to Library
@@ -226,13 +228,13 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       </p>
 
       {background || wakeLockProblem ? (
-        <p role="status" style={{ background: "#fff7e0", border: "1px solid #f0d58a", padding: "6px 10px", borderRadius: 4 }}>
+        <p role="status" className="ride-notice">
           {[background, wakeLockProblem].filter(Boolean).join(" ")}
         </p>
       ) : null}
 
-      <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "flex-start" }}>
-        <div style={{ flex: "0 0 300px" }}>
+      <div className="ride-layout">
+        <div className="ride-controls">
           <Group title="Rider">
             {!ride ? (
               <>
@@ -353,7 +355,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
           ) : null}
         </div>
 
-        <div style={{ flex: "1 1 700px" }}>
+        <div className="ride-main">
           {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
           {state && state.plan.percent ? (
             <WorkoutGraph
@@ -381,9 +383,9 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
   return (
     <>
       <Readouts state={state} last={last} />
-      <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "2px 12px", margin: "0 0 10px" }}>
+      <dl className="ride-card ride-details">
         <dt>State</dt>
-        <dd style={{ margin: 0, fontWeight: 600 }}>{discarded ? "Discarded" : status(state)}</dd>
+        <dd className="ride-state">{discarded ? "Discarded" : status(state)}</dd>
         <dt>Workout clock</dt>
         <dd style={{ margin: 0 }}>
           {formatClock(state.workoutSeconds)} / {formatClock(total)}
@@ -420,46 +422,61 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
 
 const PLACEHOLDER = "–";
 
+const RING_RADIUS = 90;
+/** The ring is a 270 degree arc, open at the bottom. */
+const RING_SWEEP = 0.75;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
 function Readouts({ state, last }: { state: RideState; last: RideState["samples"][number] | undefined }) {
   const live = liveStats(state);
   const power = last?.power ?? null;
   const percent = power === null ? 0 : (power / state.ftp) * 100;
   const zone = ZONES[zoneOf(percent)]!;
-  const tile = (label: string, value: string, unit: string) => (
-    <div key={label} style={{ flex: "1 1 130px", border: "1px solid #e2e4e8", borderRadius: 6, padding: "6px 10px" }}>
-      <div style={{ fontSize: 13, color: "#6b7280" }}>{label}</div>
-      <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>
-        {value}
-        <span style={{ fontSize: 16, fontWeight: 400, color: "#6b7280" }}> {value === PLACEHOLDER ? "" : unit}</span>
-      </div>
+  const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
+  const pill = (label: string, value: string, unit: string) => (
+    <div key={label} className="ride-pill">
+      <span className="ride-pill-label">{label}</span>
+      <b>{value}</b>
+      <span className="ride-pill-unit">{value === PLACEHOLDER ? "" : unit}</span>
     </div>
   );
-  const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
   const speedKmh = last?.speed == null ? null : last.speed * 3.6;
+  const filled = arcFraction(power, state.ftp) * RING_SWEEP * RING_LENGTH;
+  const arc = (length: number) => `${length} ${RING_LENGTH}`;
   return (
-    <div aria-label="Ride readouts" style={{ margin: "0 0 12px" }}>
-      <div style={{ border: `3px solid ${zone.colour}`, borderRadius: 8, padding: "6px 14px", marginBottom: 8 }}>
-        <div style={{ fontSize: 13, color: "#6b7280" }}>
-          Power{power === null ? "" : `, ${zone.id} ${zone.name}`}
-        </div>
-        <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1 }} aria-label="Power">
-          {number(power)}
-          <span style={{ fontSize: 28, fontWeight: 400, color: "#6b7280" }}> {power === null ? "" : "W"}</span>
-        </div>
-        <div style={{ height: 14, background: "#eef0f3", borderRadius: 7, overflow: "hidden", marginTop: 4 }}>
-          <div style={{ width: `${Math.min(100, (percent / 150) * 100)}%`, height: "100%", background: zone.colour }} />
+    <div aria-label="Ride readouts" className="ride-readouts">
+      <div className="ride-dial">
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <g transform="rotate(135 110 110)" fill="none" strokeWidth="16" strokeLinecap="round">
+            <circle cx="110" cy="110" r={RING_RADIUS} stroke="var(--color-track)" strokeDasharray={arc(RING_SWEEP * RING_LENGTH)} />
+            {filled > 0 ? <circle cx="110" cy="110" r={RING_RADIUS} stroke={zone.colour} strokeDasharray={arc(filled)} /> : null}
+          </g>
+        </svg>
+        <div className="ride-dial-text">
+          <b aria-label="Power">{number(power)}</b>
+          <span className="ride-dial-unit">{power === null ? "" : "W"}</span>
+          {power === null ? null : (
+            <em className="ride-zone" style={{ background: zone.colour, color: onZoneColour(zone.colour) }}>
+              {zone.id} {zone.name}
+            </em>
+          )}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {tile("Cadence", number(last?.cadence), "rpm")}
-        {tile("Heart rate", number(last?.heartRate), "bpm")}
-        {tile("Average power", number(live.averagePower), "W")}
-        {tile("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
-        {tile("Speed", number(speedKmh, 1), "km/h")}
-        {tile("Distance", state.distance > 0 || last?.distance != null ? (state.distance / 1000).toFixed(2) : PLACEHOLDER, "km")}
-        {tile("Elapsed", formatClock(live.elapsedSeconds), "")}
-        {tile("Remaining", formatClock(live.remainingSeconds), "")}
-        {tile("Load", number(live.load), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
+      <div className="ride-pills">
+        {pill("Heart rate", number(last?.heartRate), "bpm")}
+        {pill("Cadence", number(last?.cadence), "rpm")}
+        {pill("Speed", number(speedKmh, 1), "km/h")}
+        {pill("Distance", state.distance > 0 || last?.distance != null ? (state.distance / 1000).toFixed(2) : PLACEHOLDER, "km")}
+      </div>
+      <div className="ride-pills">
+        {pill("Average power", number(live.averagePower), "W")}
+        {pill("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
+        {pill("Intensity", `${state.adjustment > 0 ? "+" : ""}${state.adjustment}`, "%")}
+      </div>
+      <div className="ride-card ride-times">
+        {pill("Elapsed", formatClock(live.elapsedSeconds), "")}
+        {pill("To go", formatClock(live.remainingSeconds), "")}
+        {pill("Load", number(live.load), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
       </div>
     </div>
   );
