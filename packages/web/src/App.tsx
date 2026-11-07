@@ -73,7 +73,7 @@ export function App() {
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem 6rem" /* room beneath the content for the bottom menu */ }}>
+    <main className="app-main">
       <ConfirmHost />
       <GamepadIndicator />
       <header>
@@ -96,8 +96,8 @@ export function App() {
       ) : library ? (
         <>
           {interrupted ? (
-            <section role="alert" style={{ border: "1px solid #e0b252", background: "#fff8e6", borderRadius: 4, padding: "8px 12px", marginBottom: 12 }}>
-              <p style={{ margin: "0 0 6px" }}>
+            <section role="alert" className="app-interrupted">
+              <p>
                 The Ride <b>{interrupted.state.name}</b> was interrupted at {formatClock(interrupted.state.workoutSeconds)} of
                 Workout time. Resume it to carry on in the same Ride File; it comes back Paused and you pair the Turbo again
                 first.
@@ -105,7 +105,7 @@ export function App() {
               <button type="button" onClick={resume} disabled={!rideFiles}>
                 Resume Ride
               </button>{" "}
-              <button type="button" onClick={() => void discard()} style={{ color: "#c0392b" }}>
+              <button type="button" className="btn-danger" onClick={() => void discard()}>
                 Discard…
               </button>
             </section>

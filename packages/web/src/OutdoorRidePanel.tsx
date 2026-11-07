@@ -57,7 +57,7 @@ export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, 
         </form>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <button type="button" onClick={() => void remove()} style={{ color: "#c0392b" }}>
+      <button type="button" className="btn-danger" onClick={() => void remove()}>
         Delete this Ride…
       </button>
     </div>

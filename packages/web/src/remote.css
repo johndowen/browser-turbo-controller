@@ -23,20 +23,21 @@ input[type="checkbox"]:focus {
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.85rem;
-  background: #fff;
-  color: #333;
-  border: 1px solid #bbb;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
 }
 .gamepad-dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #999;
+  background: var(--color-muted);
 }
 .gamepad-connected .gamepad-dot {
-  background: #1a9a3c;
+  background: var(--color-success);
 }
 .gamepad-unsupported .gamepad-dot {
-  background: #d08a1a;
+  background: var(--color-highlight);
+  outline: 2px solid var(--color-accent);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
   Ride,
@@ -220,11 +220,11 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
 
   return (
     <section className="ride-screen">
-      <p style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <p className="ride-title">
         <button type="button" onClick={() => void close()}>
           Back to Library
         </button>
-        <b style={{ fontSize: 18 }}>Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
+        <b className="ride-title-name">Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
       </p>
 
       {background || wakeLockProblem ? (
@@ -243,7 +243,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
                     {realTurbo ? "Pair a different Turbo" : "Pair Turbo (Bluetooth)"}
                   </button>
                 ) : (
-                  <p role="note" style={{ margin: 0, fontSize: 13 }}>{bluetoothUnsupported}</p>
+                  <p role="note" className="ride-note">{bluetoothUnsupported}</p>
                 )}
                 {bluetoothSupported() ? (
                   <>
@@ -282,7 +282,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
                 <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
                   Finish
                 </button>
-                <button type="button" disabled={discarded} onClick={() => void discard()} style={{ color: "#c0392b" }}>
+                <button type="button" className="btn-danger" disabled={discarded} onClick={() => void discard()}>
                   Discard…
                 </button>
               </>
@@ -291,7 +291,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
 
           {realTurbo ? null : <Group title="Simulated time">
             {SPEEDS.map((s) => (
-              <label key={s} style={{ marginRight: 6 }}>
+              <label key={s} className="ride-speed">
                 <input type="radio" name="speed" checked={speed === s} onChange={() => changeSpeed(s)} />{" "}
                 {s === 0 ? "Stopped" : `${s}x`}
               </label>
@@ -349,7 +349,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
           </Group>
 
           {message ? (
-            <p role={message.bad ? "alert" : "status"} style={{ color: message.bad ? "#c0392b" : "#374151" }}>
+            <p role={message.bad ? "alert" : "status"} className={message.bad ? "ride-message-bad" : "ride-message"}>
               {message.text}
             </p>
           ) : null}
@@ -408,7 +408,7 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
         <dt>Gaps</dt>
         <dd>
           {state.pauses.length === 0 ? "None" : (
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
+            <ul className="ride-gaps">
               {state.pauses.map((gap, i) => (
                 <li key={i}>{describeGap(gap)}</li>
               ))}
@@ -456,9 +456,7 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
           <b aria-label="Power">{number(power)}</b>
           <span className="ride-dial-unit">{power === null ? "" : "W"}</span>
           {power === null ? null : (
-            <em className="ride-zone" style={{ background: zone.colour, color: onZoneColour(zone.colour) }}>
-              {zone.id} {zone.name}
-            </em>
+            <ZonePill id={zone.id} name={zone.name} colour={zone.colour} />
           )}
         </div>
       </div>
@@ -495,10 +493,24 @@ function describeGap(gap: Gap): string {
   return `${GAP_REASONS[gap.reason]} at ${formatClock(gap.workoutSecond)}: ${length}${crash}`;
 }
 
+/** The Zone pill; its colours come from the Zone, so they are set as CSS custom properties from a ref. */
+function ZonePill({ id, name, colour }: { id: string; name: string; colour: string }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.style.setProperty("--zone-bg", colour);
+    ref.current?.style.setProperty("--zone-fg", onZoneColour(colour));
+  }, [colour]);
+  return (
+    <em ref={ref} className="ride-zone">
+      {id} {name}
+    </em>
+  );
+}
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset style={{ border: "1px solid #e2e4e8", borderRadius: 4, marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 6 }}>
-      <legend style={{ fontSize: 12, color: "#6b7280" }}>{title}</legend>
+    <fieldset className="ride-group">
+      <legend>{title}</legend>
       {children}
     </fieldset>
   );
