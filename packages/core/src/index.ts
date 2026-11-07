@@ -108,3 +108,12 @@ export {
   virtualSpeed,
   type SpeedModel,
 } from "./virtualSpeed.js";
+export {
+  REPEAT_DELAY_MS,
+  REPEAT_INTERVAL_MS,
+  STICK_DEAD_ZONE,
+  createRemote,
+  type GamepadSnapshot,
+  type Remote,
+  type RemoteInput,
+} from "./remote.js";

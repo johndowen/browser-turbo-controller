@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Library, parseWorkout, type SaveResult, type StoredWorkout, type WorkoutError } from "@turbo/core";
+import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 
@@ -55,7 +56,7 @@ export function WorkoutLibrary({
     setNotice(message);
   };
 
-  const leave = () => !dirty || window.confirm("Discard unsaved changes to this Workout?");
+  const leave = async () => !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
 
   const applied = (result: SaveResult, message: string) => {
     onChange();
@@ -72,14 +73,14 @@ export function WorkoutLibrary({
   };
 
   const duplicate = async () => {
-    if (!saved || !leave()) return;
+    if (!saved || !(await leave())) return;
     const copy = await library.duplicate(saved.id);
     onChange();
     if (copy) show(draftOf(copy), `Duplicated as "${copy.name}"`);
   };
 
   const remove = async () => {
-    if (!saved || !window.confirm(`Delete "${saved.name}"? This cannot be undone.`)) return;
+    if (!saved || !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))) return;
     await library.delete(saved.id);
     onChange();
     const next = library.workouts[0];
@@ -89,7 +90,7 @@ export function WorkoutLibrary({
   const importFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file || !leave()) return;
+    if (!file || !(await leave())) return;
     const result = await library.importWorkout(file.name, await file.text());
     if (!result.ok) {
       setNotice(null);
@@ -104,7 +105,7 @@ export function WorkoutLibrary({
       <nav aria-label="Workout Library" style={{ flex: "0 0 220px" }}>
         <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>Workout Library</h2>
         <p style={{ display: "flex", gap: 6, margin: "0 0 8px" }}>
-          <button type="button" onClick={() => leave() && show(newDraft())}>
+          <button type="button" onClick={() => void leave().then((ok) => ok && show(newDraft()))}>
             New
           </button>
           <button type="button" onClick={() => fileInput.current?.click()}>
@@ -119,7 +120,7 @@ export function WorkoutLibrary({
               <button
                 type="button"
                 aria-current={w.id === draft.id ? "true" : undefined}
-                onClick={() => w.id !== draft.id && leave() && show(draftOf(w))}
+                onClick={() => w.id !== draft.id && void leave().then((ok) => ok && show(draftOf(w)))}
                 style={{
                   width: "100%",
                   textAlign: "left",
@@ -173,7 +174,7 @@ export function WorkoutLibrary({
           </button>
           <button
             type="button"
-            onClick={() => saved && leave() && onRide(saved)}
+            onClick={() => saved && void leave().then((ok) => ok && onRide(saved))}
             disabled={!saved || ftp === null}
             title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
           >

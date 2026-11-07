@@ -1,9 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
+import "./remote.css";
+import { startRemoteNavigation } from "./remoteNavigation.js";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
+
+startRemoteNavigation();
 
 createRoot(root).render(
   <StrictMode>

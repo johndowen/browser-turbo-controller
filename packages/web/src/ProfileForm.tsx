@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { FtpResult } from "@turbo/core";
+import { useBack } from "./remoteNavigation.js";
 
 /**
  * The Rider's FTP. On first use (no FTP yet) the form is open and explains why
@@ -10,6 +11,9 @@ export function ProfileForm({ ftp, onSave }: { ftp: number | null; onSave: (ftp:
   const [input, setInput] = useState(ftp === null ? "" : String(ftp));
   const [error, setError] = useState<string | null>(null);
   const open = editing || ftp === null;
+  useBack(() => {
+    if (editing) setEditing(false);
+  });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

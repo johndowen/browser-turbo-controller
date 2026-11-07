@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
+import { ConfirmHost, askConfirm } from "./remoteNavigation.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { RiderWeightForm } from "./RiderWeightForm.js";
@@ -43,9 +44,9 @@ export function App() {
     setRiding({ kind: "recovered", ride: result.ride, sim });
   };
 
-  const discard = () => {
+  const discard = async () => {
     if (!rideFiles || !interrupted) return;
-    if (!window.confirm("Discard the interrupted Ride? Its Ride File will be deleted and cannot be recovered.")) return;
+    if (!(await askConfirm("Discard the interrupted Ride? Its Ride File will be deleted and cannot be recovered."))) return;
     rideFiles.file(interrupted.id).clear();
     setInterrupted(null);
   };
@@ -57,6 +58,7 @@ export function App() {
 
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
+      <ConfirmHost />
       <h1>Browser Turbo Controller</h1>
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
@@ -74,7 +76,7 @@ export function App() {
               <button type="button" onClick={resume} disabled={!rideFiles}>
                 Resume Ride
               </button>{" "}
-              <button type="button" onClick={discard} style={{ color: "#c0392b" }}>
+              <button type="button" onClick={() => void discard()} style={{ color: "#c0392b" }}>
                 Discard…
               </button>
             </section>
