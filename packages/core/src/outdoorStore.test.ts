@@ -1,6 +1,6 @@
 // Behaviour tests for importing several FIT files into the Ride File store.
 import { describe, expect, it } from "vitest";
-import { analyseRide, buildCalendar, deleteOutdoorRide, enterOutdoorLoad, fitnessSeries, dailyLoads, findInterruptedRide, importFitFiles, listRides, memoryRideFileStore, serialiseBackup, parseBackup } from "./index.js";
+import { analyseRide, buildCalendar, deleteOutdoorRide, enterOutdoorLoad, fitnessSeries, dailyLoads, findInterruptedRide, importFitFiles, listRides, memoryRideFileStore, serialiseBackup, parseBackup, restoreBackup, Library, memoryLibraryStore } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const BASE = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
@@ -139,6 +139,41 @@ describe("imported Outdoor Rides in the app", () => {
     const text = await serialiseBackup({ profile: { ftp: 200 }, workouts: [], rideIds: [id!], readRide: (i) => store.read(i) });
     const parsed = parseBackup(text);
     expect(parsed.ok && parsed.backup.rides[0]!.lines).toEqual(await store.read(id!));
+  });
+});
+
+describe("Outdoor Rides in backup and restore", () => {
+  const backupOf = async (store: ReturnType<typeof memoryRideFileStore>, library: Library) =>
+    serialiseBackup({ profile: library.profileData, workouts: library.workouts, rideIds: await store.ids(), readRide: (i) => store.read(i) });
+
+  it("restores Outdoor Rides, Loads and Load sources exactly; Calendar and Fitness reflect them; the key stays out", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "w");
+    await library.setIntervalsCredentials("i42", "secret-key-xyz");
+    const store = memoryRideFileStore();
+    await importFitFiles([{ name: "a.fit", bytes: fit(1, 3600) }, { name: "b.fit", bytes: fit(2, 3600, 150, 86400) }], {}, store);
+    const [, second] = await store.ids();
+    await enterOutdoorLoad(store, second!, 85, THRESHOLDS);
+    const before = await listRides(store);
+    const text = await backupOf(store, library);
+    expect(text).not.toContain("secret-key-xyz");
+    expect(text).not.toContain("i42");
+
+    const parsed = parseBackup(text);
+    if (!parsed.ok) throw new Error(parsed.message);
+    const target = memoryRideFileStore();
+    const targetLibrary = await Library.open(memoryLibraryStore(), () => "x");
+    await restoreBackup(parsed.backup, { library: targetLibrary, rides: target });
+    const after = await listRides(target);
+    expect(after).toEqual(before);
+    expect(after.map((r) => r.loadSource).sort()).toEqual(["entered", "none"]);
+    expect(buildCalendar(after, "2026-11-08").flatMap((w) => w.days).flatMap((d) => d.rides)).toHaveLength(2);
+    expect(fitnessSeries({ loads: dailyLoads(after), finalDay: "2026-11-08" })).toEqual(fitnessSeries({ loads: dailyLoads(before), finalDay: "2026-11-08" }));
+  });
+
+  it("still restores an old backup without Outdoor Rides", async () => {
+    const old = JSON.stringify({ version: 1, profile: { ftp: 200 }, workouts: [], rides: [{ id: "r1", lines: ['{"type":"start"}'] }] });
+    const parsed = parseBackup(old);
+    expect(parsed.ok).toBe(true);
   });
 });
 
