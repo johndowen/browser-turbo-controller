@@ -34,6 +34,7 @@ export {
   memoryLibraryStore,
   type FtpResult,
   type RiderSaveResult,
+  type StartingForm,
   type WeightResult,
   type LibraryStore,
   type Profile,

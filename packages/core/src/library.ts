@@ -16,14 +16,16 @@ export interface StoredWorkout {
 }
 
 /** The single profile per browser. */
+/** Fitness and Fatigue the Rider started with, and the date they apply to. */
+export type StartingForm = { readonly fitness: number; readonly fatigue: number; readonly asOf: string };
+
 export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
   readonly riderWeight?: number;
   /** Threshold Heart Rate in bpm, for Outdoor Rides without power. Absent in profiles saved before it existed. */
   readonly thresholdHeartRate?: number;
-  /** Fitness and Fatigue the Rider started with, and the date they apply to. */
-  readonly startingForm?: { readonly fitness: number; readonly fatigue: number; readonly asOf: string };
+  readonly startingForm?: StartingForm;
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
@@ -169,7 +171,7 @@ export class Library {
   }
 
   /** The starting Fitness and Fatigue with their date, or null when the Rider has not entered them. */
-  get startingForm(): { readonly fitness: number; readonly fatigue: number; readonly asOf: string } | null {
+  get startingForm(): StartingForm | null {
     return this.profile.startingForm ?? null;
   }
 
@@ -185,8 +187,11 @@ export class Library {
     return this.patch(result.values.weight === undefined ? {} : { riderWeight: result.values.weight });
   }
 
-  private async patch(change: Partial<Profile>): Promise<{ readonly ok: true }> {
-    const profile = { ...this.profile, ...change };
+  private patch(change: Partial<Profile>): Promise<{ readonly ok: true }> {
+    return this.replaceProfile({ ...this.profile, ...change });
+  }
+
+  private async replaceProfile(profile: Profile): Promise<{ readonly ok: true }> {
     await this.store.putProfile(profile);
     this.profile = profile;
     return { ok: true };
@@ -202,16 +207,13 @@ export class Library {
     if (!result.ok) return result;
     const { values } = result;
     const { ftp: _f, riderWeight: _w, thresholdHeartRate: _t, startingForm: _s, ...rest } = this.profile;
-    const profile: Profile = {
+    return this.replaceProfile({
       ...rest,
       ftp: values.ftp ?? null,
       ...(values.weight !== undefined ? { riderWeight: values.weight } : {}),
       ...(values.thresholdHeartRate !== undefined ? { thresholdHeartRate: values.thresholdHeartRate } : {}),
       ...(values.startingForm ? { startingForm: values.startingForm } : {}),
-    };
-    await this.store.putProfile(profile);
-    this.profile = profile;
-    return { ok: true };
+    });
   }
 
   private async save(draft: StoredWorkout): Promise<SaveResult> {
