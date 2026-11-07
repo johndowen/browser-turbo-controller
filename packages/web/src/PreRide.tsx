@@ -60,17 +60,19 @@ export function PreRide(p: PreRideProps) {
   const supported = bluetoothSupported();
   const zones = stats ? ZONES.map((zone, i) => ({ zone, seconds: stats.zoneSeconds[i] ?? 0 })).filter((z) => z.seconds > 0) : [];
 
+  const pairedDevices: Record<DeviceKind, Device | null> = { turbo: p.realTurbo, strap: p.realStrap, meter: p.powerMeter };
+
   const status = (kind: DeviceKind): string => {
-    const device = kind === "turbo" ? p.realTurbo : kind === "strap" ? p.realStrap : p.powerMeter;
+    const device = pairedDevices[kind];
     if (p.connecting === kind) return "Connecting";
     if (!device) return kind === "turbo" && p.useSimulated ? "Simulated" : "Not paired";
     return device.connected ? "Paired" : "Dropped";
   };
-  const deviceName = (kind: DeviceKind) => (kind === "turbo" ? p.realTurbo : kind === "strap" ? p.realStrap : p.powerMeter)?.name;
 
   const row = (kind: DeviceKind, icon: IconName, label: string, hint?: string): ReactNode => {
-    const paired = Boolean(kind === "turbo" ? p.realTurbo : kind === "strap" ? p.realStrap : p.powerMeter);
-    const name = deviceName(kind);
+    const device = pairedDevices[kind];
+    const paired = device !== null;
+    const name = device?.name;
     return (
       <li className="preride-device">
         <span className="preride-device__icon"><Icon name={icon} /></span>
