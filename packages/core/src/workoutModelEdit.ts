@@ -91,11 +91,11 @@ export function toggleRamp(model: WorkoutModel, at: BlockPath): WorkoutModel {
   const item = at.inner === undefined ? model.items[at.item] : (model.items[at.item] as ModelRepeat | undefined)?.steps[at.inner];
   if (!item || item.kind !== "step") return model;
   const t = item.target;
-  const target: Target =
-    t.kind === "steady"
-      ? { kind: "ramp", from: t.value, to: Math.round((t.value * 1.25) / (t.unit === "w" ? 5 : 1)) * (t.unit === "w" ? 5 : 1), unit: t.unit }
-      : { kind: "steady", value: t.from, unit: t.unit };
-  return updateStep(model, at, { target });
+  if (t.kind === "ramp") return updateStep(model, at, { target: { kind: "steady", value: t.from, unit: t.unit } });
+  // A new Ramp climbs 25%, rounded to whole percent or to 5 W.
+  const rounding = t.unit === "w" ? 5 : 1;
+  const to = Math.round((t.value * 1.25) / rounding) * rounding;
+  return updateStep(model, at, { target: { kind: "ramp", from: t.value, to, unit: t.unit } });
 }
 
 /** Wraps a top-level Step in a repeat group (2 passes); the group takes the Step's label. */
@@ -117,19 +117,21 @@ export function ungroup(model: WorkoutModel, index: number): WorkoutModel {
   });
 }
 
-function list(model: WorkoutModel, at: BlockPath, f: (arr: unknown[], i: number) => void): WorkoutModel {
-  if (at.inner === undefined) return mapItems(model, (items) => f(items, at.item));
+/** Runs an in-place edit on the list holding the block at `at`: the top-level items or a repeat's Steps. */
+function editList(model: WorkoutModel, at: BlockPath, f: (arr: unknown[], i: number) => void): WorkoutModel {
+  const { inner } = at;
+  if (inner === undefined) return mapItems(model, (items) => f(items, at.item));
   return mapItems(model, (items) => {
     const item = items[at.item];
     if (item?.kind !== "repeat") return;
     const steps = [...item.steps];
-    f(steps, at.inner!);
+    f(steps, inner);
     items[at.item] = { ...item, steps };
   });
 }
 
 export function moveBlock(model: WorkoutModel, at: BlockPath, direction: -1 | 1): WorkoutModel {
-  return list(model, at, (arr, i) => {
+  return editList(model, at, (arr, i) => {
     const j = i + direction;
     if (j < 0 || j >= arr.length) return;
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -137,14 +139,14 @@ export function moveBlock(model: WorkoutModel, at: BlockPath, direction: -1 | 1)
 }
 
 export function duplicateBlock(model: WorkoutModel, at: BlockPath): WorkoutModel {
-  return list(model, at, (arr, i) => {
+  return editList(model, at, (arr, i) => {
     if (i < arr.length) arr.splice(i + 1, 0, arr[i]);
   });
 }
 
 /** Deletes a block; a repeat group left with no Steps goes with its last Step. */
 export function deleteBlock(model: WorkoutModel, at: BlockPath): WorkoutModel {
-  const next = list(model, at, (arr, i) => {
+  const next = editList(model, at, (arr, i) => {
     arr.splice(i, 1);
   });
   return { items: next.items.filter((i) => i.kind !== "repeat" || i.steps.length > 0) };
