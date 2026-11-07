@@ -183,7 +183,9 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   // It outputs a <plan> JSON block — Output.object parses and validates it.
   // -------------------------------------------------------------------------
   const plan = await sandcastle.run({
-    hooks,
+    // No install hook: the planner only reads issues, and a hook would run an
+    // install inside the bind-mounted host folder (slow, and it would rewrite
+    // the host's Windows node_modules).
     sandbox: docker({ imageName: IMAGE }),
     name: "planner",
     // One iteration is enough: the planner just needs to read and reason,
@@ -324,6 +326,10 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   // -------------------------------------------------------------------------
   const merge = await sandcastle.run({
     hooks,
+    // Work in a temporary worktree (merged back to HEAD afterwards) rather than
+    // bind-mounting the host folder, so the install above cannot touch the
+    // host's node_modules.
+    branchStrategy: { type: "merge-to-head" },
     sandbox: docker({ imageName: IMAGE }),
     name: "merger",
     maxIterations: 1,
