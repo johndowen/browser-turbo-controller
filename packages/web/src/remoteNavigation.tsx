@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRemote, isRideControl, rideRemote, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput } from "@turbo/core";
 import { pickNext, type Direction } from "./spatialFocus.js";
 
@@ -116,6 +116,47 @@ const usesArrowsNatively = (el: Element | null) =>
   el instanceof HTMLSelectElement ||
   (el instanceof HTMLInputElement && (el.type === "range" || el.type === "radio"));
 
+export type PadStatus = "none" | "connected" | "unsupported";
+
+let padStatus: PadStatus = "none";
+const padListeners = new Set<() => void>();
+
+function setPadStatus(next: PadStatus) {
+  if (next === padStatus) return;
+  padStatus = next;
+  padListeners.forEach((l) => l());
+}
+
+/**
+ * Whether a gamepad is visible to the page. Browsers hide a paired gamepad until
+ * a button is pressed on it while the page is focused, so "none" can also mean asleep.
+ */
+export function usePadStatus(): PadStatus {
+  return useSyncExternalStore(
+    (listener) => {
+      padListeners.add(listener);
+      return () => void padListeners.delete(listener);
+    },
+    () => padStatus,
+  );
+}
+
+export function GamepadIndicator() {
+  const status = usePadStatus();
+  const text =
+    status === "connected"
+      ? "Gamepad connected"
+      : status === "unsupported"
+        ? "Gamepad found but not supported (needs the standard layout)"
+        : "No gamepad: pair it in Windows, then press a button";
+  return (
+    <div role="status" className={`gamepad-indicator gamepad-${status}`}>
+      <span aria-hidden="true" className="gamepad-dot" />
+      {text}
+    </div>
+  );
+}
+
 function snapshot(pad: Gamepad): GamepadSnapshot {
   return { axes: pad.axes, buttons: pad.buttons.map((b) => b.pressed) };
 }
@@ -129,7 +170,9 @@ export function startRemoteNavigation(): () => void {
   let frame = 0;
   const tick = (now: number) => {
     const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
-    const pad = pads.find((p): p is Gamepad => p !== null && p.connected && p.mapping === "standard") ?? null;
+    const seen = pads.filter((p): p is Gamepad => p !== null && p.connected);
+    const pad = seen.find((p) => p.mapping === "standard") ?? null;
+    setPadStatus(pad ? "connected" : seen.length > 0 ? "unsupported" : "none");
     for (const press of remote.pollPresses(pad ? snapshot(pad) : null, now)) handleRemoteInput(press.input, press.repeat);
     frame = requestAnimationFrame(tick);
   };

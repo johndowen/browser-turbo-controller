@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
-import { ConfirmHost, askConfirm } from "./remoteNavigation.js";
+import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
 import { CalendarView } from "./CalendarView.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { RideHistory } from "./RideHistory.js";
@@ -62,6 +62,7 @@ export function App() {
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
       <ConfirmHost />
+      <GamepadIndicator />
       <h1>Browser Turbo Controller</h1>
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
