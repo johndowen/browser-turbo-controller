@@ -54,6 +54,16 @@ export {
   type RideState,
   type StartResult,
 } from "./ride.js";
+export {
+  CONTROL_POINT,
+  FTMS_SERVICE,
+  INDOOR_BIKE_DATA,
+  connectFtmsTurbo,
+  parseIndoorBikeData,
+  type FtmsLink,
+  type FtmsOptions,
+  type FtmsTurbo,
+} from "./ftms.js";
 export { findInterruptedRide, memoryRideFileStore, type InterruptedRide, type RideFileStore } from "./ridefile.js";
 export {
   focusWarning,

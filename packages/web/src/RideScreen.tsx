@@ -9,7 +9,9 @@ import {
   type Gap,
   type RideFileStore,
   type RideState,
+  type Turbo,
 } from "@turbo/core";
+import { bluetoothSupported, bluetoothUnsupported, pairTurbo } from "./webBluetooth.js";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -85,6 +87,8 @@ export interface RideScreenProps {
 export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps) {
   const sim = useRef(source.kind === "recovered" ? source.sim : createSimulation()).current;
   const [ride, setRide] = useState<Ride | null>(source.kind === "recovered" ? source.ride : null);
+  const [realTurbo, setRealTurbo] = useState<Turbo | null>(null);
+  const turbo: Turbo = realTurbo ?? sim.turbo;
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
@@ -94,7 +98,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
     const now = sim.clock.now();
     const seconds = Math.max(0, (now - sim.heartRateAt) / 1000);
     sim.heartRateAt = now;
-    const power = sim.turbo.reading().power ?? 0;
+    const power = turbo.reading().power ?? 0;
     const goal = 90 + 70 * Math.min(1.5, ftp ? power / ftp : 0);
     sim.heartRate += (goal - sim.heartRate) * (1 - 0.92 ** seconds);
     sim.strap.setHeartRate(Math.round(sim.heartRate));
@@ -138,7 +142,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
       name: source.name,
       text: source.text,
       ftp,
-      turbo: sim.turbo,
+      turbo,
       heartRateStrap: sim.strap,
       clock: sim.clock,
       file: rideFiles.file(crypto.randomUUID()),
@@ -146,6 +150,17 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
     if (result.ok) {
       setRide(result.ride);
       setMessage({ text: "Ride started. It is Paused until you start pedalling.", bad: false });
+    } else {
+      setMessage({ text: result.message, bad: true });
+    }
+  };
+
+  const pair = async () => {
+    setMessage({ text: "Choose your Turbo in the browser's Bluetooth chooser…", bad: false });
+    const result = await pairTurbo((text) => setMessage({ text, bad: true }));
+    if (result.ok) {
+      setRealTurbo(result.turbo);
+      setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
     } else {
       setMessage({ text: result.message, bad: true });
     }
@@ -193,9 +208,18 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
         <div style={{ flex: "0 0 300px" }}>
           <Group title="Rider">
             {!ride ? (
-              <button type="button" onClick={start}>
-                Start Ride
-              </button>
+              <>
+                {bluetoothSupported() ? (
+                  <button type="button" onClick={() => void pair()}>
+                    {realTurbo ? "Pair a different Turbo" : "Pair Turbo (Bluetooth)"}
+                  </button>
+                ) : (
+                  <p role="note" style={{ margin: 0, fontSize: 13 }}>{bluetoothUnsupported}</p>
+                )}
+                <button type="button" onClick={start}>
+                  Start Ride{realTurbo ? "" : " with the simulated Turbo"}
+                </button>
+              </>
             ) : (
               <>
                 <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
@@ -226,7 +250,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
             )}
           </Group>
 
-          <Group title="Simulated time">
+          {realTurbo ? null : <Group title="Simulated time">
             {SPEEDS.map((s) => (
               <label key={s} style={{ marginRight: 6 }}>
                 <input type="radio" name="speed" checked={speed === s} onChange={() => changeSpeed(s)} />{" "}
@@ -236,12 +260,12 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
             <button type="button" onClick={() => run(60)} disabled={discarded}>
               +1 min
             </button>
-          </Group>
+          </Group>}
 
-          {ride && !over && (state!.turbo === "dropped" && sim.turbo.connected || state!.heartRate === "dropped" && sim.strap.connected) ? (
+          {ride && !over && (state!.turbo === "dropped" && turbo.connected || state!.heartRate === "dropped" && sim.strap.connected) ? (
             <Group title="Pairing">
-              {state!.turbo === "dropped" && sim.turbo.connected ? (
-                <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(sim.turbo))}>
+              {state!.turbo === "dropped" && turbo.connected ? (
+                <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(turbo))}>
                   Pair Turbo
                 </button>
               ) : null}
@@ -253,8 +277,8 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
             </Group>
           ) : null}
 
-          <Group title="Simulated Rider and devices">
-            <button type="button" onClick={() => device(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
+          <Group title={realTurbo ? "Simulated heart-rate strap" : "Simulated Rider and devices"}>
+            {realTurbo ? null : <><button type="button" onClick={() => device(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
               {sim.turbo.pedalling ? "Stop pedalling" : "Start pedalling"}
             </button>
             <label>
@@ -264,8 +288,8 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
               />{" "}
               Noisy power
             </label>
-            <br />
-            {sim.turbo.connected ? (
+            <br /></>}
+            {realTurbo ? null : sim.turbo.connected ? (
               <button type="button" onClick={() => device("Turbo disconnected", sim.turbo.drop)}>
                 Drop Turbo
               </button>

@@ -1,0 +1,122 @@
+// Web Bluetooth glue for the FTMS adapter: the only place that touches
+// navigator.bluetooth. Chromium only (docs/adr/0002).
+import {
+  CONTROL_POINT,
+  FTMS_SERVICE,
+  INDOOR_BIKE_DATA,
+  connectFtmsTurbo,
+  type FtmsLink,
+  type FtmsTurbo,
+} from "@turbo/core";
+
+// Web Bluetooth is not in TypeScript's DOM lib; these are the parts used here.
+interface Characteristic extends EventTarget {
+  readonly value?: DataView;
+  startNotifications(): Promise<Characteristic>;
+  writeValueWithResponse(value: BufferSource): Promise<void>;
+}
+interface GattServer {
+  readonly connected: boolean;
+  connect(): Promise<GattServer>;
+  disconnect(): void;
+  getPrimaryService(service: number): Promise<{ getCharacteristic(characteristic: number): Promise<Characteristic> }>;
+}
+interface BluetoothDevice extends EventTarget {
+  readonly name?: string;
+  readonly gatt?: GattServer;
+}
+interface BluetoothApi {
+  requestDevice(options: { filters: { services: number[] }[] }): Promise<BluetoothDevice>;
+}
+
+function bluetooth(): BluetoothApi | null {
+  const api = (navigator as Navigator & { bluetooth?: BluetoothApi }).bluetooth;
+  return api ?? null;
+}
+
+export const bluetoothUnsupported =
+  "This browser cannot talk to a Turbo: Web Bluetooth is only available in Chrome or Edge on Mac, Windows, Linux and Android " +
+  "(not Safari, Firefox or any iPhone or iPad browser). Use the simulated Turbo, or open the app in a Chromium browser.";
+
+export const bluetoothSupported = (): boolean => bluetooth() !== null;
+
+const bytesOf = (view: DataView) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+
+function linkTo(device: BluetoothDevice): FtmsLink {
+  let controlPoint: Characteristic | null = null;
+  let disconnectListener: () => void = () => {};
+  let pendingResponse: ((bytes: Uint8Array) => void) | null = null;
+  let intentional = false;
+
+  device.addEventListener("gattserverdisconnected", () => {
+    if (!intentional) disconnectListener();
+  });
+
+  const open = async () => {
+    const server = await device.gatt!.connect();
+    const service = await server.getPrimaryService(FTMS_SERVICE);
+    const control = await service.getCharacteristic(CONTROL_POINT);
+    control.addEventListener("characteristicvaluechanged", (event) => {
+      const value = (event.target as Characteristic).value;
+      if (value) pendingResponse?.(bytesOf(value));
+    });
+    await control.startNotifications();
+    controlPoint = control;
+    return service;
+  };
+
+  let service: Awaited<ReturnType<typeof open>> | null = null;
+  return {
+    name: device.name ?? "Turbo",
+    async subscribeBikeData(listener) {
+      service ??= await open();
+      const data = await service.getCharacteristic(INDOOR_BIKE_DATA);
+      data.addEventListener("characteristicvaluechanged", (event) => {
+        const value = (event.target as Characteristic).value;
+        if (value) listener(bytesOf(value));
+      });
+      await data.startNotifications();
+    },
+    async writeControlPoint(request) {
+      if (!controlPoint) throw new Error("Not connected");
+      const response = new Promise<Uint8Array>((resolve, reject) => {
+        pendingResponse = resolve;
+        setTimeout(() => reject(new Error("The Turbo did not answer.")), 5000);
+      });
+      await controlPoint.writeValueWithResponse(request as Uint8Array<ArrayBuffer>);
+      return response;
+    },
+    onDisconnect: (listener) => void (disconnectListener = listener),
+    async reconnect() {
+      try {
+        service = await open();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    disconnect() {
+      intentional = true;
+      device.gatt?.disconnect();
+    },
+  };
+}
+
+export type PairResult = { ok: true; turbo: FtmsTurbo } | { ok: false; message: string };
+
+/** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
+export async function pairTurbo(onError: (message: string) => void): Promise<PairResult> {
+  const api = bluetooth();
+  if (!api) return { ok: false, message: bluetoothUnsupported };
+  try {
+    const device = await api.requestDevice({ filters: [{ services: [FTMS_SERVICE] }] });
+    const turbo = await connectFtmsTurbo(linkTo(device), {
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      onError,
+    });
+    return { ok: true, turbo };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Pairing failed.";
+    return { ok: false, message: /cancel|chosen/i.test(message) ? "No Turbo was chosen." : `Could not pair the Turbo: ${message}` };
+  }
+}
