@@ -51,7 +51,7 @@ function mondayOf(ms: number): Date {
  * Weeks from the one holding the newest Ride back to the one holding the oldest,
  * newest first. Weeks with no Rides in between are kept, empty. Fitness starts from `start` when given.
  */
-export function buildCalendar(rides: readonly RideSummary[], today: string = localDay(Date.now()), start?: FitnessInput["start"] | undefined): CalendarWeek[] {
+export function buildCalendar(rides: readonly RideSummary[], today: string = localDay(Date.now()), start?: FitnessInput["start"]): CalendarWeek[] {
   if (rides.length === 0) return [];
   const byDay = new Map<string, RideSummary[]>();
   for (const r of [...rides].sort((a, b) => a.startedAt - b.startedAt)) {
