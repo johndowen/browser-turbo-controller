@@ -267,3 +267,100 @@
 .vb-num {
   width: 5.5em;
 }
+
+/* Text mode: a highlighted mirror under a transparent textarea, readouts in a gutter. */
+.wk-quick,
+.wk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.wk-chips {
+  min-height: 2.5rem;
+  margin: var(--space-2) 0 0;
+}
+.wk-text {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.wk-text__edit {
+  position: relative;
+  flex: 1 1 60%;
+  min-width: 0;
+  height: 330px;
+}
+.wk-text__mirror,
+.wk-text__input,
+.wk-text__gutter {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-3);
+  font: var(--text-sm) / 1.5 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
+.wk-text__mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+.wk-text__input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow: auto;
+  color: transparent;
+  caret-color: var(--color-text);
+  background: transparent;
+  resize: none;
+}
+.wk-line {
+  height: 1.5em;
+}
+.wk-line--error {
+  text-decoration: underline wavy var(--color-danger);
+}
+.tok--label { font-weight: 600; }
+.tok--dash { opacity: 0.6; }
+.tok--duration { color: var(--color-accent, currentColor); }
+.tok--power { color: var(--color-success, currentColor); }
+.tok--ramp { font-style: italic; }
+.tok--repeat { font-weight: 700; text-decoration: underline; }
+.wk-text__gutter {
+  flex: 0 1 12rem;
+  min-width: 5rem;
+  overflow: hidden;
+  padding-inline: 0;
+  border-block: 1px solid transparent;
+  color: var(--color-muted, inherit);
+}
+.wk-gut {
+  height: 1.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wk-gut--error {
+  color: var(--color-danger, inherit);
+}
+.wk-sr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 40rem) {
+  .wk-text__gutter {
+    flex-basis: 6rem;
+    font-size: var(--text-xs, 0.75rem);
+  }
+}

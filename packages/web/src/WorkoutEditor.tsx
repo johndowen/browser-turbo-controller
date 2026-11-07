@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ZONES, calculate, parseWorkout, parseWorkoutModel, planWorkout } from "@turbo/core";
 import { loadBuilderMode, lineStartOffset, saveBuilderMode, type BuilderMode } from "./builderMode.js";
+import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
 import { formatDuration } from "./format.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
@@ -95,17 +96,7 @@ export function WorkoutEditor({
           )
         ) : (
           <>
-            <label htmlFor="workout-text" className="wk-label">
-              Workout notation
-            </label>
-            <textarea
-              id="workout-text"
-              ref={textarea}
-              value={text}
-              spellCheck={false}
-              onChange={(e) => onTextChange(e.target.value)}
-              className="wk-textarea"
-            />
+            <TextNotation text={text} onTextChange={onTextChange} ftp={ftp} textarea={textarea} />
             <p>
               <small className="wk-muted">
                 Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A
