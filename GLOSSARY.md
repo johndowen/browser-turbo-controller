@@ -88,6 +88,10 @@ _Avoid_: Planner, schedule (it shows what was ridden, not what is planned)
 Sending a finished Ride to an outside service (intervals.icu, or Strava) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from Strava.
 _Avoid_: Sync, share, send
 
+**Import**:
+Bringing an Outdoor Ride into the app from a FIT file or from intervals.icu. Import is add-only and the opposite direction to Upload.
+_Avoid_: Download, sync (for files), pull
+
 **Remote**:
 A handheld input device the Rider uses to move through the screens and select options without a mouse or keyboard, such as an Xbox gamepad. During a Ride it also toggles Paused and applies Intensity Adjustments.
 _Avoid_: Controller (that is ambiguous with the Turbo)
