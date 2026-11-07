@@ -24,6 +24,7 @@ export function App() {
   const [writeError, setWriteError] = useState<string | null>(null);
   // Kept while riding, so Back from the Ride screen returns to where the Rider was.
   const [screen, setScreen] = useState<Screen>("workouts");
+  const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
@@ -92,7 +93,7 @@ export function App() {
           }}
         />
       ) : library && screen === "settings" ? (
-        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setScreen("workouts")} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
+        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={showWorkouts} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
       ) : library ? (
         <>
           {interrupted ? (
@@ -110,21 +111,23 @@ export function App() {
               </button>
             </section>
           ) : null}
-          {screen === "workouts" && (
-            <WorkoutLibrary
-              library={library}
-              ftp={library.ftp}
-              onChange={refresh}
-              onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
-            />
-          )}
-          {rideFiles ? (
-            <>
-              {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
-              {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} />}
-              {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
-            </>
-          ) : null}
+          <div className="screen" key={screen}>
+            {screen === "workouts" && (
+              <WorkoutLibrary
+                library={library}
+                ftp={library.ftp}
+                onChange={refresh}
+                onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
+              />
+            )}
+            {rideFiles ? (
+              <>
+                {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} onStartRide={showWorkouts} />}
+                {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} onStartRide={showWorkouts} />}
+                {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} onStartRide={showWorkouts} />}
+              </>
+            ) : null}
+          </div>
         </>
       ) : error ? null : (
         <p>Loading…</p>

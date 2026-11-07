@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "./icons.js";
 import {
   FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, fitnessStart, fitnessWindow, formZone, listRides, localDay, stepDay,
   type FitnessDay, type FitnessRange, type FormZone, type RideFileStore, type StartingForm,
@@ -14,7 +15,7 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
 };
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
-export function FitnessView({ rideFiles, refreshKey, startingForm }: { rideFiles: RideFileStore; refreshKey: unknown; startingForm: StartingForm | null }) {
+export function FitnessView({ rideFiles, refreshKey, startingForm, onStartRide }: { rideFiles: RideFileStore; refreshKey: unknown; startingForm: StartingForm | null; onStartRide: () => void }) {
   const [series, setSeries] = useState<FitnessDay[] | null>(null);
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,11 @@ export function FitnessView({ rideFiles, refreshKey, startingForm }: { rideFiles
     <section className="fitness">
       <h2>Fitness</h2>
       {error ? <p role="alert">{error}</p> : null}
-      {series && !today ? <p>No Rides yet. Finish an Indoor Ride to see your Fitness, Fatigue and Form.</p> : null}
+      {series && !today ? (
+        <EmptyState icon="fitness" title="No Fitness history yet" actionLabel="Pick a Workout" onAction={onStartRide}>
+          Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
+        </EmptyState>
+      ) : null}
       {today && series ? (
         <>
           <dl className="fitness-today">

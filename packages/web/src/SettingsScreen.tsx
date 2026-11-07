@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Icon } from "./icons.js";
 import { THEME_CHOICES, backupChunks, deleteAllData, parseBackup, restoreBackup, type Library, type RideFileStore, type ThemeChoice } from "@turbo/core";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
@@ -75,7 +76,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
     <section aria-label="Settings" className="settings">
       <div className="settings__header">
         <button type="button" onClick={onBack}>
-          ← Back
+          <Icon name="back" /> Back
         </button>
         <h2 className="settings__title">Settings</h2>
       </div>

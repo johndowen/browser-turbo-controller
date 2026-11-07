@@ -21,6 +21,7 @@ import { formatClock } from "./format.js";
 import { arcFraction, onZoneColour } from "./dial.js";
 import "./ride.css";
 import { LapTable } from "./LapTable.js";
+import { Icon } from "./icons.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 
@@ -222,6 +223,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
     <section className="ride-screen">
       <p className="ride-title">
         <button type="button" onClick={() => void close()}>
+          <Icon name="back" />
           Back to Library
         </button>
         <b className="ride-title-name">Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
@@ -256,33 +258,42 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
                   </>
                 ) : null}
                 <button type="button" onClick={start}>
+                  <Icon name="play" />
                   Start Ride{realTurbo ? "" : " with the simulated Turbo"}
                 </button>
               </>
             ) : (
               <>
                 <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
+                  <Icon name="pause" />
                   Pause
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Resumed", ride.resume())}>
+                  <Icon name="play" />
                   Resume
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
+                  <Icon name="minus" />
                   -1%
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Intensity raised", ride.adjust(1))}>
+                  <Icon name="plus" />
                   +1%
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Step skipped", ride.skip())}>
+                  <Icon name="skip" />
                   Skip Step
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Lap added", ride.lap())}>
+                  <Icon name="lap" />
                   Lap
                 </button>
                 <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
+                  <Icon name="finish" />
                   Finish
                 </button>
                 <button type="button" className="btn-danger" disabled={discarded} onClick={() => void discard()}>
+                  <Icon name="trash" />
                   Discard…
                 </button>
               </>
@@ -445,11 +456,11 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
   return (
     <div aria-label="Ride readouts" className="ride-readouts">
-      <div className="ride-dial">
+      <div className={state.phase === "finished" ? "ride-dial ride-dial-finished" : "ride-dial"}>
         <svg viewBox="0 0 220 220" aria-hidden="true">
           <g transform="rotate(135 110 110)" fill="none" strokeWidth="16" strokeLinecap="round">
             <circle cx="110" cy="110" r={RING_RADIUS} stroke="var(--color-track)" strokeDasharray={arc(RING_SWEEP * RING_LENGTH)} />
-            {filled > 0 ? <circle cx="110" cy="110" r={RING_RADIUS} stroke={zone.colour} strokeDasharray={arc(filled)} /> : null}
+            <circle cx="110" cy="110" r={RING_RADIUS} strokeOpacity={filled > 0 ? 1 : 0} stroke={zone.colour} strokeDasharray={arc(filled)} />
           </g>
         </svg>
         <div className="ride-dial-text">
