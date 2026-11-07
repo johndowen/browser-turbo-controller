@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createRemote, isRideControl, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput, rideRemote } from "@turbo/core";
+import { createRemote, isRideControl, rideRemote, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput } from "@turbo/core";
 import { pickNext, type Direction } from "./spatialFocus.js";
 
 const FOCUSABLE =
