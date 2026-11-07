@@ -15,12 +15,11 @@ export function FitnessView({ rideFiles, refreshKey }: { rideFiles: RideFileStor
     listRides(rideFiles).then(
       (rides) => {
         const now = new Date();
-        const first = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - WEEKS * 7 + 1).getTime());
-        // Start earlier than the window so the lines are warmed up, then show only the window.
+        const firstShown = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - WEEKS * 7 + 1).getTime());
+        // The series runs from the first Load so the lines are warmed up; show only the window.
+        // It always ends today, so a non-empty window includes today.
         const series = fitnessSeries({ loads: dailyLoads(rides), finalDay: localDay(now.getTime()) });
-        const today = localDay(now.getTime());
-        const shown = series.filter((d) => d.date >= first);
-        setDays(shown.length > 0 && shown[shown.length - 1]!.date === today ? shown : []);
+        setDays(series.filter((d) => d.date >= firstShown));
       },
       (e: unknown) => setError(errorMessage(e)),
     );

@@ -14,6 +14,8 @@ import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+const VIEW_LABELS = { history: "Ride history", calendar: "Calendar", fitness: "Fitness" } as const;
+
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
@@ -121,17 +123,13 @@ export function App() {
               <nav aria-label="Finished Rides" style={{ display: "flex", gap: 8, margin: "12px 0" }}>
                 {(["history", "calendar", "fitness"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ fontWeight: view === v ? 700 : 400 }}>
-                    {v === "history" ? "Ride history" : v === "calendar" ? "Calendar" : "Fitness"}
+                    {VIEW_LABELS[v]}
                   </button>
                 ))}
               </nav>
-              {view === "history" ? (
-                <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} />
-              ) : view === "calendar" ? (
-                <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />
-              ) : (
-                <FitnessView rideFiles={rideFiles} refreshKey={interrupted} />
-              )}
+              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} />}
+              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
+              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={interrupted} />}
             </>
           ) : null}
         </>
