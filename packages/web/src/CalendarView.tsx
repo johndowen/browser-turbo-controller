@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { analyseRide, buildCalendar, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type WeekFitness } from "@turbo/core";
+import { analyseRide, buildCalendar, fitnessStart, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
 import { formatDuration } from "./format.js";
 import { AnalysisView } from "./RideHistory.js";
 import "./calendar.css";
@@ -18,7 +18,7 @@ const weekLabel = (w: CalendarWeek) => {
 };
 
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
-export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileStore; refreshKey: unknown }) {
+export function CalendarView({ rideFiles, refreshKey, startingForm }: { rideFiles: RideFileStore; refreshKey: unknown; startingForm: StartingForm | null }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileSto
   };
 
   if (open) return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
-  const weeks = rides ? buildCalendar(rides) : [];
+  const weeks = rides ? buildCalendar(rides, undefined, fitnessStart(startingForm)) : [];
   return (
     <section className="calendar">
       <h2>Calendar</h2>

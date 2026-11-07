@@ -93,3 +93,16 @@ describe("buildCalendar", () => {
     });
   });
 });
+
+describe("buildCalendar starting values", () => {
+  it("matches the Fitness series and ignores Rides before the start date", () => {
+    const start = { date: "2026-11-04", fitness: 40, fatigue: 60 };
+    const rides = [ride("a", new Date(2026, 9, 1, 9).getTime(), { load: 999 }), ride("b", new Date(2026, 10, 5, 9).getTime(), { load: 80 })];
+    const week = buildCalendar(rides, "2026-11-08", start).find((w) => w.weekStart === "2026-11-02")!;
+    const series = fitnessSeries({ loads: dailyLoads(rides), start, finalDay: "2026-11-08" });
+    const end = series[series.length - 1]!;
+    expect(week.fitness!.fitness).toBeCloseTo(end.fitness, 10);
+    expect(week.fitness!.fatigue).toBeCloseTo(end.fatigue, 10);
+    expect(week.fitness!.ramp).toBeCloseTo(end.fitness - 40, 10);
+  });
+});

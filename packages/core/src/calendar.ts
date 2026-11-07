@@ -3,7 +3,7 @@
  * days, newest first, with totals for each week. Days are in the local time zone.
  */
 import type { RideSummary } from "./analysis.js";
-import { dailyLoads, fitnessSeries, localDay } from "./fitness.js";
+import { dailyLoads, fitnessSeries, localDay, type FitnessInput } from "./fitness.js";
 
 export interface CalendarDay {
   /** Local date as YYYY-MM-DD. */
@@ -49,9 +49,9 @@ function mondayOf(ms: number): Date {
 
 /**
  * Weeks from the one holding the newest Ride back to the one holding the oldest,
- * newest first. Weeks with no Rides in between are kept, empty.
+ * newest first. Weeks with no Rides in between are kept, empty. Fitness starts from `start` when given.
  */
-export function buildCalendar(rides: readonly RideSummary[], today: string = localDay(Date.now())): CalendarWeek[] {
+export function buildCalendar(rides: readonly RideSummary[], today: string = localDay(Date.now()), start?: FitnessInput["start"] | undefined): CalendarWeek[] {
   if (rides.length === 0) return [];
   const byDay = new Map<string, RideSummary[]>();
   for (const r of [...rides].sort((a, b) => a.startedAt - b.startedAt)) {
@@ -62,7 +62,7 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
   const oldest = mondayOf(Math.min(...times));
   const newest = mondayOf(Math.max(...times));
   const finalDay = earlier(dateKey(addDays(newest, 6)), today);
-  const series = new Map(fitnessSeries({ loads: dailyLoads(rides), finalDay }).map((d) => [d.date, d]));
+  const series = new Map(fitnessSeries({ loads: dailyLoads(rides), finalDay, start }).map((d) => [d.date, d]));
   const weeks: CalendarWeek[] = [];
   for (let monday = newest; monday >= oldest; monday = addDays(monday, -7)) {
     const days: CalendarDay[] = [];
@@ -71,7 +71,9 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
       days.push({ date, rides: byDay.get(date) ?? [] });
     }
     const end = series.get(earlier(days[6]!.date, today));
-    const before = series.get(dateKey(addDays(monday, -1)));
+    const dayBefore = dateKey(addDays(monday, -1));
+    const startsLater = start !== undefined && start.date <= finalDay && start.date > dayBefore;
+    const before = series.get(dayBefore)?.fitness ?? (startsLater ? start.fitness : 0);
     const weekRides = days.flatMap((d) => d.rides);
     weeks.push({
       weekStart: dateKey(monday),
@@ -80,7 +82,7 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
       durationSeconds: weekRides.reduce((n, r) => n + r.durationSeconds, 0),
       distanceMeters: weekRides.reduce((n, r) => n + (r.distanceMeters ?? 0), 0),
       load: weekRides.reduce((n, r) => n + (r.load ?? 0), 0),
-      fitness: end ? { fitness: end.fitness, fatigue: end.fatigue, form: end.form, ramp: end.fitness - (before?.fitness ?? 0) } : null,
+      fitness: end ? { fitness: end.fitness, fatigue: end.fatigue, form: end.form, ramp: end.fitness - before } : null,
     });
   }
   return weeks;

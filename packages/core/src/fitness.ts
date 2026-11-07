@@ -4,6 +4,7 @@
  * weighted averages of daily Load with fixed time constants of 42 and 7 days.
  */
 import type { RideSummary } from "./analysis.js";
+import type { StartingForm } from "./library.js";
 import type { OutdoorLoad } from "./outdoorLoad.js";
 
 export const FITNESS_DAYS = 42;
@@ -26,9 +27,10 @@ export interface FitnessInput {
   readonly loads: ReadonlyMap<string, number> | Readonly<Record<string, number>>;
   /**
    * Fitness and Fatigue at the end of the day before `date`, where the series begins.
-   * Without it the series begins on the first day with Load and both start at zero.
+   * Rides before `date` are ignored. Without it, or when `date` is after `finalDay`, the series
+   * begins on the first day with Load and both start at zero.
    */
-  readonly start?: { readonly date: string; readonly fitness: number; readonly fatigue: number };
+  readonly start?: { readonly date: string; readonly fitness: number; readonly fatigue: number } | undefined;
   /** Last day of the series, inclusive. */
   readonly finalDay: string;
 }
@@ -61,15 +63,21 @@ export function dailyLoads(rides: readonly (RideSummary | OutdoorRideLoad)[]): M
   return loads;
 }
 
+/** The series start for the Rider's starting Fitness and Fatigue; undefined when none were entered. */
+export function fitnessStart(form: StartingForm | null): FitnessInput["start"] {
+  return form ? { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue } : undefined;
+}
+
 /** The daily series from the start (or first Load) to the final day; empty when there is nothing to show. */
 export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   const loads = input.loads instanceof Map ? input.loads : new Map(Object.entries(input.loads));
-  let first = input.start?.date;
+  const start = input.start && input.start.date <= input.finalDay ? input.start : undefined;
+  let first = start?.date;
   if (first === undefined) for (const [day, load] of loads) if (load !== 0 && (first === undefined || day < first)) first = day;
   if (first === undefined || first > input.finalDay) return [];
 
-  let fitness = input.start?.fitness ?? 0;
-  let fatigue = input.start?.fatigue ?? 0;
+  let fitness = start?.fitness ?? 0;
+  let fatigue = start?.fatigue ?? 0;
   const keepFitness = Math.exp(-1 / FITNESS_DAYS);
   const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
   const series: FitnessDay[] = [];

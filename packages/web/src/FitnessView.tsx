@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, fitnessWindow, formZone, listRides, localDay, stepDay,
-  type FitnessDay, type FitnessRange, type FormZone, type RideFileStore,
+  FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, fitnessStart, fitnessWindow, formZone, listRides, localDay, stepDay,
+  type FitnessDay, type FitnessRange, type FormZone, type RideFileStore, type StartingForm,
 } from "@turbo/core";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
@@ -15,7 +15,7 @@ const ZONE_COLOURS: Record<FormZone["name"], string> = {
 };
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
-export function FitnessView({ rideFiles, refreshKey }: { rideFiles: RideFileStore; refreshKey: unknown }) {
+export function FitnessView({ rideFiles, refreshKey, startingForm }: { rideFiles: RideFileStore; refreshKey: unknown; startingForm: StartingForm | null }) {
   const [series, setSeries] = useState<FitnessDay[] | null>(null);
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const [error, setError] = useState<string | null>(null);
@@ -23,10 +23,10 @@ export function FitnessView({ rideFiles, refreshKey }: { rideFiles: RideFileStor
   useEffect(() => {
     listRides(rideFiles).then(
       // The series runs from the first Load to today so the lines are warmed up.
-      (rides) => setSeries(fitnessSeries({ loads: dailyLoads(rides), finalDay: localDay(Date.now()) })),
+      (rides) => setSeries(fitnessSeries({ loads: dailyLoads(rides), finalDay: localDay(Date.now()), start: fitnessStart(startingForm) })),
       (e: unknown) => setError(errorMessage(e)),
     );
-  }, [rideFiles, refreshKey]);
+  }, [rideFiles, refreshKey, startingForm?.asOf, startingForm?.fitness, startingForm?.fatigue]);
 
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];

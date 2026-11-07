@@ -160,3 +160,21 @@ describe("dayReadout and stepDay", () => {
     expect(stepDay(7, null, 1)).toBe(0);
   });
 });
+
+describe("fitnessSeries starting values", () => {
+  it("builds later Rides on the starting values", () => {
+    const s = fitnessSeries({
+      loads: { "2026-11-02": 100 },
+      start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
+      finalDay: "2026-11-02",
+    });
+    expect(s[1]!.form).toBeCloseTo(40 * kf - 60 * kt, 10);
+    expect(s[1]!.fitness).toBeCloseTo(40 * kf * kf + 100 * (1 - kf), 10);
+  });
+
+  it("ignores starting values dated in the future, as if none were entered", () => {
+    const loads = { "2026-11-01": 50 };
+    const withFuture = fitnessSeries({ loads, start: { date: "2026-12-01", fitness: 40, fatigue: 60 }, finalDay: "2026-11-03" });
+    expect(withFuture).toEqual(fitnessSeries({ loads, finalDay: "2026-11-03" }));
+  });
+});

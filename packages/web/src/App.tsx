@@ -112,8 +112,8 @@ export function App() {
                 ))}
               </nav>
               {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} />}
-              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
-              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={interrupted} />}
+              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={interrupted} startingForm={library.startingForm} />}
+              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={interrupted} startingForm={library.startingForm} />}
             </>
           ) : null}
         </>
