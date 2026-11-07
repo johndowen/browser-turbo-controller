@@ -92,6 +92,14 @@ _Avoid_: Sync, share, send
 Bringing an Outdoor Ride into the app from a FIT file or from intervals.icu. Import is add-only and the opposite direction to Upload.
 _Avoid_: Download, sync (for files), pull
 
+**Pattern**:
+A template that generates the Steps of a Workout from a few numbers (repeats, effort time, effort power). Once generated it is an ordinary Workout.
+_Avoid_: Preset, template (template is for Workouts a Rider saves)
+
+**Visual mode** / **Text mode**:
+The two ways to edit a Workout in the builder. Visual mode edits Steps as blocks and on the preview graph; Text mode edits the notation directly. Both edit the same Workout.
+_Avoid_: Simple/advanced mode, YAML, code
+
 **Remote**:
 A handheld input device the Rider uses to move through the screens and select options without a mouse or keyboard, such as an Xbox gamepad. During a Ride it also toggles Paused and applies Intensity Adjustments.
 _Avoid_: Controller (that is ambiguous with the Turbo)
