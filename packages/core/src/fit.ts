@@ -32,8 +32,8 @@ const SESSION = 18;
 const LAP = 19;
 const RECORD = 20;
 const EVENT = 21;
-const ACTIVITY = 34;
 const WORKOUT = 26;
+const ACTIVITY = 34;
 /** FIT sport cycling, and sub sport virtual activity (what Strava shows as a virtual ride). */
 const SPORT_CYCLING = 2;
 const SUB_SPORT_VIRTUAL = 58;
