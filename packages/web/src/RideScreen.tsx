@@ -1,13 +1,13 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
-  ZONES,
-  liveStats,
-  zoneOf,
   Ride,
+  ZONES,
   focusWarning,
+  liveStats,
   simulatedHeartRateStrap,
   simulatedTurbo,
+  zoneOf,
   type ActionResult,
   type Device,
   type Gap,
@@ -374,40 +374,40 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
 
   return (
     <>
-    <Readouts state={state} last={last} />
-    <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "2px 12px", margin: "0 0 10px" }}>
-      <dt>State</dt>
-      <dd style={{ margin: 0, fontWeight: 600 }}>{discarded ? "Discarded" : status(state)}</dd>
-      <dt>Workout clock</dt>
-      <dd style={{ margin: 0 }}>
-        {formatClock(state.workoutSeconds)} / {formatClock(total)}
-        {state.cooldownSeconds > 0 ? ` + ${formatClock(state.cooldownSeconds)} cool-down` : ""}
-      </dd>
-      <dt>Current Step</dt>
-      <dd style={{ margin: 0 }}>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
-      <dt>Turbo target</dt>
-      <dd style={{ margin: 0 }}>{ride.target} W</dd>
-      <dt>Intensity</dt>
-      <dd style={{ margin: 0 }}>{adjustment}</dd>
-      <dt>Devices</dt>
-      <dd style={{ margin: 0 }}>
-        Turbo {state.turbo}, heart-rate strap {state.heartRate}
-      </dd>
-      <dt>Laps</dt>
-      <dd style={{ margin: 0 }}>
-        {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
-      </dd>
-      <dt>Gaps</dt>
-      <dd style={{ margin: 0 }}>
-        {state.pauses.length === 0 ? "None" : (
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {state.pauses.map((gap, i) => (
-              <li key={i}>{describeGap(gap)}</li>
-            ))}
-          </ul>
-        )}
-      </dd>
-    </dl>
+      <Readouts state={state} last={last} />
+      <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "2px 12px", margin: "0 0 10px" }}>
+        <dt>State</dt>
+        <dd style={{ margin: 0, fontWeight: 600 }}>{discarded ? "Discarded" : status(state)}</dd>
+        <dt>Workout clock</dt>
+        <dd style={{ margin: 0 }}>
+          {formatClock(state.workoutSeconds)} / {formatClock(total)}
+          {state.cooldownSeconds > 0 ? ` + ${formatClock(state.cooldownSeconds)} cool-down` : ""}
+        </dd>
+        <dt>Current Step</dt>
+        <dd style={{ margin: 0 }}>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
+        <dt>Turbo target</dt>
+        <dd style={{ margin: 0 }}>{ride.target} W</dd>
+        <dt>Intensity</dt>
+        <dd style={{ margin: 0 }}>{adjustment}</dd>
+        <dt>Devices</dt>
+        <dd style={{ margin: 0 }}>
+          Turbo {state.turbo}, heart-rate strap {state.heartRate}
+        </dd>
+        <dt>Laps</dt>
+        <dd style={{ margin: 0 }}>
+          {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
+        </dd>
+        <dt>Gaps</dt>
+        <dd style={{ margin: 0 }}>
+          {state.pauses.length === 0 ? "None" : (
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {state.pauses.map((gap, i) => (
+                <li key={i}>{describeGap(gap)}</li>
+              ))}
+            </ul>
+          )}
+        </dd>
+      </dl>
     </>
   );
 }
@@ -429,6 +429,7 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
     </div>
   );
   const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
+  const speedKmh = last?.speed == null ? null : last.speed * 3.6;
   return (
     <div aria-label="Ride readouts" style={{ margin: "0 0 12px" }}>
       <div style={{ border: `3px solid ${zone.colour}`, borderRadius: 8, padding: "6px 14px", marginBottom: 8 }}>
@@ -448,7 +449,7 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
         {tile("Heart rate", number(last?.heartRate), "bpm")}
         {tile("Average power", number(live.averagePower), "W")}
         {tile("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
-        {tile("Speed", number(last?.speed === null || last?.speed === undefined ? null : last.speed * 3.6, 1), "km/h")}
+        {tile("Speed", number(speedKmh, 1), "km/h")}
         {tile("Distance", state.distance > 0 || last?.distance != null ? (state.distance / 1000).toFixed(2) : PLACEHOLDER, "km")}
         {tile("Elapsed", formatClock(live.elapsedSeconds), "")}
         {tile("Remaining", formatClock(live.remainingSeconds), "")}
