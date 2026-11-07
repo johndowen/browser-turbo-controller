@@ -13,7 +13,16 @@ export {
   type WorkoutError,
   type WorkoutStep,
 } from "./workout.js";
-export { formatWorkoutModel, parseWorkoutModel, type ModelItem, type ModelParseResult, type ModelRepeat, type ModelStep, type ModelStepInRepeat, type WorkoutModel } from "./workoutModel.js";
+export {
+  formatWorkoutModel,
+  parseWorkoutModel,
+  type ModelItem,
+  type ModelParseResult,
+  type ModelRepeat,
+  type ModelStep,
+  type ModelStepInRepeat,
+  type WorkoutModel,
+} from "./workoutModel.js";
 export { ZONES, zoneOf, type Zone } from "./zones.js";
 export {
   MAX_FTP,
