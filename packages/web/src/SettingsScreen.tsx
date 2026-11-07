@@ -72,12 +72,12 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
     }
   };
   return (
-    <section aria-label="Settings" style={{ maxWidth: 640 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <section aria-label="Settings" className="settings">
+      <div className="settings__header">
         <button type="button" onClick={onBack}>
           ← Back
         </button>
-        <h2 style={{ margin: 0 }}>Settings</h2>
+        <h2 className="settings__title">Settings</h2>
       </div>
       <h3>Rider</h3>
       <p>
@@ -87,10 +87,10 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
       </p>
       <RiderForm library={library} onChange={onChange} />
       <h3>Appearance</h3>
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="settings__choices">
         <legend>Theme</legend>
         {THEME_CHOICES.map((choice) => (
-          <label key={choice} style={{ display: "block", margin: "6px 0" }}>
+          <label key={choice} className="settings__choice">
             <input
               type="radio"
               name="theme"
@@ -116,9 +116,9 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
         <button type="button" onClick={backUp} disabled={backingUp || !rideFiles}>
           Back up
         </button>{" "}
-        <span style={{ color: "#666" }}>Saves your Profile, Workouts and Ride Files to one file. The intervals.icu key is never included.</span>
+        <span className="muted">Saves your Profile, Workouts and Ride Files to one file. The intervals.icu key is never included.</span>
         {backup ? (
-          <span role={backup.failed ? "alert" : "status"} style={{ color: backup.failed ? "#c0392b" : "#2e7d32" }}>
+          <span role={backup.failed ? "alert" : "status"} className={backup.failed ? "msg--error" : "msg--ok"}>
             {" "}
             {backup.text}
           </span>
@@ -140,7 +140,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
         <button type="button" onClick={() => fileInput.current?.click()} disabled={!rideFiles}>
           Restore
         </button>{" "}
-        <span style={{ color: "#666" }}>Replaces all existing data with a backup file.</span>
+        <span className="muted">Replaces all existing data with a backup file.</span>
       </p>
       <p>
         <button type="button" onClick={deleteEverything} disabled={!rideFiles}>
