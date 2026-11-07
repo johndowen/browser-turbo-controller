@@ -258,6 +258,13 @@ function summarise(samples: readonly OutdoorSample[]): OutdoorSummary {
   };
 }
 
+/** The device serial number if the file has one, else its creation time. */
+function fileIdentity({ serial, timeCreated }: Decoded): string {
+  if (serial !== null) return `serial-${serial}`;
+  if (timeCreated !== null) return `created-${timeCreated}`;
+  return "unknown";
+}
+
 /**
  * Turn a FIT file's bytes into an Outdoor Ride, with its Load calculated from the
  * given FTP and Threshold Heart Rate (kept with the Load). Never throws: a file
@@ -274,7 +281,7 @@ export function importFit(bytes: Uint8Array, thresholds: Thresholds): FitImportR
   if (samples.length === 0) return { ok: false, reason: "The file has no ride records." };
 
   const startedAt = samples[0]!.ts;
-  const fileId = decoded.serial !== null ? `serial-${decoded.serial}` : decoded.timeCreated !== null ? `created-${decoded.timeCreated}` : "unknown";
+  const fileId = fileIdentity(decoded);
   const summary = summarise(samples);
   const watts = present(samples.map((s) => s.power));
   const heartRates = present(samples.map((s) => s.heartRate));
