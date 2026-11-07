@@ -23,6 +23,7 @@ export {
   type ModelStepInRepeat,
   type WorkoutModel,
 } from "./workoutModel.js";
+export * from "./workoutModelEdit.js";
 export { ZONES, zoneOf, type Zone } from "./zones.js";
 export {
   MAX_FTP,
