@@ -125,6 +125,7 @@ const ramp = (durationSeconds: number, from: number, to: number): ModelStepInRep
 
 const WARMUP_SECONDS = 600;
 const COOLDOWN_SECONDS = 300;
+const SWEET_SPOT_REST_PERCENT = 55;
 
 const warmup = (): ModelItem => ({ ...ramp(WARMUP_SECONDS, 40, 70), label: "Warmup" });
 const cooldown = (): ModelItem => ({ ...ramp(COOLDOWN_SECONDS, 60, 40), label: "Cooldown" });
@@ -152,7 +153,7 @@ export function generatePattern(id: PatternId, values: PatternValues = {}): Work
     case "sweet-spot":
       items.push(
         warmup(),
-        group("Sweet spot", v.repeats!, [steady(v.effortSeconds!, v.effortPercent!), steady(v.restSeconds!, 55)]),
+        group("Sweet spot", v.repeats!, [steady(v.effortSeconds!, v.effortPercent!), steady(v.restSeconds!, SWEET_SPOT_REST_PERCENT)]),
         cooldown(),
       );
       break;
@@ -166,14 +167,13 @@ export function generatePattern(id: PatternId, values: PatternValues = {}): Work
         cooldown(),
       );
       break;
-    case "ramp-test": {
+    case "ramp-test":
       items.push(warmup());
       for (let i = 0; i < v.steps!; i++) {
         items.push({ ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!), label: "Ramp test" });
       }
       items.push(cooldown());
       break;
-    }
     case "endurance":
       items.push(
         { ...ramp(WARMUP_SECONDS, 40, v.effortPercent!), label: "Warmup" },
