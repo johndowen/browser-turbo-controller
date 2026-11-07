@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { analyseRide, buildCalendar, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary } from "@turbo/core";
+import { formatDuration } from "./format.js";
+import { AnalysisView } from "./RideHistory.js";
+import "./calendar.css";
+
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
+const km = (m: number | null) => (m === null ? "–" : `${(m / 1000).toFixed(1)} km`);
+const parseDate = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+};
+const dayLabel = (key: string) => parseDate(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const weekLabel = (w: CalendarWeek) => {
+  const end = parseDate(w.days[6]!.date);
+  return `${parseDate(w.weekStart).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${end.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+};
+
+/** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
+export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileStore; refreshKey: unknown }) {
+  const [rides, setRides] = useState<RideSummary[] | null>(null);
+  const [open, setOpen] = useState<Analysis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    listRides(rideFiles).then(setRides, (e: unknown) => setError(errorMessage(e)));
+  }, [rideFiles, refreshKey]);
+
+  const show = async (id: string) => {
+    try {
+      setOpen(analyseRide(await rideFiles.read(id)));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  if (open) return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
+  const weeks = rides ? buildCalendar(rides) : [];
+  return (
+    <section className="calendar">
+      <h2>Calendar</h2>
+      {error ? <p role="alert">{error}</p> : null}
+      {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
+      {weeks.map((w) => (
+        <div className="calendar-week" key={w.weekStart}>
+          <header className="calendar-week-total">
+            <b>{weekLabel(w)}</b>
+            <span>{formatDuration(w.durationSeconds)}</span>
+            <span>{w.rideCount > 0 && w.distanceMeters === 0 ? "–" : km(w.distanceMeters)}</span>
+            <span>Load {Math.round(w.load)}</span>
+          </header>
+          {w.rideCount === 0 ? <p className="calendar-empty">No Rides this week.</p> : null}
+          <div className="calendar-days">
+            {w.days.map((d) => (
+              <div className={d.rides.length ? "calendar-day" : "calendar-day calendar-day-empty"} key={d.date}>
+                <div className="calendar-day-name">{dayLabel(d.date)}</div>
+                {d.rides.map((r) => (
+                  <button type="button" className="calendar-card" key={r.id} onClick={() => void show(r.id)}>
+                    <b>{r.name}</b>
+                    <PowerGraph ride={r} />
+                    <dl>
+                      <dt>Time</dt>
+                      <dd>{formatDuration(r.durationSeconds)}</dd>
+                      <dt>Distance</dt>
+                      <dd>{km(r.distanceMeters)}</dd>
+                      <dt>Avg power</dt>
+                      <dd>{r.averagePower === null ? "–" : `${num(r.averagePower)} W`}</dd>
+                      <dt>Avg HR</dt>
+                      <dd>{r.averageHeartRate === null ? "–" : `${num(r.averageHeartRate)} bpm`}</dd>
+                      <dt>Load</dt>
+                      <dd>{num(r.load)}</dd>
+                    </dl>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Small bar graph of power, each bar coloured by its Zone. */
+function PowerGraph({ ride }: { ride: RideSummary }) {
+  const slices = ride.powerGraph;
+  if (slices.length === 0) return null;
+  const top = Math.max(100, ...slices.map((s) => s.percentOfFtp));
+  const w = 100 / slices.length;
+  return (
+    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="calendar-graph" role="img" aria-label="Power over the Ride, coloured by Zone">
+      {slices.map((s, i) => {
+        const h = (s.percentOfFtp / top) * 24;
+        return <rect key={i} x={i * w} y={24 - h} width={w + 0.05} height={h} fill={ZONES[s.zone]!.colour} />;
+      })}
+    </svg>
+  );
+}

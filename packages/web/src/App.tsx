@@ -3,6 +3,7 @@ import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFile
 import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
 import { ConfirmHost, askConfirm } from "./remoteNavigation.js";
+import { CalendarView } from "./CalendarView.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { RiderWeightForm } from "./RiderWeightForm.js";
@@ -17,6 +18,7 @@ export function App() {
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
+  const [view, setView] = useState<"history" | "calendar">("history");
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -103,7 +105,18 @@ export function App() {
             onChange={refresh}
             onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
           />
-          {rideFiles ? <RideHistory rideFiles={rideFiles} refreshKey={interrupted} /> : null}
+          {rideFiles ? (
+            <>
+              <nav aria-label="Finished Rides" style={{ display: "flex", gap: 8, margin: "12px 0" }}>
+                {(["history", "calendar"] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ fontWeight: view === v ? 700 : 400 }}>
+                    {v === "history" ? "Ride history" : "Calendar"}
+                  </button>
+                ))}
+              </nav>
+              {view === "history" ? <RideHistory rideFiles={rideFiles} refreshKey={interrupted} /> : <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
+            </>
+          ) : null}
         </>
       ) : error ? null : (
         <p>Loading…</p>

@@ -101,14 +101,14 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBack: () => void }) {
+export function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBack: () => void }) {
   useBack(onBack);
   const r = a.ridden;
   const p = a.planned;
   return (
     <section>
       <button type="button" onClick={onBack}>
-        ← Ride history
+        ← Back
       </button>
       <h2>
         {a.name} <small style={{ fontWeight: "normal" }}>{when(a.startedAt)}</small>

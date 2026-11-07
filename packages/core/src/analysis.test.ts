@@ -120,5 +120,9 @@ describe("listRides", () => {
     expect(list.map((r) => r.id)).toEqual(["new", "old"]);
     expect(list[0]).toMatchObject({ name: "new", startedAt: 2_000_000 });
     expect(list[0]!.load).not.toBeNull();
+    expect(list[0]).toMatchObject({ averagePower: 100, averageHeartRate: null });
+    expect(list[0]!.distanceMeters).toBeGreaterThan(0);
+    expect(list[0]!.powerGraph.length).toBeGreaterThan(0);
+    expect(list[0]!.powerGraph[0]).toMatchObject({ percentOfFtp: 50, zone: 0 });
   });
 });
