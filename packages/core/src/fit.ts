@@ -7,6 +7,7 @@
  * around the gap and no record is invented inside it. A Resumed Ride is one
  * Ride File and so exports as one activity (one session).
  */
+import { calculate } from "./calc.js";
 import { foldRideFile, type RideSample, type RideState } from "./ride.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
@@ -23,6 +24,7 @@ const UINT8 = 0x02;
 const UINT16 = 0x84;
 const UINT32 = 0x86;
 const UINT32Z = 0x8c;
+const STRING = 0x07;
 
 // Global message numbers.
 const FILE_ID = 0;
@@ -30,16 +32,24 @@ const SESSION = 18;
 const LAP = 19;
 const RECORD = 20;
 const EVENT = 21;
+const WORKOUT = 26;
 const ACTIVITY = 34;
+/** FIT sport cycling, and sub sport virtual activity (what Strava shows as a virtual ride). */
+const SPORT_CYCLING = 2;
+const SUB_SPORT_VIRTUAL = 58;
+const WORKOUT_NAME_BYTES = 32;
 
 interface Field {
   readonly num: number;
   readonly type: number;
   /** Absent values are written as the type's invalid value. */
   readonly value: number | null | undefined;
+  /** Text for a STRING field, written null-terminated in a fixed width. */
+  readonly text?: string;
+  readonly size?: number;
 }
 
-const SIZE: Record<number, number> = { [ENUM]: 1, [UINT8]: 1, [UINT16]: 2, [UINT32]: 4, [UINT32Z]: 4 };
+const SIZE: Record<number, number> = { [STRING]: 1, [ENUM]: 1, [UINT8]: 1, [UINT16]: 2, [UINT32]: 4, [UINT32Z]: 4 };
 const INVALID: Record<number, number> = { [ENUM]: 0xff, [UINT8]: 0xff, [UINT16]: 0xffff, [UINT32]: 0xffffffff, [UINT32Z]: 0 };
 
 function crc16(bytes: readonly number[], crc = 0): number {
@@ -59,6 +69,25 @@ function littleEndian(value: number, size: number): number[] {
   return Array.from({ length: size }, (_, i) => Math.floor(value / 2 ** (8 * i)) & 0xff);
 }
 
+/** Code point as UTF-8 bytes. */
+function utf8(codePoint: number): number[] {
+  if (codePoint < 0x80) return [codePoint];
+  if (codePoint < 0x800) return [0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f)];
+  if (codePoint < 0x10000) return [0xe0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f)];
+  return [0xf0 | (codePoint >> 18), 0x80 | ((codePoint >> 12) & 0x3f), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f)];
+}
+
+/** UTF-8 cut on a character boundary, null-terminated, zero padded to the width. */
+function fitText(text: string, width: number): number[] {
+  const bytes: number[] = [];
+  for (const ch of text) {
+    const encoded = utf8(ch.codePointAt(0)!);
+    if (bytes.length + encoded.length > width - 1) break;
+    bytes.push(...encoded);
+  }
+  return [...bytes, ...Array<number>(width - bytes.length).fill(0)];
+}
+
 class FitWriter {
   private readonly data: number[] = [];
   private readonly defined = new Map<number, string>();
@@ -68,11 +97,15 @@ class FitWriter {
     const shape = `${globalNum}:${fields.map((f) => `${f.num}/${f.type}`).join(",")}`;
     if (this.defined.get(local) !== shape) {
       this.data.push(0x40 | local, 0, 0, ...littleEndian(globalNum, 2), fields.length);
-      for (const f of fields) this.data.push(f.num, SIZE[f.type]!, f.type);
+      for (const f of fields) this.data.push(f.num, f.size ?? SIZE[f.type]!, f.type);
       this.defined.set(local, shape);
     }
     this.data.push(local);
     for (const f of fields) {
+      if (f.type === STRING) {
+        this.data.push(...fitText(f.text ?? "", f.size!));
+        continue;
+      }
       const size = SIZE[f.type]!;
       const v = f.value;
       this.data.push(...littleEndian(v === null || v === undefined ? INVALID[f.type]! : Math.round(v), size));
@@ -198,11 +231,27 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   });
   w.message(1, EVENT, timerEvent(last.ts, false));
 
+  // The same numbers Analysis shows for the Ride; total work is in joules.
+  const stats = calculate(samples.map((p) => p.power), state.ftp);
+  const sessionNumbers: Field[] = stats
+    ? [
+        { num: 48, type: UINT32, value: stats.workKj * 1000 },
+        { num: 34, type: UINT16, value: stats.normalizedPower },
+        { num: 35, type: UINT16, value: stats.load * 10 },
+        { num: 36, type: UINT16, value: stats.intensityFactor * 1000 },
+        { num: 45, type: UINT16, value: state.ftp },
+      ]
+    : [];
+  w.message(6, WORKOUT, [
+    { num: 4, type: ENUM, value: SPORT_CYCLING },
+    { num: 8, type: STRING, value: 0, text: state.name, size: WORKOUT_NAME_BYTES },
+  ]);
   w.message(4, SESSION, spanFields(0, { samples }, SESSION_AVG, 0, [
-    { num: 5, type: ENUM, value: 2 },
-    { num: 6, type: ENUM, value: 6 },
+    { num: 5, type: ENUM, value: SPORT_CYCLING },
+    { num: 6, type: ENUM, value: SUB_SPORT_VIRTUAL },
     { num: 25, type: UINT16, value: 0 },
     { num: 26, type: UINT16, value: laps.length },
+    ...sessionNumbers,
   ]));
   const whole = summary({ samples });
   w.message(5, ACTIVITY, [

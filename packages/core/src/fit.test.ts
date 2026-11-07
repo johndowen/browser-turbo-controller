@@ -121,6 +121,22 @@ describe("exportFit", () => {
     expect(m.eventMesgs!.filter((e) => e.eventType === "stopAll").length).toBe(2);
   });
 
+  it("carries work, Normalized power, Load, FTP, Workout name and virtual cycling flags", async () => {
+    const lines = await (await ride()).read("r1");
+    const a = analyseRide(lines);
+    const m = decode(exportFit(lines));
+    const session = m.sessionMesgs![0]!;
+    expect(session.sport).toBe("cycling");
+    expect(session.subSport).toBe("virtualActivity");
+    expect(session.totalWork).toBe(Math.round(a.ridden!.workKj * 1000));
+    expect(session.normalizedPower).toBe(Math.round(a.ridden!.normalizedPower));
+    expect(session.trainingStressScore).toBeCloseTo(a.ridden!.load, 0);
+    expect(session.intensityFactor).toBeCloseTo(a.ridden!.intensityFactor, 2);
+    expect(session.thresholdPower).toBe(200);
+    expect(m.workoutMesgs).toHaveLength(1);
+    expect(m.workoutMesgs![0]!.wktName).toBe("Over-unders");
+  });
+
   it("refuses a Ride that has not finished", async () => {
     const lines = (await (await ride()).read("r1")).slice(0, 20);
     expect(() => exportFit(lines)).toThrow();
