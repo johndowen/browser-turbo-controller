@@ -10,6 +10,7 @@
 import { calculate, type PowerStats } from "./calc.js";
 import { foldRideFile, type Gap, type PauseReason, type RideState } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
+import { zoneOf } from "./zones.js";
 
 export interface LapRow {
   readonly kind: "step" | "manual" | "cooldown";
@@ -67,6 +68,10 @@ export interface Analysis {
   readonly planned: PowerStats | null;
   /** Ridden Load minus planned Load, or null if either is missing. */
   readonly loadDifference: number | null;
+  /** Average over the seconds the heart-rate strap was read, or null if none. */
+  readonly averageHeartRate: number | null;
+  /** Distance ridden in metres, or null in a Ride File from before Virtual Speed. */
+  readonly distanceMeters: number | null;
   readonly laps: readonly LapRow[];
   readonly groups: readonly LapGroup[];
   readonly gaps: readonly GapRow[];
@@ -219,6 +224,8 @@ export function analyseRide(lines: readonly string[]): Analysis {
     ridden,
     planned,
     loadDifference: ridden && planned ? ridden.load - planned.load : null,
+    averageHeartRate: mean(state.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))),
+    distanceMeters: state.samples.at(-1)?.distance ?? null,
     laps,
     groups: groupLaps(state, laps),
     gaps: gapRows(state, startedAt),
@@ -234,6 +241,31 @@ export interface RideSummary {
   readonly load: number | null;
   /** Load of the Workout as planned, to compare with rides of the same Workout. */
   readonly plannedLoad: number | null;
+  readonly averagePower: number | null;
+  readonly averageHeartRate: number | null;
+  /** Metres, or null when the Ride File has no distance. */
+  readonly distanceMeters: number | null;
+  /** Power over the Ride in equal time slices, each with its Zone index, for a small graph. */
+  readonly powerGraph: readonly PowerSlice[];
+}
+
+export interface PowerSlice {
+  readonly percentOfFtp: number;
+  /** Zone index, 0 = Z1 ... 6 = Z7. */
+  readonly zone: number;
+}
+
+const GRAPH_SLICES = 48;
+
+function powerGraph(powers: readonly number[], ftp: number): PowerSlice[] {
+  const n = Math.min(GRAPH_SLICES, powers.length);
+  const slices: PowerSlice[] = [];
+  for (let i = 0; i < n; i++) {
+    const part = powers.slice(Math.floor((i * powers.length) / n), Math.floor(((i + 1) * powers.length) / n));
+    const percentOfFtp = (part.reduce((a, b) => a + b, 0) / part.length / ftp) * 100;
+    slices.push({ percentOfFtp, zone: zoneOf(percentOfFtp) });
+  }
+  return slices;
 }
 
 /** Finished Rides, newest first. Unfinished and unreadable Ride Files are skipped, not deleted. */
@@ -249,6 +281,10 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
         durationSeconds: a.ridden?.durationSeconds ?? 0,
         load: a.ridden?.load ?? null,
         plannedLoad: a.planned?.load ?? null,
+        averagePower: a.ridden?.averagePower ?? null,
+        averageHeartRate: a.averageHeartRate,
+        distanceMeters: a.distanceMeters,
+        powerGraph: powerGraph(a.chart.power.flatMap((p) => (p === null ? [] : [p])), a.ftp),
       });
     } catch {
       continue;

@@ -84,6 +84,7 @@ export {
   type GapRow,
   type LapGroup,
   type LapRow,
+  type PowerSlice,
   type RideSummary,
 } from "./analysis.js";
 export {
@@ -117,3 +118,4 @@ export {
   type Remote,
   type RemoteInput,
 } from "./remote.js";
+export { buildCalendar, type CalendarDay, type CalendarWeek } from "./calendar.js";
