@@ -1,5 +1,7 @@
-import { useMemo } from "react";
-import { ZONES, calculate, parseWorkout, planWorkout } from "@turbo/core";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ZONES, calculate, parseWorkout, parseWorkoutModel, planWorkout } from "@turbo/core";
+import { loadBuilderMode, lineStartOffset, saveBuilderMode, type BuilderMode } from "./builderMode.js";
+import { VisualBlocks } from "./VisualBlocks.js";
 import { formatDuration } from "./format.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
@@ -27,7 +29,26 @@ export function WorkoutEditor({
   onTextChange: (text: string) => void;
   ftp: number | null;
 }) {
+  const storage = typeof localStorage === "undefined" ? null : localStorage;
+  const [mode, setMode] = useState<BuilderMode>(() => loadBuilderMode(storage));
+  const [fixLine, setFixLine] = useState<number | null>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const parsed = useMemo(() => parseWorkout(text), [text]);
+  const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
+
+  const chooseMode = (next: BuilderMode) => {
+    setMode(next);
+    saveBuilderMode(storage, next);
+  };
+
+  // "Fix in Text mode": once the textarea is showing, put the caret at the error line.
+  useEffect(() => {
+    if (mode !== "text" || fixLine === null || !textarea.current) return;
+    const at = lineStartOffset(text, fixLine);
+    textarea.current.focus();
+    textarea.current.setSelectionRange(at, at);
+    setFixLine(null);
+  }, [mode, fixLine, text]);
   const plan = useMemo(() => (parsed.ok ? planWorkout(parsed.workout, ftp) : null), [parsed, ftp]);
   // Stats are computed in watts when an FTP is set, otherwise in percent of FTP
   // (FTP = 100), which gives the same Load, IF, Variability and Zone times.
@@ -43,28 +64,62 @@ export function WorkoutEditor({
   return (
     <div className="wk-editor">
       <div className="wk-editor__notation card">
-        <label htmlFor="workout-text" className="wk-label">
-          Workout notation
-        </label>
-        <textarea
-          id="workout-text"
-          value={text}
-          spellCheck={false}
-          onChange={(e) => onTextChange(e.target.value)}
-          className="wk-textarea"
-        />
+        <div className="wk-toggle" role="group" aria-label="Editing mode">
+          <button type="button" className="btn" aria-pressed={mode === "visual"} onClick={() => chooseMode("visual")}>
+            Visual
+          </button>
+          <button type="button" className="btn" aria-pressed={mode === "text"} onClick={() => chooseMode("text")}>
+            Text
+          </button>
+        </div>
+        {mode === "visual" ? (
+          modelResult.ok ? (
+            <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={onTextChange} />
+          ) : (
+            <div role="alert" className="wk-box wk-box--error">
+              <b>The notation cannot be read</b>
+              <p>
+                Line {modelResult.errors[0]!.line}: {modelResult.errors[0]!.message}
+              </p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setFixLine(modelResult.errors[0]!.line);
+                  chooseMode("text");
+                }}
+              >
+                Fix in Text mode
+              </button>
+            </div>
+          )
+        ) : (
+          <>
+            <label htmlFor="workout-text" className="wk-label">
+              Workout notation
+            </label>
+            <textarea
+              id="workout-text"
+              ref={textarea}
+              value={text}
+              spellCheck={false}
+              onChange={(e) => onTextChange(e.target.value)}
+              className="wk-textarea"
+            />
+            <p>
+              <small className="wk-muted">
+                Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A
+                standalone <code>Nx</code> (<code>Sets 10x</code> or just <code>10x</code>) repeats the Steps below it
+                until a blank line or the next label.
+              </small>
+            </p>
+          </>
+        )}
         {ftp === null ? (
           <p>
             <small className="wk-muted">Set your FTP to see watts.</small>
           </p>
         ) : null}
-        <p>
-          <small className="wk-muted">
-            Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A standalone{" "}
-            <code>Nx</code> (<code>Sets 10x</code> or just <code>10x</code>) repeats the Steps below it until a blank line
-            or the next label.
-          </small>
-        </p>
       </div>
 
       <div className="wk-editor__preview card">
