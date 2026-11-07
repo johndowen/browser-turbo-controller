@@ -33,12 +33,10 @@ export function lapTable(state: RideState): LapTableRow[] {
   const total = state.plan.durationSeconds;
   const current = state.phase === "finished" || state.workoutSeconds >= total ? state.plan.steps.length : state.plan.stepAt[state.workoutSeconds]!;
 
-  const samplesOf = (stepIndex: number) => {
-    const picked = state.laps
+  const samplesOf = (stepIndex: number) =>
+    state.laps
       .filter((lap) => lap.kind !== "cooldown" && lap.stepIndex === stepIndex)
       .flatMap((lap) => state.samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount));
-    return picked;
-  };
 
   return state.plan.steps.map((step, stepIndex) => {
     const status = stepIndex < current ? "completed" : stepIndex === current ? "current" : "upcoming";
