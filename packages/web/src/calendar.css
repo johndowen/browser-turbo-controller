@@ -18,3 +18,4 @@
   .calendar-day { border-left: 0; border-top: 1px solid #eee; }
   .calendar-day-empty { display: none; }
 }
+.calendar-week-fitness { display: flex; flex-wrap: wrap; gap: 4px 14px; flex-basis: 100%; color: #444; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { analyseRide, buildCalendar, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary } from "@turbo/core";
+import { analyseRide, buildCalendar, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type WeekFitness } from "@turbo/core";
 import { formatDuration } from "./format.js";
 import { AnalysisView } from "./RideHistory.js";
 import "./calendar.css";
@@ -49,6 +49,7 @@ export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileSto
             <span>{formatDuration(w.durationSeconds)}</span>
             <span>{w.rideCount > 0 && w.distanceMeters === 0 ? "–" : km(w.distanceMeters)}</span>
             <span>Load {Math.round(w.load)}</span>
+            <WeekFitnessValues fitness={w.fitness} />
           </header>
           {w.rideCount === 0 ? <p className="calendar-empty">No Rides this week.</p> : null}
           <div className="calendar-days">
@@ -79,6 +80,22 @@ export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileSto
         </div>
       ))}
     </section>
+  );
+}
+
+const oneDecimal = (v: number) => v.toFixed(1);
+const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
+
+/** End-of-week Fitness, Fatigue, Form and Ramp; nothing for a week without history. */
+function WeekFitnessValues({ fitness }: { fitness: WeekFitness | null }) {
+  if (!fitness) return null;
+  return (
+    <span className="calendar-week-fitness">
+      <span>Fitness {oneDecimal(fitness.fitness)}</span>
+      <span>Fatigue {oneDecimal(fitness.fatigue)}</span>
+      <span>Form {signed(fitness.form)}</span>
+      <span>Ramp {signed(fitness.ramp)}</span>
+    </span>
   );
 }
 
