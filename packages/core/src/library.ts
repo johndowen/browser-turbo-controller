@@ -4,6 +4,7 @@
  * change is written through to the store before it is visible, so a reload
  * sees exactly what the Rider saw. An invalid Workout is never stored.
  */
+import { DEFAULT_RIDER_WEIGHT, MAX_RIDER_WEIGHT, MIN_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
 
 export interface StoredWorkout {
@@ -16,6 +17,8 @@ export interface StoredWorkout {
 /** The single profile per browser. */
 export interface Profile {
   readonly ftp: number | null;
+  /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
+  readonly riderWeight?: number;
 }
 
 export interface LibraryStore {
@@ -30,6 +33,7 @@ export type SaveResult =
   | { readonly ok: true; readonly workout: StoredWorkout }
   | { readonly ok: false; readonly errors: readonly WorkoutError[] };
 
+export type WeightResult = FtpResult;
 export type FtpResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
 
 export interface WorkoutFile {
@@ -71,6 +75,11 @@ export class Library {
 
   get ftp(): number | null {
     return this.profile.ftp;
+  }
+
+  /** The Rider's weight in kilograms, defaulting until the Rider sets it. */
+  get riderWeight(): number {
+    return this.profile.riderWeight ?? DEFAULT_RIDER_WEIGHT;
   }
 
   find(id: string): StoredWorkout | undefined {
@@ -116,6 +125,16 @@ export class Library {
       return { ok: false, message: `FTP must be a whole number of watts between 1 and ${MAX_FTP}` };
     }
     const profile = { ...this.profile, ftp };
+    await this.store.putProfile(profile);
+    this.profile = profile;
+    return { ok: true };
+  }
+
+  async setRiderWeight(kilograms: number): Promise<WeightResult> {
+    if (!Number.isFinite(kilograms) || kilograms < MIN_RIDER_WEIGHT || kilograms > MAX_RIDER_WEIGHT) {
+      return { ok: false, message: `Weight must be between ${MIN_RIDER_WEIGHT} and ${MAX_RIDER_WEIGHT} kg` };
+    }
+    const profile = { ...this.profile, riderWeight: kilograms };
     await this.store.putProfile(profile);
     this.profile = profile;
     return { ok: true };

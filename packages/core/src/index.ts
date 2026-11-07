@@ -16,6 +16,7 @@ export {
   Library,
   memoryLibraryStore,
   type FtpResult,
+  type WeightResult,
   type LibraryStore,
   type Profile,
   type SaveResult,
@@ -99,3 +100,11 @@ export {
   type SensorOptions,
 } from "./sensors.js";
 export { exportFit } from "./fit.js";
+export {
+  DEFAULT_RIDER_WEIGHT,
+  MAX_RIDER_WEIGHT,
+  MIN_RIDER_WEIGHT,
+  speedModel,
+  virtualSpeed,
+  type SpeedModel,
+} from "./virtualSpeed.js";

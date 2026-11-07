@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
+import { RiderWeightForm } from "./RiderWeightForm";
 import { ProfileForm } from "./ProfileForm.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
@@ -60,7 +61,7 @@ export function App() {
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
       {library && rideFiles && riding ? (
-        <RideScreen source={riding} ftp={library.ftp} rideFiles={rideFiles} onClose={close} />
+        <RideScreen source={riding} ftp={library.ftp} riderWeight={library.riderWeight} rideFiles={rideFiles} onClose={close} />
       ) : library ? (
         <>
           {interrupted ? (
@@ -82,6 +83,14 @@ export function App() {
             ftp={library.ftp}
             onSave={async (ftp) => {
               const result = await library.setFtp(ftp);
+              refresh();
+              return result;
+            }}
+          />
+          <RiderWeightForm
+            weight={library.riderWeight}
+            onSave={async (kilograms) => {
+              const result = await library.setRiderWeight(kilograms);
               refresh();
               return result;
             }}

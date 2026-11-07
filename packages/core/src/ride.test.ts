@@ -143,6 +143,8 @@ describe("a clean Ride", () => {
       cadence: 90,
       target: 100,
       adjustment: 0,
+      speed: expect.any(Number),
+      distance: expect.any(Number),
     });
   });
 

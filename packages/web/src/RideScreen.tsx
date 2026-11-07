@@ -75,6 +75,7 @@ export interface RideScreenProps {
   /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
   readonly source: { readonly kind: "new"; readonly name: string; readonly text: string } | { readonly kind: "recovered"; readonly ride: Ride; readonly sim: Simulation };
   readonly ftp: number | null;
+  readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
   readonly onClose: () => void;
 }
@@ -85,7 +86,7 @@ export interface RideScreenProps {
  * Turbo and heart-rate strap drop out. Every line of the Ride File is stored
  * as it is written, so a crash can be Resumed.
  */
-export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps) {
+export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: RideScreenProps) {
   const sim = useRef(source.kind === "recovered" ? source.sim : createSimulation()).current;
   const [ride, setRide] = useState<Ride | null>(source.kind === "recovered" ? source.ride : null);
   const [realTurbo, setRealTurbo] = useState<Turbo | null>(null);
@@ -145,6 +146,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
       name: source.name,
       text: source.text,
       ftp,
+      riderWeight,
       turbo,
       heartRateStrap: realStrap ?? sim.strap,
       powerMeter,

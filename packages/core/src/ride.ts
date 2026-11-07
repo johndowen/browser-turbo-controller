@@ -16,6 +16,7 @@
  * (Bluetooth connections do not survive a crash) before the Rider can Resume.
  */
 import type { Device, Reading, Turbo } from "./device.js";
+import { DEFAULT_RIDER_WEIGHT, speedModel, virtualSpeed, type SpeedModel } from "./virtualSpeed.js";
 import { parseWorkout, planWorkout, type Plan, type WorkoutStep } from "./workout.js";
 
 /** The resistance the Turbo holds whenever the Workout is not being ridden. */
@@ -26,6 +27,7 @@ export const PEDAL_THRESHOLD_WATTS = 20;
 export const MAX_INTENSITY_ADJUSTMENT = 25;
 /** One sample per second of Workout time. */
 const SAMPLE_MS = 1000;
+const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
 
 export type PauseReason = "rider" | "turbo-disconnected" | "crash-recovery";
 
@@ -43,6 +45,8 @@ export type RideEvent =
       readonly heartRateStrap: boolean;
       /** True when a separate power meter was chosen to override the Turbo's power. */
       readonly powerMeter?: boolean;
+      /** The Virtual Speed parameters in effect; absent in Ride Files from before Virtual Speed. */
+      readonly speedModel?: SpeedModel;
     }
   | { readonly type: "pedal"; readonly ts: number }
   | {
@@ -53,6 +57,9 @@ export type RideEvent =
       readonly cadence: number | null;
       readonly target: number;
       readonly adjustment: number;
+      /** Virtual Speed in m/s and running distance in metres; absent in older Ride Files. */
+      readonly speed?: number;
+      readonly distance?: number;
     }
   | { readonly type: "pause"; readonly ts: number; readonly reason: PauseReason }
   | { readonly type: "resume"; readonly ts: number }
@@ -77,6 +84,10 @@ export interface RideSample {
   readonly cadence: number | null;
   readonly target: number;
   readonly adjustment: number;
+  /** Virtual Speed in metres per second, or null in a Ride File from before Virtual Speed. */
+  readonly speed: number | null;
+  /** Running distance in metres at the end of the sample, or null as above. */
+  readonly distance: number | null;
 }
 
 export interface Lap {
@@ -108,6 +119,10 @@ export interface RideState {
   readonly name: string;
   readonly text: string;
   readonly ftp: number;
+  /** The Virtual Speed parameters recorded with the Ride, or null in an older Ride File. */
+  readonly speedModel: SpeedModel | null;
+  /** Distance ridden so far in metres. */
+  readonly distance: number;
   readonly plan: Plan;
   readonly phase: RidePhase;
   readonly pauseReason: PauseReason | null;
@@ -169,6 +184,8 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     name: event.name,
     text: event.text,
     ftp: event.ftp,
+    speedModel: event.speedModel ?? null,
+    distance: 0,
     plan: planWorkout({ steps: event.steps }, event.ftp),
     phase: "waiting",
     pauseReason: null,
@@ -209,7 +226,10 @@ function apply(s: State, event: RideEvent): void {
         }
       }
       const { ts, power, heartRate, cadence, target, adjustment } = event;
-      s.samples.push({ ts, workoutSecond: s.workoutSeconds + s.cooldownSeconds, power, heartRate, cadence, target, adjustment });
+      const speed = event.speed ?? null;
+      const distance = event.distance ?? null;
+      if (distance !== null) s.distance = distance;
+      s.samples.push({ ts, workoutSecond: s.workoutSeconds + s.cooldownSeconds, power, heartRate, cadence, target, adjustment, speed, distance });
       lap().sampleCount++;
       if (s.phase === "cooldown") s.cooldownSeconds++;
       else if (++s.workoutSeconds >= s.plan.durationSeconds) enterCooldown(s);
@@ -351,6 +371,8 @@ export interface RideOptions {
   readonly heartRateStrap: Device | null;
   /** Optional power meter; while connected its power overrides the Turbo's. */
   readonly powerMeter?: Device | null;
+  /** The Rider's weight in kilograms, for Virtual Speed. Defaults to a typical weight. */
+  readonly riderWeight?: number;
   readonly clock: Clock;
   readonly file: RideFile;
 }
@@ -397,6 +419,7 @@ export class Ride {
       steps,
       heartRateStrap: options.heartRateStrap !== null,
       powerMeter: options.powerMeter != null,
+      speedModel: speedModel(options.riderWeight ?? DEFAULT_RIDER_WEIGHT),
     };
     options.file.append(JSON.stringify(event));
     const ride = new Ride(begin(event), options.file, options.clock);
@@ -467,6 +490,8 @@ export class Ride {
     const reading = this.powerReading(turbo);
     const heartRate = strap && this.s.heartRate === "connected" ? strap.reading().heartRate : null;
     while (this.s.nextSampleAt !== null && this.s.nextSampleAt <= now) {
+      const model = this.s.speedModel;
+      const speed = model ? virtualSpeed(reading.power ?? 0, model) : undefined;
       this.record({
         type: "sample",
         ts: this.s.nextSampleAt,
@@ -475,6 +500,7 @@ export class Ride {
         cadence: reading.cadence,
         target: this.target,
         adjustment: this.s.adjustment,
+        ...(speed === undefined ? {} : { speed: round(speed, 3), distance: round(this.s.distance + speed * (SAMPLE_MS / 1000), 2) }),
       });
     }
   }

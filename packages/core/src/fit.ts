@@ -11,6 +11,9 @@ import { foldRideFile, type RideSample, type RideState } from "./ride.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const GAP_MS = 1500;
+/** Distance in the FIT scale of 100 per metre, speed 1000 per m/s. */
+const DISTANCE_SCALE = 100;
+const SPEED_SCALE = 1000;
 const LAP_AVG = { power: 19, heartRate: 15, cadence: 17 };
 const SESSION_AVG = { power: 20, heartRate: 16, cadence: 18 };
 
@@ -108,13 +111,22 @@ function summary(span: Span) {
 }
 
 /** Lap and session messages share a shape but number their average fields differently. */
-function spanFields(index: number, span: Span, avg: { power: number; heartRate: number; cadence: number }, extra: readonly Field[] = []): Field[] {
+function spanFields(
+  index: number,
+  span: Span,
+  avg: { power: number; heartRate: number; cadence: number },
+  distanceBefore: number | null,
+  extra: readonly Field[] = [],
+): Field[] {
   const s = summary(span);
+  const endDistance = span.samples[span.samples.length - 1]!.distance;
+  const distance = endDistance === null || distanceBefore === null ? null : (endDistance - distanceBefore) * DISTANCE_SCALE;
   return [
     { num: 253, type: UINT32, value: fitTime(s.end) },
     { num: 2, type: UINT32, value: fitTime(s.start) },
     { num: 7, type: UINT32, value: s.elapsed },
     { num: 8, type: UINT32, value: s.timer },
+    { num: 9, type: UINT32, value: distance },
     { num: avg.power, type: UINT16, value: s.power },
     { num: avg.heartRate, type: UINT8, value: s.heartRate },
     { num: avg.cadence, type: UINT8, value: s.cadence },
@@ -151,6 +163,9 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
     lapEndsAt.set(lastSampleIndex, [...(lapEndsAt.get(lastSampleIndex) ?? []), i]);
   });
 
+  /** The running distance before a sample; a Ride File from before Virtual Speed has none. */
+  const distanceBefore = (index: number) => (index === 0 ? 0 : (samples[index - 1]!.distance ?? null));
+
   const w = new FitWriter();
   const first = samples[0]!;
   const last = samples[samples.length - 1]!;
@@ -167,11 +182,13 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
       { num: 253, type: UINT32, value: fitTime(s.ts) },
       { num: 3, type: UINT8, value: s.heartRate },
       { num: 4, type: UINT8, value: s.cadence },
+      { num: 5, type: UINT32, value: s.distance === null ? null : s.distance * DISTANCE_SCALE },
+      { num: 6, type: UINT16, value: s.speed === null ? null : s.speed * SPEED_SCALE },
       { num: 7, type: UINT16, value: s.power },
     ]);
     for (const n of lapEndsAt.get(i) ?? []) {
       const lap = laps[n]!;
-      w.message(3, LAP, spanFields(n, { samples: samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount) }, LAP_AVG));
+      w.message(3, LAP, spanFields(n, { samples: samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount) }, LAP_AVG, distanceBefore(lap.firstSample)));
     }
     const next = samples[i + 1];
     if (next && next.ts - s.ts > GAP_MS) {
@@ -181,7 +198,7 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   });
   w.message(1, EVENT, timerEvent(last.ts, false));
 
-  w.message(4, SESSION, spanFields(0, { samples }, SESSION_AVG, [
+  w.message(4, SESSION, spanFields(0, { samples }, SESSION_AVG, 0, [
     { num: 5, type: ENUM, value: 2 },
     { num: 6, type: ENUM, value: 6 },
     { num: 25, type: UINT16, value: 0 },
