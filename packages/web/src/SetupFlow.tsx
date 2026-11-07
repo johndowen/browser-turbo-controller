@@ -117,8 +117,8 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
     advance(kept);
   };
 
-  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
   const skipAll = () => void finish(baseline());
+  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
 
   return (
     <section aria-label="First-run setup" style={{ maxWidth: 560 }}>
