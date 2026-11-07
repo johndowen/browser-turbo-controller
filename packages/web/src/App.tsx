@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
+import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
@@ -91,6 +92,7 @@ export function App() {
             onChange={refresh}
             onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
           />
+          {rideFiles ? <RideHistory rideFiles={rideFiles} refreshKey={interrupted} /> : null}
         </>
       ) : error ? null : (
         <p>Loading…</p>

@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState } from "react";
+import uPlot from "uplot";
+import "uplot/dist/uPlot.min.css";
+import { analyseRide, listRides, type Analysis, type RideFileStore, type RideSummary } from "@turbo/core";
+import { formatClock, formatDuration } from "./format.js";
+
+const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
+const when = (ms: number) => new Date(ms).toLocaleString();
+
+/** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
+export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStore; refreshKey: unknown }) {
+  const [rides, setRides] = useState<RideSummary[] | null>(null);
+  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    listRides(rideFiles).then(setRides, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+  }, [rideFiles, refreshKey, version]);
+
+  const show = async (id: string) => {
+    try {
+      setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const remove = (ride: RideSummary) => {
+    if (!window.confirm(`Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`)) return;
+    rideFiles.file(ride.id).clear();
+    if (open?.id === ride.id) setOpen(null);
+    setRides((list) => list && list.filter((r) => r.id !== ride.id));
+    setVersion((v) => v + 1);
+  };
+
+  if (open) return <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} />;
+  return (
+    <section>
+      <h2>Ride history</h2>
+      {error ? <p role="alert">{error}</p> : null}
+      {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
+      {rides && rides.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th align="left">Date</th>
+              <th align="left">Workout</th>
+              <th>Duration</th>
+              <th>Load</th>
+              <th>Planned Load</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rides.map((r) => (
+              <tr key={r.id}>
+                <td>{when(r.startedAt)}</td>
+                <td>{r.name}</td>
+                <td align="right">{formatDuration(r.durationSeconds)}</td>
+                <td align="right">{num(r.load)}</td>
+                <td align="right">{num(r.plannedLoad)}</td>
+                <td>
+                  <button type="button" onClick={() => void show(r.id)}>
+                    Open
+                  </button>{" "}
+                  <button type="button" onClick={() => remove(r)} style={{ color: "#c0392b" }}>
+                    Delete…
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+    </section>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div style={{ border: "1px solid #ddd", borderRadius: 4, padding: "6px 12px" }}>
+      <div style={{ fontSize: 12, color: "#666" }}>{label}</div>
+      <div style={{ fontSize: 20 }}>{value}</div>
+    </div>
+  );
+}
+
+function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBack: () => void }) {
+  const r = a.ridden;
+  const p = a.planned;
+  return (
+    <section>
+      <button type="button" onClick={onBack}>
+        ← Ride history
+      </button>
+      <h2>
+        {a.name} <small style={{ fontWeight: "normal" }}>{when(a.startedAt)}</small>
+      </h2>
+      {r ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Stat label="Duration (ridden)" value={formatDuration(r.durationSeconds)} />
+          <Stat label="Average power" value={`${num(r.averagePower)} W`} />
+          <Stat label="Normalized power" value={`${num(r.normalizedPower)} W`} />
+          <Stat label="IF" value={num(r.intensityFactor, 2)} />
+          <Stat label="Load" value={num(r.load)} />
+          <Stat label="Planned Load" value={p ? num(p.load) : "-"} />
+          <Stat label="Ridden vs planned" value={a.loadDifference === null ? "-" : `${a.loadDifference >= 0 ? "+" : ""}${a.loadDifference.toFixed(1)}`} />
+        </div>
+      ) : (
+        <p>Nothing was recorded in this Ride.</p>
+      )}
+      {a.gaps.length > 0 ? (
+        <p>
+          Gaps, not counted in the averages:{" "}
+          {a.gaps.map((g, i) => (
+            <span key={i}>
+              {i ? "; " : ""}
+              {g.reason === "crash-recovery" ? "crash" : g.reason === "turbo-disconnected" ? "Turbo dropped" : "Paused"} at {formatClock(g.startSecond)} for{" "}
+              {formatDuration(g.seconds)}
+            </span>
+          ))}
+          . Elapsed time {formatDuration(a.elapsedSeconds)}.
+        </p>
+      ) : null}
+      <AnalysisChart analysis={a} />
+      <h3>Laps</h3>
+      <table>
+        <thead>
+          <tr>
+            <th align="left">Lap</th>
+            <th>Start</th>
+            <th>Seconds</th>
+            <th>Avg power</th>
+            <th>Avg HR</th>
+            <th>Target hit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.groups.map((g, i) =>
+            g.laps.length > 1 ? (
+              <GroupRows key={i} group={g} />
+            ) : (
+              <tr key={i}>
+                <td>
+                  {g.label}
+                  {g.laps[0]!.skipped ? " (skipped)" : ""}
+                </td>
+                <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
+                <Cells g={g} />
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Cells({ g }: { g: { sampleCount: number; averagePower: number | null; averageHeartRate: number | null; targetAccuracy: number | null } }) {
+  return (
+    <>
+      <td align="right">{g.sampleCount}</td>
+      <td align="right">{num(g.averagePower)}</td>
+      <td align="right">{num(g.averageHeartRate)}</td>
+      <td align="right">{g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`}</td>
+    </>
+  );
+}
+
+function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      <tr style={{ fontWeight: 600 }}>
+        <td>
+          <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+            {expanded ? "▾" : "▸"}
+          </button>{" "}
+          {g.label}
+        </td>
+        <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
+        <Cells g={g} />
+      </tr>
+      {expanded
+        ? g.laps.map((l, i) => (
+            <tr key={i}>
+              <td style={{ paddingLeft: 24 }}>
+                {l.label}
+                {l.skipped ? " (skipped)" : ""}
+              </td>
+              <td align="right">{formatClock(l.startSecond)}</td>
+              <Cells g={l} />
+            </tr>
+          ))
+        : null}
+    </>
+  );
+}
+
+/** Power, heart rate and target against time; uPlot's cursor legend gives the hover readout. */
+function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const { time, power, heartRate, target } = a.chart;
+    const plot = new uPlot(
+      {
+        width: el.clientWidth || 900,
+        height: 320,
+        scales: { x: { time: false } },
+        axes: [{ values: (_u, ticks) => ticks.map((t) => formatClock(t)) }, { label: "W" }, { side: 1, scale: "hr", label: "bpm", grid: { show: false } }],
+        series: [
+          { label: "Time", value: (_u, v) => (v === null ? "-" : formatClock(v)) },
+          { label: "Power", stroke: "#2c7be5", width: 1.5, spanGaps: false },
+          { label: "Heart rate", stroke: "#d6336c", width: 1.5, scale: "hr", spanGaps: false },
+          { label: "Target", stroke: "#888", dash: [6, 4], width: 1.5, spanGaps: false },
+        ],
+      },
+      [[...time], [...power], [...heartRate], [...target]],
+      el,
+    );
+    return () => plot.destroy();
+  }, [a]);
+  return <div ref={host} />;
+}
