@@ -1,5 +1,7 @@
-import { patternDefinition, patternEdited, type PatternSession } from "@turbo/core";
+import { patternDefinition, patternEdited, type PatternParameter, type PatternSession } from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
+
+const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = { x: "", "%": "%", s: " s" };
 
 /**
  * Sliders for the numbers of the Pattern a Workout was generated from. They
@@ -18,7 +20,6 @@ export function PatternPanel({
 }) {
   const def = patternDefinition(session.id);
   const edited = patternEdited(session, text);
-  // Pending numbers differ from what the text was generated with once edited.
   return (
     <fieldset className="wk-pattern">
       <legend>{def.name} Pattern</legend>
@@ -34,8 +35,8 @@ export function PatternPanel({
             onChange={(e) => onChange(p.key, Number(e.currentTarget.value))}
           />
           <output>
-            {session.values[p.key]}
-            {p.unit === "x" ? "" : p.unit === "%" ? "%" : " s"}
+            {session.values[p.key] ?? p.default}
+            {UNIT_SUFFIX[p.unit]}
           </output>
         </label>
       ))}
