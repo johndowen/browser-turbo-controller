@@ -1,16 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { analyseRide, exportFit, listRides, type Analysis, type RideFileStore, type RideSummary } from "@turbo/core";
+import {
+  analyseRide,
+  exportFit,
+  intervalsIcuUploader,
+  listRides,
+  uploadRide,
+  type Analysis,
+  type Library,
+  type RideFileStore,
+  type RideSummary,
+} from "@turbo/core";
 import { formatClock, formatDuration } from "./format.js";
 import { useBack, askConfirm } from "./remoteNavigation.js";
-import { downloadFile } from "./storage.js";
+import { downloadFile, postToIntervals } from "./storage.js";
 
 const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
+const fitName = (ride: RideSummary) =>
+  `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
 const when = (ms: number) => new Date(ms).toLocaleString();
 
 /** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
-export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStore; refreshKey: unknown }) {
+export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +43,23 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
   const downloadFit = async (ride: RideSummary) => {
     try {
       const bytes = exportFit(await rideFiles.read(ride.id));
-      const stamp = new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-");
-      downloadFile(`${ride.name.replace(/[^\w-]+/g, "_")}-${stamp}.fit`, bytes, "application/octet-stream");
+      downloadFile(fitName(ride), bytes, "application/octet-stream");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const [uploads, setUploads] = useState<Record<string, { text: string; failed: boolean } | "busy">>({});
+  const upload = async (ride: RideSummary) => {
+    setUploads((u) => ({ ...u, [ride.id]: "busy" }));
+    let outcome: { text: string; failed: boolean };
+    try {
+      const result = await uploadRide(ride.id, await rideFiles.read(ride.id), fitName(ride), library.intervalsCredentials, intervalsIcuUploader(postToIntervals), library);
+      outcome = result.ok ? { text: "Uploaded to intervals.icu.", failed: false } : { text: result.message, failed: result.reason !== "duplicate" };
+    } catch (e) {
+      outcome = { text: e instanceof Error ? e.message : String(e), failed: true };
+    }
+    setUploads((u) => ({ ...u, [ride.id]: outcome }));
   };
 
   const remove = async (ride: RideSummary) => {
@@ -65,7 +89,10 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
             </tr>
           </thead>
           <tbody>
-            {rides.map((r) => (
+            {rides.map((r) => {
+              const uploadState = uploads[r.id];
+              const uploadMessage = uploadState && uploadState !== "busy" ? uploadState : null;
+              return (
               <tr key={r.id}>
                 <td>{when(r.startedAt)}</td>
                 <td>{r.name}</td>
@@ -79,12 +106,28 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
                   <button type="button" onClick={() => void downloadFit(r)}>
                     Download .fit
                   </button>{" "}
+                  {library.isUploaded(r.id) ? (
+                    <span>✓ Uploaded</span>
+                  ) : (
+                    <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
+                      {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
+                    </button>
+                  )}{" "}
+                  <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
+                    Strava upload page
+                  </a>{" "}
                   <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
                     Delete…
                   </button>
+                  {uploadMessage ? (
+                    <div role={uploadMessage.failed ? "alert" : "status"} style={{ color: uploadMessage.failed ? "#c0392b" : "#2e7d32" }}>
+                      {uploadMessage.text}
+                    </div>
+                  ) : null}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       ) : null}

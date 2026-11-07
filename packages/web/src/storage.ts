@@ -1,4 +1,4 @@
-import type { LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
+import type { IntervalsPost, LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
 
 const DB_NAME = "browser-turbo-controller";
 const DB_VERSION = 2;
@@ -134,3 +134,11 @@ export function downloadFile(filename: string, data: BlobPart, type: string): vo
 export function downloadText(filename: string, text: string): void {
   downloadFile(filename, text, "text/plain");
 }
+
+/** The intervals.icu activities endpoint over fetch: multipart file, HTTP basic authentication. */
+export const postToIntervals: IntervalsPost = async ({ url, apiKey, filename, body }) => {
+  const form = new FormData();
+  form.append("file", new Blob([body], { type: "application/octet-stream" }), filename);
+  const response = await fetch(url, { method: "POST", headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` }, body: form });
+  return { status: response.status };
+};

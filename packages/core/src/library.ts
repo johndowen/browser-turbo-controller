@@ -19,6 +19,10 @@ export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
   readonly riderWeight?: number;
+  /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
+  readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
+  /** Ride File ids already uploaded to intervals.icu. */
+  readonly uploadedRides?: readonly string[];
 }
 
 export interface LibraryStore {
@@ -80,6 +84,39 @@ export class Library {
   /** The Rider's weight in kilograms, defaulting until the Rider sets it. */
   get riderWeight(): number {
     return this.profile.riderWeight ?? DEFAULT_RIDER_WEIGHT;
+  }
+
+  /** The intervals.icu credentials, or null until the Rider has saved both. */
+  get intervalsCredentials(): { readonly athleteId: string; readonly apiKey: string } | null {
+    return this.profile.intervals ?? null;
+  }
+
+  isUploaded(rideId: string): boolean {
+    return this.profile.uploadedRides?.includes(rideId) ?? false;
+  }
+
+  async markUploaded(rideId: string): Promise<void> {
+    if (this.isUploaded(rideId)) return;
+    const profile = { ...this.profile, uploadedRides: [...(this.profile.uploadedRides ?? []), rideId] };
+    await this.store.putProfile(profile);
+    this.profile = profile;
+  }
+
+  /** Saves the credentials; both empty clears them. */
+  async setIntervalsCredentials(athleteId: string, apiKey: string): Promise<FtpResult> {
+    const id = athleteId.trim();
+    const key = apiKey.trim();
+    const { intervals: _old, ...rest } = this.profile;
+    if (id === "" && key === "") {
+      await this.store.putProfile(rest);
+      this.profile = rest;
+      return { ok: true };
+    }
+    if (id === "" || key === "") return { ok: false, message: "Enter both the athlete ID and the API key" };
+    const profile = { ...rest, intervals: { athleteId: id, apiKey: key } };
+    await this.store.putProfile(profile);
+    this.profile = profile;
+    return { ok: true };
   }
 
   find(id: string): StoredWorkout | undefined {

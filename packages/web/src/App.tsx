@@ -4,6 +4,7 @@ import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
 import { ConfirmHost, askConfirm } from "./remoteNavigation.js";
 import { CalendarView } from "./CalendarView.js";
+import { IntervalsForm } from "./IntervalsForm.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { RiderWeightForm } from "./RiderWeightForm.js";
@@ -99,6 +100,14 @@ export function App() {
               return result;
             }}
           />
+          <IntervalsForm
+            credentials={library.intervalsCredentials}
+            onSave={async (athleteId, apiKey) => {
+              const result = await library.setIntervalsCredentials(athleteId, apiKey);
+              refresh();
+              return result;
+            }}
+          />
           <WorkoutLibrary
             library={library}
             ftp={library.ftp}
@@ -114,7 +123,7 @@ export function App() {
                   </button>
                 ))}
               </nav>
-              {view === "history" ? <RideHistory rideFiles={rideFiles} refreshKey={interrupted} /> : <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
+              {view === "history" ? <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} /> : <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
             </>
           ) : null}
         </>
