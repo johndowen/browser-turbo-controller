@@ -10,6 +10,7 @@
 import { calculate, type PowerStats } from "./calc.js";
 import { foldRideFile, type Gap, type PauseReason, type RideState } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
+import { analyseOutdoorRide, outdoorName, readOutdoorRide } from "./outdoorStore.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow {
@@ -210,6 +211,8 @@ function chartOf(state: RideState, startedAt: number): ChartSeries {
 
 /** Analyses a Ride File's lines. Throws if the file is unreadable or the Ride did not finish. */
 export function analyseRide(lines: readonly string[]): Analysis {
+  const outdoor = readOutdoorRide(lines);
+  if (outdoor) return analyseOutdoorRide(outdoor);
   const state = foldRideFile(lines);
   if (state.phase !== "finished") throw new Error("Only a finished Ride can be analysed");
   const startedAt = (JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }).ts;
@@ -273,7 +276,26 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
   const rides: RideSummary[] = [];
   for (const id of await store.ids()) {
     try {
-      const a = analyseRide(await store.read(id));
+      const lines = await store.read(id);
+      const outdoor = readOutdoorRide(lines);
+      if (outdoor) {
+        rides.push({
+          id,
+          name: outdoorName(outdoor),
+          startedAt: outdoor.startedAt,
+          durationSeconds: outdoor.summary.durationSeconds,
+          load: outdoor.load.load,
+          plannedLoad: null,
+          averagePower: outdoor.summary.averagePower,
+          averageHeartRate: outdoor.summary.averageHeartRate,
+          distanceMeters: outdoor.summary.distanceMeters,
+          powerGraph: outdoor.load.ftp
+            ? powerGraph(outdoor.samples.flatMap((s) => (s.power === null ? [] : [s.power])), outdoor.load.ftp)
+            : [],
+        });
+        continue;
+      }
+      const a = analyseRide(lines);
       rides.push({
         id,
         name: a.name,

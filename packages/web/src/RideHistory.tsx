@@ -11,6 +11,7 @@ import {
   type Library,
   type RideFileStore,
   type RideSummary,
+  isOutdoorRideId,
 } from "@turbo/core";
 import { formatClock, formatDuration } from "./format.js";
 import { useBack, askConfirm } from "./remoteNavigation.js";
@@ -103,6 +104,8 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                   <button type="button" onClick={() => void show(r.id)}>
                     Open
                   </button>{" "}
+                  {isOutdoorRideId(r.id) ? null : (
+                    <>
                   <button type="button" onClick={() => void downloadFit(r)}>
                     Download .fit
                   </button>{" "}
@@ -116,6 +119,8 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                   <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
                     Strava upload page
                   </a>{" "}
+                    </>
+                  )}
                   <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
                     Delete…
                   </button>

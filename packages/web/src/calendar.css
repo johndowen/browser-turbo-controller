@@ -19,3 +19,9 @@
   .calendar-day-empty { display: none; }
 }
 .calendar-week-fitness { display: flex; flex-wrap: wrap; gap: 4px 14px; flex-basis: 100%; color: #444; }
+
+.calendar-import-results {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
