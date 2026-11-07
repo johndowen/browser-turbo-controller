@@ -29,7 +29,7 @@ One of seven power bands (Coggan model) defined as a percentage of the Rider's F
 _Avoid_: Level, band
 
 **Load**:
-A TSS-style training stress score, IF² × hours × 100 where IF is Normalized power ÷ FTP. Estimated from a Workout's planned targets and calculated from a Ride's recorded power for Analysis.
+A TSS-style training stress score, IF² × hours × 100 where IF is Normalized power ÷ FTP. Estimated from a Workout's planned targets and calculated from a Ride's recorded power for Analysis. For an Outdoor Ride without power it is estimated from heart rate. A later change to FTP or Threshold Heart Rate never changes a Load already calculated.
 _Avoid_: TSS, stress, effort
 
 **FTP**:
@@ -41,11 +41,19 @@ The Rider's stored collection of Workouts.
 _Avoid_: Catalogue, collection
 
 **Ride**:
-One attempt by a Rider to perform a Workout on a Turbo, during which power and heart rate are recorded.
+Anything the Rider rode that counts towards their training: an Indoor Ride or an Outdoor Ride. Every Ride has a Load and appears on the Calendar.
 _Avoid_: Session, activity
 
+**Indoor Ride**:
+One attempt by a Rider to perform a Workout on a Turbo in this app, during which power and heart rate are recorded in a Ride File.
+_Avoid_: Session, workout (that is the plan)
+
+**Outdoor Ride**:
+A Ride the Rider did elsewhere, such as on the road, brought in from Strava. It has no Workout, Turbo, Ride File or Laps, and it may or may not have power data. Its Load comes from power when present, otherwise from heart rate against the Rider's Threshold Heart Rate.
+_Avoid_: Imported Ride, activity
+
 **Ride File**:
-The persisted record of a Ride, written continuously so it survives a crash. It holds timestamped power, heart-rate, cadence, Virtual Speed and distance samples plus Lap markers that mirror the Workout's structure, comparable to files produced by GoldenCheetah.
+The persisted record of an Indoor Ride, written continuously so it survives a crash. It holds timestamped power, heart-rate, cadence, Virtual Speed and distance samples plus Lap markers that mirror the Workout's structure, comparable to files produced by GoldenCheetah.
 _Avoid_: Log, save
 
 **Lap**:
@@ -57,7 +65,7 @@ A Rider-applied percentage change to all remaining Workout targets during a Ride
 _Avoid_: Nudge, bump, override
 
 **Resume**:
-Continuing an interrupted Ride from its surviving Ride File. The Ride is one Ride and one Ride File, and it comes back Paused.
+Continuing an interrupted Indoor Ride from its surviving Ride File. The Ride is one Ride and one Ride File, and it comes back Paused.
 _Avoid_: Restore, recover
 
 **Paused**:
@@ -83,3 +91,19 @@ _Avoid_: Sync, share, send
 **Remote**:
 A handheld input device the Rider uses to move through the screens and select options without a mouse or keyboard, such as an Xbox gamepad. During a Ride it also toggles Paused and applies Intensity Adjustments.
 _Avoid_: Controller (that is ambiguous with the Turbo)
+
+**Fitness**:
+A long-term measure of the Rider's accumulated training, built from their daily Load over roughly the last six weeks. It rises slowly with consistent riding and falls slowly with rest.
+_Avoid_: CTL, chronic training load
+
+**Fatigue**:
+A short-term measure of recent training, built from daily Load over roughly the last week. It rises and falls much faster than Fitness.
+_Avoid_: ATL, acute training load
+
+**Form**:
+How fresh the Rider is: Fitness minus Fatigue. Negative while heavily loaded, positive when rested.
+_Avoid_: TSB, training stress balance, freshness
+
+**Threshold Heart Rate**:
+The highest heart rate, in beats per minute, the Rider can hold for about an hour, stored in their profile. It stands in for FTP when estimating the Load of an Outdoor Ride that has no power.
+_Avoid_: LTHR, max heart rate (a different number)
