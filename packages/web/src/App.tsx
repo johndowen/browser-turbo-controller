@@ -78,7 +78,7 @@ export function App() {
       <ConfirmHost />
       <GamepadIndicator />
       <header>
-        <h1>Cadenza</h1>
+        <h1>Lactic Lair</h1>
       </header>
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
