@@ -4,7 +4,8 @@
  * change is written through to the store before it is visible, so a reload
  * sees exactly what the Rider saw. An invalid Workout is never stored.
  */
-import { DEFAULT_RIDER_WEIGHT, MAX_RIDER_WEIGHT, MIN_RIDER_WEIGHT } from "./virtualSpeed.js";
+import { validateRider, type RiderEntry, type RiderError } from "./profile.js";
+import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
 
 export interface StoredWorkout {
@@ -19,6 +20,10 @@ export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
   readonly riderWeight?: number;
+  /** Threshold Heart Rate in bpm, for Outdoor Rides without power. Absent in profiles saved before it existed. */
+  readonly thresholdHeartRate?: number;
+  /** Fitness and Fatigue the Rider started with, and the date they apply to. */
+  readonly startingForm?: { readonly fitness: number; readonly fatigue: number; readonly asOf: string };
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
@@ -39,13 +44,15 @@ export type SaveResult =
 
 export type FtpResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
 export type WeightResult = FtpResult;
+export type RiderSaveResult = { readonly ok: true } | { readonly ok: false; readonly errors: readonly RiderError[] };
 
 export interface WorkoutFile {
   readonly filename: string;
   readonly text: string;
 }
 
-const MAX_FTP = 2000;
+/** Date handed to validation when no date is involved. */
+const ANY_DATE = "9999-12-31";
 const FILE_EXTENSION = ".txt";
 
 function validate(name: string, text: string): readonly WorkoutError[] {
@@ -157,21 +164,51 @@ export class Library {
     return this.create(name, text);
   }
 
+  get thresholdHeartRate(): number | null {
+    return this.profile.thresholdHeartRate ?? null;
+  }
+
+  /** The starting Fitness and Fatigue with their date, or null when the Rider has not entered them. */
+  get startingForm(): { readonly fitness: number; readonly fatigue: number; readonly asOf: string } | null {
+    return this.profile.startingForm ?? null;
+  }
+
   async setFtp(ftp: number): Promise<FtpResult> {
-    if (!Number.isInteger(ftp) || ftp < 1 || ftp > MAX_FTP) {
-      return { ok: false, message: `FTP must be a whole number of watts between 1 and ${MAX_FTP}` };
-    }
-    const profile = { ...this.profile, ftp };
+    const result = validateRider({ ftp: String(ftp) }, ANY_DATE);
+    if (!result.ok) return { ok: false, message: result.errors[0]?.message ?? "Invalid FTP" };
+    return this.patch({ ftp: result.values.ftp ?? null });
+  }
+
+  async setRiderWeight(kilograms: number): Promise<WeightResult> {
+    const result = validateRider({ weight: String(kilograms) }, ANY_DATE);
+    if (!result.ok) return { ok: false, message: result.errors[0]?.message ?? "Invalid weight" };
+    return this.patch(result.values.weight === undefined ? {} : { riderWeight: result.values.weight });
+  }
+
+  private async patch(change: Partial<Profile>): Promise<{ readonly ok: true }> {
+    const profile = { ...this.profile, ...change };
     await this.store.putProfile(profile);
     this.profile = profile;
     return { ok: true };
   }
 
-  async setRiderWeight(kilograms: number): Promise<WeightResult> {
-    if (!Number.isFinite(kilograms) || kilograms < MIN_RIDER_WEIGHT || kilograms > MAX_RIDER_WEIGHT) {
-      return { ok: false, message: `Weight must be between ${MIN_RIDER_WEIGHT} and ${MAX_RIDER_WEIGHT} kg` };
-    }
-    const profile = { ...this.profile, riderWeight: kilograms };
+  /**
+   * Saves the whole Rider section at once. Blank fields are cleared. If any
+   * field is invalid nothing is stored. FTP and Threshold Heart Rate changes
+   * affect future Loads only: a stored Load is never recalculated.
+   */
+  async setRider(entry: RiderEntry, today: string): Promise<RiderSaveResult> {
+    const result = validateRider(entry, today);
+    if (!result.ok) return result;
+    const { values } = result;
+    const { ftp: _f, riderWeight: _w, thresholdHeartRate: _t, startingForm: _s, ...rest } = this.profile;
+    const profile: Profile = {
+      ...rest,
+      ftp: values.ftp ?? null,
+      ...(values.weight !== undefined ? { riderWeight: values.weight } : {}),
+      ...(values.thresholdHeartRate !== undefined ? { thresholdHeartRate: values.thresholdHeartRate } : {}),
+      ...(values.startingForm ? { startingForm: values.startingForm } : {}),
+    };
     await this.store.putProfile(profile);
     this.profile = profile;
     return { ok: true };

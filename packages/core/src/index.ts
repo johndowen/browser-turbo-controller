@@ -15,9 +15,25 @@ export {
 } from "./workout.js";
 export { ZONES, zoneOf, type Zone } from "./zones.js";
 export {
+  MAX_FTP,
+  MAX_STARTING_LOAD,
+  MAX_THRESHOLD_HEART_RATE,
+  MIN_FTP,
+  MIN_STARTING_LOAD,
+  MIN_THRESHOLD_HEART_RATE,
+  isValidDate,
+  validateRider,
+  type RiderEntry,
+  type RiderError,
+  type RiderField,
+  type RiderResult,
+  type RiderValues,
+} from "./profile.js";
+export {
   Library,
   memoryLibraryStore,
   type FtpResult,
+  type RiderSaveResult,
   type WeightResult,
   type LibraryStore,
   type Profile,

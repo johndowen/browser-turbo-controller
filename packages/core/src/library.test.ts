@@ -172,3 +172,53 @@ describe("Rider profile", () => {
     expect(library.ftp).toBe(250);
   });
 });
+
+describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue", () => {
+  const TODAY = "2026-11-07";
+  const full = { ftp: "250", weight: "70", thresholdHeartRate: "172", startingFitness: "48", startingFatigue: "55", startingAsOf: "2026-11-01" };
+
+  it("saves the new fields and reloads them", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    expect(await library.setRider(full, TODAY)).toEqual({ ok: true });
+    const reloaded = await Library.open(store, counter());
+    expect(reloaded.ftp).toBe(250);
+    expect(reloaded.riderWeight).toBe(70);
+    expect(reloaded.thresholdHeartRate).toBe(172);
+    expect(reloaded.startingForm).toEqual({ fitness: 48, fatigue: 55, asOf: "2026-11-01" });
+  });
+
+  it("opens a Profile saved before these fields existed", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ftp: 230, riderWeight: 68 });
+    const library = await Library.open(store, counter());
+    expect(library.ftp).toBe(230);
+    expect(library.thresholdHeartRate).toBeNull();
+    expect(library.startingForm).toBeNull();
+  });
+
+  it("stores nothing when any value is out of range", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    await library.setRider(full, TODAY);
+    const result = await library.setRider({ ...full, ftp: "300", thresholdHeartRate: "240" }, TODAY);
+    expect(result.ok).toBe(false);
+    const reloaded = await Library.open(store, counter());
+    expect(reloaded.ftp).toBe(250);
+    expect(reloaded.thresholdHeartRate).toBe(172);
+  });
+
+  it("clears blank optional fields and keeps other Profile data", async () => {
+    const library = await open();
+    await library.setIntervalsCredentials("i1", "key");
+    await library.setRider(full, TODAY);
+    await library.setRider({ ftp: "250" }, TODAY);
+    expect(library.thresholdHeartRate).toBeNull();
+    expect(library.startingForm).toBeNull();
+    expect(library.intervalsCredentials).toEqual({ athleteId: "i1", apiKey: "key" });
+  });
+
+  it.each([49, 601])("single FTP save refuses %s", async (ftp) => {
+    expect((await (await open()).setFtp(ftp)).ok).toBe(false);
+  });
+});
