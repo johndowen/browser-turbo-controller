@@ -15,18 +15,16 @@ import {
   type RideState,
   type Turbo,
 } from "@turbo/core";
-import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
+import { pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
 import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
 import { arcFraction, onZoneColour } from "./dial.js";
 import "./ride.css";
+import { PreRide, SPEEDS, type DeviceKind, type Speed } from "./PreRide.js";
 import { LapTable } from "./LapTable.js";
 import { Icon } from "./icons.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
-
-const SPEEDS = [0, 1, 10, 60] as const;
-type Speed = (typeof SPEEDS)[number];
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
@@ -101,6 +99,8 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   const turbo: Turbo = realTurbo ?? sim.turbo;
   const [realStrap, setRealStrap] = useState<Device | null>(null);
   const [powerMeter, setPowerMeter] = useState<Device | null>(null);
+  const [useSimulated, setUseSimulated] = useState(false);
+  const [connecting, setConnecting] = useState<DeviceKind | null>(null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
@@ -169,26 +169,36 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
     }
   };
 
-  const pair = async () => {
-    setMessage({ text: "Choose your Turbo in the browser's Bluetooth chooser…", bad: false });
-    const result = await pairTurbo((text) => setMessage({ text, bad: true }));
-    if (result.ok) {
-      setRealTurbo(result.turbo);
-      setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
-    } else {
-      setMessage({ text: result.message, bad: true });
+  const pairDevice = async (kind: DeviceKind) => {
+    const label = kind === "turbo" ? "Turbo" : kind === "strap" ? "heart-rate strap" : "power meter";
+    setConnecting(kind);
+    setMessage({ text: `Choose your ${label} in the browser's Bluetooth chooser…`, bad: false });
+    try {
+      if (kind === "turbo") {
+        const result = await pairTurbo((text) => setMessage({ text, bad: true }));
+        if (result.ok) {
+          setRealTurbo(result.turbo);
+          setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
+        } else {
+          setMessage({ text: result.message, bad: true });
+        }
+        return;
+      }
+      const result = await (kind === "strap" ? pairHeartRateStrap() : pairPowerMeter());
+      if (result.ok) {
+        (kind === "strap" ? setRealStrap : setPowerMeter)(result.sensor);
+        setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
+      } else {
+        setMessage({ text: result.message, bad: true });
+      }
+    } finally {
+      setConnecting(null);
     }
   };
 
-  const pairOptional = async (pairing: Promise<PairSensorResult>, set: (device: Device) => void, label: string) => {
-    setMessage({ text: `Choose your ${label} in the browser's Bluetooth chooser…`, bad: false });
-    const result = await pairing;
-    if (result.ok) {
-      set(result.sensor);
-      setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
-    } else {
-      setMessage({ text: result.message, bad: true });
-    }
+  const unpair = (kind: DeviceKind) => {
+    (kind === "turbo" ? setRealTurbo : kind === "strap" ? setRealStrap : setPowerMeter)(null);
+    setMessage(null);
   };
 
   const discard = async () => {
@@ -219,6 +229,32 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   useScreenWakeLock(phase, setWakeLockProblem);
   const background = focusWarning(phase, useTabInFront());
 
+  if (!ride && source.kind === "new") {
+    return (
+      <PreRide
+        name={source.name}
+        text={source.text}
+        ftp={ftp}
+        sim={sim}
+        realTurbo={realTurbo}
+        realStrap={realStrap}
+        powerMeter={powerMeter}
+        connecting={connecting}
+        useSimulated={useSimulated}
+        speed={speed}
+        message={message}
+        onBack={() => void close()}
+        onPair={(kind) => void pairDevice(kind)}
+        onUnpair={unpair}
+        onUseSimulated={() => setUseSimulated(true)}
+        onStart={start}
+        onSpeed={changeSpeed}
+        onSkip={run}
+        onDevice={device}
+      />
+    );
+  }
+
   return (
     <section className="ride-screen">
       <p className="ride-title">
@@ -238,31 +274,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       <div className="ride-layout">
         <div className="ride-controls">
           <Group title="Rider">
-            {!ride ? (
-              <>
-                {bluetoothSupported() ? (
-                  <button type="button" onClick={() => void pair()}>
-                    {realTurbo ? "Pair a different Turbo" : "Pair Turbo (Bluetooth)"}
-                  </button>
-                ) : (
-                  <p role="note" className="ride-note">{bluetoothUnsupported}</p>
-                )}
-                {bluetoothSupported() ? (
-                  <>
-                    <button type="button" onClick={() => void pairOptional(pairHeartRateStrap(), setRealStrap, "heart-rate strap")}>
-                      {realStrap ? "Pair a different heart-rate strap" : "Pair heart-rate strap (optional)"}
-                    </button>
-                    <button type="button" onClick={() => void pairOptional(pairPowerMeter(), setPowerMeter, "power meter")}>
-                      {powerMeter ? "Pair a different power meter" : "Pair power meter (optional, overrides Turbo power)"}
-                    </button>
-                  </>
-                ) : null}
-                <button type="button" onClick={start}>
-                  <Icon name="play" />
-                  Start Ride{realTurbo ? "" : " with the simulated Turbo"}
-                </button>
-              </>
-            ) : (
+            {!ride ? null : (
               <>
                 <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
                   <Icon name="pause" />
