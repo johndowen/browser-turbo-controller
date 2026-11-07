@@ -120,12 +120,17 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
 }
 
-/** Offers text to the Rider as a downloaded file. */
-export function downloadText(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+/** Offers bytes to the Rider as a downloaded file. */
+export function downloadFile(filename: string, data: BlobPart, type: string): void {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Offers text to the Rider as a downloaded file. */
+export function downloadText(filename: string, text: string): void {
+  downloadFile(filename, text, "text/plain");
 }

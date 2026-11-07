@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { analyseRide, listRides, type Analysis, type RideFileStore, type RideSummary } from "@turbo/core";
+import { analyseRide, exportFit, listRides, type Analysis, type RideFileStore, type RideSummary } from "@turbo/core";
 import { formatClock, formatDuration } from "./format.js";
+import { downloadFile } from "./storage.js";
 
 const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
 const when = (ms: number) => new Date(ms).toLocaleString();
@@ -21,6 +22,16 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
   const show = async (id: string) => {
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const downloadFit = async (ride: RideSummary) => {
+    try {
+      const bytes = exportFit(await rideFiles.read(ride.id));
+      const stamp = new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      downloadFile(`${ride.name.replace(/[^\w-]+/g, "_")}-${stamp}.fit`, bytes, "application/octet-stream");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -63,6 +74,9 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
                 <td>
                   <button type="button" onClick={() => void show(r.id)}>
                     Open
+                  </button>{" "}
+                  <button type="button" onClick={() => void downloadFit(r)}>
+                    Download .fit
                   </button>{" "}
                   <button type="button" onClick={() => remove(r)} style={{ color: "#c0392b" }}>
                     Delete…

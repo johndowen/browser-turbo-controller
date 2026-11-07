@@ -98,3 +98,4 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export { exportFit } from "./fit.js";
