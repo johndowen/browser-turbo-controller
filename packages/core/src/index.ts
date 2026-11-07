@@ -192,3 +192,4 @@ export {
   type PatternParameter,
   type PatternValues,
 } from "./patterns.js";
+export * from "./stepAdjust.js";

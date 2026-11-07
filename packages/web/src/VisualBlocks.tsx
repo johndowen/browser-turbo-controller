@@ -89,9 +89,16 @@ function Actions({ at, name, count, index, apply, extra }: {
 }
 
 /** Visual mode: the Steps of a Workout as blocks. Every change is handed back as new notation. */
-export function VisualBlocks({ model, ftp, onTextChange }: {
+export function VisualBlocks({ model, ftp, onTextChange, selected, onSelect }: {
   model: WorkoutModel; ftp: number | null; onTextChange: (text: string) => void;
+  selected: BlockPath | null; onSelect: (at: BlockPath) => void;
 }) {
+  const isSelected = (at: BlockPath) => selected !== null && selected.item === at.item && selected.inner === at.inner;
+  const selectButton = (at: BlockPath, name: string) => (
+    <button type="button" className="btn" aria-pressed={isSelected(at)} aria-label={`Select ${name}`} onClick={() => onSelect(at)}>
+      Select
+    </button>
+  );
   const apply = (f: (m: WorkoutModel) => WorkoutModel) => onTextChange(formatWorkoutModel(f(model)));
   return (
     <div className="vb">
@@ -101,7 +108,8 @@ export function VisualBlocks({ model, ftp, onTextChange }: {
           if (item.kind === "step") {
             const name = `Step ${i + 1}`;
             return (
-              <li key={i} className="vb-block">
+              <li key={i} className={`vb-block${isSelected(at) ? " vb-block--selected" : ""}`}>
+                {selectButton(at, name)}
                 <StepBlock step={item} at={at} ftp={ftp} name={name} apply={apply} run />
                 <Actions at={at} name={name} count={model.items.length} index={i} apply={apply}
                   extra={<button type="button" className="btn" onClick={() => apply((m) => groupStep(m, i))}>Repeat</button>} />
@@ -125,7 +133,8 @@ export function VisualBlocks({ model, ftp, onTextChange }: {
                   const inner: BlockPath = { item: i, inner: j };
                   const sname = `${name} Step ${j + 1}`;
                   return (
-                    <li key={j} className="vb-block">
+                    <li key={j} className={`vb-block${isSelected(inner) ? " vb-block--selected" : ""}`}>
+                      {selectButton(inner, sname)}
                       <StepBlock step={s} at={inner} ftp={ftp} name={sname} apply={apply} run={false} />
                       <Actions at={inner} name={sname} count={item.steps.length} index={j} apply={apply} />
                     </li>

@@ -364,3 +364,38 @@
     font-size: var(--text-xs, 0.75rem);
   }
 }
+
+/* Preview graph: selected Step and its drag handles. */
+.wk-graph__selected {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.wk-graph__handle {
+  fill: var(--color-accent);
+  fill-opacity: 0.5;
+  touch-action: none;
+}
+.wk-graph__handle--power {
+  cursor: ns-resize;
+}
+.wk-graph__handle--time {
+  cursor: ew-resize;
+}
+.vb-block--selected {
+  outline: 2px solid var(--color-accent);
+}
+.vb-panel {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+.vb-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

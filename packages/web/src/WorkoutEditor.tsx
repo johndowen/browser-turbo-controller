@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ZONES, calculate, parseWorkout, parseWorkoutModel, planWorkout } from "@turbo/core";
+import {
+  ZONES, adjustStep, calculate, formatWorkoutModel, parseWorkout, parseWorkoutModel, planWorkout, stepPaths,
+  type BlockPath, type WorkoutModel,
+} from "@turbo/core";
+import { StepPanel } from "./StepPanel.js";
 import { loadBuilderMode, lineStartOffset, saveBuilderMode, type BuilderMode } from "./builderMode.js";
 import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
 import { formatDuration } from "./format.js";
-import { WorkoutGraph } from "./WorkoutGraph.js";
+import { WorkoutGraph, type StepDrag } from "./WorkoutGraph.js";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -36,6 +40,25 @@ export function WorkoutEditor({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const parsed = useMemo(() => parseWorkout(text), [text]);
   const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
+
+  // The selected Step, by place in playing order, so a bar of the graph and a block agree.
+  const [selected, setSelected] = useState<number | null>(null);
+  const dragBase = useRef<WorkoutModel | null>(null);
+  const paths = useMemo(() => (modelResult.ok ? stepPaths(modelResult.model) : []), [modelResult]);
+  const selectedPath: BlockPath | null = selected === null ? null : (paths[selected] ?? null);
+  const selectPath = (at: BlockPath) => {
+    const first = paths.findIndex((p) => p.item === at.item && p.inner === at.inner);
+    setSelected(first < 0 ? null : first);
+  };
+  const dragStep = (drag: StepDrag | null) => {
+    if (!drag || !modelResult.ok) {
+      dragBase.current = null;
+      return;
+    }
+    const base = (dragBase.current ??= modelResult.model);
+    const at = stepPaths(base)[drag.step];
+    if (at) onTextChange(formatWorkoutModel(adjustStep(base, at, { seconds: drag.seconds, percent: drag.percent }, ftp)));
+  };
 
   const chooseMode = (next: BuilderMode) => {
     setMode(next);
@@ -75,7 +98,16 @@ export function WorkoutEditor({
         </div>
         {mode === "visual" ? (
           modelResult.ok ? (
-            <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={onTextChange} />
+            <>
+              {selectedPath ? (
+                <StepPanel model={modelResult.model} at={selectedPath} ftp={ftp} onTextChange={onTextChange} />
+              ) : (
+                <p>
+                  <small className="wk-muted">Select a Step, or click a bar in the graph, to adjust it.</small>
+                </p>
+              )}
+              <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={onTextChange} selected={selectedPath} onSelect={selectPath} />
+            </>
           ) : (
             <div role="alert" className="wk-box wk-box--error">
               <b>The notation cannot be read</b>
@@ -175,7 +207,19 @@ export function WorkoutEditor({
               </tbody>
             </table>
 
-            <WorkoutGraph plan={plan} percent={plan.percent} ftp={ftp} />
+            <WorkoutGraph
+              plan={plan}
+              percent={plan.percent}
+              ftp={ftp}
+              selectedStep={selected}
+              onSelectStep={setSelected}
+              onDragStep={mode === "visual" ? dragStep : undefined}
+            />
+            {mode === "visual" ? (
+              <p>
+                <small className="wk-muted">Drag the top edge of the selected bar for power and its right edge for time.</small>
+              </p>
+            ) : null}
           </>
         ) : null}
       </div>
