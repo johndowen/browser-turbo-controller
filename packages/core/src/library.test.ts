@@ -262,3 +262,23 @@ describe("First-run setup", () => {
     expect((await Library.open(store, counter())).needsSetup).toBe(false);
   });
 });
+
+describe("Appearance", () => {
+  it("is System until chosen, and an old Profile without it still opens", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ftp: 230 });
+    const library = await Library.open(store, counter());
+    expect(library.theme).toBe("system");
+  });
+
+  it("remembers the choice and keeps the rest of the Profile", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    await library.setRider({ ftp: "250" }, "2026-11-07");
+    await library.setTheme("light");
+    await library.setRider({ ftp: "260" }, "2026-11-07");
+    const reloaded = await Library.open(store, counter());
+    expect(reloaded.theme).toBe("light");
+    expect(reloaded.ftp).toBe(260);
+  });
+});

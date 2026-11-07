@@ -4,6 +4,7 @@
  * change is written through to the store before it is visible, so a reload
  * sees exactly what the Rider saw. An invalid Workout is never stored.
  */
+import { DEFAULT_THEME_CHOICE, type ThemeChoice } from "./theme.js";
 import { validateRider, type RiderEntry, type RiderError } from "./profile.js";
 import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
@@ -26,6 +27,8 @@ export interface Profile {
   /** Threshold Heart Rate in bpm, for Outdoor Rides without power. Absent in profiles saved before it existed. */
   readonly thresholdHeartRate?: number;
   readonly startingForm?: StartingForm;
+  /** Appearance. Absent in profiles saved before it existed, which means System. */
+  readonly theme?: ThemeChoice;
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
@@ -189,6 +192,15 @@ export class Library {
   importWorkout(filename: string, text: string): Promise<SaveResult> {
     const name = filename.toLowerCase().endsWith(FILE_EXTENSION) ? filename.slice(0, -FILE_EXTENSION.length) : filename;
     return this.create(name, text);
+  }
+
+  /** The Appearance choice, System until the Rider picks one. */
+  get theme(): ThemeChoice {
+    return this.profile.theme ?? DEFAULT_THEME_CHOICE;
+  }
+
+  async setTheme(theme: ThemeChoice): Promise<void> {
+    await this.patch({ theme });
   }
 
   get thresholdHeartRate(): number | null {

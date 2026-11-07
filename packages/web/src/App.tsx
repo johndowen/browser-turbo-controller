@@ -9,6 +9,7 @@ import { SettingsScreen } from "./SettingsScreen.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
+import { applyTheme } from "./theme.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -42,6 +43,12 @@ export function App() {
       })
       .catch((e: unknown) => setError(message(e)));
   }, []);
+
+  // Keyed on the choice, so a restored backup or a changed choice shows at once.
+  const theme = library?.theme;
+  useEffect(() => {
+    if (theme) applyTheme(theme);
+  }, [theme]);
 
   const resume = () => {
     if (!rideFiles || !interrupted) return;
