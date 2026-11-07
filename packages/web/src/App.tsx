@@ -4,6 +4,7 @@ import { formatClock } from "./format.js";
 import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
+import { SetupFlow } from "./SetupFlow.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
@@ -22,6 +23,7 @@ export function App() {
   const [writeError, setWriteError] = useState<string | null>(null);
   const [view, setView] = useState<"history" | "calendar" | "fitness">("history");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -67,7 +69,7 @@ export function App() {
       <GamepadIndicator />
       <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <h1>Browser Turbo Controller</h1>
-        {library && !riding && !settingsOpen ? (
+        {library && !riding && !settingsOpen && !library.needsSetup && !rerunSetup ? (
           <button type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)} style={{ fontSize: 22 }}>
             ⚙
           </button>
@@ -77,8 +79,16 @@ export function App() {
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
       {library && rideFiles && riding ? (
         <RideScreen source={riding} ftp={library.ftp} riderWeight={library.riderWeight} rideFiles={rideFiles} onClose={close} />
+      ) : library && (library.needsSetup || rerunSetup) ? (
+        <SetupFlow
+          library={library}
+          onDone={() => {
+            setRerunSetup(false);
+            refresh();
+          }}
+        />
       ) : library && settingsOpen ? (
-        <SettingsScreen library={library} onChange={refresh} onBack={() => setSettingsOpen(false)} />
+        <SettingsScreen library={library} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} />
       ) : library ? (
         <>
           {interrupted ? (

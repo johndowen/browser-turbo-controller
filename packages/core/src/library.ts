@@ -74,16 +74,31 @@ export class Library {
     private readonly newId: () => string,
     private list: StoredWorkout[],
     private profile: Profile,
+    private profileSaved: boolean,
   ) {}
 
   static async open(store: LibraryStore, newId: () => string): Promise<Library> {
     const [workouts, profile] = await Promise.all([store.listWorkouts(), store.getProfile()]);
-    return new Library(store, newId, workouts.sort(byName), profile ?? { ftp: null });
+    return new Library(store, newId, workouts.sort(byName), profile ?? { ftp: null }, profile !== null);
   }
 
   /** The saved Workouts, ordered by name. */
   get workouts(): readonly StoredWorkout[] {
     return this.list;
+  }
+
+  /** True until a Profile has been saved: the first-run setup flow shows only then. */
+  get needsSetup(): boolean {
+    return !this.profileSaved;
+  }
+
+  /**
+   * Finishes first-run setup with whatever the Rider entered. An empty entry
+   * (everything skipped) still saves the Profile so the flow does not reappear.
+   * Invalid fields store nothing and setup stays needed.
+   */
+  completeSetup(entry: RiderEntry, today: string): Promise<RiderSaveResult> {
+    return this.setRider(entry, today);
   }
 
   get ftp(): number | null {
@@ -109,6 +124,7 @@ export class Library {
     const profile = { ...this.profile, uploadedRides: [...(this.profile.uploadedRides ?? []), rideId] };
     await this.store.putProfile(profile);
     this.profile = profile;
+    this.profileSaved = true;
   }
 
   /** Saves the credentials; both empty clears them. */
@@ -119,12 +135,14 @@ export class Library {
     if (id === "" && key === "") {
       await this.store.putProfile(rest);
       this.profile = rest;
+      this.profileSaved = true;
       return { ok: true };
     }
     if (id === "" || key === "") return { ok: false, message: "Enter both the athlete ID and the API key" };
     const profile = { ...rest, intervals: { athleteId: id, apiKey: key } };
     await this.store.putProfile(profile);
     this.profile = profile;
+    this.profileSaved = true;
     return { ok: true };
   }
 
@@ -194,6 +212,7 @@ export class Library {
   private async replaceProfile(profile: Profile): Promise<{ readonly ok: true }> {
     await this.store.putProfile(profile);
     this.profile = profile;
+    this.profileSaved = true;
     return { ok: true };
   }
 
