@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** The one icon set: simple 24px line icons drawn inline, so nothing loads from a font or CDN. */
 export type IconName =
   | "workouts" | "calendar" | "fitness" | "history" | "settings"
-  | "play" | "pause" | "minus" | "plus" | "skip" | "lap" | "finish" | "trash" | "back" | "check" | "bike" | "down" | "right";
+  | "play" | "pause" | "minus" | "plus" | "skip" | "lap" | "finish" | "trash" | "back" | "check" | "down" | "right";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -23,7 +23,6 @@ const PATHS: Record<IconName, ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   down: <path d="M6 9l6 6 6-6" />,
   right: <path d="M9 6l6 6-6 6" />,
-  bike: <><circle cx="6" cy="16" r="3.5" /><circle cx="18" cy="16" r="3.5" /><path d="M6 16l4-8h5l3 8M10 8L8 5.5H6" /></>,
 };
 
 /** Decorative: the button or heading beside it carries the name. */
