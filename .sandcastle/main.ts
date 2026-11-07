@@ -63,7 +63,7 @@ const IMPLEMENTER_MAX_ITERATIONS = 40;
 // Hooks run inside the sandbox before the agent starts each iteration.
 // The install is frozen to the committed lockfile, and hoisted so node_modules
 // holds no per-package symlinks (Docker-made symlinks cannot be deleted on a
-// Windows host; see .npmrc and docs/adr/0004).
+// Windows host; see .npmrc and docs/adr/0004). Loops are run from WSL2.
 const hooks = {
   sandbox: {
     onSandboxReady: [

@@ -8,7 +8,7 @@
 ## Structure
 
 - `packages/core` is DOM-free and headless: no `document`, `window`, Web Bluetooth or storage APIs. All Ride, Workout and calculation logic lives there. Its tsconfig must keep excluding the DOM lib.
-- `packages/web` imports core as `@turbo/core` through the path alias (docs/adr/0004). Do not add a pnpm workspace dependency between packages: Docker-made symlinks cannot be deleted on the Windows host.
+- `packages/web` depends on `@turbo/core` as a normal pnpm workspace package.
 - Hardware sits behind the device port. Real Bluetooth code is an adapter at the edge; everything else runs against the simulated Turbo.
 - The Ride File is an append-only event log; Ride state is a fold over it (docs/adr/0001, 0003). Never mutate or rewrite stored lines.
 - One shared calculation module computes planned and ridden numbers.
