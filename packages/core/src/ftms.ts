@@ -154,7 +154,7 @@ export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Pr
     get connected() {
       return connected;
     },
-    reading: () => (connected ? (latest ?? { power: null, cadence: null, heartRate: null }) : { power: null, cadence: null, heartRate: null }),
+    reading: () => (connected && latest) || { power: null, cadence: null, heartRate: null },
     onConnectionChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
