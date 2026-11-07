@@ -1,0 +1,42 @@
+/* Floating bottom menu: full width on phones, centred and capped to the content column on large screens. */
+.bottom-menu {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  width: min(calc(100% - 2 * var(--space-3)), var(--content-width, 1400px));
+  box-sizing: border-box;
+  z-index: 10;
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-raised);
+}
+.bottom-menu__item {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3) var(--space-2);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.bottom-menu__item[aria-current="page"] {
+  background: var(--color-highlight);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+/* Room beneath the content so the menu never hides it. */
+.app-content {
+  padding-bottom: 6rem;
+}
+.gamepad-indicator {
+  bottom: 6rem;
+}

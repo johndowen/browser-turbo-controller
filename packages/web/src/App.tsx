@@ -2,6 +2,8 @@ import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
 import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
+import { BottomMenu } from "./BottomMenu.js";
+import { showsMenu, type Screen } from "./menu.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { SetupFlow } from "./SetupFlow.js";
@@ -14,16 +16,14 @@ import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-const VIEW_LABELS = { history: "Ride history", calendar: "Calendar", fitness: "Fitness" } as const;
-
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
-  const [view, setView] = useState<"history" | "calendar" | "fitness">("history");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Kept while riding, so Back from the Ride screen returns to where the Rider was.
+  const [screen, setScreen] = useState<Screen>("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
@@ -73,16 +73,11 @@ export function App() {
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
+    <main className="app-content" style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem 6rem" }}>
       <ConfirmHost />
       <GamepadIndicator />
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+      <header>
         <h1>Browser Turbo Controller</h1>
-        {library && !riding && !settingsOpen && !library.needsSetup && !rerunSetup ? (
-          <button type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)} style={{ fontSize: 22 }}>
-            ⚙
-          </button>
-        ) : null}
       </header>
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
@@ -96,8 +91,8 @@ export function App() {
             refresh();
           }}
         />
-      ) : library && settingsOpen ? (
-        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
+      ) : library && screen === "settings" ? (
+        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setScreen("workouts")} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
       ) : library ? (
         <>
           {interrupted ? (
@@ -115,30 +110,28 @@ export function App() {
               </button>
             </section>
           ) : null}
-          <WorkoutLibrary
-            library={library}
-            ftp={library.ftp}
-            onChange={refresh}
-            onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
-          />
+          {screen === "workouts" && (
+            <WorkoutLibrary
+              library={library}
+              ftp={library.ftp}
+              onChange={refresh}
+              onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
+            />
+          )}
           {rideFiles ? (
             <>
-              <nav aria-label="Finished Rides" style={{ display: "flex", gap: 8, margin: "12px 0" }}>
-                {(["history", "calendar", "fitness"] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ fontWeight: view === v ? 700 : 400 }}>
-                    {VIEW_LABELS[v]}
-                  </button>
-                ))}
-              </nav>
-              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
-              {view === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setSettingsOpen(true)} />}
-              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
+              {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
+              {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} />}
+              {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
             </>
           ) : null}
         </>
       ) : error ? null : (
         <p>Loading…</p>
       )}
+      {library && showsMenu({ riding: riding !== null, settingUp: library.needsSetup || rerunSetup }) ? (
+        <BottomMenu current={screen} onSelect={setScreen} />
+      ) : null}
     </main>
   );
 }
