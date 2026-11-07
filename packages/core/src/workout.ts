@@ -61,6 +61,15 @@ function parseTarget(isRamp: boolean, text: string): Target | string {
     return { kind: "ramp", from: Number(r[1]), to: Number(r[2]), unit: unitOf(r[3]!) };
   }
   const t = /^(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(text);
+  if (/^\d+(?:\.\d+)?\s*rpm$/i.test(text)) {
+    return `Cadence targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
+  }
+  if (/^\d+(?:\.\d+)?\s*(bpm|hr)$/i.test(text)) {
+    return `Heart rate targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
+  }
+  if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(%|w)$/i.test(text)) {
+    return `A range needs the word ramp: write it as ramp ${text.replace(/\s+/g, "")}`;
+  }
   if (!t) return `"${text}" is not a target (try 58% or 250w)`;
   return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 }
@@ -71,11 +80,11 @@ export function parseWorkout(text: string): ParseResult {
   const steps: WorkoutStep[] = [];
   const errors: WorkoutError[] = [];
   let label = "";
-  let block: { line: number; count: number; steps: ParsedStep[] } | null = null;
+  let block: { line: number; count: number; steps: ParsedStep[]; nested?: boolean } | null = null;
 
   const closeBlock = () => {
     if (!block) return;
-    if (block.steps.length === 0) {
+    if (block.steps.length === 0 && !block.nested) {
       errors.push({ line: block.line, message: `Repeat ${block.count}x has no Steps below it` });
     }
     for (let index = 1; index <= block.count; index++) {
@@ -95,8 +104,13 @@ export function parseWorkout(text: string): ParseResult {
     }
 
     if (!trimmed.startsWith("-")) {
-      closeBlock();
       const repeat = /(^|\s)(\d+)x(?=\s|$)/i.exec(trimmed);
+      if (repeat && block && block.steps.length === 0) {
+        // A repeat straight after a repeat: say so, and drop the outer one's empty-block error.
+        block.nested = true;
+        errors.push({ line, message: "Repeats cannot be nested: this repeat sits inside another. Write each repeat as its own block." });
+      }
+      closeBlock();
       if (!repeat) {
         label = trimmed;
         return;

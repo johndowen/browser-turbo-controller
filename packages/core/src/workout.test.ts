@@ -160,6 +160,32 @@ describe("the planned timeline", () => {
   });
 });
 
+describe("limits of the notation, explained plainly", () => {
+  const messages = (text: string) => {
+    const parsed = parseWorkout(text);
+    return parsed.ok ? [] : parsed.errors.map((e) => `${e.line}: ${e.message}`);
+  };
+
+  it("explains a repeat inside a repeat", () => {
+    const [m] = messages("Sets 3x\nInner 2x\n-1m 100%");
+    expect(m).toMatch(/^2: .*cannot be nested/);
+    expect(messages("Sets 3x\nInner 2x\n-1m 100%")).toHaveLength(1);
+  });
+
+  it("explains a cadence target", () => {
+    expect(messages("-5m 90rpm")[0]).toMatch(/^1: .*[Cc]adence.*not supported/);
+    expect(messages("-5m 90 rpm")[0]).toMatch(/[Cc]adence/);
+  });
+
+  it("explains a heart rate target", () => {
+    expect(messages("-5m 140bpm")[0]).toMatch(/^1: .*[Hh]eart rate.*not supported/);
+  });
+
+  it("explains a power range written without ramp", () => {
+    expect(messages("-5m 50-80%")[0]).toMatch(/ramp 50-80%/);
+  });
+});
+
 describe("errors", () => {
   it("empty text is an error", () => {
     expect(errorLines("")).toEqual([1]);

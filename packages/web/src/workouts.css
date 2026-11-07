@@ -405,3 +405,25 @@
 .wk-pattern { border: 1px solid var(--color-border, currentColor); margin: 0 0 12px; }
 .wk-pattern__row { display: grid; grid-template-columns: 10rem 1fr 5rem; gap: 8px; align-items: center; min-height: 40px; }
 .wk-pattern__row input[type="range"] { min-height: 40px; }
+
+/* Phone: the builder stacks with the preview on top, and nothing runs off the screen. */
+@media (max-width: 48rem) {
+  .wk-editor {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .wk-editor__notation,
+  .wk-editor__preview {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .wk-editor__preview {
+    order: -1;
+  }
+  .wk-textarea,
+  .wk-graph,
+  .wk-graph svg {
+    max-width: 100%;
+  }
+}
