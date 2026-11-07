@@ -40,12 +40,9 @@ function clock(seconds: number): string {
 }
 
 function powerText(target: Target, ftp: number | null): string {
-  const toWatts = (v: number) => (target.unit === "w" ? v : ftp === null ? null : (v * ftp) / 100);
-  const show = (v: number) => {
-    const w = toWatts(v);
-    return w === null ? `${Math.round(v)}` : `${Math.round(w)}`;
-  };
-  const unit = target.unit === "%" && ftp === null ? "%" : " W";
+  const showPercent = target.unit === "%" && ftp === null;
+  const show = (v: number) => String(Math.round(target.unit === "%" && ftp !== null ? (v * ftp) / 100 : v));
+  const unit = showPercent ? "%" : " W";
   const [a, b] = target.kind === "ramp" ? [target.from, target.to] : [target.value, target.value];
   return a === b ? `${show(a)}${unit}` : `${show(a)}-${show(b)}${unit}`;
 }
@@ -94,24 +91,28 @@ function tokenise(text: string): TextToken[] {
 /** One entry per line of the text: its highlighting, readout and error, as the parser reads it. */
 export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
   const result = parseWorkout(text);
+  const rawLines = text.split(/\r?\n/);
   const errors = new Map<number, string>();
   const readouts = new Map<number, LineReadout>();
+  const readoutOf = (step: { durationSeconds: number; target: Target }): LineReadout => ({
+    time: clock(step.durationSeconds),
+    power: powerText(step.target, ftp),
+  });
   if (result.ok) {
     for (const step of result.workout.steps) {
-      if (readouts.has(step.line)) continue;
-      readouts.set(step.line, { time: clock(step.durationSeconds), power: powerText(step.target, ftp) });
+      if (!readouts.has(step.line)) readouts.set(step.line, readoutOf(step));
     }
   } else {
     for (const e of result.errors) if (!errors.has(e.line)) errors.set(e.line, e.message);
     // Steps on valid lines still read, so parse each of them on its own.
-    text.split(/\r?\n/).forEach((raw, i) => {
+    rawLines.forEach((raw, i) => {
       if (errors.has(i + 1) || !raw.trim().startsWith("-")) return;
       const single = parseWorkout(raw);
       const step = single.ok ? single.workout.steps[0] : undefined;
-      if (step) readouts.set(i + 1, { time: clock(step.durationSeconds), power: powerText(step.target, ftp) });
+      if (step) readouts.set(i + 1, readoutOf(step));
     });
   }
-  return text.split(/\r?\n/).map((raw, i) => ({
+  return rawLines.map((raw, i) => ({
     line: i + 1,
     text: raw,
     tokens: tokenise(raw),
