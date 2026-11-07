@@ -73,7 +73,7 @@ export function App() {
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main className="app-content" style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem 6rem" }}>
+    <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem 6rem" /* room beneath the content for the bottom menu */ }}>
       <ConfirmHost />
       <GamepadIndicator />
       <header>

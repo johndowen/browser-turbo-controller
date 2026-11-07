@@ -33,10 +33,7 @@
   color: var(--color-accent);
   font-weight: 700;
 }
-/* Room beneath the content so the menu never hides it. */
-.app-content {
-  padding-bottom: 6rem;
-}
+/* Lift the gamepad indicator above the menu. */
 .gamepad-indicator {
   bottom: 6rem;
 }
