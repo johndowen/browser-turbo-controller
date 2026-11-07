@@ -1,14 +1,12 @@
 import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
-import { ProfileForm } from "./ProfileForm.js";
 import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
-import { IntervalsForm } from "./IntervalsForm.js";
+import { SettingsScreen } from "./SettingsScreen.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
-import { RiderWeightForm } from "./RiderWeightForm.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
@@ -23,6 +21,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   const [view, setView] = useState<"history" | "calendar" | "fitness">("history");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -66,11 +65,20 @@ export function App() {
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
       <ConfirmHost />
       <GamepadIndicator />
-      <h1>Browser Turbo Controller</h1>
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <h1>Browser Turbo Controller</h1>
+        {library && !riding && !settingsOpen ? (
+          <button type="button" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)} style={{ fontSize: 22 }}>
+            ⚙
+          </button>
+        ) : null}
+      </header>
       {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
       {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
       {library && rideFiles && riding ? (
         <RideScreen source={riding} ftp={library.ftp} riderWeight={library.riderWeight} rideFiles={rideFiles} onClose={close} />
+      ) : library && settingsOpen ? (
+        <SettingsScreen library={library} onChange={refresh} onBack={() => setSettingsOpen(false)} />
       ) : library ? (
         <>
           {interrupted ? (
@@ -88,30 +96,6 @@ export function App() {
               </button>
             </section>
           ) : null}
-          <ProfileForm
-            ftp={library.ftp}
-            onSave={async (ftp) => {
-              const result = await library.setFtp(ftp);
-              refresh();
-              return result;
-            }}
-          />
-          <RiderWeightForm
-            weight={library.riderWeight}
-            onSave={async (kilograms) => {
-              const result = await library.setRiderWeight(kilograms);
-              refresh();
-              return result;
-            }}
-          />
-          <IntervalsForm
-            credentials={library.intervalsCredentials}
-            onSave={async (athleteId, apiKey) => {
-              const result = await library.setIntervalsCredentials(athleteId, apiKey);
-              refresh();
-              return result;
-            }}
-          />
           <WorkoutLibrary
             library={library}
             ftp={library.ftp}

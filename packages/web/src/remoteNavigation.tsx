@@ -10,17 +10,18 @@ const FOCUSABLE =
 const backHandlers: Array<() => void> = [];
 
 /** Register what Back does while this component is mounted: close a dialog or return to the previous screen. */
-export function useBack(handler: () => void) {
+export function useBack(handler: () => void, enabled = true) {
   const latest = useRef(handler);
   latest.current = handler;
   useEffect(() => {
+    if (!enabled) return;
     const entry = () => latest.current();
     backHandlers.push(entry);
     return () => {
       const at = backHandlers.lastIndexOf(entry);
       if (at >= 0) backHandlers.splice(at, 1);
     };
-  }, []);
+  }, [enabled]);
 }
 
 // The Ride the Remote controls while the Ride screen is open and a Ride is under way.
