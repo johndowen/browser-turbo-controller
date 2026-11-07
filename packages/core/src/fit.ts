@@ -147,8 +147,8 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   const laps = state.laps.filter((l) => l.sampleCount > 0);
   const lapEndsAt = new Map<number, number[]>();
   laps.forEach((l, i) => {
-    const last = l.firstSample + l.sampleCount - 1;
-    lapEndsAt.set(last, [...(lapEndsAt.get(last) ?? []), i]);
+    const lastSampleIndex = l.firstSample + l.sampleCount - 1;
+    lapEndsAt.set(lastSampleIndex, [...(lapEndsAt.get(lastSampleIndex) ?? []), i]);
   });
 
   const w = new FitWriter();
