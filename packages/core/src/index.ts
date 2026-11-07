@@ -153,3 +153,15 @@ export {
 export { BACKUP_VERSION, backupChunks, deleteAllData, parseBackup, restoreBackup, serialiseBackup, type Backup, type BackupInput, type BackupParse } from "./backup.js";
 export { importFit, type FitImportResult, type OutdoorRide, type OutdoorSample, type OutdoorSummary } from "./fitImport.js";
 export { analyseOutdoorRide, deleteOutdoorRide, enterOutdoorLoad, importFitFiles, MAX_ENTERED_LOAD, SAME_RIDE_WINDOW_MS, startsSameRide, isOutdoorRideId, outdoorRideId, readOutdoorRide, type FileImport, type FitFile, type LoadSource, type OutdoorAction } from "./outdoorStore.js";
+export {
+  DEFAULT_CONCURRENCY,
+  syncIntervalsIcu,
+  type ActivityOutcome,
+  type ActivitySource,
+  type CancelToken,
+  type DateRange,
+  type RemoteActivity,
+  type SourceFailure,
+  type SourceResult,
+  type SyncResult,
+} from "./intervalsImport.js";

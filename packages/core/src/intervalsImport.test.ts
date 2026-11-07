@@ -1,0 +1,189 @@
+// Behaviour tests for importing Outdoor Rides from intervals.icu through a fake client.
+import { describe, expect, it } from "vitest";
+import { importFitFiles, listRides, memoryRideFileStore, syncIntervalsIcu, type ActivitySource, type CancelToken, type RemoteActivity, type SourceResult } from "./index.js";
+
+const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
+const T0 = Date.UTC(2026, 10, 1, 8);
+const THRESHOLDS = { ftp: 200, thresholdHeartRate: 170 };
+const CREDS = { athleteId: "i1", apiKey: "k" };
+const RANGE = { from: "2026-11-01", to: "2026-11-07" };
+
+function crc16(bytes: number[]): number {
+  const table = [0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401, 0xa001, 0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01, 0x8801, 0x4400];
+  let crc = 0;
+  for (const byte of bytes) {
+    let tmp = table[crc & 0xf]!;
+    crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[byte & 0xf]!;
+    tmp = table[crc & 0xf]!;
+    crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[(byte >> 4) & 0xf]!;
+  }
+  return crc;
+}
+const le = (v: number, n: number) => Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 0xff);
+
+/** A FIT file starting at `startMs` with `seconds` records. */
+function fit(serial: number, startMs: number, seconds = 300): Uint8Array {
+  const START = Math.round((startMs - FIT_EPOCH_MS) / 1000);
+  const body: number[] = [];
+  body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
+  body.push(0, 4, ...le(serial, 4), ...le(START, 4));
+  body.push(0x41, 0, 0, 20, 0, 4, 253, 4, 0x86, 3, 1, 2, 5, 4, 0x86, 7, 2, 0x84);
+  for (let t = 0; t < seconds; t++) body.push(1, ...le(START + t, 4), 130, ...le(t * 500, 4), ...le(200, 2));
+  const header = [14, 0x20, ...le(2132, 2), ...le(body.length, 4), 0x2e, 0x46, 0x49, 0x54];
+  header.push(...le(crc16(header), 2));
+  const all = [...header, ...body];
+  return Uint8Array.from([...all, ...le(crc16(all), 2)]);
+}
+
+const day = (n: number): RemoteActivity => ({ id: `a${n}`, name: `Ride ${n}`, startedAt: T0 + n * 86_400_000 });
+
+type Download = (a: RemoteActivity) => Promise<SourceResult<Uint8Array>> | SourceResult<Uint8Array>;
+function fake(activities: RemoteActivity[], download?: Download) {
+  const downloads: string[] = [];
+  let inFlight = 0;
+  let peak = 0;
+  const source: ActivitySource = {
+    list: async () => ({ ok: true, value: activities }),
+    download: async (a) => {
+      downloads.push(a.id);
+      inFlight++;
+      peak = Math.max(peak, inFlight);
+      try {
+        await Promise.resolve();
+        return await (download ?? ((x) => ({ ok: true as const, value: fit(Number(x.id.slice(1)), x.startedAt) })))(a);
+      } finally {
+        inFlight--;
+      }
+    },
+  };
+  return { source, downloads, peak: () => peak };
+}
+const fail = (reason: "no-file" | "rate-limit" | "authentication" | "network", message: string = reason): SourceResult<Uint8Array> => ({ ok: false, reason, message });
+
+describe("syncIntervalsIcu", () => {
+  it("lists, downloads and imports each activity as an Outdoor Ride", async () => {
+    const store = memoryRideFileStore();
+    const { source } = fake([day(1), day(2)]);
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    expect(r).toMatchObject({ ok: true, end: "complete" });
+    if (r.ok) expect(r.activities.map((a) => [a.id, a.status])).toEqual([["a1", "imported"], ["a2", "imported"]]);
+    expect(await listRides(store)).toHaveLength(2);
+  });
+
+  it("requires credentials", async () => {
+    const r = await syncIntervalsIcu(RANGE, null, fake([day(1)]).source, THRESHOLDS, memoryRideFileStore());
+    expect(r).toMatchObject({ ok: false, reason: "no-credentials" });
+  });
+
+  it("reports a missing file and carries on", async () => {
+    const store = memoryRideFileStore();
+    const { source } = fake([day(1), day(2)], (a) => (a.id === "a1" ? fail("no-file") : { ok: true, value: fit(2, a.startedAt) }));
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.end).toBe("complete");
+    expect(r.activities.map((a) => [a.id, a.status])).toEqual([["a1", "no-file"], ["a2", "imported"]]);
+  });
+
+  it("reports a network failure for that activity and carries on", async () => {
+    const { source } = fake([day(1), day(2)], (a) => (a.id === "a1" ? fail("network", "offline") : { ok: true, value: fit(2, a.startedAt) }));
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, memoryRideFileStore());
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.activities.map((a) => [a.id, a.status])).toEqual([["a1", "failed"], ["a2", "imported"]]);
+  });
+
+  it("treats a download that throws as a network failure", async () => {
+    const { source } = fake([day(1)], () => {
+      throw new Error("boom");
+    });
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, memoryRideFileStore());
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.activities[0]).toMatchObject({ status: "failed", message: "boom" });
+  });
+
+  it("stops the sync on a rate limit with a clear reason", async () => {
+    const store = memoryRideFileStore();
+    const { source, downloads } = fake([day(1), day(2), day(3), day(4), day(5)], (a) => (a.id === "a2" ? fail("rate-limit") : { ok: true, value: fit(Number(a.id.slice(1)), a.startedAt) }));
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store, { concurrency: 1 });
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.end).toBe("stopped");
+    expect(r.stopped?.reason).toBe("rate-limit");
+    expect(r.stopped?.message).toMatch(/limiting/);
+    expect(downloads).toEqual(["a1", "a2"]);
+    expect(await listRides(store)).toHaveLength(1);
+  });
+
+  it("stops the sync on an authentication error", async () => {
+    const { source } = fake([day(1), day(2)], () => fail("authentication"));
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, memoryRideFileStore(), { concurrency: 1 });
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.end).toBe("stopped");
+    expect(r.stopped?.reason).toBe("authentication");
+  });
+
+  it("gives distinct results when listing fails", async () => {
+    for (const reason of ["rate-limit", "authentication", "network"] as const) {
+      const source: ActivitySource = { list: async () => fail(reason) as SourceResult<readonly RemoteActivity[]>, download: async () => fail("no-file") };
+      expect(await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, memoryRideFileStore())).toMatchObject({ ok: false, reason });
+    }
+    const throwing: ActivitySource = { list: async () => { throw new Error("x"); }, download: async () => fail("no-file") };
+    expect(await syncIntervalsIcu(RANGE, CREDS, throwing, THRESHOLDS, memoryRideFileStore())).toMatchObject({ ok: false, reason: "network" });
+  });
+
+  it("downloads a few at a time", async () => {
+    const f = fake([day(1), day(2), day(3), day(4), day(5), day(6)]);
+    await syncIntervalsIcu(RANGE, CREDS, f.source, THRESHOLDS, memoryRideFileStore());
+    expect(f.peak()).toBe(3);
+  });
+
+  it("cancelling starts no further downloads and saves nothing half-way", async () => {
+    const store = memoryRideFileStore();
+    const token = { cancelled: false } as { cancelled: boolean };
+    const { source, downloads } = fake([day(1), day(2), day(3), day(4)], (a) => {
+      if (a.id === "a2") token.cancelled = true;
+      return { ok: true, value: fit(Number(a.id.slice(1)), a.startedAt) };
+    });
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store, { cancel: token as CancelToken, concurrency: 1 });
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.end).toBe("cancelled");
+    expect(downloads).toEqual(["a1", "a2"]);
+    expect(r.activities.map((a) => a.id)).toEqual(["a1"]);
+    const rides = await listRides(store);
+    expect(rides).toHaveLength(1);
+    for (const id of await store.ids()) expect((await store.read(id)).length).toBe(1);
+  });
+
+  it("skips activities matching a Ride in the app without downloading them", async () => {
+    const store = memoryRideFileStore();
+    await importFitFiles([{ name: "mine.fit", bytes: fit(99, day(1).startedAt + 60_000) }], THRESHOLDS, store);
+    const { source, downloads } = fake([day(1), day(2)]);
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.activities.map((a) => [a.id, a.status])).toEqual([["a1", "recorded"], ["a2", "imported"]]);
+    expect(downloads).toEqual(["a2"]);
+  });
+
+  it("skips a file already imported when the activity time differs", async () => {
+    const store = memoryRideFileStore();
+    await importFitFiles([{ name: "x.fit", bytes: fit(1, day(1).startedAt) }], THRESHOLDS, store);
+    const shifted = { ...day(1), startedAt: day(1).startedAt + 3 * 3600_000 };
+    const r = await syncIntervalsIcu(RANGE, CREDS, fake([shifted], () => ({ ok: true, value: fit(1, day(1).startedAt) })).source, THRESHOLDS, store);
+    if (!r.ok) throw new Error("expected ok");
+    expect(r.activities[0]).toMatchObject({ status: "duplicate", message: "Already imported" });
+    expect(await store.ids()).toHaveLength(1);
+  });
+
+  it("never changes or deletes an existing Ride when re-run", async () => {
+    const store = memoryRideFileStore();
+    const source = fake([day(1), day(2), day(3)], (a) => (a.id === "a3" ? fail("no-file") : { ok: true, value: fit(Number(a.id.slice(1)), a.startedAt) })).source;
+    await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    const snapshot = async () => Object.fromEntries(await Promise.all((await store.ids()).map(async (id) => [id, await store.read(id)] as const)));
+    const before = await snapshot();
+    const again = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    expect(await snapshot()).toEqual(before);
+    if (!again.ok) throw new Error("expected ok");
+    expect(again.activities.filter((a) => a.status === "imported")).toHaveLength(0);
+    // A failing sync does not touch them either.
+    await syncIntervalsIcu(RANGE, CREDS, fake([day(1), day(2)], () => fail("rate-limit")).source, THRESHOLDS, store);
+    expect(await snapshot()).toEqual(before);
+  });
+});
