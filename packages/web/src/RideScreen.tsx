@@ -18,6 +18,7 @@ import {
 import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
 import { askConfirm, useBack } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
+import { LapTable } from "./LapTable.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 
@@ -358,6 +359,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
               ride={{ samples: state.samples, playhead: state.workoutSeconds + state.cooldownSeconds }}
             />
           ) : null}
+          {state ? <LapTable state={state} /> : null}
         </div>
       </div>
     </section>
