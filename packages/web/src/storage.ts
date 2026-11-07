@@ -1,4 +1,4 @@
-import type { IntervalsPost, LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
+import type { IntervalsGet, IntervalsPost, LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
 
 const DB_NAME = "browser-turbo-controller";
 const DB_VERSION = 2;
@@ -142,4 +142,10 @@ export const postToIntervals: IntervalsPost = async ({ url, apiKey, filename, bo
   form.append("file", new Blob([body], { type: "application/octet-stream" }), filename);
   const response = await fetch(url, { method: "POST", headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` }, body: form });
   return { status: response.status };
+};
+
+/** The intervals.icu GET over fetch with HTTP basic authentication. */
+export const getFromIntervals: IntervalsGet = async ({ url, apiKey }) => {
+  const response = await fetch(url, { headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` } });
+  return { status: response.status, json: () => response.json(), bytes: async () => new Uint8Array(await response.arrayBuffer()) };
 };

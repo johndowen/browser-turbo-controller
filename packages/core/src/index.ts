@@ -165,3 +165,4 @@ export {
   type SourceResult,
   type SyncResult,
 } from "./intervalsImport.js";
+export { intervalsIcuActivitySource, type IntervalsGet } from "./intervalsClient.js";
