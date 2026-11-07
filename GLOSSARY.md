@@ -45,7 +45,7 @@ One attempt by a Rider to perform a Workout on a Turbo, during which power and h
 _Avoid_: Session, activity
 
 **Ride File**:
-The persisted record of a Ride, written continuously so it survives a crash. It holds timestamped power and heart-rate samples plus Lap markers that mirror the Workout's structure, comparable to files produced by GoldenCheetah.
+The persisted record of a Ride, written continuously so it survives a crash. It holds timestamped power, heart-rate, cadence, Virtual Speed and distance samples plus Lap markers that mirror the Workout's structure, comparable to files produced by GoldenCheetah.
 _Avoid_: Log, save
 
 **Lap**:
@@ -67,3 +67,19 @@ _Avoid_: Stopped, idle
 **Analysis**:
 The post-Ride review of a Ride File showing metrics such as intervals, in the style of intervals.icu.
 _Avoid_: Report, stats
+
+**Virtual Speed**:
+The speed shown and recorded for a Ride, calculated each second from the Rider's power, weight and fixed bike and drag assumptions on a flat road, because a Turbo has no wheel to measure. Distance is its running total.
+_Avoid_: Speed (unqualified), GPS speed
+
+**Calendar**:
+The week-by-week view of the Rider's completed Rides, each shown as a card with its duration, distance, power, heart rate and Load, and a total for each week.
+_Avoid_: Planner, schedule (it shows what was ridden, not what is planned)
+
+**Upload**:
+Sending a finished Ride to an outside service (intervals.icu, or Strava via a downloaded FIT file) so it appears in the Rider's activity history there.
+_Avoid_: Sync, share, send
+
+**Remote**:
+A handheld input device the Rider uses to move through the screens and select options without a mouse or keyboard, such as an Xbox gamepad. During a Ride it also toggles Paused and applies Intensity Adjustments.
+_Avoid_: Controller (that is ambiguous with the Turbo)
