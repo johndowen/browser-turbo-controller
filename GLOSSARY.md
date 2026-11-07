@@ -85,7 +85,7 @@ The week-by-week view of the Rider's completed Rides, each shown as a card with 
 _Avoid_: Planner, schedule (it shows what was ridden, not what is planned)
 
 **Upload**:
-Sending a finished Ride to an outside service (intervals.icu, or Strava via a downloaded FIT file) so it appears in the Rider's activity history there.
+Sending a finished Ride to an outside service (intervals.icu, or Strava) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from Strava.
 _Avoid_: Sync, share, send
 
 **Remote**:
