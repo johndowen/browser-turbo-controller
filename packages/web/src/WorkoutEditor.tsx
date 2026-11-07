@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ZONES, adjustStep, calculate, formatWorkoutModel, parseWorkout, parseWorkoutModel, planWorkout, stepPaths,
+  EMPTY_EDIT_HISTORY, ZONES, adjustStep, calculate, canRedo, canUndo, formatWorkoutModel, parseWorkout, parseWorkoutModel, planWorkout, recordEdit, redoEdit, stepPaths, undoEdit,
   type BlockPath, type WorkoutModel,
 } from "@turbo/core";
 import { StepPanel } from "./StepPanel.js";
@@ -50,14 +50,50 @@ export function WorkoutEditor({
     const first = paths.findIndex((p) => p.item === at.item && p.inner === at.inner);
     setSelected(first < 0 ? null : first);
   };
+
+  // One history for every visual edit; Text mode typing is left to the browser's undo.
+  const [history, setHistory] = useState(EMPTY_EDIT_HISTORY);
+  const visualChange = (next: string) => {
+    if (next === text) return;
+    setHistory(recordEdit(history, text));
+    onTextChange(next);
+  };
+  const travel = (move: typeof undoEdit) => {
+    const step = move(history, text);
+    if (!step) return;
+    setHistory(step.history);
+    onTextChange(step.text);
+  };
+  const undo = () => travel(undoEdit);
+  const redo = () => travel(redoEdit);
+  useEffect(() => {
+    if (mode !== "visual") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) undo();
+      else if ((key === "z" && e.shiftKey) || key === "y") redo();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const dragStep = (drag: StepDrag | null) => {
     if (!drag || !modelResult.ok) {
       dragBase.current = null;
       return;
     }
+    const starting = dragBase.current === null;
     const base = (dragBase.current ??= modelResult.model);
     const at = stepPaths(base)[drag.step];
-    if (at) onTextChange(formatWorkoutModel(adjustStep(base, at, { seconds: drag.seconds, percent: drag.percent }, ftp)));
+    if (!at) return;
+    const next = formatWorkoutModel(adjustStep(base, at, { seconds: drag.seconds, percent: drag.percent }, ftp));
+    // A whole drag is one undo step: record the text before it only once.
+    if (starting) setHistory(recordEdit(history, text));
+    onTextChange(next);
   };
 
   const chooseMode = (next: BuilderMode) => {
@@ -95,18 +131,28 @@ export function WorkoutEditor({
           <button type="button" className="btn" aria-pressed={mode === "text"} onClick={() => chooseMode("text")}>
             Text
           </button>
+          {mode === "visual" ? (
+            <>
+              <button type="button" className="btn" disabled={!canUndo(history)} onClick={undo} aria-keyshortcuts="Control+Z">
+                Undo
+              </button>
+              <button type="button" className="btn" disabled={!canRedo(history)} onClick={redo} aria-keyshortcuts="Control+Shift+Z Control+Y">
+                Redo
+              </button>
+            </>
+          ) : null}
         </div>
         {mode === "visual" ? (
           modelResult.ok ? (
             <>
               {selectedPath ? (
-                <StepPanel model={modelResult.model} at={selectedPath} ftp={ftp} onTextChange={onTextChange} />
+                <StepPanel model={modelResult.model} at={selectedPath} ftp={ftp} onTextChange={visualChange} />
               ) : (
                 <p>
                   <small className="wk-muted">Select a Step, or click a bar in the graph, to adjust it.</small>
                 </p>
               )}
-              <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={onTextChange} selected={selectedPath} onSelect={selectPath} />
+              <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={visualChange} selected={selectedPath} onSelect={selectPath} />
             </>
           ) : (
             <div role="alert" className="wk-box wk-box--error">
