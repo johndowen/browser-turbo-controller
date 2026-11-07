@@ -64,6 +64,7 @@ export function App() {
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
+  const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 1400, margin: "2rem auto", padding: "0 1rem" }}>
       <ConfirmHost />
@@ -122,9 +123,9 @@ export function App() {
                   </button>
                 ))}
               </nav>
-              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} />}
-              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} startingForm={library.startingForm} />}
-              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={`${interrupted?.id ?? ""}:${dataVersion}`} startingForm={library.startingForm} />}
+              {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
+              {view === "calendar" && <CalendarView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
+              {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
             </>
           ) : null}
         </>

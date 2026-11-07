@@ -5,6 +5,8 @@ import { RiderForm } from "./RiderForm.js";
 import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
 
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
 /** Settings: the Rider's Profile, their integrations, and (later) their data. Back returns to the previous screen. */
 export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetup, onDataChanged }: { library: Library; rideFiles: RideFileStore | null; onChange: () => void; onBack: () => void; onRunSetup: () => void; onDataChanged: () => void }) {
   useBack(onBack);
@@ -30,7 +32,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
       downloadFile(`turbo-backup-${day}.json`, new Blob(parts), "application/json");
       setBackup({ text: "Backup saved.", failed: false });
     } catch (e) {
-      setBackup({ text: `Backup failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
+      setBackup({ text: `Backup failed: ${errorMessage(e)}`, failed: true });
     } finally {
       setBackingUp(false);
     }
@@ -52,7 +54,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
       onDataChanged();
       setBackup({ text: "Restored. Backups never include your intervals.icu key: enter it again under Integrations.", failed: false });
     } catch (e) {
-      setBackup({ text: `Restore failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
+      setBackup({ text: `Restore failed: ${errorMessage(e)}`, failed: true });
     }
   };
   const deleteEverything = async () => {
@@ -63,7 +65,7 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
       onDataChanged();
       setBackup({ text: "All data deleted.", failed: false });
     } catch (e) {
-      setBackup({ text: `Delete failed: ${e instanceof Error ? e.message : String(e)}`, failed: true });
+      setBackup({ text: `Delete failed: ${errorMessage(e)}`, failed: true });
     }
   };
   return (
