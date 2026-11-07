@@ -4,6 +4,8 @@ import { dailyLoads, dayReadout, fitnessSeries, fitnessWindow, formZone, localDa
 const kf = Math.exp(-1 / 42);
 const kt = Math.exp(-1 / 7);
 const ride = (startedAt: number, load: number | null): RideSummary => ({
+  outdoor: false,
+  loadSource: "power",
   id: String(startedAt), name: "r", startedAt, durationSeconds: 3600, load, plannedLoad: null,
   averagePower: null, averageHeartRate: null, distanceMeters: null, powerGraph: [],
 });

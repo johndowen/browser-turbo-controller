@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildCalendar, dailyLoads, fitnessSeries, type RideSummary } from "./index.js";
 
 const ride = (id: string, startedAt: number, extra: Partial<RideSummary> = {}): RideSummary => ({
+  outdoor: false,
+  loadSource: "power",
   id,
   name: id,
   startedAt,

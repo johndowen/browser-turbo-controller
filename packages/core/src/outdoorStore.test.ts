@@ -1,6 +1,6 @@
 // Behaviour tests for importing several FIT files into the Ride File store.
 import { describe, expect, it } from "vitest";
-import { analyseRide, buildCalendar, fitnessSeries, dailyLoads, findInterruptedRide, importFitFiles, listRides, memoryRideFileStore, serialiseBackup, parseBackup } from "./index.js";
+import { analyseRide, buildCalendar, deleteOutdoorRide, enterOutdoorLoad, fitnessSeries, dailyLoads, findInterruptedRide, importFitFiles, listRides, memoryRideFileStore, serialiseBackup, parseBackup } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const START = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
@@ -106,6 +106,73 @@ describe("imported Outdoor Rides in the app", () => {
     const text = await serialiseBackup({ profile: { ftp: 200 }, workouts: [], rideIds: [id!], readRide: (i) => store.read(i) });
     const parsed = parseBackup(text);
     expect(parsed.ok && parsed.backup.rides[0]!.lines).toEqual(await store.read(id!));
+  });
+});
+
+describe("Outdoor Ride cards: Load source, typed Load, delete", () => {
+  const NO_THRESHOLDS = {};
+  const importOne = async (thresholds: { ftp?: number; thresholdHeartRate?: number }, power = 200) => {
+    const store = memoryRideFileStore();
+    await importFitFiles([{ name: "a.fit", bytes: fit(1, 3600, power) }], thresholds, store);
+    return { store, id: (await store.ids())[0]! };
+  };
+
+  it("labels Rides as outdoor and says where the Load came from", async () => {
+    expect((await listRides((await importOne(THRESHOLDS)).store))[0]).toMatchObject({ outdoor: true, loadSource: "power" });
+    expect((await listRides((await importOne({ thresholdHeartRate: 170 })).store))[0]).toMatchObject({ outdoor: true, loadSource: "heart rate" });
+    expect((await listRides((await importOne(NO_THRESHOLDS)).store))[0]).toMatchObject({ outdoor: true, loadSource: "none", load: 0 });
+  });
+
+  it("lets the Rider type a Load for a Ride without one, marked as entered, and Fitness updates", async () => {
+    const { store, id } = await importOne(NO_THRESHOLDS);
+    expect(analyseRide(await store.read(id)).outdoorLoad).toMatchObject({ source: "none" });
+    expect(await enterOutdoorLoad(store, id, 85, THRESHOLDS)).toEqual({ ok: true });
+    const [ride] = await listRides(store);
+    expect(ride).toMatchObject({ load: 85, loadSource: "entered" });
+    expect(analyseRide(await store.read(id)).outdoorLoad).toMatchObject({ source: "entered", load: 85 });
+    const series = fitnessSeries({ loads: dailyLoads([ride!]), finalDay: "2026-11-08" });
+    expect(series.find((d) => d.date === localDate(ride!.startedAt))!.fitness).toBeGreaterThan(0);
+  });
+
+  it("refuses an invalid typed Load and leaves the Ride unchanged", async () => {
+    const { store, id } = await importOne(NO_THRESHOLDS);
+    for (const bad of [NaN, 0, -5, Infinity, 5000]) {
+      const r = await enterOutdoorLoad(store, id, bad, THRESHOLDS);
+      expect(r.ok).toBe(false);
+    }
+    expect(await store.read(id)).toHaveLength(1);
+    expect((await listRides(store))[0]).toMatchObject({ load: 0, loadSource: "none" });
+  });
+
+  it("does not replace a Load the Ride already has, and never touches an Indoor Ride", async () => {
+    const { store, id } = await importOne(THRESHOLDS);
+    expect((await enterOutdoorLoad(store, id, 50, THRESHOLDS)).ok).toBe(false);
+    expect((await enterOutdoorLoad(store, "indoor-1", 50, THRESHOLDS)).ok).toBe(false);
+  });
+
+  it("keeps a Load unchanged when FTP or Threshold Heart Rate later change, and keeps the typed Load across a backup", async () => {
+    const { store, id } = await importOne(NO_THRESHOLDS);
+    await enterOutdoorLoad(store, id, 85, { ftp: 250 });
+    const lines = await store.read(id);
+    const restored = memoryRideFileStore();
+    for (const l of lines) restored.file(id).append(l);
+    expect((await listRides(restored))[0]).toMatchObject({ load: 85, loadSource: "entered" });
+  });
+
+  it("deletes an Outdoor Ride, removing it from the Calendar and Fitness", async () => {
+    const { store, id } = await importOne(THRESHOLDS);
+    expect(await deleteOutdoorRide(store, id)).toEqual({ ok: true });
+    const rides = await listRides(store);
+    expect(rides).toHaveLength(0);
+    expect(buildCalendar(rides, "2026-11-08")[0]?.rideCount ?? 0).toBe(0);
+    expect([...dailyLoads(rides).values()]).toEqual([]);
+  });
+
+  it("will not delete an Indoor Ride", async () => {
+    const store = memoryRideFileStore();
+    store.file("indoor-1").append(JSON.stringify({ type: "start" }));
+    expect((await deleteOutdoorRide(store, "indoor-1")).ok).toBe(false);
+    expect(await store.ids()).toEqual(["indoor-1"]);
   });
 });
 

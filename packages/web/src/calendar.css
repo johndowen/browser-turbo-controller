@@ -25,3 +25,11 @@
   padding: 0;
   margin: 0 0 12px;
 }
+
+.calendar-outdoor {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-size: 11px;
+}

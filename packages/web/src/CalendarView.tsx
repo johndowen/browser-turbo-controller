@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { analyseRide, buildCalendar, fitnessStart, importFitFiles, type FileImport, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
 import { formatDuration } from "./format.js";
+import { OutdoorRidePanel, loadSourceText } from "./OutdoorRidePanel.js";
 import { AnalysisView } from "./RideHistory.js";
 import "./calendar.css";
 
@@ -31,7 +32,7 @@ const importResultText = (r: FileImport) => {
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({ rideFiles, library, refreshKey, startingForm }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
-  const [open, setOpen] = useState<Analysis | null>(null);
+  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [results, setResults] = useState<FileImport[] | null>(null);
@@ -59,13 +60,31 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
 
   const show = async (id: string) => {
     try {
-      setOpen(analyseRide(await rideFiles.read(id)));
+      setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
     } catch (e) {
       setError(errorMessage(e));
     }
   };
 
-  if (open) return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
+  if (open) {
+    const panel = open.analysis.outdoorLoad ? (
+      <OutdoorRidePanel
+        id={open.id}
+        analysis={open.analysis}
+        rideFiles={rideFiles}
+        library={library}
+        onChanged={() => {
+          void show(open.id);
+          setVersion((v) => v + 1);
+        }}
+        onDeleted={() => {
+          setOpen(null);
+          setVersion((v) => v + 1);
+        }}
+      />
+    ) : null;
+    return <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} outdoorPanel={panel} />;
+  }
   const weeks = rides ? buildCalendar(rides, undefined, fitnessStart(startingForm)) : [];
   return (
     <section className="calendar">
@@ -104,6 +123,7 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
                 {d.rides.map((r) => (
                   <button type="button" className="calendar-card" key={r.id} onClick={() => void show(r.id)}>
                     <b>{r.name}</b>
+                    {r.outdoor ? <span className="calendar-outdoor">Outdoor</span> : null}
                     <PowerGraph ride={r} />
                     <dl>
                       <dt>Time</dt>
@@ -115,7 +135,9 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
                       <dt>Avg HR</dt>
                       <dd>{r.averageHeartRate === null ? "–" : `${num(r.averageHeartRate)} bpm`}</dd>
                       <dt>Load</dt>
-                      <dd>{num(r.load)}</dd>
+                      <dd>{r.loadSource === "none" ? "–" : num(r.load)}</dd>
+                      <dt>Load source</dt>
+                      <dd>{r.outdoor ? loadSourceText(r.loadSource) : "from power"}</dd>
                     </dl>
                   </button>
                 ))}

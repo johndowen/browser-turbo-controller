@@ -10,7 +10,7 @@
 import { calculate, type PowerStats } from "./calc.js";
 import { foldRideFile, type Gap, type PauseReason, type RideState } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
-import { analyseOutdoorRide, outdoorName, readOutdoorRide } from "./outdoorStore.js";
+import { analyseOutdoorRide, loadSourceOf, outdoorName, readOutdoorRide, type LoadSource } from "./outdoorStore.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow {
@@ -77,6 +77,8 @@ export interface Analysis {
   readonly groups: readonly LapGroup[];
   readonly gaps: readonly GapRow[];
   readonly chart: ChartSeries;
+  /** Set for an Outdoor Ride: its Load and where it came from (null for an Indoor Ride). */
+  readonly outdoorLoad: { readonly source: LoadSource; readonly load: number } | null;
 }
 
 const mean = (values: readonly number[]) => (values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length);
@@ -233,6 +235,7 @@ export function analyseRide(lines: readonly string[]): Analysis {
     groups: groupLaps(state, laps),
     gaps: gapRows(state, startedAt),
     chart: chartOf(state, startedAt),
+    outdoorLoad: null,
   };
 }
 
@@ -244,6 +247,10 @@ export interface RideSummary {
   readonly load: number | null;
   /** Load of the Workout as planned, to compare with rides of the same Workout. */
   readonly plannedLoad: number | null;
+  /** True for an Outdoor Ride (the card carries an outdoor label). */
+  readonly outdoor: boolean;
+  /** Where the Load came from. An Indoor Ride's Load is calculated from its power. */
+  readonly loadSource: LoadSource;
   readonly averagePower: number | null;
   readonly averageHeartRate: number | null;
   /** Metres, or null when the Ride File has no distance. */
@@ -286,6 +293,8 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           durationSeconds: outdoor.summary.durationSeconds,
           load: outdoor.load.load,
           plannedLoad: null,
+          outdoor: true,
+          loadSource: loadSourceOf(outdoor),
           averagePower: outdoor.summary.averagePower,
           averageHeartRate: outdoor.summary.averageHeartRate,
           distanceMeters: outdoor.summary.distanceMeters,
@@ -303,6 +312,8 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
         durationSeconds: a.ridden?.durationSeconds ?? 0,
         load: a.ridden?.load ?? null,
         plannedLoad: a.planned?.load ?? null,
+        outdoor: false,
+        loadSource: "power",
         averagePower: a.ridden?.averagePower ?? null,
         averageHeartRate: a.averageHeartRate,
         distanceMeters: a.distanceMeters,

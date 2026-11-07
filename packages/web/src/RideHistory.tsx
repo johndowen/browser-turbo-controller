@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import {
@@ -149,7 +149,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBack: () => void }) {
+export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: Analysis; onBack: () => void; outdoorPanel?: ReactNode }) {
   useBack(onBack);
   const r = a.ridden;
   const p = a.planned;
@@ -161,6 +161,7 @@ export function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBa
       <h2>
         {a.name} <small style={{ fontWeight: "normal" }}>{when(a.startedAt)}</small>
       </h2>
+      {outdoorPanel}
       {r ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <Stat label="Duration (ridden)" value={formatDuration(r.durationSeconds)} />

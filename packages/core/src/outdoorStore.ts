@@ -8,10 +8,13 @@
 import { calculate } from "./calc.js";
 import type { Analysis, ChartSeries } from "./analysis.js";
 import { importFit, type OutdoorRide } from "./fitImport.js";
-import type { Thresholds } from "./outdoorLoad.js";
+import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
 import type { RideFileStore } from "./ridefile.js";
 
 const OUTDOOR_TYPE = "outdoor-ride";
+const LOAD_TYPE = "outdoor-load";
+/** The largest Load a Rider may type; a day-long Ride is a few hundred. */
+export const MAX_ENTERED_LOAD = 1000;
 const ID_PREFIX = "outdoor:";
 /** More than a missed second apart means a pause: a null point breaks the chart's line. */
 const GAP_MS = 1500;
@@ -28,16 +31,60 @@ export const outdoorRideId = (ride: OutdoorRide): string => `${ID_PREFIX}${ride.
 /** True for the id of an Outdoor Ride, which has no Workout to export or Upload as a FIT file. */
 export const isOutdoorRideId = (id: string): boolean => id.startsWith(ID_PREFIX);
 
-/** The Outdoor Ride in a Ride File's lines, or null when the file is an Indoor Ride's. */
+/**
+ * The Outdoor Ride in a Ride File's lines, or null when the file is an Indoor Ride's.
+ * A Load the Rider typed is a later line that supersedes the imported "no Load"; the
+ * first line is never rewritten.
+ */
 export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
-  const first = lines.find((l) => l.trim() !== "");
-  if (first === undefined) return null;
+  const present = lines.filter((l) => l.trim() !== "");
+  if (present.length === 0) return null;
+  let ride: OutdoorRide | null = null;
   try {
-    const parsed = JSON.parse(first) as Partial<OutdoorLine> | null;
-    return parsed?.type === OUTDOOR_TYPE && parsed.ride ? parsed.ride : null;
+    const parsed = JSON.parse(present[0]!) as Partial<OutdoorLine> | null;
+    ride = parsed?.type === OUTDOOR_TYPE && parsed.ride ? parsed.ride : null;
+    if (!ride) return null;
+    for (const line of present.slice(1)) {
+      const next = JSON.parse(line) as { type?: string; load?: OutdoorRide["load"] } | null;
+      if (next?.type === LOAD_TYPE && next.load) ride = { ...ride, load: next.load };
+    }
   } catch {
-    return null;
+    return ride;
   }
+  return ride;
+}
+
+/** Where a Ride's Load came from, as the cards show it. */
+export type LoadSource = "power" | "heart rate" | "entered" | "none";
+
+export const loadSourceOf = (ride: OutdoorRide): LoadSource => {
+  const method = ride.load.method;
+  return method === "manual" ? "entered" : method;
+};
+
+export type OutdoorAction = { readonly ok: true } | { readonly ok: false; readonly message: string };
+
+/**
+ * Records a Load the Rider typed for an Outdoor Ride that has none. It is appended as
+ * a new line with the thresholds in effect, so the imported record stays as it was.
+ */
+export async function enterOutdoorLoad(store: RideFileStore, id: string, load: number, thresholds: Thresholds): Promise<OutdoorAction> {
+  if (!isOutdoorRideId(id)) return { ok: false, message: "Only an Outdoor Ride can have a Load typed in." };
+  if (!Number.isFinite(load) || load <= 0 || load > MAX_ENTERED_LOAD) return { ok: false, message: `Enter a Load above 0 and up to ${MAX_ENTERED_LOAD}.` };
+  const lines = await store.read(id);
+  const ride = readOutdoorRide(lines);
+  if (!ride) return { ok: false, message: "That Ride was not found." };
+  if (ride.load.method !== "none") return { ok: false, message: "This Ride already has a Load." };
+  const line = { type: LOAD_TYPE, ts: Date.now(), load: manualOutdoorLoad(load, thresholds) };
+  store.file(id, lines).append(JSON.stringify(line));
+  return { ok: true };
+}
+
+/** Deletes an Outdoor Ride. An Indoor Ride is refused. */
+export async function deleteOutdoorRide(store: RideFileStore, id: string): Promise<OutdoorAction> {
+  if (!isOutdoorRideId(id)) return { ok: false, message: "Only an Outdoor Ride can be deleted here." };
+  store.file(id, await store.read(id)).clear();
+  return { ok: true };
 }
 
 function chartOf(ride: OutdoorRide): ChartSeries {
@@ -80,6 +127,7 @@ export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
     groups: [],
     gaps: [],
     chart: chartOf(ride),
+    outdoorLoad: { source: loadSourceOf(ride), load: ride.load.load },
   };
 }
 

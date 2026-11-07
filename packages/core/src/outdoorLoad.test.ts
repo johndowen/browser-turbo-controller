@@ -57,7 +57,7 @@ describe("Outdoor Ride Loads in the Fitness series", () => {
   it("add up with Indoor Ride Loads on the same day", () => {
     const at = (h: number) => new Date(2026, 10, 1, h).getTime();
     const indoor: RideSummary = {
-      id: "i", name: "r", startedAt: at(7), durationSeconds: 3600, load: 60, plannedLoad: null,
+      id: "i", name: "r", startedAt: at(7), durationSeconds: 3600, load: 60, plannedLoad: null, outdoor: false, loadSource: "power",
       averagePower: null, averageHeartRate: null, distanceMeters: null, powerGraph: [],
     };
     const outdoor = { startedAt: at(17), load: outdoorLoad({ watts: hour(200) }, { ftp: 200 }) };
