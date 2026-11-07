@@ -1,10 +1,10 @@
 import { useEffect, useReducer, useState } from "react";
 import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
 import { formatClock } from "./format.js";
-import { RiderWeightForm } from "./RiderWeightForm";
 import { ProfileForm } from "./ProfileForm.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
+import { RiderWeightForm } from "./RiderWeightForm.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 

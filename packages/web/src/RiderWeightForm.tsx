@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { WeightResult } from "@turbo/core";
+import { MAX_RIDER_WEIGHT, MIN_RIDER_WEIGHT, type WeightResult } from "@turbo/core";
 
 /** The Rider's weight, used to calculate Virtual Speed. It has a default, so it is always shown. */
 export function RiderWeightForm({ weight, onSave }: { weight: number; onSave: (kilograms: number) => Promise<WeightResult> }) {
@@ -16,7 +16,7 @@ export function RiderWeightForm({ weight, onSave }: { weight: number; onSave: (k
     <form onSubmit={submit} aria-label="Rider weight">
       <label>
         Weight{" "}
-        <input type="number" min={30} max={200} step={0.1} required value={input} onChange={(e) => setInput(e.target.value)} style={{ width: 90 }} /> kg
+        <input type="number" min={MIN_RIDER_WEIGHT} max={MAX_RIDER_WEIGHT} step={0.1} required value={input} onChange={(e) => setInput(e.target.value)} style={{ width: 90 }} /> kg
       </label>{" "}
       <button type="submit">Save weight</button>
       <span style={{ color: "#666" }}> Used for Virtual Speed.</span>

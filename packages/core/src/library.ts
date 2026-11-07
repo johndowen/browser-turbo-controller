@@ -33,8 +33,8 @@ export type SaveResult =
   | { readonly ok: true; readonly workout: StoredWorkout }
   | { readonly ok: false; readonly errors: readonly WorkoutError[] };
 
-export type WeightResult = FtpResult;
 export type FtpResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
+export type WeightResult = FtpResult;
 
 export interface WorkoutFile {
   readonly filename: string;
