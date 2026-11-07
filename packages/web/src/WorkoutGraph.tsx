@@ -121,45 +121,46 @@ export function WorkoutGraph({
   };
 
   const selected = selectedStep === null ? undefined : plan.steps[selectedStep];
-  const handles = selected && onDragStep ? (() => {
+  let selection = null;
+  if (selected) {
     const from = selected.startSeconds;
     const to = from + selected.durationSeconds;
     const top = Math.max(...percent.slice(from, to));
-    const begin = (kind: "time" | "power") => (e: PointerEvent<SVGRectElement>) => {
-      const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
-      if (!box) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      const unit = W / box.width;
-      drag.current = { kind, x: e.clientX, y: e.clientY, perX: unit * (total / GRAPH_W), perY: unit * (max / GRAPH_H) };
-    };
-    const move = (e: PointerEvent<SVGRectElement>) => {
-      const d = drag.current;
-      if (!d || selectedStep === null) return;
-      const seconds = d.kind === "time" ? Math.round(((e.clientX - d.x) * d.perX) / DRAG_SECONDS) * DRAG_SECONDS : 0;
-      const percentChange = d.kind === "power" ? Math.round(-(e.clientY - d.y) * d.perY) : 0;
-      onDragStep({ step: selectedStep, seconds, percent: percentChange });
-    };
-    const end = () => {
-      if (!drag.current) return;
-      drag.current = null;
-      onDragStep(null);
-    };
-    const stop = (e: MouseEvent) => e.stopPropagation();
-    return (
-      <>
-        <rect x={x(from)} y={y(top)} width={x(to) - x(from)} height={y(0) - y(top)} className="wk-graph__selected" />
-        <rect x={x(from)} y={y(top) - 6} width={x(to) - x(from)} height={12} className="wk-graph__handle wk-graph__handle--power"
-          onPointerDown={begin("power")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
-        <rect x={x(to) - 6} y={y(top)} width={12} height={y(0) - y(top)} className="wk-graph__handle wk-graph__handle--time"
-          onPointerDown={begin("time")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
-      </>
+    selection = (
+      <rect x={x(from)} y={y(top)} width={x(to) - x(from)} height={y(0) - y(top)} className="wk-graph__selected" />
     );
-  })() : selected ? (
-    <rect x={x(selected.startSeconds)} y={y(Math.max(...percent.slice(selected.startSeconds, selected.startSeconds + selected.durationSeconds)))}
-      width={x(selected.startSeconds + selected.durationSeconds) - x(selected.startSeconds)}
-      height={y(0) - y(Math.max(...percent.slice(selected.startSeconds, selected.startSeconds + selected.durationSeconds)))}
-      className="wk-graph__selected" />
-  ) : null;
+    if (onDragStep) {
+      const begin = (kind: "time" | "power") => (e: PointerEvent<SVGRectElement>) => {
+        const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
+        if (!box) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const unit = W / box.width;
+        drag.current = { kind, x: e.clientX, y: e.clientY, perX: unit * (total / GRAPH_W), perY: unit * (max / GRAPH_H) };
+      };
+      const move = (e: PointerEvent<SVGRectElement>) => {
+        const d = drag.current;
+        if (!d || selectedStep === null) return;
+        const seconds = d.kind === "time" ? Math.round(((e.clientX - d.x) * d.perX) / DRAG_SECONDS) * DRAG_SECONDS : 0;
+        const percentChange = d.kind === "power" ? Math.round(-(e.clientY - d.y) * d.perY) : 0;
+        onDragStep({ step: selectedStep, seconds, percent: percentChange });
+      };
+      const end = () => {
+        if (!drag.current) return;
+        drag.current = null;
+        onDragStep(null);
+      };
+      const stop = (e: MouseEvent) => e.stopPropagation();
+      selection = (
+        <>
+          {selection}
+          <rect x={x(from)} y={y(top) - 6} width={x(to) - x(from)} height={12} className="wk-graph__handle wk-graph__handle--power"
+            onPointerDown={begin("power")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
+          <rect x={x(to) - 6} y={y(top)} width={12} height={y(0) - y(top)} className="wk-graph__handle wk-graph__handle--time"
+            onPointerDown={begin("time")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
+        </>
+      );
+    }
+  }
 
   let readout = null;
   if (hover) {
@@ -232,7 +233,7 @@ export function WorkoutGraph({
             {formatClock(t)}
           </text>
         ))}
-        {handles}
+        {selection}
         {hover ? (
           <line
             x1={x(hover.second + 0.5)}
