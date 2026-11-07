@@ -59,7 +59,6 @@ describe("buildCalendar", () => {
     const on = (date: string) => series.find((d) => d.date === date)!;
 
     it("shows the end-of-week Fitness, Fatigue and Form from the Fitness series, with Ramp as the Fitness change over the week", () => {
-      
       const weeks = buildCalendar(rides, "2026-11-08");
       const first = weeks[weeks.length - 1];
       expect(weeks[0]!.fitness).toEqual({

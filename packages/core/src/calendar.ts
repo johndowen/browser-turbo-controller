@@ -39,6 +39,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
+/** The earlier of two YYYY-MM-DD dates. */
+const earlier = (a: string, b: string) => (a < b ? a : b);
+
 function mondayOf(ms: number): Date {
   const d = new Date(ms);
   return addDays(d, -((d.getDay() + 6) % 7));
@@ -58,7 +61,7 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
   const times = rides.map((r) => r.startedAt);
   const oldest = mondayOf(Math.min(...times));
   const newest = mondayOf(Math.max(...times));
-  const finalDay = dateKey(addDays(newest, 6)) < today ? dateKey(addDays(newest, 6)) : today;
+  const finalDay = earlier(dateKey(addDays(newest, 6)), today);
   const series = new Map(fitnessSeries({ loads: dailyLoads(rides), finalDay }).map((d) => [d.date, d]));
   const weeks: CalendarWeek[] = [];
   for (let monday = newest; monday >= oldest; monday = addDays(monday, -7)) {
@@ -67,8 +70,7 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
       const date = dateKey(addDays(monday, i));
       days.push({ date, rides: byDay.get(date) ?? [] });
     }
-    const endDay = days[6]!.date < today ? days[6]!.date : today;
-    const end = series.get(endDay);
+    const end = series.get(earlier(days[6]!.date, today));
     const before = series.get(dateKey(addDays(monday, -1)));
     const weekRides = days.flatMap((d) => d.rides);
     weeks.push({
