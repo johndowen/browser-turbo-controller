@@ -63,3 +63,13 @@ export {
   type WakeLockPort,
   type WakeLockSentinelPort,
 } from "./timing.js";
+export {
+  analyseRide,
+  listRides,
+  type Analysis,
+  type ChartSeries,
+  type GapRow,
+  type LapGroup,
+  type LapRow,
+  type RideSummary,
+} from "./analysis.js";
