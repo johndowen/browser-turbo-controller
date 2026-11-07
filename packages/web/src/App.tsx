@@ -4,6 +4,7 @@ import { formatClock } from "./format.js";
 import { ProfileForm } from "./ProfileForm.js";
 import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
 import { CalendarView } from "./CalendarView.js";
+import { FitnessView } from "./FitnessView.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
@@ -19,7 +20,7 @@ export function App() {
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
-  const [view, setView] = useState<"history" | "calendar">("history");
+  const [view, setView] = useState<"history" | "calendar" | "fitness">("history");
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -118,13 +119,19 @@ export function App() {
           {rideFiles ? (
             <>
               <nav aria-label="Finished Rides" style={{ display: "flex", gap: 8, margin: "12px 0" }}>
-                {(["history", "calendar"] as const).map((v) => (
+                {(["history", "calendar", "fitness"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} style={{ fontWeight: view === v ? 700 : 400 }}>
-                    {v === "history" ? "Ride history" : "Calendar"}
+                    {v === "history" ? "Ride history" : v === "calendar" ? "Calendar" : "Fitness"}
                   </button>
                 ))}
               </nav>
-              {view === "history" ? <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} /> : <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />}
+              {view === "history" ? (
+                <RideHistory rideFiles={rideFiles} library={library} refreshKey={interrupted} />
+              ) : view === "calendar" ? (
+                <CalendarView rideFiles={rideFiles} refreshKey={interrupted} />
+              ) : (
+                <FitnessView rideFiles={rideFiles} refreshKey={interrupted} />
+              )}
             </>
           ) : null}
         </>

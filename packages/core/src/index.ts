@@ -122,6 +122,7 @@ export {
 } from "./remote.js";
 export { isRideControl, rideRemote, type RideRemote } from "./rideRemote.js";
 export { buildCalendar, type CalendarDay, type CalendarWeek } from "./calendar.js";
+export { FATIGUE_DAYS, FITNESS_DAYS, dailyLoads, fitnessSeries, localDay, type FitnessDay, type FitnessInput } from "./fitness.js";
 export {
   intervalsIcuUploader,
   uploadRide,

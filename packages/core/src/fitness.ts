@@ -1,0 +1,78 @@
+/**
+ * Fitness, Fatigue and Form from the Rider's daily Load. Days are local calendar
+ * days (YYYY-MM-DD); values are end-of-day. Fitness and Fatigue are exponentially
+ * weighted averages of daily Load with fixed time constants of 42 and 7 days.
+ */
+import type { RideSummary } from "./analysis.js";
+
+export const FITNESS_DAYS = 42;
+export const FATIGUE_DAYS = 7;
+
+export interface FitnessDay {
+  /** Local date as YYYY-MM-DD. */
+  readonly date: string;
+  readonly load: number;
+  /** End of day. */
+  readonly fitness: number;
+  /** End of day. */
+  readonly fatigue: number;
+  /** The previous day's Fitness minus the previous day's Fatigue. */
+  readonly form: number;
+}
+
+export interface FitnessInput {
+  /** Load of each local day; days not listed count as zero. */
+  readonly loads: ReadonlyMap<string, number> | Readonly<Record<string, number>>;
+  /**
+   * Fitness and Fatigue at the end of the day before `date`, where the series begins.
+   * Without it the series begins on the first day with Load and both start at zero.
+   */
+  readonly start?: { readonly date: string; readonly fitness: number; readonly fatigue: number };
+  /** Last day of the series, inclusive. */
+  readonly finalDay: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseDate = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+};
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+/** Local calendar day of a time, as YYYY-MM-DD. */
+export const localDay = (ms: number): string => dateKey(new Date(ms));
+
+/** Daily Load: the sum of the Load of all Rides on each local calendar day. Rides without Load add nothing. */
+export function dailyLoads(rides: readonly RideSummary[]): Map<string, number> {
+  const loads = new Map<string, number>();
+  for (const r of rides) {
+    const day = localDay(r.startedAt);
+    loads.set(day, (loads.get(day) ?? 0) + (r.load ?? 0));
+  }
+  return loads;
+}
+
+/** The daily series from the start (or first Load) to the final day; empty when there is nothing to show. */
+export function fitnessSeries(input: FitnessInput): FitnessDay[] {
+  const loads = input.loads instanceof Map ? input.loads : new Map(Object.entries(input.loads));
+  let first = input.start?.date;
+  if (first === undefined) for (const [day, load] of loads) if (load !== 0 && (first === undefined || day < first)) first = day;
+  if (first === undefined || first > input.finalDay) return [];
+
+  let fitness = input.start?.fitness ?? 0;
+  let fatigue = input.start?.fatigue ?? 0;
+  const keepFitness = Math.exp(-1 / FITNESS_DAYS);
+  const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
+  const series: FitnessDay[] = [];
+  const last = parseDate(input.finalDay);
+  for (let day = parseDate(first); day <= last; day = addDays(day, 1)) {
+    const date = dateKey(day);
+    const load = loads.get(date) ?? 0;
+    const form = fitness - fatigue;
+    fitness = fitness * keepFitness + load * (1 - keepFitness);
+    fatigue = fatigue * keepFatigue + load * (1 - keepFatigue);
+    series.push({ date, load, fitness, fatigue, form });
+  }
+  return series;
+}

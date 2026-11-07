@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { dailyLoads, fitnessSeries, localDay, type RideSummary } from "./index.js";
+
+const kf = Math.exp(-1 / 42);
+const kt = Math.exp(-1 / 7);
+const ride = (startedAt: number, load: number | null): RideSummary => ({
+  id: String(startedAt), name: "r", startedAt, durationSeconds: 3600, load, plannedLoad: null,
+  averagePower: null, averageHeartRate: null, distanceMeters: null, powerGraph: [],
+});
+const at = (y: number, m: number, d: number, h = 8, min = 0) => new Date(y, m - 1, d, h, min).getTime();
+
+describe("fitnessSeries", () => {
+  it("is empty with no data", () => {
+    expect(fitnessSeries({ loads: new Map(), finalDay: "2026-11-07" })).toEqual([]);
+    expect(fitnessSeries({ loads: {}, finalDay: "2026-11-07" })).toEqual([]);
+  });
+
+  it("starts from zero on the first day, whose Form is zero, with end-of-day values", () => {
+    const [d] = fitnessSeries({ loads: { "2026-11-01": 100 }, finalDay: "2026-11-01" });
+    expect(d).toEqual({ date: "2026-11-01", load: 100, fitness: 100 * (1 - kf), fatigue: 100 * (1 - kt), form: 0 });
+  });
+
+  it("gives Form from the previous day's Fitness minus Fatigue, and decays on rest days", () => {
+    const s = fitnessSeries({ loads: { "2026-11-01": 100 }, finalDay: "2026-11-03" });
+    expect(s.map((d) => d.date)).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
+    expect(s[1]!.form).toBeCloseTo(100 * (1 - kf) - 100 * (1 - kt), 10);
+    expect(s[1]!.load).toBe(0);
+    expect(s[1]!.fitness).toBeCloseTo(100 * (1 - kf) * kf, 10);
+    expect(s[1]!.fatigue).toBeCloseTo(100 * (1 - kt) * kt, 10);
+    expect(s[2]!.form).toBeCloseTo(s[1]!.fitness - s[1]!.fatigue, 10);
+    expect(s[1]!.form).toBeLessThan(0);
+  });
+
+  it("drops Fatigue much faster than Fitness over a rest week", () => {
+    const s = fitnessSeries({ loads: { "2026-11-01": 100 }, finalDay: "2026-11-08" });
+    expect(s[7]!.fatigue / s[0]!.fatigue).toBeLessThan(0.4);
+    expect(s[7]!.fitness / s[0]!.fitness).toBeGreaterThan(0.8);
+  });
+
+  it("turns Form positive after a long enough rest", () => {
+    const s = fitnessSeries({ loads: { "2026-11-01": 100 }, finalDay: "2026-12-01" });
+    const last = s[s.length - 1]!;
+    expect(last.fatigue).toBeLessThan(last.fitness);
+    expect(last.form).toBeGreaterThan(0);
+  });
+
+  it("begins at given starting values on the start date, ignoring earlier Load", () => {
+    const s = fitnessSeries({
+      loads: { "2026-10-01": 999, "2026-11-01": 50 },
+      start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
+      finalDay: "2026-11-02",
+    });
+    expect(s[0]!.date).toBe("2026-11-01");
+    expect(s[0]!.form).toBe(-20);
+    expect(s[0]!.fitness).toBeCloseTo(40 * kf + 50 * (1 - kf), 10);
+    expect(s[0]!.fatigue).toBeCloseTo(60 * kt + 50 * (1 - kt), 10);
+  });
+
+  it("starts from a start date without Load, counting zeros", () => {
+    const s = fitnessSeries({ loads: {}, start: { date: "2026-11-01", fitness: 10, fatigue: 10 }, finalDay: "2026-11-02" });
+    expect(s).toHaveLength(2);
+    expect(s[1]!.fitness).toBeCloseTo(10 * kf * kf, 10);
+  });
+
+  it("handles a gap longer than 42 days", () => {
+    const s = fitnessSeries({ loads: { "2026-01-01": 100, "2026-03-01": 100 }, finalDay: "2026-03-01" });
+    expect(s).toHaveLength(60);
+    const before = s[58]!;
+    expect(before.fitness).toBeCloseTo(100 * (1 - kf) * Math.pow(kf, 58), 10);
+    expect(s[59]!.fitness).toBeGreaterThan(before.fitness);
+    expect(s[59]!.fatigue).toBeCloseTo(100 * (1 - kt), 1);
+  });
+
+  it("copes with a very large Load", () => {
+    const s = fitnessSeries({ loads: { "2026-11-01": 1e9 }, finalDay: "2026-11-02" });
+    expect(Number.isFinite(s[1]!.fitness)).toBe(true);
+    expect(s[0]!.fatigue).toBeCloseTo(1e9 * (1 - kt), 0);
+  });
+
+  it("steps over local days across a daylight saving change", () => {
+    const s = fitnessSeries({ loads: { "2026-03-28": 10 }, finalDay: "2026-04-02" });
+    expect(s.map((d) => d.date)).toEqual(["2026-03-28", "2026-03-29", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02"]);
+  });
+
+  it("is empty when the first Load is after the final day", () => {
+    expect(fitnessSeries({ loads: { "2026-11-05": 10 }, finalDay: "2026-11-01" })).toEqual([]);
+  });
+});
+
+describe("dailyLoads", () => {
+  it("sums all Rides of a local calendar day and separates days at local midnight", () => {
+    const loads = dailyLoads([
+      ride(at(2026, 11, 1, 7), 40),
+      ride(at(2026, 11, 1, 23, 59), 20),
+      ride(at(2026, 11, 2, 0, 1), 30),
+      ride(at(2026, 11, 2, 9), null),
+    ]);
+    expect(Object.fromEntries(loads)).toEqual({ "2026-11-01": 60, "2026-11-02": 30 });
+    expect(localDay(at(2026, 11, 2, 0, 1))).toBe("2026-11-02");
+  });
+
+  it("feeds the series so a Ride finished today shows in today's values", () => {
+    const today = localDay(at(2026, 11, 7));
+    const s = fitnessSeries({ loads: dailyLoads([ride(at(2026, 11, 7, 18), 80)]), finalDay: today });
+    expect(s[s.length - 1]!.fitness).toBeGreaterThan(0);
+  });
+});
