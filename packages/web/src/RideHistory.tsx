@@ -89,7 +89,10 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
             </tr>
           </thead>
           <tbody>
-            {rides.map((r) => (
+            {rides.map((r) => {
+              const uploadState = uploads[r.id];
+              const uploadMessage = uploadState && uploadState !== "busy" ? uploadState : null;
+              return (
               <tr key={r.id}>
                 <td>{when(r.startedAt)}</td>
                 <td>{r.name}</td>
@@ -106,8 +109,8 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                   {library.isUploaded(r.id) ? (
                     <span>✓ Uploaded</span>
                   ) : (
-                    <button type="button" disabled={uploads[r.id] === "busy"} onClick={() => void upload(r)}>
-                      {uploads[r.id] === undefined || uploads[r.id] === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
+                    <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
+                      {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
                     </button>
                   )}{" "}
                   <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
@@ -116,17 +119,15 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                   <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
                     Delete…
                   </button>
-                  {(() => {
-                    const u = uploads[r.id];
-                    return u && u !== "busy" ? (
-                      <div role={u.failed ? "alert" : "status"} style={{ color: u.failed ? "#c0392b" : "#2e7d32" }}>
-                        {u.text}
-                      </div>
-                    ) : null;
-                  })()}
+                  {uploadMessage ? (
+                    <div role={uploadMessage.failed ? "alert" : "status"} style={{ color: uploadMessage.failed ? "#c0392b" : "#2e7d32" }}>
+                      {uploadMessage.text}
+                    </div>
+                  ) : null}
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       ) : null}
