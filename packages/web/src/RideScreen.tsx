@@ -1,6 +1,9 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
+  ZONES,
+  liveStats,
+  zoneOf,
   Ride,
   focusWarning,
   simulatedHeartRateStrap,
@@ -370,6 +373,8 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
   const adjustment = `${state.adjustment > 0 ? "+" : ""}${state.adjustment}% (limit ${MAX_INTENSITY_ADJUSTMENT}%)`;
 
   return (
+    <>
+    <Readouts state={state} last={last} />
     <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "2px 12px", margin: "0 0 10px" }}>
       <dt>State</dt>
       <dd style={{ margin: 0, fontWeight: 600 }}>{discarded ? "Discarded" : status(state)}</dd>
@@ -384,10 +389,6 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
       <dd style={{ margin: 0 }}>{ride.target} W</dd>
       <dt>Intensity</dt>
       <dd style={{ margin: 0 }}>{adjustment}</dd>
-      <dt>Last second</dt>
-      <dd style={{ margin: 0 }}>
-        {last ? `${last.power} W, ${last.heartRate === null ? "-" : `${last.heartRate} bpm`}, ${last.cadence ?? "-"} rpm` : "-"}
-      </dd>
       <dt>Devices</dt>
       <dd style={{ margin: 0 }}>
         Turbo {state.turbo}, heart-rate strap {state.heartRate}
@@ -407,6 +408,53 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
         )}
       </dd>
     </dl>
+    </>
+  );
+}
+
+const PLACEHOLDER = "–";
+
+function Readouts({ state, last }: { state: RideState; last: RideState["samples"][number] | undefined }) {
+  const live = liveStats(state);
+  const power = last?.power ?? null;
+  const percent = power === null ? 0 : (power / state.ftp) * 100;
+  const zone = ZONES[zoneOf(percent)]!;
+  const tile = (label: string, value: string, unit: string) => (
+    <div key={label} style={{ flex: "1 1 130px", border: "1px solid #e2e4e8", borderRadius: 6, padding: "6px 10px" }}>
+      <div style={{ fontSize: 13, color: "#6b7280" }}>{label}</div>
+      <div style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1 }}>
+        {value}
+        <span style={{ fontSize: 16, fontWeight: 400, color: "#6b7280" }}> {value === PLACEHOLDER ? "" : unit}</span>
+      </div>
+    </div>
+  );
+  const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
+  return (
+    <div aria-label="Ride readouts" style={{ margin: "0 0 12px" }}>
+      <div style={{ border: `3px solid ${zone.colour}`, borderRadius: 8, padding: "6px 14px", marginBottom: 8 }}>
+        <div style={{ fontSize: 13, color: "#6b7280" }}>
+          Power{power === null ? "" : `, ${zone.id} ${zone.name}`}
+        </div>
+        <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1 }} aria-label="Power">
+          {number(power)}
+          <span style={{ fontSize: 28, fontWeight: 400, color: "#6b7280" }}> {power === null ? "" : "W"}</span>
+        </div>
+        <div style={{ height: 14, background: "#eef0f3", borderRadius: 7, overflow: "hidden", marginTop: 4 }}>
+          <div style={{ width: `${Math.min(100, (percent / 150) * 100)}%`, height: "100%", background: zone.colour }} />
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {tile("Cadence", number(last?.cadence), "rpm")}
+        {tile("Heart rate", number(last?.heartRate), "bpm")}
+        {tile("Average power", number(live.averagePower), "W")}
+        {tile("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
+        {tile("Speed", number(last?.speed === null || last?.speed === undefined ? null : last.speed * 3.6, 1), "km/h")}
+        {tile("Distance", state.distance > 0 || last?.distance != null ? (state.distance / 1000).toFixed(2) : PLACEHOLDER, "km")}
+        {tile("Elapsed", formatClock(live.elapsedSeconds), "")}
+        {tile("Remaining", formatClock(live.remainingSeconds), "")}
+        {tile("Load", number(live.load), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
+      </div>
+    </div>
   );
 }
 

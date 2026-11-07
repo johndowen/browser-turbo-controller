@@ -1,4 +1,5 @@
 export { calculate, type PowerStats } from "./calc.js";
+export { liveStats, type LiveStats } from "./liveStats.js";
 export {
   parseWorkout,
   planWorkout,
