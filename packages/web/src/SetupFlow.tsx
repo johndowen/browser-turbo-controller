@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./icons.js";
 import {
   MAX_FTP,
   MAX_RIDER_WEIGHT,
@@ -160,7 +161,7 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
         <p className="form-actions">
           {index > 0 ? (
             <button type="button" onClick={() => setIndex(index - 1)}>
-              ← Back
+              <Icon name="back" /> Back
             </button>
           ) : null}
           <button type="submit">{last ? "Finish" : "Next"}</button>

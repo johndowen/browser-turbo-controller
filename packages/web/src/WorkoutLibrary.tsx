@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { EmptyState } from "./icons.js";
 import { Library, parseWorkout, type SaveResult, type StoredWorkout, type WorkoutError } from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
@@ -114,7 +115,11 @@ export function WorkoutLibrary({
           </button>
           <input ref={fileInput} type="file" accept=".txt,text/plain" hidden onChange={importFile} />
         </p>
-        {library.workouts.length === 0 ? <p className="wk-muted">No saved Workouts yet.</p> : null}
+        {library.workouts.length === 0 ? (
+          <EmptyState icon="workouts" title="No Workouts yet" actionLabel="Start from the example" onAction={() => show(newDraft())}>
+            Write a Workout in the editor and Save it, or import a text file.
+          </EmptyState>
+        ) : null}
         <ul className="wk-items">
           {library.workouts.map((w) => (
             <li key={w.id}>

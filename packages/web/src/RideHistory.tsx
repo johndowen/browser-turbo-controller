@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
+import { EmptyState, Icon } from "./icons.js";
 import {
   analyseRide,
   exportFit,
@@ -26,7 +27,7 @@ const chartColour = (token: string) => getComputedStyle(document.documentElement
 const when = (ms: number) => new Date(ms).toLocaleString();
 
 /** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
-export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown }) {
+export function RideHistory({ rideFiles, library, refreshKey, onStartRide }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; onStartRide: () => void }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +80,11 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
     <section className="history">
       <h2>Ride history</h2>
       {error ? <p role="alert">{error}</p> : null}
-      {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
+      {rides && rides.length === 0 ? (
+        <EmptyState icon="history" title="No Rides yet" actionLabel="Pick a Workout" onAction={onStartRide}>
+          Finished Rides appear here. Open the Workout Library, choose a Workout and start a Ride.
+        </EmptyState>
+      ) : null}
       {rides && rides.length > 0 ? (
         <table>
           <thead>
@@ -113,7 +118,7 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                         Download .fit
                       </button>{" "}
                       {library.isUploaded(r.id) ? (
-                        <span>✓ Uploaded</span>
+                        <span><Icon name="check" /> Uploaded</span>
                       ) : (
                         <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
                           {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
@@ -159,7 +164,7 @@ export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: 
   return (
     <section className="history">
       <button type="button" onClick={onBack}>
-        ← Back
+        <Icon name="back" /> Back
       </button>
       <h2>
         {a.name} <small className="history-when">{when(a.startedAt)}</small>
@@ -243,7 +248,7 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
       <tr className="history-group">
         <td>
           <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-            {expanded ? "▾" : "▸"}
+            <Icon name={expanded ? "down" : "right"} />
           </button>{" "}
           {g.label}
         </td>

@@ -110,6 +110,7 @@ export function App() {
               </button>
             </section>
           ) : null}
+          <div className="screen" key={screen}>
           {screen === "workouts" && (
             <WorkoutLibrary
               library={library}
@@ -120,11 +121,12 @@ export function App() {
           )}
           {rideFiles ? (
             <>
-              {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
-              {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} />}
-              {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
+              {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} onStartRide={() => setScreen("workouts")} />}
+              {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} onStartRide={() => setScreen("workouts")} />}
+              {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} onStartRide={() => setScreen("workouts")} />}
             </>
           ) : null}
+          </div>
         </>
       ) : error ? null : (
         <p>Loading…</p>

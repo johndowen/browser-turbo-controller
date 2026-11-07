@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EmptyState } from "./icons.js";
 import { analyseRide, buildCalendar, fitnessStart, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
 import { ImportFit } from "./ImportFit.js";
 import { formatDuration } from "./format.js";
@@ -21,7 +22,7 @@ const weekLabel = (w: CalendarWeek) => {
 };
 
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
-export function CalendarView({ rideFiles, library, refreshKey, startingForm, onOpenSettings }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null; onOpenSettings: () => void }) {
+export function CalendarView({ rideFiles, library, refreshKey, startingForm, onOpenSettings, onStartRide }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null; onOpenSettings: () => void; onStartRide: () => void }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +66,11 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm, onO
       <ImportFit rideFiles={rideFiles} library={library} onImported={() => setVersion((v) => v + 1)} onError={setError} />
       <SyncIntervals rideFiles={rideFiles} library={library} onSynced={() => setVersion((v) => v + 1)} onOpenSettings={onOpenSettings} />
       {error ? <p role="alert">{error}</p> : null}
-      {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
+      {rides && rides.length === 0 ? (
+        <EmptyState icon="calendar" title="Nothing on the Calendar yet" actionLabel="Pick a Workout" onAction={onStartRide}>
+          Finished and imported Rides show up here by day. Ride a Workout, or import a FIT file above.
+        </EmptyState>
+      ) : null}
       {weeks.map((w) => (
         <div className="calendar-week" key={w.weekStart}>
           <header className="calendar-week-total">

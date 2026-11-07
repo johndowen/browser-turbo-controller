@@ -4,6 +4,7 @@ import { App } from "./App.js";
 import "./tokens.css";
 import "./forms.css";
 import "./remote.css";
+import "./motion.css";
 import { startRemoteNavigation } from "./remoteNavigation.js";
 
 const root = document.getElementById("root");
