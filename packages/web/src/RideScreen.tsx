@@ -387,26 +387,26 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
         <dt>State</dt>
         <dd className="ride-state">{discarded ? "Discarded" : status(state)}</dd>
         <dt>Workout clock</dt>
-        <dd style={{ margin: 0 }}>
+        <dd>
           {formatClock(state.workoutSeconds)} / {formatClock(total)}
           {state.cooldownSeconds > 0 ? ` + ${formatClock(state.cooldownSeconds)} cool-down` : ""}
         </dd>
         <dt>Current Step</dt>
-        <dd style={{ margin: 0 }}>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
+        <dd>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
         <dt>Turbo target</dt>
-        <dd style={{ margin: 0 }}>{ride.target} W</dd>
+        <dd>{ride.target} W</dd>
         <dt>Intensity</dt>
-        <dd style={{ margin: 0 }}>{adjustment}</dd>
+        <dd>{adjustment}</dd>
         <dt>Devices</dt>
-        <dd style={{ margin: 0 }}>
+        <dd>
           Turbo {state.turbo}, heart-rate strap {state.heartRate}
         </dd>
         <dt>Laps</dt>
-        <dd style={{ margin: 0 }}>
+        <dd>
           {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
         </dd>
         <dt>Gaps</dt>
-        <dd style={{ margin: 0 }}>
+        <dd>
           {state.pauses.length === 0 ? "None" : (
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {state.pauses.map((gap, i) => (

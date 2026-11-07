@@ -1,6 +1,9 @@
 /** The dial's arc is full at this share of FTP. */
 export const DIAL_MAX_PERCENT = 130;
 
+const DARK = "#0b0d12";
+const LIGHT = "#ffffff";
+
 /** How much of the ring the power arc fills (0 to 1); an unknown power fills none. */
 export function arcFraction(power: number | null, ftp: number): number {
   if (power === null || ftp <= 0) return 0;
@@ -11,9 +14,6 @@ export function arcFraction(power: number | null, ftp: number): number {
 export function onZoneColour(zoneHex: string): string {
   return contrastRatio(zoneHex, DARK) >= contrastRatio(zoneHex, LIGHT) ? DARK : LIGHT;
 }
-
-const DARK = "#0b0d12";
-const LIGHT = "#ffffff";
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
