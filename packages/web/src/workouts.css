@@ -225,7 +225,8 @@
 
 /* Builder: Visual / Text toggle and Visual mode blocks. */
 .wk-toggle {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin-bottom: var(--space-3);
 }
