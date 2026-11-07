@@ -4,6 +4,7 @@ import { formatDuration } from "./format.js";
 import { AnalysisView } from "./RideHistory.js";
 import "./calendar.css";
 
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) => (m === null ? "–" : `${(m / 1000).toFixed(1)} km`);
 const parseDate = (key: string) => {
@@ -23,14 +24,14 @@ export function CalendarView({ rideFiles, refreshKey }: { rideFiles: RideFileSto
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    listRides(rideFiles).then(setRides, (e: unknown) => setError(errorMessage(e)));
   }, [rideFiles, refreshKey]);
 
   const show = async (id: string) => {
     try {
       setOpen(analyseRide(await rideFiles.read(id)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     }
   };
 
