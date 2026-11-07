@@ -16,7 +16,7 @@ import {
   type Turbo,
 } from "@turbo/core";
 import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
-import { askConfirm, useBack } from "./remoteNavigation.js";
+import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
 import { LapTable } from "./LapTable.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
@@ -205,6 +205,10 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   };
 
   useBack(() => void close());
+  useRideRemote(discarded ? null : ride, (result) => {
+    setMessage(result.ok ? null : { text: result.message, bad: true });
+    refresh();
+  });
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;

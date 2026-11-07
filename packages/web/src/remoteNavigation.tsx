@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createRemote, type GamepadSnapshot, type RemoteInput } from "@turbo/core";
+import { createRemote, isRideControl, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput, rideRemote } from "@turbo/core";
 import { pickNext, type Direction } from "./spatialFocus.js";
 
 const FOCUSABLE =
@@ -20,6 +20,41 @@ export function useBack(handler: () => void) {
       if (at >= 0) backHandlers.splice(at, 1);
     };
   }, []);
+}
+
+// The Ride the Remote controls while the Ride screen is open and a Ride is under way.
+let rideControl: { handle: (input: RemoteInput, repeat: boolean) => void } | null = null;
+
+/**
+ * While mounted with a Ride, the Remote controls it: Start toggles Paused,
+ * d-pad up/down or RB/LB change Intensity. Up and down no longer move focus, so
+ * left and right step through the controls in page order instead.
+ */
+export function useRideRemote(ride: Ride | null, report: (result: ActionResult) => void) {
+  const latest = useRef(report);
+  latest.current = report;
+  useEffect(() => {
+    if (!ride) return;
+    const remote = rideRemote(ride);
+    const entry = {
+      handle: (input: RemoteInput, repeat: boolean) => {
+        const result = remote.handle(input, repeat);
+        if (result) latest.current(result);
+      },
+    };
+    rideControl = entry;
+    return () => {
+      if (rideControl === entry) rideControl = null;
+    };
+  }, [ride]);
+}
+
+function step(offset: 1 | -1) {
+  const all = candidates();
+  const at = document.activeElement instanceof HTMLElement ? all.indexOf(document.activeElement) : -1;
+  const target = at < 0 ? all[0] : all[(at + offset + all.length) % all.length];
+  target?.focus();
+  target?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function candidates(): HTMLElement[] {
@@ -50,7 +85,11 @@ function move(direction: Direction) {
 }
 
 /** Apply an abstract Remote input to the page. */
-export function handleRemoteInput(input: RemoteInput) {
+export function handleRemoteInput(input: RemoteInput, repeat = false) {
+  if (rideControl && isRideControl(input)) return rideControl.handle(input, repeat);
+  if (input === "start" || input === "next" || input === "previous") return;
+  if (rideControl && (input === "left" || input === "right")) return step(input === "left" ? -1 : 1);
+  if (input === "up" || input === "down" || input === "left" || input === "right") return move(input);
   if (input === "back") return backHandlers[backHandlers.length - 1]?.();
   if (input === "select") {
     const el = document.activeElement;
@@ -58,7 +97,6 @@ export function handleRemoteInput(input: RemoteInput) {
     else candidates()[0]?.focus();
     return;
   }
-  move(input);
 }
 
 const KEYS: Record<string, RemoteInput> = {
@@ -92,7 +130,7 @@ export function startRemoteNavigation(): () => void {
   const tick = (now: number) => {
     const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
     const pad = pads.find((p): p is Gamepad => p !== null && p.connected && p.mapping === "standard") ?? null;
-    for (const input of remote.poll(pad ? snapshot(pad) : null, now)) handleRemoteInput(input);
+    for (const press of remote.pollPresses(pad ? snapshot(pad) : null, now)) handleRemoteInput(press.input, press.repeat);
     frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
@@ -103,7 +141,7 @@ export function startRemoteNavigation(): () => void {
     // Text fields, range sliders, radio groups and selects use arrows natively.
     if (input !== "back" && usesArrowsNatively(document.activeElement)) return;
     e.preventDefault();
-    handleRemoteInput(input);
+    handleRemoteInput(input, e.repeat);
   };
   window.addEventListener("keydown", onKey);
   return () => {

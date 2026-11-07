@@ -4,7 +4,13 @@
  * DOM-free: the shell reads the Gamepad API and passes plain snapshots in.
  */
 
-export type RemoteInput = "up" | "down" | "left" | "right" | "select" | "back";
+export type RemoteInput = "up" | "down" | "left" | "right" | "select" | "back" | "start" | "next" | "previous";
+
+/** A fired input; `repeat` is true for the auto-repeat of a held direction, never for a fresh press. */
+export interface RemotePress {
+  readonly input: RemoteInput;
+  readonly repeat: boolean;
+}
 
 /** The parts of a standard-mapping gamepad (Xbox) this layer reads. */
 export interface GamepadSnapshot {
@@ -17,6 +23,9 @@ type Direction = "up" | "down" | "left" | "right";
 /** Standard mapping button indexes: A, B and the d-pad. */
 const BUTTON_A = 0;
 const BUTTON_B = 1;
+const BUTTON_LB = 4;
+const BUTTON_RB = 5;
+const BUTTON_START = 9;
 const DPAD: readonly (readonly [number, Direction])[] = [
   [12, "up"],
   [13, "down"],
@@ -50,36 +59,42 @@ export interface Remote {
    * produces a burst.
    */
   poll(pad: GamepadSnapshot | null, nowMs: number): RemoteInput[];
+  /** Like `poll`, but says which inputs are auto-repeats of a held direction. */
+  pollPresses(pad: GamepadSnapshot | null, nowMs: number): RemotePress[];
 }
 
 export function createRemote(): Remote {
   let held: Direction | null = null;
   let nextRepeatAt = 0;
-  let aDown = false;
-  let bDown = false;
+  const down = { select: false, back: false, start: false, next: false, previous: false };
+  const edges: readonly (readonly [keyof typeof down, number])[] = [
+    ["select", BUTTON_A],
+    ["back", BUTTON_B],
+    ["start", BUTTON_START],
+    ["next", BUTTON_RB],
+    ["previous", BUTTON_LB],
+  ];
 
-  return {
-    poll(pad, nowMs) {
-      const fired: RemoteInput[] = [];
-      const direction = pad ? heldDirection(pad) : null;
-      if (direction !== held) {
-        held = direction;
-        if (direction) {
-          fired.push(direction);
-          nextRepeatAt = nowMs + REPEAT_DELAY_MS;
-        }
-      } else if (direction && nowMs >= nextRepeatAt) {
-        fired.push(direction);
-        nextRepeatAt = nowMs + REPEAT_INTERVAL_MS;
+  const pollPresses = (pad: GamepadSnapshot | null, nowMs: number): RemotePress[] => {
+    const fired: RemotePress[] = [];
+    const direction = pad ? heldDirection(pad) : null;
+    if (direction !== held) {
+      held = direction;
+      if (direction) {
+        fired.push({ input: direction, repeat: false });
+        nextRepeatAt = nowMs + REPEAT_DELAY_MS;
       }
-
-      const a = pad?.buttons[BUTTON_A] ?? false;
-      const b = pad?.buttons[BUTTON_B] ?? false;
-      if (a && !aDown) fired.push("select");
-      if (b && !bDown) fired.push("back");
-      aDown = a;
-      bDown = b;
-      return fired;
-    },
+    } else if (direction && nowMs >= nextRepeatAt) {
+      fired.push({ input: direction, repeat: true });
+      nextRepeatAt = nowMs + REPEAT_INTERVAL_MS;
+    }
+    for (const [input, index] of edges) {
+      const pressed = pad?.buttons[index] ?? false;
+      if (pressed && !down[input]) fired.push({ input, repeat: false });
+      down[input] = pressed;
+    }
+    return fired;
   };
+
+  return { pollPresses, poll: (pad, nowMs) => pollPresses(pad, nowMs).map((p) => p.input) };
 }
