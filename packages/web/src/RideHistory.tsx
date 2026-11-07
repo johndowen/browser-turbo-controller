@@ -3,6 +3,7 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { analyseRide, exportFit, listRides, type Analysis, type RideFileStore, type RideSummary } from "@turbo/core";
 import { formatClock, formatDuration } from "./format.js";
+import { useBack, askConfirm } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
 
 const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
@@ -37,8 +38,8 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
     }
   };
 
-  const remove = (ride: RideSummary) => {
-    if (!window.confirm(`Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`)) return;
+  const remove = async (ride: RideSummary) => {
+    if (!(await askConfirm(`Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`))) return;
     rideFiles.file(ride.id).clear();
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
@@ -78,7 +79,7 @@ export function RideHistory({ rideFiles, refreshKey }: { rideFiles: RideFileStor
                   <button type="button" onClick={() => void downloadFit(r)}>
                     Download .fit
                   </button>{" "}
-                  <button type="button" onClick={() => remove(r)} style={{ color: "#c0392b" }}>
+                  <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
                     Delete…
                   </button>
                 </td>
@@ -101,6 +102,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function AnalysisView({ analysis: a, onBack }: { analysis: Analysis; onBack: () => void }) {
+  useBack(onBack);
   const r = a.ridden;
   const p = a.planned;
   return (

@@ -13,6 +13,7 @@ import {
   type Turbo,
 } from "@turbo/core";
 import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
+import { askConfirm, useBack } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -181,22 +182,23 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
     }
   };
 
-  const discard = () => {
-    if (!ride || !window.confirm("Discard this Ride? Its Ride File will be deleted and cannot be recovered.")) return;
+  const discard = async () => {
+    if (!ride || !(await askConfirm("Discard this Ride? Its Ride File will be deleted and cannot be recovered."))) return;
     ride.discard();
     setDiscarded(true);
     setMessage({ text: "Ride discarded.", bad: false });
   };
 
-  const close = () => {
+  const close = async () => {
     const inProgress = ride && !discarded && ride.state.phase !== "finished";
     if (inProgress) {
-      if (!window.confirm("Leave and discard the Ride in progress?")) return;
+      if (!(await askConfirm("Leave and discard the Ride in progress?"))) return;
       ride.discard();
     }
     onClose();
   };
 
+  useBack(() => void close());
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;
@@ -207,7 +209,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
   return (
     <section>
       <p style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <button type="button" onClick={close}>
+        <button type="button" onClick={() => void close()}>
           Back to Library
         </button>
         <b style={{ fontSize: 18 }}>Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
@@ -268,7 +270,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
                 <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
                   Finish
                 </button>
-                <button type="button" disabled={discarded} onClick={discard} style={{ color: "#c0392b" }}>
+                <button type="button" disabled={discarded} onClick={() => void discard()} style={{ color: "#c0392b" }}>
                   Discard…
                 </button>
               </>
