@@ -25,6 +25,7 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) => setError(errorMessage(e)));
   }, [rideFiles, refreshKey, version]);
