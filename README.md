@@ -28,3 +28,7 @@ The `web` package deploys to Vercel as a static single-page app using `vercel.js
 - `GLOSSARY.md` — the domain vocabulary (Turbo, Rider, Workout, Step, Ride File, ...). Use these terms in code and docs.
 - `docs/adr/` — architecture decisions.
 - The v1 spec is GitHub issue #1.
+
+## Offline / install check
+
+`scripts/verify-pwa.mjs` loads the built app in Chromium, waits for the service worker, checks installability errors, then reloads and opens a new tab with the network off. Verified in Chromium 158: installable with no errors, loads offline, `navigator.bluetooth` present. Not verifiable without hardware: a Bluetooth chooser in the installed window (installed windows share the same browser Web Bluetooth stack).
