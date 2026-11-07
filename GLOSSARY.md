@@ -107,3 +107,12 @@ _Avoid_: TSB, training stress balance, freshness
 **Threshold Heart Rate**:
 The highest heart rate, in beats per minute, the Rider can hold for about an hour, stored in their profile. It stands in for FTP when estimating the Load of an Outdoor Ride that has no power.
 _Avoid_: LTHR, max heart rate (a different number)
+
+**Profile**:
+The Rider's own numbers: FTP, weight, Threshold Heart Rate, and the starting Fitness and Fatigue they entered with the date they apply to. Stored in this browser; there are no accounts.
+_Avoid_: Account, user, preferences
+
+**Settings**:
+The screen where the Rider manages their Profile, their integrations with outside services, and their data (back up, restore, delete). A first-run setup flow asks for the Profile numbers the first time the app opens.
+_Avoid_: Preferences, options, configuration
+
