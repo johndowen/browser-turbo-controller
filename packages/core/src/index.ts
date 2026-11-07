@@ -83,3 +83,4 @@ export {
   type LapRow,
   type RideSummary,
 } from "./analysis.js";
+export { exportFit } from "./fit.js";

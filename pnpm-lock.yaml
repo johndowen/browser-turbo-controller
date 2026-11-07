@@ -20,6 +20,9 @@ importers:
 
   packages/core:
     devDependencies:
+      '@garmin/fitsdk':
+        specifier: ^21.221.0
+        version: 21.221.0
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -244,6 +247,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@garmin/fitsdk@21.221.0':
+    resolution: {integrity: sha512-dZiBXPNFowe8VhjHUAoRMFW0sgI6SZaqb3OhOX5UjdLuRmtCoC/bXDJPOObDzyPP68CoEBLv6ueGXayT2tohjw==}
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -909,6 +915,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@garmin/fitsdk@21.221.0': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 
