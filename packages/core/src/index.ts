@@ -193,3 +193,4 @@ export {
   type PatternValues,
 } from "./patterns.js";
 export * from "./stepAdjust.js";
+export * from "./editHistory.js";
