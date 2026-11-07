@@ -36,6 +36,10 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ["border", "bg", 3],
   ["border", "card", 3],
   ["accent", "track", 3],
+  ["danger", "card", 4.5],
+  ["ok", "card", 4.5],
+  ["text", "track", 4.5],
+  ["muted", "track", 4.5],
 ];
 
 describe.each(["dark", "light"] as const)("%s theme tokens", (theme) => {

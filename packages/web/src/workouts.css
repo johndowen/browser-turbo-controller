@@ -1,0 +1,224 @@
+/* Workout Library, editor and graph, on design tokens. */
+.wk-layout {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.wk-list {
+  flex: 0 0 220px;
+}
+.wk-main {
+  flex: 1 1 700px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.wk-heading {
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-2);
+}
+.wk-row {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.wk-muted {
+  color: var(--color-muted);
+}
+.wk-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.wk-item {
+  width: 100%;
+  text-align: left;
+  margin-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.wk-item[aria-current="true"] {
+  background: var(--color-highlight);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.wk-toolbar {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wk-name {
+  width: min(260px, 100%);
+}
+.wk-errors {
+  color: var(--color-danger);
+  margin: 0;
+}
+
+.wk-editor {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.wk-editor__notation {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.wk-editor__preview {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.wk-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.wk-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  height: 330px;
+  padding: var(--space-3);
+  font: var(--text-sm) / 1.5 ui-monospace, Consolas, monospace;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.wk-box {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.wk-box--ok {
+  color: var(--color-ok);
+  border-color: var(--color-ok);
+}
+.wk-box--error {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.wk-box__list {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+.wk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+@media (max-width: 520px) {
+  .wk-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.wk-stat {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-track);
+  border-radius: var(--radius-sm);
+}
+.wk-stat__label {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  text-transform: uppercase;
+}
+.wk-stat__value {
+  font-size: var(--text-lg);
+}
+.wk-zones {
+  width: 100%;
+  font-size: var(--text-sm);
+  border-collapse: collapse;
+  margin-bottom: var(--space-3);
+}
+.wk-zones th {
+  text-align: left;
+  width: 34px;
+}
+.wk-zones td:nth-child(2) {
+  width: 120px;
+}
+.wk-num {
+  text-align: right;
+  width: 56px;
+}
+.wk-zone-bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border-radius: 2px;
+}
+.wk-zone-bar__track {
+  fill: var(--color-track);
+}
+
+.wk-graph {
+  position: relative;
+}
+.wk-graph__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+}
+.wk-graph__grid {
+  stroke: var(--color-track);
+}
+.wk-graph__axis,
+.wk-graph__ftp-label {
+  font-size: 10px;
+  fill: var(--color-muted);
+}
+.wk-graph__ftp {
+  stroke: var(--color-muted);
+  stroke-dasharray: 4 3;
+}
+.wk-graph__target {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-dasharray: 4 2;
+}
+.wk-graph__power {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 1.2;
+}
+.wk-graph__playhead {
+  stroke: var(--color-accent);
+}
+.wk-graph__cursor {
+  stroke: var(--color-text);
+}
+.wk-tip {
+  position: absolute;
+  left: var(--tip-left, 0);
+  top: var(--tip-top, 0);
+  z-index: 5;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-raised);
+}
