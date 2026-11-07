@@ -107,11 +107,17 @@ export const MIN_FITNESS_DAYS = 7;
 export function fitnessWindow(series: readonly FitnessDay[], range: FitnessRange): FitnessDay[] {
   const last = series[series.length - 1];
   if (!last || range === "all") return [...series];
-  const end = parseDate(last.date);
-  const first =
-    range === "6 weeks" ? addDays(end, -(6 * 7 - 1))
-    : range === "6 months" ? addDays(new Date(end.getFullYear(), end.getMonth() - 6, end.getDate()), 1)
-    : addDays(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()), 1);
-  const from = dateKey(first);
+  const from = dateKey(firstDayOfRange(parseDate(last.date), range));
   return series.filter((d) => d.date >= from);
+}
+
+function firstDayOfRange(end: Date, range: Exclude<FitnessRange, "all">): Date {
+  switch (range) {
+    case "6 weeks":
+      return addDays(end, -(6 * 7 - 1));
+    case "6 months":
+      return addDays(new Date(end.getFullYear(), end.getMonth() - 6, end.getDate()), 1);
+    case "1 year":
+      return addDays(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()), 1);
+  }
 }

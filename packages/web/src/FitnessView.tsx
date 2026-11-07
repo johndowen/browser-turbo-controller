@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, fitnessSeries, fitnessWindow, formZone, listRides, localDay,
-  type FitnessDay, type FitnessRange, type RideFileStore,
+  type FitnessDay, type FitnessRange, type FormZone, type RideFileStore,
 } from "@turbo/core";
 import "./fitness.css";
 
@@ -9,7 +9,7 @@ const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e)
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
 const FITNESS_COLOUR = "#2c7be5";
 const FATIGUE_COLOUR = "#e5702c";
-const ZONE_COLOURS: Record<string, string> = {
+const ZONE_COLOURS: Record<FormZone["name"], string> = {
   "Very fresh": "#d6e4ff", Fresh: "#d4f0d9", "Grey zone": "#e6e6e6", Optimal: "#fff0c2", "High risk": "#fbd0d0",
 };
 
