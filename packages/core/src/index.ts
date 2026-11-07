@@ -150,3 +150,4 @@ export {
   type UploadLedger,
   type UploadResult,
 } from "./upload.js";
+export { BACKUP_VERSION, backupChunks, serialiseBackup, type BackupInput } from "./backup.js";

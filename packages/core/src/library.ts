@@ -101,6 +101,11 @@ export class Library {
     return this.setRider(entry, today);
   }
 
+  /** The whole Profile, for backing up. Callers must not export its credentials. */
+  get profileData(): Profile {
+    return this.profile;
+  }
+
   get ftp(): number | null {
     return this.profile.ftp;
   }

@@ -88,7 +88,7 @@ export function App() {
           }}
         />
       ) : library && settingsOpen ? (
-        <SettingsScreen library={library} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} />
+        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={() => setSettingsOpen(false)} onRunSetup={() => setRerunSetup(true)} />
       ) : library ? (
         <>
           {interrupted ? (
