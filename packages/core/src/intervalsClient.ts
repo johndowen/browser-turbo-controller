@@ -20,7 +20,9 @@ const FAILURES: Readonly<Record<SourceFailure, string>> = {
   network: "Could not reach intervals.icu. Check your connection and try again.",
 };
 
-const fail = (reason: SourceFailure | "no-file", message = reason === "no-file" ? "No original file" : FAILURES[reason]): SourceResult<never> => ({ ok: false, reason, message });
+const fail = (reason: SourceFailure, message = FAILURES[reason]): SourceResult<never> => ({ ok: false, reason, message });
+
+const noFile: SourceResult<never> = { ok: false, reason: "no-file", message: "No original file" };
 
 const failureForStatus = (status: number): SourceResult<never> => {
   if (status === 401 || status === 403) return fail("authentication");
@@ -57,7 +59,7 @@ export function intervalsIcuActivitySource(get: IntervalsGet): ActivitySource {
     async download(activity, { apiKey }) {
       try {
         const response = await get({ url: `${API}/activity/${encodeURIComponent(activity.id)}/file`, apiKey });
-        if (response.status === 404 || response.status === 422) return fail("no-file");
+        if (response.status === 404 || response.status === 422) return noFile;
         if (response.status < 200 || response.status >= 300) return failureForStatus(response.status);
         return { ok: true, value: await response.bytes() };
       } catch {
