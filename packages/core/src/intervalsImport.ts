@@ -100,7 +100,7 @@ export async function syncIntervalsIcu(
   // Files are saved one at a time so duplicate checks never race.
   let saving: Promise<unknown> = Promise.resolve();
 
-  const process = async (a: RemoteActivity): Promise<void> => {
+  const syncActivity = async (a: RemoteActivity): Promise<void> => {
     const base = { id: a.id, name: a.name };
     if (existing.some((t) => startsSameRide(t, a.startedAt))) {
       outcomes.set(a.id, { ...base, status: "recorded", message: "Already in the app" });
@@ -115,8 +115,10 @@ export async function syncIntervalsIcu(
     if (!got.ok) {
       if (got.reason === "rate-limit" || got.reason === "authentication") {
         stopped ??= { reason: got.reason, message: STOP_MESSAGES[got.reason] };
+      } else if (got.reason === "no-file") {
+        outcomes.set(a.id, { ...base, status: "no-file", message: "No file available" });
       } else {
-        outcomes.set(a.id, { ...base, status: got.reason === "no-file" ? "no-file" : "failed", message: got.reason === "no-file" ? "No file available" : got.message });
+        outcomes.set(a.id, { ...base, status: "failed", message: got.message });
       }
       return;
     }
@@ -139,7 +141,7 @@ export async function syncIntervalsIcu(
       const next = queue.shift();
       if (!next) return;
       try {
-        await process(next);
+        await syncActivity(next);
       } catch (e) {
         outcomes.set(next.id, { id: next.id, name: next.name, status: "failed", message: errorMessage(e) });
       }
