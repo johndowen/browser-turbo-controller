@@ -39,17 +39,22 @@ export const isOutdoorRideId = (id: string): boolean => id.startsWith(ID_PREFIX)
 export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
   const present = lines.filter((l) => l.trim() !== "");
   if (present.length === 0) return null;
-  let ride: OutdoorRide | null = null;
+  let ride: OutdoorRide;
   try {
-    const parsed = JSON.parse(present[0]!) as Partial<OutdoorLine> | null;
-    ride = parsed?.type === OUTDOOR_TYPE && parsed.ride ? parsed.ride : null;
-    if (!ride) return null;
+    const first = JSON.parse(present[0]!) as Partial<OutdoorLine> | null;
+    if (first?.type !== OUTDOOR_TYPE || !first.ride) return null;
+    ride = first.ride;
+  } catch {
+    return null;
+  }
+  // A malformed later line ends the fold; the Ride as read so far stands.
+  try {
     for (const line of present.slice(1)) {
       const next = JSON.parse(line) as { type?: string; load?: OutdoorRide["load"] } | null;
       if (next?.type === LOAD_TYPE && next.load) ride = { ...ride, load: next.load };
     }
   } catch {
-    return ride;
+    // keep the Ride as folded so far
   }
   return ride;
 }

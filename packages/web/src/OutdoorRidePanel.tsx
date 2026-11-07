@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { deleteOutdoorRide, enterOutdoorLoad, MAX_ENTERED_LOAD, type Analysis, type Library, type RideFileStore } from "@turbo/core";
+import { deleteOutdoorRide, enterOutdoorLoad, MAX_ENTERED_LOAD, type Analysis, type Library, type LoadSource, type RideFileStore } from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
 
-export const loadSourceText = (source: "power" | "heart rate" | "entered" | "none") => (source === "none" ? "no Load" : `from ${source}`);
+export const loadSourceText = (source: LoadSource) => (source === "none" ? "no Load" : `from ${source}`);
 
 /** What the Rider can do with an Outdoor Ride in Analysis: type a missing Load, or delete the Ride. */
 export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, onDeleted }: {
