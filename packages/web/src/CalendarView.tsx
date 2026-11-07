@@ -17,6 +17,17 @@ const weekLabel = (w: CalendarWeek) => {
   return `${parseDate(w.weekStart).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${end.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
+const importResultText = (r: FileImport) => {
+  switch (r.status) {
+    case "imported":
+      return "Imported";
+    case "duplicate":
+      return `Skipped. ${r.message}`;
+    case "failed":
+      return `Failed. ${r.message}`;
+  }
+};
+
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({ rideFiles, library, refreshKey, startingForm }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
@@ -69,7 +80,7 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
         <ul className="calendar-import-results" aria-label="Import results">
           {results.map((r, i) => (
             <li key={i} role={r.status === "failed" ? "alert" : undefined}>
-              <b>{r.name}</b>: {r.status === "imported" ? "Imported" : r.status === "duplicate" ? `Skipped. ${r.message}` : `Failed. ${r.message}`}
+              <b>{r.name}</b>: {importResultText(r)}
             </li>
           ))}
         </ul>

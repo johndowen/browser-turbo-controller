@@ -106,19 +106,19 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                   </button>{" "}
                   {isOutdoorRideId(r.id) ? null : (
                     <>
-                  <button type="button" onClick={() => void downloadFit(r)}>
-                    Download .fit
-                  </button>{" "}
-                  {library.isUploaded(r.id) ? (
-                    <span>✓ Uploaded</span>
-                  ) : (
-                    <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
-                      {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
-                    </button>
-                  )}{" "}
-                  <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
-                    Strava upload page
-                  </a>{" "}
+                      <button type="button" onClick={() => void downloadFit(r)}>
+                        Download .fit
+                      </button>{" "}
+                      {library.isUploaded(r.id) ? (
+                        <span>✓ Uploaded</span>
+                      ) : (
+                        <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
+                          {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
+                        </button>
+                      )}{" "}
+                      <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
+                        Strava upload page
+                      </a>{" "}
                     </>
                   )}
                   <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
