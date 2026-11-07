@@ -151,3 +151,4 @@ export {
   type UploadResult,
 } from "./upload.js";
 export { BACKUP_VERSION, backupChunks, deleteAllData, parseBackup, restoreBackup, serialiseBackup, type Backup, type BackupInput, type BackupParse } from "./backup.js";
+export { importFit, type FitImportResult, type OutdoorRide, type OutdoorSample, type OutdoorSummary } from "./fitImport.js";
