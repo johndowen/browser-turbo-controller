@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { analyseRide, buildCalendar, deleteOutdoorRide, enterOutdoorLoad, fitnessSeries, dailyLoads, findInterruptedRide, importFitFiles, listRides, memoryRideFileStore, serialiseBackup, parseBackup } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
-const START = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
+const BASE = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
 const THRESHOLDS = { ftp: 200, thresholdHeartRate: 170 };
 
 function crc16(bytes: number[]): number {
@@ -20,7 +20,8 @@ function crc16(bytes: number[]): number {
 const le = (v: number, n: number) => Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 0xff);
 
 /** A FIT file of `seconds` records at constant power and heart rate. */
-function fit(serial: number, seconds: number, power = 200): Uint8Array {
+function fit(serial: number, seconds: number, power = 200, offset = 0): Uint8Array {
+  const START = BASE + offset;
   const body: number[] = [];
   body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
   body.push(0, 4, ...le(serial, 4), ...le(START, 4));
@@ -35,7 +36,7 @@ function fit(serial: number, seconds: number, power = 200): Uint8Array {
 describe("importFitFiles", () => {
   it("imports each file and reports a result per file", async () => {
     const store = memoryRideFileStore();
-    const results = await importFitFiles([{ name: "a.fit", bytes: fit(1, 600) }, { name: "b.fit", bytes: fit(2, 300) }], THRESHOLDS, store);
+    const results = await importFitFiles([{ name: "a.fit", bytes: fit(1, 600) }, { name: "b.fit", bytes: fit(2, 300, 200, 3600) }], THRESHOLDS, store);
     expect(results.map((r) => [r.name, r.status])).toEqual([["a.fit", "imported"], ["b.fit", "imported"]]);
     expect(await store.ids()).toHaveLength(2);
   });
@@ -65,9 +66,41 @@ describe("importFitFiles", () => {
     await importFitFiles([{ name: "a.fit", bytes: fit(1, 600) }], THRESHOLDS, store);
     expect(await store.read((await store.ids())[0]!)).toHaveLength(1);
     const failing = { ...store, file: () => { throw new Error("disk full"); } };
-    const results = await importFitFiles([{ name: "b.fit", bytes: fit(2, 600) }, { name: "c.fit", bytes: fit(3, 600) }], THRESHOLDS, failing);
+    const results = await importFitFiles([{ name: "b.fit", bytes: fit(2, 600, 200, 3600) }, { name: "c.fit", bytes: fit(3, 600, 200, 7200) }], THRESHOLDS, failing);
     expect(results.map((r) => r.status)).toEqual(["failed", "failed"]);
     expect(await store.ids()).toHaveLength(1);
+  });
+});
+
+describe("importing a Ride already in the app", () => {
+  const WINDOW = 120;
+  const after = async (offset: number) => {
+    const store = memoryRideFileStore();
+    await importFitFiles([{ name: "first.fit", bytes: fit(1, 600) }], THRESHOLDS, store);
+    const [result] = await importFitFiles([{ name: "other.fit", bytes: fit(2, 600, 200, offset) }], THRESHOLDS, store);
+    return { result: result!, count: (await store.ids()).length };
+  };
+
+  it("skips a file starting exactly at the edge of the window, either side", async () => {
+    for (const offset of [WINDOW, -WINDOW, 30]) {
+      const { result, count } = await after(offset);
+      expect(result).toEqual({ name: "other.fit", status: "recorded", message: "Already in the app" });
+      expect(count).toBe(1);
+    }
+  });
+
+  it("imports a file starting just outside the window, either side", async () => {
+    for (const offset of [WINDOW + 1, -(WINDOW + 1), 3600]) {
+      const { result, count } = await after(offset);
+      expect(result.status).toBe("imported");
+      expect(count).toBe(2);
+    }
+  });
+
+  it("matches a file earlier in the same batch", async () => {
+    const store = memoryRideFileStore();
+    const results = await importFitFiles([{ name: "a.fit", bytes: fit(1, 600) }, { name: "b.fit", bytes: fit(2, 600, 200, 60) }], THRESHOLDS, store);
+    expect(results.map((r) => r.status)).toEqual(["imported", "recorded"]);
   });
 });
 

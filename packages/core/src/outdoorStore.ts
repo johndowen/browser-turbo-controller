@@ -6,7 +6,7 @@
  * listed on the Calendar and counted in Fitness like any other Ride.
  */
 import { calculate } from "./calc.js";
-import type { Analysis, ChartSeries } from "./analysis.js";
+import { listRides, type Analysis, type ChartSeries } from "./analysis.js";
 import { importFit, type OutdoorRide } from "./fitImport.js";
 import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
 import type { RideFileStore } from "./ridefile.js";
@@ -147,13 +147,20 @@ export interface FitFile {
 export type FileImport =
   | { readonly name: string; readonly status: "imported" }
   | { readonly name: string; readonly status: "duplicate"; readonly message: string }
+  | { readonly name: string; readonly status: "recorded"; readonly message: string }
   | { readonly name: string; readonly status: "failed"; readonly message: string };
+
+/** A file starting this close to an existing Ride (either side, inclusive) is that Ride again. */
+export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
+
+/** True when two start times are close enough to be the same Ride. */
+export const startsSameRide = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * Imports each FIT file in turn. A file that is already stored (same identity) is
- * skipped; a bad file fails with a reason; neither stops the others.
+ * skipped, as is one starting within the window of any Ride in the app (the Ride in the app wins); a bad file fails with a reason; neither stops the others.
  */
 export async function importFitFiles(files: readonly FitFile[], thresholds: Thresholds, store: RideFileStore): Promise<FileImport[]> {
   const results: FileImport[] = [];
@@ -167,6 +174,11 @@ export async function importFitFiles(files: readonly FitFile[], thresholds: Thre
       const id = outdoorRideId(result.ride);
       if ((await store.ids()).includes(id)) {
         results.push({ name, status: "duplicate", message: "Already imported" });
+        continue;
+      }
+      const starts = (await listRides(store)).map((r) => r.startedAt);
+      if (starts.some((t) => startsSameRide(t, result.ride.startedAt))) {
+        results.push({ name, status: "recorded", message: "Already in the app" });
         continue;
       }
       const line: OutdoorLine = { type: OUTDOOR_TYPE, ts: result.ride.startedAt, ride: result.ride };

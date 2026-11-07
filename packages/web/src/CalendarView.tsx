@@ -23,6 +23,7 @@ const importResultText = (r: FileImport) => {
     case "imported":
       return "Imported";
     case "duplicate":
+    case "recorded":
       return `Skipped. ${r.message}`;
     case "failed":
       return `Failed. ${r.message}`;
