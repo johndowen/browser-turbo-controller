@@ -4,6 +4,7 @@
  * weighted averages of daily Load with fixed time constants of 42 and 7 days.
  */
 import type { RideSummary } from "./analysis.js";
+import type { OutdoorLoad } from "./outdoorLoad.js";
 
 export const FITNESS_DAYS = 42;
 export const FATIGUE_DAYS = 7;
@@ -43,12 +44,19 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 /** Local calendar day of a time, as YYYY-MM-DD. */
 export const localDay = (ms: number): string => dateKey(new Date(ms));
 
-/** Daily Load: the sum of the Load of all Rides on each local calendar day. Rides without Load add nothing. */
-export function dailyLoads(rides: readonly RideSummary[]): Map<string, number> {
+/** An Outdoor Ride as Fitness sees it: when it started and its stored Load. */
+export interface OutdoorRideLoad {
+  readonly startedAt: number;
+  readonly load: OutdoorLoad;
+}
+
+/** Daily Load: the sum of the Load of all Rides, Indoor and Outdoor, on each local calendar day. Rides without Load add nothing. */
+export function dailyLoads(rides: readonly (RideSummary | OutdoorRideLoad)[]): Map<string, number> {
   const loads = new Map<string, number>();
   for (const r of rides) {
     const day = localDay(r.startedAt);
-    loads.set(day, (loads.get(day) ?? 0) + (r.load ?? 0));
+    const load = typeof r.load === "object" && r.load !== null ? r.load.load : r.load;
+    loads.set(day, (loads.get(day) ?? 0) + (load ?? 0));
   }
   return loads;
 }
