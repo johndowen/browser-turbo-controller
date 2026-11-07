@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRemote, isRideControl, rideRemote, type ActionResult, type GamepadSnapshot, type Ride, type RemoteInput } from "@turbo/core";
+import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { pickNext, type Direction } from "./spatialFocus.js";
 
 const FOCUSABLE =
@@ -88,6 +89,13 @@ function move(direction: Direction) {
 export function handleRemoteInput(input: RemoteInput, repeat = false) {
   if (rideControl && isRideControl(input)) return rideControl.handle(input, repeat);
   if (input === "start" || input === "next" || input === "previous") return;
+  if (input === "left" || input === "right") {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.hasAttribute("data-steps-days")) {
+      active.dispatchEvent(new CustomEvent(STEP_DAY_EVENT, { detail: input === "left" ? -1 : 1 }));
+      return;
+    }
+  }
   if (rideControl && (input === "left" || input === "right")) return step(input === "left" ? -1 : 1);
   if (input === "up" || input === "down" || input === "left" || input === "right") return move(input);
   if (input === "back") return backHandlers[backHandlers.length - 1]?.();

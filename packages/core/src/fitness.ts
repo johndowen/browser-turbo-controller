@@ -121,3 +121,22 @@ function firstDayOfRange(end: Date, range: Exclude<FitnessRange, "all">): Date {
       return addDays(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()), 1);
   }
 }
+
+/** What the chart's readout says about one day: the day's own point in the series and its Form zone. */
+export interface DayReadout extends FitnessDay {
+  readonly zone: FormZone["name"];
+}
+
+/** The readout for the day at `index` of the days the chart draws; the index is clamped to them. Undefined when there are none. */
+export function dayReadout(days: readonly FitnessDay[], index: number): DayReadout | undefined {
+  if (days.length === 0) return undefined;
+  const day = days[Math.min(days.length - 1, Math.max(0, Math.round(index)))]!;
+  return { ...day, zone: formZone(day.form).name };
+}
+
+/** The index one or more days on from `index` (negative goes back), stopping at the first and last day. */
+export function stepDay(count: number, index: number | null, delta: number): number {
+  if (count === 0) return 0;
+  const from = index ?? (delta < 0 ? count : -1);
+  return Math.min(count - 1, Math.max(0, from + delta));
+}

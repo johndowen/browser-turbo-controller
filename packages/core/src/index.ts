@@ -122,7 +122,7 @@ export {
 } from "./remote.js";
 export { isRideControl, rideRemote, type RideRemote } from "./rideRemote.js";
 export { buildCalendar, type CalendarDay, type CalendarWeek } from "./calendar.js";
-export { FATIGUE_DAYS, FITNESS_DAYS, FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, fitnessSeries, fitnessWindow, formZone, localDay, type FitnessDay, type FitnessInput, type FitnessRange, type FormZone } from "./fitness.js";
+export { FATIGUE_DAYS, FITNESS_DAYS, FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, stepDay, fitnessWindow, formZone, localDay, type DayReadout, type FitnessDay, type FitnessInput, type FitnessRange, type FormZone } from "./fitness.js";
 export {
   intervalsIcuUploader,
   uploadRide,

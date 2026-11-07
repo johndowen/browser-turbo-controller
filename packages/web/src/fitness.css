@@ -16,3 +16,11 @@
 .fitness-bar { position: absolute; bottom: 0; background: #7a8aa0; box-sizing: border-box; border-left: 0.5px solid #fff; }
 .fitness-legend { font-size: 12px; margin: 2px 0 8px; color: #555; }
 .fitness-dates { color: #777; margin-left: 8px; }
+.fitness-readout { min-height: 64px; margin: 4px 0 8px; }
+.fitness-readout p { margin: 0; color: #666; font-size: 13px; }
+.fitness-readout dl { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
+.fitness-readout dt { color: #666; font-size: 12px; }
+.fitness-readout dd { margin: 0; font-size: 16px; font-weight: 700; }
+.fitness-readout dd small { font-size: 12px; font-weight: 400; color: #666; }
+.fitness-plot { position: relative; outline-offset: 2px; touch-action: pan-y; }
+.fitness-cursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed #333; pointer-events: none; z-index: 1; }

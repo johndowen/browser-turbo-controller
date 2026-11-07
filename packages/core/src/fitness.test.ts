@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyLoads, fitnessSeries, fitnessWindow, formZone, localDay, type RideSummary } from "./index.js";
+import { dailyLoads, dayReadout, stepDay, fitnessSeries, fitnessWindow, formZone, localDay, type RideSummary } from "./index.js";
 
 const kf = Math.exp(-1 / 42);
 const kt = Math.exp(-1 / 7);
@@ -133,5 +133,30 @@ describe("fitnessWindow", () => {
     const short = fitnessSeries({ loads: { "2026-11-01": 50 }, finalDay: "2026-11-07" });
     expect(fitnessWindow(short, "1 year")).toHaveLength(7);
     expect(fitnessWindow([], "all")).toEqual([]);
+  });
+});
+
+describe("dayReadout and stepDay", () => {
+  const series = fitnessSeries({ loads: { "2026-11-01": 50, "2026-11-03": 80 }, finalDay: "2026-11-07" });
+  it("reports the date, Load, Fitness, Fatigue, Form and Form zone from the series itself", () => {
+    const r = dayReadout(series, 2)!;
+    const d = series[2]!;
+    expect(r).toMatchObject({ date: "2026-11-03", load: 80, fitness: d.fitness, fatigue: d.fatigue, form: d.form });
+    expect(r.zone).toBe(formZone(d.form).name);
+  });
+  it("clamps to the drawn days and is undefined when there are none", () => {
+    expect(dayReadout(series, 99)!.date).toBe("2026-11-07");
+    expect(dayReadout(series, -3)!.date).toBe("2026-11-01");
+    expect(dayReadout([], 0)).toBeUndefined();
+  });
+  it("steps one day at a time and stops at the ends", () => {
+    expect(stepDay(7, 3, 1)).toBe(4);
+    expect(stepDay(7, 3, -1)).toBe(2);
+    expect(stepDay(7, 6, 1)).toBe(6);
+    expect(stepDay(7, 0, -1)).toBe(0);
+  });
+  it("starts from the last day going back and the first going forward when nothing is selected", () => {
+    expect(stepDay(7, null, -1)).toBe(6);
+    expect(stepDay(7, null, 1)).toBe(0);
   });
 });

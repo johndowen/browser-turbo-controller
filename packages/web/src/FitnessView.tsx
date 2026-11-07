@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, fitnessSeries, fitnessWindow, formZone, listRides, localDay,
+  FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, fitnessWindow, formZone, listRides, localDay, stepDay,
   type FitnessDay, type FitnessRange, type FormZone, type RideFileStore,
 } from "@turbo/core";
+import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -67,6 +68,19 @@ const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
 function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
   const n = days.length;
+  const [selected, setSelected] = useState<number | null>(null);
+  const plot = useRef<HTMLDivElement>(null);
+  const step = (delta: number) => setSelected((i) => stepDay(n, i, delta));
+  const latestStep = useRef(step);
+  latestStep.current = step;
+  useEffect(() => setSelected(null), [days]);
+  useEffect(() => {
+    const el = plot.current;
+    const onStep = (e: Event) => latestStep.current((e as CustomEvent<number>).detail);
+    el?.addEventListener(STEP_DAY_EVENT, onStep);
+    return () => el?.removeEventListener(STEP_DAY_EVENT, onStep);
+  }, []);
+  const readout = selected === null ? undefined : dayReadout(days, selected);
   const top = Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const path = (pick: (d: FitnessDay) => number, y: (v: number) => number) =>
     days.map((d, i) => `${i === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`).join(" ");
@@ -79,6 +93,33 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
   const loadTop = Math.max(10, ...days.map((d) => d.load));
   return (
     <figure className="fitness-chart">
+      <div className="fitness-readout" aria-live="polite">
+        {readout ? (
+          <dl>
+            <div><dt>Date</dt><dd>{readout.date}</dd></div>
+            <div><dt>Load</dt><dd>{readout.load.toFixed(0)}</dd></div>
+            <div><dt>Fitness</dt><dd>{readout.fitness.toFixed(1)}</dd></div>
+            <div><dt>Fatigue</dt><dd>{readout.fatigue.toFixed(1)}</dd></div>
+            <div><dt>Form</dt><dd>{signed(readout.form)} <small>{readout.zone}</small></dd></div>
+          </dl>
+        ) : (
+          <p>Hover a day, or focus the chart and press left or right, to read it.</p>
+        )}
+      </div>
+      <div
+        ref={plot}
+        className="fitness-plot"
+        tabIndex={0}
+        role="group"
+        aria-label="Fitness chart days"
+        data-steps-days
+        onFocus={() => setSelected((i) => i ?? n - 1)}
+        onMouseMove={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          setSelected(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
+        }}
+      >
+      {selected !== null ? <div className="fitness-cursor" style={{ left: `${xPct(selected, n)}%` }} /> : null}
       <div className="fitness-panel" role="img" aria-label="Fitness and Fatigue">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <path d={path((d) => d.fitness, lineY)} fill="none" stroke={FITNESS_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -108,6 +149,7 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
           <div key={d.date} className="fitness-bar" title={`${d.date}: Load ${d.load.toFixed(0)}`}
             style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%`, height: `${(d.load / loadTop) * 100}%` }} />
         ))}
+      </div>
       </div>
       <figcaption className="fitness-legend">
         Daily Load <span className="fitness-dates">{days[0]!.date} to {days[n - 1]!.date}</span>
