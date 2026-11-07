@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyLoads, dayReadout, stepDay, fitnessSeries, fitnessWindow, formZone, localDay, type RideSummary } from "./index.js";
+import { dailyLoads, dayReadout, fitnessSeries, fitnessWindow, formZone, localDay, stepDay, type RideSummary } from "./index.js";
 
 const kf = Math.exp(-1 / 42);
 const kt = Math.exp(-1 / 7);

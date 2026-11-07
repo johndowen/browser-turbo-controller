@@ -119,37 +119,37 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
           setSelected(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
         }}
       >
-      {selected !== null ? <div className="fitness-cursor" style={{ left: `${xPct(selected, n)}%` }} /> : null}
-      <div className="fitness-panel" role="img" aria-label="Fitness and Fatigue">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path d={path((d) => d.fitness, lineY)} fill="none" stroke={FITNESS_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-          <path d={path((d) => d.fatigue, lineY)} fill="none" stroke={FATIGUE_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-        </svg>
-      </div>
-      <div className="fitness-legend">
-        <span style={{ color: FITNESS_COLOUR }}>▬ Fitness</span> <span style={{ color: FATIGUE_COLOUR }}>▬ Fatigue</span>
-      </div>
-      <div className="fitness-panel fitness-form" role="img" aria-label="Form with zones">
-        {FORM_ZONES.map((z) => {
-          const topPct = Math.max(0, formY(Math.min(z.to, formMax)));
-          const bottomPct = Math.min(100, formY(Math.max(z.from, formMin)));
-          return (
-            <div key={z.name} className="fitness-zone" style={{ top: `${topPct}%`, height: `${bottomPct - topPct}%`, background: ZONE_COLOURS[z.name] }}>
-              <span>{z.name}</span>
-            </div>
-          );
-        })}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path d={path((d) => d.form, formY)} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-        </svg>
-      </div>
-      <div className="fitness-legend">Form</div>
-      <div className="fitness-panel fitness-load" role="img" aria-label="Daily Load">
-        {days.map((d, i) => (
-          <div key={d.date} className="fitness-bar" title={`${d.date}: Load ${d.load.toFixed(0)}`}
-            style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%`, height: `${(d.load / loadTop) * 100}%` }} />
-        ))}
-      </div>
+        {selected !== null ? <div className="fitness-cursor" style={{ left: `${xPct(selected, n)}%` }} /> : null}
+        <div className="fitness-panel" role="img" aria-label="Fitness and Fatigue">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d={path((d) => d.fitness, lineY)} fill="none" stroke={FITNESS_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <path d={path((d) => d.fatigue, lineY)} fill="none" stroke={FATIGUE_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
+        <div className="fitness-legend">
+          <span style={{ color: FITNESS_COLOUR }}>▬ Fitness</span> <span style={{ color: FATIGUE_COLOUR }}>▬ Fatigue</span>
+        </div>
+        <div className="fitness-panel fitness-form" role="img" aria-label="Form with zones">
+          {FORM_ZONES.map((z) => {
+            const topPct = Math.max(0, formY(Math.min(z.to, formMax)));
+            const bottomPct = Math.min(100, formY(Math.max(z.from, formMin)));
+            return (
+              <div key={z.name} className="fitness-zone" style={{ top: `${topPct}%`, height: `${bottomPct - topPct}%`, background: ZONE_COLOURS[z.name] }}>
+                <span>{z.name}</span>
+              </div>
+            );
+          })}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d={path((d) => d.form, formY)} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          </svg>
+        </div>
+        <div className="fitness-legend">Form</div>
+        <div className="fitness-panel fitness-load" role="img" aria-label="Daily Load">
+          {days.map((d, i) => (
+            <div key={d.date} className="fitness-bar" title={`${d.date}: Load ${d.load.toFixed(0)}`}
+              style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%`, height: `${(d.load / loadTop) * 100}%` }} />
+          ))}
+        </div>
       </div>
       <figcaption className="fitness-legend">
         Daily Load <span className="fitness-dates">{days[0]!.date} to {days[n - 1]!.date}</span>
