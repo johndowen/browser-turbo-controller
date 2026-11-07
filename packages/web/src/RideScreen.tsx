@@ -12,7 +12,7 @@ import {
   type RideState,
   type Turbo,
 } from "@turbo/core";
-import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
+import { bluetoothSupported, bluetoothUnsupported, pairHeartRateStrap, pairPowerMeter, pairTurbo, type PairSensorResult } from "./webBluetooth.js";
 import { formatClock } from "./format.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -170,7 +170,7 @@ export function RideScreen({ source, ftp, rideFiles, onClose }: RideScreenProps)
     }
   };
 
-  const pairOptional = async (pairing: ReturnType<typeof pairHeartRateStrap>, set: (device: Device) => void, label: string) => {
+  const pairOptional = async (pairing: Promise<PairSensorResult>, set: (device: Device) => void, label: string) => {
     setMessage({ text: `Choose your ${label} in the browser's Bluetooth chooser…`, bad: false });
     const result = await pairing;
     if (result.ok) {
