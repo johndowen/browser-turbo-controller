@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyLoads, fitnessSeries, localDay, type RideSummary } from "./index.js";
+import { dailyLoads, fitnessSeries, fitnessWindow, formZone, localDay, type RideSummary } from "./index.js";
 
 const kf = Math.exp(-1 / 42);
 const kt = Math.exp(-1 / 7);
@@ -103,5 +103,35 @@ describe("dailyLoads", () => {
     const today = localDay(at(2026, 11, 7));
     const s = fitnessSeries({ loads: dailyLoads([ride(at(2026, 11, 7, 18), 80)]), finalDay: today });
     expect(s[s.length - 1]!.fitness).toBeGreaterThan(0);
+  });
+});
+
+describe("formZone", () => {
+  it("names the zone of a Form value", () => {
+    expect(formZone(25).name).toBe("Very fresh");
+    expect(formZone(20).name).toBe("Very fresh");
+    expect(formZone(10).name).toBe("Fresh");
+    expect(formZone(0).name).toBe("Grey zone");
+    expect(formZone(-10).name).toBe("Grey zone");
+    expect(formZone(-20).name).toBe("Optimal");
+    expect(formZone(-30).name).toBe("Optimal");
+    expect(formZone(-31).name).toBe("High risk");
+  });
+});
+
+describe("fitnessWindow", () => {
+  const series = fitnessSeries({ loads: { "2024-01-01": 50 }, finalDay: "2026-11-07" });
+  it("ends on the last day and spans the range", () => {
+    expect(fitnessWindow(series, "6 weeks")).toHaveLength(42);
+    const six = fitnessWindow(series, "6 months");
+    expect(six[0]!.date).toBe("2026-05-08");
+    expect(fitnessWindow(series, "1 year")[0]!.date).toBe("2025-11-08");
+    expect(fitnessWindow(series, "all")).toHaveLength(series.length);
+    expect(fitnessWindow(series, "6 weeks").at(-1)!.date).toBe("2026-11-07");
+  });
+  it("returns everything when the history is shorter than the range, and nothing when empty", () => {
+    const short = fitnessSeries({ loads: { "2026-11-01": 50 }, finalDay: "2026-11-07" });
+    expect(fitnessWindow(short, "1 year")).toHaveLength(7);
+    expect(fitnessWindow([], "all")).toEqual([]);
   });
 });

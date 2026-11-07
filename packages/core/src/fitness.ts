@@ -76,3 +76,42 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   }
   return series;
 }
+
+/** A band of Form with a label, from `from` (inclusive) up to `to` (exclusive). */
+export interface FormZone {
+  readonly name: "Very fresh" | "Fresh" | "Grey zone" | "Optimal" | "High risk";
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Form zones, freshest first. */
+export const FORM_ZONES: readonly FormZone[] = [
+  { name: "Very fresh", from: 20, to: Infinity },
+  { name: "Fresh", from: 5, to: 20 },
+  { name: "Grey zone", from: -10, to: 5 },
+  { name: "Optimal", from: -30, to: -10 },
+  { name: "High risk", from: -Infinity, to: -30 },
+];
+
+export function formZone(form: number): FormZone {
+  return FORM_ZONES.find((z) => form >= z.from)!;
+}
+
+export type FitnessRange = "6 weeks" | "6 months" | "1 year" | "all";
+export const FITNESS_RANGES: readonly FitnessRange[] = ["6 weeks", "6 months", "1 year", "all"];
+
+/** Fewer days than this from the first Load is too short to show lines meaningfully. */
+export const MIN_FITNESS_DAYS = 7;
+
+/** The days of a series, ending on its last day, that fall in the range. */
+export function fitnessWindow(series: readonly FitnessDay[], range: FitnessRange): FitnessDay[] {
+  const last = series[series.length - 1];
+  if (!last || range === "all") return [...series];
+  const end = parseDate(last.date);
+  const first =
+    range === "6 weeks" ? addDays(end, -(6 * 7 - 1))
+    : range === "6 months" ? addDays(new Date(end.getFullYear(), end.getMonth() - 6, end.getDate()), 1)
+    : addDays(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()), 1);
+  const from = dateKey(first);
+  return series.filter((d) => d.date >= from);
+}

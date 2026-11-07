@@ -2,6 +2,17 @@
 .fitness-today div { display: flex; flex-direction: column; }
 .fitness-today dt { color: #666; font-size: 13px; }
 .fitness-today dd { margin: 0; font-size: 28px; font-weight: 700; }
+.fitness-today dd small { font-size: 13px; font-weight: 400; color: #666; }
+.fitness-range { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.fitness-range button { min-height: 40px; padding: 4px 14px; }
+.fitness-range button[aria-pressed="true"] { font-weight: 700; outline: 2px solid #2c7be5; }
 .fitness-chart { margin: 0; }
-.fitness-chart svg { display: block; width: 100%; height: 220px; border: 1px solid #ddd; border-radius: 4px; background: #fff; }
-.fitness-dates { color: #777; font-size: 12px; }
+.fitness-panel { position: relative; width: 100%; height: 160px; border: 1px solid #ddd; border-radius: 4px; background: #fff; overflow: hidden; box-sizing: border-box; }
+.fitness-panel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fitness-form { height: 180px; }
+.fitness-zone { position: absolute; left: 0; right: 0; }
+.fitness-zone span { position: absolute; left: 4px; top: 2px; font-size: 11px; color: #444; }
+.fitness-load { height: 70px; }
+.fitness-bar { position: absolute; bottom: 0; background: #7a8aa0; box-sizing: border-box; border-left: 0.5px solid #fff; }
+.fitness-legend { font-size: 12px; margin: 2px 0 8px; color: #555; }
+.fitness-dates { color: #777; margin-left: 8px; }
