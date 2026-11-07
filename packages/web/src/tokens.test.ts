@@ -36,6 +36,22 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ["border", "bg", 3],
   ["border", "card", 3],
   ["accent", "track", 3],
+  ["danger", "card", 4.5],
+  ["success", "card", 4.5],
+  ["text", "current", 4.5],
+  ["chart-power", "card", 3],
+  ["chart-hr", "card", 3],
+  ["chart-target", "card", 3],
+  ["chart-fatigue", "card", 3],
+  ["chart-fatigue", "bg", 3],
+  ["chart-power", "bg", 3],
+  ["chart-line", "card", 3],
+  ["text", "form-very-fresh", 4.5],
+  ["text", "form-fresh", 4.5],
+  ["text", "form-grey", 4.5],
+  ["text", "form-optimal", 4.5],
+  ["text", "form-high-risk", 4.5],
+  ["bar", "card", 3],
 ];
 
 describe.each(["dark", "light"] as const)("%s theme tokens", (theme) => {
