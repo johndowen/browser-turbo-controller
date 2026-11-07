@@ -44,7 +44,7 @@ export function App() {
       .catch((e: unknown) => setError(message(e)));
   }, []);
 
-  // Runs after every render so a restored backup or a changed choice shows at once.
+  // Keyed on the choice, so a restored backup or a changed choice shows at once.
   const theme = library?.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
