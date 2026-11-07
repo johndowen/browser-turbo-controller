@@ -12,10 +12,12 @@ export interface GamepadSnapshot {
   readonly buttons: readonly boolean[];
 }
 
+type Direction = "up" | "down" | "left" | "right";
+
 /** Standard mapping button indexes: A, B and the d-pad. */
 const BUTTON_A = 0;
 const BUTTON_B = 1;
-const DPAD: readonly (readonly [number, RemoteInput])[] = [
+const DPAD: readonly (readonly [number, Direction])[] = [
   [12, "up"],
   [13, "down"],
   [14, "left"],
@@ -28,8 +30,6 @@ export const STICK_DEAD_ZONE = 0.4;
 export const REPEAT_DELAY_MS = 400;
 export const REPEAT_INTERVAL_MS = 120;
 
-type Direction = "up" | "down" | "left" | "right";
-
 /** The direction a stick is held in, or null inside the dead zone. Only the dominant axis counts. */
 function stickDirection(x: number, y: number): Direction | null {
   if (Math.hypot(x, y) < STICK_DEAD_ZONE) return null;
@@ -38,7 +38,7 @@ function stickDirection(x: number, y: number): Direction | null {
 }
 
 function heldDirection(pad: GamepadSnapshot): Direction | null {
-  for (const [index, direction] of DPAD) if (pad.buttons[index]) return direction as Direction;
+  for (const [index, direction] of DPAD) if (pad.buttons[index]) return direction;
   return stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
 }
 

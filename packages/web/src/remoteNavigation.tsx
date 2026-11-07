@@ -73,6 +73,11 @@ const typesText = (el: Element | null) =>
   el instanceof HTMLTextAreaElement ||
   (el instanceof HTMLInputElement && !["button", "checkbox", "radio", "submit", "range"].includes(el.type));
 
+const usesArrowsNatively = (el: Element | null) =>
+  typesText(el) ||
+  el instanceof HTMLSelectElement ||
+  (el instanceof HTMLInputElement && (el.type === "range" || el.type === "radio"));
+
 function snapshot(pad: Gamepad): GamepadSnapshot {
   return { axes: pad.axes, buttons: pad.buttons.map((b) => b.pressed) };
 }
@@ -95,10 +100,8 @@ export function startRemoteNavigation(): () => void {
   const onKey = (e: KeyboardEvent) => {
     const input = KEYS[e.key];
     if (!input || e.altKey || e.ctrlKey || e.metaKey) return;
-    // Arrows belong to text editing and range sliders when those have focus.
-    if (input !== "back" && (typesText(document.activeElement) || (document.activeElement instanceof HTMLInputElement && document.activeElement.type === "range"))) return;
-    // Radio groups and selects use arrows natively.
-    if (input !== "back" && (document.activeElement instanceof HTMLSelectElement || (document.activeElement instanceof HTMLInputElement && document.activeElement.type === "radio"))) return;
+    // Text fields, range sliders, radio groups and selects use arrows natively.
+    if (input !== "back" && usesArrowsNatively(document.activeElement)) return;
     e.preventDefault();
     handleRemoteInput(input);
   };
