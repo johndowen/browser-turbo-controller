@@ -1,6 +1,7 @@
 import { useState, type MouseEvent } from "react";
 import { ZONES, zoneOf, type Plan, type PlannedStep, type RideSample, type Target } from "@turbo/core";
 import { formatClock } from "./format.js";
+import "./workouts.css";
 
 const W = 760;
 const H = 200;
@@ -100,7 +101,14 @@ export function WorkoutGraph({
     const watts = ftp === null || p === undefined ? "" : `${Math.round((p * ftp) / 100)} W, `;
     const sample = sampleAt.get(hover.second);
     readout = (
-      <div role="tooltip" style={{ ...tipStyle, left: hover.left + 14, top: Math.max(0, hover.top - 56) }}>
+      <div
+        role="tooltip"
+        className="wk-tip"
+        ref={(el) => {
+          el?.style.setProperty("--tip-left", `${hover.left + 14}px`);
+          el?.style.setProperty("--tip-top", `${Math.max(0, hover.top - 56)}px`);
+        }}
+      >
         <b>{formatClock(hover.second)}</b>{" "}
         {p === undefined || !zone ? (
           "Cool-down"
@@ -128,12 +136,12 @@ export function WorkoutGraph({
   }
 
   return (
-    <div style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Workout graph" style={svgStyle}>
+    <div className="wk-graph" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Workout graph" className="wk-graph__svg">
         {gridLines.map((g) => (
           <g key={g}>
-            <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(g)} y2={y(g)} stroke="#e5e7eb" />
-            <text x={PAD_LEFT - 4} y={y(g) + 4} fontSize={10} textAnchor="end" fill="#888">
+            <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(g)} y2={y(g)} className="wk-graph__grid" />
+            <text x={PAD_LEFT - 4} y={y(g) + 4} textAnchor="end" className="wk-graph__axis">
               {ftp === null ? `${g}%` : Math.round((g * ftp) / 100)}
             </text>
           </g>
@@ -141,17 +149,17 @@ export function WorkoutGraph({
         {paths.map((d, z) => (d ? <path key={z} d={d} fill={ZONES[z]!.colour} opacity={ride ? 0.3 : 0.9} /> : null))}
         {ride && ftp ? (
           <>
-            <path d={polyline(ride.samples, (s) => toPercent(s.target), x, y)} fill="none" stroke="#2563eb" strokeDasharray="4 2" />
-            <path d={polyline(ride.samples, (s) => toPercent(s.power), x, y)} fill="none" stroke="#111" strokeWidth={1.2} />
-            <line x1={x(ride.playhead)} x2={x(ride.playhead)} y1={PAD_TOP} y2={PAD_TOP + GRAPH_H} stroke="#2563eb" />
+            <path d={polyline(ride.samples, (s) => toPercent(s.target), x, y)} className="wk-graph__target" />
+            <path d={polyline(ride.samples, (s) => toPercent(s.power), x, y)} className="wk-graph__power" />
+            <line x1={x(ride.playhead)} x2={x(ride.playhead)} y1={PAD_TOP} y2={PAD_TOP + GRAPH_H} className="wk-graph__playhead" />
           </>
         ) : null}
-        <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(100)} y2={y(100)} stroke="#555" strokeDasharray="4 3" />
-        <text x={W - PAD_RIGHT - 2} y={y(100) - 3} fontSize={10} textAnchor="end" fill="#555">
+        <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(100)} y2={y(100)} className="wk-graph__ftp" />
+        <text x={W - PAD_RIGHT - 2} y={y(100) - 3} textAnchor="end" className="wk-graph__ftp-label">
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
         {ticks.map((t) => (
-          <text key={t} x={x(t)} y={H - 5} fontSize={10} textAnchor="middle" fill="#888">
+          <text key={t} x={x(t)} y={H - 5} textAnchor="middle" className="wk-graph__axis">
             {formatClock(t)}
           </text>
         ))}
@@ -161,7 +169,7 @@ export function WorkoutGraph({
             x2={x(hover.second + 0.5)}
             y1={PAD_TOP}
             y2={PAD_TOP + GRAPH_H}
-            stroke="#111"
+            className="wk-graph__cursor"
           />
         ) : null}
       </svg>
@@ -169,26 +177,3 @@ export function WorkoutGraph({
     </div>
   );
 }
-
-const svgStyle = {
-  width: "100%",
-  height: "auto",
-  display: "block",
-  background: "#fbfbfa",
-  border: "1px solid #e2e4e8",
-  borderRadius: 4,
-  cursor: "crosshair",
-} as const;
-
-const tipStyle = {
-  position: "absolute",
-  pointerEvents: "none",
-  background: "#12151c",
-  color: "#fff",
-  fontSize: 12,
-  lineHeight: 1.4,
-  padding: "6px 9px",
-  borderRadius: 4,
-  whiteSpace: "nowrap",
-  zIndex: 5,
-} as const;

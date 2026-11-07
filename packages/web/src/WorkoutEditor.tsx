@@ -5,9 +5,9 @@ import { WorkoutGraph } from "./WorkoutGraph.js";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ border: "1px solid #e2e4e8", borderRadius: 4, padding: "6px 10px" }}>
-      <span style={{ display: "block", fontSize: 11, color: "#6b7280", textTransform: "uppercase" }}>{label}</span>
-      <b style={{ fontSize: 19 }}>{value}</b>
+    <div className="wk-stat">
+      <span className="wk-stat__label">{label}</span>
+      <b className="wk-stat__value">{value}</b>
     </div>
   );
 }
@@ -41,9 +41,9 @@ export function WorkoutEditor({
   const power = (value: number) => (ftp === null ? `${Math.round(value)}%` : `${Math.round(value)} W`);
 
   return (
-    <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
-      <div style={{ flex: "1 1 340px", minWidth: 280 }}>
-        <label htmlFor="workout-text" style={labelStyle}>
+    <div className="wk-editor">
+      <div className="wk-editor__notation card">
+        <label htmlFor="workout-text" className="wk-label">
           Workout notation
         </label>
         <textarea
@@ -51,15 +51,15 @@ export function WorkoutEditor({
           value={text}
           spellCheck={false}
           onChange={(e) => onTextChange(e.target.value)}
-          style={{ width: "100%", height: 330, font: "13px/1.5 ui-monospace, Consolas, monospace", padding: 10, boxSizing: "border-box" }}
+          className="wk-textarea"
         />
         {ftp === null ? (
           <p>
-            <small style={{ color: "#6b7280" }}>Set your FTP to see watts.</small>
+            <small className="wk-muted">Set your FTP to see watts.</small>
           </p>
         ) : null}
         <p>
-          <small style={{ color: "#6b7280" }}>
+          <small className="wk-muted">
             Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A standalone{" "}
             <code>Nx</code> (<code>Sets 10x</code> or just <code>10x</code>) repeats the Steps below it until a blank line
             or the next label.
@@ -67,15 +67,15 @@ export function WorkoutEditor({
         </p>
       </div>
 
-      <div style={{ flex: "1 1 420px", minWidth: 300 }}>
+      <div className="wk-editor__preview card">
         {parsed.ok ? (
-          <div role="status" style={{ ...boxStyle, background: "#e8f4ec", borderColor: "#bfdcc9", color: "#2e7d4f" }}>
+          <div role="status" className="wk-box wk-box--ok">
             Valid Workout
           </div>
         ) : (
-          <div role="alert" style={{ ...boxStyle, background: "#fdeceb", borderColor: "#f2c4bf", color: "#c0392b" }}>
+          <div role="alert" className="wk-box wk-box--error">
             <b>Invalid Workout</b>
-            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            <ul className="wk-box__list">
               {parsed.errors.map((e, i) => (
                 <li key={i}>
                   Line {e.line}: {e.message}
@@ -91,7 +91,7 @@ export function WorkoutEditor({
 
         {plan && plan.percent && stats ? (
           <>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, margin: "6px 0 12px" }}>
+            <div className="wk-stats">
               <Stat label="Duration" value={formatDuration(stats.durationSeconds)} />
               <Stat label="Load" value={String(Math.round(stats.load))} />
               <Stat label="Intensity (IF)" value={stats.intensityFactor.toFixed(2)} />
@@ -106,22 +106,23 @@ export function WorkoutEditor({
               ) : null}
             </div>
 
-            <table aria-label="Time in Zones" style={{ width: "100%", fontSize: 13, borderCollapse: "collapse", marginBottom: 12 }}>
+            <table aria-label="Time in Zones" className="wk-zones">
               <tbody>
                 {ZONES.map((zone, z) => {
                   const seconds = stats.zoneSeconds[z] ?? 0;
                   const share = (seconds / stats.durationSeconds) * 100;
                   return (
                     <tr key={zone.id}>
-                      <th style={{ textAlign: "left", width: 34 }}>{zone.id}</th>
-                      <td style={{ width: 120 }}>{zone.name}</td>
+                      <th>{zone.id}</th>
+                      <td>{zone.name}</td>
                       <td>
-                        <div style={{ height: 10, background: "#eee", borderRadius: 2 }}>
-                          <div style={{ width: `${share}%`, height: "100%", background: zone.colour, borderRadius: 2 }} />
-                        </div>
+                        <svg className="wk-zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+                          <rect className="wk-zone-bar__track" width="100" height="10" />
+                          <rect width={share} height="10" fill={zone.colour} />
+                        </svg>
                       </td>
-                      <td style={{ width: 64, textAlign: "right" }}>{formatDuration(seconds)}</td>
-                      <td style={{ width: 50, textAlign: "right" }}>{share.toFixed(1)}%</td>
+                      <td className="wk-num">{formatDuration(seconds)}</td>
+                      <td className="wk-num">{share.toFixed(1)}%</td>
                     </tr>
                   );
                 })}
@@ -135,20 +136,3 @@ export function WorkoutEditor({
     </div>
   );
 }
-
-const labelStyle = {
-  fontSize: 12,
-  color: "#6b7280",
-  textTransform: "uppercase",
-  letterSpacing: "0.05em",
-  display: "block",
-  marginBottom: 4,
-} as const;
-
-const boxStyle = {
-  margin: "0 0 8px",
-  padding: "8px 12px",
-  border: "1px solid",
-  borderRadius: 4,
-  fontSize: 13,
-} as const;

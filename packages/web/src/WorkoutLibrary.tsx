@@ -3,6 +3,7 @@ import { Library, parseWorkout, type SaveResult, type StoredWorkout, type Workou
 import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
+import "./workouts.css";
 
 const EXAMPLE = `Warmup
 -10m ramp 30-90%
@@ -101,10 +102,10 @@ export function WorkoutLibrary({
   };
 
   return (
-    <div style={{ display: "flex", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
-      <nav aria-label="Workout Library" style={{ flex: "0 0 220px" }}>
-        <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>Workout Library</h2>
-        <p style={{ display: "flex", gap: 6, margin: "0 0 8px" }}>
+    <div className="wk-layout">
+      <nav aria-label="Workout Library" className="wk-list card">
+        <h2 className="wk-heading">Workout Library</h2>
+        <p className="wk-row">
           <button type="button" onClick={() => void leave().then((ok) => ok && show(newDraft()))}>
             New
           </button>
@@ -113,25 +114,15 @@ export function WorkoutLibrary({
           </button>
           <input ref={fileInput} type="file" accept=".txt,text/plain" hidden onChange={importFile} />
         </p>
-        {library.workouts.length === 0 ? <p style={{ color: "#6b7280" }}>No saved Workouts yet.</p> : null}
-        <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {library.workouts.length === 0 ? <p className="wk-muted">No saved Workouts yet.</p> : null}
+        <ul className="wk-items">
           {library.workouts.map((w) => (
             <li key={w.id}>
               <button
                 type="button"
                 aria-current={w.id === draft.id ? "true" : undefined}
                 onClick={() => w.id !== draft.id && void leave().then((ok) => ok && show(draftOf(w)))}
-                style={{
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "4px 8px",
-                  marginBottom: 2,
-                  border: "1px solid #e2e4e8",
-                  borderRadius: 4,
-                  background: w.id === draft.id ? "#eef3fb" : "white",
-                  fontWeight: w.id === draft.id ? 600 : 400,
-                  cursor: "pointer",
-                }}
+                className="wk-item"
               >
                 {w.name}
               </button>
@@ -140,14 +131,14 @@ export function WorkoutLibrary({
         </ul>
       </nav>
 
-      <section style={{ flex: "1 1 700px" }}>
-        <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+      <section className="wk-main">
+        <div className="wk-toolbar card">
           <label>
             Name{" "}
             <input
+              className="wk-name"
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              style={{ width: 260 }}
               aria-invalid={draft.name.trim() === ""}
             />
           </label>
@@ -174,18 +165,19 @@ export function WorkoutLibrary({
           </button>
           <button
             type="button"
+            className="btn btn-primary"
             onClick={() => saved && void leave().then((ok) => ok && onRide(saved))}
             disabled={!saved || ftp === null}
             title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
           >
-            Ride
+            Start ride
           </button>
-          <small style={{ color: "#6b7280" }}>
+          <small className="wk-muted">
             {dirty ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
           </small>
         </div>
         {errors.length > 0 ? (
-          <ul role="alert" style={{ color: "#c0392b", margin: "0 0 8px" }}>
+          <ul role="alert" className="wk-errors">
             {errors.map((e, i) => (
               <li key={i}>{e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message}</li>
             ))}
