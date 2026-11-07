@@ -60,16 +60,14 @@ function parseTarget(isRamp: boolean, text: string): Target | string {
     if (!r) return 'A ramp looks like "ramp 30-80%" or "ramp 100-200w"';
     return { kind: "ramp", from: Number(r[1]), to: Number(r[2]), unit: unitOf(r[3]!) };
   }
-  const t = /^(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(text);
-  if (/^\d+(?:\.\d+)?\s*rpm$/i.test(text)) {
-    return `Cadence targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
-  }
-  if (/^\d+(?:\.\d+)?\s*(bpm|hr)$/i.test(text)) {
-    return `Heart rate targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
-  }
+  const unsupportedTarget = (what: string) =>
+    `${what} targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
+  if (/^\d+(?:\.\d+)?\s*rpm$/i.test(text)) return unsupportedTarget("Cadence");
+  if (/^\d+(?:\.\d+)?\s*(bpm|hr)$/i.test(text)) return unsupportedTarget("Heart rate");
   if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(%|w)$/i.test(text)) {
     return `A range needs the word ramp: write it as ramp ${text.replace(/\s+/g, "")}`;
   }
+  const t = /^(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(text);
   if (!t) return `"${text}" is not a target (try 58% or 250w)`;
   return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 }

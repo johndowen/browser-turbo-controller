@@ -167,9 +167,9 @@ describe("limits of the notation, explained plainly", () => {
   };
 
   it("explains a repeat inside a repeat", () => {
-    const [m] = messages("Sets 3x\nInner 2x\n-1m 100%");
-    expect(m).toMatch(/^2: .*cannot be nested/);
-    expect(messages("Sets 3x\nInner 2x\n-1m 100%")).toHaveLength(1);
+    const all = messages("Sets 3x\nInner 2x\n-1m 100%");
+    expect(all[0]).toMatch(/^2: .*cannot be nested/);
+    expect(all).toHaveLength(1);
   });
 
   it("explains a cadence target", () => {
