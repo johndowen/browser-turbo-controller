@@ -1,8 +1,9 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { EmptyState } from "./icons.js";
-import { Library, parseWorkout, type SaveResult, type StoredWorkout, type WorkoutError } from "@turbo/core";
+import { Library, parseWorkout, startPattern, type PatternId, type PatternSession, type SaveResult, type StoredWorkout, type WorkoutError } from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
+import { PatternGallery } from "./PatternGallery.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
 
@@ -23,6 +24,8 @@ interface Draft {
   readonly id: string | null;
   readonly name: string;
   readonly text: string;
+  /** The Pattern the text was generated from, for a new Workout started from one. */
+  readonly pattern?: PatternSession | null;
 }
 
 const newDraft = (): Draft => ({ id: null, name: "New Workout", text: EXAMPLE });
@@ -45,6 +48,7 @@ export function WorkoutLibrary({
 }) {
   const [draft, setDraft] = useState<Draft>(() => (library.workouts[0] ? draftOf(library.workouts[0]) : newDraft()));
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
+  const [choosing, setChoosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -54,8 +58,14 @@ export function WorkoutLibrary({
 
   const show = (next: Draft, message: string | null = null) => {
     setDraft(next);
+    setChoosing(false);
     setErrors([]);
     setNotice(message);
+  };
+
+  const choosePattern = (id: PatternId) => {
+    const { session, text } = startPattern(id);
+    show({ id: null, name: "New Workout", text, pattern: session });
   };
 
   const leave = async () => !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
@@ -107,7 +117,7 @@ export function WorkoutLibrary({
       <nav aria-label="Workout Library" className="wk-list card">
         <h2 className="wk-heading">Workout Library</h2>
         <p className="wk-row">
-          <button type="button" onClick={() => void leave().then((ok) => ok && show(newDraft()))}>
+          <button type="button" onClick={() => void leave().then((ok) => ok && setChoosing(true))}>
             New
           </button>
           <button type="button" onClick={() => fileInput.current?.click()}>
@@ -116,7 +126,7 @@ export function WorkoutLibrary({
           <input ref={fileInput} type="file" accept=".txt,text/plain" hidden onChange={importFile} />
         </p>
         {library.workouts.length === 0 ? (
-          <EmptyState icon="workouts" title="No Workouts yet" actionLabel="Start from the example" onAction={() => show(newDraft())}>
+          <EmptyState icon="workouts" title="No Workouts yet" actionLabel="Start a Workout" onAction={() => setChoosing(true)}>
             Write a Workout in the editor and Save it, or import a text file.
           </EmptyState>
         ) : null}
@@ -137,6 +147,13 @@ export function WorkoutLibrary({
       </nav>
 
       <section className="wk-main">
+        {choosing ? (
+          <PatternGallery
+            onChoose={choosePattern}
+            onBlank={() => show({ id: null, name: "New Workout", text: "" })}
+            onCancel={() => setChoosing(false)}
+          />
+        ) : null}
         <div className="wk-toolbar card">
           <label>
             Name{" "}
@@ -188,7 +205,13 @@ export function WorkoutLibrary({
             ))}
           </ul>
         ) : null}
-        <WorkoutEditor text={draft.text} onTextChange={(text) => setDraft({ ...draft, text })} ftp={ftp} />
+        <WorkoutEditor
+          text={draft.text}
+          onTextChange={(text) => setDraft({ ...draft, text })}
+          ftp={ftp}
+          pattern={draft.pattern ?? null}
+          onPatternChange={(pattern, text) => setDraft({ ...draft, pattern, text: text ?? draft.text })}
+        />
       </section>
     </div>
   );

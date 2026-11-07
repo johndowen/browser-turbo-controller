@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   EMPTY_EDIT_HISTORY, ZONES, adjustStep, calculate, canRedo, canUndo, formatWorkoutModel, parseWorkout, parseWorkoutModel, planWorkout, recordEdit, redoEdit, stepPaths, undoEdit,
-  type BlockPath, type WorkoutModel,
+  changePatternValues, regeneratePattern, type BlockPath, type PatternSession, type WorkoutModel,
 } from "@turbo/core";
+import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
 import { loadBuilderMode, lineStartOffset, saveBuilderMode, type BuilderMode } from "./builderMode.js";
 import { TextNotation } from "./TextNotation.js";
@@ -29,10 +30,16 @@ export function WorkoutEditor({
   text,
   onTextChange,
   ftp,
+  pattern = null,
+  onPatternChange,
 }: {
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
+  /** The Pattern this Workout was generated from, if any. */
+  pattern?: PatternSession | null;
+  /** New session, and the new text when it replaces the Workout's text. */
+  onPatternChange?: (session: PatternSession, text: string | null) => void;
 }) {
   const storage = typeof localStorage === "undefined" ? null : localStorage;
   const [mode, setMode] = useState<BuilderMode>(() => loadBuilderMode(storage));
@@ -63,6 +70,10 @@ export function WorkoutEditor({
     if (!step) return;
     setHistory(step.history);
     onTextChange(step.text);
+  };
+  const patternApply = (session: PatternSession, next: string | null) => {
+    if (next !== null && next !== text) setHistory(recordEdit(history, text));
+    onPatternChange?.(session, next);
   };
   const undo = () => travel(undoEdit);
   const redo = () => travel(redoEdit);
@@ -124,6 +135,20 @@ export function WorkoutEditor({
   return (
     <div className="wk-editor">
       <div className="wk-editor__notation card">
+        {pattern ? (
+          <PatternPanel
+            session={pattern}
+            text={text}
+            onChange={(key, value) => {
+              const change = changePatternValues(pattern, text, { [key]: value });
+              patternApply(change.session, change.kind === "regenerated" ? change.text : null);
+            }}
+            onRegenerate={() => {
+              const done = regeneratePattern(pattern);
+              patternApply(done.session, done.text);
+            }}
+          />
+        ) : null}
         <div className="wk-toggle" role="group" aria-label="Editing mode">
           <button type="button" className="btn" aria-pressed={mode === "visual"} onClick={() => chooseMode("visual")}>
             Visual

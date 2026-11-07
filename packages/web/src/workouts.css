@@ -399,3 +399,9 @@
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
+.wk-gallery__list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0; }
+.wk-gallery__item { min-height: 48px; min-width: 120px; }
+.wk-pattern { border: 1px solid var(--color-border, currentColor); margin: 0 0 12px; }
+.wk-pattern__row { display: grid; grid-template-columns: 10rem 1fr 5rem; gap: 8px; align-items: center; min-height: 40px; }
+.wk-pattern__row input[type="range"] { min-height: 40px; }

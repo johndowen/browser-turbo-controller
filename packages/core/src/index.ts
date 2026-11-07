@@ -194,3 +194,4 @@ export {
 } from "./patterns.js";
 export * from "./stepAdjust.js";
 export * from "./editHistory.js";
+export * from "./patternSession.js";
