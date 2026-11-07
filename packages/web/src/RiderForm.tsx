@@ -60,9 +60,6 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
 
   return (
     <form onSubmit={submit} aria-label="Rider profile">
-      {library.ftp === null ? (
-        <p style={{ margin: "0 0 6px" }}>Enter your FTP to see Workouts in watts. Until then the preview shows percent of FTP only.</p>
-      ) : null}
       <div style={row}>
         <label>
           FTP{" "}

@@ -222,3 +222,43 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
     expect((await (await open()).setFtp(ftp)).ok).toBe(false);
   });
 });
+
+describe("First-run setup", () => {
+  const TODAY = "2026-11-07";
+
+  it("is needed when no Profile has been saved", async () => {
+    expect((await open()).needsSetup).toBe(true);
+  });
+
+  it("is not needed once the Rider has completed it, even across reloads", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    expect(await library.completeSetup({ ftp: "250" }, TODAY)).toEqual({ ok: true });
+    expect(library.needsSetup).toBe(false);
+    expect(library.ftp).toBe(250);
+    expect((await Library.open(store, counter())).needsSetup).toBe(false);
+  });
+
+  it("skipping everything saves an empty Profile and does not reappear", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    await library.completeSetup({}, TODAY);
+    expect(library.needsSetup).toBe(false);
+    const reopened = await Library.open(store, counter());
+    expect(reopened.needsSetup).toBe(false);
+    expect(reopened.ftp).toBeNull();
+  });
+
+  it("an invalid entry stores nothing and setup stays needed", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    expect((await library.completeSetup({ ftp: "9999" }, TODAY)).ok).toBe(false);
+    expect((await Library.open(store, counter())).needsSetup).toBe(true);
+  });
+
+  it("an existing Profile saved by Settings counts as set up", async () => {
+    const store = memoryLibraryStore();
+    await (await open(store)).setFtp(250);
+    expect((await Library.open(store, counter())).needsSetup).toBe(false);
+  });
+});
