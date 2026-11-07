@@ -14,9 +14,6 @@ import {
   type RiderField,
 } from "@turbo/core";
 
-const note = { color: "#666", fontSize: 13, margin: "2px 0 8px" } as const;
-const row = { margin: "6px 0" } as const;
-
 function todayText(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -44,7 +41,7 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
     errors
       .filter((e) => e.field === field)
       .map((e) => (
-        <span key={e.message} role="alert" style={{ color: "#c0392b" }}>
+        <span key={e.message} role="alert" className="msg--error">
           {" "}
           {e.message}
         </span>
@@ -60,23 +57,23 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
 
   return (
     <form onSubmit={submit} aria-label="Rider profile">
-      <div style={row}>
+      <div className="field-row">
         <label>
           FTP{" "}
-          <input type="number" min={MIN_FTP} max={MAX_FTP} step={1} value={entry.ftp} onChange={set("ftp")} style={{ width: 90 }} /> W
+          <input type="number" min={MIN_FTP} max={MAX_FTP} step={1} value={entry.ftp} onChange={set("ftp")} className="input--short" /> W
         </label>
         {messages("ftp")}
-        <p style={note}>Changing FTP affects future Loads only; Loads already calculated stay as they were.</p>
+        <p className="note">Changing FTP affects future Loads only; Loads already calculated stay as they were.</p>
       </div>
-      <div style={row}>
+      <div className="field-row">
         <label>
           Weight{" "}
-          <input type="number" min={MIN_RIDER_WEIGHT} max={MAX_RIDER_WEIGHT} step={0.1} value={entry.weight} onChange={set("weight")} style={{ width: 90 }} /> kg
+          <input type="number" min={MIN_RIDER_WEIGHT} max={MAX_RIDER_WEIGHT} step={0.1} value={entry.weight} onChange={set("weight")} className="input--short" /> kg
         </label>
         {messages("weight")}
-        <span style={{ color: "#666" }}> Used for Virtual Speed.</span>
+        <span className="muted"> Used for Virtual Speed.</span>
       </div>
-      <div style={row}>
+      <div className="field-row">
         <label>
           Threshold Heart Rate{" "}
           <input
@@ -86,19 +83,19 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
             step={1}
             value={entry.thresholdHeartRate}
             onChange={set("thresholdHeartRate")}
-            style={{ width: 90 }}
+            className="input--short"
           />{" "}
           bpm
         </label>
         {messages("thresholdHeartRate")}
-        <p style={note}>
+        <p className="note">
           Used to estimate the Load of Outdoor Rides without power. Changing it affects future Loads only; Loads already calculated stay as they
           were.
         </p>
       </div>
-      <fieldset style={{ margin: "8px 0", padding: "6px 12px" }}>
+      <fieldset className="field-group">
         <legend>Starting Fitness and Fatigue</legend>
-        <p style={note}>
+        <p className="note">
           Where you were when you began using this app. Find them in intervals.icu (Fitness and Fatigue on the Fitness chart), TrainingPeaks (CTL
           and ATL in the Performance Management Chart) or Zwift (your training load figures). Leave both empty to start from zero.
         </p>
@@ -111,7 +108,7 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
             step={0.1}
             value={entry.startingFitness}
             onChange={set("startingFitness")}
-            style={{ width: 80 }}
+            className="input--narrow"
           />
         </label>
         {messages("startingFitness")}{" "}
@@ -124,7 +121,7 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
             step={0.1}
             value={entry.startingFatigue}
             onChange={set("startingFatigue")}
-            style={{ width: 80 }}
+            className="input--narrow"
           />
         </label>
         {messages("startingFatigue")}{" "}
@@ -135,7 +132,7 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
       </fieldset>
       <button type="submit">Save</button>
       {saved ? (
-        <span role="status" style={{ color: "#2e7d32" }}>
+        <span role="status" className="msg--ok">
           {" "}
           Saved
         </span>

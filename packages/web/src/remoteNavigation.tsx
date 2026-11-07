@@ -244,15 +244,17 @@ function ConfirmDialog({ message, onAnswer }: { message: string; onAnswer: (ok: 
     };
   }, []);
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "grid", placeItems: "center", zIndex: 10 }}>
-      <div role="dialog" aria-modal="true" aria-label="Confirm" style={{ background: "#fff", borderRadius: 6, padding: 20, maxWidth: 480 }}>
-        <p style={{ marginTop: 0 }}>{message}</p>
-        <button type="button" ref={cancel} onClick={() => onAnswer(false)}>
-          Cancel
-        </button>{" "}
-        <button type="button" onClick={() => onAnswer(true)}>
-          OK
-        </button>
+    <div className="dialog-backdrop">
+      <div role="dialog" aria-modal="true" aria-label="Confirm" className="dialog">
+        <p className="dialog__message">{message}</p>
+        <div className="dialog__actions">
+          <button type="button" ref={cancel} onClick={() => onAnswer(false)}>
+            Cancel
+          </button>
+          <button type="button" onClick={() => onAnswer(true)}>
+            OK
+          </button>
+        </div>
       </div>
     </div>
   );

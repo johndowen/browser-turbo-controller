@@ -121,11 +121,11 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
   useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
 
   return (
-    <section aria-label="First-run setup" style={{ maxWidth: 560 }}>
-      <p style={{ color: "#666", margin: 0 }}>
+    <section aria-label="First-run setup" className="setup">
+      <p className="muted setup__progress">
         Step {index + 1} of {STEPS.length}
       </p>
-      <h2 style={{ marginTop: 4 }}>{step.title}</h2>
+      <h2 className="setup__title">{step.title}</h2>
       <p>{step.hint}</p>
       <form
         onSubmit={(e) => {
@@ -134,7 +134,7 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
         }}
       >
         {step.fields.map((f, i) => (
-          <label key={f.key} style={{ marginRight: 12 }}>
+          <label key={f.key} className="field">
             {f.label}{" "}
             <input
               autoFocus={i === 0}
@@ -147,17 +147,17 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
                 setEntry({ ...entry, [f.key]: e.target.value });
                 setErrors([]);
               }}
-              style={{ width: f.type === "date" ? undefined : 90, fontSize: 18 }}
+              className={f.type === "date" ? "input--large" : "input--short input--large"}
             />
             {f.unit ? ` ${f.unit}` : ""}
           </label>
         ))}
         {errors.map((m) => (
-          <p key={m} role="alert" style={{ color: "#c0392b" }}>
+          <p key={m} role="alert" className="msg--error">
             {m}
           </p>
         ))}
-        <p style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <p className="form-actions">
           {index > 0 ? (
             <button type="button" onClick={() => setIndex(index - 1)}>
               ← Back

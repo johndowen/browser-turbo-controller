@@ -53,6 +53,7 @@
   --color-form-grey: #2c303b;
   --color-form-optimal: #4a3f17;
   --color-form-high-risk: #5a2323;
+  --color-overlay: rgba(0, 0, 0, 0.6);
   --shadow-card: none;
   --shadow-raised: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
@@ -83,6 +84,7 @@
   --color-form-grey: #e6e6e6;
   --color-form-optimal: #fff0c2;
   --color-form-high-risk: #fbd0d0;
+  --color-overlay: rgba(20, 25, 40, 0.45);
   --shadow-card: 0 2px 10px rgba(30, 40, 70, 0.1);
   --shadow-raised: 0 6px 24px rgba(30, 40, 70, 0.2);
 }

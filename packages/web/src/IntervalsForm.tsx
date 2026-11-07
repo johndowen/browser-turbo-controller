@@ -23,15 +23,15 @@ export function IntervalsForm({
     <form onSubmit={submit} aria-label="intervals.icu">
       <label>
         intervals.icu athlete ID{" "}
-        <input value={athleteId} onChange={(e) => setAthleteId(e.target.value)} placeholder="i12345" style={{ width: 90 }} />
+        <input value={athleteId} onChange={(e) => setAthleteId(e.target.value)} placeholder="i12345" className="input--short" />
       </label>{" "}
       <label>
-        API key <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} style={{ width: 160 }} />
+        API key <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="input--wide" />
       </label>{" "}
       <button type="submit">Save intervals.icu</button>
-      <span style={{ color: "#666" }}> Stored only in this browser. Never included in any export or Ride File.</span>
+      <span className="muted"> Stored only in this browser. Never included in any export or Ride File.</span>
       {message ? (
-        <span role={message.failed ? "alert" : "status"} style={{ color: message.failed ? "#c0392b" : "#2e7d32" }}>
+        <span role={message.failed ? "alert" : "status"} className={message.failed ? "msg--error" : "msg--ok"}>
           {" "}
           {message.text}
         </span>

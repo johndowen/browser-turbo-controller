@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import "./tokens.css";
+import "./forms.css";
 import "./remote.css";
 import { startRemoteNavigation } from "./remoteNavigation.js";
 
