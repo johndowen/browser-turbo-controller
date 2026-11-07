@@ -6,6 +6,17 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#1f2933" />
+    <script>
+      // Set the theme before first paint so there is no flash of the wrong one.
+      (function () {
+        var c = "system";
+        try {
+          c = localStorage.getItem("turbo-theme") || "system";
+        } catch (e) {}
+        var dark = c === "dark" || (c !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
     <title>Browser Turbo Controller</title>
   </head>
   <body>

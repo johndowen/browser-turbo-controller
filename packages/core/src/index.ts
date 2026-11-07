@@ -166,3 +166,4 @@ export {
   type SyncResult,
 } from "./intervalsImport.js";
 export { intervalsIcuActivitySource, type IntervalsGet } from "./intervalsClient.js";
+export { DEFAULT_THEME_CHOICE, THEME_CHOICES, isThemeChoice, resolveTheme, type Theme, type ThemeChoice } from "./theme.js";

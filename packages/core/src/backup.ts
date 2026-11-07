@@ -5,6 +5,7 @@
  * reach the file (ADR 0005). The file records a version so a later restore can
  * tell which layout it is reading.
  */
+import { isThemeChoice } from "./theme.js";
 import type { Library, Profile, StartingForm, StoredWorkout } from "./library.js";
 import type { RideFileStore } from "./ridefile.js";
 
@@ -26,6 +27,7 @@ function backedUpProfile(profile: Profile): Profile {
     ...(profile.riderWeight !== undefined ? { riderWeight: profile.riderWeight } : {}),
     ...(profile.thresholdHeartRate !== undefined ? { thresholdHeartRate: profile.thresholdHeartRate } : {}),
     ...(profile.startingForm !== undefined ? { startingForm: profile.startingForm } : {}),
+    ...(profile.theme !== undefined ? { theme: profile.theme } : {}),
     ...(profile.uploadedRides !== undefined ? { uploadedRides: profile.uploadedRides } : {}),
   };
 }
@@ -83,12 +85,14 @@ function readProfile(v: unknown): Profile | null {
     if (!isObj(f) || !isNum(f.fitness) || !isNum(f.fatigue) || typeof f.asOf !== "string") return null;
     startingForm = { fitness: f.fitness, fatigue: f.fatigue, asOf: f.asOf };
   }
+  if (v.theme !== undefined && !isThemeChoice(v.theme)) return null;
   if (v.uploadedRides !== undefined && !isStrings(v.uploadedRides)) return null;
   return {
     ftp: v.ftp,
     ...(v.riderWeight !== undefined ? { riderWeight: v.riderWeight as number } : {}),
     ...(v.thresholdHeartRate !== undefined ? { thresholdHeartRate: v.thresholdHeartRate as number } : {}),
     ...(startingForm ? { startingForm } : {}),
+    ...(v.theme !== undefined ? { theme: v.theme } : {}),
     ...(v.uploadedRides !== undefined ? { uploadedRides: v.uploadedRides as string[] } : {}),
   };
 }

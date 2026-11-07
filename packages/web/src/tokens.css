@@ -1,0 +1,68 @@
+/* Design tokens: the one place for colours, spacing, type, radii, shadows and motion. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --text-sm: 0.8125rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-display: 3.5rem;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --motion-fast: 120ms;
+  --motion-base: 240ms;
+  --motion-slow: 400ms;
+
+  --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Dark is the default (prototype variant D). */
+:root:not([data-theme]),
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0f1115;
+  --color-card: #171a23;
+  --color-border: #6a748a;
+  --color-text: #e8eaf0;
+  --color-muted: #9aa1b4;
+  --color-accent: #7c9cff;
+  --color-on-accent: #0b0d12;
+  --color-track: #242938;
+  --color-highlight: #222a44;
+  --shadow-card: none;
+  --shadow-raised: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f6f7fa;
+  --color-card: #ffffff;
+  --color-border: #7a8396;
+  --color-text: #1a1d26;
+  --color-muted: #545d70;
+  --color-accent: #2849c9;
+  --color-on-accent: #ffffff;
+  --color-track: #dde1ea;
+  --color-highlight: #e3e9ff;
+  --shadow-card: 0 2px 10px rgba(30, 40, 70, 0.1);
+  --shadow-raised: 0 6px 24px rgba(30, 40, 70, 0.2);
+}
+
+/* Zone colours (see Zone in core) are data colours and are the same in both themes. */
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}

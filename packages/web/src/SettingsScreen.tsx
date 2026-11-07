@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
-import { backupChunks, deleteAllData, parseBackup, restoreBackup, type Library, type RideFileStore } from "@turbo/core";
+import { THEME_CHOICES, backupChunks, deleteAllData, parseBackup, restoreBackup, type Library, type RideFileStore, type ThemeChoice } from "@turbo/core";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { RiderForm } from "./RiderForm.js";
 import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
+
+const THEME_LABELS: Record<ThemeChoice, string> = { system: "System", dark: "Dark", light: "Light" };
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -84,6 +86,21 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
         </button>
       </p>
       <RiderForm library={library} onChange={onChange} />
+      <h3>Appearance</h3>
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend>Theme</legend>
+        {THEME_CHOICES.map((choice) => (
+          <label key={choice} style={{ display: "block", margin: "6px 0" }}>
+            <input
+              type="radio"
+              name="theme"
+              checked={library.theme === choice}
+              onChange={() => void library.setTheme(choice).then(onChange)}
+            />{" "}
+            {THEME_LABELS[choice]}
+          </label>
+        ))}
+      </fieldset>
       <h3>Integrations</h3>
       <IntervalsForm
         credentials={library.intervalsCredentials}
