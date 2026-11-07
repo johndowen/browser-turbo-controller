@@ -120,3 +120,12 @@ export {
   type RemoteInput,
 } from "./remote.js";
 export { buildCalendar, type CalendarDay, type CalendarWeek } from "./calendar.js";
+export {
+  intervalsIcuUploader,
+  uploadRide,
+  type IntervalsCredentials,
+  type IntervalsPost,
+  type RideUploader,
+  type UploadLedger,
+  type UploadResult,
+} from "./upload.js";
