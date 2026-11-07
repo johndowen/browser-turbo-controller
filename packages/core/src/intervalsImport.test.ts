@@ -1,6 +1,6 @@
 // Behaviour tests for importing Outdoor Rides from intervals.icu through a fake client.
 import { describe, expect, it } from "vitest";
-import { importFitFiles, listRides, memoryRideFileStore, syncIntervalsIcu, type ActivitySource, type CancelToken, type RemoteActivity, type SourceResult } from "./index.js";
+import { defaultSyncRange, importFitFiles, listRides, memoryRideFileStore, syncIntervalsIcu, type ActivitySource, type CancelToken, type RemoteActivity, type SourceResult } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const T0 = Date.UTC(2026, 10, 1, 8);
@@ -185,5 +185,24 @@ describe("syncIntervalsIcu", () => {
     // A failing sync does not touch them either.
     await syncIntervalsIcu(RANGE, CREDS, fake([day(1), day(2)], () => fail("rate-limit")).source, THRESHOLDS, store);
     expect(await snapshot()).toEqual(before);
+  });
+});
+
+describe("defaultSyncRange", () => {
+  const now = new Date(2026, 10, 7, 12).getTime();
+  it("starts at the Fitness starting date when set", () => {
+    expect(defaultSyncRange({ date: "2026-09-01", fitness: 40, fatigue: 40 }, now)).toEqual({ from: "2026-09-01", to: "2026-11-07" });
+  });
+  it("otherwise covers the last 6 weeks", () => {
+    expect(defaultSyncRange(undefined, now)).toEqual({ from: "2026-09-26", to: "2026-11-07" });
+  });
+});
+
+describe("syncIntervalsIcu progress", () => {
+  it("reports the total and each activity as it is dealt with", async () => {
+    const seen: string[] = [];
+    const { source } = fake([day(1), day(2)]);
+    await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, memoryRideFileStore(), { concurrency: 1, onProgress: (p) => seen.push(`${p.done}/${p.total}`) });
+    expect(seen).toEqual(["0/2", "1/2", "2/2"]);
   });
 });

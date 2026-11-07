@@ -5,6 +5,7 @@
  * add-only: an existing Ride is never changed or deleted.
  */
 import { listRides } from "./analysis.js";
+import { localDay, type FitnessInput } from "./fitness.js";
 import { importFitFiles, startsSameRide } from "./outdoorStore.js";
 import type { IntervalsCredentials } from "./upload.js";
 import type { Thresholds } from "./outdoorLoad.js";
@@ -55,6 +56,24 @@ export type SyncResult =
     };
 
 export const DEFAULT_CONCURRENCY = 3;
+export const DEFAULT_SYNC_WEEKS = 6;
+
+/**
+ * The date range a sync offers first: since the Fitness starting date when the Rider
+ * set one, otherwise the last 6 weeks. `now` is epoch milliseconds.
+ */
+export function defaultSyncRange(start: FitnessInput["start"], now: number): DateRange {
+  const to = localDay(now);
+  if (start && start.date <= to) return { from: start.date, to };
+  const d = new Date(now);
+  return { from: localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - DEFAULT_SYNC_WEEKS * 7).getTime()), to };
+}
+
+/** Progress of a running sync: activities listed, and how many have been dealt with. */
+export interface SyncProgress {
+  readonly total: number;
+  readonly done: number;
+}
 
 const STOP_MESSAGES = {
   "rate-limit": "intervals.icu is limiting requests. Wait a while and sync again.",
@@ -76,7 +95,7 @@ export async function syncIntervalsIcu(
   source: ActivitySource,
   thresholds: Thresholds,
   store: RideFileStore,
-  options: { readonly cancel?: CancelToken; readonly concurrency?: number } = {},
+  options: { readonly cancel?: CancelToken; readonly concurrency?: number; readonly onProgress?: (progress: SyncProgress) => void } = {},
 ): Promise<SyncResult> {
   if (!credentials) {
     return { ok: false, reason: "no-credentials", message: "Add your intervals.icu athlete ID and API key in your profile first." };
@@ -135,6 +154,9 @@ export async function syncIntervalsIcu(
     await saved;
   };
 
+  const total = queue.length;
+  let done = 0;
+  options.onProgress?.({ total, done });
   const worker = async (): Promise<void> => {
     for (;;) {
       if (cancel.cancelled || stopped) return;
@@ -145,6 +167,8 @@ export async function syncIntervalsIcu(
       } catch (e) {
         outcomes.set(next.id, { id: next.id, name: next.name, status: "failed", message: errorMessage(e) });
       }
+      done++;
+      options.onProgress?.({ total, done });
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, options.concurrency ?? DEFAULT_CONCURRENCY) }, worker));

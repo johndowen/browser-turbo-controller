@@ -155,6 +155,8 @@ export { importFit, type FitImportResult, type OutdoorRide, type OutdoorSample, 
 export { analyseOutdoorRide, deleteOutdoorRide, enterOutdoorLoad, importFitFiles, MAX_ENTERED_LOAD, SAME_RIDE_WINDOW_MS, startsSameRide, isOutdoorRideId, outdoorRideId, readOutdoorRide, type FileImport, type FitFile, type LoadSource, type OutdoorAction } from "./outdoorStore.js";
 export {
   DEFAULT_CONCURRENCY,
+  DEFAULT_SYNC_WEEKS,
+  defaultSyncRange,
   syncIntervalsIcu,
   type ActivityOutcome,
   type ActivitySource,
@@ -163,6 +165,7 @@ export {
   type RemoteActivity,
   type SourceFailure,
   type SourceResult,
+  type SyncProgress,
   type SyncResult,
 } from "./intervalsImport.js";
 export { intervalsIcuActivitySource, type IntervalsGet } from "./intervalsClient.js";

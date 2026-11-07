@@ -124,7 +124,7 @@ export function App() {
                 ))}
               </nav>
               {view === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} />}
-              {view === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
+              {view === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setSettingsOpen(true)} />}
               {view === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} />}
             </>
           ) : null}

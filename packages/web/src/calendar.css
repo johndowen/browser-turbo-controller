@@ -33,3 +33,7 @@
   border-radius: 8px;
   font-size: 11px;
 }
+
+.calendar-sync { margin-bottom: 12px; }
+.calendar-sync-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.calendar-sync button, .calendar-sync-missing button { min-height: 44px; }

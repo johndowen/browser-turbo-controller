@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { analyseRide, buildCalendar, fitnessStart, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
 import { ImportFit } from "./ImportFit.js";
 import { formatDuration } from "./format.js";
+import { SyncIntervals } from "./SyncIntervals.js";
 import { OutdoorRidePanel, loadSourceText } from "./OutdoorRidePanel.js";
 import { AnalysisView } from "./RideHistory.js";
 import "./calendar.css";
@@ -20,7 +21,7 @@ const weekLabel = (w: CalendarWeek) => {
 };
 
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
-export function CalendarView({ rideFiles, library, refreshKey, startingForm }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null }) {
+export function CalendarView({ rideFiles, library, refreshKey, startingForm, onOpenSettings }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null; onOpenSettings: () => void }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm }: {
     <section className="calendar">
       <h2>Calendar</h2>
       <ImportFit rideFiles={rideFiles} library={library} onImported={() => setVersion((v) => v + 1)} onError={setError} />
+      <SyncIntervals rideFiles={rideFiles} library={library} onSynced={() => setVersion((v) => v + 1)} onOpenSettings={onOpenSettings} />
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
       {weeks.map((w) => (
