@@ -8,10 +8,9 @@ import "./fitness.css";
 
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
-const FITNESS_COLOUR = "#2c7be5";
-const FATIGUE_COLOUR = "#e5702c";
-const ZONE_COLOURS: Record<FormZone["name"], string> = {
-  "Very fresh": "#d6e4ff", Fresh: "#d4f0d9", "Grey zone": "#e6e6e6", Optimal: "#fff0c2", "High risk": "#fbd0d0",
+/** Class suffix per Form zone; the colours live in fitness.css so they are themed. */
+const ZONE_CLASS: Record<FormZone["name"], string> = {
+  "Very fresh": "very-fresh", Fresh: "fresh", "Grey zone": "grey", Optimal: "optimal", "High risk": "high-risk",
 };
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
@@ -119,36 +118,46 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
           setSelected(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
         }}
       >
-        {selected !== null ? <div className="fitness-cursor" style={{ left: `${xPct(selected, n)}%` }} /> : null}
+        {selected !== null ? (
+          <svg className="fitness-cursor" aria-hidden="true">
+            <line x1={`${xPct(selected, n)}%`} x2={`${xPct(selected, n)}%`} y1="0" y2="100%" />
+          </svg>
+        ) : null}
         <div className="fitness-panel" role="img" aria-label="Fitness and Fatigue">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={path((d) => d.fitness, lineY)} fill="none" stroke={FITNESS_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-            <path d={path((d) => d.fatigue, lineY)} fill="none" stroke={FATIGUE_COLOUR} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <path d={path((d) => d.fitness, lineY)} className="fitness-line" />
+            <path d={path((d) => d.fatigue, lineY)} className="fitness-line fatigue" />
           </svg>
         </div>
         <div className="fitness-legend">
-          <span style={{ color: FITNESS_COLOUR }}>▬ Fitness</span> <span style={{ color: FATIGUE_COLOUR }}>▬ Fatigue</span>
+          <span className="fitness-key">▬ Fitness</span> <span className="fitness-key fatigue">▬ Fatigue</span>
         </div>
         <div className="fitness-panel fitness-form" role="img" aria-label="Form with zones">
-          {FORM_ZONES.map((z) => {
-            const topPct = Math.max(0, formY(Math.min(z.to, formMax)));
-            const bottomPct = Math.min(100, formY(Math.max(z.from, formMin)));
-            return (
-              <div key={z.name} className="fitness-zone" style={{ top: `${topPct}%`, height: `${bottomPct - topPct}%`, background: ZONE_COLOURS[z.name] }}>
-                <span>{z.name}</span>
-              </div>
-            );
-          })}
+          <svg className="fitness-bands">
+            {FORM_ZONES.map((z) => {
+              const topPct = Math.max(0, formY(Math.min(z.to, formMax)));
+              const bottomPct = Math.min(100, formY(Math.max(z.from, formMin)));
+              return (
+                <g key={z.name} className={`fitness-zone ${ZONE_CLASS[z.name]}`}>
+                  <rect x="0" width="100%" y={`${topPct}%`} height={`${bottomPct - topPct}%`} />
+                  <text x="4" y={`${topPct}%`} dy="13">{z.name}</text>
+                </g>
+              );
+            })}
+          </svg>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={path((d) => d.form, formY)} fill="none" stroke="#333" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <path d={path((d) => d.form, formY)} className="fitness-line form" />
           </svg>
         </div>
         <div className="fitness-legend">Form</div>
         <div className="fitness-panel fitness-load" role="img" aria-label="Daily Load">
-          {days.map((d, i) => (
-            <div key={d.date} className="fitness-bar" title={`${d.date}: Load ${d.load.toFixed(0)}`}
-              style={{ left: `${(i / n) * 100}%`, width: `${100 / n}%`, height: `${(d.load / loadTop) * 100}%` }} />
-          ))}
+          <svg className="fitness-bars">
+            {days.map((d, i) => (
+              <rect key={d.date} x={`${(i / n) * 100}%`} width={`${100 / n}%`} y={`${100 - (d.load / loadTop) * 100}%`} height={`${(d.load / loadTop) * 100}%`}>
+                <title>{`${d.date}: Load ${d.load.toFixed(0)}`}</title>
+              </rect>
+            ))}
+          </svg>
         </div>
       </div>
       <figcaption className="fitness-legend">

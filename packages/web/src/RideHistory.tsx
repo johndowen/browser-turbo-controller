@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import "./history.css";
 import {
   analyseRide,
   exportFit,
@@ -20,6 +21,8 @@ import { downloadFile, postToIntervals } from "./storage.js";
 const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
 const fitName = (ride: RideSummary) =>
   `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
+/** uPlot paints on a canvas, so it needs the resolved colour of the current theme's token. */
+const chartColour = (token: string) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 const when = (ms: number) => new Date(ms).toLocaleString();
 
 /** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
@@ -73,7 +76,7 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
 
   if (open) return <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} />;
   return (
-    <section>
+    <section className="history">
       <h2>Ride history</h2>
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? <p>No finished Rides yet.</p> : null}
@@ -121,11 +124,11 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
                       </a>{" "}
                     </>
                   )}
-                  <button type="button" onClick={() => void remove(r)} style={{ color: "#c0392b" }}>
+                  <button type="button" onClick={() => void remove(r)} className="danger">
                     Delete…
                   </button>
                   {uploadMessage ? (
-                    <div role={uploadMessage.failed ? "alert" : "status"} style={{ color: uploadMessage.failed ? "#c0392b" : "#2e7d32" }}>
+                    <div role={uploadMessage.failed ? "alert" : "status"} className={uploadMessage.failed ? "danger" : "success"}>
                       {uploadMessage.text}
                     </div>
                   ) : null}
@@ -142,9 +145,9 @@ export function RideHistory({ rideFiles, library, refreshKey }: { rideFiles: Rid
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ border: "1px solid #ddd", borderRadius: 4, padding: "6px 12px" }}>
-      <div style={{ fontSize: 12, color: "#666" }}>{label}</div>
-      <div style={{ fontSize: 20 }}>{value}</div>
+    <div className="history-stat">
+      <div className="history-stat-label">{label}</div>
+      <div className="history-stat-value">{value}</div>
     </div>
   );
 }
@@ -154,16 +157,16 @@ export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: 
   const r = a.ridden;
   const p = a.planned;
   return (
-    <section>
+    <section className="history">
       <button type="button" onClick={onBack}>
         ← Back
       </button>
       <h2>
-        {a.name} <small style={{ fontWeight: "normal" }}>{when(a.startedAt)}</small>
+        {a.name} <small className="history-when">{when(a.startedAt)}</small>
       </h2>
       {outdoorPanel}
       {r ? (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="history-stats">
           <Stat label="Duration (ridden)" value={formatDuration(r.durationSeconds)} />
           <Stat label="Average power" value={`${num(r.averagePower)} W`} />
           <Stat label="Normalized power" value={`${num(r.normalizedPower)} W`} />
@@ -237,7 +240,7 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <>
-      <tr style={{ fontWeight: 600 }}>
+      <tr className="history-group">
         <td>
           <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
             {expanded ? "▾" : "▸"}
@@ -250,7 +253,7 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
       {expanded
         ? g.laps.map((l, i) => (
             <tr key={i}>
-              <td style={{ paddingLeft: 24 }}>
+              <td className="history-lap">
                 {l.label}
                 {l.skipped ? " (skipped)" : ""}
               </td>
@@ -266,27 +269,40 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
 /** Power, heart rate and target against time; uPlot's cursor legend gives the hover readout. */
 function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
   const host = useRef<HTMLDivElement>(null);
+  // The chart is drawn on a canvas, so it is rebuilt when the theme attribute changes.
+  const [themeKey, setThemeKey] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeKey((k) => k + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const { time, power, heartRate, target } = a.chart;
+    const text = chartColour("--color-muted");
+    const axis = { stroke: text, grid: { stroke: chartColour("--color-track"), width: 1 }, ticks: { stroke: chartColour("--color-border"), width: 1 } };
     const plot = new uPlot(
       {
         width: el.clientWidth || 900,
         height: 320,
         scales: { x: { time: false } },
-        axes: [{ values: (_u, ticks) => ticks.map((t) => formatClock(t)) }, { label: "W" }, { side: 1, scale: "hr", label: "bpm", grid: { show: false } }],
+        axes: [
+          { ...axis, values: (_u, ticks) => ticks.map((t) => formatClock(t)) },
+          { ...axis, label: "W" },
+          { ...axis, side: 1, scale: "hr", label: "bpm", grid: { show: false } },
+        ],
         series: [
           { label: "Time", value: (_u, v) => (v === null ? "-" : formatClock(v)) },
-          { label: "Power", stroke: "#2c7be5", width: 1.5, spanGaps: false },
-          { label: "Heart rate", stroke: "#d6336c", width: 1.5, scale: "hr", spanGaps: false },
-          { label: "Target", stroke: "#888", dash: [6, 4], width: 1.5, spanGaps: false },
+          { label: "Power", stroke: chartColour("--color-chart-power"), width: 1.5, spanGaps: false },
+          { label: "Heart rate", stroke: chartColour("--color-chart-hr"), width: 1.5, scale: "hr", spanGaps: false },
+          { label: "Target", stroke: chartColour("--color-chart-target"), dash: [6, 4], width: 1.5, spanGaps: false },
         ],
       },
       [[...time], [...power], [...heartRate], [...target]],
       el,
     );
     return () => plot.destroy();
-  }, [a]);
-  return <div ref={host} />;
+  }, [a, themeKey]);
+  return <div ref={host} className="history-chart" />;
 }
