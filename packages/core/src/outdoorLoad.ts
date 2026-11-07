@@ -34,14 +34,19 @@ export interface Thresholds {
 
 const valid = (n: number | null | undefined): n is number => n !== null && n !== undefined && Number.isFinite(n) && n > 0;
 
+/** The thresholds as stored: a value that is missing or not a positive number becomes null. */
+const usableThresholds = (thresholds: Thresholds) => ({
+  ftp: valid(thresholds.ftp) ? thresholds.ftp : null,
+  thresholdHeartRate: valid(thresholds.thresholdHeartRate) ? thresholds.thresholdHeartRate : null,
+});
+
 /**
  * Calculate the Load of an Outdoor Ride. Power wins when present and an FTP is set;
  * then heart rate with a Threshold Heart Rate (IF = average heart rate / Threshold
  * Heart Rate, Load = IF² × hours × 100); otherwise "none".
  */
 export function outdoorLoad(ride: OutdoorRideData, thresholds: Thresholds): OutdoorLoad {
-  const ftp = valid(thresholds.ftp) ? thresholds.ftp : null;
-  const thr = valid(thresholds.thresholdHeartRate) ? thresholds.thresholdHeartRate : null;
+  const { ftp, thresholdHeartRate: thr } = usableThresholds(thresholds);
 
   if (ftp !== null && ride.watts && ride.watts.some((w) => w > 0)) {
     const stats = calculate(ride.watts, ftp);
@@ -63,7 +68,6 @@ export function manualOutdoorLoad(load: number, thresholds: Thresholds): Outdoor
   return {
     load: Number.isFinite(load) ? Math.max(0, load) : 0,
     method: "manual",
-    ftp: valid(thresholds.ftp) ? thresholds.ftp : null,
-    thresholdHeartRate: valid(thresholds.thresholdHeartRate) ? thresholds.thresholdHeartRate : null,
+    ...usableThresholds(thresholds),
   };
 }
