@@ -58,18 +58,14 @@ export function WorkoutEditor({
     setHistory(recordEdit(history, text));
     onTextChange(next);
   };
-  const undo = () => {
-    const step = undoEdit(history, text);
+  const travel = (move: typeof undoEdit) => {
+    const step = move(history, text);
     if (!step) return;
     setHistory(step.history);
     onTextChange(step.text);
   };
-  const redo = () => {
-    const step = redoEdit(history, text);
-    if (!step) return;
-    setHistory(step.history);
-    onTextChange(step.text);
-  };
+  const undo = () => travel(undoEdit);
+  const redo = () => travel(redoEdit);
   useEffect(() => {
     if (mode !== "visual") return;
     const onKey = (e: KeyboardEvent) => {
