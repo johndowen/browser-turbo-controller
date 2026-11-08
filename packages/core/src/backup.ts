@@ -5,9 +5,15 @@
  * reach the file (ADR 0005). The file records a version so a later restore can
  * tell which layout it is reading.
  */
-import { isThemeChoice } from "./theme.js";
-import type { Library, Profile, StartingForm, StoredWorkout } from "./library.js";
+
+import type {
+  Library,
+  Profile,
+  StartingForm,
+  StoredWorkout,
+} from "./library.js";
 import type { RideFileStore } from "./ridefile.js";
+import { isThemeChoice } from "./theme.js";
 
 export const BACKUP_VERSION = 1;
 
@@ -24,11 +30,19 @@ export interface BackupInput {
 function backedUpProfile(profile: Profile): Profile {
   return {
     ftp: profile.ftp,
-    ...(profile.riderWeight !== undefined ? { riderWeight: profile.riderWeight } : {}),
-    ...(profile.thresholdHeartRate !== undefined ? { thresholdHeartRate: profile.thresholdHeartRate } : {}),
-    ...(profile.startingForm !== undefined ? { startingForm: profile.startingForm } : {}),
+    ...(profile.riderWeight !== undefined
+      ? { riderWeight: profile.riderWeight }
+      : {}),
+    ...(profile.thresholdHeartRate !== undefined
+      ? { thresholdHeartRate: profile.thresholdHeartRate }
+      : {}),
+    ...(profile.startingForm !== undefined
+      ? { startingForm: profile.startingForm }
+      : {}),
     ...(profile.theme !== undefined ? { theme: profile.theme } : {}),
-    ...(profile.uploadedRides !== undefined ? { uploadedRides: profile.uploadedRides } : {}),
+    ...(profile.uploadedRides !== undefined
+      ? { uploadedRides: profile.uploadedRides }
+      : {}),
   };
 }
 
@@ -38,11 +52,17 @@ function backedUpProfile(profile: Profile): Profile {
  * own, so with many Rides the work is spread over many asynchronous steps
  * instead of one long block, and only one Ride File is in memory at a time.
  */
-export async function* backupChunks(input: BackupInput): AsyncGenerator<string, void, void> {
+export async function* backupChunks(
+  input: BackupInput,
+): AsyncGenerator<string, void, void> {
   const head = {
     version: BACKUP_VERSION,
     profile: backedUpProfile(input.profile),
-    workouts: input.workouts.map((w) => ({ id: w.id, name: w.name, text: w.text })),
+    workouts: input.workouts.map((w) => ({
+      id: w.id,
+      name: w.name,
+      text: w.text,
+    })),
   };
   yield `${JSON.stringify(head).slice(0, -1)},"rides":[`;
   let first = true;
@@ -64,36 +84,60 @@ export async function serialiseBackup(input: BackupInput): Promise<string> {
 export interface Backup {
   readonly profile: Profile;
   readonly workouts: readonly StoredWorkout[];
-  readonly rides: readonly { readonly id: string; readonly lines: readonly string[] }[];
+  readonly rides: readonly {
+    readonly id: string;
+    readonly lines: readonly string[];
+  }[];
 }
 
-export type BackupParse = { readonly ok: true; readonly backup: Backup } | { readonly ok: false; readonly message: string };
+export type BackupParse =
+  | { readonly ok: true; readonly backup: Backup }
+  | { readonly ok: false; readonly message: string };
 
-const damaged = (why: string): BackupParse => ({ ok: false, message: `This is not a usable backup file (${why}). Nothing was changed.` });
+const damaged = (why: string): BackupParse => ({
+  ok: false,
+  message: `This is not a usable backup file (${why}). Nothing was changed.`,
+});
 
 type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const isObj = (v: unknown): v is Obj =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v);
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
 
 function readProfile(v: unknown): Profile | null {
   if (!isObj(v) || !(v.ftp === null || isNum(v.ftp))) return null;
-  for (const key of ["riderWeight", "thresholdHeartRate"]) if (v[key] !== undefined && !isNum(v[key])) return null;
+  for (const key of ["riderWeight", "thresholdHeartRate"])
+    if (v[key] !== undefined && !isNum(v[key])) return null;
   let startingForm: StartingForm | undefined;
   if (v.startingForm !== undefined) {
     const f = v.startingForm;
-    if (!isObj(f) || !isNum(f.fitness) || !isNum(f.fatigue) || typeof f.asOf !== "string") return null;
+    if (
+      !isObj(f) ||
+      !isNum(f.fitness) ||
+      !isNum(f.fatigue) ||
+      typeof f.asOf !== "string"
+    )
+      return null;
     startingForm = { fitness: f.fitness, fatigue: f.fatigue, asOf: f.asOf };
   }
   if (v.theme !== undefined && !isThemeChoice(v.theme)) return null;
   if (v.uploadedRides !== undefined && !isStrings(v.uploadedRides)) return null;
   return {
     ftp: v.ftp,
-    ...(v.riderWeight !== undefined ? { riderWeight: v.riderWeight as number } : {}),
-    ...(v.thresholdHeartRate !== undefined ? { thresholdHeartRate: v.thresholdHeartRate as number } : {}),
+    ...(v.riderWeight !== undefined
+      ? { riderWeight: v.riderWeight as number }
+      : {}),
+    ...(v.thresholdHeartRate !== undefined
+      ? { thresholdHeartRate: v.thresholdHeartRate as number }
+      : {}),
     ...(startingForm ? { startingForm } : {}),
     ...(v.theme !== undefined ? { theme: v.theme } : {}),
-    ...(v.uploadedRides !== undefined ? { uploadedRides: v.uploadedRides as string[] } : {}),
+    ...(v.uploadedRides !== undefined
+      ? { uploadedRides: v.uploadedRides as string[] }
+      : {}),
   };
 }
 
@@ -104,7 +148,11 @@ function readProfile(v: unknown): Profile | null {
  * existing data is touched.
  */
 export function parseBackup(text: string): BackupParse {
-  if (text.trim() === "") return { ok: false, message: "This backup file is empty. Nothing was changed." };
+  if (text.trim() === "")
+    return {
+      ok: false,
+      message: "This backup file is empty. Nothing was changed.",
+    };
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -113,23 +161,42 @@ export function parseBackup(text: string): BackupParse {
   }
   if (!isObj(raw)) return damaged("it is not a backup");
   if (!Number.isInteger(raw.version) || (raw.version as number) < 1) {
-    return { ok: false, message: "This backup file has an unknown version. Nothing was changed." };
+    return {
+      ok: false,
+      message: "This backup file has an unknown version. Nothing was changed.",
+    };
   }
   if ((raw.version as number) > BACKUP_VERSION) {
-    return { ok: false, message: "This backup was made by a newer version of the app. Update the app to restore it. Nothing was changed." };
+    return {
+      ok: false,
+      message:
+        "This backup was made by a newer version of the app. Update the app to restore it. Nothing was changed.",
+    };
   }
   const profile = readProfile(raw.profile);
   if (!profile) return damaged("the Profile is damaged");
   if (!Array.isArray(raw.workouts)) return damaged("the Workouts are missing");
   const workouts: StoredWorkout[] = [];
   for (const w of raw.workouts) {
-    if (!isObj(w) || typeof w.id !== "string" || typeof w.name !== "string" || typeof w.text !== "string") return damaged("a Workout is damaged");
+    if (
+      !isObj(w) ||
+      typeof w.id !== "string" ||
+      typeof w.name !== "string" ||
+      typeof w.text !== "string"
+    )
+      return damaged("a Workout is damaged");
     workouts.push({ id: w.id, name: w.name, text: w.text });
   }
   if (!Array.isArray(raw.rides)) return damaged("the Ride Files are missing");
   const rides: { id: string; lines: string[] }[] = [];
   for (const r of raw.rides) {
-    if (!isObj(r) || typeof r.id !== "string" || r.id === "" || !isStrings(r.lines)) return damaged("a Ride File is damaged");
+    if (
+      !isObj(r) ||
+      typeof r.id !== "string" ||
+      r.id === "" ||
+      !isStrings(r.lines)
+    )
+      return damaged("a Ride File is damaged");
     rides.push({ id: r.id, lines: r.lines });
   }
   return { ok: true, backup: { profile, workouts, rides } };
@@ -143,7 +210,10 @@ async function clearRides(rides: RideFileStore): Promise<void> {
  * Replaces all existing data with a parsed backup. The Rider must already
  * have accepted the replace warning. The intervals.icu key is not restored.
  */
-export async function restoreBackup(backup: Backup, target: { readonly library: Library; readonly rides: RideFileStore }): Promise<void> {
+export async function restoreBackup(
+  backup: Backup,
+  target: { readonly library: Library; readonly rides: RideFileStore },
+): Promise<void> {
   await clearRides(target.rides);
   for (const ride of backup.rides) {
     const file = target.rides.file(ride.id);
@@ -153,7 +223,10 @@ export async function restoreBackup(backup: Backup, target: { readonly library: 
 }
 
 /** Removes the Profile, every Workout and every Ride File. */
-export async function deleteAllData(target: { readonly library: Library; readonly rides: RideFileStore }): Promise<void> {
+export async function deleteAllData(target: {
+  readonly library: Library;
+  readonly rides: RideFileStore;
+}): Promise<void> {
   await clearRides(target.rides);
   await target.library.clearAll();
 }

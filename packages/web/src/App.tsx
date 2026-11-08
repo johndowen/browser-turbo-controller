@@ -1,17 +1,35 @@
+import {
+  findInterruptedRide,
+  type InterruptedRide,
+  Library,
+  Ride,
+  type RideFileStore,
+} from "@turbo/core";
 import { useEffect, useReducer, useState } from "react";
-import { Library, Ride, findInterruptedRide, type InterruptedRide, type RideFileStore } from "@turbo/core";
-import { formatClock } from "./format.js";
-import { ConfirmHost, GamepadIndicator, askConfirm } from "./remoteNavigation.js";
 import { BottomMenu } from "./BottomMenu.js";
-import { showsMenu, type Screen } from "./menu.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
-import { SetupFlow } from "./SetupFlow.js";
-import { SettingsScreen } from "./SettingsScreen.js";
+import { formatClock } from "./format.js";
+import { type Screen, showsMenu } from "./menu.js";
 import { RideHistory } from "./RideHistory.js";
-import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
-import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
+import {
+  createSimulation,
+  RideScreen,
+  type RideScreenProps,
+} from "./RideScreen.js";
+import {
+  askConfirm,
+  ConfirmHost,
+  GamepadIndicator,
+} from "./remoteNavigation.js";
+import { SettingsScreen } from "./SettingsScreen.js";
+import { SetupFlow } from "./SetupFlow.js";
 import { useScrollToTop } from "./scrollToTop.js";
+import {
+  indexedDbLibraryStore,
+  indexedDbRideFileStore,
+  requestPersistentStorage,
+} from "./storage.js";
 import { applyTheme } from "./theme.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
@@ -55,7 +73,10 @@ export function App() {
   const resume = () => {
     if (!rideFiles || !interrupted) return;
     const sim = createSimulation(interrupted.state.lastTs + 1000);
-    const result = Ride.recover({ file: rideFiles.file(interrupted.id, interrupted.lines), clock: sim.clock });
+    const result = Ride.recover({
+      file: rideFiles.file(interrupted.id, interrupted.lines),
+      clock: sim.clock,
+    });
     if (!result.ok) return setError(result.message);
     setInterrupted(null);
     setRiding({ kind: "recovered", ride: result.ride, sim });
@@ -63,7 +84,12 @@ export function App() {
 
   const discard = async () => {
     if (!rideFiles || !interrupted) return;
-    if (!(await askConfirm("Discard the interrupted Ride? Its Ride File will be deleted and cannot be recovered."))) return;
+    if (
+      !(await askConfirm(
+        "Discard the interrupted Ride? Its Ride File will be deleted and cannot be recovered.",
+      ))
+    )
+      return;
     rideFiles.file(interrupted.id).clear();
     setInterrupted(null);
   };
@@ -73,17 +99,31 @@ export function App() {
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
-  useScrollToTop(`${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsSetup ?? ""}`);
+  useScrollToTop(
+    `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsSetup ?? ""}`,
+  );
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className="app-main">
       <ConfirmHost />
       <GamepadIndicator />
-      {error ? <p role="alert">Browser storage is unavailable: {error}</p> : null}
-      {writeError ? <p role="alert">The Ride File could not be saved to browser storage: {writeError}</p> : null}
+      {error ? (
+        <p role="alert">Browser storage is unavailable: {error}</p>
+      ) : null}
+      {writeError ? (
+        <p role="alert">
+          The Ride File could not be saved to browser storage: {writeError}
+        </p>
+      ) : null}
       {library && rideFiles && riding ? (
-        <RideScreen source={riding} ftp={library.ftp} riderWeight={library.riderWeight} rideFiles={rideFiles} onClose={close} />
+        <RideScreen
+          source={riding}
+          ftp={library.ftp}
+          riderWeight={library.riderWeight}
+          rideFiles={rideFiles}
+          onClose={close}
+        />
       ) : library && (library.needsSetup || rerunSetup) ? (
         <SetupFlow
           library={library}
@@ -93,20 +133,36 @@ export function App() {
           }}
         />
       ) : library && screen === "settings" ? (
-        <SettingsScreen library={library} rideFiles={rideFiles} onChange={refresh} onBack={showWorkouts} onRunSetup={() => setRerunSetup(true)} onDataChanged={() => { setDataVersion((n) => n + 1); setInterrupted(null); refresh(); }} />
+        <SettingsScreen
+          library={library}
+          rideFiles={rideFiles}
+          onChange={refresh}
+          onBack={showWorkouts}
+          onRunSetup={() => setRerunSetup(true)}
+          onDataChanged={() => {
+            setDataVersion((n) => n + 1);
+            setInterrupted(null);
+            refresh();
+          }}
+        />
       ) : library ? (
         <>
           {interrupted ? (
             <section role="alert" className="app-interrupted">
               <p>
-                The Ride <b>{interrupted.state.name}</b> was interrupted at {formatClock(interrupted.state.workoutSeconds)} of
-                Workout time. Resume it to carry on in the same Ride File; it comes back Paused and you pair the Turbo again
-                first.
+                The Ride <b>{interrupted.state.name}</b> was interrupted at{" "}
+                {formatClock(interrupted.state.workoutSeconds)} of Workout time.
+                Resume it to carry on in the same Ride File; it comes back
+                Paused and you pair the Turbo again first.
               </p>
               <button type="button" onClick={resume} disabled={!rideFiles}>
                 Resume Ride
               </button>{" "}
-              <button type="button" className="btn-danger" onClick={() => void discard()}>
+              <button
+                type="button"
+                className="btn-danger"
+                onClick={() => void discard()}
+              >
                 Discard…
               </button>
             </section>
@@ -118,14 +174,43 @@ export function App() {
                 ftp={library.ftp}
                 onChange={refresh}
                 onOpenSettings={() => setScreen("settings")}
-                onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
+                onRide={(workout) =>
+                  setRiding({
+                    kind: "new",
+                    name: workout.name,
+                    text: workout.text,
+                  })
+                }
               />
             )}
             {rideFiles ? (
               <>
-                {screen === "history" && <RideHistory rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} onStartRide={showWorkouts} />}
-                {screen === "calendar" && <CalendarView rideFiles={rideFiles} library={library} refreshKey={viewRefreshKey} startingForm={library.startingForm} onOpenSettings={() => setScreen("settings")} onStartRide={showWorkouts} />}
-                {screen === "fitness" && <FitnessView rideFiles={rideFiles} refreshKey={viewRefreshKey} startingForm={library.startingForm} onStartRide={showWorkouts} />}
+                {screen === "history" && (
+                  <RideHistory
+                    rideFiles={rideFiles}
+                    library={library}
+                    refreshKey={viewRefreshKey}
+                    onStartRide={showWorkouts}
+                  />
+                )}
+                {screen === "calendar" && (
+                  <CalendarView
+                    rideFiles={rideFiles}
+                    library={library}
+                    refreshKey={viewRefreshKey}
+                    startingForm={library.startingForm}
+                    onOpenSettings={() => setScreen("settings")}
+                    onStartRide={showWorkouts}
+                  />
+                )}
+                {screen === "fitness" && (
+                  <FitnessView
+                    rideFiles={rideFiles}
+                    refreshKey={viewRefreshKey}
+                    startingForm={library.startingForm}
+                    onStartRide={showWorkouts}
+                  />
+                )}
               </>
             ) : null}
           </div>
@@ -133,7 +218,11 @@ export function App() {
       ) : error ? null : (
         <p>Loading…</p>
       )}
-      {library && showsMenu({ riding: riding !== null, settingUp: library.needsSetup || rerunSetup }) ? (
+      {library &&
+      showsMenu({
+        riding: riding !== null,
+        settingUp: library.needsSetup || rerunSetup,
+      }) ? (
         <BottomMenu current={screen} onSelect={setScreen} />
       ) : null}
     </main>

@@ -30,8 +30,17 @@ export const MAX_RIDER_WEIGHT = 200;
 
 const GRAVITY = 9.80665;
 
-export function speedModel(riderWeight: number = DEFAULT_RIDER_WEIGHT): SpeedModel {
-  return { riderWeight, bikeMass: 9, cda: 0.32, crr: 0.004, airDensity: 1.2, drivetrainEfficiency: 0.975 };
+export function speedModel(
+  riderWeight: number = DEFAULT_RIDER_WEIGHT,
+): SpeedModel {
+  return {
+    riderWeight,
+    bikeMass: 9,
+    cda: 0.32,
+    crr: 0.004,
+    airDensity: 1.2,
+    drivetrainEfficiency: 0.975,
+  };
 }
 
 /** Virtual Speed in metres per second for a power in watts. Zero power gives zero speed. */

@@ -1,4 +1,11 @@
-import type { IntervalsGet, IntervalsPost, LibraryStore, Profile, RideFileStore, StoredWorkout } from "@turbo/core";
+import type {
+  IntervalsGet,
+  IntervalsPost,
+  LibraryStore,
+  Profile,
+  RideFileStore,
+  StoredWorkout,
+} from "@turbo/core";
 
 const DB_NAME = "browser-turbo-controller";
 const DB_VERSION = 2;
@@ -20,17 +27,24 @@ function openDatabase(): Promise<IDBDatabase> {
   const req = indexedDB.open(DB_NAME, DB_VERSION);
   req.onupgradeneeded = () => {
     const db = req.result;
-    if (!db.objectStoreNames.contains(WORKOUTS)) db.createObjectStore(WORKOUTS, { keyPath: "id" });
+    if (!db.objectStoreNames.contains(WORKOUTS))
+      db.createObjectStore(WORKOUTS, { keyPath: "id" });
     if (!db.objectStoreNames.contains(PROFILE)) db.createObjectStore(PROFILE);
     if (!db.objectStoreNames.contains(RIDE_LINES)) {
-      db.createObjectStore(RIDE_LINES, { keyPath: ["ride", "seq"] }).createIndex(BY_RIDE, "ride");
+      db.createObjectStore(RIDE_LINES, {
+        keyPath: ["ride", "seq"],
+      }).createIndex(BY_RIDE, "ride");
     }
   };
   return request(req);
 }
 
 /** Resolves once the write is committed, so a reload always sees it. */
-function write(db: IDBDatabase, store: string, action: (s: IDBObjectStore) => void): Promise<void> {
+function write(
+  db: IDBDatabase,
+  store: string,
+  action: (s: IDBObjectStore) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, "readwrite");
     action(tx.objectStore(store));
@@ -47,12 +61,20 @@ const shared = () => (database ??= openDatabase());
 export async function indexedDbLibraryStore(): Promise<LibraryStore> {
   const db = await shared();
   return {
-    listWorkouts: () => request(db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<StoredWorkout[]>),
+    listWorkouts: () =>
+      request(
+        db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<
+          StoredWorkout[]
+        >,
+      ),
     putWorkout: (workout) => write(db, WORKOUTS, (s) => s.put(workout)),
     deleteWorkout: (id) => write(db, WORKOUTS, (s) => s.delete(id)),
     getProfile: async () =>
-      ((await request(db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY))) as Profile | undefined) ?? null,
-    putProfile: (profile) => write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
+      ((await request(
+        db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY),
+      )) as Profile | undefined) ?? null,
+    putProfile: (profile) =>
+      write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
     clearProfile: () => write(db, PROFILE, (s) => s.delete(PROFILE_KEY)),
   };
 }
@@ -70,13 +92,19 @@ const linesOf = (id: string) => IDBKeyRange.bound([id, 0], [id, Infinity]);
  * its own transaction, committed in order, so a crash loses at most the line
  * in flight. A failed write is reported, never retried silently.
  */
-export async function indexedDbRideFileStore(onWriteError: (error: unknown) => void): Promise<RideFileStore> {
+export async function indexedDbRideFileStore(
+  onWriteError: (error: unknown) => void,
+): Promise<RideFileStore> {
   const db = await shared();
   const fail = (e: unknown) => onWriteError(e);
   return {
     async ids() {
       const ids: string[] = [];
-      const cursors = db.transaction(RIDE_LINES).objectStore(RIDE_LINES).index(BY_RIDE).openKeyCursor(null, "nextunique");
+      const cursors = db
+        .transaction(RIDE_LINES)
+        .objectStore(RIDE_LINES)
+        .index(BY_RIDE)
+        .openKeyCursor(null, "nextunique");
       await new Promise<void>((resolve, reject) => {
         cursors.onerror = () => reject(cursors.error);
         cursors.onsuccess = () => {
@@ -89,7 +117,9 @@ export async function indexedDbRideFileStore(onWriteError: (error: unknown) => v
       return ids;
     },
     async read(id) {
-      const rows = (await request(db.transaction(RIDE_LINES).objectStore(RIDE_LINES).getAll(linesOf(id)))) as RideLine[];
+      const rows = (await request(
+        db.transaction(RIDE_LINES).objectStore(RIDE_LINES).getAll(linesOf(id)),
+      )) as RideLine[];
       return rows.map((r) => r.line);
     },
     file(id, initial = []) {
@@ -122,7 +152,11 @@ export async function requestPersistentStorage(): Promise<boolean> {
 }
 
 /** Offers bytes to the Rider as a downloaded file. */
-export function downloadFile(filename: string, data: BlobPart, type: string): void {
+export function downloadFile(
+  filename: string,
+  data: BlobPart,
+  type: string,
+): void {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement("a");
   a.href = url;
@@ -137,15 +171,34 @@ export function downloadText(filename: string, text: string): void {
 }
 
 /** The intervals.icu activities endpoint over fetch: multipart file, HTTP basic authentication. */
-export const postToIntervals: IntervalsPost = async ({ url, apiKey, filename, body }) => {
+export const postToIntervals: IntervalsPost = async ({
+  url,
+  apiKey,
+  filename,
+  body,
+}) => {
   const form = new FormData();
-  form.append("file", new Blob([body], { type: "application/octet-stream" }), filename);
-  const response = await fetch(url, { method: "POST", headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` }, body: form });
+  form.append(
+    "file",
+    new Blob([body], { type: "application/octet-stream" }),
+    filename,
+  );
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` },
+    body: form,
+  });
   return { status: response.status };
 };
 
 /** The intervals.icu GET over fetch with HTTP basic authentication. */
 export const getFromIntervals: IntervalsGet = async ({ url, apiKey }) => {
-  const response = await fetch(url, { headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` } });
-  return { status: response.status, json: () => response.json(), bytes: async () => new Uint8Array(await response.arrayBuffer()) };
+  const response = await fetch(url, {
+    headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` },
+  });
+  return {
+    status: response.status,
+    json: () => response.json(),
+    bytes: async () => new Uint8Array(await response.arrayBuffer()),
+  };
 };

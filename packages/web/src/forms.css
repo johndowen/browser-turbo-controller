@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: selector order is intentional; reordering CSS risks visual change */
 /* Settings, first-run setup, Profile and integrations forms, and in-app dialogs, all on tokens. */
 .settings {
   max-width: 640px;

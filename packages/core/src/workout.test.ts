@@ -1,11 +1,15 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Behaviour tests for the Workout notation and the planned timeline, lifted from
 // the prototype (prototypes/calc.test.js) and extended for the rules in issue #3.
 import { describe, expect, it } from "vitest";
-import { calculate, parseWorkout, planWorkout, type Plan } from "./index.js";
+import { calculate, type Plan, parseWorkout, planWorkout } from "./index.js";
 
 const plan = (text: string, ftp: number | null = 250): Plan => {
   const parsed = parseWorkout(text);
-  if (!parsed.ok) throw new Error(`expected a valid Workout: ${JSON.stringify(parsed.errors)}`);
+  if (!parsed.ok)
+    throw new Error(
+      `expected a valid Workout: ${JSON.stringify(parsed.errors)}`,
+    );
   return planWorkout(parsed.workout, ftp);
 };
 
@@ -20,7 +24,8 @@ const watts = (text: string, ftp = 250): number[] => {
   return [...p.watts];
 };
 
-const loadOf = (text: string, ftp = 250): number => calculate(watts(text, ftp), ftp)!.load;
+const loadOf = (text: string, ftp = 250): number =>
+  calculate(watts(text, ftp), ftp)!.load;
 
 describe("steps", () => {
   it("a steady percent Step resolves against FTP", () => {
@@ -56,14 +61,22 @@ describe("steps", () => {
   });
 
   it("ramp 50-100% of FTP 250 for 10 min is 112.5 kJ", () => {
-    expect(calculate(watts("-10m ramp 50-100%"), 250)!.workKj).toBeCloseTo(112.5, 6);
+    expect(calculate(watts("-10m ramp 50-100%"), 250)!.workKj).toBeCloseTo(
+      112.5,
+      6,
+    );
   });
 });
 
 describe("labels", () => {
   it("a label names the Steps beneath it until the next label", () => {
     const p = plan("Warmup\n-1m 50%\n-1m 60%\nMain\n-1m 100%\n-1m 30%");
-    expect(p.steps.map((s) => s.label)).toEqual(["Warmup", "Warmup", "Main", "Main"]);
+    expect(p.steps.map((s) => s.label)).toEqual([
+      "Warmup",
+      "Warmup",
+      "Main",
+      "Main",
+    ]);
   });
 
   it("Steps before any label have no label", () => {
@@ -108,7 +121,9 @@ describe("repeats", () => {
   });
 
   it("a blank line ends a repeat block", () => {
-    expect(plan("2x\n-1m 100%\n\n-1m 50%").steps.map((s) => s.durationSeconds)).toEqual([60, 60, 60]);
+    expect(
+      plan("2x\n-1m 100%\n\n-1m 50%").steps.map((s) => s.durationSeconds),
+    ).toEqual([60, 60, 60]);
     expect(plan("2x\n-1m 100%\n\n-1m 50%").steps[2]!.repetition).toBeNull();
   });
 
@@ -117,7 +132,9 @@ describe("repeats", () => {
   });
 
   it("a second repeat token starts a new block rather than nesting", () => {
-    expect(plan("2x\n-1m 50%\n3x\n-1m 60%").steps.map((s) => s.line)).toEqual([2, 2, 4, 4, 4]);
+    expect(plan("2x\n-1m 50%\n3x\n-1m 60%").steps.map((s) => s.line)).toEqual([
+      2, 2, 4, 4, 4,
+    ]);
   });
 
   it("the end of the text ends a repeat block", () => {
@@ -131,7 +148,9 @@ describe("repeats", () => {
   it("the prototype's pasted example parses to the expected length", () => {
     const text =
       "Warmup\n-10m ramp 30-80%\n\n-5m 58%\n\nSets\n10x\n-20s 150%\n-40s 40%\n\n\n-10m 58%\n\n10x\n-20s 150%\n-40s 40%\n\n-10m 58%\n\n10x\n-20s 150%\n-40s 40%\n\n-3m 55%\n-10m ramp 75-30%";
-    expect(plan(text).durationSeconds).toBe((10 + 5 + 10 + 10 + 10 + 10 + 10 + 3 + 10) * 60);
+    expect(plan(text).durationSeconds).toBe(
+      (10 + 5 + 10 + 10 + 10 + 10 + 10 + 3 + 10) * 60,
+    );
   });
 });
 
@@ -178,7 +197,9 @@ describe("limits of the notation, explained plainly", () => {
   });
 
   it("explains a heart rate target", () => {
-    expect(messages("-5m 140bpm")[0]).toMatch(/^1: .*[Hh]eart rate.*not supported/);
+    expect(messages("-5m 140bpm")[0]).toMatch(
+      /^1: .*[Hh]eart rate.*not supported/,
+    );
   });
 
   it("explains a power range written without ramp", () => {

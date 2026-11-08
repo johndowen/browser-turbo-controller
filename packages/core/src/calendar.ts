@@ -1,9 +1,15 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Calendar: the Rider's completed Rides grouped into weeks (Monday start) and
  * days, newest first, with totals for each week. Days are in the local time zone.
  */
 import type { RideSummary } from "./analysis.js";
-import { dailyLoads, fitnessSeries, localDay, type FitnessInput } from "./fitness.js";
+import {
+  dailyLoads,
+  type FitnessInput,
+  fitnessSeries,
+  localDay,
+} from "./fitness.js";
 
 export interface CalendarDay {
   /** Local date as YYYY-MM-DD. */
@@ -36,8 +42,10 @@ export interface CalendarWeek {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d: Date, n: number) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** The earlier of two YYYY-MM-DD dates. */
 const earlier = (a: string, b: string) => (a < b ? a : b);
@@ -51,7 +59,11 @@ function mondayOf(ms: number): Date {
  * Weeks from the one holding the newest Ride back to the one holding the oldest,
  * newest first. Weeks with no Rides in between are kept, empty. Fitness starts from `start` when given.
  */
-export function buildCalendar(rides: readonly RideSummary[], today: string = localDay(Date.now()), start?: FitnessInput["start"]): CalendarWeek[] {
+export function buildCalendar(
+  rides: readonly RideSummary[],
+  today: string = localDay(Date.now()),
+  start?: FitnessInput["start"],
+): CalendarWeek[] {
   if (rides.length === 0) return [];
   const byDay = new Map<string, RideSummary[]>();
   for (const r of [...rides].sort((a, b) => a.startedAt - b.startedAt)) {
@@ -62,7 +74,12 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
   const oldest = mondayOf(Math.min(...times));
   const newest = mondayOf(Math.max(...times));
   const finalDay = earlier(dateKey(addDays(newest, 6)), today);
-  const series = new Map(fitnessSeries({ loads: dailyLoads(rides), finalDay, start }).map((d) => [d.date, d]));
+  const series = new Map(
+    fitnessSeries({ loads: dailyLoads(rides), finalDay, start }).map((d) => [
+      d.date,
+      d,
+    ]),
+  );
   const weeks: CalendarWeek[] = [];
   for (let monday = newest; monday >= oldest; monday = addDays(monday, -7)) {
     const days: CalendarDay[] = [];
@@ -72,17 +89,29 @@ export function buildCalendar(rides: readonly RideSummary[], today: string = loc
     }
     const end = series.get(earlier(days[6]!.date, today));
     const dayBefore = dateKey(addDays(monday, -1));
-    const startsLater = start !== undefined && start.date <= finalDay && start.date > dayBefore;
-    const before = series.get(dayBefore)?.fitness ?? (startsLater ? start.fitness : 0);
+    const startsLater =
+      start !== undefined && start.date <= finalDay && start.date > dayBefore;
+    const before =
+      series.get(dayBefore)?.fitness ?? (startsLater ? start.fitness : 0);
     const weekRides = days.flatMap((d) => d.rides);
     weeks.push({
       weekStart: dateKey(monday),
       days,
       rideCount: weekRides.length,
       durationSeconds: weekRides.reduce((n, r) => n + r.durationSeconds, 0),
-      distanceMeters: weekRides.reduce((n, r) => n + (r.distanceMeters ?? 0), 0),
+      distanceMeters: weekRides.reduce(
+        (n, r) => n + (r.distanceMeters ?? 0),
+        0,
+      ),
       load: weekRides.reduce((n, r) => n + (r.load ?? 0), 0),
-      fitness: end ? { fitness: end.fitness, fatigue: end.fatigue, form: end.form, ramp: end.fitness - before } : null,
+      fitness: end
+        ? {
+            fitness: end.fitness,
+            fatigue: end.fatigue,
+            form: end.form,
+            ramp: end.fitness - before,
+          }
+        : null,
     });
   }
   return weeks;

@@ -1,9 +1,19 @@
-import { useRef, useState, type ChangeEvent } from "react";
+// biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+import {
+  Library,
+  type PatternId,
+  type PatternSession,
+  parseWorkout,
+  type SaveResult,
+  type StoredWorkout,
+  startPattern,
+  type WorkoutError,
+} from "@turbo/core";
+import { type ChangeEvent, useRef, useState } from "react";
 import { EmptyState } from "./icons.js";
-import { Library, parseWorkout, startPattern, type PatternId, type PatternSession, type SaveResult, type StoredWorkout, type WorkoutError } from "@turbo/core";
+import { PatternGallery } from "./PatternGallery.js";
 import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
-import { PatternGallery } from "./PatternGallery.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
 
@@ -28,8 +38,16 @@ interface Draft {
   readonly pattern?: PatternSession | null;
 }
 
-const newDraft = (): Draft => ({ id: null, name: "New Workout", text: EXAMPLE });
-const draftOf = (w: StoredWorkout): Draft => ({ id: w.id, name: w.name, text: w.text });
+const newDraft = (): Draft => ({
+  id: null,
+  name: "New Workout",
+  text: EXAMPLE,
+});
+const draftOf = (w: StoredWorkout): Draft => ({
+  id: w.id,
+  name: w.name,
+  text: w.text,
+});
 
 /**
  * The Workout Library: a list of saved Workouts beside the editor for the one
@@ -48,7 +66,9 @@ export function WorkoutLibrary({
   onRide: (workout: StoredWorkout) => void;
   onOpenSettings: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft>(() => (library.workouts[0] ? draftOf(library.workouts[0]) : newDraft()));
+  const [draft, setDraft] = useState<Draft>(() =>
+    library.workouts[0] ? draftOf(library.workouts[0]) : newDraft(),
+  );
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
   const [choosing, setChoosing] = useState(false);
   const [edited, setEdited] = useState(false);
@@ -56,7 +76,8 @@ export function WorkoutLibrary({
   const fileInput = useRef<HTMLInputElement>(null);
 
   const saved = draft.id === null ? undefined : library.find(draft.id);
-  const dirty = !saved || saved.name !== draft.name || saved.text !== draft.text;
+  const dirty =
+    !saved || saved.name !== draft.name || saved.text !== draft.text;
   const changeDraft = (next: Draft) => {
     setDraft(next);
     setEdited(true);
@@ -78,7 +99,8 @@ export function WorkoutLibrary({
     show({ id: null, name: "New Workout", text, pattern: session });
   };
 
-  const leave = async () => !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
+  const leave = async () =>
+    !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
 
   const applied = (result: SaveResult, message: string) => {
     onChange();
@@ -102,7 +124,11 @@ export function WorkoutLibrary({
   };
 
   const remove = async () => {
-    if (!saved || !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))) return;
+    if (
+      !saved ||
+      !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))
+    )
+      return;
     await library.delete(saved.id);
     onChange();
     const next = library.workouts[0];
@@ -116,7 +142,10 @@ export function WorkoutLibrary({
     const result = await library.importWorkout(file.name, await file.text());
     if (!result.ok) {
       setNotice(null);
-      setErrors([{ line: 0, message: `Could not import ${file.name}` }, ...result.errors]);
+      setErrors([
+        { line: 0, message: `Could not import ${file.name}` },
+        ...result.errors,
+      ]);
       return;
     }
     applied(result, `Imported "${result.workout.name}"`);
@@ -127,16 +156,30 @@ export function WorkoutLibrary({
       <nav aria-label="Workout Library" className="wk-list card">
         <h2 className="wk-heading">Workout Library</h2>
         <p className="wk-row">
-          <button type="button" onClick={() => void leave().then((ok) => ok && setChoosing(true))}>
+          <button
+            type="button"
+            onClick={() => void leave().then((ok) => ok && setChoosing(true))}
+          >
             New
           </button>
           <button type="button" onClick={() => fileInput.current?.click()}>
             Import…
           </button>
-          <input ref={fileInput} type="file" accept=".txt,text/plain" hidden onChange={importFile} />
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".txt,text/plain"
+            hidden
+            onChange={importFile}
+          />
         </p>
         {library.workouts.length === 0 ? (
-          <EmptyState icon="workouts" title="No Workouts yet" actionLabel="Start a Workout" onAction={() => setChoosing(true)}>
+          <EmptyState
+            icon="workouts"
+            title="No Workouts yet"
+            actionLabel="Start a Workout"
+            onAction={() => setChoosing(true)}
+          >
             Write a Workout in the editor and Save it, or import a text file.
           </EmptyState>
         ) : null}
@@ -146,7 +189,10 @@ export function WorkoutLibrary({
               <button
                 type="button"
                 aria-current={w.id === draft.id ? "true" : undefined}
-                onClick={() => w.id !== draft.id && void leave().then((ok) => ok && show(draftOf(w)))}
+                onClick={() =>
+                  w.id !== draft.id &&
+                  void leave().then((ok) => ok && show(draftOf(w)))
+                }
                 className="wk-item"
               >
                 {w.name}
@@ -197,14 +243,20 @@ export function WorkoutLibrary({
                   Delete
                 </button>
                 {ftp === null ? (
-                  <button type="button" className="btn btn-primary" onClick={onOpenSettings}>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={onOpenSettings}
+                  >
                     Set your FTP in Settings
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="btn btn-primary"
-                    onClick={() => void leave().then((ok) => ok && onRide(saved))}
+                    onClick={() =>
+                      void leave().then((ok) => ok && onRide(saved))
+                    }
                     title={dirty ? "Rides the saved version" : undefined}
                   >
                     Start ride
@@ -214,13 +266,19 @@ export function WorkoutLibrary({
             ) : null}
           </div>
           <small className="wk-muted wk-status">
-            {showUnsaved ? (nameMissing ? "A Workout needs a name" : "Unsaved changes") : notice}
+            {showUnsaved
+              ? nameMissing
+                ? "A Workout needs a name"
+                : "Unsaved changes"
+              : notice}
           </small>
         </div>
         {errors.length > 0 ? (
           <ul role="alert" className="wk-errors">
             {errors.map((e, i) => (
-              <li key={i}>{e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message}</li>
+              <li key={i}>
+                {e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message}
+              </li>
             ))}
           </ul>
         ) : null}
@@ -229,7 +287,9 @@ export function WorkoutLibrary({
           onTextChange={(text) => changeDraft({ ...draft, text })}
           ftp={ftp}
           pattern={draft.pattern ?? null}
-          onPatternChange={(pattern, text) => changeDraft({ ...draft, pattern, text: text ?? draft.text })}
+          onPatternChange={(pattern, text) =>
+            changeDraft({ ...draft, pattern, text: text ?? draft.text })
+          }
         />
       </section>
     </div>

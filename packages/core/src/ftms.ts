@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 /**
  * The FTMS (Bluetooth Fitness Machine Service) adapter for the device port.
  * It speaks the protocol (Indoor Bike Data notifications in, Control Point
@@ -44,11 +45,19 @@ export function parseIndoorBikeData(data: Uint8Array): Reading | null {
   const fields: { present: boolean; size: number; read?: () => void }[] = [
     { present: (flags & 0x0001) === 0, size: 2 },
     { present: (flags & 0x0002) !== 0, size: 2 },
-    { present: (flags & 0x0004) !== 0, size: 2, read: () => void (cadence = Math.round(view.getUint16(at, true) / 2)) },
+    {
+      present: (flags & 0x0004) !== 0,
+      size: 2,
+      read: () => void (cadence = Math.round(view.getUint16(at, true) / 2)),
+    },
     { present: (flags & 0x0008) !== 0, size: 2 },
     { present: (flags & 0x0010) !== 0, size: 3 },
     { present: (flags & 0x0020) !== 0, size: 2 },
-    { present: (flags & 0x0040) !== 0, size: 2, read: () => void (power = view.getInt16(at, true)) },
+    {
+      present: (flags & 0x0040) !== 0,
+      size: 2,
+      read: () => void (power = view.getInt16(at, true)),
+    },
   ];
   for (const field of fields) {
     if (!field.present) continue;
@@ -74,7 +83,11 @@ export interface FtmsOptions {
 }
 
 function resultOf(response: Uint8Array, opcode: number): number | null {
-  return response.length >= 3 && response[0] === OP_RESPONSE && response[1] === opcode ? (response[2] ?? null) : null;
+  return response.length >= 3 &&
+    response[0] === OP_RESPONSE &&
+    response[1] === opcode
+    ? (response[2] ?? null)
+    : null;
 }
 
 /**
@@ -83,7 +96,10 @@ function resultOf(response: Uint8Array, opcode: number): number | null {
  * keeps trying to reconnect; it reports connected again when it succeeds.
  * Rejects if the Turbo refuses control.
  */
-export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Promise<FtmsTurbo> {
+export async function connectFtmsTurbo(
+  link: FtmsLink,
+  options: FtmsOptions,
+): Promise<FtmsTurbo> {
   const { wait } = options;
   const retryDelayMs = options.retryDelayMs ?? 2000;
   const maxAttempts = options.maxReconnectAttempts ?? 30;
@@ -100,18 +116,27 @@ export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Pr
     for (const listener of [...listeners]) listener(value);
   };
 
-  const send = async (opcode: number, parameters: number[] = []): Promise<number | null> =>
-    resultOf(await link.writeControlPoint(Uint8Array.from([opcode, ...parameters])), opcode);
+  const send = async (
+    opcode: number,
+    parameters: number[] = [],
+  ): Promise<number | null> =>
+    resultOf(
+      await link.writeControlPoint(Uint8Array.from([opcode, ...parameters])),
+      opcode,
+    );
 
   const takeControl = async () => {
-    if ((await send(OP_REQUEST_CONTROL)) !== RESULT_SUCCESS) throw new Error("The Turbo refused to be controlled.");
-    if ((await send(OP_START)) !== RESULT_SUCCESS) throw new Error("The Turbo would not start.");
+    if ((await send(OP_REQUEST_CONTROL)) !== RESULT_SUCCESS)
+      throw new Error("The Turbo refused to be controlled.");
+    if ((await send(OP_START)) !== RESULT_SUCCESS)
+      throw new Error("The Turbo would not start.");
   };
 
-  const listen = () => link.subscribeBikeData((data) => {
-    const reading = parseIndoorBikeData(data);
-    if (reading && connected) latest = reading;
-  });
+  const listen = () =>
+    link.subscribeBikeData((data) => {
+      const reading = parseIndoorBikeData(data);
+      if (reading && connected) latest = reading;
+    });
 
   const reconnect = async () => {
     for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
@@ -146,7 +171,8 @@ export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Pr
       await takeControl();
       result = await send(OP_SET_TARGET_POWER, bytes);
     }
-    if (result !== RESULT_SUCCESS) options.onError?.(`The Turbo did not accept a target of ${watts} W.`);
+    if (result !== RESULT_SUCCESS)
+      options.onError?.(`The Turbo did not accept a target of ${watts} W.`);
   };
 
   return {
@@ -154,7 +180,8 @@ export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Pr
     get connected() {
       return connected;
     },
-    reading: () => (connected && latest) || { power: null, cadence: null, heartRate: null },
+    reading: () =>
+      (connected && latest) || { power: null, cadence: null, heartRate: null },
     onConnectionChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -162,7 +189,13 @@ export async function connectFtmsTurbo(link: FtmsLink, options: FtmsOptions): Pr
     setTargetPower(watts) {
       if (!connected) return;
       const target = Math.min(32767, Math.max(0, Math.round(watts)));
-      queue = queue.then(() => sendTarget(target)).catch((e: unknown) => options.onError?.(e instanceof Error ? e.message : "Could not reach the Turbo."));
+      queue = queue
+        .then(() => sendTarget(target))
+        .catch((e: unknown) =>
+          options.onError?.(
+            e instanceof Error ? e.message : "Could not reach the Turbo.",
+          ),
+        );
     },
     close() {
       closed = true;

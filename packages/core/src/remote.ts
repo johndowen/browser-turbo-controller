@@ -4,7 +4,16 @@
  * DOM-free: the shell reads the Gamepad API and passes plain snapshots in.
  */
 
-export type RemoteInput = "up" | "down" | "left" | "right" | "select" | "back" | "start" | "next" | "previous";
+export type RemoteInput =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "select"
+  | "back"
+  | "start"
+  | "next"
+  | "previous";
 
 /** A fired input; `repeat` is true for the auto-repeat of a held direction, never for a fresh press. */
 export interface RemotePress {
@@ -47,7 +56,8 @@ function stickDirection(x: number, y: number): Direction | null {
 }
 
 function heldDirection(pad: GamepadSnapshot): Direction | null {
-  for (const [index, direction] of DPAD) if (pad.buttons[index]) return direction;
+  for (const [index, direction] of DPAD)
+    if (pad.buttons[index]) return direction;
   return stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0);
 }
 
@@ -66,7 +76,13 @@ export interface Remote {
 export function createRemote(): Remote {
   let held: Direction | null = null;
   let nextRepeatAt = 0;
-  const down = { select: false, back: false, start: false, next: false, previous: false };
+  const down = {
+    select: false,
+    back: false,
+    start: false,
+    next: false,
+    previous: false,
+  };
   const edges: readonly (readonly [keyof typeof down, number])[] = [
     ["select", BUTTON_A],
     ["back", BUTTON_B],
@@ -75,7 +91,10 @@ export function createRemote(): Remote {
     ["previous", BUTTON_LB],
   ];
 
-  const pollPresses = (pad: GamepadSnapshot | null, nowMs: number): RemotePress[] => {
+  const pollPresses = (
+    pad: GamepadSnapshot | null,
+    nowMs: number,
+  ): RemotePress[] => {
     const fired: RemotePress[] = [];
     const direction = pad ? heldDirection(pad) : null;
     if (direction !== held) {
@@ -96,5 +115,8 @@ export function createRemote(): Remote {
     return fired;
   };
 
-  return { pollPresses, poll: (pad, nowMs) => pollPresses(pad, nowMs).map((p) => p.input) };
+  return {
+    pollPresses,
+    poll: (pad, nowMs) => pollPresses(pad, nowMs).map((p) => p.input),
+  };
 }

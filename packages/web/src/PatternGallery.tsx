@@ -16,13 +16,21 @@ export function PatternGallery({
       <ul className="wk-gallery__list">
         {PATTERNS.map((p) => (
           <li key={p.id}>
-            <button type="button" className="btn wk-gallery__item" onClick={() => onChoose(p.id)}>
+            <button
+              type="button"
+              className="btn wk-gallery__item"
+              onClick={() => onChoose(p.id)}
+            >
               {p.name}
             </button>
           </li>
         ))}
         <li>
-          <button type="button" className="btn wk-gallery__item" onClick={onBlank}>
+          <button
+            type="button"
+            className="btn wk-gallery__item"
+            onClick={onBlank}
+          >
             Blank
           </button>
         </li>

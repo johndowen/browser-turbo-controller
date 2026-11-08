@@ -1,17 +1,19 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 // The heart-rate strap and power meter adapters pass one device-port contract
 // (simulated devices and recorded-byte-fixture adapters), then Ride behaviour.
 import { describe, expect, it } from "vitest";
 import {
-  Ride,
   connectHeartRateStrap,
   connectPowerMeter,
+  type Device,
   foldRideFile,
   memoryRideFile,
+  Ride,
+  type SensorLink,
   simulatedHeartRateStrap,
   simulatedPowerMeter,
   simulatedTurbo,
-  type Device,
-  type SensorLink,
 } from "./index.js";
 
 const flush = async () => {
@@ -70,7 +72,8 @@ async function adapter(kind: "hr" | "power"): Promise<Harness> {
   return {
     device,
     measure: (v) => f.notify(kind === "hr" ? hrFixture(v) : powerFixture(v)),
-    read: () => (kind === "hr" ? device.reading().heartRate : device.reading().power),
+    read: () =>
+      kind === "hr" ? device.reading().heartRate : device.reading().power,
     drop: f.drop,
     reconnect: f.back,
   };
@@ -83,7 +86,8 @@ function simulated(kind: "hr" | "power"): Harness {
   return {
     device,
     measure: (v) => (kind === "hr" ? hr.setHeartRate(v) : pm.setPower(v)),
-    read: () => (kind === "hr" ? device.reading().heartRate : device.reading().power),
+    read: () =>
+      kind === "hr" ? device.reading().heartRate : device.reading().power,
     drop: async () => (kind === "hr" ? hr.drop() : pm.drop()),
     reconnect: async () => (kind === "hr" ? hr.reconnect() : pm.reconnect()),
   };
@@ -142,7 +146,16 @@ function ride(options: { meter: boolean }) {
   const strap = simulatedHeartRateStrap(130);
   const meter = options.meter ? simulatedPowerMeter(260) : null;
   const file = memoryRideFile();
-  const started = Ride.start({ name: "T", text: WORKOUT, ftp: 200, turbo, heartRateStrap: strap, powerMeter: meter, clock: { now: () => now }, file });
+  const started = Ride.start({
+    name: "T",
+    text: WORKOUT,
+    ftp: 200,
+    turbo,
+    heartRateStrap: strap,
+    powerMeter: meter,
+    clock: { now: () => now },
+    file,
+  });
   if (!started.ok) throw new Error(started.message);
   turbo.setPedalling(true);
   turbo.setPower(200);
@@ -155,7 +168,8 @@ function ride(options: { meter: boolean }) {
   return { ride: started.ride, turbo, strap, meter, file, run };
 }
 
-const samples = (file: { lines(): readonly string[] }) => foldRideFile(file.lines()).samples;
+const samples = (file: { lines(): readonly string[] }) =>
+  foldRideFile(file.lines()).samples;
 
 describe("power source in a Ride", () => {
   it("uses the Turbo's power when no power meter is chosen", () => {
@@ -164,14 +178,18 @@ describe("power source in a Ride", () => {
     r.ride.resume();
     r.run(3);
     expect(samples(r.file).length).toBeGreaterThan(0);
-    expect(new Set(samples(r.file).map((s) => s.power))).toEqual(new Set([200]));
+    expect(new Set(samples(r.file).map((s) => s.power))).toEqual(
+      new Set([200]),
+    );
   });
 
   it("records the power meter's power instead of the Turbo's when one is chosen", () => {
     const r = ride({ meter: true });
     r.run(3);
     expect(samples(r.file).length).toBeGreaterThan(0);
-    expect(new Set(samples(r.file).map((s) => s.power))).toEqual(new Set([260]));
+    expect(new Set(samples(r.file).map((s) => s.power))).toEqual(
+      new Set([260]),
+    );
   });
 
   it("falls back to the Turbo while the power meter is dropped", () => {
@@ -203,12 +221,24 @@ describe("heart-rate strap drop in a Ride", () => {
 
 describe("pairing is per Ride and optional", () => {
   it("starts a Ride with only the Turbo", () => {
-    const started = Ride.start({ name: "T", text: WORKOUT, ftp: 200, turbo: simulatedTurbo(), heartRateStrap: null, clock: { now: () => 0 }, file: memoryRideFile() });
+    const started = Ride.start({
+      name: "T",
+      text: WORKOUT,
+      ftp: 200,
+      turbo: simulatedTurbo(),
+      heartRateStrap: null,
+      clock: { now: () => 0 },
+      file: memoryRideFile(),
+    });
     expect(started.ok).toBe(true);
   });
 
   it("records in the Ride File whether a power meter was chosen", () => {
-    expect(ride({ meter: true }).file.lines()[0]).toContain('"powerMeter":true');
-    expect(ride({ meter: false }).file.lines()[0]).toContain('"powerMeter":false');
+    expect(ride({ meter: true }).file.lines()[0]).toContain(
+      '"powerMeter":true',
+    );
+    expect(ride({ meter: false }).file.lines()[0]).toContain(
+      '"powerMeter":false',
+    );
   });
 });

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Fitness, Fatigue and Form from the Rider's daily Load. Days are local calendar
  * days (YYYY-MM-DD); values are end-of-day. Fitness and Fatigue are exponentially
@@ -24,24 +25,34 @@ export interface FitnessDay {
 
 export interface FitnessInput {
   /** Load of each local day; days not listed count as zero. */
-  readonly loads: ReadonlyMap<string, number> | Readonly<Record<string, number>>;
+  readonly loads:
+    | ReadonlyMap<string, number>
+    | Readonly<Record<string, number>>;
   /**
    * Fitness and Fatigue at the end of the day before `date`, where the series begins.
    * Rides before `date` are ignored. Without it, or when `date` is after `finalDay`, the series
    * begins on the first day with Load and both start at zero.
    */
-  readonly start?: { readonly date: string; readonly fitness: number; readonly fatigue: number } | undefined;
+  readonly start?:
+    | {
+        readonly date: string;
+        readonly fitness: number;
+        readonly fatigue: number;
+      }
+    | undefined;
   /** Last day of the series, inclusive. */
   readonly finalDay: string;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseDate = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y!, m! - 1, d!);
 };
-const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const addDays = (d: Date, n: number) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** Local calendar day of a time, as YYYY-MM-DD. */
 export const localDay = (ms: number): string => dateKey(new Date(ms));
@@ -53,11 +64,14 @@ export interface OutdoorRideLoad {
 }
 
 /** Daily Load: the sum of the Load of all Rides, Indoor and Outdoor, on each local calendar day. Rides without Load add nothing. */
-export function dailyLoads(rides: readonly (RideSummary | OutdoorRideLoad)[]): Map<string, number> {
+export function dailyLoads(
+  rides: readonly (RideSummary | OutdoorRideLoad)[],
+): Map<string, number> {
   const loads = new Map<string, number>();
   for (const r of rides) {
     const day = localDay(r.startedAt);
-    const load = typeof r.load === "object" && r.load !== null ? r.load.load : r.load;
+    const load =
+      typeof r.load === "object" && r.load !== null ? r.load.load : r.load;
     loads.set(day, (loads.get(day) ?? 0) + (load ?? 0));
   }
   return loads;
@@ -65,15 +79,23 @@ export function dailyLoads(rides: readonly (RideSummary | OutdoorRideLoad)[]): M
 
 /** The series start for the Rider's starting Fitness and Fatigue; undefined when none were entered. */
 export function fitnessStart(form: StartingForm | null): FitnessInput["start"] {
-  return form ? { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue } : undefined;
+  return form
+    ? { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue }
+    : undefined;
 }
 
 /** The daily series from the start (or first Load) to the final day; empty when there is nothing to show. */
 export function fitnessSeries(input: FitnessInput): FitnessDay[] {
-  const loads = input.loads instanceof Map ? input.loads : new Map(Object.entries(input.loads));
-  const start = input.start && input.start.date <= input.finalDay ? input.start : undefined;
+  const loads =
+    input.loads instanceof Map
+      ? input.loads
+      : new Map(Object.entries(input.loads));
+  const start =
+    input.start && input.start.date <= input.finalDay ? input.start : undefined;
   let first = start?.date;
-  if (first === undefined) for (const [day, load] of loads) if (load !== 0 && (first === undefined || day < first)) first = day;
+  if (first === undefined)
+    for (const [day, load] of loads)
+      if (load !== 0 && (first === undefined || day < first)) first = day;
   if (first === undefined || first > input.finalDay) return [];
 
   let fitness = start?.fitness ?? 0;
@@ -114,13 +136,21 @@ export function formZone(form: number): FormZone {
 }
 
 export type FitnessRange = "6 weeks" | "6 months" | "1 year" | "all";
-export const FITNESS_RANGES: readonly FitnessRange[] = ["6 weeks", "6 months", "1 year", "all"];
+export const FITNESS_RANGES: readonly FitnessRange[] = [
+  "6 weeks",
+  "6 months",
+  "1 year",
+  "all",
+];
 
 /** Fewer days than this from the first Load is too short to show lines meaningfully. */
 export const MIN_FITNESS_DAYS = 7;
 
 /** The days of a series, ending on its last day, that fall in the range. */
-export function fitnessWindow(series: readonly FitnessDay[], range: FitnessRange): FitnessDay[] {
+export function fitnessWindow(
+  series: readonly FitnessDay[],
+  range: FitnessRange,
+): FitnessDay[] {
   const last = series[series.length - 1];
   if (!last || range === "all") return [...series];
   const from = dateKey(firstDayOfRange(parseDate(last.date), range));
@@ -132,9 +162,15 @@ function firstDayOfRange(end: Date, range: Exclude<FitnessRange, "all">): Date {
     case "6 weeks":
       return addDays(end, -(6 * 7 - 1));
     case "6 months":
-      return addDays(new Date(end.getFullYear(), end.getMonth() - 6, end.getDate()), 1);
+      return addDays(
+        new Date(end.getFullYear(), end.getMonth() - 6, end.getDate()),
+        1,
+      );
     case "1 year":
-      return addDays(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()), 1);
+      return addDays(
+        new Date(end.getFullYear() - 1, end.getMonth(), end.getDate()),
+        1,
+      );
   }
 }
 
@@ -144,14 +180,21 @@ export interface DayReadout extends FitnessDay {
 }
 
 /** The readout for the day at `index` of the days the chart draws; the index is clamped to them. Undefined when there are none. */
-export function dayReadout(days: readonly FitnessDay[], index: number): DayReadout | undefined {
+export function dayReadout(
+  days: readonly FitnessDay[],
+  index: number,
+): DayReadout | undefined {
   if (days.length === 0) return undefined;
   const day = days[Math.min(days.length - 1, Math.max(0, Math.round(index)))]!;
   return { ...day, zone: formZone(day.form).name };
 }
 
 /** The index one or more days on from `index` (negative goes back), stopping at the first and last day. */
-export function stepDay(count: number, index: number | null, delta: number): number {
+export function stepDay(
+  count: number,
+  index: number | null,
+  delta: number,
+): number {
   if (count === 0) return 0;
   const from = index ?? (delta < 0 ? count : -1);
   return Math.min(count - 1, Math.max(0, from + delta));

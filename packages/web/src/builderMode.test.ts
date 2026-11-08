@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { loadBuilderMode, lineStartOffset, otherUnit, saveBuilderMode, type ModeStorage } from "./builderMode.js";
+import {
+  lineStartOffset,
+  loadBuilderMode,
+  type ModeStorage,
+  otherUnit,
+  saveBuilderMode,
+} from "./builderMode.js";
 
 const memory = (): ModeStorage => {
   const data = new Map<string, string>();
-  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+  };
 };
 
 describe("builder mode", () => {

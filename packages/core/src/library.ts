@@ -1,11 +1,13 @@
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 /**
  * The Workout Library and the Rider's profile. Both live behind a storage port
  * so the browser can keep them in IndexedDB while tests use memory. Every
  * change is written through to the store before it is visible, so a reload
  * sees exactly what the Rider saw. An invalid Workout is never stored.
  */
+
+import { type RiderEntry, type RiderError, validateRider } from "./profile.js";
 import { DEFAULT_THEME_CHOICE, type ThemeChoice } from "./theme.js";
-import { validateRider, type RiderEntry, type RiderError } from "./profile.js";
 import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
 
@@ -18,7 +20,11 @@ export interface StoredWorkout {
 
 /** The single profile per browser. */
 /** Fitness and Fatigue the Rider started with, and the date they apply to. */
-export type StartingForm = { readonly fitness: number; readonly fatigue: number; readonly asOf: string };
+export type StartingForm = {
+  readonly fitness: number;
+  readonly fatigue: number;
+  readonly asOf: string;
+};
 
 export interface Profile {
   readonly ftp: number | null;
@@ -49,9 +55,13 @@ export type SaveResult =
   | { readonly ok: true; readonly workout: StoredWorkout }
   | { readonly ok: false; readonly errors: readonly WorkoutError[] };
 
-export type FtpResult = { readonly ok: true } | { readonly ok: false; readonly message: string };
+export type FtpResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly message: string };
 export type WeightResult = FtpResult;
-export type RiderSaveResult = { readonly ok: true } | { readonly ok: false; readonly errors: readonly RiderError[] };
+export type RiderSaveResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly errors: readonly RiderError[] };
 
 export interface WorkoutFile {
   readonly filename: string;
@@ -64,14 +74,16 @@ const FILE_EXTENSION = ".txt";
 
 function validate(name: string, text: string): readonly WorkoutError[] {
   const errors: WorkoutError[] = [];
-  if (name.trim() === "") errors.push({ line: 0, message: "The Workout needs a name" });
+  if (name.trim() === "")
+    errors.push({ line: 0, message: "The Workout needs a name" });
   const parsed = parseWorkout(text);
   if (!parsed.ok) errors.push(...parsed.errors);
   return errors;
 }
 
 const byName = (a: StoredWorkout, b: StoredWorkout) =>
-  a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id.localeCompare(b.id);
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) ||
+  a.id.localeCompare(b.id);
 
 export class Library {
   private constructor(
@@ -82,9 +94,21 @@ export class Library {
     private profileSaved: boolean,
   ) {}
 
-  static async open(store: LibraryStore, newId: () => string): Promise<Library> {
-    const [workouts, profile] = await Promise.all([store.listWorkouts(), store.getProfile()]);
-    return new Library(store, newId, workouts.sort(byName), profile ?? { ftp: null }, profile !== null);
+  static async open(
+    store: LibraryStore,
+    newId: () => string,
+  ): Promise<Library> {
+    const [workouts, profile] = await Promise.all([
+      store.listWorkouts(),
+      store.getProfile(),
+    ]);
+    return new Library(
+      store,
+      newId,
+      workouts.sort(byName),
+      profile ?? { ftp: null },
+      profile !== null,
+    );
   }
 
   /** The saved Workouts, ordered by name. */
@@ -121,7 +145,10 @@ export class Library {
   }
 
   /** The intervals.icu credentials, or null until the Rider has saved both. */
-  get intervalsCredentials(): { readonly athleteId: string; readonly apiKey: string } | null {
+  get intervalsCredentials(): {
+    readonly athleteId: string;
+    readonly apiKey: string;
+  } | null {
     return this.profile.intervals ?? null;
   }
 
@@ -131,14 +158,20 @@ export class Library {
 
   async markUploaded(rideId: string): Promise<void> {
     if (this.isUploaded(rideId)) return;
-    const profile = { ...this.profile, uploadedRides: [...(this.profile.uploadedRides ?? []), rideId] };
+    const profile = {
+      ...this.profile,
+      uploadedRides: [...(this.profile.uploadedRides ?? []), rideId],
+    };
     await this.store.putProfile(profile);
     this.profile = profile;
     this.profileSaved = true;
   }
 
   /** Saves the credentials; both empty clears them. */
-  async setIntervalsCredentials(athleteId: string, apiKey: string): Promise<FtpResult> {
+  async setIntervalsCredentials(
+    athleteId: string,
+    apiKey: string,
+  ): Promise<FtpResult> {
     const id = athleteId.trim();
     const key = apiKey.trim();
     const { intervals: _old, ...rest } = this.profile;
@@ -148,7 +181,11 @@ export class Library {
       this.profileSaved = true;
       return { ok: true };
     }
-    if (id === "" || key === "") return { ok: false, message: "Enter both the athlete ID and the API key" };
+    if (id === "" || key === "")
+      return {
+        ok: false,
+        message: "Enter both the athlete ID and the API key",
+      };
     const profile = { ...rest, intervals: { athleteId: id, apiKey: key } };
     await this.store.putProfile(profile);
     this.profile = profile;
@@ -166,7 +203,12 @@ export class Library {
 
   update(id: string, name: string, text: string): Promise<SaveResult> {
     if (!this.find(id)) {
-      return Promise.resolve({ ok: false, errors: [{ line: 0, message: "That Workout is no longer in the Library" }] });
+      return Promise.resolve({
+        ok: false,
+        errors: [
+          { line: 0, message: "That Workout is no longer in the Library" },
+        ],
+      });
     }
     return this.save({ id, name, text });
   }
@@ -185,12 +227,17 @@ export class Library {
 
   /** A Workout as a plain text file: the notation as written, named after the Workout. */
   static exportWorkout(workout: StoredWorkout): WorkoutFile {
-    return { filename: `${workout.name.replace(/[/\\:*?"<>|]/g, "-")}${FILE_EXTENSION}`, text: workout.text };
+    return {
+      filename: `${workout.name.replace(/[/\\:*?"<>|]/g, "-")}${FILE_EXTENSION}`,
+      text: workout.text,
+    };
   }
 
   /** Adds a Workout from a plain text file, taking its name from the file name. */
   importWorkout(filename: string, text: string): Promise<SaveResult> {
-    const name = filename.toLowerCase().endsWith(FILE_EXTENSION) ? filename.slice(0, -FILE_EXTENSION.length) : filename;
+    const name = filename.toLowerCase().endsWith(FILE_EXTENSION)
+      ? filename.slice(0, -FILE_EXTENSION.length)
+      : filename;
     return this.create(name, text);
   }
 
@@ -214,21 +261,33 @@ export class Library {
 
   async setFtp(ftp: number): Promise<FtpResult> {
     const result = validateRider({ ftp: String(ftp) }, ANY_DATE);
-    if (!result.ok) return { ok: false, message: result.errors[0]?.message ?? "Invalid FTP" };
+    if (!result.ok)
+      return { ok: false, message: result.errors[0]?.message ?? "Invalid FTP" };
     return this.patch({ ftp: result.values.ftp ?? null });
   }
 
   async setRiderWeight(kilograms: number): Promise<WeightResult> {
     const result = validateRider({ weight: String(kilograms) }, ANY_DATE);
-    if (!result.ok) return { ok: false, message: result.errors[0]?.message ?? "Invalid weight" };
-    return this.patch(result.values.weight === undefined ? {} : { riderWeight: result.values.weight });
+    if (!result.ok)
+      return {
+        ok: false,
+        message: result.errors[0]?.message ?? "Invalid weight",
+      };
+    return this.patch(
+      result.values.weight === undefined
+        ? {}
+        : { riderWeight: result.values.weight },
+    );
   }
 
   /**
    * Replaces the whole Profile and every Workout, as a restore does. The
    * intervals.icu credentials are dropped: a backup never carries them.
    */
-  async replaceAll(profile: Profile, workouts: readonly StoredWorkout[]): Promise<void> {
+  async replaceAll(
+    profile: Profile,
+    workouts: readonly StoredWorkout[],
+  ): Promise<void> {
     for (const w of this.list) await this.store.deleteWorkout(w.id);
     this.list = [];
     for (const w of workouts) await this.store.putWorkout(w);
@@ -249,7 +308,9 @@ export class Library {
     return this.replaceProfile({ ...this.profile, ...change });
   }
 
-  private async replaceProfile(profile: Profile): Promise<{ readonly ok: true }> {
+  private async replaceProfile(
+    profile: Profile,
+  ): Promise<{ readonly ok: true }> {
     await this.store.putProfile(profile);
     this.profile = profile;
     this.profileSaved = true;
@@ -265,12 +326,20 @@ export class Library {
     const result = validateRider(entry, today);
     if (!result.ok) return result;
     const { values } = result;
-    const { ftp: _f, riderWeight: _w, thresholdHeartRate: _t, startingForm: _s, ...rest } = this.profile;
+    const {
+      ftp: _f,
+      riderWeight: _w,
+      thresholdHeartRate: _t,
+      startingForm: _s,
+      ...rest
+    } = this.profile;
     return this.replaceProfile({
       ...rest,
       ftp: values.ftp ?? null,
       ...(values.weight !== undefined ? { riderWeight: values.weight } : {}),
-      ...(values.thresholdHeartRate !== undefined ? { thresholdHeartRate: values.thresholdHeartRate } : {}),
+      ...(values.thresholdHeartRate !== undefined
+        ? { thresholdHeartRate: values.thresholdHeartRate }
+        : {}),
       ...(values.startingForm ? { startingForm: values.startingForm } : {}),
     });
   }
@@ -280,7 +349,9 @@ export class Library {
     if (errors.length > 0) return { ok: false, errors };
     const workout = { ...draft, name: draft.name.trim() };
     await this.store.putWorkout(workout);
-    this.list = [...this.list.filter((w) => w.id !== workout.id), workout].sort(byName);
+    this.list = [...this.list.filter((w) => w.id !== workout.id), workout].sort(
+      byName,
+    );
     return { ok: true, workout };
   }
 }

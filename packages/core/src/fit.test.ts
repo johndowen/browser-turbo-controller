@@ -1,8 +1,18 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Behaviour tests for FIT export: a finished Ride File in, FIT bytes out, checked
 // by decoding the bytes with Garmin's standard FIT parser.
 import { Decoder, Stream } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
-import { Ride, analyseRide, exportFit, findInterruptedRide, foldRideFile, memoryRideFileStore, simulatedHeartRateStrap, simulatedTurbo } from "./index.js";
+import {
+  analyseRide,
+  exportFit,
+  findInterruptedRide,
+  foldRideFile,
+  memoryRideFileStore,
+  Ride,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
+} from "./index.js";
 
 const WORKOUT = `Warmup
 -30s 50%
@@ -17,7 +27,15 @@ async function ride(opts: { pause?: boolean; crash?: boolean } = {}) {
   const clock = { now: () => now };
   const turbo = simulatedTurbo();
   const strap = simulatedHeartRateStrap(140);
-  const started = Ride.start({ name: "Over-unders", text: WORKOUT, ftp: 200, turbo, heartRateStrap: strap, clock, file: store.file("r1") });
+  const started = Ride.start({
+    name: "Over-unders",
+    text: WORKOUT,
+    ftp: 200,
+    turbo,
+    heartRateStrap: strap,
+    clock,
+    file: store.file("r1"),
+  });
   if (!started.ok) throw new Error(started.message);
   let r = started.ride;
   const run = (n: number) => {
@@ -39,7 +57,10 @@ async function ride(opts: { pause?: boolean; crash?: boolean } = {}) {
     now += 20_000;
     const found = await findInterruptedRide(store);
     if (!found) throw new Error("expected an interrupted Ride");
-    const recovered = Ride.recover({ file: store.file(found.id, found.lines), clock });
+    const recovered = Ride.recover({
+      file: store.file(found.id, found.lines),
+      clock,
+    });
     if (!recovered.ok) throw new Error(recovered.message);
     r = recovered.ride;
     r.pairTurbo(turbo);
@@ -59,7 +80,8 @@ function decode(bytes: Uint8Array) {
   return messages;
 }
 
-const secs = (d: unknown) => (d instanceof Date ? d.getTime() / 1000 : typeof d === "number" ? d : NaN);
+const secs = (d: unknown) =>
+  d instanceof Date ? d.getTime() / 1000 : typeof d === "number" ? d : NaN;
 
 describe("exportFit", () => {
   it("decodes with a standard FIT parser and the records match the Ride File samples", async () => {
@@ -89,7 +111,9 @@ describe("exportFit", () => {
   });
 
   it("leaves heart rate and cadence out of records that have none", async () => {
-    const lines = (await (await ride()).read("r1")).map((l) => l.replace('"heartRate":140', '"heartRate":null'));
+    const lines = (await (await ride()).read("r1")).map((l) =>
+      l.replace('"heartRate":140', '"heartRate":null'),
+    );
     const m = decode(exportFit(lines));
     expect(m.recordMesgs!.every((r) => r.heartRate === undefined)).toBe(true);
   });
@@ -100,9 +124,13 @@ describe("exportFit", () => {
     const m = decode(exportFit(lines));
     expect(m.recordMesgs).toHaveLength(state.samples.length);
     const times = m.recordMesgs!.map((r) => secs(r.timestamp));
-    const jumps = times.flatMap((t, i) => (i > 0 && t - times[i - 1]! > 1 ? [t - times[i - 1]!] : []));
+    const jumps = times.flatMap((t, i) =>
+      i > 0 && t - times[i - 1]! > 1 ? [t - times[i - 1]!] : [],
+    );
     expect(jumps).toEqual([31]);
-    const timer = m.eventMesgs!.filter((e) => e.event === "timer").map((e) => e.eventType);
+    const timer = m
+      .eventMesgs!.filter((e) => e.event === "timer")
+      .map((e) => e.eventType);
     expect(timer).toEqual(["start", "stopAll", "start", "stopAll"]);
     const session = m.sessionMesgs![0]!;
     expect(session.totalTimerTime).toBe(state.samples.length);
@@ -118,7 +146,9 @@ describe("exportFit", () => {
     expect(m.sessionMesgs).toHaveLength(1);
     expect(m.fileIdMesgs).toHaveLength(1);
     expect(m.recordMesgs).toHaveLength(state.samples.length);
-    expect(m.eventMesgs!.filter((e) => e.eventType === "stopAll").length).toBe(2);
+    expect(m.eventMesgs!.filter((e) => e.eventType === "stopAll").length).toBe(
+      2,
+    );
   });
 
   it("carries work, Normalized power, Load, FTP, Workout name and virtual cycling flags", async () => {

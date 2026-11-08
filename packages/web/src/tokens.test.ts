@@ -1,12 +1,20 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
 
 function themeTokens(theme: "dark" | "light"): Record<string, string> {
-  const block = new RegExp(`:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`).exec(css);
+  const block = new RegExp(
+    `:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`,
+  ).exec(css);
   if (!block?.[1]) throw new Error(`No ${theme} tokens`);
-  return Object.fromEntries([...block[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]!.trim()]));
+  return Object.fromEntries(
+    [...block[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [
+      m[1],
+      m[2]!.trim(),
+    ]),
+  );
 }
 
 function luminance(hex: string): number {
@@ -18,7 +26,10 @@ function luminance(hex: string): number {
 }
 
 function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
+    number,
+    number,
+  ];
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -63,7 +74,8 @@ describe.each(["dark", "light"] as const)("%s theme tokens", (theme) => {
   const tokens = themeTokens(theme);
   const colour = (name: string): string => {
     const value = tokens[`color-${name}`];
-    if (!value || !/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`color-${name} is not a #rrggbb colour`);
+    if (!value || !/^#[0-9a-f]{6}$/i.test(value))
+      throw new Error(`color-${name} is not a #rrggbb colour`);
     return value;
   };
 
@@ -74,10 +86,19 @@ describe.each(["dark", "light"] as const)("%s theme tokens", (theme) => {
 
 describe("tokens", () => {
   it("define the same colour names in both themes", () => {
-    expect(Object.keys(themeTokens("light")).sort()).toEqual(Object.keys(themeTokens("dark")).sort());
+    expect(Object.keys(themeTokens("light")).sort()).toEqual(
+      Object.keys(themeTokens("dark")).sort(),
+    );
   });
   it("cover spacing, type, radii, motion and the system font stack", () => {
-    for (const name of ["--space-1", "--text-md", "--radius-md", "--motion-base", "--font-body"]) expect(css).toContain(name);
+    for (const name of [
+      "--space-1",
+      "--text-md",
+      "--radius-md",
+      "--motion-base",
+      "--font-body",
+    ])
+      expect(css).toContain(name);
     expect(css).toContain("tabular-nums");
   });
 });

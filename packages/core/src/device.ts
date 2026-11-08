@@ -61,7 +61,9 @@ export interface SimulatedTurbo extends Turbo {
   reconnect(): void;
 }
 
-export function simulatedTurbo(options: { random?: () => number; cadence?: number } = {}): SimulatedTurbo {
+export function simulatedTurbo(
+  options: { random?: () => number; cadence?: number } = {},
+): SimulatedTurbo {
   const random = options.random ?? Math.random;
   const cadence = options.cadence ?? 90;
   const connection = new Connection();
@@ -85,7 +87,9 @@ export function simulatedTurbo(options: { random?: () => number; cadence?: numbe
       if (!connection.connected) return NOTHING;
       if (!pedalling) return { power: 0, cadence: 0, heartRate: null };
       const target = commands[commands.length - 1] ?? 0;
-      const power = fixed ?? Math.max(0, Math.round(target * (1 + noise * (random() * 2 - 1))));
+      const power =
+        fixed ??
+        Math.max(0, Math.round(target * (1 + noise * (random() * 2 - 1))));
       return { power, cadence, heartRate: null };
     },
     onConnectionChange: (listener) => connection.subscribe(listener),
@@ -120,7 +124,10 @@ export function simulatedHeartRateStrap(bpm = 120): SimulatedHeartRateStrap {
     get connected() {
       return connection.connected;
     },
-    reading: () => (connection.connected ? { power: null, cadence: null, heartRate } : NOTHING),
+    reading: () =>
+      connection.connected
+        ? { power: null, cadence: null, heartRate }
+        : NOTHING,
     onConnectionChange: (listener) => connection.subscribe(listener),
     setHeartRate(value) {
       heartRate = value;
@@ -144,7 +151,10 @@ export function simulatedPowerMeter(watts = 0): SimulatedPowerMeter {
     get connected() {
       return connection.connected;
     },
-    reading: () => (connection.connected ? { power, cadence: null, heartRate: null } : NOTHING),
+    reading: () =>
+      connection.connected
+        ? { power, cadence: null, heartRate: null }
+        : NOTHING,
     onConnectionChange: (listener) => connection.subscribe(listener),
     setPower(value) {
       power = value;

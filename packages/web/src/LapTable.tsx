@@ -1,13 +1,18 @@
+// biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+import { type LapTableRow, lapTable, type RideState } from "@turbo/core";
 import { useEffect, useRef } from "react";
-import { lapTable, type LapTableRow, type RideState } from "@turbo/core";
 import { formatClock } from "./format.js";
 
 const dash = "–";
 
 function targetText(row: LapTableRow): string {
   const same = row.targetFromWatts === row.targetToWatts;
-  const watts = same ? `${row.targetFromWatts} W` : `${row.targetFromWatts}–${row.targetToWatts} W`;
-  const percent = same ? `${row.targetFromPercent}%` : `${row.targetFromPercent}–${row.targetToPercent}%`;
+  const watts = same
+    ? `${row.targetFromWatts} W`
+    : `${row.targetFromWatts}–${row.targetToWatts} W`;
+  const percent = same
+    ? `${row.targetFromPercent}%`
+    : `${row.targetFromPercent}–${row.targetToPercent}%`;
   return `${watts} (${percent} FTP)`;
 }
 
@@ -44,18 +49,34 @@ export function LapTable({ state }: { state: RideState }) {
                 key={row.stepIndex}
                 ref={isCurrent ? currentRef : undefined}
                 aria-current={isCurrent ? "step" : undefined}
-                className={isCurrent ? "lap-current" : row.status === "upcoming" ? "lap-upcoming" : undefined}
+                className={
+                  isCurrent
+                    ? "lap-current"
+                    : row.status === "upcoming"
+                      ? "lap-upcoming"
+                      : undefined
+                }
               >
                 <td>{row.stepIndex + 1}</td>
                 <td>
                   {row.label || "Step"}
-                  {row.repetition ? ` ${row.repetition.index}/${row.repetition.count}` : ""}
+                  {row.repetition
+                    ? ` ${row.repetition.index}/${row.repetition.count}`
+                    : ""}
                   {row.skipped ? " (skipped)" : ""}
                 </td>
                 <td>{formatClock(row.startSeconds)}</td>
                 <td>{targetText(row)}</td>
-                <td>{shown && row.averagePower !== null ? `${Math.round(row.averagePower)} W` : dash}</td>
-                <td>{shown && row.averageHeartRate !== null ? `${Math.round(row.averageHeartRate)} bpm` : dash}</td>
+                <td>
+                  {shown && row.averagePower !== null
+                    ? `${Math.round(row.averagePower)} W`
+                    : dash}
+                </td>
+                <td>
+                  {shown && row.averageHeartRate !== null
+                    ? `${Math.round(row.averageHeartRate)} bpm`
+                    : dash}
+                </td>
               </tr>
             );
           })}

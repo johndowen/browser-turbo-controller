@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 // Parallel Planner with Review — four-phase orchestration loop
 //
 // This template drives a multi-phase workflow:
@@ -19,10 +20,10 @@
 // Usage:
 //   pnpm run sandcastle
 
-import * as sandcastle from "@ai-hero/sandcastle";
-import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import * as sandcastle from "@ai-hero/sandcastle";
+import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { z } from "zod";
 
 // Same image name `sandcastle docker build-image` produces for this repo.
@@ -86,19 +87,33 @@ const copyToWorktree: string[] = [];
 // usage page for the real total.
 // ---------------------------------------------------------------------------
 
-const totals = { agentRuns: 0, iterations: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
+const totals = {
+  agentRuns: 0,
+  iterations: 0,
+  input: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  output: 0,
+};
 // Real tokens, summed from the captured session files (every assistant message,
 // not just the last one). Falls back to the snapshot when no file is available.
 const real = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
 
 function sessionUsage(path: string | undefined) {
-  const byMessage = new Map<string, { i: number; r: number; w: number; o: number }>();
+  const byMessage = new Map<
+    string,
+    { i: number; r: number; w: number; o: number }
+  >();
   if (!path) return undefined;
   try {
     for (const line of readFileSync(path, "utf8").split("\n")) {
       if (!line.trim()) continue;
       let entry: any;
-      try { entry = JSON.parse(line); } catch { continue; }
+      try {
+        entry = JSON.parse(line);
+      } catch {
+        continue;
+      }
       const usage = entry?.message?.usage;
       if (entry?.type !== "assistant" || !usage) continue;
       // Streaming writes several lines per message; keep the last one per id.
@@ -113,25 +128,48 @@ function sessionUsage(path: string | undefined) {
     return undefined;
   }
   const sum = { i: 0, r: 0, w: 0, o: 0 };
-  for (const u of byMessage.values()) { sum.i += u.i; sum.r += u.r; sum.w += u.w; sum.o += u.o; }
+  for (const u of byMessage.values()) {
+    sum.i += u.i;
+    sum.r += u.r;
+    sum.w += u.w;
+    sum.o += u.o;
+  }
   return sum;
 }
 
 function overBudget(): boolean {
   if (real.output < TOKEN_BUDGET_OUTPUT) return false;
-  console.log(`\nToken budget reached (${real.output} real output tokens >= ${TOKEN_BUDGET_OUTPUT}). Stopping before starting more work.`);
+  console.log(
+    `\nToken budget reached (${real.output} real output tokens >= ${TOKEN_BUDGET_OUTPUT}). Stopping before starting more work.`,
+  );
   return true;
 }
 
 function logUsage(
   label: string,
-  result: { iterations: Array<{ sessionFilePath?: string; usage?: { inputTokens: number; cacheCreationInputTokens: number; cacheReadInputTokens: number; outputTokens: number } }> },
+  result: {
+    iterations: Array<{
+      sessionFilePath?: string;
+      usage?: {
+        inputTokens: number;
+        cacheCreationInputTokens: number;
+        cacheReadInputTokens: number;
+        outputTokens: number;
+      };
+    }>;
+  },
 ) {
-  let input = 0, cacheRead = 0, cacheWrite = 0, output = 0;
+  let input = 0,
+    cacheRead = 0,
+    cacheWrite = 0,
+    output = 0;
   for (const it of result.iterations) {
     const full = sessionUsage(it.sessionFilePath);
     if (full) {
-      real.input += full.i; real.cacheRead += full.r; real.cacheWrite += full.w; real.output += full.o;
+      real.input += full.i;
+      real.cacheRead += full.r;
+      real.cacheWrite += full.w;
+      real.output += full.o;
     } else {
       real.input += it.usage?.inputTokens ?? 0;
       real.cacheRead += it.usage?.cacheReadInputTokens ?? 0;
@@ -161,8 +199,14 @@ function logUsage(
 // Commits on a branch that the current (base) branch does not have yet.
 function commitsAhead(branch: string): number {
   try {
-    const base = execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
-    const count = execFileSync("git", ["rev-list", "--count", `${base}..${branch}`], { encoding: "utf8" });
+    const base = execFileSync("git", ["branch", "--show-current"], {
+      encoding: "utf8",
+    }).trim();
+    const count = execFileSync(
+      "git",
+      ["rev-list", "--count", `${base}..${branch}`],
+      { encoding: "utf8" },
+    );
     return Number(count.trim());
   } catch {
     return 0; // The branch does not exist, so there is nothing to merge.

@@ -8,7 +8,9 @@ a:focus,
 summary:focus,
 input[type="radio"]:focus,
 input[type="checkbox"]:focus {
-  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 7px var(--color-accent);
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 7px var(--color-accent);
 }
 
 /* Gamepad connection indicator, fixed to the corner so it shows on every screen. */

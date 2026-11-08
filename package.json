@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.14.0",
+    "@biomejs/biome": "2.6.6",
     "tsx": "4.23.15",
     "zod": "^4.6.7"
   },
@@ -16,6 +17,8 @@
     "build": "pnpm --filter web build",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "sandcastle": "tsx .sandcastle/main.ts"
   }
 }

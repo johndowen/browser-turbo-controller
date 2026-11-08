@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Patterns: templates that generate the Steps of a Workout from a few numbers
  * (see GLOSSARY.md). Each Pattern defines its parameters with a default and a
@@ -5,9 +6,18 @@
  * uses single-level repeat groups, so it always converts to valid notation.
  * Pure and DOM-free.
  */
-import type { ModelItem, ModelStepInRepeat, WorkoutModel } from "./workoutModel.js";
+import type {
+  ModelItem,
+  ModelStepInRepeat,
+  WorkoutModel,
+} from "./workoutModel.js";
 
-export type PatternId = "intervals" | "sweet-spot" | "over-unders" | "ramp-test" | "endurance";
+export type PatternId =
+  | "intervals"
+  | "sweet-spot"
+  | "over-unders"
+  | "ramp-test"
+  | "endurance";
 
 export interface PatternParameter {
   readonly key: string;
@@ -97,7 +107,10 @@ export function patternDefinition(id: PatternId): PatternDefinition {
 }
 
 /** Every parameter's value: the one given, rounded to its step and held to its range, else its default. */
-export function resolvePatternValues(id: PatternId, values: PatternValues = {}): Record<string, number> {
+export function resolvePatternValues(
+  id: PatternId,
+  values: PatternValues = {},
+): Record<string, number> {
   const out: Record<string, number> = {};
   for (const p of patternDefinition(id).parameters) {
     const given = values[p.key];
@@ -117,7 +130,11 @@ const steady = (durationSeconds: number, value: number): ModelStepInRepeat => ({
   target: { kind: "steady", value, unit: "%" },
 });
 
-const ramp = (durationSeconds: number, from: number, to: number): ModelStepInRepeat => ({
+const ramp = (
+  durationSeconds: number,
+  from: number,
+  to: number,
+): ModelStepInRepeat => ({
   kind: "step",
   durationSeconds,
   target: { kind: "ramp", from, to, unit: "%" },
@@ -127,16 +144,29 @@ const WARMUP_SECONDS = 600;
 const COOLDOWN_SECONDS = 300;
 const SWEET_SPOT_REST_PERCENT = 55;
 
-const warmup = (): ModelItem => ({ ...ramp(WARMUP_SECONDS, 40, 70), label: "Warmup" });
-const cooldown = (): ModelItem => ({ ...ramp(COOLDOWN_SECONDS, 60, 40), label: "Cooldown" });
-const group = (label: string, count: number, steps: ModelStepInRepeat[]): ModelItem => ({
+const warmup = (): ModelItem => ({
+  ...ramp(WARMUP_SECONDS, 40, 70),
+  label: "Warmup",
+});
+const cooldown = (): ModelItem => ({
+  ...ramp(COOLDOWN_SECONDS, 60, 40),
+  label: "Cooldown",
+});
+const group = (
+  label: string,
+  count: number,
+  steps: ModelStepInRepeat[],
+): ModelItem => ({
   kind: "repeat",
   label,
   count,
   steps,
 });
 
-export function generatePattern(id: PatternId, values: PatternValues = {}): WorkoutModel {
+export function generatePattern(
+  id: PatternId,
+  values: PatternValues = {},
+): WorkoutModel {
   const v = resolvePatternValues(id, values);
   const items: ModelItem[] = [];
   switch (id) {
@@ -153,7 +183,10 @@ export function generatePattern(id: PatternId, values: PatternValues = {}): Work
     case "sweet-spot":
       items.push(
         warmup(),
-        group("Sweet spot", v.repeats!, [steady(v.effortSeconds!, v.effortPercent!), steady(v.restSeconds!, SWEET_SPOT_REST_PERCENT)]),
+        group("Sweet spot", v.repeats!, [
+          steady(v.effortSeconds!, v.effortPercent!),
+          steady(v.restSeconds!, SWEET_SPOT_REST_PERCENT),
+        ]),
         cooldown(),
       );
       break;
@@ -170,7 +203,10 @@ export function generatePattern(id: PatternId, values: PatternValues = {}): Work
     case "ramp-test":
       items.push(warmup());
       for (let i = 0; i < v.steps!; i++) {
-        items.push({ ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!), label: "Ramp test" });
+        items.push({
+          ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!),
+          label: "Ramp test",
+        });
       }
       items.push(cooldown());
       break;

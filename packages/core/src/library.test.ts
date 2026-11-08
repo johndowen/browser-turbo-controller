@@ -1,18 +1,22 @@
 // Behaviour tests for the Workout Library and the Rider's profile, driven
 // through the core seam with an in-memory store standing in for IndexedDB.
 import { describe, expect, it } from "vitest";
-import { Library, memoryLibraryStore, type LibraryStore } from "./index.js";
+import { Library, type LibraryStore, memoryLibraryStore } from "./index.js";
 
 const counter = () => {
   let n = 0;
   return () => `id-${++n}`;
 };
 
-const open = (store: LibraryStore = memoryLibraryStore()) => Library.open(store, counter());
+const open = (store: LibraryStore = memoryLibraryStore()) =>
+  Library.open(store, counter());
 
 const created = async (library: Library, name: string, text: string) => {
   const result = await library.create(name, text);
-  if (!result.ok) throw new Error(`expected a saved Workout: ${JSON.stringify(result.errors)}`);
+  if (!result.ok)
+    throw new Error(
+      `expected a saved Workout: ${JSON.stringify(result.errors)}`,
+    );
   return result.workout;
 };
 
@@ -33,7 +37,11 @@ describe("Workout Library", () => {
     await created(library, "sweet spot", "-10m 90%");
     await created(library, "Anaerobic", "-30s 150%");
     await created(library, "Base", "-1h 65%");
-    expect(library.workouts.map((w) => w.name)).toEqual(["Anaerobic", "Base", "sweet spot"]);
+    expect(library.workouts.map((w) => w.name)).toEqual([
+      "Anaerobic",
+      "Base",
+      "sweet spot",
+    ]);
   });
 
   it("survives a reload: a new Library on the same store sees the same Workouts", async () => {
@@ -48,7 +56,10 @@ describe("Workout Library", () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     const result = await library.create("Broken", "-10m 95%\n-10 fast");
-    expect(result).toEqual({ ok: false, errors: [{ line: 2, message: expect.any(String) }] });
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ line: 2, message: expect.any(String) }],
+    });
     expect(library.workouts).toEqual([]);
     expect((await Library.open(store, counter())).workouts).toEqual([]);
   });
@@ -62,16 +73,24 @@ describe("Workout Library", () => {
 
   it("trims the name", async () => {
     const library = await open();
-    expect((await created(library, "  Threshold ", "-10m 95%")).name).toBe("Threshold");
+    expect((await created(library, "  Threshold ", "-10m 95%")).name).toBe(
+      "Threshold",
+    );
   });
 
   it("edits a Workout's name and text in place", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     const saved = await created(library, "Threshold", "-10m 95%");
-    const result = await library.update(saved.id, "Over-unders", "-2m 95%\n-1m 105%");
+    const result = await library.update(
+      saved.id,
+      "Over-unders",
+      "-2m 95%\n-1m 105%",
+    );
     expect(result.ok).toBe(true);
-    const expected = [{ id: saved.id, name: "Over-unders", text: "-2m 95%\n-1m 105%" }];
+    const expected = [
+      { id: saved.id, name: "Over-unders", text: "-2m 95%\n-1m 105%" },
+    ];
     expect(library.workouts).toEqual(expected);
     expect((await Library.open(store, counter())).workouts).toEqual(expected);
   });
@@ -79,7 +98,9 @@ describe("Workout Library", () => {
   it("refuses an invalid edit and keeps the saved Workout", async () => {
     const library = await open();
     const saved = await created(library, "Threshold", "-10m 95%");
-    expect((await library.update(saved.id, "Threshold", "nonsense")).ok).toBe(false);
+    expect((await library.update(saved.id, "Threshold", "nonsense")).ok).toBe(
+      false,
+    );
     expect(library.workouts).toEqual([saved]);
   });
 
@@ -93,7 +114,11 @@ describe("Workout Library", () => {
     const library = await open();
     const saved = await created(library, "Threshold", "-10m 95%");
     const copy = await library.duplicate(saved.id);
-    expect(copy).toEqual({ id: "id-2", name: "Threshold (copy)", text: "-10m 95%" });
+    expect(copy).toEqual({
+      id: "id-2",
+      name: "Threshold (copy)",
+      text: "-10m 95%",
+    });
     expect(library.workouts).toHaveLength(2);
   });
 
@@ -111,22 +136,40 @@ describe("Workout Library", () => {
 describe("Workout text export and import", () => {
   it("exports a Workout as a plain text file named after it", async () => {
     const library = await open();
-    const saved = await created(library, "Threshold", "Warmup\n-10m ramp 30-80%");
-    expect(Library.exportWorkout(saved)).toEqual({ filename: "Threshold.txt", text: "Warmup\n-10m ramp 30-80%" });
+    const saved = await created(
+      library,
+      "Threshold",
+      "Warmup\n-10m ramp 30-80%",
+    );
+    expect(Library.exportWorkout(saved)).toEqual({
+      filename: "Threshold.txt",
+      text: "Warmup\n-10m ramp 30-80%",
+    });
   });
 
   it("an exported file imports back to an identical Workout", async () => {
     const library = await open();
-    const saved = await created(library, "VO2 5x3", "Warmup\n-10m ramp 30-80%\n\nSets 5x\n-3m 115%\n-3m 50%\n");
+    const saved = await created(
+      library,
+      "VO2 5x3",
+      "Warmup\n-10m ramp 30-80%\n\nSets 5x\n-3m 115%\n-3m 50%\n",
+    );
     const file = Library.exportWorkout(saved);
     const result = await library.importWorkout(file.filename, file.text);
     if (!result.ok) throw new Error("expected the import to succeed");
-    expect({ name: result.workout.name, text: result.workout.text }).toEqual({ name: saved.name, text: saved.text });
+    expect({ name: result.workout.name, text: result.workout.text }).toEqual({
+      name: saved.name,
+      text: saved.text,
+    });
     expect(result.workout.id).not.toBe(saved.id);
   });
 
   it("replaces characters a file name cannot hold", () => {
-    const file = Library.exportWorkout({ id: "x", name: "Over/unders: 3x", text: "-1m 100%" });
+    const file = Library.exportWorkout({
+      id: "x",
+      name: "Over/unders: 3x",
+      text: "-1m 100%",
+    });
     expect(file.filename).toBe("Over-unders- 3x.txt");
   });
 
@@ -164,18 +207,28 @@ describe("Rider profile", () => {
     expect(library.ftp).toBe(262);
   });
 
-  it.each([0, -5, 2.5, Number.NaN, 5000])("refuses an FTP of %s", async (ftp) => {
-    const library = await open();
-    await library.setFtp(250);
-    const result = await library.setFtp(ftp);
-    expect(result.ok).toBe(false);
-    expect(library.ftp).toBe(250);
-  });
+  it.each([0, -5, 2.5, Number.NaN, 5000])(
+    "refuses an FTP of %s",
+    async (ftp) => {
+      const library = await open();
+      await library.setFtp(250);
+      const result = await library.setFtp(ftp);
+      expect(result.ok).toBe(false);
+      expect(library.ftp).toBe(250);
+    },
+  );
 });
 
 describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue", () => {
   const TODAY = "2026-11-07";
-  const full = { ftp: "250", weight: "70", thresholdHeartRate: "172", startingFitness: "48", startingFatigue: "55", startingAsOf: "2026-11-01" };
+  const full = {
+    ftp: "250",
+    weight: "70",
+    thresholdHeartRate: "172",
+    startingFitness: "48",
+    startingFatigue: "55",
+    startingAsOf: "2026-11-01",
+  };
 
   it("saves the new fields and reloads them", async () => {
     const store = memoryLibraryStore();
@@ -185,7 +238,11 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
     expect(reloaded.ftp).toBe(250);
     expect(reloaded.riderWeight).toBe(70);
     expect(reloaded.thresholdHeartRate).toBe(172);
-    expect(reloaded.startingForm).toEqual({ fitness: 48, fatigue: 55, asOf: "2026-11-01" });
+    expect(reloaded.startingForm).toEqual({
+      fitness: 48,
+      fatigue: 55,
+      asOf: "2026-11-01",
+    });
   });
 
   it("opens a Profile saved before these fields existed", async () => {
@@ -201,7 +258,10 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.setRider(full, TODAY);
-    const result = await library.setRider({ ...full, ftp: "300", thresholdHeartRate: "240" }, TODAY);
+    const result = await library.setRider(
+      { ...full, ftp: "300", thresholdHeartRate: "240" },
+      TODAY,
+    );
     expect(result.ok).toBe(false);
     const reloaded = await Library.open(store, counter());
     expect(reloaded.ftp).toBe(250);
@@ -215,7 +275,10 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
     await library.setRider({ ftp: "250" }, TODAY);
     expect(library.thresholdHeartRate).toBeNull();
     expect(library.startingForm).toBeNull();
-    expect(library.intervalsCredentials).toEqual({ athleteId: "i1", apiKey: "key" });
+    expect(library.intervalsCredentials).toEqual({
+      athleteId: "i1",
+      apiKey: "key",
+    });
   });
 
   it.each([49, 601])("single FTP save refuses %s", async (ftp) => {
@@ -233,7 +296,9 @@ describe("First-run setup", () => {
   it("is not needed once the Rider has completed it, even across reloads", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
-    expect(await library.completeSetup({ ftp: "250" }, TODAY)).toEqual({ ok: true });
+    expect(await library.completeSetup({ ftp: "250" }, TODAY)).toEqual({
+      ok: true,
+    });
     expect(library.needsSetup).toBe(false);
     expect(library.ftp).toBe(250);
     expect((await Library.open(store, counter())).needsSetup).toBe(false);
@@ -252,7 +317,9 @@ describe("First-run setup", () => {
   it("an invalid entry stores nothing and setup stays needed", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
-    expect((await library.completeSetup({ ftp: "9999" }, TODAY)).ok).toBe(false);
+    expect((await library.completeSetup({ ftp: "9999" }, TODAY)).ok).toBe(
+      false,
+    );
     expect((await Library.open(store, counter())).needsSetup).toBe(true);
   });
 

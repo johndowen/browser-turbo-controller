@@ -1,5 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { analyseText, quickAddText, suggestAt, type LineAnalysis, type QuickAdd } from "@turbo/core";
+// biome-ignore-all lint/a11y/useSemanticElements: ARIA roles chosen deliberately for custom controls; separate accessibility review
+// biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+import {
+  analyseText,
+  type LineAnalysis,
+  type QuickAdd,
+  quickAddText,
+  suggestAt,
+} from "@turbo/core";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 const QUICK_ADDS: { kind: QuickAdd; label: string }[] = [
   { kind: "step", label: "Step" },
@@ -52,7 +60,12 @@ export function TextNotation({
   const lineIndex = before.split("\n").length - 1;
   const lineStart = before.lastIndexOf("\n") + 1;
   const suggestions = useMemo(
-    () => suggestAt((text.split("\n")[lineIndex] ?? "").replace(/\r$/, ""), caret - lineStart, ftp),
+    () =>
+      suggestAt(
+        (text.split("\n")[lineIndex] ?? "").replace(/\r$/, ""),
+        caret - lineStart,
+        ftp,
+      ),
     [text, lineIndex, caret, lineStart, ftp],
   );
 
@@ -90,7 +103,12 @@ export function TextNotation({
     <>
       <div className="wk-quick" role="group" aria-label="Add to the Workout">
         {QUICK_ADDS.map((q) => (
-          <button key={q.kind} type="button" className="btn" onClick={() => quickAdd(q.kind)}>
+          <button
+            key={q.kind}
+            type="button"
+            className="btn"
+            onClick={() => quickAdd(q.kind)}
+          >
             + {q.label}
           </button>
         ))}
@@ -102,7 +120,10 @@ export function TextNotation({
         <div className="wk-text__edit">
           <pre ref={mirror} className="wk-text__mirror" aria-hidden="true">
             {lines.map((line) => (
-              <div key={line.line} className={line.error ? "wk-line wk-line--error" : "wk-line"}>
+              <div
+                key={line.line}
+                className={line.error ? "wk-line wk-line--error" : "wk-line"}
+              >
                 <Highlighted line={line} />
               </div>
             ))}
@@ -127,13 +148,24 @@ export function TextNotation({
         </div>
         <div ref={gutter} className="wk-text__gutter" aria-hidden="true">
           {lines.map((line) => (
-            <div key={line.line} className={line.error ? "wk-gut wk-gut--error" : "wk-gut"} title={line.error ?? undefined}>
-              {line.error ?? (line.readout ? `${line.readout.time} · ${line.readout.power}` : "")}
+            <div
+              key={line.line}
+              className={line.error ? "wk-gut wk-gut--error" : "wk-gut"}
+              title={line.error ?? undefined}
+            >
+              {line.error ??
+                (line.readout
+                  ? `${line.readout.time} · ${line.readout.power}`
+                  : "")}
             </div>
           ))}
         </div>
       </div>
-      <ul id="workout-text-errors" className="wk-sr-list" aria-label="Errors by line">
+      <ul
+        id="workout-text-errors"
+        className="wk-sr-list"
+        aria-label="Errors by line"
+      >
         {lines
           .filter((l) => l.error)
           .map((l) => (
@@ -144,7 +176,12 @@ export function TextNotation({
       </ul>
       <div className="wk-chips" role="group" aria-label="Suggestions">
         {suggestions.map((s) => (
-          <button key={s.label} type="button" className="btn wk-chip" onClick={() => choose(s.label, s.replaceFrom)}>
+          <button
+            key={s.label}
+            type="button"
+            className="btn wk-chip"
+            onClick={() => choose(s.label, s.replaceFrom)}
+          >
             {s.label}
           </button>
         ))}

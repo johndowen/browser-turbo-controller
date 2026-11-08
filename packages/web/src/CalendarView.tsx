@@ -1,35 +1,76 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+// biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+import {
+  type Analysis,
+  analyseRide,
+  buildCalendar,
+  type CalendarWeek,
+  fitnessStart,
+  type Library,
+  listRides,
+  type RideFileStore,
+  type RideSummary,
+  type StartingForm,
+  type WeekFitness,
+  ZONES,
+} from "@turbo/core";
 import { useEffect, useState } from "react";
-import { EmptyState } from "./icons.js";
-import { analyseRide, buildCalendar, fitnessStart, type Library, listRides, ZONES, type Analysis, type CalendarWeek, type RideFileStore, type RideSummary, type StartingForm, type WeekFitness } from "@turbo/core";
-import { ImportFit } from "./ImportFit.js";
 import { formatDuration } from "./format.js";
-import { SyncIntervals } from "./SyncIntervals.js";
-import { OutdoorRidePanel, loadSourceText } from "./OutdoorRidePanel.js";
+import { ImportFit } from "./ImportFit.js";
+import { EmptyState } from "./icons.js";
+import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { AnalysisView } from "./RideHistory.js";
+import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
 
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
-const km = (m: number | null) => (m === null ? "–" : `${(m / 1000).toFixed(1)} km`);
+const km = (m: number | null) =>
+  m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
 const parseDate = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y!, m! - 1, d!);
 };
-const dayLabel = (key: string) => parseDate(key).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const dayLabel = (key: string) =>
+  parseDate(key).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 const weekLabel = (w: CalendarWeek) => {
   const end = parseDate(w.days[6]!.date);
   return `${parseDate(w.weekStart).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${end.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 };
 
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
-export function CalendarView({ rideFiles, library, refreshKey, startingForm, onOpenSettings, onStartRide }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; startingForm: StartingForm | null; onOpenSettings: () => void; onStartRide: () => void }) {
+export function CalendarView({
+  rideFiles,
+  library,
+  refreshKey,
+  startingForm,
+  onOpenSettings,
+  onStartRide,
+}: {
+  rideFiles: RideFileStore;
+  library: Library;
+  refreshKey: unknown;
+  startingForm: StartingForm | null;
+  onOpenSettings: () => void;
+  onStartRide: () => void;
+}) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
-  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
+  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) => setError(errorMessage(e)));
+    listRides(rideFiles).then(setRides, (e: unknown) =>
+      setError(errorMessage(e)),
+    );
   }, [rideFiles, refreshKey, version]);
 
   const show = async (id: string) => {
@@ -57,18 +98,42 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm, onO
         }}
       />
     ) : null;
-    return <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} outdoorPanel={panel} />;
+    return (
+      <AnalysisView
+        analysis={open.analysis}
+        onBack={() => setOpen(null)}
+        outdoorPanel={panel}
+      />
+    );
   }
-  const weeks = rides ? buildCalendar(rides, undefined, fitnessStart(startingForm)) : [];
+  const weeks = rides
+    ? buildCalendar(rides, undefined, fitnessStart(startingForm))
+    : [];
   return (
     <section className="calendar">
       <h2>Calendar</h2>
-      <ImportFit rideFiles={rideFiles} library={library} onImported={() => setVersion((v) => v + 1)} onError={setError} />
-      <SyncIntervals rideFiles={rideFiles} library={library} onSynced={() => setVersion((v) => v + 1)} onOpenSettings={onOpenSettings} />
+      <ImportFit
+        rideFiles={rideFiles}
+        library={library}
+        onImported={() => setVersion((v) => v + 1)}
+        onError={setError}
+      />
+      <SyncIntervals
+        rideFiles={rideFiles}
+        library={library}
+        onSynced={() => setVersion((v) => v + 1)}
+        onOpenSettings={onOpenSettings}
+      />
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? (
-        <EmptyState icon="calendar" title="Nothing on the Calendar yet" actionLabel="Pick a Workout" onAction={onStartRide}>
-          Finished and imported Rides show up here by day. Ride a Workout, or import a FIT file above.
+        <EmptyState
+          icon="calendar"
+          title="Nothing on the Calendar yet"
+          actionLabel="Pick a Workout"
+          onAction={onStartRide}
+        >
+          Finished and imported Rides show up here by day. Ride a Workout, or
+          import a FIT file above.
         </EmptyState>
       ) : null}
       {weeks.map((w) => (
@@ -76,19 +141,39 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm, onO
           <header className="calendar-week-total">
             <b>{weekLabel(w)}</b>
             <span>{formatDuration(w.durationSeconds)}</span>
-            <span>{w.rideCount > 0 && w.distanceMeters === 0 ? "–" : km(w.distanceMeters)}</span>
+            <span>
+              {w.rideCount > 0 && w.distanceMeters === 0
+                ? "–"
+                : km(w.distanceMeters)}
+            </span>
             <span>Load {Math.round(w.load)}</span>
             <WeekFitnessValues fitness={w.fitness} />
           </header>
-          {w.rideCount === 0 ? <p className="calendar-empty">No Rides this week.</p> : null}
+          {w.rideCount === 0 ? (
+            <p className="calendar-empty">No Rides this week.</p>
+          ) : null}
           <div className="calendar-days">
             {w.days.map((d) => (
-              <div className={d.rides.length ? "calendar-day" : "calendar-day calendar-day-empty"} key={d.date}>
+              <div
+                className={
+                  d.rides.length
+                    ? "calendar-day"
+                    : "calendar-day calendar-day-empty"
+                }
+                key={d.date}
+              >
                 <div className="calendar-day-name">{dayLabel(d.date)}</div>
                 {d.rides.map((r) => (
-                  <button type="button" className="calendar-card" key={r.id} onClick={() => void show(r.id)}>
+                  <button
+                    type="button"
+                    className="calendar-card"
+                    key={r.id}
+                    onClick={() => void show(r.id)}
+                  >
                     <b>{r.name}</b>
-                    {r.outdoor ? <span className="calendar-outdoor">Outdoor</span> : null}
+                    {r.outdoor ? (
+                      <span className="calendar-outdoor">Outdoor</span>
+                    ) : null}
                     <PowerGraph ride={r} />
                     <dl>
                       <dt>Time</dt>
@@ -96,13 +181,25 @@ export function CalendarView({ rideFiles, library, refreshKey, startingForm, onO
                       <dt>Distance</dt>
                       <dd>{km(r.distanceMeters)}</dd>
                       <dt>Avg power</dt>
-                      <dd>{r.averagePower === null ? "–" : `${num(r.averagePower)} W`}</dd>
+                      <dd>
+                        {r.averagePower === null
+                          ? "–"
+                          : `${num(r.averagePower)} W`}
+                      </dd>
                       <dt>Avg HR</dt>
-                      <dd>{r.averageHeartRate === null ? "–" : `${num(r.averageHeartRate)} bpm`}</dd>
+                      <dd>
+                        {r.averageHeartRate === null
+                          ? "–"
+                          : `${num(r.averageHeartRate)} bpm`}
+                      </dd>
                       <dt>Load</dt>
                       <dd>{r.loadSource === "none" ? "–" : num(r.load)}</dd>
                       <dt>Load source</dt>
-                      <dd>{r.outdoor ? loadSourceText(r.loadSource) : "from power"}</dd>
+                      <dd>
+                        {r.outdoor
+                          ? loadSourceText(r.loadSource)
+                          : "from power"}
+                      </dd>
                     </dl>
                   </button>
                 ))}
@@ -138,10 +235,25 @@ function PowerGraph({ ride }: { ride: RideSummary }) {
   const top = Math.max(100, ...slices.map((s) => s.percentOfFtp));
   const w = 100 / slices.length;
   return (
-    <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="calendar-graph" role="img" aria-label="Power over the Ride, coloured by Zone">
+    <svg
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      className="calendar-graph"
+      role="img"
+      aria-label="Power over the Ride, coloured by Zone"
+    >
       {slices.map((s, i) => {
         const h = (s.percentOfFtp / top) * 24;
-        return <rect key={i} x={i * w} y={24 - h} width={w + 0.05} height={h} fill={ZONES[s.zone]!.colour} />;
+        return (
+          <rect
+            key={i}
+            x={i * w}
+            y={24 - h}
+            width={w + 0.05}
+            height={h}
+            fill={ZONES[s.zone]!.colour}
+          />
+        );
       })}
     </svg>
   );

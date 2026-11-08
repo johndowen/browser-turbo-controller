@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { PATTERNS, changePatternValues, parseWorkout, regeneratePattern, startPattern, patternEdited } from "./index.js";
+import {
+  changePatternValues,
+  PATTERNS,
+  parseWorkout,
+  patternEdited,
+  regeneratePattern,
+  startPattern,
+} from "./index.js";
 
 describe("Pattern session", () => {
   it("starting any Pattern gives a valid Workout", () => {
@@ -24,14 +31,17 @@ describe("Pattern session", () => {
     const { session, text } = startPattern("intervals");
     const edited = `${text}\n\n-5m 50%`;
     expect(patternEdited(session, edited)).toBe(true);
-    expect(changePatternValues(session, edited, { repeats: 10 }).kind).toBe("needs-confirmation");
+    expect(changePatternValues(session, edited, { repeats: 10 }).kind).toBe(
+      "needs-confirmation",
+    );
   });
 
   it("Regenerate replaces the edits with the Pattern's current numbers", () => {
     const { session, text } = startPattern("intervals");
     const edited = `${text}\n\n-5m 50%`;
     const pending = changePatternValues(session, edited, { repeats: 10 });
-    if (pending.kind !== "needs-confirmation") throw new Error("expected confirmation");
+    if (pending.kind !== "needs-confirmation")
+      throw new Error("expected confirmation");
     const done = regeneratePattern(pending.session);
     expect(done.text).toContain("10x");
     expect(done.text).not.toContain("-5m 50%");

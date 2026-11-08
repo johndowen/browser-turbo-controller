@@ -1,7 +1,16 @@
-import { patternDefinition, patternEdited, type PatternParameter, type PatternSession } from "@turbo/core";
+import {
+  type PatternParameter,
+  type PatternSession,
+  patternDefinition,
+  patternEdited,
+} from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
 
-const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = { x: "", "%": "%", s: " s" };
+const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = {
+  x: "",
+  "%": "%",
+  s: " s",
+};
 
 /**
  * Sliders for the numbers of the Pattern a Workout was generated from. They
@@ -42,11 +51,17 @@ export function PatternPanel({
       ))}
       {edited ? (
         <p>
-          <small className="wk-muted">You have edited this Workout, so the sliders no longer change it.</small>{" "}
+          <small className="wk-muted">
+            You have edited this Workout, so the sliders no longer change it.
+          </small>{" "}
           <button
             type="button"
             className="btn"
-            onClick={() => void askConfirm("Replace your edits with the Pattern?").then((ok) => ok && onRegenerate())}
+            onClick={() =>
+              void askConfirm("Replace your edits with the Pattern?").then(
+                (ok) => ok && onRegenerate(),
+              )
+            }
           >
             Regenerate
           </button>

@@ -1,40 +1,60 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
+// biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+// biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
-import { EmptyState, Icon } from "./icons.js";
 import {
+  type Analysis,
   analyseRide,
   exportFit,
   intervalsIcuUploader,
-  listRides,
-  uploadRide,
-  type Analysis,
+  isOutdoorRideId,
   type Library,
+  listRides,
   type RideFileStore,
   type RideSummary,
-  isOutdoorRideId,
+  uploadRide,
 } from "@turbo/core";
 import { formatClock, formatDuration } from "./format.js";
-import { useBack, askConfirm } from "./remoteNavigation.js";
+import { EmptyState, Icon } from "./icons.js";
+import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile, postToIntervals } from "./storage.js";
 
-const num = (v: number | null, digits = 0) => (v === null ? "-" : v.toFixed(digits));
+const num = (v: number | null, digits = 0) =>
+  v === null ? "-" : v.toFixed(digits);
 const fitName = (ride: RideSummary) =>
   `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
 /** uPlot paints on a canvas, so it needs the resolved colour of the current theme's token. */
-const chartColour = (token: string) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+const chartColour = (token: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 const when = (ms: number) => new Date(ms).toLocaleString();
 
 /** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
-export function RideHistory({ rideFiles, library, refreshKey, onStartRide }: { rideFiles: RideFileStore; library: Library; refreshKey: unknown; onStartRide: () => void }) {
+export function RideHistory({
+  rideFiles,
+  library,
+  refreshKey,
+  onStartRide,
+}: {
+  rideFiles: RideFileStore;
+  library: Library;
+  refreshKey: unknown;
+  onStartRide: () => void;
+}) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
-  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(null);
+  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    listRides(rideFiles).then(setRides, (e: unknown) =>
+      setError(e instanceof Error ? e.message : String(e)),
+    );
   }, [rideFiles, refreshKey, version]);
 
   const show = async (id: string) => {
@@ -54,35 +74,63 @@ export function RideHistory({ rideFiles, library, refreshKey, onStartRide }: { r
     }
   };
 
-  const [uploads, setUploads] = useState<Record<string, { text: string; failed: boolean } | "busy">>({});
+  const [uploads, setUploads] = useState<
+    Record<string, { text: string; failed: boolean } | "busy">
+  >({});
   const upload = async (ride: RideSummary) => {
     setUploads((u) => ({ ...u, [ride.id]: "busy" }));
     let outcome: { text: string; failed: boolean };
     try {
-      const result = await uploadRide(ride.id, await rideFiles.read(ride.id), fitName(ride), library.intervalsCredentials, intervalsIcuUploader(postToIntervals), library);
-      outcome = result.ok ? { text: "Uploaded to intervals.icu.", failed: false } : { text: result.message, failed: result.reason !== "duplicate" };
+      const result = await uploadRide(
+        ride.id,
+        await rideFiles.read(ride.id),
+        fitName(ride),
+        library.intervalsCredentials,
+        intervalsIcuUploader(postToIntervals),
+        library,
+      );
+      outcome = result.ok
+        ? { text: "Uploaded to intervals.icu.", failed: false }
+        : { text: result.message, failed: result.reason !== "duplicate" };
     } catch (e) {
-      outcome = { text: e instanceof Error ? e.message : String(e), failed: true };
+      outcome = {
+        text: e instanceof Error ? e.message : String(e),
+        failed: true,
+      };
     }
     setUploads((u) => ({ ...u, [ride.id]: outcome }));
   };
 
   const remove = async (ride: RideSummary) => {
-    if (!(await askConfirm(`Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`))) return;
+    if (
+      !(await askConfirm(
+        `Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`,
+      ))
+    )
+      return;
     rideFiles.file(ride.id).clear();
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
     setVersion((v) => v + 1);
   };
 
-  if (open) return <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} />;
+  if (open)
+    return (
+      <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} />
+    );
   return (
     <section className="history">
       <h2>Ride history</h2>
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? (
-        <EmptyState icon="history" title="No Rides yet" actionLabel="Pick a Workout" onAction={onStartRide}>
-          Finished Rides appear here. Open the Workout Library, choose a Workout and start a Ride.
+        <EmptyState
+          icon="history"
+          title="No Rides yet"
+          actionLabel="Pick a Workout"
+          onAction={onStartRide}
+        >
+          Finished Rides appear here. Open the Workout Library, choose a Workout
+          and start a Ride.
         </EmptyState>
       ) : null}
       {rides && rides.length > 0 ? (
@@ -100,45 +148,68 @@ export function RideHistory({ rideFiles, library, refreshKey, onStartRide }: { r
           <tbody>
             {rides.map((r) => {
               const uploadState = uploads[r.id];
-              const uploadMessage = uploadState && uploadState !== "busy" ? uploadState : null;
+              const uploadMessage =
+                uploadState && uploadState !== "busy" ? uploadState : null;
               return (
-              <tr key={r.id}>
-                <td>{when(r.startedAt)}</td>
-                <td>{r.name}</td>
-                <td align="right">{formatDuration(r.durationSeconds)}</td>
-                <td align="right">{num(r.load)}</td>
-                <td align="right">{num(r.plannedLoad)}</td>
-                <td>
-                  <button type="button" onClick={() => void show(r.id)}>
-                    Open
-                  </button>{" "}
-                  {isOutdoorRideId(r.id) ? null : (
-                    <>
-                      <button type="button" onClick={() => void downloadFit(r)}>
-                        Download .fit
-                      </button>{" "}
-                      {library.isUploaded(r.id) ? (
-                        <span><Icon name="check" /> Uploaded</span>
-                      ) : (
-                        <button type="button" disabled={uploadState === "busy"} onClick={() => void upload(r)}>
-                          {uploadState === undefined || uploadState === "busy" ? "Upload to intervals.icu" : "Retry Upload"}
-                        </button>
-                      )}{" "}
-                      <a href="https://www.strava.com/upload/select" target="_blank" rel="noreferrer">
-                        Strava upload page
-                      </a>{" "}
-                    </>
-                  )}
-                  <button type="button" onClick={() => void remove(r)} className="danger">
-                    Delete…
-                  </button>
-                  {uploadMessage ? (
-                    <div role={uploadMessage.failed ? "alert" : "status"} className={uploadMessage.failed ? "danger" : "success"}>
-                      {uploadMessage.text}
-                    </div>
-                  ) : null}
-                </td>
-              </tr>
+                <tr key={r.id}>
+                  <td>{when(r.startedAt)}</td>
+                  <td>{r.name}</td>
+                  <td align="right">{formatDuration(r.durationSeconds)}</td>
+                  <td align="right">{num(r.load)}</td>
+                  <td align="right">{num(r.plannedLoad)}</td>
+                  <td>
+                    <button type="button" onClick={() => void show(r.id)}>
+                      Open
+                    </button>{" "}
+                    {isOutdoorRideId(r.id) ? null : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void downloadFit(r)}
+                        >
+                          Download .fit
+                        </button>{" "}
+                        {library.isUploaded(r.id) ? (
+                          <span>
+                            <Icon name="check" /> Uploaded
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={uploadState === "busy"}
+                            onClick={() => void upload(r)}
+                          >
+                            {uploadState === undefined || uploadState === "busy"
+                              ? "Upload to intervals.icu"
+                              : "Retry Upload"}
+                          </button>
+                        )}{" "}
+                        <a
+                          href="https://www.strava.com/upload/select"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Strava upload page
+                        </a>{" "}
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void remove(r)}
+                      className="danger"
+                    >
+                      Delete…
+                    </button>
+                    {uploadMessage ? (
+                      <div
+                        role={uploadMessage.failed ? "alert" : "status"}
+                        className={uploadMessage.failed ? "danger" : "success"}
+                      >
+                        {uploadMessage.text}
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
               );
             })}
           </tbody>
@@ -157,7 +228,15 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: Analysis; onBack: () => void; outdoorPanel?: ReactNode }) {
+export function AnalysisView({
+  analysis: a,
+  onBack,
+  outdoorPanel,
+}: {
+  analysis: Analysis;
+  onBack: () => void;
+  outdoorPanel?: ReactNode;
+}) {
   useBack(onBack);
   const r = a.ridden;
   const p = a.planned;
@@ -172,13 +251,26 @@ export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: 
       {outdoorPanel}
       {r ? (
         <div className="history-stats">
-          <Stat label="Duration (ridden)" value={formatDuration(r.durationSeconds)} />
+          <Stat
+            label="Duration (ridden)"
+            value={formatDuration(r.durationSeconds)}
+          />
           <Stat label="Average power" value={`${num(r.averagePower)} W`} />
-          <Stat label="Normalized power" value={`${num(r.normalizedPower)} W`} />
+          <Stat
+            label="Normalized power"
+            value={`${num(r.normalizedPower)} W`}
+          />
           <Stat label="IF" value={num(r.intensityFactor, 2)} />
           <Stat label="Load" value={num(r.load)} />
           <Stat label="Planned Load" value={p ? num(p.load) : "-"} />
-          <Stat label="Ridden vs planned" value={a.loadDifference === null ? "-" : `${a.loadDifference >= 0 ? "+" : ""}${a.loadDifference.toFixed(1)}`} />
+          <Stat
+            label="Ridden vs planned"
+            value={
+              a.loadDifference === null
+                ? "-"
+                : `${a.loadDifference >= 0 ? "+" : ""}${a.loadDifference.toFixed(1)}`
+            }
+          />
         </div>
       ) : (
         <p>Nothing was recorded in this Ride.</p>
@@ -189,8 +281,12 @@ export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: 
           {a.gaps.map((g, i) => (
             <span key={i}>
               {i ? "; " : ""}
-              {g.reason === "crash-recovery" ? "crash" : g.reason === "turbo-disconnected" ? "Turbo dropped" : "Paused"} at {formatClock(g.startSecond)} for{" "}
-              {formatDuration(g.seconds)}
+              {g.reason === "crash-recovery"
+                ? "crash"
+                : g.reason === "turbo-disconnected"
+                  ? "Turbo dropped"
+                  : "Paused"}{" "}
+              at {formatClock(g.startSecond)} for {formatDuration(g.seconds)}
             </span>
           ))}
           . Elapsed time {formatDuration(a.elapsedSeconds)}.
@@ -230,13 +326,24 @@ export function AnalysisView({ analysis: a, onBack, outdoorPanel }: { analysis: 
   );
 }
 
-function Cells({ g }: { g: { sampleCount: number; averagePower: number | null; averageHeartRate: number | null; targetAccuracy: number | null } }) {
+function Cells({
+  g,
+}: {
+  g: {
+    sampleCount: number;
+    averagePower: number | null;
+    averageHeartRate: number | null;
+    targetAccuracy: number | null;
+  };
+}) {
   return (
     <>
       <td align="right">{g.sampleCount}</td>
       <td align="right">{num(g.averagePower)}</td>
       <td align="right">{num(g.averageHeartRate)}</td>
-      <td align="right">{g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`}</td>
+      <td align="right">
+        {g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`}
+      </td>
     </>
   );
 }
@@ -247,7 +354,11 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
     <>
       <tr className="history-group">
         <td>
-          <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            aria-expanded={expanded}
+          >
             <Icon name={expanded ? "down" : "right"} />
           </button>{" "}
           {g.label}
@@ -278,7 +389,10 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
   const [themeKey, setThemeKey] = useState(0);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeKey((k) => k + 1));
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
@@ -286,7 +400,11 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
     if (!el) return;
     const { time, power, heartRate, target } = a.chart;
     const text = chartColour("--color-muted");
-    const axis = { stroke: text, grid: { stroke: chartColour("--color-track"), width: 1 }, ticks: { stroke: chartColour("--color-border"), width: 1 } };
+    const axis = {
+      stroke: text,
+      grid: { stroke: chartColour("--color-track"), width: 1 },
+      ticks: { stroke: chartColour("--color-border"), width: 1 },
+    };
     const plot = new uPlot(
       {
         width: el.clientWidth || 900,
@@ -295,13 +413,39 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
         axes: [
           { ...axis, values: (_u, ticks) => ticks.map((t) => formatClock(t)) },
           { ...axis, label: "W" },
-          { ...axis, side: 1, scale: "hr", label: "bpm", grid: { show: false } },
+          {
+            ...axis,
+            side: 1,
+            scale: "hr",
+            label: "bpm",
+            grid: { show: false },
+          },
         ],
         series: [
-          { label: "Time", value: (_u, v) => (v === null ? "-" : formatClock(v)) },
-          { label: "Power", stroke: chartColour("--color-chart-power"), width: 1.5, spanGaps: false },
-          { label: "Heart rate", stroke: chartColour("--color-chart-hr"), width: 1.5, scale: "hr", spanGaps: false },
-          { label: "Target", stroke: chartColour("--color-chart-target"), dash: [6, 4], width: 1.5, spanGaps: false },
+          {
+            label: "Time",
+            value: (_u, v) => (v === null ? "-" : formatClock(v)),
+          },
+          {
+            label: "Power",
+            stroke: chartColour("--color-chart-power"),
+            width: 1.5,
+            spanGaps: false,
+          },
+          {
+            label: "Heart rate",
+            stroke: chartColour("--color-chart-hr"),
+            width: 1.5,
+            scale: "hr",
+            spanGaps: false,
+          },
+          {
+            label: "Target",
+            stroke: chartColour("--color-chart-target"),
+            dash: [6, 4],
+            width: 1.5,
+            spanGaps: false,
+          },
         ],
       },
       [[...time], [...power], [...heartRate], [...target]],

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * FIT export: generates a FIT activity file from a finished Ride File on demand
  * (ADR 0001: the live format is JSONL, FIT is only ever an export).
@@ -49,11 +50,27 @@ interface Field {
   readonly size?: number;
 }
 
-const SIZE: Record<number, number> = { [STRING]: 1, [ENUM]: 1, [UINT8]: 1, [UINT16]: 2, [UINT32]: 4, [UINT32Z]: 4 };
-const INVALID: Record<number, number> = { [ENUM]: 0xff, [UINT8]: 0xff, [UINT16]: 0xffff, [UINT32]: 0xffffffff, [UINT32Z]: 0 };
+const SIZE: Record<number, number> = {
+  [STRING]: 1,
+  [ENUM]: 1,
+  [UINT8]: 1,
+  [UINT16]: 2,
+  [UINT32]: 4,
+  [UINT32Z]: 4,
+};
+const INVALID: Record<number, number> = {
+  [ENUM]: 0xff,
+  [UINT8]: 0xff,
+  [UINT16]: 0xffff,
+  [UINT32]: 0xffffffff,
+  [UINT32Z]: 0,
+};
 
 function crc16(bytes: readonly number[], crc = 0): number {
-  const table = [0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401, 0xa001, 0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01, 0x8801, 0x4400];
+  const table = [
+    0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401, 0xa001,
+    0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01, 0x8801, 0x4400,
+  ];
   for (const byte of bytes) {
     let tmp = table[crc & 0xf]!;
     crc = (crc >> 4) & 0x0fff;
@@ -66,15 +83,29 @@ function crc16(bytes: readonly number[], crc = 0): number {
 }
 
 function littleEndian(value: number, size: number): number[] {
-  return Array.from({ length: size }, (_, i) => Math.floor(value / 2 ** (8 * i)) & 0xff);
+  return Array.from(
+    { length: size },
+    (_, i) => Math.floor(value / 2 ** (8 * i)) & 0xff,
+  );
 }
 
 /** Code point as UTF-8 bytes. */
 function utf8(codePoint: number): number[] {
   if (codePoint < 0x80) return [codePoint];
-  if (codePoint < 0x800) return [0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f)];
-  if (codePoint < 0x10000) return [0xe0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f)];
-  return [0xf0 | (codePoint >> 18), 0x80 | ((codePoint >> 12) & 0x3f), 0x80 | ((codePoint >> 6) & 0x3f), 0x80 | (codePoint & 0x3f)];
+  if (codePoint < 0x800)
+    return [0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f)];
+  if (codePoint < 0x10000)
+    return [
+      0xe0 | (codePoint >> 12),
+      0x80 | ((codePoint >> 6) & 0x3f),
+      0x80 | (codePoint & 0x3f),
+    ];
+  return [
+    0xf0 | (codePoint >> 18),
+    0x80 | ((codePoint >> 12) & 0x3f),
+    0x80 | ((codePoint >> 6) & 0x3f),
+    0x80 | (codePoint & 0x3f),
+  ];
 }
 
 /** UTF-8 cut on a character boundary, null-terminated, zero padded to the width. */
@@ -96,8 +127,15 @@ class FitWriter {
   message(local: number, globalNum: number, fields: readonly Field[]): void {
     const shape = `${globalNum}:${fields.map((f) => `${f.num}/${f.type}`).join(",")}`;
     if (this.defined.get(local) !== shape) {
-      this.data.push(0x40 | local, 0, 0, ...littleEndian(globalNum, 2), fields.length);
-      for (const f of fields) this.data.push(f.num, f.size ?? SIZE[f.type]!, f.type);
+      this.data.push(
+        0x40 | local,
+        0,
+        0,
+        ...littleEndian(globalNum, 2),
+        fields.length,
+      );
+      for (const f of fields)
+        this.data.push(f.num, f.size ?? SIZE[f.type]!, f.type);
       this.defined.set(local, shape);
     }
     this.data.push(local);
@@ -108,12 +146,26 @@ class FitWriter {
       }
       const size = SIZE[f.type]!;
       const v = f.value;
-      this.data.push(...littleEndian(v === null || v === undefined ? INVALID[f.type]! : Math.round(v), size));
+      this.data.push(
+        ...littleEndian(
+          v === null || v === undefined ? INVALID[f.type]! : Math.round(v),
+          size,
+        ),
+      );
     }
   }
 
   finish(): Uint8Array<ArrayBuffer> {
-    const header = [14, 0x20, ...littleEndian(2132, 2), ...littleEndian(this.data.length, 4), 0x2e, 0x46, 0x49, 0x54];
+    const header = [
+      14,
+      0x20,
+      ...littleEndian(2132, 2),
+      ...littleEndian(this.data.length, 4),
+      0x2e,
+      0x46,
+      0x49,
+      0x54,
+    ];
     header.push(...littleEndian(crc16(header), 2));
     const body = [...header, ...this.data];
     return Uint8Array.from([...body, ...littleEndian(crc16(body), 2)]);
@@ -121,8 +173,12 @@ class FitWriter {
 }
 
 const fitTime = (ms: number) => Math.round((ms - FIT_EPOCH_MS) / 1000);
-const mean = (values: readonly number[]) => (values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length);
-const present = (values: readonly (number | null)[]) => values.filter((v): v is number => v !== null);
+const mean = (values: readonly number[]) =>
+  values.length === 0
+    ? null
+    : values.reduce((a, b) => a + b, 0) / values.length;
+const present = (values: readonly (number | null)[]) =>
+  values.filter((v): v is number => v !== null);
 
 interface Span {
   readonly samples: readonly RideSample[];
@@ -153,7 +209,10 @@ function spanFields(
 ): Field[] {
   const s = summary(span);
   const endDistance = span.samples[span.samples.length - 1]!.distance;
-  const distance = endDistance === null || distanceBefore === null ? null : (endDistance - distanceBefore) * DISTANCE_SCALE;
+  const distance =
+    endDistance === null || distanceBefore === null
+      ? null
+      : (endDistance - distanceBefore) * DISTANCE_SCALE;
   return [
     { num: 253, type: UINT32, value: fitTime(s.end) },
     { num: 2, type: UINT32, value: fitTime(s.start) },
@@ -184,20 +243,28 @@ function timerEvent(ts: number, start: boolean): Field[] {
  */
 export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   const state: RideState = foldRideFile(lines);
-  if (state.phase !== "finished") throw new Error("Only a finished Ride can be exported");
+  if (state.phase !== "finished")
+    throw new Error("Only a finished Ride can be exported");
   const samples = state.samples;
-  if (samples.length === 0) throw new Error("This Ride recorded no samples, so there is nothing to export");
+  if (samples.length === 0)
+    throw new Error(
+      "This Ride recorded no samples, so there is nothing to export",
+    );
 
   // Empty Laps (a skipped Step) have no time to describe and are left out.
   const laps = state.laps.filter((l) => l.sampleCount > 0);
   const lapEndsAt = new Map<number, number[]>();
   laps.forEach((l, i) => {
     const lastSampleIndex = l.firstSample + l.sampleCount - 1;
-    lapEndsAt.set(lastSampleIndex, [...(lapEndsAt.get(lastSampleIndex) ?? []), i]);
+    lapEndsAt.set(lastSampleIndex, [
+      ...(lapEndsAt.get(lastSampleIndex) ?? []),
+      i,
+    ]);
   });
 
   /** The running distance before a sample; a Ride File from before Virtual Speed has none. */
-  const distanceBefore = (index: number) => (index === 0 ? 0 : (samples[index - 1]!.distance ?? null));
+  const distanceBefore = (index: number) =>
+    index === 0 ? 0 : (samples[index - 1]!.distance ?? null);
 
   const w = new FitWriter();
   const first = samples[0]!;
@@ -215,13 +282,35 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
       { num: 253, type: UINT32, value: fitTime(s.ts) },
       { num: 3, type: UINT8, value: s.heartRate },
       { num: 4, type: UINT8, value: s.cadence },
-      { num: 5, type: UINT32, value: s.distance === null ? null : s.distance * DISTANCE_SCALE },
-      { num: 6, type: UINT16, value: s.speed === null ? null : s.speed * SPEED_SCALE },
+      {
+        num: 5,
+        type: UINT32,
+        value: s.distance === null ? null : s.distance * DISTANCE_SCALE,
+      },
+      {
+        num: 6,
+        type: UINT16,
+        value: s.speed === null ? null : s.speed * SPEED_SCALE,
+      },
       { num: 7, type: UINT16, value: s.power },
     ]);
     for (const n of lapEndsAt.get(i) ?? []) {
       const lap = laps[n]!;
-      w.message(3, LAP, spanFields(n, { samples: samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount) }, LAP_AVG, distanceBefore(lap.firstSample)));
+      w.message(
+        3,
+        LAP,
+        spanFields(
+          n,
+          {
+            samples: samples.slice(
+              lap.firstSample,
+              lap.firstSample + lap.sampleCount,
+            ),
+          },
+          LAP_AVG,
+          distanceBefore(lap.firstSample),
+        ),
+      );
     }
     const next = samples[i + 1];
     if (next && next.ts - s.ts > GAP_MS) {
@@ -232,7 +321,10 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   w.message(1, EVENT, timerEvent(last.ts, false));
 
   // The same numbers Analysis shows for the Ride; total work is in joules.
-  const stats = calculate(samples.map((p) => p.power), state.ftp);
+  const stats = calculate(
+    samples.map((p) => p.power),
+    state.ftp,
+  );
   const sessionNumbers: Field[] = stats
     ? [
         { num: 48, type: UINT32, value: stats.workKj * 1000 },
@@ -244,15 +336,25 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
     : [];
   w.message(6, WORKOUT, [
     { num: 4, type: ENUM, value: SPORT_CYCLING },
-    { num: 8, type: STRING, value: 0, text: state.name, size: WORKOUT_NAME_BYTES },
+    {
+      num: 8,
+      type: STRING,
+      value: 0,
+      text: state.name,
+      size: WORKOUT_NAME_BYTES,
+    },
   ]);
-  w.message(4, SESSION, spanFields(0, { samples }, SESSION_AVG, 0, [
-    { num: 5, type: ENUM, value: SPORT_CYCLING },
-    { num: 6, type: ENUM, value: SUB_SPORT_VIRTUAL },
-    { num: 25, type: UINT16, value: 0 },
-    { num: 26, type: UINT16, value: laps.length },
-    ...sessionNumbers,
-  ]));
+  w.message(
+    4,
+    SESSION,
+    spanFields(0, { samples }, SESSION_AVG, 0, [
+      { num: 5, type: ENUM, value: SPORT_CYCLING },
+      { num: 6, type: ENUM, value: SUB_SPORT_VIRTUAL },
+      { num: 25, type: UINT16, value: 0 },
+      { num: 26, type: UINT16, value: laps.length },
+      ...sessionNumbers,
+    ]),
+  );
   const whole = summary({ samples });
   w.message(5, ACTIVITY, [
     { num: 253, type: UINT32, value: fitTime(last.ts) },

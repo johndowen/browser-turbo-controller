@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Analysis: the post-Ride review of a finished Ride File. Everything is derived
  * from the Ride File by folding it, and the headline numbers come from the same
@@ -8,9 +9,20 @@
  * are reported as gaps and break the chart's lines.
  */
 import { calculate, type PowerStats } from "./calc.js";
-import { foldRideFile, type Gap, type PauseReason, type RideState } from "./ride.js";
+import {
+  analyseOutdoorRide,
+  type LoadSource,
+  loadSourceOf,
+  outdoorName,
+  readOutdoorRide,
+} from "./outdoorStore.js";
+import {
+  foldRideFile,
+  type Gap,
+  type PauseReason,
+  type RideState,
+} from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
-import { analyseOutdoorRide, loadSourceOf, outdoorName, readOutdoorRide, type LoadSource } from "./outdoorStore.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow {
@@ -78,24 +90,39 @@ export interface Analysis {
   readonly gaps: readonly GapRow[];
   readonly chart: ChartSeries;
   /** Set for an Outdoor Ride: its Load and where it came from (null for an Indoor Ride). */
-  readonly outdoorLoad: { readonly source: LoadSource; readonly load: number } | null;
+  readonly outdoorLoad: {
+    readonly source: LoadSource;
+    readonly load: number;
+  } | null;
 }
 
-const mean = (values: readonly number[]) => (values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length);
+const mean = (values: readonly number[]) =>
+  values.length === 0
+    ? null
+    : values.reduce((a, b) => a + b, 0) / values.length;
 
 function accuracy(power: number | null, target: number | null): number | null {
-  return power === null || target === null || target === 0 ? null : (power / target) * 100;
+  return power === null || target === null || target === 0
+    ? null
+    : (power / target) * 100;
 }
 
-function stepLabel(label: string | undefined, stepIndex: number | null): string {
+function stepLabel(
+  label: string | undefined,
+  stepIndex: number | null,
+): string {
   if (label?.trim()) return label;
   return stepIndex === null ? "Cool-down" : `Step ${stepIndex + 1}`;
 }
 
 function lapRows(state: RideState): LapRow[] {
   return state.laps.map((lap) => {
-    const samples = state.samples.slice(lap.firstSample, lap.firstSample + lap.sampleCount);
-    const step = lap.stepIndex === null ? undefined : state.plan.steps[lap.stepIndex];
+    const samples = state.samples.slice(
+      lap.firstSample,
+      lap.firstSample + lap.sampleCount,
+    );
+    const step =
+      lap.stepIndex === null ? undefined : state.plan.steps[lap.stepIndex];
     const averagePower = mean(samples.map((s) => s.power));
     const averageTarget = mean(samples.map((s) => s.target));
     const base = stepLabel(step?.label, lap.stepIndex);
@@ -107,7 +134,9 @@ function lapRows(state: RideState): LapRow[] {
       startSecond: lap.startSecond,
       sampleCount: samples.length,
       averagePower,
-      averageHeartRate: mean(samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))),
+      averageHeartRate: mean(
+        samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate])),
+      ),
       averageTarget,
       targetAccuracy: accuracy(averagePower, averageTarget),
     };
@@ -115,7 +144,11 @@ function lapRows(state: RideState): LapRow[] {
 }
 
 /** Sample-weighted mean of a per-Lap average. */
-function weighted(laps: readonly LapRow[], pick: (l: LapRow) => number | null, weight: (l: LapRow) => number): number | null {
+function weighted(
+  laps: readonly LapRow[],
+  pick: (l: LapRow) => number | null,
+  weight: (l: LapRow) => number,
+): number | null {
   let sum = 0;
   let total = 0;
   for (const lap of laps) {
@@ -128,21 +161,40 @@ function weighted(laps: readonly LapRow[], pick: (l: LapRow) => number | null, w
 }
 
 function makeGroup(label: string, laps: readonly LapRow[]): LapGroup {
-  const averagePower = weighted(laps, (l) => l.averagePower, (l) => l.sampleCount);
-  const averageTarget = weighted(laps, (l) => l.averageTarget, (l) => l.sampleCount);
+  const averagePower = weighted(
+    laps,
+    (l) => l.averagePower,
+    (l) => l.sampleCount,
+  );
+  const averageTarget = weighted(
+    laps,
+    (l) => l.averageTarget,
+    (l) => l.sampleCount,
+  );
   return {
     label,
     laps,
     sampleCount: laps.reduce((n, l) => n + l.sampleCount, 0),
     averagePower,
     // Heart-rate averages are weighted by the seconds with a reading, which Laps do not carry; approximate by sample count.
-    averageHeartRate: weighted(laps, (l) => l.averageHeartRate, (l) => l.sampleCount),
+    averageHeartRate: weighted(
+      laps,
+      (l) => l.averageHeartRate,
+      (l) => l.sampleCount,
+    ),
     averageTarget,
     targetAccuracy: accuracy(averagePower, averageTarget),
   };
 }
 
-const shortDuration = (s: number) => (s % 3600 === 0 ? `${s / 3600}h` : s % 60 === 0 ? `${s / 60}m` : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${s % 60}s`);
+const shortDuration = (s: number) =>
+  s % 3600 === 0
+    ? `${s / 3600}h`
+    : s % 60 === 0
+      ? `${s / 60}m`
+      : s < 60
+        ? `${s}s`
+        : `${Math.floor(s / 60)}m${s % 60}s`;
 
 /**
  * Groups the step Laps of a repeat block, e.g. "10 x 20s/40s". A new block
@@ -159,14 +211,27 @@ function groupLaps(state: RideState, laps: readonly LapRow[]): LapGroup[] {
     const pass: number[] = [];
     for (let i = run[0]!.stepIndex!; ; i++) {
       const s = state.plan.steps[i];
-      if (!s?.repetition || s.repetition.index !== first.repetition!.index || s.repetition.count !== first.repetition!.count) break;
+      if (
+        !s?.repetition ||
+        s.repetition.index !== first.repetition!.index ||
+        s.repetition.count !== first.repetition!.count
+      )
+        break;
       pass.push(s.durationSeconds);
     }
-    groups.push(makeGroup(`${first.repetition!.count} x ${pass.map(shortDuration).join("/")}`, run));
+    groups.push(
+      makeGroup(
+        `${first.repetition!.count} x ${pass.map(shortDuration).join("/")}`,
+        run,
+      ),
+    );
     run = [];
   };
   for (const lap of laps) {
-    const step = lap.kind === "step" && lap.stepIndex !== null ? state.plan.steps[lap.stepIndex] : undefined;
+    const step =
+      lap.kind === "step" && lap.stepIndex !== null
+        ? state.plan.steps[lap.stepIndex]
+        : undefined;
     if (!step?.repetition) {
       flush();
       groups.push(makeGroup(lap.label, [lap]));
@@ -184,7 +249,12 @@ function groupLaps(state: RideState, laps: readonly LapRow[]): LapGroup[] {
 function gapRows(state: RideState, startedAt: number): GapRow[] {
   return state.pauses.map((g: Gap) => {
     const to = g.to ?? g.recoveredAt ?? state.lastTs;
-    return { reason: g.reason, from: g.from, startSecond: (g.from - startedAt) / 1000, seconds: Math.max(0, (to - g.from) / 1000) };
+    return {
+      reason: g.reason,
+      from: g.from,
+      startSecond: (g.from - startedAt) / 1000,
+      seconds: Math.max(0, (to - g.from) / 1000),
+    };
   });
 }
 
@@ -216,10 +286,18 @@ export function analyseRide(lines: readonly string[]): Analysis {
   const outdoor = readOutdoorRide(lines);
   if (outdoor) return analyseOutdoorRide(outdoor);
   const state = foldRideFile(lines);
-  if (state.phase !== "finished") throw new Error("Only a finished Ride can be analysed");
-  const startedAt = (JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }).ts;
-  const ridden = calculate(state.samples.map((s) => s.power), state.ftp);
-  const planned = state.plan.watts ? calculate(state.plan.watts, state.ftp) : null;
+  if (state.phase !== "finished")
+    throw new Error("Only a finished Ride can be analysed");
+  const startedAt = (
+    JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+  ).ts;
+  const ridden = calculate(
+    state.samples.map((s) => s.power),
+    state.ftp,
+  );
+  const planned = state.plan.watts
+    ? calculate(state.plan.watts, state.ftp)
+    : null;
   const laps = lapRows(state);
   return {
     name: state.name,
@@ -229,7 +307,9 @@ export function analyseRide(lines: readonly string[]): Analysis {
     ridden,
     planned,
     loadDifference: ridden && planned ? ridden.load - planned.load : null,
-    averageHeartRate: mean(state.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))),
+    averageHeartRate: mean(
+      state.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate])),
+    ),
     distanceMeters: state.samples.at(-1)?.distance ?? null,
     laps,
     groups: groupLaps(state, laps),
@@ -271,8 +351,12 @@ function powerGraph(powers: readonly number[], ftp: number): PowerSlice[] {
   const n = Math.min(GRAPH_SLICES, powers.length);
   const slices: PowerSlice[] = [];
   for (let i = 0; i < n; i++) {
-    const part = powers.slice(Math.floor((i * powers.length) / n), Math.floor(((i + 1) * powers.length) / n));
-    const percentOfFtp = (part.reduce((a, b) => a + b, 0) / part.length / ftp) * 100;
+    const part = powers.slice(
+      Math.floor((i * powers.length) / n),
+      Math.floor(((i + 1) * powers.length) / n),
+    );
+    const percentOfFtp =
+      (part.reduce((a, b) => a + b, 0) / part.length / ftp) * 100;
     slices.push({ percentOfFtp, zone: zoneOf(percentOfFtp) });
   }
   return slices;
@@ -299,7 +383,12 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           averageHeartRate: outdoor.summary.averageHeartRate,
           distanceMeters: outdoor.summary.distanceMeters,
           powerGraph: outdoor.load.ftp
-            ? powerGraph(outdoor.samples.flatMap((s) => (s.power === null ? [] : [s.power])), outdoor.load.ftp)
+            ? powerGraph(
+                outdoor.samples.flatMap((s) =>
+                  s.power === null ? [] : [s.power],
+                ),
+                outdoor.load.ftp,
+              )
             : [],
         });
         continue;
@@ -317,11 +406,12 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
         averagePower: a.ridden?.averagePower ?? null,
         averageHeartRate: a.averageHeartRate,
         distanceMeters: a.distanceMeters,
-        powerGraph: powerGraph(a.chart.power.flatMap((p) => (p === null ? [] : [p])), a.ftp),
+        powerGraph: powerGraph(
+          a.chart.power.flatMap((p) => (p === null ? [] : [p])),
+          a.ftp,
+        ),
       });
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   return rides.sort((x, y) => y.startedAt - x.startedAt);
 }

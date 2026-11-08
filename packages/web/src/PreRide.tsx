@@ -1,10 +1,18 @@
-import { useMemo, type ReactNode } from "react";
-import { ZONES, calculate, parseWorkout, planWorkout, type Device, type Turbo } from "@turbo/core";
-import { Icon, type IconName } from "./icons.js";
+// biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
+import {
+  calculate,
+  type Device,
+  parseWorkout,
+  planWorkout,
+  type Turbo,
+  ZONES,
+} from "@turbo/core";
+import { type ReactNode, useMemo } from "react";
 import { formatDuration } from "./format.js";
+import { Icon, type IconName } from "./icons.js";
+import type { Simulation } from "./RideScreen.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
-import type { Simulation } from "./RideScreen.js";
 import "./preRide.css";
 
 export const SPEEDS = [0, 1, 10, 60] as const;
@@ -37,8 +45,13 @@ export interface PreRideProps {
 }
 
 /** Why Start Ride is not available yet, or null when it is. */
-export function startBlocker(realTurbo: Turbo | null, useSimulated: boolean): string | null {
-  return realTurbo || useSimulated ? null : "Pair a Turbo or use the simulated Turbo to start.";
+export function startBlocker(
+  realTurbo: Turbo | null,
+  useSimulated: boolean,
+): string | null {
+  return realTurbo || useSimulated
+    ? null
+    : "Pair a Turbo or use the simulated Turbo to start.";
 }
 
 /**
@@ -48,7 +61,10 @@ export function startBlocker(realTurbo: Turbo | null, useSimulated: boolean): st
  */
 export function PreRide(p: PreRideProps) {
   const parsed = useMemo(() => parseWorkout(p.text), [p.text]);
-  const plan = useMemo(() => (parsed.ok ? planWorkout(parsed.workout, p.ftp) : null), [parsed, p.ftp]);
+  const plan = useMemo(
+    () => (parsed.ok ? planWorkout(parsed.workout, p.ftp) : null),
+    [parsed, p.ftp],
+  );
   const stats = useMemo(() => {
     if (!plan) return null;
     if (plan.watts && p.ftp !== null) return calculate(plan.watts, p.ftp);
@@ -58,34 +74,56 @@ export function PreRide(p: PreRideProps) {
 
   const blocker = startBlocker(p.realTurbo, p.useSimulated);
   const supported = bluetoothSupported();
-  const zones = stats ? ZONES.map((zone, i) => ({ zone, seconds: stats.zoneSeconds[i] ?? 0 })).filter((z) => z.seconds > 0) : [];
+  const zones = stats
+    ? ZONES.map((zone, i) => ({
+        zone,
+        seconds: stats.zoneSeconds[i] ?? 0,
+      })).filter((z) => z.seconds > 0)
+    : [];
 
-  const pairedDevices: Record<DeviceKind, Device | null> = { turbo: p.realTurbo, strap: p.realStrap, meter: p.powerMeter };
+  const pairedDevices: Record<DeviceKind, Device | null> = {
+    turbo: p.realTurbo,
+    strap: p.realStrap,
+    meter: p.powerMeter,
+  };
 
   const status = (kind: DeviceKind): string => {
     const device = pairedDevices[kind];
     if (p.connecting === kind) return "Connecting";
-    if (!device) return kind === "turbo" && p.useSimulated ? "Simulated" : "Not paired";
+    if (!device)
+      return kind === "turbo" && p.useSimulated ? "Simulated" : "Not paired";
     return device.connected ? "Paired" : "Dropped";
   };
 
-  const row = (kind: DeviceKind, icon: IconName, label: string, hint?: string): ReactNode => {
+  const row = (
+    kind: DeviceKind,
+    icon: IconName,
+    label: string,
+    hint?: string,
+  ): ReactNode => {
     const device = pairedDevices[kind];
     const paired = device !== null;
     const name = device?.name;
     return (
       <li className="preride-device">
-        <span className="preride-device__icon"><Icon name={icon} /></span>
+        <span className="preride-device__icon">
+          <Icon name={icon} />
+        </span>
         <div className="preride-device__text">
           <b>{label}</b>
           <span className="preride-device__status" data-status={status(kind)}>
-            {status(kind)}{name ? `: ${name}` : ""}
+            {status(kind)}
+            {name ? `: ${name}` : ""}
           </span>
           {hint ? <span className="preride-hint">{hint}</span> : null}
         </div>
         {supported ? (
           <div className="preride-device__actions">
-            <button type="button" disabled={p.connecting !== null} onClick={() => p.onPair(kind)}>
+            <button
+              type="button"
+              disabled={p.connecting !== null}
+              onClick={() => p.onPair(kind)}
+            >
               {paired ? "Pair a different one" : "Pair"}
             </button>
             {paired ? (
@@ -110,7 +148,9 @@ export function PreRide(p: PreRideProps) {
       </div>
 
       <div className="card preride-workout">
-        {plan && plan.percent ? <WorkoutGraph plan={plan} percent={plan.percent} ftp={p.ftp} /> : null}
+        {plan && plan.percent ? (
+          <WorkoutGraph plan={plan} percent={plan.percent} ftp={p.ftp} />
+        ) : null}
         {stats ? (
           <p className="preride-summary">
             <span>{formatDuration(stats.durationSeconds)}</span>
@@ -118,45 +158,84 @@ export function PreRide(p: PreRideProps) {
             {zones.length > 0 ? (
               <span className="preride-zones">
                 {zones.map(({ zone, seconds }) => (
-                  <span key={zone.id}>{zone.id} {formatDuration(seconds)}</span>
+                  <span key={zone.id}>
+                    {zone.id} {formatDuration(seconds)}
+                  </span>
                 ))}
               </span>
             ) : null}
           </p>
         ) : plan ? (
-          <p className="preride-summary">{formatDuration(plan.durationSeconds)}. Set your FTP to see Load and Zones.</p>
+          <p className="preride-summary">
+            {formatDuration(plan.durationSeconds)}. Set your FTP to see Load and
+            Zones.
+          </p>
         ) : null}
       </div>
 
       <div className="card preride-devices">
         <h2>Devices</h2>
-        {supported ? null : <p role="note" className="preride-hint">{bluetoothUnsupported}</p>}
+        {supported ? null : (
+          <p role="note" className="preride-hint">
+            {bluetoothUnsupported}
+          </p>
+        )}
         <ul>
           {row("turbo", "turbo", "Turbo")}
           {row("strap", "heart", "Heart-rate strap", "Optional.")}
-          {row("meter", "powerMeter", "Power meter", "Optional. Overrides Turbo power.")}
+          {row(
+            "meter",
+            "powerMeter",
+            "Power meter",
+            "Optional. Overrides Turbo power.",
+          )}
         </ul>
         {p.realTurbo ? null : (
-          <button type="button" className="btn" aria-pressed={p.useSimulated} onClick={p.onUseSimulated}>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={p.useSimulated}
+            onClick={p.onUseSimulated}
+          >
             Use simulated Turbo
           </button>
         )}
       </div>
 
       <div className="preride-start">
-        <button type="button" className="btn btn-primary" disabled={blocker !== null} aria-describedby="preride-note" onClick={p.onStart}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={blocker !== null}
+          aria-describedby="preride-note"
+          onClick={p.onStart}
+        >
           <Icon name="play" />
           Start Ride
         </button>
-        <p id="preride-note" className="preride-hint">{blocker ?? "The Ride starts Paused until you start pedalling."}</p>
+        <p id="preride-note" className="preride-hint">
+          {blocker ?? "The Ride starts Paused until you start pedalling."}
+        </p>
         {p.message ? (
-          <p role={p.message.bad ? "alert" : "status"} className={p.message.bad ? "ride-message-bad" : "ride-message"}>
+          <p
+            role={p.message.bad ? "alert" : "status"}
+            className={p.message.bad ? "ride-message-bad" : "ride-message"}
+          >
             {p.message.text}
           </p>
         ) : null}
       </div>
 
-      {p.realTurbo || !p.useSimulated ? null : <Simulator sim={p.sim} speed={p.speed} turboSimulated onSpeed={p.onSpeed} onSkip={p.onSkip} onDevice={p.onDevice} />}
+      {p.realTurbo || !p.useSimulated ? null : (
+        <Simulator
+          sim={p.sim}
+          speed={p.speed}
+          turboSimulated
+          onSpeed={p.onSpeed}
+          onSkip={p.onSkip}
+          onDevice={p.onDevice}
+        />
+      )}
     </section>
   );
 }
@@ -177,7 +256,11 @@ export interface SimulatorProps {
 export function Simulator(p: SimulatorProps) {
   const { sim } = p;
   return (
-    <details className={p.overlay ? "card preride-sim preride-sim--overlay" : "card preride-sim"}>
+    <details
+      className={
+        p.overlay ? "card preride-sim preride-sim--overlay" : "card preride-sim"
+      }
+    >
       <summary>
         Simulator <span className="preride-badge">developer tool</span>
       </summary>
@@ -187,28 +270,78 @@ export function Simulator(p: SimulatorProps) {
             <div role="radiogroup" aria-label="Simulated time">
               {SPEEDS.map((s) => (
                 <label key={s} className="ride-speed">
-                  <input type="radio" name="speed" checked={p.speed === s} onChange={() => p.onSpeed(s)} /> {s === 0 ? "Stopped" : `${s}x`}
+                  <input
+                    type="radio"
+                    name="speed"
+                    checked={p.speed === s}
+                    onChange={() => p.onSpeed(s)}
+                  />{" "}
+                  {s === 0 ? "Stopped" : `${s}x`}
                 </label>
               ))}
-              <button type="button" onClick={() => p.onSkip(60)}>+1 min</button>
+              <button type="button" onClick={() => p.onSkip(60)}>
+                +1 min
+              </button>
             </div>
-            <button type="button" onClick={() => p.onDevice(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
+            <button
+              type="button"
+              onClick={() =>
+                p.onDevice(
+                  sim.turbo.pedalling
+                    ? "Rider stopped pedalling"
+                    : "Rider is pedalling",
+                  () => sim.turbo.setPedalling(!sim.turbo.pedalling),
+                )
+              }
+            >
               {sim.turbo.pedalling ? "Stop pedalling" : "Start pedalling"}
             </button>
             <label>
-              <input type="checkbox" onChange={(e) => sim.turbo.setNoise(e.target.checked ? 0.08 : 0)} /> Noisy power
+              <input
+                type="checkbox"
+                onChange={(e) =>
+                  sim.turbo.setNoise(e.target.checked ? 0.08 : 0)
+                }
+              />{" "}
+              Noisy power
             </label>
             {sim.turbo.connected ? (
-              <button type="button" onClick={() => p.onDevice("Turbo disconnected", sim.turbo.drop)}>Drop Turbo</button>
+              <button
+                type="button"
+                onClick={() => p.onDevice("Turbo disconnected", sim.turbo.drop)}
+              >
+                Drop Turbo
+              </button>
             ) : (
-              <button type="button" onClick={() => p.onDevice("Turbo reconnected", sim.turbo.reconnect)}>Reconnect Turbo</button>
+              <button
+                type="button"
+                onClick={() =>
+                  p.onDevice("Turbo reconnected", sim.turbo.reconnect)
+                }
+              >
+                Reconnect Turbo
+              </button>
             )}
           </>
         ) : null}
         {sim.strap.connected ? (
-          <button type="button" onClick={() => p.onDevice("Heart-rate strap dropped", sim.strap.drop)}>Drop heart-rate strap</button>
+          <button
+            type="button"
+            onClick={() =>
+              p.onDevice("Heart-rate strap dropped", sim.strap.drop)
+            }
+          >
+            Drop heart-rate strap
+          </button>
         ) : (
-          <button type="button" onClick={() => p.onDevice("Heart-rate strap returned", sim.strap.reconnect)}>Reconnect heart-rate strap</button>
+          <button
+            type="button"
+            onClick={() =>
+              p.onDevice("Heart-rate strap returned", sim.strap.reconnect)
+            }
+          >
+            Reconnect heart-rate strap
+          </button>
         )}
       </div>
     </details>

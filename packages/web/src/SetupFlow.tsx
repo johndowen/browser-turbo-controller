@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Icon } from "./icons.js";
+// biome-ignore-all lint/a11y/noAutofocus: focus moved deliberately on dialog open
 import {
+  type Library,
   MAX_FTP,
   MAX_RIDER_WEIGHT,
   MAX_STARTING_LOAD,
@@ -9,11 +9,12 @@ import {
   MIN_RIDER_WEIGHT,
   MIN_STARTING_LOAD,
   MIN_THRESHOLD_HEART_RATE,
-  validateRider,
-  type Library,
   type RiderEntry,
   type RiderField,
+  validateRider,
 } from "@turbo/core";
+import { useState } from "react";
+import { Icon } from "./icons.js";
 import { useBack } from "./remoteNavigation.js";
 
 function todayText(): string {
@@ -42,24 +43,63 @@ const STEPS: readonly SetupStep[] = [
   {
     title: "Your FTP",
     hint: "Your functional threshold power in watts. It turns percent-of-FTP Workout Steps into watts. Skip it and the Workout preview stays in percent of FTP.",
-    fields: [{ key: "ftp", label: "FTP", unit: "W", min: MIN_FTP, max: MAX_FTP, step: 1 }],
+    fields: [
+      {
+        key: "ftp",
+        label: "FTP",
+        unit: "W",
+        min: MIN_FTP,
+        max: MAX_FTP,
+        step: 1,
+      },
+    ],
   },
   {
     title: "Your weight",
     hint: "Used to work out Virtual Speed.",
-    fields: [{ key: "weight", label: "Weight", unit: "kg", min: MIN_RIDER_WEIGHT, max: MAX_RIDER_WEIGHT, step: 0.1 }],
+    fields: [
+      {
+        key: "weight",
+        label: "Weight",
+        unit: "kg",
+        min: MIN_RIDER_WEIGHT,
+        max: MAX_RIDER_WEIGHT,
+        step: 0.1,
+      },
+    ],
   },
   {
     title: "Your Threshold Heart Rate",
     hint: "Used to estimate the Load of Outdoor Rides without power. Find it in intervals.icu, TrainingPeaks or Zwift.",
-    fields: [{ key: "thresholdHeartRate", label: "Threshold Heart Rate", unit: "bpm", min: MIN_THRESHOLD_HEART_RATE, max: MAX_THRESHOLD_HEART_RATE, step: 1 }],
+    fields: [
+      {
+        key: "thresholdHeartRate",
+        label: "Threshold Heart Rate",
+        unit: "bpm",
+        min: MIN_THRESHOLD_HEART_RATE,
+        max: MAX_THRESHOLD_HEART_RATE,
+        step: 1,
+      },
+    ],
   },
   {
     title: "Your starting Fitness and Fatigue",
     hint: "Where you were when you began using this app. Find them in intervals.icu (Fitness chart), TrainingPeaks (CTL and ATL) or Zwift. Enter both, or skip to start from zero.",
     fields: [
-      { key: "startingFitness", label: "Fitness", min: MIN_STARTING_LOAD, max: MAX_STARTING_LOAD, step: 0.1 },
-      { key: "startingFatigue", label: "Fatigue", min: MIN_STARTING_LOAD, max: MAX_STARTING_LOAD, step: 0.1 },
+      {
+        key: "startingFitness",
+        label: "Fitness",
+        min: MIN_STARTING_LOAD,
+        max: MAX_STARTING_LOAD,
+        step: 0.1,
+      },
+      {
+        key: "startingFatigue",
+        label: "Fatigue",
+        min: MIN_STARTING_LOAD,
+        max: MAX_STARTING_LOAD,
+        step: 0.1,
+      },
       { key: "startingAsOf", label: "As of", type: "date" },
     ],
   },
@@ -71,7 +111,13 @@ const STEPS: readonly SetupStep[] = [
  * skipping every step) saves the Profile so the flow does not come back.
  * Back goes to the previous step, and leaving the first step skips setup.
  */
-export function SetupFlow({ library, onDone }: { library: Library; onDone: () => void }) {
+export function SetupFlow({
+  library,
+  onDone,
+}: {
+  library: Library;
+  onDone: () => void;
+}) {
   const [index, setIndex] = useState(0);
   // Running setup again starts from what is saved, so skipping a step keeps its value.
   const baseline = (): Required<RiderEntry> => {
@@ -79,9 +125,16 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
     return {
       ftp: library.ftp === null ? "" : String(library.ftp),
       weight: saved ? String(library.riderWeight) : "",
-      thresholdHeartRate: library.thresholdHeartRate === null ? "" : String(library.thresholdHeartRate),
-      startingFitness: library.startingForm ? String(library.startingForm.fitness) : "",
-      startingFatigue: library.startingForm ? String(library.startingForm.fatigue) : "",
+      thresholdHeartRate:
+        library.thresholdHeartRate === null
+          ? ""
+          : String(library.thresholdHeartRate),
+      startingFitness: library.startingForm
+        ? String(library.startingForm.fitness)
+        : "",
+      startingFatigue: library.startingForm
+        ? String(library.startingForm.fatigue)
+        : "",
       startingAsOf: library.startingForm?.asOf ?? todayText(),
     };
   };
@@ -151,7 +204,11 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
                     setEntry({ ...entry, [f.key]: e.target.value });
                     setErrors([]);
                   }}
-                  className={f.type === "date" ? "input--large" : "input--short input--large"}
+                  className={
+                    f.type === "date"
+                      ? "input--large"
+                      : "input--short input--large"
+                  }
                 />
                 {f.unit ? ` ${f.unit}` : ""}
               </span>

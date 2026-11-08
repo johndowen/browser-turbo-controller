@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildServiceWorker } from "./serviceWorker.js";
 
-const files = ["index.html", "assets/index-abc.js", "assets/index-abc.css", "manifest.webmanifest"];
+const files = [
+  "index.html",
+  "assets/index-abc.js",
+  "assets/index-abc.css",
+  "manifest.webmanifest",
+];
 
 describe("service worker script", () => {
   it("precaches the whole app shell so it loads with no network", () => {

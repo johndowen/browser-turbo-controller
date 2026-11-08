@@ -1,6 +1,15 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Behaviour tests for Analysis: a finished Ride File in, numbers out.
 import { describe, expect, it } from "vitest";
-import { Ride, analyseRide, calculate, listRides, memoryRideFileStore, simulatedHeartRateStrap, simulatedTurbo } from "./index.js";
+import {
+  analyseRide,
+  calculate,
+  listRides,
+  memoryRideFileStore,
+  Ride,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
+} from "./index.js";
 
 const FTP = 200;
 const WORKOUT = `Warmup
@@ -16,7 +25,15 @@ function ride(opts: { pause?: boolean; crash?: boolean } = {}) {
   const clock = { now: () => now };
   const turbo = simulatedTurbo();
   const strap = simulatedHeartRateStrap(140);
-  const started = Ride.start({ name: "Over-unders", text: WORKOUT, ftp: FTP, turbo, heartRateStrap: strap, clock, file: store.file("r1") });
+  const started = Ride.start({
+    name: "Over-unders",
+    text: WORKOUT,
+    ftp: FTP,
+    turbo,
+    heartRateStrap: strap,
+    clock,
+    file: store.file("r1"),
+  });
   if (!started.ok) throw new Error(started.message);
   const r = started.ride;
   const run = (n: number) => {
@@ -43,7 +60,12 @@ describe("analyseRide", () => {
   it("headline numbers equal the calculation module applied to the recorded power", async () => {
     const { store, state } = ride();
     const a = analyseRide(await store.read("r1"));
-    expect(a.ridden).toEqual(calculate(state.samples.map((s) => s.power), FTP));
+    expect(a.ridden).toEqual(
+      calculate(
+        state.samples.map((s) => s.power),
+        FTP,
+      ),
+    );
     expect(a.ridden?.durationSeconds).toBe(state.samples.length);
   });
 
@@ -60,7 +82,10 @@ describe("analyseRide", () => {
     const group = a.groups.find((g) => g.laps.length > 1);
     expect(group).toBeDefined();
     expect(group!.label).toBe("3 x 20s/40s");
-    const power = group!.laps.reduce((sum, l) => sum + l.averagePower! * l.sampleCount, 0);
+    const power = group!.laps.reduce(
+      (sum, l) => sum + l.averagePower! * l.sampleCount,
+      0,
+    );
     const n = group!.laps.reduce((sum, l) => sum + l.sampleCount, 0);
     expect(group!.sampleCount).toBe(n);
     expect(group!.averagePower).toBeCloseTo(power / n, 9);
@@ -72,7 +97,10 @@ describe("analyseRide", () => {
     const { store } = ride();
     const a = analyseRide(await store.read("r1"));
     const lap = a.laps[0]!;
-    expect(lap.targetAccuracy).toBeCloseTo((lap.averagePower! / lap.averageTarget!) * 100, 9);
+    expect(lap.targetAccuracy).toBeCloseTo(
+      (lap.averagePower! / lap.averageTarget!) * 100,
+      9,
+    );
     expect(lap.averageHeartRate).toBe(140);
   });
 
@@ -104,7 +132,15 @@ describe("listRides", () => {
     const mk = (id: string, t0: number, finish: boolean) => {
       let now = t0;
       const turbo = simulatedTurbo();
-      const s = Ride.start({ name: id, text: "-1m 50%", ftp: FTP, turbo, heartRateStrap: null, clock: { now: () => now }, file: store.file(id) });
+      const s = Ride.start({
+        name: id,
+        text: "-1m 50%",
+        ftp: FTP,
+        turbo,
+        heartRateStrap: null,
+        clock: { now: () => now },
+        file: store.file(id),
+      });
       if (!s.ok) throw new Error(s.message);
       turbo.setPedalling(true);
       turbo.setPower(100);
@@ -120,7 +156,10 @@ describe("listRides", () => {
     expect(list.map((r) => r.id)).toEqual(["new", "old"]);
     expect(list[0]).toMatchObject({ name: "new", startedAt: 2_000_000 });
     expect(list[0]!.load).not.toBeNull();
-    expect(list[0]).toMatchObject({ averagePower: 100, averageHeartRate: null });
+    expect(list[0]).toMatchObject({
+      averagePower: 100,
+      averageHeartRate: null,
+    });
     expect(list[0]!.distanceMeters).toBeGreaterThan(0);
     expect(list[0]!.powerGraph.length).toBeGreaterThan(0);
     expect(list[0]!.powerGraph[0]).toMatchObject({ percentOfFtp: 50, zone: 0 });

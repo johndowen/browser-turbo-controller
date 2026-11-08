@@ -1,11 +1,15 @@
 // Behaviour tests for the intervals.icu client: requests sent and HTTP outcomes mapped, through a fake GET.
 import { describe, expect, it } from "vitest";
-import { intervalsIcuActivitySource, type IntervalsGet } from "./index.js";
+import { type IntervalsGet, intervalsIcuActivitySource } from "./index.js";
 
 const CREDS = { athleteId: "i42", apiKey: "secret" };
 const RANGE = { from: "2026-11-01", to: "2026-11-07" };
 
-function fakeGet(status: number, body: unknown = [], bytes = new Uint8Array([1, 2, 3])) {
+function fakeGet(
+  status: number,
+  body: unknown = [],
+  bytes = new Uint8Array([1, 2, 3]),
+) {
   const requests: { url: string; apiKey: string }[] = [];
   const get: IntervalsGet = async (r) => {
     requests.push(r);
@@ -22,7 +26,12 @@ describe("intervals.icu list", () => {
       { name: "no id", start_date: "2026-11-03T09:00:00Z" },
     ]);
     const result = await intervalsIcuActivitySource(get).list(RANGE, CREDS);
-    expect(requests).toEqual([{ url: "https://intervals.icu/api/v1/athlete/i42/activities?oldest=2026-11-01&newest=2026-11-07", apiKey: "secret" }]);
+    expect(requests).toEqual([
+      {
+        url: "https://intervals.icu/api/v1/athlete/i42/activities?oldest=2026-11-01&newest=2026-11-07",
+        apiKey: "secret",
+      },
+    ]);
     expect(result).toEqual({
       ok: true,
       value: [
@@ -38,14 +47,27 @@ describe("intervals.icu list", () => {
     [429, "rate-limit"],
     [500, "network"],
   ])("maps HTTP %i to %s", async (status, reason) => {
-    const result = await intervalsIcuActivitySource(fakeGet(status).get).list(RANGE, CREDS);
+    const result = await intervalsIcuActivitySource(fakeGet(status).get).list(
+      RANGE,
+      CREDS,
+    );
     expect(result).toMatchObject({ ok: false, reason });
   });
 
   it("maps a failed request and an unexpected answer to network", async () => {
-    const down = intervalsIcuActivitySource(async () => { throw new Error("offline"); });
-    expect(await down.list(RANGE, CREDS)).toMatchObject({ ok: false, reason: "network" });
-    expect(await intervalsIcuActivitySource(fakeGet(200, { nope: 1 }).get).list(RANGE, CREDS)).toMatchObject({ ok: false, reason: "network" });
+    const down = intervalsIcuActivitySource(async () => {
+      throw new Error("offline");
+    });
+    expect(await down.list(RANGE, CREDS)).toMatchObject({
+      ok: false,
+      reason: "network",
+    });
+    expect(
+      await intervalsIcuActivitySource(fakeGet(200, { nope: 1 }).get).list(
+        RANGE,
+        CREDS,
+      ),
+    ).toMatchObject({ ok: false, reason: "network" });
   });
 });
 
@@ -54,8 +76,13 @@ describe("intervals.icu download", () => {
 
   it("returns the original file bytes", async () => {
     const { get, requests } = fakeGet(200, null, new Uint8Array([9, 8]));
-    const result = await intervalsIcuActivitySource(get).download(activity, CREDS);
-    expect(requests[0]?.url).toBe("https://intervals.icu/api/v1/activity/i1/file");
+    const result = await intervalsIcuActivitySource(get).download(
+      activity,
+      CREDS,
+    );
+    expect(requests[0]?.url).toBe(
+      "https://intervals.icu/api/v1/activity/i1/file",
+    );
     expect(result).toEqual({ ok: true, value: new Uint8Array([9, 8]) });
   });
 
@@ -66,11 +93,21 @@ describe("intervals.icu download", () => {
     [429, "rate-limit"],
     [503, "network"],
   ])("maps HTTP %i to %s", async (status, reason) => {
-    expect(await intervalsIcuActivitySource(fakeGet(status).get).download(activity, CREDS)).toMatchObject({ ok: false, reason });
+    expect(
+      await intervalsIcuActivitySource(fakeGet(status).get).download(
+        activity,
+        CREDS,
+      ),
+    ).toMatchObject({ ok: false, reason });
   });
 
   it("maps a failed request to network", async () => {
-    const down = intervalsIcuActivitySource(async () => { throw new Error("offline"); });
-    expect(await down.download(activity, CREDS)).toMatchObject({ ok: false, reason: "network" });
+    const down = intervalsIcuActivitySource(async () => {
+      throw new Error("offline");
+    });
+    expect(await down.download(activity, CREDS)).toMatchObject({
+      ok: false,
+      reason: "network",
+    });
   });
 });

@@ -12,6 +12,8 @@ pnpm dev        # start the app locally (Vite dev server)
 pnpm test       # run the tests
 pnpm typecheck  # type check every package
 pnpm build      # production build of the web app into packages/web/dist
+pnpm lint       # Biome format + lint check (what CI runs)
+pnpm lint:fix   # auto-fix formatting and safe lint problems
 ```
 
 ## Layout

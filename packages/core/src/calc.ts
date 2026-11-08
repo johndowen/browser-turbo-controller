@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { ZONES, zoneOf } from "./zones.js";
 
 /**
@@ -45,7 +46,10 @@ function normalizedPower(watts: readonly number[], average: number): number {
 }
 
 /** Returns null for an empty series, which has no meaningful numbers. */
-export function calculate(watts: readonly number[], ftp: number): PowerStats | null {
+export function calculate(
+  watts: readonly number[],
+  ftp: number,
+): PowerStats | null {
   const n = watts.length;
   if (n === 0) return null;
 

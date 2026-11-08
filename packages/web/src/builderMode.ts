@@ -16,7 +16,10 @@ export function loadBuilderMode(storage: ModeStorage | null): BuilderMode {
   }
 }
 
-export function saveBuilderMode(storage: ModeStorage | null, mode: BuilderMode): void {
+export function saveBuilderMode(
+  storage: ModeStorage | null,
+  mode: BuilderMode,
+): void {
   try {
     storage?.setItem(BUILDER_MODE_KEY, mode);
   } catch {
@@ -36,7 +39,13 @@ export function lineStartOffset(text: string, line: number): number {
 }
 
 /** The power shown beside a Step's target: watts for a percent target, percent for watts; null without FTP. */
-export function otherUnit(value: number, unit: "%" | "w", ftp: number | null): string | null {
+export function otherUnit(
+  value: number,
+  unit: "%" | "w",
+  ftp: number | null,
+): string | null {
   if (ftp === null) return null;
-  return unit === "%" ? `${Math.round((value * ftp) / 100)} W` : `${Math.round((value / ftp) * 100)}%`;
+  return unit === "%"
+    ? `${Math.round((value * ftp) / 100)} W`
+    : `${Math.round((value / ftp) * 100)}%`;
 }

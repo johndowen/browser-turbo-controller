@@ -1,5 +1,14 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { describe, expect, it } from "vitest";
-import { Ride, calculate, foldRideFile, liveStats, memoryRideFile, simulatedHeartRateStrap, simulatedTurbo } from "./index.js";
+import {
+  calculate,
+  foldRideFile,
+  liveStats,
+  memoryRideFile,
+  Ride,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
+} from "./index.js";
 
 const FTP = 200;
 // 2 minutes at 100 W, 1 minute at 200 W.
@@ -9,7 +18,15 @@ function ride() {
   const turbo = simulatedTurbo();
   let now = 1_700_000_000_000;
   const file = memoryRideFile();
-  const result = Ride.start({ name: "W", text: WORKOUT, ftp: FTP, turbo, heartRateStrap: simulatedHeartRateStrap(130), clock: { now: () => now }, file });
+  const result = Ride.start({
+    name: "W",
+    text: WORKOUT,
+    ftp: FTP,
+    turbo,
+    heartRateStrap: simulatedHeartRateStrap(130),
+    clock: { now: () => now },
+    file,
+  });
   if (!result.ok) throw new Error(result.message);
   const run = (seconds: number) => {
     for (let i = 0; i < seconds; i++) {
@@ -25,14 +42,22 @@ function ride() {
 describe("live Ride numbers", () => {
   it("is empty before anything is recorded", () => {
     const stats = liveStats(foldRideFile(ride().file.lines().slice(0, 1)));
-    expect(stats).toMatchObject({ elapsedSeconds: 0, averagePower: null, load: null, workKj: 0 });
+    expect(stats).toMatchObject({
+      elapsedSeconds: 0,
+      averagePower: null,
+      load: null,
+      workKj: 0,
+    });
   });
 
   it("derives average power, kJ and live Load from the samples with the shared calculation", () => {
     const { ride: r, run } = ride();
     run(60);
     const stats = liveStats(r.state);
-    const expected = calculate(r.state.samples.map((s) => s.power), FTP)!;
+    const expected = calculate(
+      r.state.samples.map((s) => s.power),
+      FTP,
+    )!;
     expect(stats.averagePower).toBeCloseTo(expected.averagePower);
     expect(stats.workKj).toBeCloseTo(expected.workKj);
     expect(stats.load).toBeCloseTo(expected.load);

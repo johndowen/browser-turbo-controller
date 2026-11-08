@@ -1,17 +1,18 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Behaviour tests for crash-safe Ride Files and Resume. A crash is simulated by
 // throwing away every in-memory object (the Ride, its devices, its file handle)
 // and rebuilding from what the Ride File store holds.
 import { describe, expect, it } from "vitest";
 import {
-  LOW_DEFAULT_WATTS,
-  Ride,
   findInterruptedRide,
+  LOW_DEFAULT_WATTS,
   memoryRideFileStore,
-  simulatedHeartRateStrap,
-  simulatedTurbo,
+  Ride,
   type RideEvent,
   type RideFileStore,
   type RideState,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
 } from "./index.js";
 
 const WORKOUT = `Warmup
@@ -46,7 +47,15 @@ function setup() {
       ride.tick();
     }
   };
-  return { store, clock, ride, turbo, strap, run, wait: (ms: number) => (now += ms) };
+  return {
+    store,
+    clock,
+    ride,
+    turbo,
+    strap,
+    run,
+    wait: (ms: number) => (now += ms),
+  };
 }
 
 /** The parts of a Ride that must survive a crash unchanged. */
@@ -62,15 +71,22 @@ const ridden = (s: RideState) => ({
   laps: s.laps,
 });
 
-async function crashAndRecover(store: RideFileStore, clock: { now: () => number }) {
+async function crashAndRecover(
+  store: RideFileStore,
+  clock: { now: () => number },
+) {
   const found = await findInterruptedRide(store);
   if (!found) throw new Error("expected an interrupted Ride");
-  const result = Ride.recover({ file: store.file(found.id, found.lines), clock });
+  const result = Ride.recover({
+    file: store.file(found.id, found.lines),
+    clock,
+  });
   if (!result.ok) throw new Error(result.message);
   return { id: found.id, ride: result.ride };
 }
 
-const types = (lines: readonly string[]) => lines.map((l) => (JSON.parse(l) as RideEvent).type);
+const types = (lines: readonly string[]) =>
+  lines.map((l) => (JSON.parse(l) as RideEvent).type);
 
 describe("crash Resume", () => {
   it("rebuilds the Ride from the stored file exactly as it was before the crash", async () => {
@@ -94,7 +110,11 @@ describe("crash Resume", () => {
     wait(60_000);
 
     const { ride } = await crashAndRecover(store, clock);
-    expect(ride.state).toMatchObject({ phase: "paused", pauseReason: "crash-recovery", turbo: "dropped" });
+    expect(ride.state).toMatchObject({
+      phase: "paused",
+      pauseReason: "crash-recovery",
+      turbo: "dropped",
+    });
 
     const turbo = simulatedTurbo();
     turbo.setPedalling(true);
@@ -113,7 +133,10 @@ describe("crash Resume", () => {
     turbo.setPedalling(true);
     run(10);
     const { ride } = await crashAndRecover(store, clock);
-    expect(ride.resume()).toEqual({ ok: false, message: expect.stringMatching(/Turbo.*re-pair/i) });
+    expect(ride.resume()).toEqual({
+      ok: false,
+      message: expect.stringMatching(/Turbo.*re-pair/i),
+    });
 
     const disconnected = simulatedTurbo();
     disconnected.drop();
@@ -133,7 +156,15 @@ describe("crash Resume", () => {
     wait(45_000);
     const { ride } = await crashAndRecover(store, clock);
     const recoveredAt = clock.now();
-    expect(ride.state.pauses).toEqual([{ from: lastLine, to: null, reason: "crash-recovery", workoutSecond: 9, recoveredAt }]);
+    expect(ride.state.pauses).toEqual([
+      {
+        from: lastLine,
+        to: null,
+        reason: "crash-recovery",
+        workoutSecond: 9,
+        recoveredAt,
+      },
+    ]);
 
     ride.pairTurbo(simulatedTurbo());
     wait(5_000);
@@ -166,9 +197,16 @@ describe("crash Resume", () => {
       ride.tick();
     };
     for (let i = 0; i < 2; i++) second();
-    expect(ride.pairHeartRateStrap(simulatedHeartRateStrap(140))).toEqual({ ok: true });
+    expect(ride.pairHeartRateStrap(simulatedHeartRateStrap(140))).toEqual({
+      ok: true,
+    });
     for (let i = 0; i < 2; i++) second();
-    expect(ride.state.samples.map((s) => s.heartRate).slice(-4)).toEqual([null, null, 140, 140]);
+    expect(ride.state.samples.map((s) => s.heartRate).slice(-4)).toEqual([
+      null,
+      null,
+      140,
+      140,
+    ]);
   });
 
   it("a crash before pedalling resumes into waiting for the Rider to pedal", async () => {
@@ -208,7 +246,10 @@ describe("crash Resume", () => {
     original.pause();
     wait(30_000);
     const { ride } = await crashAndRecover(store, clock);
-    expect(ride.state.pauses.map((g) => g.reason)).toEqual(["rider", "crash-recovery"]);
+    expect(ride.state.pauses.map((g) => g.reason)).toEqual([
+      "rider",
+      "crash-recovery",
+    ]);
     expect(ride.state.pauses[0]!.to).not.toBeNull();
   });
 
@@ -220,7 +261,10 @@ describe("crash Resume", () => {
     await crashAndRecover(store, clock);
     wait(10_000);
     const { ride } = await crashAndRecover(store, clock);
-    expect(ride.state.pauses.map((g) => g.reason)).toEqual(["crash-recovery", "crash-recovery"]);
+    expect(ride.state.pauses.map((g) => g.reason)).toEqual([
+      "crash-recovery",
+      "crash-recovery",
+    ]);
     expect(ride.state.pauses[1]!.from).toBe(ride.state.pauses[0]!.recoveredAt);
   });
 });
@@ -231,7 +275,12 @@ describe("Ride File storage", () => {
     turbo.setPedalling(true);
     run(15);
     ride.pause();
-    expect(types(await store.read("ride-1"))).toEqual(["ride-start", "pedal", ...Array(14).fill("sample"), "pause"]);
+    expect(types(await store.read("ride-1"))).toEqual([
+      "ride-start",
+      "pedal",
+      ...Array(14).fill("sample"),
+      "pause",
+    ]);
   });
 
   it("does not offer to Resume a finished Ride, and keeps finished Ride Files", async () => {
@@ -258,7 +307,15 @@ describe("Ride File storage", () => {
     const clock = { now: () => now };
     for (const id of ["older", "newer"]) {
       now += 60_000;
-      Ride.start({ name: id, text: "-1m 50%", ftp: FTP, turbo: simulatedTurbo(), heartRateStrap: null, clock, file: store.file(id) });
+      Ride.start({
+        name: id,
+        text: "-1m 50%",
+        ftp: FTP,
+        turbo: simulatedTurbo(),
+        heartRateStrap: null,
+        clock,
+        file: store.file(id),
+      });
     }
     expect((await findInterruptedRide(store))?.id).toBe("newer");
   });
@@ -268,7 +325,12 @@ describe("Ride File storage", () => {
     turbo.setPedalling(true);
     run(5);
     ride.finish();
-    expect(Ride.recover({ file: store.file("ride-1", await store.read("ride-1")), clock })).toEqual({
+    expect(
+      Ride.recover({
+        file: store.file("ride-1", await store.read("ride-1")),
+        clock,
+      }),
+    ).toEqual({
       ok: false,
       message: "This Ride is already finished.",
     });

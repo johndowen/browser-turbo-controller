@@ -1,5 +1,16 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
-import { ZONES, zoneOf, type Plan, type PlannedStep, type RideSample, type Target } from "@turbo/core";
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/a11y/useKeyWithClickEvents: keyboard handled by a sibling control; separate accessibility review
+// biome-ignore-all lint/a11y/noStaticElementInteractions: existing interaction handled elsewhere; separate accessibility review
+// biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+import {
+  type Plan,
+  type PlannedStep,
+  type RideSample,
+  type Target,
+  ZONES,
+  zoneOf,
+} from "@turbo/core";
+import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
 import { formatClock } from "./format.js";
 import "./workouts.css";
 
@@ -29,7 +40,9 @@ export function targetText(target: Target): string {
 }
 
 export function stepName(step: PlannedStep): string {
-  const repetition = step.repetition ? ` ${step.repetition.index}/${step.repetition.count}` : "";
+  const repetition = step.repetition
+    ? ` ${step.repetition.index}/${step.repetition.count}`
+    : "";
   return `${step.label || "Step"}${repetition}: ${targetText(step.target)}`;
 }
 
@@ -40,7 +53,12 @@ export interface RideOverlay {
   readonly playhead: number;
 }
 
-function polyline(samples: readonly RideSample[], value: (s: RideSample) => number, x: (t: number) => number, y: (p: number) => number) {
+function polyline(
+  samples: readonly RideSample[],
+  value: (s: RideSample) => number,
+  x: (t: number) => number,
+  y: (p: number) => number,
+) {
   let d = "";
   let previous: number | null = null;
   for (const s of samples) {
@@ -77,15 +95,33 @@ export function WorkoutGraph({
   /** When given, the selected Step shows drag handles; a null drag marks the end of a drag. */
   onDragStep?: (drag: StepDrag | null) => void;
 }) {
-  const [hover, setHover] = useState<{ second: number; left: number; top: number } | null>(null);
-  const drag = useRef<{ kind: "time" | "power"; x: number; y: number; perX: number; perY: number } | null>(null);
+  const [hover, setHover] = useState<{
+    second: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const drag = useRef<{
+    kind: "time" | "power";
+    x: number;
+    y: number;
+    perX: number;
+    perY: number;
+  } | null>(null);
   const planned = plan.durationSeconds;
   const lastSample = ride?.samples[ride.samples.length - 1];
-  const total = Math.max(planned, ride ? ride.playhead : 0, lastSample ? lastSample.workoutSecond + 1 : 0);
+  const total = Math.max(
+    planned,
+    ride ? ride.playhead : 0,
+    lastSample ? lastSample.workoutSecond + 1 : 0,
+  );
   if (total === 0) return null;
 
   const toPercent = (watts: number) => (ftp ? (watts / ftp) * 100 : 0);
-  const peak = Math.max(125, ...percent, ...(ride && ftp ? ride.samples.map((s) => toPercent(s.power)) : []));
+  const peak = Math.max(
+    125,
+    ...percent,
+    ...(ride && ftp ? ride.samples.map((s) => toPercent(s.power)) : []),
+  );
   const max = Math.ceil(peak / 25) * 25;
   const x = (t: number) => PAD_LEFT + (t / total) * GRAPH_W;
   const y = (p: number) => PAD_TOP + GRAPH_H - (p / max) * GRAPH_H;
@@ -94,7 +130,8 @@ export function WorkoutGraph({
   const paths = ZONES.map(() => "");
   percent.forEach((p, t) => {
     const z = zoneOf(p);
-    paths[z] += `M${x(t).toFixed(2)} ${y(p).toFixed(2)}h${(dx + 0.3).toFixed(3)}V${y(0).toFixed(2)}h-${(dx + 0.3).toFixed(3)}z`;
+    paths[z] +=
+      `M${x(t).toFixed(2)} ${y(p).toFixed(2)}h${(dx + 0.3).toFixed(3)}V${y(0).toFixed(2)}h-${(dx + 0.3).toFixed(3)}z`;
   });
 
   const gridLines: number[] = [];
@@ -108,7 +145,12 @@ export function WorkoutGraph({
     const viewX = ((e.clientX - box.left) / box.width) * W;
     const second = Math.floor(((viewX - PAD_LEFT) / GRAPH_W) * total);
     if (second < 0 || second >= total) setHover(null);
-    else setHover({ second, left: e.clientX - box.left, top: e.clientY - box.top });
+    else
+      setHover({
+        second,
+        left: e.clientX - box.left,
+        top: e.clientY - box.top,
+      });
   };
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
@@ -127,21 +169,39 @@ export function WorkoutGraph({
     const to = from + selected.durationSeconds;
     const top = Math.max(...percent.slice(from, to));
     selection = (
-      <rect x={x(from)} y={y(top)} width={x(to) - x(from)} height={y(0) - y(top)} className="wk-graph__selected" />
+      <rect
+        x={x(from)}
+        y={y(top)}
+        width={x(to) - x(from)}
+        height={y(0) - y(top)}
+        className="wk-graph__selected"
+      />
     );
     if (onDragStep) {
-      const begin = (kind: "time" | "power") => (e: PointerEvent<SVGRectElement>) => {
-        const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
-        if (!box) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        const unit = W / box.width;
-        drag.current = { kind, x: e.clientX, y: e.clientY, perX: unit * (total / GRAPH_W), perY: unit * (max / GRAPH_H) };
-      };
+      const begin =
+        (kind: "time" | "power") => (e: PointerEvent<SVGRectElement>) => {
+          const box = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
+          if (!box) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const unit = W / box.width;
+          drag.current = {
+            kind,
+            x: e.clientX,
+            y: e.clientY,
+            perX: unit * (total / GRAPH_W),
+            perY: unit * (max / GRAPH_H),
+          };
+        };
       const move = (e: PointerEvent<SVGRectElement>) => {
         const d = drag.current;
         if (!d || selectedStep === null) return;
-        const seconds = d.kind === "time" ? Math.round(((e.clientX - d.x) * d.perX) / DRAG_SECONDS) * DRAG_SECONDS : 0;
-        const percentChange = d.kind === "power" ? Math.round(-(e.clientY - d.y) * d.perY) : 0;
+        const seconds =
+          d.kind === "time"
+            ? Math.round(((e.clientX - d.x) * d.perX) / DRAG_SECONDS) *
+              DRAG_SECONDS
+            : 0;
+        const percentChange =
+          d.kind === "power" ? Math.round(-(e.clientY - d.y) * d.perY) : 0;
         onDragStep({ step: selectedStep, seconds, percent: percentChange });
       };
       const end = () => {
@@ -153,10 +213,30 @@ export function WorkoutGraph({
       selection = (
         <>
           {selection}
-          <rect x={x(from)} y={y(top) - 6} width={x(to) - x(from)} height={12} className="wk-graph__handle wk-graph__handle--power"
-            onPointerDown={begin("power")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
-          <rect x={x(to) - 6} y={y(top)} width={12} height={y(0) - y(top)} className="wk-graph__handle wk-graph__handle--time"
-            onPointerDown={begin("time")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={stop} />
+          <rect
+            x={x(from)}
+            y={y(top) - 6}
+            width={x(to) - x(from)}
+            height={12}
+            className="wk-graph__handle wk-graph__handle--power"
+            onPointerDown={begin("power")}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onClick={stop}
+          />
+          <rect
+            x={x(to) - 6}
+            y={y(top)}
+            width={12}
+            height={y(0) - y(top)}
+            className="wk-graph__handle wk-graph__handle--time"
+            onPointerDown={begin("time")}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onClick={stop}
+          />
         </>
       );
     }
@@ -168,7 +248,10 @@ export function WorkoutGraph({
     const stepIndex = plan.stepAt[hover.second];
     const step = stepIndex === undefined ? undefined : plan.steps[stepIndex];
     const zone = p === undefined ? undefined : ZONES[zoneOf(p)]!;
-    const watts = ftp === null || p === undefined ? "" : `${Math.round((p * ftp) / 100)} W, `;
+    const watts =
+      ftp === null || p === undefined
+        ? ""
+        : `${Math.round((p * ftp) / 100)} W, `;
     const sample = sampleAt.get(hover.second);
     readout = (
       <div
@@ -176,7 +259,10 @@ export function WorkoutGraph({
         className="wk-tip"
         ref={(el) => {
           el?.style.setProperty("--tip-left", `${hover.left + 14}px`);
-          el?.style.setProperty("--tip-top", `${Math.max(0, hover.top - 56)}px`);
+          el?.style.setProperty(
+            "--tip-top",
+            `${Math.max(0, hover.top - 56)}px`,
+          );
         }}
       >
         <b>{formatClock(hover.second)}</b>{" "}
@@ -206,30 +292,89 @@ export function WorkoutGraph({
   }
 
   return (
-    <div className="wk-graph" onMouseMove={onMove} onClick={onClick} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Workout graph" className="wk-graph__svg">
+    <div
+      className="wk-graph"
+      onMouseMove={onMove}
+      onClick={onClick}
+      onMouseLeave={() => setHover(null)}
+    >
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Workout graph"
+        className="wk-graph__svg"
+      >
         {gridLines.map((g) => (
           <g key={g}>
-            <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(g)} y2={y(g)} className="wk-graph__grid" />
-            <text x={PAD_LEFT - 4} y={y(g) + 4} textAnchor="end" className="wk-graph__axis">
+            <line
+              x1={PAD_LEFT}
+              x2={W - PAD_RIGHT}
+              y1={y(g)}
+              y2={y(g)}
+              className="wk-graph__grid"
+            />
+            <text
+              x={PAD_LEFT - 4}
+              y={y(g) + 4}
+              textAnchor="end"
+              className="wk-graph__axis"
+            >
               {ftp === null ? `${g}%` : Math.round((g * ftp) / 100)}
             </text>
           </g>
         ))}
-        {paths.map((d, z) => (d ? <path key={z} d={d} fill={ZONES[z]!.colour} opacity={ride ? 0.3 : 0.9} /> : null))}
+        {paths.map((d, z) =>
+          d ? (
+            <path
+              key={z}
+              d={d}
+              fill={ZONES[z]!.colour}
+              opacity={ride ? 0.3 : 0.9}
+            />
+          ) : null,
+        )}
         {ride && ftp ? (
           <>
-            <path d={polyline(ride.samples, (s) => toPercent(s.target), x, y)} className="wk-graph__target" />
-            <path d={polyline(ride.samples, (s) => toPercent(s.power), x, y)} className="wk-graph__power" />
-            <line x1={x(ride.playhead)} x2={x(ride.playhead)} y1={PAD_TOP} y2={PAD_TOP + GRAPH_H} className="wk-graph__playhead" />
+            <path
+              d={polyline(ride.samples, (s) => toPercent(s.target), x, y)}
+              className="wk-graph__target"
+            />
+            <path
+              d={polyline(ride.samples, (s) => toPercent(s.power), x, y)}
+              className="wk-graph__power"
+            />
+            <line
+              x1={x(ride.playhead)}
+              x2={x(ride.playhead)}
+              y1={PAD_TOP}
+              y2={PAD_TOP + GRAPH_H}
+              className="wk-graph__playhead"
+            />
           </>
         ) : null}
-        <line x1={PAD_LEFT} x2={W - PAD_RIGHT} y1={y(100)} y2={y(100)} className="wk-graph__ftp" />
-        <text x={W - PAD_RIGHT - 2} y={y(100) - 3} textAnchor="end" className="wk-graph__ftp-label">
+        <line
+          x1={PAD_LEFT}
+          x2={W - PAD_RIGHT}
+          y1={y(100)}
+          y2={y(100)}
+          className="wk-graph__ftp"
+        />
+        <text
+          x={W - PAD_RIGHT - 2}
+          y={y(100) - 3}
+          textAnchor="end"
+          className="wk-graph__ftp-label"
+        >
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
         {ticks.map((t) => (
-          <text key={t} x={x(t)} y={H - 5} textAnchor="middle" className="wk-graph__axis">
+          <text
+            key={t}
+            x={x(t)}
+            y={H - 5}
+            textAnchor="middle"
+            className="wk-graph__axis"
+          >
             {formatClock(t)}
           </text>
         ))}

@@ -1,6 +1,12 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { ZONES } from "@turbo/core";
 import { describe, expect, it } from "vitest";
-import { arcFraction, targetAngle, contrastRatio, onZoneColour } from "./dial.js";
+import {
+  arcFraction,
+  contrastRatio,
+  onZoneColour,
+  targetAngle,
+} from "./dial.js";
 
 describe("dial", () => {
   it("fills the arc up to 130 percent of FTP", () => {
@@ -28,6 +34,9 @@ describe("dial", () => {
   });
 
   it("keeps the Zone pill text readable on every Zone colour", () => {
-    for (const zone of ZONES) expect(contrastRatio(zone.colour, onZoneColour(zone.colour))).toBeGreaterThanOrEqual(4.5);
+    for (const zone of ZONES)
+      expect(
+        contrastRatio(zone.colour, onZoneColour(zone.colour)),
+      ).toBeGreaterThanOrEqual(4.5);
   });
 });

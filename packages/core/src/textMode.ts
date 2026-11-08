@@ -1,12 +1,20 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Text mode support: what the notation editor shows beside the Rider's text.
  * Everything here reads the text; nothing rewrites it. The only functions that
  * produce text are the explicit quick-adds, which append.
  */
-import { parseWorkout } from "./workout.js";
-import type { Target } from "./workout.js";
 
-export type TokenKind = "label" | "dash" | "duration" | "ramp" | "power" | "repeat";
+import type { Target } from "./workout.js";
+import { parseWorkout } from "./workout.js";
+
+export type TokenKind =
+  | "label"
+  | "dash"
+  | "duration"
+  | "ramp"
+  | "power"
+  | "repeat";
 
 /** A highlighted span of a line, as offsets into that line's text. */
 export interface TextToken {
@@ -41,14 +49,24 @@ function clock(seconds: number): string {
 
 function powerText(target: Target, ftp: number | null): string {
   const showPercent = target.unit === "%" && ftp === null;
-  const show = (v: number) => String(Math.round(target.unit === "%" && ftp !== null ? (v * ftp) / 100 : v));
+  const show = (v: number) =>
+    String(
+      Math.round(target.unit === "%" && ftp !== null ? (v * ftp) / 100 : v),
+    );
   const unit = showPercent ? "%" : " W";
-  const [a, b] = target.kind === "ramp" ? [target.from, target.to] : [target.value, target.value];
+  const [a, b] =
+    target.kind === "ramp"
+      ? [target.from, target.to]
+      : [target.value, target.value];
   return a === b ? `${show(a)}${unit}` : `${show(a)}-${show(b)}${unit}`;
 }
 
 function tokenise(text: string): TextToken[] {
-  const at = (kind: TokenKind, m: RegExpExecArray, group: number): TextToken => {
+  const at = (
+    kind: TokenKind,
+    m: RegExpExecArray,
+    group: number,
+  ): TextToken => {
     const start = m.index + m[0].indexOf(m[group]!);
     return { kind, start, end: start + m[group]!.length };
   };
@@ -58,9 +76,15 @@ function tokenise(text: string): TextToken[] {
   if (trimmed.startsWith("-")) {
     const m = /^(\s*)(-)\s*(\S+)(?:\s+(ramp))?(?:\s+(.+?))?\s*$/i.exec(text);
     if (!m) return [{ kind: "dash", start: lead, end: lead + 1 }];
-    const tokens: TextToken[] = [{ kind: "dash", start: m[1]!.length, end: m[1]!.length + 1 }];
+    const tokens: TextToken[] = [
+      { kind: "dash", start: m[1]!.length, end: m[1]!.length + 1 },
+    ];
     const durStart = text.indexOf(m[3]!, m[1]!.length + 1);
-    tokens.push({ kind: "duration", start: durStart, end: durStart + m[3]!.length });
+    tokens.push({
+      kind: "duration",
+      start: durStart,
+      end: durStart + m[3]!.length,
+    });
     let from = durStart + m[3]!.length;
     if (m[4] !== undefined) {
       const s = text.toLowerCase().indexOf("ramp", from);
@@ -74,12 +98,14 @@ function tokenise(text: string): TextToken[] {
     return tokens;
   }
   const repeat = /(^|\s)(\d+x)(?=\s|$)/i.exec(text);
-  if (!repeat) return [{ kind: "label", start: lead, end: lead + trimmed.length }];
+  if (!repeat)
+    return [{ kind: "label", start: lead, end: lead + trimmed.length }];
   const rep = at("repeat", repeat, 2);
   const tokens: TextToken[] = [];
   const before = text.slice(0, rep.start).trim();
   const after = text.slice(rep.end).trim();
-  if (before) tokens.push({ kind: "label", start: lead, end: lead + before.length });
+  if (before)
+    tokens.push({ kind: "label", start: lead, end: lead + before.length });
   tokens.push(rep);
   if (after) {
     const s = text.indexOf(after, rep.end);
@@ -94,7 +120,10 @@ export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
   const rawLines = text.split(/\r?\n/);
   const errors = new Map<number, string>();
   const readouts = new Map<number, LineReadout>();
-  const readoutOf = (step: { durationSeconds: number; target: Target }): LineReadout => ({
+  const readoutOf = (step: {
+    durationSeconds: number;
+    target: Target;
+  }): LineReadout => ({
     time: clock(step.durationSeconds),
     power: powerText(step.target, ftp),
   });
@@ -103,7 +132,8 @@ export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
       if (!readouts.has(step.line)) readouts.set(step.line, readoutOf(step));
     }
   } else {
-    for (const e of result.errors) if (!errors.has(e.line)) errors.set(e.line, e.message);
+    for (const e of result.errors)
+      if (!errors.has(e.line)) errors.set(e.line, e.message);
     // Steps on valid lines still read, so parse each of them on its own.
     rawLines.forEach((raw, i) => {
       if (errors.has(i + 1) || !raw.trim().startsWith("-")) return;
@@ -136,22 +166,30 @@ function powers(ftp: number | null): string[] {
 }
 
 /** Chips for the fragment before the caret: a duration after the dash, then a power. */
-export function suggestAt(line: string, caret: number, ftp: number | null): Suggestion[] {
+export function suggestAt(
+  line: string,
+  caret: number,
+  ftp: number | null,
+): Suggestion[] {
   const before = line.slice(0, caret);
   const duration = /^\s*-\s*(\S*)$/.exec(before);
   if (duration) {
     const typed = duration[1]!;
     const from = before.length - typed.length;
-    if (typed === "") return DURATIONS.map((label) => ({ label, replaceFrom: from }));
-    if (/^\d+$/.test(typed)) return ["s", "m"].map((u) => ({ label: typed + u, replaceFrom: from }));
+    if (typed === "")
+      return DURATIONS.map((label) => ({ label, replaceFrom: from }));
+    if (/^\d+$/.test(typed))
+      return ["s", "m"].map((u) => ({ label: typed + u, replaceFrom: from }));
     return [];
   }
   const power = /^\s*-\s*(?:\d+h)?(?:\d+m)?(?:\d+s)?\s+(\S*)$/i.exec(before);
   if (power && /^\s*-\s*\S/.test(before) && !/^\s*-\s*\s/.test(before)) {
     const typed = power[1]!;
     const from = before.length - typed.length;
-    if (typed === "") return powers(ftp).map((label) => ({ label, replaceFrom: from }));
-    if (/^\d+$/.test(typed)) return ["%", "w"].map((u) => ({ label: typed + u, replaceFrom: from }));
+    if (typed === "")
+      return powers(ftp).map((label) => ({ label, replaceFrom: from }));
+    if (/^\d+$/.test(typed))
+      return ["%", "w"].map((u) => ({ label: typed + u, replaceFrom: from }));
   }
   return [];
 }
@@ -170,13 +208,19 @@ const SNIPPETS: Record<QuickAdd, string> = {
  * The text with a snippet appended after what the Rider typed, which is left
  * exactly as it was. `line` is where the added text starts.
  */
-export function quickAddText(text: string, kind: QuickAdd): { text: string; line: number } {
+export function quickAddText(
+  text: string,
+  kind: QuickAdd,
+): { text: string; line: number } {
   const snippet = SNIPPETS[kind];
   if (text === "") return { text: `${snippet}\n`, line: 1 };
   let joined = text.endsWith("\n") ? text : `${text}\n`;
   const parsed = parseWorkout(text);
-  const lastStep = parsed.ok ? parsed.workout.steps[parsed.workout.steps.length - 1] : undefined;
-  const needsGap = kind === "step" || kind === "ramp" ? lastStep?.repetition != null : true;
+  const lastStep = parsed.ok
+    ? parsed.workout.steps[parsed.workout.steps.length - 1]
+    : undefined;
+  const needsGap =
+    kind === "step" || kind === "ramp" ? lastStep?.repetition != null : true;
   if (needsGap && !joined.endsWith("\n\n")) joined += "\n";
   return { text: `${joined}${snippet}\n`, line: joined.split("\n").length };
 }

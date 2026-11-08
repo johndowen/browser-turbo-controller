@@ -17,7 +17,13 @@ export interface RideRemote {
 
 /** Whether this input is one the Remote uses to control a Ride. */
 export function isRideControl(input: RemoteInput): boolean {
-  return input === "start" || input === "up" || input === "down" || input === "next" || input === "previous";
+  return (
+    input === "start" ||
+    input === "up" ||
+    input === "down" ||
+    input === "next" ||
+    input === "previous"
+  );
 }
 
 export function rideRemote(ride: Ride): RideRemote {

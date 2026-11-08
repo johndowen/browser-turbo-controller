@@ -1,6 +1,14 @@
 // The Remote driving a Ride, through abstract inputs only.
 import { describe, expect, it } from "vitest";
-import { MAX_INTENSITY_ADJUSTMENT, Ride, createRemote, memoryRideFile, rideRemote, simulatedTurbo, type GamepadSnapshot } from "./index.js";
+import {
+  createRemote,
+  type GamepadSnapshot,
+  MAX_INTENSITY_ADJUSTMENT,
+  memoryRideFile,
+  Ride,
+  rideRemote,
+  simulatedTurbo,
+} from "./index.js";
 
 const WORKOUT = `Main
 -10m 100%`;
@@ -9,7 +17,15 @@ function riding() {
   const turbo = simulatedTurbo();
   let now = 1_700_000_000_000;
   const file = memoryRideFile();
-  const result = Ride.start({ name: "T", text: WORKOUT, ftp: 200, turbo, heartRateStrap: null, clock: { now: () => now }, file });
+  const result = Ride.start({
+    name: "T",
+    text: WORKOUT,
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file,
+  });
   if (!result.ok) throw new Error(result.message);
   const ride = result.ride;
   turbo.setPedalling(true);
@@ -17,7 +33,8 @@ function riding() {
     now += 1000;
     ride.tick();
   }
-  const types = () => file.lines().map((l) => (JSON.parse(l) as { type: string }).type);
+  const types = () =>
+    file.lines().map((l) => (JSON.parse(l) as { type: string }).type);
   return { ride, remote: rideRemote(ride), types, file };
 }
 
@@ -51,7 +68,8 @@ describe("Remote during a Ride", () => {
 
   it("stops at the limit and says so", () => {
     const { ride, remote } = riding();
-    for (let i = 0; i < MAX_INTENSITY_ADJUSTMENT; i++) remote.handle("up", false);
+    for (let i = 0; i < MAX_INTENSITY_ADJUSTMENT; i++)
+      remote.handle("up", false);
     const over = remote.handle("up", false);
     expect(over).toMatchObject({ ok: false });
     expect(ride.state.adjustment).toBe(MAX_INTENSITY_ADJUSTMENT);
@@ -79,9 +97,16 @@ describe("Remote during a Ride", () => {
   it("works from raw gamepad presses: a held d-pad up applies once per press", () => {
     const { ride, remote } = riding();
     const pad = createRemote();
-    const idle: GamepadSnapshot = { axes: [0, 0], buttons: Array(17).fill(false) };
-    const up: GamepadSnapshot = { axes: [0, 0], buttons: idle.buttons.map((_, i) => i === 12) };
-    for (let t = 0; t < 2000; t += 16) for (const p of pad.pollPresses(up, t)) remote.handle(p.input, p.repeat);
+    const idle: GamepadSnapshot = {
+      axes: [0, 0],
+      buttons: Array(17).fill(false),
+    };
+    const up: GamepadSnapshot = {
+      axes: [0, 0],
+      buttons: idle.buttons.map((_, i) => i === 12),
+    };
+    for (let t = 0; t < 2000; t += 16)
+      for (const p of pad.pollPresses(up, t)) remote.handle(p.input, p.repeat);
     expect(ride.state.adjustment).toBe(1);
   });
 });

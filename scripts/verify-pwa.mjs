@@ -1,10 +1,12 @@
+// biome-ignore-all lint/performance/useDomNodeTextContent: innerText is intended for rendered text in this script
 // Real-browser PWA check (issue #14). Not part of `pnpm test`: needs Chromium and playwright-core,
 // which are deliberately not dependencies. Usage: pnpm build, then in a folder with playwright-core installed:
 //   node verify-pwa.mjs <path to>/packages/web/dist
-import { chromium } from "playwright-core";
-import http from "node:http";
+
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
+import { chromium } from "playwright-core";
 
 const PORT = 4173;
 const URL = `http://localhost:${PORT}/`;
@@ -29,7 +31,8 @@ const server = http
         response.end();
         return;
       }
-      const contentType = contentTypes[path.extname(filePath)] || "application/octet-stream";
+      const contentType =
+        contentTypes[path.extname(filePath)] || "application/octet-stream";
       response.writeHead(200, { "content-type": contentType });
       response.end(data);
     });
@@ -41,7 +44,9 @@ async function bodyPreview(page) {
   return text.slice(0, 80).replace(/\n/g, " ");
 }
 
-const browser = await chromium.launch({ args: ["--enable-features=WebBluetooth"] });
+const browser = await chromium.launch({
+  args: ["--enable-features=WebBluetooth"],
+});
 const context = await browser.newContext();
 const page = await context.newPage();
 page.on("pageerror", (error) => console.log("PAGEERROR", error.message));
@@ -54,9 +59,18 @@ await page.waitForFunction(async () => {
 console.log("sw active; text:", await bodyPreview(page));
 
 const cdp = await context.newCDPSession(page);
-console.log("installability:", JSON.stringify(await cdp.send("Page.getInstallabilityErrors")));
-console.log("manifest:", JSON.stringify((await cdp.send("Page.getAppManifest")).errors));
-console.log("bluetooth in page:", await page.evaluate(() => "bluetooth" in navigator));
+console.log(
+  "installability:",
+  JSON.stringify(await cdp.send("Page.getInstallabilityErrors")),
+);
+console.log(
+  "manifest:",
+  JSON.stringify((await cdp.send("Page.getAppManifest")).errors),
+);
+console.log(
+  "bluetooth in page:",
+  await page.evaluate(() => "bluetooth" in navigator),
+);
 
 await context.setOffline(true);
 await page.reload();

@@ -1,5 +1,14 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { describe, expect, it } from "vitest";
-import { EMPTY_EDIT_HISTORY, canRedo, canUndo, recordEdit, redoEdit, undoEdit, type EditHistory } from "./index.js";
+import {
+  canRedo,
+  canUndo,
+  type EditHistory,
+  EMPTY_EDIT_HISTORY,
+  recordEdit,
+  redoEdit,
+  undoEdit,
+} from "./index.js";
 
 /** Apply an edit the way the builder does: record the text before, then move to the new text. */
 function edit(state: { h: EditHistory; text: string }, next: string) {

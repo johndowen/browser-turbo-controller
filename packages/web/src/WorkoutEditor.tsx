@@ -1,15 +1,42 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
+// biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
+// biome-ignore-all lint/a11y/useSemanticElements: ARIA roles chosen deliberately for custom controls; separate accessibility review
+import {
+  adjustStep,
+  type BlockPath,
+  calculate,
+  canRedo,
+  canUndo,
+  changePatternValues,
+  EMPTY_EDIT_HISTORY,
+  formatWorkoutModel,
+  type PatternSession,
+  parseWorkout,
+  parseWorkoutModel,
+  planWorkout,
+  recordEdit,
+  redoEdit,
+  regeneratePattern,
+  stepPaths,
+  undoEdit,
+  type WorkoutModel,
+  ZONES,
+} from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  EMPTY_EDIT_HISTORY, ZONES, adjustStep, calculate, canRedo, canUndo, formatWorkoutModel, parseWorkout, parseWorkoutModel, planWorkout, recordEdit, redoEdit, stepPaths, undoEdit,
-  changePatternValues, regeneratePattern, type BlockPath, type PatternSession, type WorkoutModel,
-} from "@turbo/core";
+  type BuilderMode,
+  lineStartOffset,
+  loadBuilderMode,
+  saveBuilderMode,
+} from "./builderMode.js";
+import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
-import { loadBuilderMode, lineStartOffset, saveBuilderMode, type BuilderMode } from "./builderMode.js";
 import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
-import { formatDuration } from "./format.js";
-import { WorkoutGraph, type StepDrag } from "./WorkoutGraph.js";
+import { type StepDrag, WorkoutGraph } from "./WorkoutGraph.js";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -51,10 +78,16 @@ export function WorkoutEditor({
   // The selected Step, by place in playing order, so a bar of the graph and a block agree.
   const [selected, setSelected] = useState<number | null>(null);
   const dragBase = useRef<WorkoutModel | null>(null);
-  const paths = useMemo(() => (modelResult.ok ? stepPaths(modelResult.model) : []), [modelResult]);
-  const selectedPath: BlockPath | null = selected === null ? null : (paths[selected] ?? null);
+  const paths = useMemo(
+    () => (modelResult.ok ? stepPaths(modelResult.model) : []),
+    [modelResult],
+  );
+  const selectedPath: BlockPath | null =
+    selected === null ? null : (paths[selected] ?? null);
   const selectPath = (at: BlockPath) => {
-    const first = paths.findIndex((p) => p.item === at.item && p.inner === at.inner);
+    const first = paths.findIndex(
+      (p) => p.item === at.item && p.inner === at.inner,
+    );
     setSelected(first < 0 ? null : first);
   };
 
@@ -82,7 +115,12 @@ export function WorkoutEditor({
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const target = e.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      )
+        return;
       const key = e.key.toLowerCase();
       if (key === "z" && !e.shiftKey) undo();
       else if ((key === "z" && e.shiftKey) || key === "y") redo();
@@ -101,7 +139,14 @@ export function WorkoutEditor({
     const base = (dragBase.current ??= modelResult.model);
     const at = stepPaths(base)[drag.step];
     if (!at) return;
-    const next = formatWorkoutModel(adjustStep(base, at, { seconds: drag.seconds, percent: drag.percent }, ftp));
+    const next = formatWorkoutModel(
+      adjustStep(
+        base,
+        at,
+        { seconds: drag.seconds, percent: drag.percent },
+        ftp,
+      ),
+    );
     // A whole drag is one undo step: record the text before it only once.
     if (starting) setHistory(recordEdit(history, text));
     onTextChange(next);
@@ -120,7 +165,10 @@ export function WorkoutEditor({
     textarea.current.setSelectionRange(at, at);
     setFixLine(null);
   }, [mode, fixLine, text]);
-  const plan = useMemo(() => (parsed.ok ? planWorkout(parsed.workout, ftp) : null), [parsed, ftp]);
+  const plan = useMemo(
+    () => (parsed.ok ? planWorkout(parsed.workout, ftp) : null),
+    [parsed, ftp],
+  );
   // Stats are computed in watts when an FTP is set, otherwise in percent of FTP
   // (FTP = 100), which gives the same Load, IF, Variability and Zone times.
   const stats = useMemo(() => {
@@ -130,7 +178,8 @@ export function WorkoutEditor({
     return null;
   }, [plan, ftp]);
 
-  const power = (value: number) => (ftp === null ? `${Math.round(value)}%` : `${Math.round(value)} W`);
+  const power = (value: number) =>
+    ftp === null ? `${Math.round(value)}%` : `${Math.round(value)} W`;
 
   return (
     <div className="wk-editor">
@@ -140,8 +189,13 @@ export function WorkoutEditor({
             session={pattern}
             text={text}
             onChange={(key, value) => {
-              const change = changePatternValues(pattern, text, { [key]: value });
-              patternApply(change.session, change.kind === "regenerated" ? change.text : null);
+              const change = changePatternValues(pattern, text, {
+                [key]: value,
+              });
+              patternApply(
+                change.session,
+                change.kind === "regenerated" ? change.text : null,
+              );
             }}
             onRegenerate={() => {
               const done = regeneratePattern(pattern);
@@ -150,18 +204,40 @@ export function WorkoutEditor({
           />
         ) : null}
         <div className="wk-toggle" role="group" aria-label="Editing mode">
-          <button type="button" className="btn" aria-pressed={mode === "visual"} onClick={() => chooseMode("visual")}>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={mode === "visual"}
+            onClick={() => chooseMode("visual")}
+          >
             Visual
           </button>
-          <button type="button" className="btn" aria-pressed={mode === "text"} onClick={() => chooseMode("text")}>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={mode === "text"}
+            onClick={() => chooseMode("text")}
+          >
             Text
           </button>
           {mode === "visual" ? (
             <>
-              <button type="button" className="btn" disabled={!canUndo(history)} onClick={undo} aria-keyshortcuts="Control+Z">
+              <button
+                type="button"
+                className="btn"
+                disabled={!canUndo(history)}
+                onClick={undo}
+                aria-keyshortcuts="Control+Z"
+              >
                 Undo
               </button>
-              <button type="button" className="btn" disabled={!canRedo(history)} onClick={redo} aria-keyshortcuts="Control+Shift+Z Control+Y">
+              <button
+                type="button"
+                className="btn"
+                disabled={!canRedo(history)}
+                onClick={redo}
+                aria-keyshortcuts="Control+Shift+Z Control+Y"
+              >
                 Redo
               </button>
             </>
@@ -171,19 +247,33 @@ export function WorkoutEditor({
           modelResult.ok ? (
             <>
               {selectedPath ? (
-                <StepPanel model={modelResult.model} at={selectedPath} ftp={ftp} onTextChange={visualChange} />
+                <StepPanel
+                  model={modelResult.model}
+                  at={selectedPath}
+                  ftp={ftp}
+                  onTextChange={visualChange}
+                />
               ) : (
                 <p>
-                  <small className="wk-muted">Select a Step, or click a bar in the graph, to adjust it.</small>
+                  <small className="wk-muted">
+                    Select a Step, or click a bar in the graph, to adjust it.
+                  </small>
                 </p>
               )}
-              <VisualBlocks model={modelResult.model} ftp={ftp} onTextChange={visualChange} selected={selectedPath} onSelect={selectPath} />
+              <VisualBlocks
+                model={modelResult.model}
+                ftp={ftp}
+                onTextChange={visualChange}
+                selected={selectedPath}
+                onSelect={selectPath}
+              />
             </>
           ) : (
             <div role="alert" className="wk-box wk-box--error">
               <b>The notation cannot be read</b>
               <p>
-                Line {modelResult.errors[0]!.line}: {modelResult.errors[0]!.message}
+                Line {modelResult.errors[0]!.line}:{" "}
+                {modelResult.errors[0]!.message}
               </p>
               <button
                 type="button"
@@ -199,12 +289,19 @@ export function WorkoutEditor({
           )
         ) : (
           <>
-            <TextNotation text={text} onTextChange={onTextChange} ftp={ftp} textarea={textarea} />
+            <TextNotation
+              text={text}
+              onTextChange={onTextChange}
+              ftp={ftp}
+              textarea={textarea}
+            />
             <p>
               <small className="wk-muted">
-                Steps look like <code>-10m 58%</code>, <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A
-                standalone <code>Nx</code> (<code>Sets 10x</code> or just <code>10x</code>) repeats the Steps below it
-                until a blank line or the next label.
+                Steps look like <code>-10m 58%</code>,{" "}
+                <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A
+                standalone <code>Nx</code> (<code>Sets 10x</code> or just{" "}
+                <code>10x</code>) repeats the Steps below it until a blank line
+                or the next label.
               </small>
             </p>
           </>
@@ -235,22 +332,34 @@ export function WorkoutEditor({
         )}
 
         {plan && !plan.percent ? (
-          <p>Duration {formatDuration(plan.durationSeconds)}. Set your FTP to preview a Workout with watts Steps.</p>
+          <p>
+            Duration {formatDuration(plan.durationSeconds)}. Set your FTP to
+            preview a Workout with watts Steps.
+          </p>
         ) : null}
 
         {plan && plan.percent && stats ? (
           <>
             <div className="wk-stats">
-              <Stat label="Duration" value={formatDuration(stats.durationSeconds)} />
+              <Stat
+                label="Duration"
+                value={formatDuration(stats.durationSeconds)}
+              />
               <Stat label="Load" value={String(Math.round(stats.load))} />
-              <Stat label="Intensity (IF)" value={stats.intensityFactor.toFixed(2)} />
+              <Stat
+                label="Intensity (IF)"
+                value={stats.intensityFactor.toFixed(2)}
+              />
               <Stat label="Normalized" value={power(stats.normalizedPower)} />
               <Stat label="Average" value={power(stats.averagePower)} />
               <Stat label="Variability" value={stats.variability.toFixed(2)} />
               {ftp !== null ? (
                 <>
                   <Stat label="Work" value={`${Math.round(stats.workKj)} kJ`} />
-                  <Stat label="Work above FTP" value={`${Math.round(stats.workAboveFtpKj)} kJ`} />
+                  <Stat
+                    label="Work above FTP"
+                    value={`${Math.round(stats.workAboveFtpKj)} kJ`}
+                  />
                 </>
               ) : null}
             </div>
@@ -265,8 +374,17 @@ export function WorkoutEditor({
                       <th>{zone.id}</th>
                       <td>{zone.name}</td>
                       <td>
-                        <svg className="wk-zone-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-                          <rect className="wk-zone-bar__track" width="100" height="10" />
+                        <svg
+                          className="wk-zone-bar"
+                          viewBox="0 0 100 10"
+                          preserveAspectRatio="none"
+                          aria-hidden="true"
+                        >
+                          <rect
+                            className="wk-zone-bar__track"
+                            width="100"
+                            height="10"
+                          />
                           <rect width={share} height="10" fill={zone.colour} />
                         </svg>
                       </td>
@@ -288,7 +406,10 @@ export function WorkoutEditor({
             />
             {mode === "visual" ? (
               <p>
-                <small className="wk-muted">Drag the top edge of the selected bar for power and its right edge for time.</small>
+                <small className="wk-muted">
+                  Drag the top edge of the selected bar for power and its right
+                  edge for time.
+                </small>
               </p>
             ) : null}
           </>

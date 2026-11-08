@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatWorkoutModel, parseWorkout, parseWorkoutModel, type WorkoutModel } from "./index.js";
+import {
+  formatWorkoutModel,
+  parseWorkout,
+  parseWorkoutModel,
+  type WorkoutModel,
+} from "./index.js";
 
 const model = (text: string): WorkoutModel => {
   const r = parseWorkoutModel(text);
@@ -38,10 +43,23 @@ describe("Workout notation to model and back", () => {
   it("keeps percent and watts units, labels, Ramps and repeat groups", () => {
     const m = model(SAMPLE);
     expect(m.items).toHaveLength(4);
-    expect(m.items[0]).toMatchObject({ label: "Warmup", target: { kind: "ramp", from: 30, to: 80, unit: "%" } });
-    expect(m.items[1]).toMatchObject({ target: { kind: "steady", value: 250, unit: "w" }, durationSeconds: 90 });
-    expect(m.items[2]).toMatchObject({ kind: "repeat", label: "Sets", count: 10 });
-    expect(m.items[3]).toMatchObject({ label: "Cooldown", target: { kind: "ramp", unit: "w" } });
+    expect(m.items[0]).toMatchObject({
+      label: "Warmup",
+      target: { kind: "ramp", from: 30, to: 80, unit: "%" },
+    });
+    expect(m.items[1]).toMatchObject({
+      target: { kind: "steady", value: 250, unit: "w" },
+      durationSeconds: 90,
+    });
+    expect(m.items[2]).toMatchObject({
+      kind: "repeat",
+      label: "Sets",
+      count: 10,
+    });
+    expect(m.items[3]).toMatchObject({
+      label: "Cooldown",
+      target: { kind: "ramp", unit: "w" },
+    });
   });
 
   it("handles a repeat of one pass, back-to-back groups and Steps outside repeats", () => {
@@ -54,12 +72,18 @@ describe("Workout notation to model and back", () => {
   });
 
   it("reads hand-formatted text", () => {
-    const m = model("  warm up  \r\n- 5m   60%\r\n\r\n\r\n   Sets\r\n10x\r\n -  20s 150%\r\n-40s 50%");
-    expect(formatWorkoutModel(m)).toBe("warm up\n-5m 60%\n\nSets 10x\n-20s 150%\n-40s 50%\n");
+    const m = model(
+      "  warm up  \r\n- 5m   60%\r\n\r\n\r\n   Sets\r\n10x\r\n -  20s 150%\r\n-40s 50%",
+    );
+    expect(formatWorkoutModel(m)).toBe(
+      "warm up\n-5m 60%\n\nSets 10x\n-20s 150%\n-40s 50%\n",
+    );
   });
 
   it("writes durations compactly", () => {
-    expect(formatWorkoutModel(model("-90m 50%\n-1h 50%\n-61s 50%"))).toBe("-1h30m 50%\n-1h 50%\n-1m1s 50%\n");
+    expect(formatWorkoutModel(model("-90m 50%\n-1h 50%\n-61s 50%"))).toBe(
+      "-1h30m 50%\n-1h 50%\n-1m1s 50%\n",
+    );
   });
 });
 
@@ -77,11 +101,15 @@ describe("unparseable or unsupported text", () => {
 
   it("reports a repeat inside a repeat with its line number", () => {
     const e = errors("Sets 3x\nInner 2x\n-1m 100%");
-    expect(e).toEqual([{ line: 2, message: expect.stringContaining("nested") }]);
+    expect(e).toEqual([
+      { line: 2, message: expect.stringContaining("nested") },
+    ]);
   });
 
   it("reports an empty repeat and an empty Workout", () => {
     expect(errors("3x\n\n-1m 50%")[0]).toMatchObject({ line: 1 });
-    expect(errors("")).toEqual([{ line: 1, message: "The Workout has no Steps" }]);
+    expect(errors("")).toEqual([
+      { line: 1, message: "The Workout has no Steps" },
+    ]);
   });
 });

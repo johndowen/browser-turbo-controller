@@ -1,13 +1,15 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 // One contract suite, run against the simulated Turbo and the FTMS adapter.
 // The FTMS adapter is driven by recorded byte fixtures over a fake link.
 import { describe, expect, it } from "vitest";
 import {
-  LOW_DEFAULT_WATTS,
-  Ride,
   connectFtmsTurbo,
-  memoryRideFile,
-  simulatedTurbo,
   type FtmsLink,
+  LOW_DEFAULT_WATTS,
+  memoryRideFile,
+  Ride,
+  simulatedTurbo,
   type Turbo,
 } from "./index.js";
 
@@ -97,7 +99,10 @@ async function ftmsHarness(): Promise<Harness> {
       await flush();
     },
     // Set Target Power requests (opcode 0x05, watts as little-endian s16).
-    commands: () => written.filter((w) => w[0] === 0x05).map((w) => new DataView(w.buffer).getInt16(1, true)),
+    commands: () =>
+      written
+        .filter((w) => w[0] === 0x05)
+        .map((w) => new DataView(w.buffer).getInt16(1, true)),
   };
 }
 
@@ -233,7 +238,9 @@ describe("FTMS protocol", () => {
       reconnect: async () => false,
       disconnect: () => {},
     };
-    await expect(connectFtmsTurbo(link, { wait: async () => {} })).rejects.toThrow(/refused/);
+    await expect(
+      connectFtmsTurbo(link, { wait: async () => {} }),
+    ).rejects.toThrow(/refused/);
   });
 
   it("ignores malformed notifications and reads power when speed is absent", async () => {

@@ -1,17 +1,18 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Behaviour tests for Ride timing under browser throttling. An injected clock
 // lets ticks arrive late, bunched or not at all; the Workout clock, the Step
 // boundaries and the one-sample-per-second Ride File must not care.
 import { describe, expect, it } from "vitest";
 import {
-  Ride,
   focusWarning,
   memoryRideFile,
-  screenWakeLock,
-  simulatedTurbo,
-  wantsWakeLock,
+  Ride,
   type RideEvent,
   type RidePhase,
+  screenWakeLock,
+  simulatedTurbo,
   type WakeLockPort,
+  wantsWakeLock,
 } from "./index.js";
 
 // 2 minutes at 100 W, then 30 s at 200 W.
@@ -27,7 +28,15 @@ function pedalling() {
   const turbo = simulatedTurbo();
   let now = START;
   const file = memoryRideFile();
-  const result = Ride.start({ name: "Timing", text: WORKOUT, ftp: FTP, turbo, heartRateStrap: null, clock: { now: () => now }, file });
+  const result = Ride.start({
+    name: "Timing",
+    text: WORKOUT,
+    ftp: FTP,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file,
+  });
   if (!result.ok) throw new Error(result.message);
   const ride = result.ride;
   turbo.setPedalling(true);
@@ -50,14 +59,20 @@ function pedalling() {
 }
 
 const samples = (lines: readonly string[]) =>
-  lines.map((l) => JSON.parse(l) as RideEvent).filter((e): e is Extract<RideEvent, { type: "sample" }> => e.type === "sample");
+  lines
+    .map((l) => JSON.parse(l) as RideEvent)
+    .filter(
+      (e): e is Extract<RideEvent, { type: "sample" }> => e.type === "sample",
+    );
 
 describe("the Workout clock comes from timestamps, not ticks", () => {
   it("a late tick records every second it missed, one sample per second of Workout time", () => {
     const { ride, file, pedalAt, tickAfter } = pedalling();
     tickAfter(5_500);
     expect(ride.state.workoutSeconds).toBe(5);
-    expect(samples(file.lines()).map((s) => s.ts - pedalAt)).toEqual([1000, 2000, 3000, 4000, 5000]);
+    expect(samples(file.lines()).map((s) => s.ts - pedalAt)).toEqual([
+      1000, 2000, 3000, 4000, 5000,
+    ]);
     tickAfter(500);
     expect(ride.state.workoutSeconds).toBe(6);
   });
@@ -95,10 +110,17 @@ describe("the Workout clock comes from timestamps, not ticks", () => {
       jittery.tickAfter(gap);
     }
 
-    const shape = (r: Ride) => r.state.samples.map((s) => [s.ts - r.state.samples[0]!.ts, s.workoutSecond, s.target]);
+    const shape = (r: Ride) =>
+      r.state.samples.map((s) => [
+        s.ts - r.state.samples[0]!.ts,
+        s.workoutSecond,
+        s.target,
+      ]);
     expect(shape(jittery.ride)).toEqual(shape(regular.ride));
     expect(jittery.ride.state.phase).toBe("cooldown");
-    expect(jittery.ride.state.cooldownSeconds).toBe(regular.ride.state.cooldownSeconds);
+    expect(jittery.ride.state.cooldownSeconds).toBe(
+      regular.ride.state.cooldownSeconds,
+    );
   });
 
   it("a Rider action between late ticks first brings the Workout clock up to date", () => {
@@ -109,16 +131,24 @@ describe("the Workout clock comes from timestamps, not ticks", () => {
     wait(30_000);
     ride.resume();
     tickAfter(2_000);
-    expect(ride.state.samples.map((s) => s.workoutSecond).slice(-3)).toEqual([9, 10, 11]);
+    expect(ride.state.samples.map((s) => s.workoutSecond).slice(-3)).toEqual([
+      9, 10, 11,
+    ]);
   });
 
   it("a skip pressed during a stall applies at the second it was pressed", () => {
     const { ride, wait, tickAfter } = pedalling();
     wait(30_000);
     ride.skip();
-    expect(ride.state.laps[0]).toMatchObject({ sampleCount: 30, skipped: true });
+    expect(ride.state.laps[0]).toMatchObject({
+      sampleCount: 30,
+      skipped: true,
+    });
     tickAfter(1_000);
-    expect(ride.state.samples.at(-1)).toMatchObject({ workoutSecond: 120, target: 200 });
+    expect(ride.state.samples.at(-1)).toMatchObject({
+      workoutSecond: 120,
+      target: 200,
+    });
   });
 
   it("time spent Paused records nothing, however the ticks arrive", () => {
@@ -156,8 +186,15 @@ describe("the screen wake lock", () => {
   };
 
   it("is wanted from Ride start while the Ride runs, and not while Paused or after Finish", () => {
-    const wanted: Record<RidePhase, boolean> = { waiting: true, riding: true, cooldown: true, paused: false, finished: false };
-    for (const [phase, expected] of Object.entries(wanted)) expect(wantsWakeLock(phase as RidePhase)).toBe(expected);
+    const wanted: Record<RidePhase, boolean> = {
+      waiting: true,
+      riding: true,
+      cooldown: true,
+      paused: false,
+      finished: false,
+    };
+    for (const [phase, expected] of Object.entries(wanted))
+      expect(wantsWakeLock(phase as RidePhase)).toBe(expected);
     expect(wantsWakeLock(null)).toBe(false);
   });
 

@@ -1,3 +1,5 @@
+// biome-ignore-all lint/style/useTemplate: existing string concatenation; separate cleanup
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * The Workout model: the structure of the Workout notation (see workout.ts) as
  * data, so a builder can edit it and write it back as text. Pure and DOM-free.
@@ -23,7 +25,9 @@ export interface ModelRepeat {
   readonly steps: readonly ModelStepInRepeat[];
 }
 
-export type ModelStepInRepeat = Omit<ModelStep, "label"> & { readonly label?: never };
+export type ModelStepInRepeat = Omit<ModelStep, "label"> & {
+  readonly label?: never;
+};
 
 export type ModelItem = ModelStep | ModelRepeat;
 
@@ -51,9 +55,17 @@ export function parseWorkoutModel(text: string): ModelParseResult {
   const closeGroup = () => {
     if (!group) return;
     if (group.steps.length === 0) {
-      errors.push({ line: group.line, message: `Repeat ${group.count}x has no Steps below it` });
+      errors.push({
+        line: group.line,
+        message: `Repeat ${group.count}x has no Steps below it`,
+      });
     } else {
-      items.push({ kind: "repeat", label: group.label, count: group.count, steps: group.steps });
+      items.push({
+        kind: "repeat",
+        label: group.label,
+        count: group.count,
+        steps: group.steps,
+      });
     }
     group = null;
   };
@@ -69,7 +81,10 @@ export function parseWorkoutModel(text: string): ModelParseResult {
     if (!trimmed.startsWith("-")) {
       const repeat = /(^|\s)(\d+)x(?=\s|$)/i.exec(trimmed);
       if (repeat && group && group.steps.length === 0) {
-        errors.push({ line, message: "Repeats cannot be nested: this repeat sits inside another" });
+        errors.push({
+          line,
+          message: "Repeats cannot be nested: this repeat sits inside another",
+        });
         group = null;
         return;
       }
@@ -96,7 +111,11 @@ export function parseWorkoutModel(text: string): ModelParseResult {
       return;
     }
     const only = parsed.workout.steps[0]!;
-    const step = { kind: "step" as const, durationSeconds: only.durationSeconds, target: only.target };
+    const step = {
+      kind: "step" as const,
+      durationSeconds: only.durationSeconds,
+      target: only.target,
+    };
     if (group) group.steps.push(step);
     else items.push({ ...step, label });
   });
@@ -105,7 +124,8 @@ export function parseWorkoutModel(text: string): ModelParseResult {
   if (items.length === 0 && errors.length === 0) {
     errors.push({ line: 1, message: "The Workout has no Steps" });
   }
-  if (errors.length > 0) return { ok: false, errors: [...errors].sort((a, b) => a.line - b.line) };
+  if (errors.length > 0)
+    return { ok: false, errors: [...errors].sort((a, b) => a.line - b.line) };
   return { ok: true, model: { items } };
 }
 
@@ -142,7 +162,9 @@ export function formatWorkoutModel(model: WorkoutModel): string {
   for (const item of model.items) {
     if (item.kind === "repeat") {
       section();
-      lines.push(item.label ? `${item.label} ${item.count}x` : `${item.count}x`);
+      lines.push(
+        item.label ? `${item.label} ${item.count}x` : `${item.count}x`,
+      );
       label = item.label;
       for (const step of item.steps) lines.push(formatStep(step));
       openBlock = true;

@@ -1,18 +1,20 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 // Web Bluetooth glue for the FTMS adapter: the only place that touches
 // navigator.bluetooth. Chromium only (docs/adr/0002).
 import {
   CONTROL_POINT,
-  FTMS_SERVICE,
-  INDOOR_BIKE_DATA,
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,
-  HEART_RATE_MEASUREMENT,
-  HEART_RATE_SERVICE,
   connectFtmsTurbo,
   connectHeartRateStrap,
   connectPowerMeter,
+  FTMS_SERVICE,
   type FtmsLink,
   type FtmsTurbo,
+  HEART_RATE_MEASUREMENT,
+  HEART_RATE_SERVICE,
+  INDOOR_BIKE_DATA,
   type Sensor,
   type SensorLink,
 } from "@turbo/core";
@@ -27,14 +29,18 @@ interface GattServer {
   readonly connected: boolean;
   connect(): Promise<GattServer>;
   disconnect(): void;
-  getPrimaryService(service: number): Promise<{ getCharacteristic(characteristic: number): Promise<Characteristic> }>;
+  getPrimaryService(service: number): Promise<{
+    getCharacteristic(characteristic: number): Promise<Characteristic>;
+  }>;
 }
 interface BluetoothDevice extends EventTarget {
   readonly name?: string;
   readonly gatt?: GattServer;
 }
 interface BluetoothApi {
-  requestDevice(options: { filters: { services: number[] }[] }): Promise<BluetoothDevice>;
+  requestDevice(options: {
+    filters: { services: number[] }[];
+  }): Promise<BluetoothDevice>;
 }
 
 function bluetooth(): BluetoothApi | null {
@@ -48,7 +54,8 @@ export const bluetoothUnsupported =
 
 export const bluetoothSupported = (): boolean => bluetooth() !== null;
 
-const bytesOf = (view: DataView) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+const bytesOf = (view: DataView) =>
+  new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 
 function linkTo(device: BluetoothDevice): FtmsLink {
   let controlPoint: Characteristic | null = null;
@@ -91,7 +98,9 @@ function linkTo(device: BluetoothDevice): FtmsLink {
         pendingResponse = resolve;
         setTimeout(() => reject(new Error("The Turbo did not answer.")), 5000);
       });
-      await controlPoint.writeValueWithResponse(request as Uint8Array<ArrayBuffer>);
+      await controlPoint.writeValueWithResponse(
+        request as Uint8Array<ArrayBuffer>,
+      );
       return response;
     },
     onDisconnect: (listener) => void (disconnectListener = listener),
@@ -110,14 +119,20 @@ function linkTo(device: BluetoothDevice): FtmsLink {
   };
 }
 
-export type PairResult = { ok: true; turbo: FtmsTurbo } | { ok: false; message: string };
+export type PairResult =
+  | { ok: true; turbo: FtmsTurbo }
+  | { ok: false; message: string };
 
 /** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
-export async function pairTurbo(onError: (message: string) => void): Promise<PairResult> {
+export async function pairTurbo(
+  onError: (message: string) => void,
+): Promise<PairResult> {
   const api = bluetooth();
   if (!api) return { ok: false, message: bluetoothUnsupported };
   try {
-    const device = await api.requestDevice({ filters: [{ services: [FTMS_SERVICE] }] });
+    const device = await api.requestDevice({
+      filters: [{ services: [FTMS_SERVICE] }],
+    });
     const turbo = await connectFtmsTurbo(linkTo(device), {
       wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       onError,
@@ -125,11 +140,20 @@ export async function pairTurbo(onError: (message: string) => void): Promise<Pai
     return { ok: true, turbo };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
-    return { ok: false, message: /cancel|chosen/i.test(message) ? "No Turbo was chosen." : `Could not pair the Turbo: ${message}` };
+    return {
+      ok: false,
+      message: /cancel|chosen/i.test(message)
+        ? "No Turbo was chosen."
+        : `Could not pair the Turbo: ${message}`,
+    };
   }
 }
 
-function sensorLinkTo(device: BluetoothDevice, serviceId: number, characteristicId: number): SensorLink {
+function sensorLinkTo(
+  device: BluetoothDevice,
+  serviceId: number,
+  characteristicId: number,
+): SensorLink {
   let disconnectListener: () => void = () => {};
   let intentional = false;
   device.addEventListener("gattserverdisconnected", () => {
@@ -168,25 +192,54 @@ function sensorLinkTo(device: BluetoothDevice, serviceId: number, characteristic
   };
 }
 
-export type PairSensorResult = { ok: true; sensor: Sensor } | { ok: false; message: string };
+export type PairSensorResult =
+  | { ok: true; sensor: Sensor }
+  | { ok: false; message: string };
 
-async function pairSensor(label: string, serviceId: number, characteristicId: number, connect: typeof connectHeartRateStrap): Promise<PairSensorResult> {
+async function pairSensor(
+  label: string,
+  serviceId: number,
+  characteristicId: number,
+  connect: typeof connectHeartRateStrap,
+): Promise<PairSensorResult> {
   const api = bluetooth();
   if (!api) return { ok: false, message: bluetoothUnsupported };
   try {
-    const device = await api.requestDevice({ filters: [{ services: [serviceId] }] });
-    const sensor = await connect(sensorLinkTo(device, serviceId, characteristicId), {
-      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    const device = await api.requestDevice({
+      filters: [{ services: [serviceId] }],
     });
+    const sensor = await connect(
+      sensorLinkTo(device, serviceId, characteristicId),
+      {
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      },
+    );
     return { ok: true, sensor };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
-    return { ok: false, message: /cancel|chosen/i.test(message) ? `No ${label} was chosen.` : `Could not pair the ${label}: ${message}` };
+    return {
+      ok: false,
+      message: /cancel|chosen/i.test(message)
+        ? `No ${label} was chosen.`
+        : `Could not pair the ${label}: ${message}`,
+    };
   }
 }
 
 /** Opens the browser chooser (from a click) for a heart-rate strap. */
-export const pairHeartRateStrap = () => pairSensor("heart-rate strap", HEART_RATE_SERVICE, HEART_RATE_MEASUREMENT, connectHeartRateStrap);
+export const pairHeartRateStrap = () =>
+  pairSensor(
+    "heart-rate strap",
+    HEART_RATE_SERVICE,
+    HEART_RATE_MEASUREMENT,
+    connectHeartRateStrap,
+  );
 
 /** Opens the browser chooser (from a click) for a power meter. */
-export const pairPowerMeter = () => pairSensor("power meter", CYCLING_POWER_SERVICE, CYCLING_POWER_MEASUREMENT, connectPowerMeter);
+export const pairPowerMeter = () =>
+  pairSensor(
+    "power meter",
+    CYCLING_POWER_SERVICE,
+    CYCLING_POWER_MEASUREMENT,
+    connectPowerMeter,
+  );

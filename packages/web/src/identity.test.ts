@@ -10,7 +10,10 @@ const manifest = JSON.parse(read("../public/manifest.webmanifest")) as {
   icons: { src: string; sizes: string; purpose?: string }[];
 };
 const html = read("../index.html");
-const darkBg = /:root\[data-theme="dark"\][^{]*\{[^}]*--color-bg:\s*(#\w+)/.exec(read("./tokens.css"))?.[1];
+const darkBg =
+  /:root\[data-theme="dark"\][^{]*\{[^}]*--color-bg:\s*(#\w+)/.exec(
+    read("./tokens.css"),
+  )?.[1];
 
 function pngSize(file: string): [number, number] {
   const b = readFileSync(new URL(`../public/${file}`, import.meta.url));

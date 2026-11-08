@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * Outdoor Rides in the Ride File store. An Outdoor Ride is kept as a single-line
  * Ride File, so storing it is one write: whole or not at all. Its id comes from its
@@ -5,8 +6,9 @@
  * is recognised as a duplicate. Because it is a Ride File it is backed up, restored,
  * listed on the Calendar and counted in Fitness like any other Ride.
  */
+
+import { type Analysis, type ChartSeries, listRides } from "./analysis.js";
 import { calculate } from "./calc.js";
-import { listRides, type Analysis, type ChartSeries } from "./analysis.js";
 import { importFit, type OutdoorRide } from "./fitImport.js";
 import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
 import type { RideFileStore } from "./ridefile.js";
@@ -26,10 +28,12 @@ interface OutdoorLine {
 }
 
 /** The Ride File id an Outdoor Ride is stored under. */
-export const outdoorRideId = (ride: OutdoorRide): string => `${ID_PREFIX}${ride.identity}`;
+export const outdoorRideId = (ride: OutdoorRide): string =>
+  `${ID_PREFIX}${ride.identity}`;
 
 /** True for the id of an Outdoor Ride, which has no Workout to export or Upload as a FIT file. */
-export const isOutdoorRideId = (id: string): boolean => id.startsWith(ID_PREFIX);
+export const isOutdoorRideId = (id: string): boolean =>
+  id.startsWith(ID_PREFIX);
 
 /**
  * The Outdoor Ride in a Ride File's lines, or null when the file is an Indoor Ride's.
@@ -50,8 +54,12 @@ export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
   // A malformed later line ends the fold; the Ride as read so far stands.
   try {
     for (const line of present.slice(1)) {
-      const next = JSON.parse(line) as { type?: string; load?: OutdoorRide["load"] } | null;
-      if (next?.type === LOAD_TYPE && next.load) ride = { ...ride, load: next.load };
+      const next = JSON.parse(line) as {
+        type?: string;
+        load?: OutdoorRide["load"];
+      } | null;
+      if (next?.type === LOAD_TYPE && next.load)
+        ride = { ...ride, load: next.load };
     }
   } catch {
     // keep the Ride as folded so far
@@ -67,27 +75,51 @@ export const loadSourceOf = (ride: OutdoorRide): LoadSource => {
   return method === "manual" ? "entered" : method;
 };
 
-export type OutdoorAction = { readonly ok: true } | { readonly ok: false; readonly message: string };
+export type OutdoorAction =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly message: string };
 
 /**
  * Records a Load the Rider typed for an Outdoor Ride that has none. It is appended as
  * a new line with the thresholds in effect, so the imported record stays as it was.
  */
-export async function enterOutdoorLoad(store: RideFileStore, id: string, load: number, thresholds: Thresholds): Promise<OutdoorAction> {
-  if (!isOutdoorRideId(id)) return { ok: false, message: "Only an Outdoor Ride can have a Load typed in." };
-  if (!Number.isFinite(load) || load <= 0 || load > MAX_ENTERED_LOAD) return { ok: false, message: `Enter a Load above 0 and up to ${MAX_ENTERED_LOAD}.` };
+export async function enterOutdoorLoad(
+  store: RideFileStore,
+  id: string,
+  load: number,
+  thresholds: Thresholds,
+): Promise<OutdoorAction> {
+  if (!isOutdoorRideId(id))
+    return {
+      ok: false,
+      message: "Only an Outdoor Ride can have a Load typed in.",
+    };
+  if (!Number.isFinite(load) || load <= 0 || load > MAX_ENTERED_LOAD)
+    return {
+      ok: false,
+      message: `Enter a Load above 0 and up to ${MAX_ENTERED_LOAD}.`,
+    };
   const lines = await store.read(id);
   const ride = readOutdoorRide(lines);
   if (!ride) return { ok: false, message: "That Ride was not found." };
-  if (ride.load.method !== "none") return { ok: false, message: "This Ride already has a Load." };
-  const line = { type: LOAD_TYPE, ts: Date.now(), load: manualOutdoorLoad(load, thresholds) };
+  if (ride.load.method !== "none")
+    return { ok: false, message: "This Ride already has a Load." };
+  const line = {
+    type: LOAD_TYPE,
+    ts: Date.now(),
+    load: manualOutdoorLoad(load, thresholds),
+  };
   store.file(id, lines).append(JSON.stringify(line));
   return { ok: true };
 }
 
 /** Deletes an Outdoor Ride. An Indoor Ride is refused. */
-export async function deleteOutdoorRide(store: RideFileStore, id: string): Promise<OutdoorAction> {
-  if (!isOutdoorRideId(id)) return { ok: false, message: "Only an Outdoor Ride can be deleted here." };
+export async function deleteOutdoorRide(
+  store: RideFileStore,
+  id: string,
+): Promise<OutdoorAction> {
+  if (!isOutdoorRideId(id))
+    return { ok: false, message: "Only an Outdoor Ride can be deleted here." };
   store.file(id, await store.read(id)).clear();
   return { ok: true };
 }
@@ -117,7 +149,9 @@ function chartOf(ride: OutdoorRide): ChartSeries {
 /** Analysis of an Outdoor Ride: headline numbers and chart, with no Laps, plan or target. */
 export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
   const ftp = ride.load.ftp ?? 0;
-  const watts = ride.samples.flatMap((s) => (s.power === null ? [] : [s.power]));
+  const watts = ride.samples.flatMap((s) =>
+    s.power === null ? [] : [s.power],
+  );
   return {
     name: outdoorName(ride),
     ftp,
@@ -137,7 +171,8 @@ export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
 }
 
 /** What the Calendar calls an Outdoor Ride. */
-export const outdoorName = (ride: OutdoorRide): string => `Outdoor Ride ${new Date(ride.startedAt).toISOString().slice(0, 10)}`;
+export const outdoorName = (ride: OutdoorRide): string =>
+  `Outdoor Ride ${new Date(ride.startedAt).toISOString().slice(0, 10)}`;
 
 export interface FitFile {
   readonly name: string;
@@ -146,24 +181,42 @@ export interface FitFile {
 
 export type FileImport =
   | { readonly name: string; readonly status: "imported" }
-  | { readonly name: string; readonly status: "duplicate"; readonly message: string }
-  | { readonly name: string; readonly status: "recorded"; readonly message: string }
-  | { readonly name: string; readonly status: "failed"; readonly message: string };
+  | {
+      readonly name: string;
+      readonly status: "duplicate";
+      readonly message: string;
+    }
+  | {
+      readonly name: string;
+      readonly status: "recorded";
+      readonly message: string;
+    }
+  | {
+      readonly name: string;
+      readonly status: "failed";
+      readonly message: string;
+    };
 
 /** A file starting this close to an existing Ride (either side, inclusive) is that Ride again. */
 export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
 
 /** True when two start times are close enough to be the same Ride. */
-export const startsSameRide = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
+export const startsSameRide = (a: number, b: number): boolean =>
+  Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
 
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
 
 /**
  * Imports each FIT file in turn. A file is skipped when it is already stored (same
  * identity) or starts within the window of any Ride in the app (that Ride wins).
  * A bad file fails with a reason. No file stops the others.
  */
-export async function importFitFiles(files: readonly FitFile[], thresholds: Thresholds, store: RideFileStore): Promise<FileImport[]> {
+export async function importFitFiles(
+  files: readonly FitFile[],
+  thresholds: Thresholds,
+  store: RideFileStore,
+): Promise<FileImport[]> {
   const results: FileImport[] = [];
   for (const { name, bytes } of files) {
     try {
@@ -174,15 +227,27 @@ export async function importFitFiles(files: readonly FitFile[], thresholds: Thre
       }
       const id = outdoorRideId(result.ride);
       if ((await store.ids()).includes(id)) {
-        results.push({ name, status: "duplicate", message: "Already imported" });
+        results.push({
+          name,
+          status: "duplicate",
+          message: "Already imported",
+        });
         continue;
       }
       const starts = (await listRides(store)).map((r) => r.startedAt);
       if (starts.some((t) => startsSameRide(t, result.ride.startedAt))) {
-        results.push({ name, status: "recorded", message: "Already in the app" });
+        results.push({
+          name,
+          status: "recorded",
+          message: "Already in the app",
+        });
         continue;
       }
-      const line: OutdoorLine = { type: OUTDOOR_TYPE, ts: result.ride.startedAt, ride: result.ride };
+      const line: OutdoorLine = {
+        type: OUTDOOR_TYPE,
+        ts: result.ride.startedAt,
+        ride: result.ride,
+      };
       store.file(id).append(JSON.stringify(line));
       results.push({ name, status: "imported" });
     } catch (e) {

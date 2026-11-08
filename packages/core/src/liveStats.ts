@@ -22,10 +22,15 @@ export function liveStats(state: RideState): LiveStats {
     state.samples.map((s) => s.power),
     state.ftp,
   );
-  const planned = state.plan.watts ? calculate(state.plan.watts, state.ftp) : null;
+  const planned = state.plan.watts
+    ? calculate(state.plan.watts, state.ftp)
+    : null;
   return {
     elapsedSeconds: state.samples.length,
-    remainingSeconds: Math.max(0, state.plan.durationSeconds - state.workoutSeconds),
+    remainingSeconds: Math.max(
+      0,
+      state.plan.durationSeconds - state.workoutSeconds,
+    ),
     averagePower: ridden?.averagePower ?? null,
     workKj: ridden?.workKj ?? 0,
     load: ridden?.load ?? null,

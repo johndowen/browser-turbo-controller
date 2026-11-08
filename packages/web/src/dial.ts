@@ -25,7 +25,9 @@ export function targetAngle(target: number | null, ftp: number): number | null {
 
 /** The Zone-pill text colour (dark or light) that reads best on a Zone colour. */
 export function onZoneColour(zoneHex: string): string {
-  return contrastRatio(zoneHex, DARK) >= contrastRatio(zoneHex, LIGHT) ? DARK : LIGHT;
+  return contrastRatio(zoneHex, DARK) >= contrastRatio(zoneHex, LIGHT)
+    ? DARK
+    : LIGHT;
 }
 
 function luminance(hex: string): number {
@@ -37,6 +39,9 @@ function luminance(hex: string): number {
 }
 
 export function contrastRatio(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
+    number,
+    number,
+  ];
   return (hi + 0.05) / (lo + 0.05);
 }

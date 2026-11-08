@@ -9,11 +9,11 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>
       // Set the theme before first paint so there is no flash of the wrong one.
-      (function () {
+      (() => {
         var c = "system";
         try {
           c = localStorage.getItem("turbo-theme") || "system";
-        } catch (e) {}
+        } catch {}
         var dark = c === "dark" || (c !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = dark ? "dark" : "light";
       })();

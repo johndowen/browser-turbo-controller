@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /** One rectangle on a screen, in CSS pixels from the top-left of the scrolled page. */
 export interface LayoutBox {
   readonly name: string;
@@ -29,23 +30,34 @@ export function checkLayout(screen: LayoutScreen): string[] {
     for (let j = i + 1; j < controls.length; j++) {
       const a = controls[i]!;
       const b = controls[j]!;
-      const across = Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
-      const down = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
-      if (across > OVERLAP_TOLERANCE && down > OVERLAP_TOLERANCE) problems.push(`${a.name} overlaps ${b.name}`);
+      const across =
+        Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left);
+      const down =
+        Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
+      if (across > OVERLAP_TOLERANCE && down > OVERLAP_TOLERANCE)
+        problems.push(`${a.name} overlaps ${b.name}`);
     }
   }
 
   for (const c of controls) {
-    if (c.left < 0 || c.left + c.width > screen.viewportWidth + OVERLAP_TOLERANCE) {
-      problems.push(`${c.name} makes the page scroll sideways at ${screen.viewportWidth}px`);
+    if (
+      c.left < 0 ||
+      c.left + c.width > screen.viewportWidth + OVERLAP_TOLERANCE
+    ) {
+      problems.push(
+        `${c.name} makes the page scroll sideways at ${screen.viewportWidth}px`,
+      );
     }
   }
 
   if (screen.menu && controls.length > 0) {
     // Scrolled to the end, the content's bottom edge sits at the viewport bottom, minus the clearance.
-    const last = controls.reduce((a, b) => (b.top + b.height > a.top + a.height ? b : a));
+    const last = controls.reduce((a, b) =>
+      b.top + b.height > a.top + a.height ? b : a,
+    );
     const lastBottomInViewport = screen.viewportHeight - screen.bottomClearance;
-    if (lastBottomInViewport > screen.menu.top) problems.push(`${last.name} is hidden behind the bottom menu`);
+    if (lastBottomInViewport > screen.menu.top)
+      problems.push(`${last.name} is hidden behind the bottom menu`);
   }
   return problems;
 }

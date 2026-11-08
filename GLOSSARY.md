@@ -127,4 +127,3 @@ _Avoid_: Account, user, preferences
 **Settings**:
 The screen where the Rider manages their Profile, their integrations with outside services, and their data (back up, restore, delete). A first-run setup flow asks for the Profile numbers the first time the app opens.
 _Avoid_: Preferences, options, configuration
-

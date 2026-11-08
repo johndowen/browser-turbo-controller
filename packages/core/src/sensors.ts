@@ -36,7 +36,11 @@ export function parseHeartRateMeasurement(data: Uint8Array): Reading | null {
 export function parseCyclingPowerMeasurement(data: Uint8Array): Reading | null {
   if (data.length < 4) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  return { power: Math.max(0, view.getInt16(2, true)), cadence: null, heartRate: null };
+  return {
+    power: Math.max(0, view.getInt16(2, true)),
+    cadence: null,
+    heartRate: null,
+  };
 }
 
 export interface SensorOptions {
@@ -53,7 +57,11 @@ export interface Sensor extends Device {
 
 const NOTHING: Reading = { power: null, cadence: null, heartRate: null };
 
-async function connectSensor(link: SensorLink, parse: (data: Uint8Array) => Reading | null, options: SensorOptions): Promise<Sensor> {
+async function connectSensor(
+  link: SensorLink,
+  parse: (data: Uint8Array) => Reading | null,
+  options: SensorOptions,
+): Promise<Sensor> {
   const retryDelayMs = options.retryDelayMs ?? 2000;
   const maxAttempts = options.maxReconnectAttempts ?? 30;
   const listeners = new Set<(connected: boolean) => void>();
@@ -114,8 +122,13 @@ async function connectSensor(link: SensorLink, parse: (data: Uint8Array) => Read
   };
 }
 
-export const connectHeartRateStrap = (link: SensorLink, options: SensorOptions): Promise<Sensor> =>
-  connectSensor(link, parseHeartRateMeasurement, options);
+export const connectHeartRateStrap = (
+  link: SensorLink,
+  options: SensorOptions,
+): Promise<Sensor> => connectSensor(link, parseHeartRateMeasurement, options);
 
-export const connectPowerMeter = (link: SensorLink, options: SensorOptions): Promise<Sensor> =>
+export const connectPowerMeter = (
+  link: SensorLink,
+  options: SensorOptions,
+): Promise<Sensor> =>
   connectSensor(link, parseCyclingPowerMeasurement, options);

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 /**
  * The Ride File store: where every Ride File lives, one entry per line (ADR
  * 0003 keeps each line as its own IndexedDB record in the browser). Lines are
@@ -50,7 +51,9 @@ export interface InterruptedRide {
  * The most recently started Ride that never reached Finish, to offer for
  * Resume after a crash. Unreadable Ride Files are skipped, not deleted.
  */
-export async function findInterruptedRide(store: RideFileStore): Promise<InterruptedRide | null> {
+export async function findInterruptedRide(
+  store: RideFileStore,
+): Promise<InterruptedRide | null> {
   let found: (InterruptedRide & { started: number }) | null = null;
   for (const id of await store.ids()) {
     const lines = await store.read(id);
@@ -58,12 +61,15 @@ export async function findInterruptedRide(store: RideFileStore): Promise<Interru
     let started: number;
     try {
       state = foldRideFile(lines);
-      started = (JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }).ts;
+      started = (
+        JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+      ).ts;
     } catch {
       continue;
     }
     if (state.phase === "finished") continue;
-    if (!found || started > found.started) found = { id, lines, state, started };
+    if (!found || started > found.started)
+      found = { id, lines, state, started };
   }
   return found && { id: found.id, lines: found.lines, state: found.state };
 }

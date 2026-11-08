@@ -32,7 +32,10 @@ export interface ScreenWakeLock {
  * Holds the screen wake lock while wanted. A refusal, or a browser without the
  * API (a null port), is reported once through `onError` and never blocks the Ride.
  */
-export function screenWakeLock(port: WakeLockPort | null, onError: (message: string) => void): ScreenWakeLock {
+export function screenWakeLock(
+  port: WakeLockPort | null,
+  onError: (message: string) => void,
+): ScreenWakeLock {
   let wanted = false;
   let sentinel: WakeLockSentinelPort | null = null;
   let pending = false;
@@ -58,7 +61,10 @@ export function screenWakeLock(port: WakeLockPort | null, onError: (message: str
         return;
       }
       if (pending || (sentinel && !sentinel.released)) return;
-      if (!port) return report("This browser cannot keep the screen awake, so it may sleep during the Ride.");
+      if (!port)
+        return report(
+          "This browser cannot keep the screen awake, so it may sleep during the Ride.",
+        );
       pending = true;
       port.request().then(
         (s) => {
@@ -68,7 +74,9 @@ export function screenWakeLock(port: WakeLockPort | null, onError: (message: str
         },
         () => {
           pending = false;
-          report("The screen could not be kept awake, so it may sleep during the Ride.");
+          report(
+            "The screen could not be kept awake, so it may sleep during the Ride.",
+          );
         },
       );
     },
@@ -76,7 +84,10 @@ export function screenWakeLock(port: WakeLockPort | null, onError: (message: str
 }
 
 /** A non-blocking warning while a Ride is in progress and its tab is not in front, or null. */
-export function focusWarning(phase: RidePhase | null, focused: boolean): string | null {
+export function focusWarning(
+  phase: RidePhase | null,
+  focused: boolean,
+): string | null {
   if (focused || phase === null || phase === "finished") return null;
   return "This tab is in the background. The browser may delay updates to the Turbo; the Workout clock stays correct. Bring the tab back to the front.";
 }

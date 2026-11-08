@@ -1,17 +1,34 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // Mapping from raw gamepad state to abstract Remote inputs, no browser needed.
 import { describe, expect, it } from "vitest";
-import { createRemote, REPEAT_DELAY_MS, REPEAT_INTERVAL_MS, type GamepadSnapshot } from "./index.js";
+import {
+  createRemote,
+  type GamepadSnapshot,
+  REPEAT_DELAY_MS,
+  REPEAT_INTERVAL_MS,
+} from "./index.js";
 
-const idle: GamepadSnapshot = { axes: [0, 0, 0, 0], buttons: Array(17).fill(false) };
+const idle: GamepadSnapshot = {
+  axes: [0, 0, 0, 0],
+  buttons: Array(17).fill(false),
+};
 const withButton = (index: number): GamepadSnapshot => ({
   axes: idle.axes,
   buttons: idle.buttons.map((_, i) => i === index),
 });
-const stick = (x: number, y: number): GamepadSnapshot => ({ axes: [x, y, 0, 0], buttons: idle.buttons });
+const stick = (x: number, y: number): GamepadSnapshot => ({
+  axes: [x, y, 0, 0],
+  buttons: idle.buttons,
+});
 
 describe("Remote gamepad mapping", () => {
   it("maps d-pad buttons to directions", () => {
-    for (const [button, input] of [[12, "up"], [13, "down"], [14, "left"], [15, "right"]] as const) {
+    for (const [button, input] of [
+      [12, "up"],
+      [13, "down"],
+      [14, "left"],
+      [15, "right"],
+    ] as const) {
       expect(createRemote().poll(withButton(button), 0)).toEqual([input]);
     }
   });
@@ -34,13 +51,15 @@ describe("Remote gamepad mapping", () => {
 
   it("ignores stick drift inside the dead zone", () => {
     const remote = createRemote();
-    for (let t = 0; t < 5000; t += 16) expect(remote.poll(stick(0.25, -0.2), t)).toEqual([]);
+    for (let t = 0; t < 5000; t += 16)
+      expect(remote.poll(stick(0.25, -0.2), t)).toEqual([]);
   });
 
   it("repeats a held direction after a delay at a steady rate without skipping", () => {
     const remote = createRemote();
     const times: number[] = [];
-    for (let t = 0; t <= 1000; t += 16) if (remote.poll(withButton(13), t).length > 0) times.push(t);
+    for (let t = 0; t <= 1000; t += 16)
+      if (remote.poll(withButton(13), t).length > 0) times.push(t);
     expect(times[0]).toBe(0);
     expect(times[1]).toBeGreaterThanOrEqual(REPEAT_DELAY_MS);
     expect(times[1]).toBeLessThan(REPEAT_DELAY_MS + 16);

@@ -1,33 +1,52 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
+// biome-ignore-all lint/a11y/useSemanticElements: ARIA roles chosen deliberately for custom controls; separate accessibility review
+// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
-  MAX_INTENSITY_ADJUSTMENT,
-  Ride,
-  ZONES,
-  focusWarning,
-  liveStats,
-  simulatedHeartRateStrap,
-  simulatedTurbo,
-  targetPower,
-  zoneOf,
   type ActionResult,
   type Device,
+  focusWarning,
   type Gap,
+  liveStats,
+  MAX_INTENSITY_ADJUSTMENT,
   type PlannedStep,
+  Ride,
   type RideFileStore,
   type RideState,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
   type Turbo,
+  targetPower,
+  ZONES,
+  zoneOf,
 } from "@turbo/core";
-import { pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
-import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
+import {
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import {
+  arcFraction,
+  onZoneColour,
+  RING_SWEEP_DEGREES,
+  targetAngle,
+} from "./dial.js";
 import { formatClock } from "./format.js";
-import { arcFraction, onZoneColour, RING_SWEEP_DEGREES, targetAngle } from "./dial.js";
+import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
+import {
+  pairHeartRateStrap,
+  pairPowerMeter,
+  pairTurbo,
+} from "./webBluetooth.js";
 import "./ride.css";
-import { useScrollToTop } from "./scrollToTop.js";
-import { PreRide, Simulator, type DeviceKind, type Speed } from "./PreRide.js";
-import { LapTable } from "./LapTable.js";
 import { Icon } from "./icons.js";
-import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
+import { LapTable } from "./LapTable.js";
+import { type DeviceKind, PreRide, Simulator, type Speed } from "./PreRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
+import { useScrollToTop } from "./scrollToTop.js";
+import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
@@ -82,7 +101,13 @@ function status(state: RideState): string {
 
 export interface RideScreenProps {
   /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
-  readonly source: { readonly kind: "new"; readonly name: string; readonly text: string } | { readonly kind: "recovered"; readonly ride: Ride; readonly sim: Simulation };
+  readonly source:
+    | { readonly kind: "new"; readonly name: string; readonly text: string }
+    | {
+        readonly kind: "recovered";
+        readonly ride: Ride;
+        readonly sim: Simulation;
+      };
   readonly ftp: number | null;
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
@@ -95,9 +120,19 @@ export interface RideScreenProps {
  * Turbo and heart-rate strap drop out. Every line of the Ride File is stored
  * as it is written, so a crash can be Resumed.
  */
-export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: RideScreenProps) {
-  const sim = useRef(source.kind === "recovered" ? source.sim : createSimulation()).current;
-  const [ride, setRide] = useState<Ride | null>(source.kind === "recovered" ? source.ride : null);
+export function RideScreen({
+  source,
+  ftp,
+  riderWeight,
+  rideFiles,
+  onClose,
+}: RideScreenProps) {
+  const sim = useRef(
+    source.kind === "recovered" ? source.sim : createSimulation(),
+  ).current;
+  const [ride, setRide] = useState<Ride | null>(
+    source.kind === "recovered" ? source.ride : null,
+  );
   const [realTurbo, setRealTurbo] = useState<Turbo | null>(null);
   const turbo: Turbo = realTurbo ?? sim.turbo;
   const [realStrap, setRealStrap] = useState<Device | null>(null);
@@ -106,7 +141,9 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   const [connecting, setConnecting] = useState<DeviceKind | null>(null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
+    null,
+  );
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   const update = () => {
@@ -141,7 +178,11 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   };
 
   const act = (label: string, result: ActionResult) => {
-    setMessage(result.ok ? { text: label, bad: false } : { text: result.message, bad: true });
+    setMessage(
+      result.ok
+        ? { text: label, bad: false }
+        : { text: result.message, bad: true },
+    );
     refresh();
   };
 
@@ -166,19 +207,32 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
     });
     if (result.ok) {
       setRide(result.ride);
-      setMessage({ text: "Ride started. It is Paused until you start pedalling.", bad: false });
+      setMessage({
+        text: "Ride started. It is Paused until you start pedalling.",
+        bad: false,
+      });
     } else {
       setMessage({ text: result.message, bad: true });
     }
   };
 
   const pairDevice = async (kind: DeviceKind) => {
-    const label = kind === "turbo" ? "Turbo" : kind === "strap" ? "heart-rate strap" : "power meter";
+    const label =
+      kind === "turbo"
+        ? "Turbo"
+        : kind === "strap"
+          ? "heart-rate strap"
+          : "power meter";
     setConnecting(kind);
-    setMessage({ text: `Choose your ${label} in the browser's Bluetooth chooser…`, bad: false });
+    setMessage({
+      text: `Choose your ${label} in the browser's Bluetooth chooser…`,
+      bad: false,
+    });
     try {
       if (kind === "turbo") {
-        const result = await pairTurbo((text) => setMessage({ text, bad: true }));
+        const result = await pairTurbo((text) =>
+          setMessage({ text, bad: true }),
+        );
         if (result.ok) {
           setRealTurbo(result.turbo);
           setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
@@ -187,7 +241,9 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
         }
         return;
       }
-      const result = await (kind === "strap" ? pairHeartRateStrap() : pairPowerMeter());
+      const result = await (kind === "strap"
+        ? pairHeartRateStrap()
+        : pairPowerMeter());
       if (result.ok) {
         (kind === "strap" ? setRealStrap : setPowerMeter)(result.sensor);
         setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
@@ -200,12 +256,22 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   };
 
   const unpair = (kind: DeviceKind) => {
-    (kind === "turbo" ? setRealTurbo : kind === "strap" ? setRealStrap : setPowerMeter)(null);
+    (kind === "turbo"
+      ? setRealTurbo
+      : kind === "strap"
+        ? setRealStrap
+        : setPowerMeter)(null);
     setMessage(null);
   };
 
   const discard = async () => {
-    if (!ride || !(await askConfirm("Discard this Ride? Its Ride File will be deleted and cannot be recovered."))) return;
+    if (
+      !ride ||
+      !(await askConfirm(
+        "Discard this Ride? Its Ride File will be deleted and cannot be recovered.",
+      ))
+    )
+      return;
     ride.discard();
     setDiscarded(true);
     setMessage({ text: "Ride discarded.", bad: false });
@@ -214,7 +280,8 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   const close = async () => {
     const inProgress = ride && !discarded && ride.state.phase !== "finished";
     if (inProgress) {
-      if (!(await askConfirm("Leave and discard the Ride in progress?"))) return;
+      if (!(await askConfirm("Leave and discard the Ride in progress?")))
+        return;
       ride.discard();
     }
     onClose();
@@ -266,7 +333,9 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
           <Icon name="back" />
           Back to Library
         </button>
-        <b className="ride-title-name">Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}</b>
+        <b className="ride-title-name">
+          Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}
+        </b>
       </p>
 
       {background || wakeLockProblem ? (
@@ -277,16 +346,30 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
 
       {ride ? (
         <div className="ride-actions" role="group" aria-label="Ride controls">
-          <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
+          <button
+            type="button"
+            disabled={over}
+            onClick={() => act("Paused", ride.pause())}
+          >
             <Icon name="pause" />
             Pause
           </button>
-          <button type="button" disabled={over} onClick={() => act("Resumed", ride.resume())}>
+          <button
+            type="button"
+            disabled={over}
+            onClick={() => act("Resumed", ride.resume())}
+          >
             <Icon name="play" />
             Resume
           </button>
           <div className="ride-intensity" role="group" aria-label="Intensity">
-            <button type="button" disabled={over || ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
+            <button
+              type="button"
+              disabled={
+                over || ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT
+              }
+              onClick={() => act("Intensity lowered", ride.adjust(-1))}
+            >
               <Icon name="minus" />
               -1%
             </button>
@@ -294,34 +377,73 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
               <span className="ride-pill-label">Intensity</span>
               <b>{100 + ride.state.adjustment}%</b>
             </output>
-            <button type="button" disabled={over || ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT} onClick={() => act("Intensity raised", ride.adjust(1))}>
+            <button
+              type="button"
+              disabled={
+                over || ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT
+              }
+              onClick={() => act("Intensity raised", ride.adjust(1))}
+            >
               <Icon name="plus" />
               +1%
             </button>
           </div>
-          <button type="button" disabled={over} onClick={() => act("Step skipped", ride.skip())}>
+          <button
+            type="button"
+            disabled={over}
+            onClick={() => act("Step skipped", ride.skip())}
+          >
             <Icon name="skip" />
             Skip Step
           </button>
-          <button type="button" disabled={over} onClick={() => act("Lap added", ride.lap())}>
+          <button
+            type="button"
+            disabled={over}
+            onClick={() => act("Lap added", ride.lap())}
+          >
             <Icon name="lap" />
             Lap
           </button>
-          <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
+          <button
+            type="button"
+            disabled={over}
+            onClick={() => act("Ride finished and kept", ride.finish())}
+          >
             <Icon name="finish" />
             Finish
           </button>
-          <button type="button" className="btn-danger" disabled={discarded} onClick={() => void discard()}>
+          <button
+            type="button"
+            className="btn-danger"
+            disabled={discarded}
+            onClick={() => void discard()}
+          >
             <Icon name="trash" />
             Discard…
           </button>
           {!over && state!.turbo === "dropped" && turbo.connected ? (
-            <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(turbo))}>
+            <button
+              type="button"
+              onClick={() =>
+                act(
+                  "Turbo paired. It holds the low default until you Resume.",
+                  ride.pairTurbo(turbo),
+                )
+              }
+            >
               Pair Turbo
             </button>
           ) : null}
           {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
-            <button type="button" onClick={() => act("Heart-rate strap paired", ride.pairHeartRateStrap(sim.strap))}>
+            <button
+              type="button"
+              onClick={() =>
+                act(
+                  "Heart-rate strap paired",
+                  ride.pairHeartRateStrap(sim.strap),
+                )
+              }
+            >
               Pair heart-rate strap
             </button>
           ) : null}
@@ -329,40 +451,84 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       ) : null}
 
       {message ? (
-        <p role={message.bad ? "alert" : "status"} className={message.bad ? "ride-message-bad" : "ride-message"}>
+        <p
+          role={message.bad ? "alert" : "status"}
+          className={message.bad ? "ride-message-bad" : "ride-message"}
+        >
           {message.text}
         </p>
       ) : null}
 
       <div className="ride-main">
-        {state ? <RideStatus state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
+        {state ? (
+          <RideStatus state={state} discarded={discarded} />
+        ) : (
+          <p>Press Start Ride to pair the simulated Turbo and begin.</p>
+        )}
         {state ? <LapTable state={state} /> : null}
         {realTurbo ? null : (
-          <Simulator sim={sim} speed={speed} turboSimulated onSpeed={changeSpeed} onSkip={run} onDevice={device} overlay />
+          <Simulator
+            sim={sim}
+            speed={speed}
+            turboSimulated
+            onSpeed={changeSpeed}
+            onSkip={run}
+            onDevice={device}
+            overlay
+          />
         )}
       </div>
     </section>
   );
 }
 
-function RideStatus({ state, discarded }: { state: RideState; discarded: boolean }) {
+function RideStatus({
+  state,
+  discarded,
+}: {
+  state: RideState;
+  discarded: boolean;
+}) {
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
-  const step = state.plan.steps[state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!]!;
-  const remaining = step.startSeconds + step.durationSeconds - state.workoutSeconds;
+  const step =
+    state.plan.steps[
+      state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
+    ]!;
+  const remaining =
+    step.startSeconds + step.durationSeconds - state.workoutSeconds;
   const last = state.samples[state.samples.length - 1];
   const lastGap = state.pauses[state.pauses.length - 1];
-  const showPhase = state.phase === "paused" || state.phase === "waiting" || state.phase === "finished";
+  const showPhase =
+    state.phase === "paused" ||
+    state.phase === "waiting" ||
+    state.phase === "finished";
 
   return (
     <>
       <Readouts state={state} last={last} />
-      <ProfileCard state={state} step={inWorkout ? step : null} remaining={remaining} />
+      <ProfileCard
+        state={state}
+        step={inWorkout ? step : null}
+        remaining={remaining}
+      />
       <p className="ride-status" role="status">
-        {discarded ? <b>Discarded</b> : showPhase ? <b>{status(state)}</b> : null}
-        {lastGap ? <span>Gaps: {state.pauses.length} ({describeGap(lastGap)})</span> : null}
-        {state.turbo === "dropped" ? <b className="ride-status-bad">Turbo dropped</b> : null}
-        {state.heartRate === "dropped" ? <b className="ride-status-bad">Heart-rate strap dropped</b> : null}
+        {discarded ? (
+          <b>Discarded</b>
+        ) : showPhase ? (
+          <b>{status(state)}</b>
+        ) : null}
+        {lastGap ? (
+          <span>
+            Gaps: {state.pauses.length} ({describeGap(lastGap)})
+          </span>
+        ) : null}
+        {state.turbo === "dropped" ? (
+          <b className="ride-status-bad">Turbo dropped</b>
+        ) : null}
+        {state.heartRate === "dropped" ? (
+          <b className="ride-status-bad">Heart-rate strap dropped</b>
+        ) : null}
       </p>
     </>
   );
@@ -370,36 +536,72 @@ function RideStatus({ state, discarded }: { state: RideState; discarded: boolean
 
 const PLACEHOLDER = "–";
 
-function Pill({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Pill({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+}) {
   return (
     <div className="ride-pill">
       <span className="ride-pill-label">{label}</span>
       <b>{value}</b>
-      <span className="ride-pill-unit">{value === PLACEHOLDER ? "" : unit}</span>
+      <span className="ride-pill-unit">
+        {value === PLACEHOLDER ? "" : unit}
+      </span>
     </div>
   );
 }
 
 /** One card: the current Lap, the Workout profile with its progress marker, Elapsed, To go and Load. */
-function ProfileCard({ state, step, remaining }: { state: RideState; step: PlannedStep | null; remaining: number }) {
+function ProfileCard({
+  state,
+  step,
+  remaining,
+}: {
+  state: RideState;
+  step: PlannedStep | null;
+  remaining: number;
+}) {
   const live = liveStats(state);
   return (
-    <section className="ride-card ride-profile" aria-label="Lap and Workout profile">
+    <section
+      className="ride-card ride-profile"
+      aria-label="Lap and Workout profile"
+    >
       <p className="ride-lap">
         <span className="ride-pill-label">Current Lap</span>
-        <b>{step ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</b>
+        <b>
+          {step
+            ? `${stepName(step)}, ${formatClock(remaining)} left`
+            : "Cool-down"}
+        </b>
       </p>
       {state.plan.percent ? (
         <WorkoutGraph
           plan={state.plan}
           percent={state.plan.percent}
           ftp={state.ftp}
-          ride={{ samples: state.samples, playhead: state.workoutSeconds + state.cooldownSeconds }}
+          ride={{
+            samples: state.samples,
+            playhead: state.workoutSeconds + state.cooldownSeconds,
+          }}
         />
       ) : null}
       <div className="ride-times">
-        <Pill label="Elapsed" value={formatClock(live.elapsedSeconds)} unit="" />
-        <Pill label="To go" value={formatClock(live.remainingSeconds)} unit="" />
+        <Pill
+          label="Elapsed"
+          value={formatClock(live.elapsedSeconds)}
+          unit=""
+        />
+        <Pill
+          label="To go"
+          value={formatClock(live.remainingSeconds)}
+          unit=""
+        />
       </div>
     </section>
   );
@@ -410,40 +612,93 @@ const RING_RADIUS = 90;
 const RING_SWEEP = RING_SWEEP_DEGREES / 360;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 /** The target marker is a tick across the ring at 0 degrees, rotated into place. */
-const targetMarkerLine = { x1: 110 + RING_RADIUS - 15, x2: 110 + RING_RADIUS + 15, y1: 110, y2: 110 };
+const targetMarkerLine = {
+  x1: 110 + RING_RADIUS - 15,
+  x2: 110 + RING_RADIUS + 15,
+  y1: 110,
+  y2: 110,
+};
 
-function Readouts({ state, last }: { state: RideState; last: RideState["samples"][number] | undefined }) {
+function Readouts({
+  state,
+  last,
+}: {
+  state: RideState;
+  last: RideState["samples"][number] | undefined;
+}) {
   const live = liveStats(state);
   const power = last?.power ?? null;
   const percent = power === null ? 0 : (power / state.ftp) * 100;
   const zone = ZONES[zoneOf(percent)]!;
-  const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
-  const pill = (label: string, value: string, unit: string) => <Pill key={label} label={label} value={value} unit={unit} />;
+  const number = (v: number | null | undefined, digits = 0) =>
+    v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
+  const pill = (label: string, value: string, unit: string) => (
+    <Pill key={label} label={label} value={value} unit={unit} />
+  );
   const speedKmh = last?.speed == null ? null : last.speed * 3.6;
   const filled = arcFraction(power, state.ftp) * RING_SWEEP * RING_LENGTH;
-  const inWorkout = state.workoutSeconds < state.plan.durationSeconds && state.phase !== "finished";
-  const targetWatts = inWorkout && state.plan.watts ? targetPower({ ...state, phase: "riding" }) : null;
+  const inWorkout =
+    state.workoutSeconds < state.plan.durationSeconds &&
+    state.phase !== "finished";
+  const targetWatts =
+    inWorkout && state.plan.watts
+      ? targetPower({ ...state, phase: "riding" })
+      : null;
   const angle = targetAngle(targetWatts, state.ftp);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
   return (
     <div aria-label="Ride readouts" className="ride-readouts">
-      <div className={state.phase === "finished" ? "ride-dial ride-dial-finished" : "ride-dial"}>
+      <div
+        className={
+          state.phase === "finished"
+            ? "ride-dial ride-dial-finished"
+            : "ride-dial"
+        }
+      >
         <svg viewBox="0 0 220 220" aria-hidden="true">
-          <g transform="rotate(135 110 110)" fill="none" strokeWidth="16" strokeLinecap="round">
-            <circle cx="110" cy="110" r={RING_RADIUS} stroke="var(--color-track)" strokeDasharray={arc(RING_SWEEP * RING_LENGTH)} />
-            <circle cx="110" cy="110" r={RING_RADIUS} strokeOpacity={filled > 0 ? 1 : 0} stroke={zone.colour} strokeDasharray={arc(filled)} />
+          <g
+            transform="rotate(135 110 110)"
+            fill="none"
+            strokeWidth="16"
+            strokeLinecap="round"
+          >
+            <circle
+              cx="110"
+              cy="110"
+              r={RING_RADIUS}
+              stroke="var(--color-track)"
+              strokeDasharray={arc(RING_SWEEP * RING_LENGTH)}
+            />
+            <circle
+              cx="110"
+              cy="110"
+              r={RING_RADIUS}
+              strokeOpacity={filled > 0 ? 1 : 0}
+              stroke={zone.colour}
+              strokeDasharray={arc(filled)}
+            />
           </g>
           {angle === null ? null : (
             <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
-              <line {...targetMarkerLine} stroke="var(--color-bg)" strokeWidth="9" />
-              <line {...targetMarkerLine} stroke="var(--color-text)" strokeWidth="4" />
+              <line
+                {...targetMarkerLine}
+                stroke="var(--color-bg)"
+                strokeWidth="9"
+              />
+              <line
+                {...targetMarkerLine}
+                stroke="var(--color-text)"
+                strokeWidth="4"
+              />
             </g>
           )}
         </svg>
         <div className="ride-dial-text">
           <b aria-label="Power">{number(power)}</b>
           <span className="ride-dial-unit">{power === null ? "" : "W"}</span>
-          {targetWatts === null ? null : <span className="ride-dial-target">Target {targetWatts} W</span>}
+          {targetWatts === null ? null : (
+            <span className="ride-dial-target">Target {targetWatts} W</span>
+          )}
           {power === null ? null : (
             <ZonePill id={zone.id} name={zone.name} colour={zone.colour} />
           )}
@@ -453,12 +708,28 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
         {pill("Heart rate", number(last?.heartRate), "bpm")}
         {pill("Cadence", number(last?.cadence), "rpm")}
         {pill("Speed", number(speedKmh, 1), "km/h")}
-        {pill("Distance", state.distance > 0 || last?.distance != null ? (state.distance / 1000).toFixed(2) : PLACEHOLDER, "km")}
+        {pill(
+          "Distance",
+          state.distance > 0 || last?.distance != null
+            ? (state.distance / 1000).toFixed(2)
+            : PLACEHOLDER,
+          "km",
+        )}
       </div>
       <div className="ride-pills">
         {pill("Average power", number(live.averagePower), "W")}
-        {pill("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
-        {pill("Load", live.load === null ? PLACEHOLDER : live.load.toFixed(0), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
+        {pill(
+          "Work",
+          live.averagePower === null ? PLACEHOLDER : number(live.workKj),
+          "kJ",
+        )}
+        {pill(
+          "Load",
+          live.load === null ? PLACEHOLDER : live.load.toFixed(0),
+          live.plannedLoad === null
+            ? ""
+            : `of ${Math.round(live.plannedLoad)} planned`,
+        )}
       </div>
     </div>
   );
@@ -473,12 +744,23 @@ const GAP_REASONS: Record<Gap["reason"], string> = {
 function describeGap(gap: Gap): string {
   const seconds = (to: number) => formatClock((to - gap.from) / 1000);
   const length = gap.to === null ? "ongoing" : seconds(gap.to);
-  const crash = gap.recoveredAt === undefined ? "" : `, ${seconds(gap.recoveredAt)} until recovery`;
+  const crash =
+    gap.recoveredAt === undefined
+      ? ""
+      : `, ${seconds(gap.recoveredAt)} until recovery`;
   return `${GAP_REASONS[gap.reason]} at ${formatClock(gap.workoutSecond)}: ${length}${crash}`;
 }
 
 /** The Zone pill; its colours come from the Zone, so they are set as CSS custom properties from a ref. */
-function ZonePill({ id, name, colour }: { id: string; name: string; colour: string }) {
+function ZonePill({
+  id,
+  name,
+  colour,
+}: {
+  id: string;
+  name: string;
+  colour: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     ref.current?.style.setProperty("--zone-bg", colour);

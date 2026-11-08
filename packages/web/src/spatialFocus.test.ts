@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { pickNext, type Box } from "./spatialFocus.js";
+import { type Box, pickNext } from "./spatialFocus.js";
 
-const box = (left: number, top: number): Box => ({ left, top, width: 100, height: 30 });
+const box = (left: number, top: number): Box => ({
+  left,
+  top,
+  width: 100,
+  height: 30,
+});
 
 describe("spatial focus", () => {
   const from = box(200, 200);
-  const others = [box(0, 200), box(400, 200), box(200, 100), box(200, 300), box(420, 40)];
+  const others = [
+    box(0, 200),
+    box(400, 200),
+    box(200, 100),
+    box(200, 300),
+    box(420, 40),
+  ];
 
   it("moves to the nearest control in each direction", () => {
     expect(pickNext(from, others, "left")).toBe(0);

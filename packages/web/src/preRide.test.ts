@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { simulatedTurbo } from "@turbo/core";
+import { describe, expect, it } from "vitest";
 import { startBlocker } from "./PreRide.js";
 
 describe("Start Ride availability", () => {

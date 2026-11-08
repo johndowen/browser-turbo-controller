@@ -1,21 +1,56 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+// biome-ignore-all lint/a11y/useSemanticElements: ARIA roles chosen deliberately for custom controls; separate accessibility review
+// biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
+// biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
+// biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+import {
+  dailyLoads,
+  dayReadout,
+  FITNESS_RANGES,
+  type FitnessDay,
+  type FitnessRange,
+  FORM_ZONES,
+  type FormZone,
+  fitnessSeries,
+  fitnessStart,
+  fitnessWindow,
+  formZone,
+  listRides,
+  localDay,
+  MIN_FITNESS_DAYS,
+  type RideFileStore,
+  type StartingForm,
+  stepDay,
+} from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "./icons.js";
-import {
-  FITNESS_RANGES, FORM_ZONES, MIN_FITNESS_DAYS, dailyLoads, dayReadout, fitnessSeries, fitnessStart, fitnessWindow, formZone, listRides, localDay, stepDay,
-  type FitnessDay, type FitnessRange, type FormZone, type RideFileStore, type StartingForm,
-} from "@turbo/core";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
 
-const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : String(e);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
 /** Class suffix per Form zone; the colours live in fitness.css so they are themed. */
 const ZONE_CLASS: Record<FormZone["name"], string> = {
-  "Very fresh": "very-fresh", Fresh: "fresh", "Grey zone": "grey", Optimal: "optimal", "High risk": "high-risk",
+  "Very fresh": "very-fresh",
+  Fresh: "fresh",
+  "Grey zone": "grey",
+  Optimal: "optimal",
+  "High risk": "high-risk",
 };
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
-export function FitnessView({ rideFiles, refreshKey, startingForm, onStartRide }: { rideFiles: RideFileStore; refreshKey: unknown; startingForm: StartingForm | null; onStartRide: () => void }) {
+export function FitnessView({
+  rideFiles,
+  refreshKey,
+  startingForm,
+  onStartRide,
+}: {
+  rideFiles: RideFileStore;
+  refreshKey: unknown;
+  startingForm: StartingForm | null;
+  onStartRide: () => void;
+}) {
   const [series, setSeries] = useState<FitnessDay[] | null>(null);
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const [error, setError] = useState<string | null>(null);
@@ -23,10 +58,23 @@ export function FitnessView({ rideFiles, refreshKey, startingForm, onStartRide }
   useEffect(() => {
     listRides(rideFiles).then(
       // The series runs from the first Load to today so the lines are warmed up.
-      (rides) => setSeries(fitnessSeries({ loads: dailyLoads(rides), finalDay: localDay(Date.now()), start: fitnessStart(startingForm) })),
+      (rides) =>
+        setSeries(
+          fitnessSeries({
+            loads: dailyLoads(rides),
+            finalDay: localDay(Date.now()),
+            start: fitnessStart(startingForm),
+          }),
+        ),
       (e: unknown) => setError(errorMessage(e)),
     );
-  }, [rideFiles, refreshKey, startingForm?.asOf, startingForm?.fitness, startingForm?.fatigue]);
+  }, [
+    rideFiles,
+    refreshKey,
+    startingForm?.asOf,
+    startingForm?.fitness,
+    startingForm?.fatigue,
+  ]);
 
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];
@@ -35,27 +83,52 @@ export function FitnessView({ rideFiles, refreshKey, startingForm, onStartRide }
       <h2>Fitness</h2>
       {error ? <p role="alert">{error}</p> : null}
       {series && !today ? (
-        <EmptyState icon="fitness" title="No Fitness history yet" actionLabel="Pick a Workout" onAction={onStartRide}>
+        <EmptyState
+          icon="fitness"
+          title="No Fitness history yet"
+          actionLabel="Pick a Workout"
+          onAction={onStartRide}
+        >
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
       ) : null}
       {today && series ? (
         <>
           <dl className="fitness-today">
-            <div><dt>Fitness</dt><dd>{today.fitness.toFixed(1)}</dd></div>
-            <div><dt>Fatigue</dt><dd>{today.fatigue.toFixed(1)}</dd></div>
-            <div><dt>Form</dt><dd>{signed(today.form)} <small>{formZone(today.form).name}</small></dd></div>
+            <div>
+              <dt>Fitness</dt>
+              <dd>{today.fitness.toFixed(1)}</dd>
+            </div>
+            <div>
+              <dt>Fatigue</dt>
+              <dd>{today.fatigue.toFixed(1)}</dd>
+            </div>
+            <div>
+              <dt>Form</dt>
+              <dd>
+                {signed(today.form)} <small>{formZone(today.form).name}</small>
+              </dd>
+            </div>
           </dl>
           {series.length < MIN_FITNESS_DAYS ? (
             <p>
-              Your first Ride was only {series.length} {series.length === 1 ? "day" : "days"} ago. Fitness, Fatigue and Form need
-              at least {MIN_FITNESS_DAYS} days of history to draw a chart.
+              Your first Ride was only {series.length}{" "}
+              {series.length === 1 ? "day" : "days"} ago. Fitness, Fatigue and
+              Form need at least {MIN_FITNESS_DAYS} days of history to draw a
+              chart.
             </p>
           ) : (
             <>
               <div className="fitness-range" role="group" aria-label="Range">
                 {FITNESS_RANGES.map((r) => (
-                  <button key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}>{r}</button>
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={r === range}
+                    onClick={() => setRange(r)}
+                  >
+                    {r}
+                  </button>
                 ))}
               </div>
               <FitnessChart days={days} />
@@ -80,14 +153,21 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
   useEffect(() => setSelected(null), [days]);
   useEffect(() => {
     const el = plot.current;
-    const onStep = (e: Event) => latestStep.current((e as CustomEvent<number>).detail);
+    const onStep = (e: Event) =>
+      latestStep.current((e as CustomEvent<number>).detail);
     el?.addEventListener(STEP_DAY_EVENT, onStep);
     return () => el?.removeEventListener(STEP_DAY_EVENT, onStep);
   }, []);
   const readout = selected === null ? undefined : dayReadout(days, selected);
-  const top = Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
+  const top =
+    Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const path = (pick: (d: FitnessDay) => number, y: (v: number) => number) =>
-    days.map((d, i) => `${i === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`).join(" ");
+    days
+      .map(
+        (d, i) =>
+          `${i === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
+      )
+      .join(" ");
   const lineY = (v: number) => 100 - (v / top) * 100;
 
   const formMax = Math.max(25, ...days.map((d) => d.form)) + 5;
@@ -100,14 +180,33 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
       <div className="fitness-readout" aria-live="polite">
         {readout ? (
           <dl>
-            <div><dt>Date</dt><dd>{readout.date}</dd></div>
-            <div><dt>Load</dt><dd>{readout.load.toFixed(0)}</dd></div>
-            <div><dt>Fitness</dt><dd>{readout.fitness.toFixed(1)}</dd></div>
-            <div><dt>Fatigue</dt><dd>{readout.fatigue.toFixed(1)}</dd></div>
-            <div><dt>Form</dt><dd>{signed(readout.form)} <small>{readout.zone}</small></dd></div>
+            <div>
+              <dt>Date</dt>
+              <dd>{readout.date}</dd>
+            </div>
+            <div>
+              <dt>Load</dt>
+              <dd>{readout.load.toFixed(0)}</dd>
+            </div>
+            <div>
+              <dt>Fitness</dt>
+              <dd>{readout.fitness.toFixed(1)}</dd>
+            </div>
+            <div>
+              <dt>Fatigue</dt>
+              <dd>{readout.fatigue.toFixed(1)}</dd>
+            </div>
+            <div>
+              <dt>Form</dt>
+              <dd>
+                {signed(readout.form)} <small>{readout.zone}</small>
+              </dd>
+            </div>
           </dl>
         ) : (
-          <p>Hover a day, or focus the chart and press left or right, to read it.</p>
+          <p>
+            Hover a day, or focus the chart and press left or right, to read it.
+          </p>
         )}
       </div>
       <div
@@ -120,45 +219,90 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
         onFocus={() => setSelected((i) => i ?? n - 1)}
         onMouseMove={(e) => {
           const box = e.currentTarget.getBoundingClientRect();
-          setSelected(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
+          setSelected(
+            Math.min(
+              n - 1,
+              Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
+            ),
+          );
         }}
       >
         {selected !== null ? (
           <svg className="fitness-cursor" aria-hidden="true">
-            <line x1={`${xPct(selected, n)}%`} x2={`${xPct(selected, n)}%`} y1="0" y2="100%" />
+            <line
+              x1={`${xPct(selected, n)}%`}
+              x2={`${xPct(selected, n)}%`}
+              y1="0"
+              y2="100%"
+            />
           </svg>
         ) : null}
-        <div className="fitness-panel" role="img" aria-label="Fitness and Fatigue">
+        <div
+          className="fitness-panel"
+          role="img"
+          aria-label="Fitness and Fatigue"
+        >
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             <path d={path((d) => d.fitness, lineY)} className="fitness-line" />
-            <path d={path((d) => d.fatigue, lineY)} className="fitness-line fatigue" />
+            <path
+              d={path((d) => d.fatigue, lineY)}
+              className="fitness-line fatigue"
+            />
           </svg>
         </div>
         <div className="fitness-legend">
-          <span className="fitness-key">▬ Fitness</span> <span className="fitness-key fatigue">▬ Fatigue</span>
+          <span className="fitness-key">▬ Fitness</span>{" "}
+          <span className="fitness-key fatigue">▬ Fatigue</span>
         </div>
-        <div className="fitness-panel fitness-form" role="img" aria-label="Form with zones">
+        <div
+          className="fitness-panel fitness-form"
+          role="img"
+          aria-label="Form with zones"
+        >
           <svg className="fitness-bands">
             {FORM_ZONES.map((z) => {
               const topPct = Math.max(0, formY(Math.min(z.to, formMax)));
               const bottomPct = Math.min(100, formY(Math.max(z.from, formMin)));
               return (
-                <g key={z.name} className={`fitness-zone ${ZONE_CLASS[z.name]}`}>
-                  <rect x="0" width="100%" y={`${topPct}%`} height={`${bottomPct - topPct}%`} />
-                  <text x="4" y={`${topPct}%`} dy="13">{z.name}</text>
+                <g
+                  key={z.name}
+                  className={`fitness-zone ${ZONE_CLASS[z.name]}`}
+                >
+                  <rect
+                    x="0"
+                    width="100%"
+                    y={`${topPct}%`}
+                    height={`${bottomPct - topPct}%`}
+                  />
+                  <text x="4" y={`${topPct}%`} dy="13">
+                    {z.name}
+                  </text>
                 </g>
               );
             })}
           </svg>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={path((d) => d.form, formY)} className="fitness-line form" />
+            <path
+              d={path((d) => d.form, formY)}
+              className="fitness-line form"
+            />
           </svg>
         </div>
         <div className="fitness-legend">Form</div>
-        <div className="fitness-panel fitness-load" role="img" aria-label="Daily Load">
+        <div
+          className="fitness-panel fitness-load"
+          role="img"
+          aria-label="Daily Load"
+        >
           <svg className="fitness-bars">
             {days.map((d, i) => (
-              <rect key={d.date} x={`${(i / n) * 100}%`} width={`${100 / n}%`} y={`${100 - (d.load / loadTop) * 100}%`} height={`${(d.load / loadTop) * 100}%`}>
+              <rect
+                key={d.date}
+                x={`${(i / n) * 100}%`}
+                width={`${100 / n}%`}
+                y={`${100 - (d.load / loadTop) * 100}%`}
+                height={`${(d.load / loadTop) * 100}%`}
+              >
                 <title>{`${d.date}: Load ${d.load.toFixed(0)}`}</title>
               </rect>
             ))}
@@ -166,7 +310,10 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
         </div>
       </div>
       <figcaption className="fitness-legend">
-        Daily Load <span className="fitness-dates">{days[0]!.date} to {days[n - 1]!.date}</span>
+        Daily Load{" "}
+        <span className="fitness-dates">
+          {days[0]!.date} to {days[n - 1]!.date}
+        </span>
       </figcaption>
     </figure>
   );

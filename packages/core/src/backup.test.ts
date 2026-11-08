@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BACKUP_VERSION, Library, backupChunks, deleteAllData, parseBackup, restoreBackup, memoryLibraryStore, memoryRideFileStore, serialiseBackup } from "./index.js";
+import {
+  BACKUP_VERSION,
+  backupChunks,
+  deleteAllData,
+  Library,
+  memoryLibraryStore,
+  memoryRideFileStore,
+  parseBackup,
+  restoreBackup,
+  serialiseBackup,
+} from "./index.js";
 
 const API_KEY = "secret-api-key-123";
 
@@ -17,14 +27,26 @@ async function setup() {
 }
 
 const backup = async ({ library, rides }: Awaited<ReturnType<typeof setup>>) =>
-  serialiseBackup({ profile: library.profileData, workouts: library.workouts, rideIds: await rides.ids(), readRide: (id) => rides.read(id) });
+  serialiseBackup({
+    profile: library.profileData,
+    workouts: library.workouts,
+    rideIds: await rides.ids(),
+    readRide: (id) => rides.read(id),
+  });
 
 describe("backup", () => {
   it("holds the Profile, all Workouts and all Ride Files, and nothing else", async () => {
     const parsed = JSON.parse(await backup(await setup()));
-    expect(Object.keys(parsed).sort()).toEqual(["profile", "rides", "version", "workouts"]);
+    expect(Object.keys(parsed).sort()).toEqual([
+      "profile",
+      "rides",
+      "version",
+      "workouts",
+    ]);
     expect(parsed.profile).toEqual({ ftp: 250, riderWeight: 70 });
-    expect(parsed.workouts).toEqual([{ id: "w1", name: "Threshold", text: "-10m 95%" }]);
+    expect(parsed.workouts).toEqual([
+      { id: "w1", name: "Threshold", text: "-10m 95%" },
+    ]);
     expect(parsed.rides).toEqual([
       { id: "r1", lines: ['{"type":"start"}', '{"type":"sample"}'] },
       { id: "r2", lines: ['{"type":"start"}'] },
@@ -39,12 +61,21 @@ describe("backup", () => {
   });
 
   it("records a version", async () => {
-    expect(JSON.parse(await backup(await setup())).version).toBe(BACKUP_VERSION);
+    expect(JSON.parse(await backup(await setup())).version).toBe(
+      BACKUP_VERSION,
+    );
   });
 
   it("with no Rides is still a valid file", async () => {
     const library = await Library.open(memoryLibraryStore(), () => "x");
-    const parsed = JSON.parse(await serialiseBackup({ profile: library.profileData, workouts: [], rideIds: [], readRide: async () => [] }));
+    const parsed = JSON.parse(
+      await serialiseBackup({
+        profile: library.profileData,
+        workouts: [],
+        rideIds: [],
+        readRide: async () => [],
+      }),
+    );
     expect(parsed.rides).toEqual([]);
   });
 
@@ -63,7 +94,8 @@ describe("backup", () => {
         reading--;
         return ["line"];
       },
-    })) chunks.push(chunk);
+    }))
+      chunks.push(chunk);
     expect(maxReading).toBe(1);
     expect(chunks.length).toBe(ids.length + 2);
     expect(JSON.parse(chunks.join("")).rides).toHaveLength(300);
@@ -91,14 +123,20 @@ describe("restore", () => {
     expect(library.needsSetup).toBe(false);
     expect(library.intervalsCredentials).toBeNull();
     expect(await rides.ids()).toEqual(["r1", "r2"]);
-    expect(await rides.read("r1")).toEqual(['{"type":"start"}', '{"type":"sample"}']);
+    expect(await rides.read("r1")).toEqual([
+      '{"type":"start"}',
+      '{"type":"sample"}',
+    ]);
     expect(await backup({ library, rides })).toBe(text);
   });
 
   it("restore reaches the store, so a reopened Library sees it", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "n");
-    await restoreBackup(parse(await backup(await setup())), { library, rides: memoryRideFileStore() });
+    await restoreBackup(parse(await backup(await setup())), {
+      library,
+      rides: memoryRideFileStore(),
+    });
     const reopened = await Library.open(store, () => "n");
     expect(reopened.workouts.map((w) => w.name)).toEqual(["Threshold"]);
     expect(reopened.ftp).toBe(250);
@@ -109,11 +147,35 @@ describe("restore", () => {
     ["empty", async () => "  "],
     ["damaged", async () => (await good()).slice(0, 40)],
     ["not a backup", async () => "[1,2]"],
-    ["unknown version", async () => JSON.stringify({ ...JSON.parse(await good()), version: "x" })],
-    ["newer version", async () => JSON.stringify({ ...JSON.parse(await good()), version: BACKUP_VERSION + 1 })],
-    ["damaged Workout", async () => JSON.stringify({ ...JSON.parse(await good()), workouts: [{ id: 1 }] })],
-    ["damaged Ride File", async () => JSON.stringify({ ...JSON.parse(await good()), rides: [{ id: "r", lines: [3] }] })],
-    ["missing Profile", async () => JSON.stringify({ version: 1, workouts: [], rides: [] })],
+    [
+      "unknown version",
+      async () => JSON.stringify({ ...JSON.parse(await good()), version: "x" }),
+    ],
+    [
+      "newer version",
+      async () =>
+        JSON.stringify({
+          ...JSON.parse(await good()),
+          version: BACKUP_VERSION + 1,
+        }),
+    ],
+    [
+      "damaged Workout",
+      async () =>
+        JSON.stringify({ ...JSON.parse(await good()), workouts: [{ id: 1 }] }),
+    ],
+    [
+      "damaged Ride File",
+      async () =>
+        JSON.stringify({
+          ...JSON.parse(await good()),
+          rides: [{ id: "r", lines: [3] }],
+        }),
+    ],
+    [
+      "missing Profile",
+      async () => JSON.stringify({ version: 1, workouts: [], rides: [] }),
+    ],
   ];
   it.each(bad)("a %s file is rejected with a message", async (_name, make) => {
     const result = parseBackup(await make());
@@ -126,7 +188,11 @@ describe("restore", () => {
     const before = await backup(existing);
     for (const [, make] of bad) {
       const result = parseBackup(await make());
-      if (result.ok) await restoreBackup(result.backup, { library: existing.library, rides: existing.rides });
+      if (result.ok)
+        await restoreBackup(result.backup, {
+          library: existing.library,
+          rides: existing.rides,
+        });
     }
     expect(await backup(existing)).toBe(before);
   });

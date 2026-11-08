@@ -1,11 +1,27 @@
+import {
+  type Analysis,
+  deleteOutdoorRide,
+  enterOutdoorLoad,
+  type Library,
+  type LoadSource,
+  MAX_ENTERED_LOAD,
+  type RideFileStore,
+} from "@turbo/core";
 import { useState } from "react";
-import { deleteOutdoorRide, enterOutdoorLoad, MAX_ENTERED_LOAD, type Analysis, type Library, type LoadSource, type RideFileStore } from "@turbo/core";
 import { askConfirm } from "./remoteNavigation.js";
 
-export const loadSourceText = (source: LoadSource) => (source === "none" ? "no Load" : `from ${source}`);
+export const loadSourceText = (source: LoadSource) =>
+  source === "none" ? "no Load" : `from ${source}`;
 
 /** What the Rider can do with an Outdoor Ride in Analysis: type a missing Load, or delete the Ride. */
-export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, onDeleted }: {
+export function OutdoorRidePanel({
+  id,
+  analysis,
+  rideFiles,
+  library,
+  onChanged,
+  onDeleted,
+}: {
   id: string;
   analysis: Analysis;
   rideFiles: RideFileStore;
@@ -20,7 +36,10 @@ export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, 
 
   const save = async () => {
     const value = text.trim() === "" ? NaN : Number(text);
-    const result = await enterOutdoorLoad(rideFiles, id, value, { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate });
+    const result = await enterOutdoorLoad(rideFiles, id, value, {
+      ftp: library.ftp,
+      thresholdHeartRate: library.thresholdHeartRate,
+    });
     if (result.ok) {
       setError(null);
       onChanged();
@@ -30,7 +49,12 @@ export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, 
   };
 
   const remove = async () => {
-    if (!(await askConfirm(`Delete the Ride "${analysis.name}"? It will be removed from the Calendar and Fitness and cannot be recovered.`))) return;
+    if (
+      !(await askConfirm(
+        `Delete the Ride "${analysis.name}"? It will be removed from the Calendar and Fitness and cannot be recovered.`,
+      ))
+    )
+      return;
     const result = await deleteOutdoorRide(rideFiles, id);
     if (result.ok) onDeleted();
     else setError(result.message);
@@ -39,7 +63,8 @@ export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, 
   return (
     <div className="outdoor-panel">
       <p>
-        <b>Outdoor Ride.</b> Load {Math.round(load.load)} ({loadSourceText(load.source)}
+        <b>Outdoor Ride.</b> Load {Math.round(load.load)} (
+        {loadSourceText(load.source)}
         {load.source === "entered" ? ", entered by you" : ""}).
       </p>
       {load.source === "none" ? (
@@ -51,13 +76,25 @@ export function OutdoorRidePanel({ id, analysis, rideFiles, library, onChanged, 
         >
           <label>
             This Ride has no Load. Enter one:{" "}
-            <input type="number" inputMode="decimal" min={1} max={MAX_ENTERED_LOAD} step="any" value={text} onChange={(e) => setText(e.target.value)} />
+            <input
+              type="number"
+              inputMode="decimal"
+              min={1}
+              max={MAX_ENTERED_LOAD}
+              step="any"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           </label>{" "}
           <button type="submit">Save Load</button>
         </form>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <button type="button" className="btn-danger" onClick={() => void remove()}>
+      <button
+        type="button"
+        className="btn-danger"
+        onClick={() => void remove()}
+      >
         Delete this Ride…
       </button>
     </div>
