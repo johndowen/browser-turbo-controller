@@ -58,27 +58,6 @@ export function createSimulation(start = Date.now()) {
   };
 }
 
-function status(state: RideState): string {
-  switch (state.phase) {
-    case "waiting":
-      return "Paused: start pedalling to begin the Workout";
-    case "riding":
-      return "Riding the Workout";
-    case "paused":
-      return state.pauseReason === "turbo-disconnected"
-        ? "Paused: the Turbo disconnected"
-        : state.pauseReason === "crash-recovery"
-          ? state.turbo === "connected"
-            ? "Paused: recovered after a crash. Resume when you are ready"
-            : "Paused: recovered after a crash. Pair the Turbo before you Resume"
-          : "Paused";
-    case "cooldown":
-      return "Cool-down: the Workout is over, keep spinning and press Finish when done";
-    case "finished":
-      return "Finished";
-  }
-}
-
 export interface RideScreenProps {
   /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
   readonly source: { readonly kind: "new"; readonly name: string; readonly text: string } | { readonly kind: "recovered"; readonly ride: Ride; readonly sim: Simulation };
@@ -333,7 +312,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       ) : null}
 
       <div className="ride-main">
-        {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
+        {state ? <RideStatus state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
         {state ? <LapTable state={state} /> : null}
         {realTurbo && realStrap ? null : (
           <Simulator sim={sim} speed={speed} turboSimulated={!realTurbo} onSpeed={changeSpeed} onSkip={run} onDevice={device} />
@@ -343,51 +322,23 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   );
 }
 
-function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; discarded: boolean }) {
+function RideStatus({ state, discarded }: { state: RideState; discarded: boolean }) {
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
   const step = state.plan.steps[state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!]!;
   const remaining = step.startSeconds + step.durationSeconds - state.workoutSeconds;
   const last = state.samples[state.samples.length - 1];
-  const adjustment = `${state.adjustment > 0 ? "+" : ""}${state.adjustment}% (limit ${MAX_INTENSITY_ADJUSTMENT}%)`;
 
   return (
     <>
       <Readouts state={state} last={last} />
       <ProfileCard state={state} step={inWorkout ? step : null} remaining={remaining} />
-      <dl className="ride-card ride-details">
-        <dt>State</dt>
-        <dd className="ride-state">{discarded ? "Discarded" : status(state)}</dd>
-        <dt>Workout clock</dt>
-        <dd>
-          {formatClock(state.workoutSeconds)} / {formatClock(total)}
-          {state.cooldownSeconds > 0 ? ` + ${formatClock(state.cooldownSeconds)} cool-down` : ""}
-        </dd>
-        <dt>Current Step</dt>
-        <dd>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
-        <dt>Turbo target</dt>
-        <dd>{ride.target} W</dd>
-        <dt>Intensity</dt>
-        <dd>{adjustment}</dd>
-        <dt>Devices</dt>
-        <dd>
-          Turbo {state.turbo}, heart-rate strap {state.heartRate}
-        </dd>
-        <dt>Laps</dt>
-        <dd>
-          {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
-        </dd>
-        <dt>Gaps</dt>
-        <dd>
-          {state.pauses.length === 0 ? "None" : (
-            <ul className="ride-gaps">
-              {state.pauses.map((gap, i) => (
-                <li key={i}>{describeGap(gap)}</li>
-              ))}
-            </ul>
-          )}
-        </dd>
-      </dl>
+      <p className="ride-status" role="status">
+        {discarded ? <b>Discarded</b> : null}
+        <span>Gaps: {state.pauses.length === 0 ? "none" : `${state.pauses.length} (${describeGap(state.pauses[state.pauses.length - 1]!)})`}</span>
+        {state.turbo === "dropped" ? <b className="ride-status-bad">Turbo dropped</b> : null}
+        {state.heartRate === "dropped" ? <b className="ride-status-bad">Heart-rate strap dropped</b> : null}
+      </p>
     </>
   );
 }

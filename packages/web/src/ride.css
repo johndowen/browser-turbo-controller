@@ -1,13 +1,20 @@
 /* Ride screen: full-width dark, centred; main column first on phones. */
-.ride-screen { max-width: 1100px; margin: 0 auto; }
+/* The whole Ride screen fits the viewport: a column that never exceeds the space above the bottom menu. */
+.ride-screen { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box; height: calc(100dvh - var(--menu-clearance) - var(--space-6)); overflow: hidden; }
+.ride-screen > * { flex: 0 0 auto; }
+.ride-screen > .ride-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; width: 100%; }
+.ride-main > .lap-table { flex: 1 1 0; min-height: 0; }
+.ride-status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); justify-content: center; margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.ride-status-bad { color: var(--color-danger); }
 .ride-main { min-width: 0; max-width: 700px; margin: 0 auto; }
-.ride-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin: var(--space-3) 0; }
+.ride-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin: var(--space-2) 0; }
+.ride-actions button { min-height: 3.5rem; min-width: 5rem; font-size: var(--text-lg); }
 .ride-notice { background: var(--color-highlight); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); box-shadow: none; }
 
-.ride-dial { position: relative; width: min(86vw, 460px); margin: var(--space-3) auto; }
+.ride-dial { position: relative; width: min(86vw, 34dvh, 460px); margin: var(--space-2) auto; }
 .ride-dial svg { width: 100%; display: block; }
 .ride-dial-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.ride-dial-text b { font-size: min(26vw, 7.5rem); font-weight: 300; line-height: 1; }
+.ride-dial-text b { font-size: min(20vw, 9dvh, 7.5rem); font-weight: 300; line-height: 1; }
 .ride-dial-unit { color: var(--color-muted); font-size: var(--text-lg); min-height: 1.5em; }
 .ride-zone { background: var(--zone-bg); color: var(--zone-fg); font-style: normal; font-weight: 600; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-4); font-size: var(--text-md); }
 
@@ -16,17 +23,13 @@
 .ride-pill b { display: block; font-size: var(--text-xl); font-weight: 600; line-height: 1.2; }
 .ride-pill-label, .ride-pill-unit { display: block; color: var(--color-muted); font-size: var(--text-sm); min-height: 1em; }
 
-.ride-card { border-radius: var(--radius-lg); padding: var(--space-3); margin: var(--space-3) 0; }
+.ride-card { border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3); margin: var(--space-2) 0; }
 .ride-lap { margin: 0 0 var(--space-2); text-align: center; }
 .ride-lap b { display: block; font-size: var(--text-lg); }
 .ride-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); }
 .ride-times .ride-pill { border: 0; box-shadow: none; background: transparent; }
-.ride-details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-0) var(--space-3); }
-.ride-details dt { color: var(--color-muted); }
-.ride-details dd { margin: 0; }
-.ride-state { font-weight: 600; }
 
-.lap-table { max-height: 320px; overflow-y: auto; margin-top: var(--space-3); }
+.lap-table { overflow-y: auto; margin-top: var(--space-2); }
 .lap-table table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
 .lap-table caption { text-align: left; font-weight: 600; padding: var(--space-1) var(--space-2); }
 .lap-table th, .lap-table td { padding: var(--space-1) var(--space-2); text-align: left; }
@@ -40,7 +43,6 @@
 .ride-speed { margin-right: var(--space-2); }
 .ride-message { color: var(--color-muted); }
 .ride-message-bad { color: var(--color-danger); }
-.ride-gaps { margin: 0; padding-left: var(--space-4); }
 .ride-dial-finished { border-radius: 50%; }
 .ride-dial-finished::after { content: ""; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none; }
 .ride-dial-target { color: var(--color-text); font-size: var(--text-lg); }
@@ -48,3 +50,4 @@
 .ride-intensity { display: inline-flex; align-items: center; gap: var(--space-2); }
 .ride-intensity output { display: block; text-align: center; min-width: 4em; }
 .ride-intensity output b { display: block; font-size: var(--text-xl); font-weight: 600; line-height: 1.2; }
+.ride-profile svg { max-height: 14dvh; width: 100%; }

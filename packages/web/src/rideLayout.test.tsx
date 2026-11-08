@@ -66,6 +66,22 @@ describe("Ride screen layout", () => {
     expect(intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?-1%/)).not.toBeNull();
   });
 
+  it("has no State box; one small status line shows Gaps and dropped devices", () => {
+    expect(html).not.toMatch(/<dt>State<\/dt>|ride-details|ride-state/);
+    expect(html.match(/<p[^>]*ride-status[^>]*>[\s\S]*?<\/p>/)?.[0]).toContain("Gaps: none");
+    expect(html).not.toContain("Workout clock");
+  });
+
+  it("fits the viewport without scrolling during a Ride, with large controls", () => {
+    const rule = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
+    expect(rule(".ride-screen")).toMatch(/height: calc\(100dvh/);
+    expect(rule(".ride-screen")).toContain("overflow: hidden");
+    expect(rule(".ride-dial")).toMatch(/dvh/);
+    expect(rule(".ride-main > .lap-table")).toContain("min-height: 0");
+    expect(css).not.toMatch(/\.lap-table \{[^}]*max-height: \d+px/);
+    expect(css).toMatch(/\.ride-actions button \{[^}]*min-height: 3\.5rem/);
+  });
+
   it("has no Simulator fieldsets and no side controls column", () => {
     expect(html).not.toContain("<fieldset");
     expect(html).not.toContain("ride-controls");
