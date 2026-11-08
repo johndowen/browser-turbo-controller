@@ -7,6 +7,7 @@ import {
   liveStats,
   simulatedHeartRateStrap,
   simulatedTurbo,
+  targetPower,
   zoneOf,
   type ActionResult,
   type Device,
@@ -18,7 +19,7 @@ import {
 import { pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
 import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
-import { arcFraction, onZoneColour } from "./dial.js";
+import { arcFraction, onZoneColour, targetAngle } from "./dial.js";
 import "./ride.css";
 import { PreRide, SPEEDS, type DeviceKind, type Speed } from "./PreRide.js";
 import { LapTable } from "./LapTable.js";
@@ -465,6 +466,9 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
   );
   const speedKmh = last?.speed == null ? null : last.speed * 3.6;
   const filled = arcFraction(power, state.ftp) * RING_SWEEP * RING_LENGTH;
+  const inWorkout = state.workoutSeconds < state.plan.durationSeconds && state.phase !== "finished";
+  const targetWatts = inWorkout && state.plan.watts ? targetPower({ ...state, phase: "riding" }) : null;
+  const angle = targetAngle(targetWatts, state.ftp);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
   return (
     <div aria-label="Ride readouts" className="ride-readouts">
@@ -474,10 +478,17 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
             <circle cx="110" cy="110" r={RING_RADIUS} stroke="var(--color-track)" strokeDasharray={arc(RING_SWEEP * RING_LENGTH)} />
             <circle cx="110" cy="110" r={RING_RADIUS} strokeOpacity={filled > 0 ? 1 : 0} stroke={zone.colour} strokeDasharray={arc(filled)} />
           </g>
+          {angle === null ? null : (
+            <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
+              <line x1={110 + RING_RADIUS - 15} x2={110 + RING_RADIUS + 15} y1="110" y2="110" stroke="var(--color-bg)" strokeWidth="9" />
+              <line x1={110 + RING_RADIUS - 15} x2={110 + RING_RADIUS + 15} y1="110" y2="110" stroke="var(--color-text)" strokeWidth="4" />
+            </g>
+          )}
         </svg>
         <div className="ride-dial-text">
           <b aria-label="Power">{number(power)}</b>
           <span className="ride-dial-unit">{power === null ? "" : "W"}</span>
+          {targetWatts === null ? null : <span className="ride-dial-target">Target {targetWatts} W</span>}
           {power === null ? null : (
             <ZonePill id={zone.id} name={zone.name} colour={zone.colour} />
           )}

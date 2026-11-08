@@ -42,3 +42,4 @@
 .ride-gaps { margin: 0; padding-left: var(--space-4); }
 .ride-group { border: 1px solid var(--color-border); border-radius: var(--radius-sm); margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ride-group legend { font-size: var(--text-sm); color: var(--color-muted); }
+.ride-dial-target { color: var(--color-text); font-size: var(--text-lg); }
