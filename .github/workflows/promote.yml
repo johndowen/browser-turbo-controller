@@ -1,0 +1,41 @@
+name: Promote to release
+
+# ADR 0007: `release` only ever moves to a `main` commit whose CI run passed
+# completely (every job, including the Browser check). workflow_run with
+# conclusion == success means exactly that. Nobody pushes to `release` by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Never cancel a promotion midway; queue them instead.
+concurrency:
+  group: promote-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    name: Fast-forward release
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward release to the green commit
+        run: |
+          git fetch origin release || echo "release does not exist yet"
+          if git rev-parse --verify -q origin/release >/dev/null \
+            && git merge-base --is-ancestor "$SHA" origin/release; then
+            echo "release already contains $SHA; nothing to do"
+            exit 0
+          fi
+          # No --force: git rejects the push unless it is a fast-forward.
+          git push origin "$SHA:refs/heads/release"
+          echo "release is now at $SHA" >> "$GITHUB_STEP_SUMMARY"

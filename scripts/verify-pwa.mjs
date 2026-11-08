@@ -1,7 +1,8 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText is intended for rendered text in this script
-// Real-browser PWA check (issue #14). Not part of `pnpm test`: needs Chromium and playwright-core,
-// which are deliberately not dependencies. Usage: pnpm build, then in a folder with playwright-core installed:
-//   node verify-pwa.mjs <path to>/packages/web/dist
+// Real-browser PWA check (issues #14, #103). Run by the "Browser check" CI job; exits non-zero on failure.
+// Needs Chromium: locally `pnpm exec playwright-core install chromium`, then
+//   pnpm build && pnpm verify:pwa
+// Optional argument: path to the built app (default packages/web/dist).
 
 import fs from "node:fs";
 import http from "node:http";
@@ -10,7 +11,7 @@ import { chromium } from "playwright-core";
 
 const PORT = 4173;
 const URL = `http://localhost:${PORT}/`;
-const root = process.argv[2];
+const root = path.resolve(process.argv[2] ?? "packages/web/dist");
 
 const contentTypes = {
   ".html": "text/html",
@@ -39,47 +40,85 @@ const server = http
   })
   .listen(PORT);
 
-async function bodyPreview(page) {
-  const text = await page.locator("body").innerText();
-  return text.slice(0, 80).replace(/\n/g, " ");
+const failures = [];
+function check(name, ok, detail = "") {
+  console.log(
+    `${ok ? "PASS" : "FAIL"}: ${name}${detail ? ` (${detail})` : ""}`,
+  );
+  if (!ok) failures.push(name);
 }
 
-const browser = await chromium.launch({
-  args: ["--enable-features=WebBluetooth"],
-});
-const context = await browser.newContext();
-const page = await context.newPage();
-page.on("pageerror", (error) => console.log("PAGEERROR", error.message));
+async function bodyText(page) {
+  return (await page.locator("body").innerText()).trim();
+}
 
-await page.goto(URL);
-await page.waitForFunction(async () => {
-  const registration = await navigator.serviceWorker.getRegistration();
-  return !!registration?.active;
-});
-console.log("sw active; text:", await bodyPreview(page));
+let browser;
+try {
+  browser = await chromium.launch({
+    args: ["--enable-features=WebBluetooth"],
+  });
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
 
-const cdp = await context.newCDPSession(page);
-console.log(
-  "installability:",
-  JSON.stringify(await cdp.send("Page.getInstallabilityErrors")),
-);
-console.log(
-  "manifest:",
-  JSON.stringify((await cdp.send("Page.getAppManifest")).errors),
-);
-console.log(
-  "bluetooth in page:",
-  await page.evaluate(() => "bluetooth" in navigator),
-);
+  await page.goto(URL);
+  await page.waitForFunction(
+    async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      return !!registration?.active;
+    },
+    undefined,
+    { timeout: 30000 },
+  );
+  check("service worker active", true);
+  const onlineText = await bodyText(page);
+  check("app renders online", onlineText.length > 0);
 
-await context.setOffline(true);
-await page.reload();
-await page.waitForTimeout(500);
-console.log("offline reload text:", await bodyPreview(page));
+  const cdp = await context.newCDPSession(page);
+  const installability = await cdp.send("Page.getInstallabilityErrors");
+  check(
+    "installable with no errors",
+    installability.installabilityErrors.length === 0,
+    JSON.stringify(installability.installabilityErrors),
+  );
+  const manifest = await cdp.send("Page.getAppManifest");
+  check(
+    "manifest has no errors",
+    manifest.errors.length === 0 && !!manifest.data,
+    JSON.stringify(manifest.errors),
+  );
+  check(
+    "no page errors online",
+    pageErrors.length === 0,
+    pageErrors.join("; "),
+  );
 
-const offlineTab = await context.newPage();
-await offlineTab.goto(URL);
-console.log("offline new tab text:", await bodyPreview(offlineTab));
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForTimeout(500);
+  check("reload offline renders the app", (await bodyText(page)).length > 0);
 
-await browser.close();
-server.close();
+  const offlineTab = await context.newPage();
+  await offlineTab.goto(URL);
+  check(
+    "new tab offline renders the app",
+    (await bodyText(offlineTab)).length > 0,
+  );
+  check(
+    "no page errors offline",
+    pageErrors.length === 0,
+    pageErrors.join("; "),
+  );
+} catch (error) {
+  check("browser check ran to completion", false, String(error));
+} finally {
+  await browser?.close();
+  server.close();
+}
+
+if (failures.length > 0) {
+  console.error(`Browser check failed: ${failures.join(", ")}`);
+  process.exit(1);
+}
+console.log("Browser check passed");
