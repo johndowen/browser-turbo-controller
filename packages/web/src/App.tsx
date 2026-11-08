@@ -11,6 +11,7 @@ import { SettingsScreen } from "./SettingsScreen.js";
 import { RideHistory } from "./RideHistory.js";
 import { RideScreen, createSimulation, type RideScreenProps } from "./RideScreen.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore, requestPersistentStorage } from "./storage.js";
+import { useScrollToTop } from "./scrollToTop.js";
 import { applyTheme } from "./theme.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 
@@ -71,6 +72,8 @@ export function App() {
     setRiding(null);
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
+
+  useScrollToTop(`${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsSetup ?? ""}`);
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (

@@ -22,6 +22,7 @@ import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
 import { arcFraction, onZoneColour, RING_SWEEP_DEGREES, targetAngle } from "./dial.js";
 import "./ride.css";
+import { useScrollToTop } from "./scrollToTop.js";
 import { PreRide, Simulator, type DeviceKind, type Speed } from "./PreRide.js";
 import { LapTable } from "./LapTable.js";
 import { Icon } from "./icons.js";
@@ -227,6 +228,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;
+  useScrollToTop(ride ? "ride" : "pre-ride");
   const [wakeLockProblem, setWakeLockProblem] = useState<string | null>(null);
   useScreenWakeLock(phase, setWakeLockProblem);
   const background = focusWarning(phase, useTabInFront());
