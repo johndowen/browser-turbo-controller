@@ -39,8 +39,8 @@ describe("token sweep", () => {
       for (const [selector, prop, value] of declarations(read(file))) {
         if (EXCEPTIONS.has(`${selector}|${prop}`)) continue;
         const v = withoutFallbacks(value);
-        const hardSize = SCALE_PROPERTIES.test(prop) && !/^(font-size)$/.test(prop) ? LITERAL_SIZE.test(v) && !/%/.test(v) : false;
-        const hardFont = prop === "font-size" && (LITERAL_SIZE.test(v) || /\d+(?:px|rem|em)/.test(v));
+        const hardSize = SCALE_PROPERTIES.test(prop) && prop !== "font-size" && LITERAL_SIZE.test(v) && !/%/.test(v);
+        const hardFont = prop === "font-size" && /\d+(?:px|rem|em)/.test(v);
         const hardTime = /(?<![\w-])\d*\.?\d+m?s\b/.test(v) && /^(animation|transition)/.test(prop);
         if (hardSize || hardFont || hardTime) offenders.push(`${file}: ${selector} { ${prop}: ${value} }`);
       }

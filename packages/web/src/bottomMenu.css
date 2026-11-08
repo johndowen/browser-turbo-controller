@@ -37,4 +37,11 @@
 .gamepad-indicator {
   bottom: var(--menu-clearance);
 }
-.bottom-menu__item { display: inline-flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-0); }
+
+.bottom-menu__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: var(--space-0);
+}
