@@ -40,24 +40,33 @@ export function WorkoutLibrary({
   ftp,
   onChange,
   onRide,
+  onOpenSettings,
 }: {
   library: Library;
   ftp: number | null;
   onChange: () => void;
   onRide: (workout: StoredWorkout) => void;
+  onOpenSettings: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => (library.workouts[0] ? draftOf(library.workouts[0]) : newDraft()));
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
   const [choosing, setChoosing] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const saved = draft.id === null ? undefined : library.find(draft.id);
   const dirty = !saved || saved.name !== draft.name || saved.text !== draft.text;
+  const changeDraft = (next: Draft) => {
+    setDraft(next);
+    setEdited(true);
+  };
+  const showUnsaved = dirty && (saved !== undefined || edited || draft.name.trim() === "");
   const canSave = draft.name.trim() !== "" && parseWorkout(draft.text).ok && dirty;
 
   const show = (next: Draft, message: string | null = null) => {
     setDraft(next);
+    setEdited(false);
     setChoosing(false);
     setErrors([]);
     setNotice(message);
@@ -160,7 +169,7 @@ export function WorkoutLibrary({
             <input
               className="wk-name"
               value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              onChange={(e) => changeDraft({ ...draft, name: e.target.value })}
               aria-invalid={draft.name.trim() === ""}
             />
           </label>
@@ -168,36 +177,43 @@ export function WorkoutLibrary({
             <button type="button" onClick={save} disabled={!canSave}>
               Save
             </button>
-            <button type="button" onClick={duplicate} disabled={!saved}>
-              Duplicate
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!saved) return;
-                const file = Library.exportWorkout(saved);
-                downloadText(file.filename, file.text);
-              }}
-              disabled={!saved}
-              title={saved && dirty ? "Exports the saved version" : undefined}
-            >
-              Export
-            </button>
-            <button type="button" onClick={remove} disabled={!saved}>
-              Delete
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => saved && void leave().then((ok) => ok && onRide(saved))}
-              disabled={!saved || ftp === null}
-              title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
-            >
-              Start ride
-            </button>
+            {saved ? (
+              <>
+                <button type="button" onClick={duplicate}>
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const file = Library.exportWorkout(saved);
+                    downloadText(file.filename, file.text);
+                  }}
+                  title={dirty ? "Exports the saved version" : undefined}
+                >
+                  Export
+                </button>
+                <button type="button" onClick={remove}>
+                  Delete
+                </button>
+                {ftp === null ? (
+                  <button type="button" className="btn btn-primary" onClick={onOpenSettings}>
+                    Set your FTP in Settings
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => void leave().then((ok) => ok && onRide(saved))}
+                    title={dirty ? "Rides the saved version" : undefined}
+                  >
+                    Start ride
+                  </button>
+                )}
+              </>
+            ) : null}
           </div>
           <small className="wk-muted wk-status">
-            {dirty ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
+            {showUnsaved ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
           </small>
         </div>
         {errors.length > 0 ? (
@@ -209,10 +225,10 @@ export function WorkoutLibrary({
         ) : null}
         <WorkoutEditor
           text={draft.text}
-          onTextChange={(text) => setDraft({ ...draft, text })}
+          onTextChange={(text) => changeDraft({ ...draft, text })}
           ftp={ftp}
           pattern={draft.pattern ?? null}
-          onPatternChange={(pattern, text) => setDraft({ ...draft, pattern, text: text ?? draft.text })}
+          onPatternChange={(pattern, text) => changeDraft({ ...draft, pattern, text: text ?? draft.text })}
         />
       </section>
     </div>

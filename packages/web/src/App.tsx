@@ -117,6 +117,7 @@ export function App() {
                 library={library}
                 ftp={library.ftp}
                 onChange={refresh}
+                onOpenSettings={() => setScreen("settings")}
                 onRide={(workout) => setRiding({ kind: "new", name: workout.name, text: workout.text })}
               />
             )}
