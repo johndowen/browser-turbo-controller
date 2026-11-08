@@ -61,8 +61,9 @@ export function WorkoutLibrary({
     setDraft(next);
     setEdited(true);
   };
-  const showUnsaved = dirty && (saved !== undefined || edited || draft.name.trim() === "");
-  const canSave = draft.name.trim() !== "" && parseWorkout(draft.text).ok && dirty;
+  const nameMissing = draft.name.trim() === "";
+  const showUnsaved = dirty && (saved !== undefined || edited || nameMissing);
+  const canSave = !nameMissing && parseWorkout(draft.text).ok && dirty;
 
   const show = (next: Draft, message: string | null = null) => {
     setDraft(next);
@@ -170,7 +171,7 @@ export function WorkoutLibrary({
               className="wk-name"
               value={draft.name}
               onChange={(e) => changeDraft({ ...draft, name: e.target.value })}
-              aria-invalid={draft.name.trim() === ""}
+              aria-invalid={nameMissing}
             />
           </label>
           <div className="wk-actions">
@@ -213,7 +214,7 @@ export function WorkoutLibrary({
             ) : null}
           </div>
           <small className="wk-muted wk-status">
-            {showUnsaved ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
+            {showUnsaved ? (nameMissing ? "A Workout needs a name" : "Unsaved changes") : notice}
           </small>
         </div>
         {errors.length > 0 ? (
