@@ -19,7 +19,7 @@ import {
 import { pairHeartRateStrap, pairPowerMeter, pairTurbo } from "./webBluetooth.js";
 import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
-import { arcFraction, onZoneColour, targetAngle } from "./dial.js";
+import { arcFraction, onZoneColour, RING_SWEEP_DEGREES, targetAngle } from "./dial.js";
 import "./ride.css";
 import { PreRide, SPEEDS, type DeviceKind, type Speed } from "./PreRide.js";
 import { LapTable } from "./LapTable.js";
@@ -447,9 +447,11 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
 const PLACEHOLDER = "–";
 
 const RING_RADIUS = 90;
-/** The ring is a 270 degree arc, open at the bottom. */
-const RING_SWEEP = 0.75;
+/** The fraction of the full circle the ring covers. */
+const RING_SWEEP = RING_SWEEP_DEGREES / 360;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+/** The target marker is a tick across the ring at 0 degrees, rotated into place. */
+const targetMarkerLine = { x1: 110 + RING_RADIUS - 15, x2: 110 + RING_RADIUS + 15, y1: 110, y2: 110 };
 
 function Readouts({ state, last }: { state: RideState; last: RideState["samples"][number] | undefined }) {
   const live = liveStats(state);
@@ -480,8 +482,8 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
           </g>
           {angle === null ? null : (
             <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
-              <line x1={110 + RING_RADIUS - 15} x2={110 + RING_RADIUS + 15} y1="110" y2="110" stroke="var(--color-bg)" strokeWidth="9" />
-              <line x1={110 + RING_RADIUS - 15} x2={110 + RING_RADIUS + 15} y1="110" y2="110" stroke="var(--color-text)" strokeWidth="4" />
+              <line {...targetMarkerLine} stroke="var(--color-bg)" strokeWidth="9" />
+              <line {...targetMarkerLine} stroke="var(--color-text)" strokeWidth="4" />
             </g>
           )}
         </svg>
