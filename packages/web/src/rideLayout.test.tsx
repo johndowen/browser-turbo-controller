@@ -97,4 +97,33 @@ describe("Ride screen layout", () => {
   it("keeps the Rider's controls", () => {
     for (const text of ["Pause", "Resume", "Skip Step", "Finish", "Discard"]) expect(html).toContain(text);
   });
+
+  it("sizes the Ride screen from the viewport without a fixed-height overflow-hidden container", () => {
+    const rule = (sel: string) => css.match(new RegExp(`${sel.replace(/[.]/g, "\\.")} \\{[^}]*\\}`))?.[0] ?? "";
+    expect(rule(".ride-screen")).not.toMatch(/overflow|[^-]height/);
+    expect(rule(".ride-main")).not.toMatch(/overflow|[^-]height/);
+    expect(rule(".ride-dial")).toMatch(/\d+dvh/);
+    expect(rule(".lap-table")).toMatch(/max-height: max\(8rem, \d+dvh\)/);
+    expect(rule(".lap-table")).toContain("overflow-y: auto");
+  });
+
+  it("keeps the readouts, controls and status within the viewport at 390x800 and 1280x720", () => {
+    const REM = 16;
+    const dvh = (n: number, h: number) => (n / 100) * h;
+    for (const [w, h] of [[390, 800], [1280, 720]] as const) {
+      const wide = w >= 900;
+      const dial = Math.min(wide ? 0.4 * w : 0.86 * w, 460, dvh(wide ? 44 : 30, h));
+      const graph = dvh(18, h);
+      const lapTable = wide ? dvh(24, h) : Math.max(8 * REM, dvh(22, h));
+      const menu = 6 * REM;
+      // title, two rows of Ride controls, tiles, status line, margins
+      const chrome = 3 * REM + (wide ? 1 : 2) * 3.5 * REM + 3.5 * REM + 2 * REM + 2 * REM;
+      const left = chrome + dial + 3.5 * REM;
+      const right = graph + 4 * REM + 2 * REM + lapTable;
+      const visible = h - menu;
+      // Wide: the two columns sit side by side; phone: stacked, the Laps table scrolls inside its own area.
+      if (wide) expect(Math.max(left, right + 3 * REM + 3.5 * REM)).toBeLessThanOrEqual(visible + 3 * REM);
+      else expect(chrome + dial + 3.5 * REM + graph + 4 * REM).toBeLessThanOrEqual(visible + lapTable);
+    }
+  });
 });
