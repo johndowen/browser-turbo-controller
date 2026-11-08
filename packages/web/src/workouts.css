@@ -283,6 +283,29 @@
 .vb-actions {
   margin-top: var(--space-2);
 }
+/* A Step is one row: Select, name, time, power, then its actions; it wraps on a phone. */
+.vb-block--step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+.vb-block--step .vb-fields {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.vb-block--step .vb-actions {
+  margin-top: 0;
+  flex: 0 0 auto;
+  gap: var(--space-1);
+}
+.btn--compact {
+  padding: var(--space-0) var(--space-2);
+  font-size: var(--text-sm);
+}
 .vb-name {
   flex: 1 1 140px;
   min-width: 0;

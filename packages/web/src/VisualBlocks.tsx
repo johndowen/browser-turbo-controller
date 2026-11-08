@@ -65,7 +65,7 @@ function StepBlock({ step, at, ftp, name, apply, run }: {
             onChange={(to) => setTarget({ ...target, to })} />
         </>
       )}
-      <button type="button" className="btn" aria-pressed={target.kind === "ramp"}
+      <button type="button" className="btn btn--compact" aria-pressed={target.kind === "ramp"}
         onClick={() => apply((m) => toggleRamp(m, at))}>
         {target.kind === "ramp" ? "Make steady" : "Make Ramp"}
       </button>
@@ -78,12 +78,12 @@ function Actions({ at, name, count, index, apply, extra }: {
   apply: (f: (m: WorkoutModel) => WorkoutModel) => void; extra?: React.ReactNode;
 }) {
   return (
-    <div className="vb-actions" role="group" aria-label={`${name} actions`}>
-      <button type="button" className="btn" disabled={index === 0} onClick={() => apply((m) => moveBlock(m, at, -1))}>Move up</button>
-      <button type="button" className="btn" disabled={index === count - 1} onClick={() => apply((m) => moveBlock(m, at, 1))}>Move down</button>
-      <button type="button" className="btn" onClick={() => apply((m) => duplicateBlock(m, at))}>Duplicate</button>
+    <div className="vb-actions vb-actions--compact" role="group" aria-label={`${name} actions`}>
+      <button type="button" className="btn btn--compact" aria-label={`Move ${name} up`} title="Move up" disabled={index === 0} onClick={() => apply((m) => moveBlock(m, at, -1))}>↑</button>
+      <button type="button" className="btn btn--compact" aria-label={`Move ${name} down`} title="Move down" disabled={index === count - 1} onClick={() => apply((m) => moveBlock(m, at, 1))}>↓</button>
+      <button type="button" className="btn btn--compact" aria-label={`Duplicate ${name}`} onClick={() => apply((m) => duplicateBlock(m, at))}>Duplicate</button>
       {extra}
-      <button type="button" className="btn btn-danger" onClick={() => apply((m) => deleteBlock(m, at))}>Delete</button>
+      <button type="button" className="btn btn--compact btn-danger" aria-label={`Delete ${name}`} onClick={() => apply((m) => deleteBlock(m, at))}>Delete</button>
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function VisualBlocks({ model, ftp, onTextChange, selected, onSelect }: {
 }) {
   const isSelected = (at: BlockPath) => selected !== null && selected.item === at.item && selected.inner === at.inner;
   const selectButton = (at: BlockPath, name: string) => (
-    <button type="button" className="btn" aria-pressed={isSelected(at)} aria-label={`Select ${name}`} onClick={() => onSelect(at)}>
+    <button type="button" className="btn btn--compact" aria-pressed={isSelected(at)} aria-label={`Select ${name}`} onClick={() => onSelect(at)}>
       Select
     </button>
   );
@@ -108,11 +108,11 @@ export function VisualBlocks({ model, ftp, onTextChange, selected, onSelect }: {
           if (item.kind === "step") {
             const name = `Step ${i + 1}`;
             return (
-              <li key={i} className={`vb-block${isSelected(at) ? " vb-block--selected" : ""}`}>
+              <li key={i} className={`vb-block vb-block--step${isSelected(at) ? " vb-block--selected" : ""}`}>
                 {selectButton(at, name)}
                 <StepBlock step={item} at={at} ftp={ftp} name={name} apply={apply} run />
                 <Actions at={at} name={name} count={model.items.length} index={i} apply={apply}
-                  extra={<button type="button" className="btn" onClick={() => apply((m) => groupStep(m, i))}>Repeat</button>} />
+                  extra={<button type="button" className="btn btn--compact" aria-label={`Repeat ${name}`} onClick={() => apply((m) => groupStep(m, i))}>Repeat</button>} />
               </li>
             );
           }
@@ -133,7 +133,7 @@ export function VisualBlocks({ model, ftp, onTextChange, selected, onSelect }: {
                   const inner: BlockPath = { item: i, inner: j };
                   const sname = `${name} Step ${j + 1}`;
                   return (
-                    <li key={j} className={`vb-block${isSelected(inner) ? " vb-block--selected" : ""}`}>
+                    <li key={j} className={`vb-block vb-block--step${isSelected(inner) ? " vb-block--selected" : ""}`}>
                       {selectButton(inner, sname)}
                       <StepBlock step={s} at={inner} ftp={ftp} name={sname} apply={apply} run={false} />
                       <Actions at={inner} name={sname} count={item.steps.length} index={j} apply={apply} />
