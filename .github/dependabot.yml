@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # pnpm workspace (root, packages/core, packages/web); Dependabot's "npm" ecosystem covers pnpm.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # Major updates match no group, so each arrives as its own pull request.
+    # Security updates are not governed by the schedule: GitHub raises them immediately.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
