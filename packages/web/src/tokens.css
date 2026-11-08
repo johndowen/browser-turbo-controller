@@ -1,5 +1,6 @@
 /* Design tokens: the one place for colours, spacing, type, radii, shadows and motion. */
 :root {
+  --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -10,11 +11,11 @@
   --content-width: 1400px; /* the content column; the bottom menu is capped to it */
   --menu-clearance: 6rem; /* room under the content for the bottom menu */
 
+  --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
-  --text-display: 3.5rem;
 
   --radius-sm: 6px;
   --radius-md: 12px;
@@ -24,6 +25,8 @@
   --motion-fast: 120ms;
   --motion-base: 240ms;
   --motion-slow: 400ms;
+  --motion-long: 600ms; /* the dial and Zone pill follow the Rider's effort slowly */
+  --motion-finish: 900ms; /* the one-off Finish celebration */
 
   --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -42,7 +45,6 @@
   --color-track: #242938;
   --color-highlight: #222a44;
   --color-danger: #ff8a80;
-  --color-ok: #5fd08a;
   --color-success: #7fd48a;
   --color-chart-power: #7c9cff;
   --color-chart-hr: #ff7eb0;
@@ -50,7 +52,6 @@
   --color-chart-fatigue: #ff9b57;
   --color-chart-line: #e8eaf0;
   --color-bar: #6f7f99;
-  --color-current: #3a3420;
   --color-form-very-fresh: #1f3358;
   --color-form-fresh: #1d4128;
   --color-form-grey: #2c303b;
@@ -73,7 +74,6 @@
   --color-track: #dde1ea;
   --color-highlight: #e3e9ff;
   --color-danger: #b3261e;
-  --color-ok: #1b7a43;
   --color-success: #1e6b2a;
   --color-chart-power: #2849c9;
   --color-chart-hr: #b3205f;
@@ -81,7 +81,6 @@
   --color-chart-fatigue: #b04e00;
   --color-chart-line: #1a1d26;
   --color-bar: #7a8aa0;
-  --color-current: #fff3c4;
   --color-form-very-fresh: #d6e4ff;
   --color-form-fresh: #d4f0d9;
   --color-form-grey: #e6e6e6;
@@ -103,13 +102,21 @@ body {
 }
 
 /* Shared component classes. */
-.card {
+/* The card recipe, defined once. Card-like pieces list themselves here and set only their own padding, radius and background. */
+.card,
+.ride-pill,
+.ride-card,
+.ride-notice,
+.lap-table,
+.history-stat,
+.app-interrupted,
+.gamepad-indicator {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
-  padding: var(--space-4);
 }
+.card { padding: var(--space-4); }
 .btn,
 .card button {
   font: inherit;
@@ -137,5 +144,12 @@ body {
 .card button.btn-danger { color: var(--color-danger); }
 
 .app-main { box-sizing: border-box; max-width: var(--content-width); margin: var(--space-6) auto; padding: 0 var(--space-4) var(--menu-clearance); }
-.app-interrupted { border: 1px solid var(--color-border); background: var(--color-highlight); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.app-interrupted { background: var(--color-highlight); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-3); box-shadow: none; }
 .app-interrupted p { margin: 0 0 var(--space-2); }
+
+.icon { vertical-align: -0.25em; flex: none; }
+
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-5) var(--space-3); color: var(--color-muted); }
+.empty-state h3 { margin: 0; color: var(--color-text); }
+.empty-state p { margin: 0; max-width: 36ch; }
+.empty-state__icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--color-highlight); color: var(--color-accent); font-size: var(--text-xl); }

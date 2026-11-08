@@ -14,19 +14,16 @@ input[type="checkbox"]:focus {
 /* Gamepad connection indicator, fixed to the corner so it shows on every screen. */
 .gamepad-indicator {
   position: fixed;
-  right: 12px;
-  bottom: 12px;
+  right: var(--space-3);
+  bottom: var(--space-3);
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  background: var(--color-card);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
   color: var(--color-text);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
 }
 .gamepad-dot {
   width: 10px;
