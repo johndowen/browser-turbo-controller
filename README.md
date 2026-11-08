@@ -44,3 +44,7 @@ The floor is the `thresholds` block in `packages/core/vitest.config.ts` and `pac
 ## Offline / install check
 
 `scripts/verify-pwa.mjs` loads the built app in Chromium, waits for the service worker, checks installability errors, then reloads and opens a new tab with the network off. Verified in Chromium 158: installable with no errors, loads offline, `navigator.bluetooth` present. Not verifiable without hardware: a Bluetooth chooser in the installed window (installed windows share the same browser Web Bluetooth stack).
+
+## Checks and the pre-commit hook
+
+`pnpm check` runs the type check, Biome and the tests, and fails if any fail. A lefthook pre-commit hook runs it before every commit; it installs itself on `pnpm install` (via `prepare`, which never fails the install). Skip it in an emergency with `git commit --no-verify`.

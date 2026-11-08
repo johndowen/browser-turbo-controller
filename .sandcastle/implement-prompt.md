@@ -46,7 +46,7 @@ If applicable, use RGR to complete the task.
 
 # FEEDBACK LOOPS
 
-Before committing, run `pnpm typecheck`, `pnpm test` and `pnpm build` to ensure they pass.
+Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`, to ensure they pass. Run `pnpm check` again before pushing.
 
 # COMMIT
 

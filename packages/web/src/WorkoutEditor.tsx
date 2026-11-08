@@ -402,7 +402,7 @@ export function WorkoutEditor({
               ftp={ftp}
               selectedStep={selected}
               onSelectStep={setSelected}
-              onDragStep={mode === "visual" ? dragStep : undefined}
+              {...(mode === "visual" ? { onDragStep: dragStep } : {})}
             />
             {mode === "visual" ? (
               <p>

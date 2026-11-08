@@ -53,3 +53,5 @@ If you find improvements to make:
 If the code is already clean and well-structured, do nothing.
 
 Once complete, output <promise>COMPLETE</promise>.
+
+Before finishing or pushing, run `pnpm check` and fix anything it reports.
