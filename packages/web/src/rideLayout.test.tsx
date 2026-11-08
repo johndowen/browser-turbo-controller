@@ -66,6 +66,12 @@ describe("Ride screen layout", () => {
     expect(intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?-1%/)).not.toBeNull();
   });
 
+  it("has no State box; one small status line replaces it", () => {
+    expect(html).not.toMatch(/<dt>State<\/dt>|ride-details|ride-state|Workout clock/);
+    expect(css).not.toContain(".ride-details");
+    expect(css).toContain(".ride-status");
+  });
+
   it("has no Simulator fieldsets and no side controls column", () => {
     expect(html).not.toContain("<fieldset");
     expect(html).not.toContain("ride-controls");

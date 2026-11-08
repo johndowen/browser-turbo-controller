@@ -21,10 +21,9 @@
 .ride-lap b { display: block; font-size: var(--text-lg); }
 .ride-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); }
 .ride-times .ride-pill { border: 0; box-shadow: none; background: transparent; }
-.ride-details { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-0) var(--space-3); }
-.ride-details dt { color: var(--color-muted); }
-.ride-details dd { margin: 0; }
-.ride-state { font-weight: 600; }
+.ride-status { display: flex; flex-wrap: wrap; gap: var(--space-0) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.ride-status:empty { display: none; }
+.ride-status-bad { color: var(--color-danger); }
 
 .lap-table { max-height: 320px; overflow-y: auto; margin-top: var(--space-3); }
 .lap-table table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
@@ -40,7 +39,6 @@
 .ride-speed { margin-right: var(--space-2); }
 .ride-message { color: var(--color-muted); }
 .ride-message-bad { color: var(--color-danger); }
-.ride-gaps { margin: 0; padding-left: var(--space-4); }
 .ride-dial-finished { border-radius: 50%; }
 .ride-dial-finished::after { content: ""; position: absolute; inset: 8%; border-radius: 50%; pointer-events: none; }
 .ride-dial-target { color: var(--color-text); font-size: var(--text-lg); }

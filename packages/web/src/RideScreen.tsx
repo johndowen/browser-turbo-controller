@@ -351,45 +351,17 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
   const step = state.plan.steps[state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!]!;
   const remaining = step.startSeconds + step.durationSeconds - state.workoutSeconds;
   const last = state.samples[state.samples.length - 1];
-  const adjustment = `${state.adjustment > 0 ? "+" : ""}${state.adjustment}% (limit ${MAX_INTENSITY_ADJUSTMENT}%)`;
 
   return (
     <>
       <Readouts state={state} last={last} />
       <ProfileCard state={state} step={inWorkout ? step : null} remaining={remaining} />
-      <dl className="ride-card ride-details">
-        <dt>State</dt>
-        <dd className="ride-state">{discarded ? "Discarded" : status(state)}</dd>
-        <dt>Workout clock</dt>
-        <dd>
-          {formatClock(state.workoutSeconds)} / {formatClock(total)}
-          {state.cooldownSeconds > 0 ? ` + ${formatClock(state.cooldownSeconds)} cool-down` : ""}
-        </dd>
-        <dt>Current Step</dt>
-        <dd>{inWorkout ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</dd>
-        <dt>Turbo target</dt>
-        <dd>{ride.target} W</dd>
-        <dt>Intensity</dt>
-        <dd>{adjustment}</dd>
-        <dt>Devices</dt>
-        <dd>
-          Turbo {state.turbo}, heart-rate strap {state.heartRate}
-        </dd>
-        <dt>Laps</dt>
-        <dd>
-          {state.laps.length} ({state.laps.filter((l) => l.skipped).length} skipped)
-        </dd>
-        <dt>Gaps</dt>
-        <dd>
-          {state.pauses.length === 0 ? "None" : (
-            <ul className="ride-gaps">
-              {state.pauses.map((gap, i) => (
-                <li key={i}>{describeGap(gap)}</li>
-              ))}
-            </ul>
-          )}
-        </dd>
-      </dl>
+      <p className="ride-status" role="status">
+        {discarded ? <b>Discarded</b> : state.phase === "paused" || state.phase === "waiting" || state.phase === "finished" ? <b>{status(state)}</b> : null}
+        {state.pauses.length === 0 ? null : <span>Gaps: {state.pauses.length} ({describeGap(state.pauses[state.pauses.length - 1]!)})</span>}
+        {state.turbo === "dropped" ? <b className="ride-status-bad">Turbo dropped</b> : null}
+        {state.heartRate === "dropped" ? <b className="ride-status-bad">Heart-rate strap dropped</b> : null}
+      </p>
     </>
   );
 }
