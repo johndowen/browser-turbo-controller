@@ -1,0 +1,2 @@
+# Fake API key used as a test fixture in an old commit (packages/core/src/backup.test.ts). Not a real secret.
+5fd48d76dc28ec3624b9fecad9e6ca923b500d8e:packages/core/src/backup.test.ts:generic-api-key:4

@@ -24,8 +24,10 @@ const contentTypes = {
 
 const server = http
   .createServer((request, response) => {
-    let filePath = path.join(root, request.url.split("?")[0]);
-    if (filePath.endsWith("/")) filePath += "index.html";
+    // Decide on the URL, not the joined path: on Windows the joined path uses backslashes.
+    let pathname = request.url.split("?")[0];
+    if (pathname.endsWith("/")) pathname += "index.html";
+    const filePath = path.join(root, pathname);
     fs.readFile(filePath, (error, data) => {
       if (error) {
         response.writeHead(404);
@@ -65,8 +67,10 @@ try {
   await page.goto(URL);
   await page.waitForFunction(
     async () => {
+      // "activated" only happens after install finished filling the shell cache;
+      // "active" alone can be true while the cache is still empty.
       const registration = await navigator.serviceWorker.getRegistration();
-      return !!registration?.active;
+      return registration?.active?.state === "activated";
     },
     undefined,
     { timeout: 30000 },
@@ -94,8 +98,11 @@ try {
     pageErrors.join("; "),
   );
 
+  // A real second visit, online and then offline. Navigate with goto: Playwright's
+  // page.reload() skips the service worker and fails offline with ERR_INTERNET_DISCONNECTED.
+  await page.goto(URL);
   await context.setOffline(true);
-  await page.reload();
+  await page.goto(URL);
   await page.waitForTimeout(500);
   check("reload offline renders the app", (await bodyText(page)).length > 0);
 
