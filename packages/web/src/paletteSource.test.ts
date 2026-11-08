@@ -43,7 +43,12 @@ describe("first-paint theme script agrees with the theme module", () => {
     const documentElement = { dataset: {} as Record<string, string> };
     const keys: string[] = [];
     vm.runInNewContext(script, {
-      localStorage: { getItem: (k: string) => (keys.push(k), stored) },
+      localStorage: {
+        getItem: (key: string) => {
+          keys.push(key);
+          return stored;
+        },
+      },
       window: { matchMedia: () => ({ matches: deviceIsDark }) },
       document: { documentElement },
     });
