@@ -51,12 +51,34 @@
 }
 .wk-toolbar {
   display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.wk-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.wk-name-field__label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
 }
 .wk-name {
-  width: min(260px, 100%);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.wk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.wk-actions .btn-primary {
+  margin-left: auto;
+}
+.wk-status {
+  display: block;
 }
 .wk-errors {
   color: var(--color-danger);

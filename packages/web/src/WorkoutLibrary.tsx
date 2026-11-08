@@ -155,8 +155,8 @@ export function WorkoutLibrary({
           />
         ) : null}
         <div className="wk-toolbar card">
-          <label>
-            Name{" "}
+          <label className="wk-name-field">
+            <span className="wk-name-field__label">Name</span>
             <input
               className="wk-name"
               value={draft.name}
@@ -164,37 +164,39 @@ export function WorkoutLibrary({
               aria-invalid={draft.name.trim() === ""}
             />
           </label>
-          <button type="button" onClick={save} disabled={!canSave}>
-            Save
-          </button>
-          <button type="button" onClick={duplicate} disabled={!saved}>
-            Duplicate
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!saved) return;
-              const file = Library.exportWorkout(saved);
-              downloadText(file.filename, file.text);
-            }}
-            disabled={!saved}
-            title={saved && dirty ? "Exports the saved version" : undefined}
-          >
-            Export
-          </button>
-          <button type="button" onClick={remove} disabled={!saved}>
-            Delete
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => saved && void leave().then((ok) => ok && onRide(saved))}
-            disabled={!saved || ftp === null}
-            title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
-          >
-            Start ride
-          </button>
-          <small className="wk-muted">
+          <div className="wk-actions">
+            <button type="button" onClick={save} disabled={!canSave}>
+              Save
+            </button>
+            <button type="button" onClick={duplicate} disabled={!saved}>
+              Duplicate
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!saved) return;
+                const file = Library.exportWorkout(saved);
+                downloadText(file.filename, file.text);
+              }}
+              disabled={!saved}
+              title={saved && dirty ? "Exports the saved version" : undefined}
+            >
+              Export
+            </button>
+            <button type="button" onClick={remove} disabled={!saved}>
+              Delete
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => saved && void leave().then((ok) => ok && onRide(saved))}
+              disabled={!saved || ftp === null}
+              title={ftp === null ? "Set your FTP before riding" : saved && dirty ? "Rides the saved version" : undefined}
+            >
+              Start ride
+            </button>
+          </div>
+          <small className="wk-muted wk-status">
             {dirty ? (draft.name.trim() === "" ? "A Workout needs a name" : "Unsaved changes") : notice}
           </small>
         </div>
