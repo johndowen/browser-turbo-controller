@@ -3,7 +3,7 @@ import { resolveTheme, type Theme, type ThemeChoice } from "@turbo/core";
 /** localStorage mirror of the Appearance choice, so the inline script in index.html can read it before first paint. */
 export const THEME_STORAGE_KEY = "turbo-theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
-const META_COLOURS: Record<Theme, string> = { dark: "#0f1115", light: "#f6f7fa" };
+export const META_COLOURS: Record<Theme, string> = { dark: "#0f1115", light: "#f6f7fa" };
 
 let stopWatching: (() => void) | null = null;
 

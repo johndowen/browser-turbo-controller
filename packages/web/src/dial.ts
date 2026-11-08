@@ -1,8 +1,8 @@
 /** The dial's arc is full at this share of FTP. */
 export const DIAL_MAX_PERCENT = 130;
 
-const DARK = "#0b0d12";
-const LIGHT = "#ffffff";
+export const DARK = "#0b0d12";
+export const LIGHT = "#ffffff";
 
 /** How much of the ring the power arc fills (0 to 1); an unknown power fills none. */
 export function arcFraction(power: number | null, ftp: number): number {
