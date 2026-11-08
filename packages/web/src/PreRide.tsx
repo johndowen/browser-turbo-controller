@@ -169,13 +169,15 @@ export interface SimulatorProps {
   readonly onSpeed: (speed: Speed) => void;
   readonly onSkip: (seconds: number) => void;
   readonly onDevice: (label: string, change: () => void) => void;
+  /** During a Ride: the open panel floats above the bottom menu so the Ride screen never grows or scrolls. */
+  readonly overlay?: boolean;
 }
 
 /** The collapsed developer section that controls the simulated Turbo and heart-rate strap, before and during a Ride. */
 export function Simulator(p: SimulatorProps) {
   const { sim } = p;
   return (
-    <details className="card preride-sim">
+    <details className={p.overlay ? "card preride-sim preride-sim--overlay" : "card preride-sim"}>
       <summary>
         Simulator <span className="preride-badge">developer tool</span>
       </summary>
