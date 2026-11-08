@@ -91,7 +91,7 @@
   --shadow-raised: 0 6px 24px rgba(30, 40, 70, 0.2);
 }
 
-/* Zone colours (see Zone in core) are data colours and are the same in both themes. */
+/* Zone colours (see Zone in core) are data colours and are the same in both themes; uiChecks.test.ts keeps them readable on the card, track and background of each. */
 
 body {
   margin: 0;

@@ -6,13 +6,13 @@ export interface Zone {
 
 /** The fixed 7-zone Coggan model, shared by the Workout editor and Analysis. */
 export const ZONES: readonly Zone[] = [
-  { id: "Z1", name: "Active recovery", colour: "#4aa3a2" },
-  { id: "Z2", name: "Endurance", colour: "#3f9d4a" },
-  { id: "Z3", name: "Tempo", colour: "#d6a21c" },
-  { id: "Z4", name: "Threshold", colour: "#d9731e" },
-  { id: "Z5", name: "VO2max", colour: "#cc3b3b" },
-  { id: "Z6", name: "Anaerobic", colour: "#8e4dc2" },
-  { id: "Z7", name: "Neuromuscular", colour: "#d94a96" },
+  { id: "Z1", name: "Active recovery", colour: "#3d8685" },
+  { id: "Z2", name: "Endurance", colour: "#388b42" },
+  { id: "Z3", name: "Tempo", colour: "#9a7514" },
+  { id: "Z4", name: "Threshold", colour: "#bc641a" },
+  { id: "Z5", name: "VO2max", colour: "#d14f4f" },
+  { id: "Z6", name: "Anaerobic", colour: "#9b61c9" },
+  { id: "Z7", name: "Neuromuscular", colour: "#d63d8f" },
 ];
 
 /**
