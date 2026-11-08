@@ -335,7 +335,7 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       ) : null}
 
       <div className="ride-main">
-        {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
+        {state ? <RideStatus state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
         {state ? <LapTable state={state} /> : null}
         {realTurbo ? null : (
           <Simulator sim={sim} speed={speed} turboSimulated onSpeed={changeSpeed} onSkip={run} onDevice={device} overlay />
@@ -345,20 +345,22 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
   );
 }
 
-function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; discarded: boolean }) {
+function RideStatus({ state, discarded }: { state: RideState; discarded: boolean }) {
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
   const step = state.plan.steps[state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!]!;
   const remaining = step.startSeconds + step.durationSeconds - state.workoutSeconds;
   const last = state.samples[state.samples.length - 1];
+  const lastGap = state.pauses[state.pauses.length - 1];
+  const showPhase = state.phase === "paused" || state.phase === "waiting" || state.phase === "finished";
 
   return (
     <>
       <Readouts state={state} last={last} />
       <ProfileCard state={state} step={inWorkout ? step : null} remaining={remaining} />
       <p className="ride-status" role="status">
-        {discarded ? <b>Discarded</b> : state.phase === "paused" || state.phase === "waiting" || state.phase === "finished" ? <b>{status(state)}</b> : null}
-        {state.pauses.length === 0 ? null : <span>Gaps: {state.pauses.length} ({describeGap(state.pauses[state.pauses.length - 1]!)})</span>}
+        {discarded ? <b>Discarded</b> : showPhase ? <b>{status(state)}</b> : null}
+        {lastGap ? <span>Gaps: {state.pauses.length} ({describeGap(lastGap)})</span> : null}
         {state.turbo === "dropped" ? <b className="ride-status-bad">Turbo dropped</b> : null}
         {state.heartRate === "dropped" ? <b className="ride-status-bad">Heart-rate strap dropped</b> : null}
       </p>
