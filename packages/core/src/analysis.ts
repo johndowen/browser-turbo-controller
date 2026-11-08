@@ -411,7 +411,9 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           a.ftp,
         ),
       });
-    } catch {}
+    } catch {
+      // An unreadable Ride File is left out of the list, not deleted.
+    }
   }
   return rides.sort((x, y) => y.startedAt - x.startedAt);
 }
