@@ -41,10 +41,9 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
     errors
       .filter((e) => e.field === field)
       .map((e) => (
-        <span key={e.message} role="alert" className="msg--error">
-          {" "}
+        <p key={e.message} role="alert" className="msg--error field__message">
           {e.message}
-        </span>
+        </p>
       ));
 
   const submit = async (e: FormEvent) => {
@@ -56,36 +55,42 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
   };
 
   return (
-    <form onSubmit={submit} aria-label="Rider profile">
-      <div className="field-row">
-        <label>
-          FTP{" "}
-          <input type="number" min={MIN_FTP} max={MAX_FTP} step={1} value={entry.ftp} onChange={set("ftp")} className="input--short" /> W
+    <form onSubmit={submit} aria-label="Rider profile" className="form-stack">
+      <div className="field">
+        <label className="field__label">
+          FTP
+          <span className="field__control">
+            <input type="number" min={MIN_FTP} max={MAX_FTP} step={1} value={entry.ftp} onChange={set("ftp")} className="input--short" /> W
+          </span>
         </label>
         {messages("ftp")}
         <p className="note">Changing FTP affects future Loads only; Loads already calculated stay as they were.</p>
       </div>
-      <div className="field-row">
-        <label>
-          Weight{" "}
-          <input type="number" min={MIN_RIDER_WEIGHT} max={MAX_RIDER_WEIGHT} step={0.1} value={entry.weight} onChange={set("weight")} className="input--short" /> kg
+      <div className="field">
+        <label className="field__label">
+          Weight
+          <span className="field__control">
+            <input type="number" min={MIN_RIDER_WEIGHT} max={MAX_RIDER_WEIGHT} step={0.1} value={entry.weight} onChange={set("weight")} className="input--short" /> kg
+          </span>
         </label>
         {messages("weight")}
-        <span className="muted"> Used for Virtual Speed.</span>
+        <p className="note">Used for Virtual Speed.</p>
       </div>
-      <div className="field-row">
-        <label>
-          Threshold Heart Rate{" "}
-          <input
-            type="number"
-            min={MIN_THRESHOLD_HEART_RATE}
-            max={MAX_THRESHOLD_HEART_RATE}
-            step={1}
-            value={entry.thresholdHeartRate}
-            onChange={set("thresholdHeartRate")}
-            className="input--short"
-          />{" "}
-          bpm
+      <div className="field">
+        <label className="field__label">
+          Threshold Heart Rate
+          <span className="field__control">
+            <input
+              type="number"
+              min={MIN_THRESHOLD_HEART_RATE}
+              max={MAX_THRESHOLD_HEART_RATE}
+              step={1}
+              value={entry.thresholdHeartRate}
+              onChange={set("thresholdHeartRate")}
+              className="input--short"
+            />{" "}
+            bpm
+          </span>
         </label>
         {messages("thresholdHeartRate")}
         <p className="note">
@@ -99,44 +104,58 @@ export function RiderForm({ library, onChange }: { library: Library; onChange: (
           Where you were when you began using this app. Find them in intervals.icu (Fitness and Fatigue on the Fitness chart), TrainingPeaks (CTL
           and ATL in the Performance Management Chart) or Zwift (your training load figures). Leave both empty to start from zero.
         </p>
-        <label>
-          Fitness{" "}
-          <input
-            type="number"
-            min={MIN_STARTING_LOAD}
-            max={MAX_STARTING_LOAD}
-            step={0.1}
-            value={entry.startingFitness}
-            onChange={set("startingFitness")}
-            className="input--narrow"
-          />
-        </label>
-        {messages("startingFitness")}{" "}
-        <label>
-          Fatigue{" "}
-          <input
-            type="number"
-            min={MIN_STARTING_LOAD}
-            max={MAX_STARTING_LOAD}
-            step={0.1}
-            value={entry.startingFatigue}
-            onChange={set("startingFatigue")}
-            className="input--narrow"
-          />
-        </label>
-        {messages("startingFatigue")}{" "}
-        <label>
-          as of <input type="date" max={todayText()} value={entry.startingAsOf} onChange={set("startingAsOf")} />
-        </label>
-        {messages("startingAsOf")}
+        <div className="field">
+          <label className="field__label">
+            Fitness
+            <span className="field__control">
+              <input
+                type="number"
+                min={MIN_STARTING_LOAD}
+                max={MAX_STARTING_LOAD}
+                step={0.1}
+                value={entry.startingFitness}
+                onChange={set("startingFitness")}
+                className="input--narrow"
+              />
+            </span>
+          </label>
+          {messages("startingFitness")}
+        </div>
+        <div className="field">
+          <label className="field__label">
+            Fatigue
+            <span className="field__control">
+              <input
+                type="number"
+                min={MIN_STARTING_LOAD}
+                max={MAX_STARTING_LOAD}
+                step={0.1}
+                value={entry.startingFatigue}
+                onChange={set("startingFatigue")}
+                className="input--narrow"
+              />
+            </span>
+          </label>
+          {messages("startingFatigue")}
+        </div>
+        <div className="field">
+          <label className="field__label">
+            As of
+            <span className="field__control">
+              <input type="date" max={todayText()} value={entry.startingAsOf} onChange={set("startingAsOf")} />
+            </span>
+          </label>
+          {messages("startingAsOf")}
+        </div>
       </fieldset>
-      <button type="submit">Save</button>
-      {saved ? (
-        <span role="status" className="msg--ok">
-          {" "}
-          Saved
-        </span>
-      ) : null}
+      <div className="form-actions">
+        <button type="submit">Save</button>
+        {saved ? (
+          <span role="status" className="msg--ok">
+            Saved
+          </span>
+        ) : null}
+      </div>
     </form>
   );
 }

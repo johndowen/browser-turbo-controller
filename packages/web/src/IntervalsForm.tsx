@@ -20,22 +20,32 @@ export function IntervalsForm({
   };
 
   return (
-    <form onSubmit={submit} aria-label="intervals.icu">
-      <label>
-        intervals.icu athlete ID{" "}
-        <input value={athleteId} onChange={(e) => setAthleteId(e.target.value)} placeholder="i12345" className="input--short" />
-      </label>{" "}
-      <label>
-        API key <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="input--wide" />
-      </label>{" "}
-      <button type="submit">Save intervals.icu</button>
-      <span className="muted"> Stored only in this browser. Never included in any export or Ride File.</span>
-      {message ? (
-        <span role={message.failed ? "alert" : "status"} className={message.failed ? "msg--error" : "msg--ok"}>
-          {" "}
-          {message.text}
-        </span>
-      ) : null}
+    <form onSubmit={submit} aria-label="intervals.icu" className="form-stack">
+      <div className="field">
+        <label className="field__label">
+          intervals.icu athlete ID
+          <span className="field__control">
+            <input value={athleteId} onChange={(e) => setAthleteId(e.target.value)} placeholder="i12345" className="input--wide" />
+          </span>
+        </label>
+      </div>
+      <div className="field">
+        <label className="field__label">
+          API key
+          <span className="field__control">
+            <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className="input--wide" />
+          </span>
+        </label>
+        <p className="note">Stored only in this browser. Never included in any export or Ride File.</p>
+      </div>
+      <div className="form-actions">
+        <button type="submit">Save intervals.icu</button>
+        {message ? (
+          <span role={message.failed ? "alert" : "status"} className={message.failed ? "msg--error" : "msg--ok"}>
+            {message.text}
+          </span>
+        ) : null}
+      </div>
     </form>
   );
 }

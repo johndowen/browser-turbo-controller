@@ -60,7 +60,7 @@ const STEPS: readonly SetupStep[] = [
     fields: [
       { key: "startingFitness", label: "Fitness", min: MIN_STARTING_LOAD, max: MAX_STARTING_LOAD, step: 0.1 },
       { key: "startingFatigue", label: "Fatigue", min: MIN_STARTING_LOAD, max: MAX_STARTING_LOAD, step: 0.1 },
-      { key: "startingAsOf", label: "as of", type: "date" },
+      { key: "startingAsOf", label: "As of", type: "date" },
     ],
   },
 ];
@@ -122,49 +122,56 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
   useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
 
   return (
-    <section aria-label="First-run setup" className="setup">
+    <section aria-label="First-run setup" className="setup card">
       <p className="muted setup__progress">
         Step {index + 1} of {STEPS.length}
       </p>
       <h2 className="setup__title">{step.title}</h2>
-      <p>{step.hint}</p>
+      <p className="note">{step.hint}</p>
       <form
+        className="form-stack"
         onSubmit={(e) => {
           e.preventDefault();
           next();
         }}
       >
         {step.fields.map((f, i) => (
-          <label key={f.key} className="field">
-            {f.label}{" "}
-            <input
-              autoFocus={i === 0}
-              type={f.type ?? "number"}
-              min={f.min}
-              max={f.type === "date" ? todayText() : f.max}
-              step={f.step}
-              value={entry[f.key]}
-              onChange={(e) => {
-                setEntry({ ...entry, [f.key]: e.target.value });
-                setErrors([]);
-              }}
-              className={f.type === "date" ? "input--large" : "input--short input--large"}
-            />
-            {f.unit ? ` ${f.unit}` : ""}
-          </label>
+          <div key={f.key} className="field">
+            <label className="field__label">
+              {f.label}
+              <span className="field__control">
+                <input
+                  autoFocus={i === 0}
+                  type={f.type ?? "number"}
+                  min={f.min}
+                  max={f.type === "date" ? todayText() : f.max}
+                  step={f.step}
+                  value={entry[f.key]}
+                  onChange={(e) => {
+                    setEntry({ ...entry, [f.key]: e.target.value });
+                    setErrors([]);
+                  }}
+                  className={f.type === "date" ? "input--large" : "input--short input--large"}
+                />
+                {f.unit ? ` ${f.unit}` : ""}
+              </span>
+            </label>
+          </div>
         ))}
         {errors.map((m) => (
-          <p key={m} role="alert" className="msg--error">
+          <p key={m} role="alert" className="msg--error field__message">
             {m}
           </p>
         ))}
-        <p className="form-actions">
+        <div className="form-actions">
           {index > 0 ? (
             <button type="button" onClick={() => setIndex(index - 1)}>
               <Icon name="back" /> Back
             </button>
           ) : null}
-          <button type="submit">{last ? "Finish" : "Next"}</button>
+          <button type="submit" className="btn-primary">
+            {last ? "Finish" : "Next"}
+          </button>
           <button type="button" onClick={skip}>
             Skip
           </button>
@@ -173,7 +180,7 @@ export function SetupFlow({ library, onDone }: { library: Library; onDone: () =>
               Skip everything
             </button>
           ) : null}
-        </p>
+        </div>
       </form>
     </section>
   );
