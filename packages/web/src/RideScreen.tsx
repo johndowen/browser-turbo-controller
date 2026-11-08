@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import {
   MAX_INTENSITY_ADJUSTMENT,
   Ride,
@@ -12,6 +12,7 @@ import {
   type ActionResult,
   type Device,
   type Gap,
+  type PlannedStep,
   type RideFileStore,
   type RideState,
   type Turbo,
@@ -21,7 +22,7 @@ import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import { formatClock } from "./format.js";
 import { arcFraction, onZoneColour, RING_SWEEP_DEGREES, targetAngle } from "./dial.js";
 import "./ride.css";
-import { PreRide, SPEEDS, type DeviceKind, type Speed } from "./PreRide.js";
+import { PreRide, Simulator, type DeviceKind, type Speed } from "./PreRide.js";
 import { LapTable } from "./LapTable.js";
 import { Icon } from "./icons.js";
 import { WorkoutGraph, stepName } from "./WorkoutGraph.js";
@@ -272,125 +273,65 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
         </p>
       ) : null}
 
-      <div className="ride-layout">
-        <div className="ride-controls">
-          <Group title="Rider">
-            {!ride ? null : (
-              <>
-                <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
-                  <Icon name="pause" />
-                  Pause
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Resumed", ride.resume())}>
-                  <Icon name="play" />
-                  Resume
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
-                  <Icon name="minus" />
-                  -1%
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Intensity raised", ride.adjust(1))}>
-                  <Icon name="plus" />
-                  +1%
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Step skipped", ride.skip())}>
-                  <Icon name="skip" />
-                  Skip Step
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Lap added", ride.lap())}>
-                  <Icon name="lap" />
-                  Lap
-                </button>
-                <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
-                  <Icon name="finish" />
-                  Finish
-                </button>
-                <button type="button" className="btn-danger" disabled={discarded} onClick={() => void discard()}>
-                  <Icon name="trash" />
-                  Discard…
-                </button>
-              </>
-            )}
-          </Group>
-
-          {realTurbo ? null : <Group title="Simulated time">
-            {SPEEDS.map((s) => (
-              <label key={s} className="ride-speed">
-                <input type="radio" name="speed" checked={speed === s} onChange={() => changeSpeed(s)} />{" "}
-                {s === 0 ? "Stopped" : `${s}x`}
-              </label>
-            ))}
-            <button type="button" onClick={() => run(60)} disabled={discarded}>
-              +1 min
+      {ride ? (
+        <div className="ride-actions" role="group" aria-label="Ride controls">
+          <button type="button" disabled={over} onClick={() => act("Paused", ride.pause())}>
+            <Icon name="pause" />
+            Pause
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Resumed", ride.resume())}>
+            <Icon name="play" />
+            Resume
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
+            <Icon name="minus" />
+            -1%
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Intensity raised", ride.adjust(1))}>
+            <Icon name="plus" />
+            +1%
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Step skipped", ride.skip())}>
+            <Icon name="skip" />
+            Skip Step
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Lap added", ride.lap())}>
+            <Icon name="lap" />
+            Lap
+          </button>
+          <button type="button" disabled={over} onClick={() => act("Ride finished and kept", ride.finish())}>
+            <Icon name="finish" />
+            Finish
+          </button>
+          <button type="button" className="btn-danger" disabled={discarded} onClick={() => void discard()}>
+            <Icon name="trash" />
+            Discard…
+          </button>
+          {!over && state!.turbo === "dropped" && turbo.connected ? (
+            <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(turbo))}>
+              Pair Turbo
             </button>
-          </Group>}
-
-          {ride && !over && (state!.turbo === "dropped" && turbo.connected || state!.heartRate === "dropped" && sim.strap.connected) ? (
-            <Group title="Pairing">
-              {state!.turbo === "dropped" && turbo.connected ? (
-                <button type="button" onClick={() => act("Turbo paired. It holds the low default until you Resume.", ride.pairTurbo(turbo))}>
-                  Pair Turbo
-                </button>
-              ) : null}
-              {state!.heartRate === "dropped" && sim.strap.connected ? (
-                <button type="button" onClick={() => act("Heart-rate strap paired", ride.pairHeartRateStrap(sim.strap))}>
-                  Pair heart-rate strap
-                </button>
-              ) : null}
-            </Group>
           ) : null}
-
-          <Group title={realTurbo ? "Simulated heart-rate strap" : "Simulated Rider and devices"}>
-            {realTurbo ? null : <><button type="button" onClick={() => device(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
-              {sim.turbo.pedalling ? "Stop pedalling" : "Start pedalling"}
+          {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
+            <button type="button" onClick={() => act("Heart-rate strap paired", ride.pairHeartRateStrap(sim.strap))}>
+              Pair heart-rate strap
             </button>
-            <label>
-              <input
-                type="checkbox"
-                onChange={(e) => sim.turbo.setNoise(e.target.checked ? 0.08 : 0)}
-              />{" "}
-              Noisy power
-            </label>
-            <br /></>}
-            {realTurbo ? null : sim.turbo.connected ? (
-              <button type="button" onClick={() => device("Turbo disconnected", sim.turbo.drop)}>
-                Drop Turbo
-              </button>
-            ) : (
-              <button type="button" onClick={() => device("Turbo reconnected", sim.turbo.reconnect)}>
-                Reconnect Turbo
-              </button>
-            )}
-            {sim.strap.connected ? (
-              <button type="button" onClick={() => device("Heart-rate strap dropped", sim.strap.drop)}>
-                Drop heart-rate strap
-              </button>
-            ) : (
-              <button type="button" onClick={() => device("Heart-rate strap returned", sim.strap.reconnect)}>
-                Reconnect heart-rate strap
-              </button>
-            )}
-          </Group>
-
-          {message ? (
-            <p role={message.bad ? "alert" : "status"} className={message.bad ? "ride-message-bad" : "ride-message"}>
-              {message.text}
-            </p>
           ) : null}
         </div>
+      ) : null}
 
-        <div className="ride-main">
-          {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
-          {state && state.plan.percent ? (
-            <WorkoutGraph
-              plan={state.plan}
-              percent={state.plan.percent}
-              ftp={state.ftp}
-              ride={{ samples: state.samples, playhead: state.workoutSeconds + state.cooldownSeconds }}
-            />
-          ) : null}
-          {state ? <LapTable state={state} /> : null}
-        </div>
+      {message ? (
+        <p role={message.bad ? "alert" : "status"} className={message.bad ? "ride-message-bad" : "ride-message"}>
+          {message.text}
+        </p>
+      ) : null}
+
+      <div className="ride-main">
+        {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
+        {state ? <LapTable state={state} /> : null}
+        {realTurbo && realStrap ? null : (
+          <Simulator sim={sim} speed={speed} turboSimulated={!realTurbo} onSpeed={changeSpeed} onSkip={run} onDevice={device} />
+        )}
       </div>
     </section>
   );
@@ -407,6 +348,7 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
   return (
     <>
       <Readouts state={state} last={last} />
+      <ProfileCard state={state} step={inWorkout ? step : null} remaining={remaining} />
       <dl className="ride-card ride-details">
         <dt>State</dt>
         <dd className="ride-state">{discarded ? "Discarded" : status(state)}</dd>
@@ -446,6 +388,46 @@ function RideStatus({ ride, state, discarded }: { ride: Ride; state: RideState; 
 
 const PLACEHOLDER = "–";
 
+function Pill({ label, value, unit }: { label: string; value: string; unit: string }) {
+  return (
+    <div className="ride-pill">
+      <span className="ride-pill-label">{label}</span>
+      <b>{value}</b>
+      <span className="ride-pill-unit">{value === PLACEHOLDER ? "" : unit}</span>
+    </div>
+  );
+}
+
+/** One card: the current Lap, the Workout profile with its progress marker, Elapsed, To go and Load. */
+function ProfileCard({ state, step, remaining }: { state: RideState; step: PlannedStep | null; remaining: number }) {
+  const live = liveStats(state);
+  return (
+    <section className="ride-card ride-profile" aria-label="Lap and Workout profile">
+      <p className="ride-lap">
+        <span className="ride-pill-label">Current Lap</span>
+        <b>{step ? `${stepName(step)}, ${formatClock(remaining)} left` : "Cool-down"}</b>
+      </p>
+      {state.plan.percent ? (
+        <WorkoutGraph
+          plan={state.plan}
+          percent={state.plan.percent}
+          ftp={state.ftp}
+          ride={{ samples: state.samples, playhead: state.workoutSeconds + state.cooldownSeconds }}
+        />
+      ) : null}
+      <div className="ride-times">
+        <Pill label="Elapsed" value={formatClock(live.elapsedSeconds)} unit="" />
+        <Pill label="To go" value={formatClock(live.remainingSeconds)} unit="" />
+        <Pill
+          label="Load"
+          value={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
+          unit={live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`}
+        />
+      </div>
+    </section>
+  );
+}
+
 const RING_RADIUS = 90;
 /** The fraction of the full circle the ring covers. */
 const RING_SWEEP = RING_SWEEP_DEGREES / 360;
@@ -459,13 +441,7 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
   const percent = power === null ? 0 : (power / state.ftp) * 100;
   const zone = ZONES[zoneOf(percent)]!;
   const number = (v: number | null | undefined, digits = 0) => (v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits));
-  const pill = (label: string, value: string, unit: string) => (
-    <div key={label} className="ride-pill">
-      <span className="ride-pill-label">{label}</span>
-      <b>{value}</b>
-      <span className="ride-pill-unit">{value === PLACEHOLDER ? "" : unit}</span>
-    </div>
-  );
+  const pill = (label: string, value: string, unit: string) => <Pill key={label} label={label} value={value} unit={unit} />;
   const speedKmh = last?.speed == null ? null : last.speed * 3.6;
   const filled = arcFraction(power, state.ftp) * RING_SWEEP * RING_LENGTH;
   const inWorkout = state.workoutSeconds < state.plan.durationSeconds && state.phase !== "finished";
@@ -507,11 +483,6 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
         {pill("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
         {pill("Intensity", `${state.adjustment > 0 ? "+" : ""}${state.adjustment}`, "%")}
       </div>
-      <div className="ride-card ride-times">
-        {pill("Elapsed", formatClock(live.elapsedSeconds), "")}
-        {pill("To go", formatClock(live.remainingSeconds), "")}
-        {pill("Load", number(live.load), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
-      </div>
     </div>
   );
 }
@@ -540,14 +511,5 @@ function ZonePill({ id, name, colour }: { id: string; name: string; colour: stri
     <em ref={ref} className="ride-zone">
       {id} {name}
     </em>
-  );
-}
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset className="ride-group">
-      <legend>{title}</legend>
-      {children}
-    </fieldset>
   );
 }

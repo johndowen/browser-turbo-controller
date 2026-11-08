@@ -156,12 +156,23 @@ export function PreRide(p: PreRideProps) {
         ) : null}
       </div>
 
-      {p.realTurbo || !p.useSimulated ? null : <Simulator {...p} />}
+      {p.realTurbo || !p.useSimulated ? null : <Simulator sim={p.sim} speed={p.speed} turboSimulated onSpeed={p.onSpeed} onSkip={p.onSkip} onDevice={p.onDevice} />}
     </section>
   );
 }
 
-function Simulator(p: PreRideProps) {
+export interface SimulatorProps {
+  readonly sim: Simulation;
+  readonly speed: Speed;
+  /** False when a real Turbo is paired: only the simulated heart-rate strap is left to control. */
+  readonly turboSimulated: boolean;
+  readonly onSpeed: (speed: Speed) => void;
+  readonly onSkip: (seconds: number) => void;
+  readonly onDevice: (label: string, change: () => void) => void;
+}
+
+/** The collapsed developer section that controls the simulated Turbo and heart-rate strap, before and during a Ride. */
+export function Simulator(p: SimulatorProps) {
   const { sim } = p;
   return (
     <details className="card preride-sim">
@@ -169,25 +180,29 @@ function Simulator(p: PreRideProps) {
         Simulator <span className="preride-badge">developer tool</span>
       </summary>
       <div className="preride-sim__body">
-        <div role="radiogroup" aria-label="Simulated time">
-          {SPEEDS.map((s) => (
-            <label key={s} className="ride-speed">
-              <input type="radio" name="speed" checked={p.speed === s} onChange={() => p.onSpeed(s)} /> {s === 0 ? "Stopped" : `${s}x`}
+        {p.turboSimulated ? (
+          <>
+            <div role="radiogroup" aria-label="Simulated time">
+              {SPEEDS.map((s) => (
+                <label key={s} className="ride-speed">
+                  <input type="radio" name="speed" checked={p.speed === s} onChange={() => p.onSpeed(s)} /> {s === 0 ? "Stopped" : `${s}x`}
+                </label>
+              ))}
+              <button type="button" onClick={() => p.onSkip(60)}>+1 min</button>
+            </div>
+            <button type="button" onClick={() => p.onDevice(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
+              {sim.turbo.pedalling ? "Stop pedalling" : "Start pedalling"}
+            </button>
+            <label>
+              <input type="checkbox" onChange={(e) => sim.turbo.setNoise(e.target.checked ? 0.08 : 0)} /> Noisy power
             </label>
-          ))}
-          <button type="button" onClick={() => p.onSkip(60)}>+1 min</button>
-        </div>
-        <button type="button" onClick={() => p.onDevice(sim.turbo.pedalling ? "Rider stopped pedalling" : "Rider is pedalling", () => sim.turbo.setPedalling(!sim.turbo.pedalling))}>
-          {sim.turbo.pedalling ? "Stop pedalling" : "Start pedalling"}
-        </button>
-        <label>
-          <input type="checkbox" onChange={(e) => sim.turbo.setNoise(e.target.checked ? 0.08 : 0)} /> Noisy power
-        </label>
-        {sim.turbo.connected ? (
-          <button type="button" onClick={() => p.onDevice("Turbo disconnected", sim.turbo.drop)}>Drop Turbo</button>
-        ) : (
-          <button type="button" onClick={() => p.onDevice("Turbo reconnected", sim.turbo.reconnect)}>Reconnect Turbo</button>
-        )}
+            {sim.turbo.connected ? (
+              <button type="button" onClick={() => p.onDevice("Turbo disconnected", sim.turbo.drop)}>Drop Turbo</button>
+            ) : (
+              <button type="button" onClick={() => p.onDevice("Turbo reconnected", sim.turbo.reconnect)}>Reconnect Turbo</button>
+            )}
+          </>
+        ) : null}
         {sim.strap.connected ? (
           <button type="button" onClick={() => p.onDevice("Heart-rate strap dropped", sim.strap.drop)}>Drop heart-rate strap</button>
         ) : (
