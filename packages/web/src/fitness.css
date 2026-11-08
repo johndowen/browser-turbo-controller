@@ -5,7 +5,7 @@
 .fitness-today dd small { font-size: 13px; font-weight: 400; color: var(--color-muted); }
 .fitness-range { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .fitness-range button { min-height: 40px; padding: 4px 14px; }
-.fitness-range button[aria-pressed="true"] { font-weight: 700; outline: 2px solid var(--color-accent); }
+.fitness-range button[aria-pressed="true"] { font-weight: 700; border-color: var(--color-accent); }
 .fitness-chart { margin: 0; }
 .fitness-panel { position: relative; width: 100%; height: 160px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-card); overflow: hidden; box-sizing: border-box; }
 .fitness-panel svg { position: absolute; inset: 0; width: 100%; height: 100%; }

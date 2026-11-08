@@ -385,7 +385,7 @@
   cursor: ew-resize;
 }
 .vb-block--selected {
-  outline: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
 }
 .vb-panel {
   margin-bottom: var(--space-3);
