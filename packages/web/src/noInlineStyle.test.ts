@@ -11,3 +11,17 @@ describe("screens use token classes, not inline styles", () => {
     expect(source).not.toMatch(/\bstyle\s*=\s*["']/);
   });
 });
+
+describe("run-time style setting only sets custom properties", () => {
+  const sources = readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".test.ts"));
+  it.each(sources)("%s", (file) => {
+    const source = readFileSync(new URL(file, dir), "utf8");
+    expect(source).not.toMatch(/\.style\.(?!setProperty\b|removeProperty\b)\w+/);
+    expect(source).not.toMatch(/\.style\s*\[/);
+    expect(source).not.toMatch(/cssText/);
+    expect(source).not.toMatch(/setAttribute\(\s*["']style["']/);
+    for (const m of source.matchAll(/\.style\??\.setProperty\(\s*([^,)]*)/g)) {
+      expect(m[1]).toMatch(/^["'`]--/);
+    }
+  });
+});
