@@ -18,10 +18,10 @@ function pngSize(file: string): [number, number] {
 }
 
 describe("app identity", () => {
-  it("shows the name in the title, manifest and header", () => {
+  it("shows the name in the title and manifest", () => {
     expect(html).toContain(`<title>${manifest.name}</title>`);
     expect(manifest.short_name).toBe(manifest.name);
-    expect(read("./App.tsx")).toContain(`<h1>${manifest.name}</h1>`);
+    expect(read("./App.tsx")).not.toContain("<h1>");
   });
 
   it("has no Strava or other brand words in the name", () => {
