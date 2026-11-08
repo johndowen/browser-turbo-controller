@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 /** The one icon set: simple 24px line icons drawn inline, so nothing loads from a font or CDN. */
 export type IconName =
   | "workouts" | "calendar" | "fitness" | "history" | "settings"
-  | "play" | "pause" | "minus" | "plus" | "skip" | "lap" | "finish" | "trash" | "back" | "check" | "down" | "right";
+  | "play" | "pause" | "minus" | "plus" | "skip" | "lap" | "finish" | "trash" | "back" | "check" | "down" | "right"
+  | "turbo" | "heart" | "powerMeter";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -23,6 +24,9 @@ const PATHS: Record<IconName, ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   down: <path d="M6 9l6 6 6-6" />,
   right: <path d="M9 6l6 6-6 6" />,
+  turbo: <><circle cx="12" cy="9" r="5" /><circle cx="12" cy="9" r="1.5" /><path d="M7 21l2.5-7M17 21l-2.5-7M5 21h14" /></>,
+  heart: <path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z" />,
+  powerMeter: <><circle cx="12" cy="12" r="8.5" /><path d="M13 6.5l-4 6h6l-4 6" /></>,
 };
 
 /** Decorative: the button or heading beside it carries the name. */

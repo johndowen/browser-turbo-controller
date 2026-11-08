@@ -132,9 +132,9 @@ export function PreRide(p: PreRideProps) {
         <h2>Devices</h2>
         {supported ? null : <p role="note" className="preride-hint">{bluetoothUnsupported}</p>}
         <ul>
-          {row("turbo", "workouts", "Turbo")}
-          {row("strap", "fitness", "Heart-rate strap", "Optional.")}
-          {row("meter", "lap", "Power meter", "Optional. Overrides Turbo power.")}
+          {row("turbo", "turbo", "Turbo")}
+          {row("strap", "heart", "Heart-rate strap", "Optional.")}
+          {row("meter", "powerMeter", "Power meter", "Optional. Overrides Turbo power.")}
         </ul>
         {p.realTurbo ? null : (
           <button type="button" className="btn" aria-pressed={p.useSimulated} onClick={p.onUseSimulated}>
