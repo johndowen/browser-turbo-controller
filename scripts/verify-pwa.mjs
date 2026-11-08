@@ -98,9 +98,19 @@ try {
     pageErrors.join("; "),
   );
 
-  // A real second visit, online and then offline. Navigate with goto: Playwright's
-  // page.reload() skips the service worker and fails offline with ERR_INTERNET_DISCONNECTED.
-  await page.goto(URL);
+  // Visit again, online, until the worker controls the page (Chrome takes a few visits
+  // after activation to start routing navigations through it), then visit offline.
+  // Navigate with goto: Playwright's page.reload() skips the service worker.
+  let controlled = false;
+  for (let visit = 0; visit < 20 && !controlled; visit++) {
+    await page.goto(URL);
+    controlled = await page.evaluate(
+      () => !!navigator.serviceWorker.controller,
+    );
+    if (!controlled) await page.waitForTimeout(250);
+  }
+  check("service worker controls the page", controlled);
+
   await context.setOffline(true);
   await page.goto(URL);
   await page.waitForTimeout(500);
