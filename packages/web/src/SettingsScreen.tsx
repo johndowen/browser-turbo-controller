@@ -80,74 +80,83 @@ export function SettingsScreen({ library, rideFiles, onChange, onBack, onRunSetu
         </button>
         <h2 className="settings__title">Settings</h2>
       </div>
-      <h3>Rider</h3>
-      <p>
-        <button type="button" onClick={onRunSetup}>
-          Run setup again
-        </button>
-      </p>
-      <RiderForm library={library} onChange={onChange} />
-      <h3>Appearance</h3>
-      <fieldset className="settings__choices">
-        <legend>Theme</legend>
-        {THEME_CHOICES.map((choice) => (
-          <label key={choice} className="settings__choice">
+      <div className="settings__column">
+        <section className="card" aria-labelledby="settings-rider">
+          <h3 id="settings-rider">Rider</h3>
+          <RiderForm library={library} onChange={onChange} />
+          <div className="form-actions">
+            <button type="button" onClick={onRunSetup}>
+              Run setup again
+            </button>
+          </div>
+        </section>
+        <section className="card" aria-labelledby="settings-appearance">
+          <h3 id="settings-appearance">Appearance</h3>
+          <fieldset className="settings__choices">
+            <legend>Theme</legend>
+            {THEME_CHOICES.map((choice) => (
+              <label key={choice} className="settings__choice">
+                <input
+                  type="radio"
+                  name="theme"
+                  checked={library.theme === choice}
+                  onChange={() => void library.setTheme(choice).then(onChange)}
+                />{" "}
+                {THEME_LABELS[choice]}
+              </label>
+            ))}
+          </fieldset>
+        </section>
+        <section className="card" aria-labelledby="settings-integrations">
+          <h3 id="settings-integrations">Integrations</h3>
+          <IntervalsForm
+            credentials={library.intervalsCredentials}
+            onSave={async (athleteId, apiKey) => {
+              const result = await library.setIntervalsCredentials(athleteId, apiKey);
+              onChange();
+              return result;
+            }}
+          />
+        </section>
+        <section className="card" aria-labelledby="settings-data">
+          <h3 id="settings-data">Data</h3>
+          {rideFiles ? <ImportFit rideFiles={rideFiles} library={library} onImported={onDataChanged} onError={(m) => setBackup({ text: m, failed: true })} /> : null}
+          <p>
+            <button type="button" onClick={backUp} disabled={backingUp || !rideFiles}>
+              Back up
+            </button>{" "}
+            <span className="muted">Saves your Profile, Workouts and Ride Files to one file. The intervals.icu key is never included.</span>
+          </p>
+          <p>
             <input
-              type="radio"
-              name="theme"
-              checked={library.theme === choice}
-              onChange={() => void library.setTheme(choice).then(onChange)}
-            />{" "}
-            {THEME_LABELS[choice]}
-          </label>
-        ))}
-      </fieldset>
-      <h3>Integrations</h3>
-      <IntervalsForm
-        credentials={library.intervalsCredentials}
-        onSave={async (athleteId, apiKey) => {
-          const result = await library.setIntervalsCredentials(athleteId, apiKey);
-          onChange();
-          return result;
-        }}
-      />
-      <h3>Data</h3>
-      {rideFiles ? <ImportFit rideFiles={rideFiles} library={library} onImported={onDataChanged} onError={(m) => setBackup({ text: m, failed: true })} /> : null}
-      <p>
-        <button type="button" onClick={backUp} disabled={backingUp || !rideFiles}>
-          Back up
-        </button>{" "}
-        <span className="muted">Saves your Profile, Workouts and Ride Files to one file. The intervals.icu key is never included.</span>
-        {backup ? (
-          <span role={backup.failed ? "alert" : "status"} className={backup.failed ? "msg--error" : "msg--ok"}>
-            {" "}
-            {backup.text}
-          </span>
-        ) : null}
-      </p>
-      <p>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          aria-label="Backup file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void restore(file);
-          }}
-        />
-        <button type="button" onClick={() => fileInput.current?.click()} disabled={!rideFiles}>
-          Restore
-        </button>{" "}
-        <span className="muted">Replaces all existing data with a backup file.</span>
-      </p>
-      <p>
-        <button type="button" onClick={deleteEverything} disabled={!rideFiles}>
-          Delete all data
-        </button>
-      </p>
+              ref={fileInput}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              aria-label="Backup file"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void restore(file);
+              }}
+            />
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={!rideFiles}>
+              Restore
+            </button>{" "}
+            <span className="muted">Replaces all existing data with a backup file.</span>
+          </p>
+          <p>
+            <button type="button" onClick={deleteEverything} disabled={!rideFiles}>
+              Delete all data
+            </button>
+          </p>
+          {backup ? (
+            <p role={backup.failed ? "alert" : "status"} className={backup.failed ? "msg--error" : "msg--ok"}>
+              {backup.text}
+            </p>
+          ) : null}
+        </section>
+      </div>
     </section>
   );
 }

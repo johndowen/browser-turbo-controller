@@ -1,9 +1,26 @@
 /* Settings, first-run setup, Profile and integrations forms, and in-app dialogs, all on tokens. */
 .settings {
   max-width: 640px;
+  margin: 0 auto;
+}
+.settings__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.settings__column h3 {
+  margin-top: 0;
 }
 .setup {
   max-width: 560px;
+  margin: var(--space-6) auto 0;
+  padding: var(--space-5);
+}
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 .settings__header {
   display: flex;
@@ -29,9 +46,6 @@
   display: block;
   margin: var(--space-2) 0;
 }
-.field-row {
-  margin: var(--space-2) 0;
-}
 .field-group {
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);
@@ -39,7 +53,25 @@
   border-radius: var(--radius-sm);
 }
 .field {
-  margin-right: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.field__label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+.field__control {
+  font-weight: 400;
+}
+.field__message {
+  margin: 0;
+}
+.field .note {
+  margin: 0;
 }
 .input--narrow {
   width: 80px;
