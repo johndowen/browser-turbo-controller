@@ -7,6 +7,7 @@ import { applyTheme, META_COLOURS, THEME_STORAGE_KEY } from "./theme.js";
 const dir = new URL("./", import.meta.url);
 const read = (f: string): string => readFileSync(new URL(f, dir), "utf8");
 const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, "");
+const cssFiles = readdirSync(dir).filter((f) => f.endsWith(".css"));
 
 describe("theme choice", () => {
   type Listener = (e: { matches: boolean }) => void;
@@ -85,8 +86,6 @@ describe("theme choice", () => {
 });
 
 describe("reduced motion", () => {
-  const all = readdirSync(dir).filter((f) => f.endsWith(".css"));
-
   it("turns off every animation and transition", () => {
     const block = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?\})\s*\}/.exec(strip(read("motion.css")))?.[1] ?? "";
     expect(block).toMatch(/animation:\s*none\s*!important/);
@@ -95,13 +94,14 @@ describe("reduced motion", () => {
   });
 
   it("is not undone by any later rule outside the reduced-motion block", () => {
-    for (const f of all.filter((n) => n !== "motion.css")) {
+    for (const f of cssFiles.filter((n) => n !== "motion.css")) {
       expect(strip(read(f)), f).not.toMatch(/(animation|transition)[^;{}]*!important/);
     }
   });
 });
 
 describe("Zone colours and Zone pill contrast", () => {
+  const zoneColours = ZONES.map((z) => [z.id, z.colour] as const);
   const css = read("tokens.css");
   const token = (theme: string, name: string): string => {
     const block = new RegExp(`:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
@@ -112,13 +112,13 @@ describe("Zone colours and Zone pill contrast", () => {
 
   describe.each(["dark", "light"])("%s", (theme) => {
     for (const surface of ["card", "track", "bg"]) {
-      it.each(ZONES.map((z) => [z.id, z.colour] as const))(`%s colour is visible on the ${surface} (3:1)`, (_id, colour) => {
+      it.each(zoneColours)(`%s colour is visible on the ${surface} (3:1)`, (_id, colour) => {
         expect(contrastRatio(colour, token(theme, surface))).toBeGreaterThanOrEqual(3);
       });
     }
   });
 
-  it.each(ZONES.map((z) => [z.id, z.colour] as const))("%s pill text is readable on its Zone colour (4.5:1)", (_id, colour) => {
+  it.each(zoneColours)("%s pill text is readable on its Zone colour (4.5:1)", (_id, colour) => {
     expect(contrastRatio(onZoneColour(colour), colour)).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -135,7 +135,7 @@ describe("style rules", () => {
 
   it("has no class selector that no screen uses", () => {
     const unused: string[] = [];
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".css"))) {
+    for (const f of cssFiles) {
       const names = new Set([...strip(read(f)).replace(/\{[^{}]*\}/g, "{}").matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]!));
       for (const name of names) {
         // A class counts as used when its name appears in code, including as the stem of a built name such as `ride-zone-${n}`.
