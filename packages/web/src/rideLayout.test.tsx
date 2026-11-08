@@ -79,6 +79,15 @@ describe("Ride screen layout", () => {
     for (const text of ["Simulator", "Start pedalling", "Drop Turbo", "Drop heart-rate strap", "+1 min"]) expect(sim).toContain(text);
   });
 
+  it("floats the open Simulator panel above the menu so Back and the Ride controls stay on screen", () => {
+    const sim = html.match(/<details[\s\S]*?<\/details>/)?.[0] ?? "";
+    expect(sim).toContain("preride-sim--overlay");
+    const rule = readFileSync(new URL("./preRide.css", import.meta.url), "utf8").match(/\.preride-sim--overlay \{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toContain("position: fixed");
+    expect(rule).toContain("bottom: var(--menu-clearance)");
+    expect(rule).toMatch(/max-height: \d+dvh/);
+  });
+
   it("keeps the Rider's controls", () => {
     for (const text of ["Pause", "Resume", "Skip Step", "Finish", "Discard"]) expect(html).toContain(text);
   });

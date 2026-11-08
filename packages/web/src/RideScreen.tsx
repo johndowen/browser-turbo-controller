@@ -337,8 +337,8 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
       <div className="ride-main">
         {state ? <RideStatus ride={ride!} state={state} discarded={discarded} /> : <p>Press Start Ride to pair the simulated Turbo and begin.</p>}
         {state ? <LapTable state={state} /> : null}
-        {realTurbo && realStrap ? null : (
-          <Simulator sim={sim} speed={speed} turboSimulated={!realTurbo} onSpeed={changeSpeed} onSkip={run} onDevice={device} />
+        {realTurbo ? null : (
+          <Simulator sim={sim} speed={speed} turboSimulated onSpeed={changeSpeed} onSkip={run} onDevice={device} overlay />
         )}
       </div>
     </section>
