@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Ride, memoryRideFileStore } from "@turbo/core";
 import { RideScreen, createSimulation } from "./RideScreen.js";
 
-function render() {
+function render(adjustment = 0) {
   vi.stubGlobal("document", { visibilityState: "visible", hasFocus: () => true });
 
   const sim = createSimulation();
@@ -20,12 +20,17 @@ function render() {
     file: memoryRideFileStore().file("ride"),
   });
   if (!started.ok) throw new Error(started.message);
+  for (let i = 0; i < Math.abs(adjustment); i++) started.ride.adjust(Math.sign(adjustment));
   return renderToStaticMarkup(
     <RideScreen source={{ kind: "recovered", ride: started.ride, sim }} ftp={200} riderWeight={75} rideFiles={memoryRideFileStore()} onClose={() => undefined} />,
   );
 }
 
 const html = render();
+const raised = render(2);
+const lowered = render(-2);
+const atTop = render(25);
+const atBottom = render(-25);
 vi.unstubAllGlobals();
 const card = html.match(/<section[^>]*ride-profile[\s\S]*?<\/section>/)?.[0] ?? "";
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
@@ -33,7 +38,32 @@ const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 describe("Ride screen layout", () => {
   it("holds the current Lap, profile, Elapsed, To go and Load in one card", () => {
     expect(html.match(/ride-profile/g)).toHaveLength(1);
-    for (const text of ["Current Lap", "<svg", "Elapsed", "To go", "Load"]) expect(card).toContain(text);
+    for (const text of ["Current Lap", "<svg", "Elapsed", "To go"]) expect(card).toContain(text);
+  });
+
+  it("shows Load as a tile with the planned Load, not in the Lap card", () => {
+    expect(card).not.toContain("Load");
+    const tile = html.match(/<div class="ride-pill"><span class="ride-pill-label">Load<\/span>[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(tile).toMatch(/<b>(–|\d+)<\/b>/);
+    expect(html.match(/ride-pill-label">Intensity/g)).toHaveLength(1);
+  });
+
+  it("shows Intensity as 100% unadjusted beside the lower and raise buttons", () => {
+    const group = html.match(/<div class="ride-intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(group).toContain("-1%");
+    expect(group).toContain("100%");
+    expect(group).toContain("+1%");
+    expect(group).not.toContain("disabled");
+  });
+
+  it("shows Intensity as a percent of plan when raised and lowered, within 75% to 125%", () => {
+    expect(raised).toContain("102%");
+    expect(lowered).toContain("98%");
+    expect(atTop).toContain("125%");
+    expect(atBottom).toContain("75%");
+    const buttons = (h: string) => h.match(/<div class="ride-intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(buttons(atTop).match(/<button[^>]*disabled[^>]*>[\s\S]*?\+1%/)).not.toBeNull();
+    expect(buttons(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?-1%/)).not.toBeNull();
   });
 
   it("has no Simulator fieldsets and no side controls column", () => {

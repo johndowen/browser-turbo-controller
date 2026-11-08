@@ -283,14 +283,20 @@ export function RideScreen({ source, ftp, riderWeight, rideFiles, onClose }: Rid
             <Icon name="play" />
             Resume
           </button>
-          <button type="button" disabled={over} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
-            <Icon name="minus" />
-            -1%
-          </button>
-          <button type="button" disabled={over} onClick={() => act("Intensity raised", ride.adjust(1))}>
-            <Icon name="plus" />
-            +1%
-          </button>
+          <div className="ride-intensity" role="group" aria-label="Intensity">
+            <button type="button" disabled={over || ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT} onClick={() => act("Intensity lowered", ride.adjust(-1))}>
+              <Icon name="minus" />
+              -1%
+            </button>
+            <output aria-label="Intensity as percent of plan">
+              <span className="ride-pill-label">Intensity</span>
+              <b>{100 + ride.state.adjustment}%</b>
+            </output>
+            <button type="button" disabled={over || ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT} onClick={() => act("Intensity raised", ride.adjust(1))}>
+              <Icon name="plus" />
+              +1%
+            </button>
+          </div>
           <button type="button" disabled={over} onClick={() => act("Step skipped", ride.skip())}>
             <Icon name="skip" />
             Skip Step
@@ -418,11 +424,6 @@ function ProfileCard({ state, step, remaining }: { state: RideState; step: Plann
       <div className="ride-times">
         <Pill label="Elapsed" value={formatClock(live.elapsedSeconds)} unit="" />
         <Pill label="To go" value={formatClock(live.remainingSeconds)} unit="" />
-        <Pill
-          label="Load"
-          value={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
-          unit={live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`}
-        />
       </div>
     </section>
   );
@@ -481,7 +482,7 @@ function Readouts({ state, last }: { state: RideState; last: RideState["samples"
       <div className="ride-pills">
         {pill("Average power", number(live.averagePower), "W")}
         {pill("Work", live.averagePower === null ? PLACEHOLDER : number(live.workKj), "kJ")}
-        {pill("Intensity", `${state.adjustment > 0 ? "+" : ""}${state.adjustment}`, "%")}
+        {pill("Load", live.load === null ? PLACEHOLDER : live.load.toFixed(0), live.plannedLoad === null ? "" : `of ${Math.round(live.plannedLoad)} planned`)}
       </div>
     </div>
   );
