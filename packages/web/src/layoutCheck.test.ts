@@ -77,7 +77,7 @@ function modelScreen(name: string, viewportWidth: number): LayoutScreen {
     if (!last || !used.has(last) || r.props.get("position") === "absolute") continue;
     for (const prop of ["width", "min-width"]) {
       const w = px(r.props.get(prop) ?? "");
-      if (w !== null && w > 0) controls.push({ name: `.${last} ${prop}`, left: token("--space-4"), top: (top += 100), width: Math.min(w, Number.MAX_VALUE), height: 40 });
+      if (w !== null && w > 0) controls.push({ name: `.${last} ${prop}`, left: token("--space-4"), top: (top += 100), width: w, height: 40 });
     }
   }
   controls.push({ name: "last control", left: token("--space-4"), top: (top += 100), width: column, height: 48 });

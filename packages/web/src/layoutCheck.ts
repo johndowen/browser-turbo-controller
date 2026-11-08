@@ -44,8 +44,7 @@ export function checkLayout(screen: LayoutScreen): string[] {
   if (screen.menu && controls.length > 0) {
     // Scrolled to the end, the content's bottom edge sits at the viewport bottom, minus the clearance.
     const last = controls.reduce((a, b) => (b.top + b.height > a.top + a.height ? b : a));
-    const contentBottom = Math.max(...controls.map((c) => c.top + c.height));
-    const lastBottomInViewport = screen.viewportHeight - screen.bottomClearance - (contentBottom - (last.top + last.height));
+    const lastBottomInViewport = screen.viewportHeight - screen.bottomClearance;
     if (lastBottomInViewport > screen.menu.top) problems.push(`${last.name} is hidden behind the bottom menu`);
   }
   return problems;
