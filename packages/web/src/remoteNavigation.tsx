@@ -128,6 +128,7 @@ const usesArrowsNatively = (el: Element | null) =>
 export type PadStatus = "none" | "connected" | "unsupported";
 
 let padStatus: PadStatus = "none";
+let padDetail = "";
 const padListeners = new Set<() => void>();
 
 function setPadStatus(next: PadStatus) {
@@ -156,7 +157,7 @@ export function GamepadIndicator() {
     status === "connected"
       ? "Gamepad connected"
       : status === "unsupported"
-        ? "Gamepad found but not supported (needs the standard layout)"
+        ? `Gamepad found but not supported (needs the standard layout): ${padDetail}`
         : "No gamepad: pair it in Windows, then press a button";
   return (
     <div role="status" className={`gamepad-indicator gamepad-${status}`}>
@@ -181,6 +182,7 @@ export function startRemoteNavigation(): () => void {
     const pads = typeof navigator.getGamepads === "function" ? navigator.getGamepads() : [];
     const seen = pads.filter((p): p is Gamepad => p !== null && p.connected);
     const pad = seen.find((p) => p.mapping === "standard") ?? null;
+    padDetail = pad || !seen[0] ? "" : `${seen[0].id}, mapping "${seen[0].mapping}"`;
     setPadStatus(pad ? "connected" : seen.length > 0 ? "unsupported" : "none");
     for (const press of remote.pollPresses(pad ? snapshot(pad) : null, now)) handleRemoteInput(press.input, press.repeat);
     frame = requestAnimationFrame(tick);
