@@ -46,6 +46,9 @@ interface BluetoothApi {
   getDevices?(): Promise<BluetoothDevice[]>;
 }
 
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 function bluetooth(): BluetoothApi | null {
   const api = (navigator as Navigator & { bluetooth?: BluetoothApi }).bluetooth;
   return api ?? null;
@@ -137,7 +140,7 @@ export async function pairTurbo(
       filters: [{ services: [FTMS_SERVICE] }],
     });
     const turbo = await connectFtmsTurbo(linkTo(device), {
-      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      wait,
       onError,
     });
     return { ok: true, turbo, id: device.id };
@@ -214,7 +217,7 @@ async function pairSensor(
     const sensor = await connect(
       sensorLinkTo(device, serviceId, characteristicId),
       {
-        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        wait,
       },
     );
     return { ok: true, sensor };
@@ -246,9 +249,6 @@ export const pairPowerMeter = () =>
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
   );
-
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** The Bluetooth port for the automatic search: lists permitted devices and connects one. No policy. */
 export function webBluetoothPort(): BluetoothPort {
