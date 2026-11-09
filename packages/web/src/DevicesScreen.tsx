@@ -29,11 +29,14 @@ export function DevicesScreen({
   search,
   known,
   runManual,
+  onBack,
 }: {
   devices: ConnectedDevices;
   search: DeviceSearch;
   known: (kind: DeviceKind) => readonly KnownDevice[];
   runManual: <T>(pair: () => Promise<T>) => Promise<T>;
+  /** Shown when Devices was opened from a Workout's pre-Ride screen. */
+  onBack?: () => void;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [pairing, setPairing] = useState<DeviceKind | null>(null);
@@ -71,6 +74,12 @@ export function DevicesScreen({
 
   return (
     <section className="devices" aria-labelledby="devices-title">
+      {onBack ? (
+        <button type="button" className="btn" onClick={onBack}>
+          <Icon name="back" />
+          Back
+        </button>
+      ) : null}
       <h2 id="devices-title">Devices</h2>
       {supported ? null : (
         <p role="alert" className="devices__unsupported">

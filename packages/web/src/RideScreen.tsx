@@ -91,7 +91,7 @@ function status(state: RideState): string {
         : state.pauseReason === "crash-recovery"
           ? state.turbo === "connected"
             ? "Paused: recovered after a crash. Resume when you are ready"
-            : "Paused: recovered after a crash. Pair the Turbo before you Resume"
+            : "Paused: recovered after a crash. Connect the Turbo on the Devices tab before you Resume"
           : "Paused";
     case "cooldown":
       return "Cool-down: the Workout is over, keep spinning and press Finish when done";
@@ -114,13 +114,8 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   /** The session-long owner of the paired devices. */
   readonly devices: ConnectedDevices;
-  /** Runs a pairing by hand so automatic connection stands aside. */
-  readonly runManual?: <T>(pair: () => Promise<T>) => Promise<T>;
-  /** Told when the Rider pairs a device by hand, so it can be remembered. */
-  readonly onPaired?: (
-    kind: DeviceKind,
-    device: { id: string; name: string },
-  ) => void;
+  /** Opens the Devices tab from the pre-Ride screen. */
+  readonly onOpenDevices: () => void;
   readonly onClose: () => void;
 }
 
@@ -136,8 +131,7 @@ export function RideScreen({
   riderWeight,
   rideFiles,
   devices,
-  onPaired,
-  runManual,
+  onOpenDevices,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -151,7 +145,6 @@ export function RideScreen({
   const realStrap = devices.strap;
   const powerMeter = devices.meter;
   const [useSimulated, setUseSimulated] = useState(false);
-  const [connecting, setConnecting] = useState<DeviceKind | null>(null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
@@ -230,51 +223,6 @@ export function RideScreen({
     }
   };
 
-  const pairDevice = async (kind: DeviceKind) => {
-    const label =
-      kind === "turbo"
-        ? "Turbo"
-        : kind === "strap"
-          ? "heart-rate strap"
-          : "power meter";
-    setConnecting(kind);
-    setMessage({
-      text: `Choose your ${label} in the browser's Bluetooth chooser…`,
-      bad: false,
-    });
-    try {
-      if (kind === "turbo") {
-        const pair = () => pairTurbo((text) => setMessage({ text, bad: true }));
-        const result = await (runManual ? runManual(pair) : pair());
-        if (result.ok) {
-          devices.pairTurbo(result.turbo);
-          onPaired?.("turbo", { id: result.id, name: result.turbo.name });
-          setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
-        } else {
-          setMessage({ text: result.message, bad: true });
-        }
-        return;
-      }
-      const pairSensor = () =>
-        kind === "strap" ? pairHeartRateStrap() : pairPowerMeter();
-      const result = await (runManual ? runManual(pairSensor) : pairSensor());
-      if (result.ok) {
-        devices.pairSensor(kind, result.sensor);
-        onPaired?.(kind, { id: result.id, name: result.sensor.name });
-        setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
-      } else {
-        setMessage({ text: result.message, bad: true });
-      }
-    } finally {
-      setConnecting(null);
-    }
-  };
-
-  const unpair = (kind: DeviceKind) => {
-    devices.unpair(kind);
-    setMessage(null);
-  };
-
   const discard = async () => {
     if (
       !ride ||
@@ -321,13 +269,11 @@ export function RideScreen({
         realTurbo={realTurbo}
         realStrap={realStrap}
         powerMeter={powerMeter}
-        connecting={connecting}
         useSimulated={useSimulated}
         speed={speed}
         message={message}
         onBack={() => void close()}
-        onPair={(kind) => void pairDevice(kind)}
-        onUnpair={unpair}
+        onOpenDevices={onOpenDevices}
         onUseSimulated={() => setUseSimulated(true)}
         onStart={start}
         onSpeed={changeSpeed}

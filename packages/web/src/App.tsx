@@ -29,6 +29,7 @@ import {
   ConfirmHost,
   GamepadIndicator,
 } from "./remoteNavigation.js";
+import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { SetupFlow } from "./SetupFlow.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -93,7 +94,14 @@ export function App() {
       search.stop();
     };
   }, [search]);
-  const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
+  // Visiting Devices from the pre-Ride screen keeps the Workout, so Back returns to it.
+  const [detour, setDetour] = useState<RideDetour<RideScreenProps["source"]>>({
+    workout: null,
+    onDevices: false,
+  });
+  const riding = detour.workout;
+  const setRiding = (source: RideScreenProps["source"] | null) =>
+    setDetour({ workout: source, onDevices: false });
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
@@ -163,15 +171,22 @@ export function App() {
           The Ride File could not be saved to browser storage: {writeError}
         </p>
       ) : null}
-      {library && rideFiles && riding ? (
+      {library && riding && detour.onDevices ? (
+        <DevicesScreen
+          devices={devices}
+          search={search}
+          known={known}
+          runManual={search.manual}
+          onBack={() => setDetour(backFromDevices)}
+        />
+      ) : library && rideFiles && riding ? (
         <RideScreen
           source={riding}
           ftp={library.ftp}
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           devices={devices}
-          onPaired={search.remember}
-          runManual={search.manual}
+          onOpenDevices={() => setDetour(openDevices)}
           onClose={close}
         />
       ) : library && (library.needsSetup || rerunSetup) ? (
@@ -203,7 +218,8 @@ export function App() {
                 The Ride <b>{interrupted.state.name}</b> was interrupted at{" "}
                 {formatClock(interrupted.state.workoutSeconds)} of Workout time.
                 Resume it to carry on in the same Ride File; it comes back
-                Paused and you pair the Turbo again first.
+                Paused and the Turbo connects on its own or you pair it on the
+                Devices tab first.
               </p>
               <button type="button" onClick={resume} disabled={!rideFiles}>
                 Resume Ride

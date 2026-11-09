@@ -32,6 +32,7 @@ function render(adjustment = 0) {
       riderWeight={75}
       rideFiles={memoryRideFileStore()}
       devices={connectedDevices()}
+      onOpenDevices={() => undefined}
       onClose={() => undefined}
     />,
   );

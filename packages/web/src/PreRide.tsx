@@ -13,7 +13,6 @@ import { formatDuration } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
 import type { Simulation } from "./RideScreen.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
-import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./preRide.css";
 
 export const SPEEDS = [0, 1, 10, 60] as const;
@@ -27,14 +26,12 @@ export interface PreRideProps {
   readonly realTurbo: Turbo | null;
   readonly realStrap: Device | null;
   readonly powerMeter: Device | null;
-  /** The device currently being chosen in the browser's Bluetooth chooser. */
-  readonly connecting: DeviceKind | null;
   readonly useSimulated: boolean;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;
   readonly onBack: () => void;
-  readonly onPair: (kind: DeviceKind) => void;
-  readonly onUnpair: (kind: DeviceKind) => void;
+  /** Opens the Devices tab; Back from there returns to this Workout. */
+  readonly onOpenDevices: () => void;
   readonly onUseSimulated: () => void;
   readonly onStart: () => void;
   readonly onSpeed: (speed: Speed) => void;
@@ -50,11 +47,11 @@ export function startBlocker(
 ): string | null {
   return realTurbo || useSimulated
     ? null
-    : "Pair a Turbo or use the simulated Turbo to start.";
+    : "Connect a Turbo on the Devices tab or use the simulated Turbo to start.";
 }
 
 /**
- * The screen before a Ride starts: the Workout, the devices to pair, a single
+ * The screen before a Ride starts: the Workout, a read-only summary of the connected devices, a single
  * Start Ride button and, only for the simulated Turbo, a collapsed developer
  * Simulator section.
  */
@@ -72,7 +69,6 @@ export function PreRide(p: PreRideProps) {
   }, [plan, p.ftp]);
 
   const blocker = startBlocker(p.realTurbo, p.useSimulated);
-  const supported = bluetoothSupported();
   const zones = stats
     ? ZONES.map((zone, i) => ({
         zone,
@@ -86,12 +82,17 @@ export function PreRide(p: PreRideProps) {
     meter: p.powerMeter,
   };
 
+  const missing = !(
+    p.realTurbo?.connected &&
+    p.realStrap?.connected &&
+    p.powerMeter?.connected
+  );
+
   const status = (kind: DeviceKind): string => {
     const device = pairedDevices[kind];
-    if (p.connecting === kind) return "Connecting";
     if (!device)
-      return kind === "turbo" && p.useSimulated ? "Simulated" : "Not paired";
-    return device.connected ? "Paired" : "Dropped";
+      return kind === "turbo" && p.useSimulated ? "Simulated" : "Not connected";
+    return device.connected ? "Connected" : "Dropped";
   };
 
   const row = (
@@ -101,7 +102,6 @@ export function PreRide(p: PreRideProps) {
     hint?: string,
   ): ReactNode => {
     const device = pairedDevices[kind];
-    const paired = device !== null;
     const name = device?.name;
     return (
       <li className="preride-device">
@@ -116,22 +116,6 @@ export function PreRide(p: PreRideProps) {
           </span>
           {hint ? <span className="preride-hint">{hint}</span> : null}
         </div>
-        {supported ? (
-          <div className="preride-device__actions">
-            <button
-              type="button"
-              disabled={p.connecting !== null}
-              onClick={() => p.onPair(kind)}
-            >
-              {paired ? "Pair a different one" : "Pair"}
-            </button>
-            {paired ? (
-              <button type="button" onClick={() => p.onUnpair(kind)}>
-                Unpair
-              </button>
-            ) : null}
-          </div>
-        ) : null}
       </li>
     );
   };
@@ -174,11 +158,6 @@ export function PreRide(p: PreRideProps) {
 
       <div className="card preride-devices">
         <h2>Devices</h2>
-        {supported ? null : (
-          <p role="note" className="preride-hint">
-            {bluetoothUnsupported}
-          </p>
-        )}
         <ul>
           {row("turbo", "turbo", "Turbo")}
           {row("strap", "heart", "Heart-rate strap", "Optional.")}
@@ -189,6 +168,11 @@ export function PreRide(p: PreRideProps) {
             "Optional. Overrides Turbo power.",
           )}
         </ul>
+        {missing ? (
+          <button type="button" className="btn" onClick={p.onOpenDevices}>
+            Open Devices
+          </button>
+        ) : null}
         {p.realTurbo ? null : (
           <button
             type="button"
