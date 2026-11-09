@@ -1,6 +1,6 @@
 # ISSUES
 
-These are the open tickets labelled `ready-for-agent` whose blocking tickets are all closed. The spec issue (#1) is a parent, not a ticket, and is excluded.
+These are the open tickets labelled `ready-for-agent` whose blocking tickets are all closed. Spec issues (titled "Spec: ...") are parents, not tickets, and are excluded.
 
 <issues-json>
 
