@@ -1,11 +1,13 @@
 import {
+  type ConnectedDevices,
+  connectedDevices,
   findInterruptedRide,
   type InterruptedRide,
   Library,
   Ride,
   type RideFileStore,
 } from "@turbo/core";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
@@ -46,6 +48,8 @@ export function App() {
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [rerunSetup, setRerunSetup] = useState(false);
+  // Owns the paired devices for the whole session, so leaving a Ride keeps them.
+  const devices = useRef<ConnectedDevices>(connectedDevices()).current;
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -122,6 +126,7 @@ export function App() {
           ftp={library.ftp}
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
+          devices={devices}
           onClose={close}
         />
       ) : library && (library.needsSetup || rerunSetup) ? (

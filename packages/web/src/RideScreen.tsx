@@ -4,7 +4,8 @@
 // biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
   type ActionResult,
-  type Device,
+  type ConnectedDevices,
+  type DeviceKind,
   focusWarning,
   type Gap,
   liveStats,
@@ -43,7 +44,7 @@ import {
 import "./ride.css";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
-import { type DeviceKind, PreRide, Simulator, type Speed } from "./PreRide.js";
+import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
@@ -111,6 +112,8 @@ export interface RideScreenProps {
   readonly ftp: number | null;
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
+  /** The session-long owner of the paired devices. */
+  readonly devices: ConnectedDevices;
   readonly onClose: () => void;
 }
 
@@ -125,6 +128,7 @@ export function RideScreen({
   ftp,
   riderWeight,
   rideFiles,
+  devices,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -133,10 +137,10 @@ export function RideScreen({
   const [ride, setRide] = useState<Ride | null>(
     source.kind === "recovered" ? source.ride : null,
   );
-  const [realTurbo, setRealTurbo] = useState<Turbo | null>(null);
+  const realTurbo = devices.turbo;
   const turbo: Turbo = realTurbo ?? sim.turbo;
-  const [realStrap, setRealStrap] = useState<Device | null>(null);
-  const [powerMeter, setPowerMeter] = useState<Device | null>(null);
+  const realStrap = devices.strap;
+  const powerMeter = devices.meter;
   const [useSimulated, setUseSimulated] = useState(false);
   const [connecting, setConnecting] = useState<DeviceKind | null>(null);
   const [discarded, setDiscarded] = useState(false);
@@ -145,6 +149,7 @@ export function RideScreen({
     null,
   );
   const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => devices.subscribe(refresh), [devices]);
 
   const update = () => {
     const now = sim.clock.now();
@@ -234,7 +239,7 @@ export function RideScreen({
           setMessage({ text, bad: true }),
         );
         if (result.ok) {
-          setRealTurbo(result.turbo);
+          devices.pairTurbo(result.turbo);
           setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
         } else {
           setMessage({ text: result.message, bad: true });
@@ -245,7 +250,7 @@ export function RideScreen({
         ? pairHeartRateStrap()
         : pairPowerMeter());
       if (result.ok) {
-        (kind === "strap" ? setRealStrap : setPowerMeter)(result.sensor);
+        devices.pairSensor(kind, result.sensor);
         setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
       } else {
         setMessage({ text: result.message, bad: true });
@@ -256,11 +261,7 @@ export function RideScreen({
   };
 
   const unpair = (kind: DeviceKind) => {
-    (kind === "turbo"
-      ? setRealTurbo
-      : kind === "strap"
-        ? setRealStrap
-        : setPowerMeter)(null);
+    devices.unpair(kind);
     setMessage(null);
   };
 

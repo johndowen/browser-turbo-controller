@@ -2,6 +2,7 @@
 import {
   calculate,
   type Device,
+  type DeviceKind,
   parseWorkout,
   planWorkout,
   type Turbo,
@@ -17,8 +18,6 @@ import "./preRide.css";
 
 export const SPEEDS = [0, 1, 10, 60] as const;
 export type Speed = (typeof SPEEDS)[number];
-
-export type DeviceKind = "turbo" | "strap" | "meter";
 
 export interface PreRideProps {
   readonly name: string;

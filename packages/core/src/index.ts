@@ -27,6 +27,7 @@ export {
   type CalendarWeek,
   type WeekFitness,
 } from "./calendar.js";
+export * from "./connectedDevices.js";
 export {
   type Device,
   type Reading,
