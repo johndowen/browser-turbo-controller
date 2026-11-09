@@ -37,7 +37,39 @@ export interface DeviceSearch {
   search(): void;
   /** Records a device the Rider paired by hand. */
   remember(kind: "turbo", device: { id: string; name: string }): void;
+  /**
+   * Runs a pairing the Rider started by hand. It always wins: automatic
+   * attempts pause until it finishes, and an automatic result that arrives
+   * meanwhile is dropped, never closed.
+   */
+  manual<T>(pair: () => Promise<T>): Promise<T>;
   stop(): void;
+}
+
+/** How many times a connection that dropped before its services were read is retried. */
+export const CONNECT_RETRIES = 3;
+export const CONNECT_RETRY_DELAY_MS = 500;
+
+/** True for the error a connection gives when it drops between connecting and reading services. */
+export const isDroppedConnection = (error: unknown): boolean =>
+  error instanceof Error && /GATT Server is disconnected/i.test(error.message);
+
+/**
+ * Runs a connect, retrying only a connection that dropped before its services
+ * were read: up to three times, half a second apart. Any other error fails at once.
+ */
+export async function connectWithRetry<T>(
+  connect: () => Promise<T>,
+  wait: (ms: number) => Promise<void>,
+): Promise<T> {
+  for (let retry = 0; ; retry++) {
+    try {
+      return await connect();
+    } catch (error) {
+      if (retry >= CONNECT_RETRIES || !isDroppedConnection(error)) throw error;
+      await wait(CONNECT_RETRY_DELAY_MS);
+    }
+  }
 }
 
 /** How often the search repeats while no Turbo is connected. */
@@ -56,6 +88,7 @@ export function deviceSearch(ports: {
 }): DeviceSearch {
   const { memory, bluetooth, timer, devices } = ports;
   let busy = false;
+  let manualPairs = 0;
   let stops: (() => void)[] = [];
 
   const known = (): readonly KnownDevice[] => {
@@ -74,7 +107,7 @@ export function deviceSearch(ports: {
   };
 
   const findTurbo = async () => {
-    if (devices.state("turbo") === "connected") return;
+    if (manualPairs > 0 || devices.state("turbo") === "connected") return;
     const candidates = known();
     if (candidates.length === 0) return;
     const permitted = await bluetooth.permitted();
@@ -87,9 +120,9 @@ export function deviceSearch(ports: {
       } catch {
         continue;
       }
-      // A Turbo connected meanwhile wins. The late result is dropped, not
-      // closed: two connections to one device share the underlying one.
-      if (devices.state("turbo") === "connected") return;
+      // A manual pair or a Turbo connected meanwhile wins. The late result is
+      // dropped, not closed: two connections to one device share the underlying one.
+      if (manualPairs > 0 || devices.state("turbo") === "connected") return;
       devices.pairTurbo(turbo);
       remember({ id: candidate.id, name: turbo.name });
       return;
@@ -97,7 +130,7 @@ export function deviceSearch(ports: {
   };
 
   const search = () => {
-    if (stops.length === 0 || busy) return;
+    if (stops.length === 0 || busy || manualPairs > 0) return;
     busy = true;
     void findTurbo()
       .catch(() => {})
@@ -122,6 +155,15 @@ export function deviceSearch(ports: {
     },
     search,
     remember: (_kind, device) => remember(device),
+    async manual(pair) {
+      manualPairs++;
+      try {
+        return await pair();
+      } finally {
+        manualPairs--;
+        search();
+      }
+    },
     stop() {
       for (const stop of stops) stop();
       stops = [];

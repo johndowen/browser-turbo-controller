@@ -3,6 +3,7 @@ import { connectedDevices } from "./connectedDevices.js";
 import { simulatedTurbo, type Turbo } from "./device.js";
 import {
   type BluetoothPort,
+  connectWithRetry,
   type DeviceMemory,
   deviceSearch,
   type KnownDevice,
@@ -32,6 +33,7 @@ function setup(opts: {
   };
   const reachable = new Map<string, Turbo>();
   const permitted = new Set<string>();
+  let gate: Promise<void> | null = null;
   let advertise: (id: string) => void = () => {};
   const bluetooth: BluetoothPort = {
     async permitted() {
@@ -39,6 +41,7 @@ function setup(opts: {
       return [...permitted].map((id) => ({ id, name: id }));
     },
     async connectTurbo(id) {
+      if (gate) await gate;
       const turbo = reachable.get(id);
       if (!turbo) throw new Error("out of range");
       return turbo;
@@ -68,6 +71,16 @@ function setup(opts: {
     },
     permitOnly(id: string) {
       permitted.add(id);
+    },
+    hold() {
+      let release: () => void = () => {};
+      gate = new Promise<void>((r) => {
+        release = r;
+      });
+      return () => {
+        gate = null;
+        release();
+      };
     },
     tick: () => tick(),
     advertise: (id: string) => advertise(id),
@@ -171,5 +184,96 @@ describe("device search", () => {
     expect(() =>
       broken.search.remember("turbo", { id: "x", name: "X" }),
     ).not.toThrow();
+  });
+});
+
+describe("manual pair wins over automatic connection", () => {
+  it("drops a late automatic result when a manual pair started mid-search, and leaves it open", async () => {
+    const t = setup({ known: [kickr] });
+    t.appears("kickr");
+    const release = t.hold();
+    t.search.start();
+    await settle();
+    let finish: (v: string) => void = () => {};
+    const manual = t.search.manual(
+      () =>
+        new Promise<string>((r) => {
+          finish = r;
+        }),
+    );
+    release();
+    await settle();
+    expect(t.devices.state("turbo")).toBe("none");
+    expect(t.devices.connectedKinds()).toEqual([]);
+    finish("done");
+    await manual;
+  });
+
+  it("pauses automatic attempts during the manual pair and resumes after", async () => {
+    const t = setup({ known: [kickr] });
+    t.appears("kickr");
+    let finish: () => void = () => {};
+    const manual = t.search.manual(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
+    t.search.start();
+    t.tick();
+    await settle();
+    expect(t.devices.state("turbo")).toBe("none");
+    finish();
+    await manual;
+    await settle();
+    expect(t.devices.state("turbo")).toBe("connected");
+  });
+});
+
+describe("retrying a dropped connect", () => {
+  const dropped = () => new Error("GATT Server is disconnected.");
+  const noWait = async () => {};
+
+  it("retries a drop up to three times, then succeeds", async () => {
+    let calls = 0;
+    const result = await connectWithRetry(async () => {
+      if (++calls <= 3) throw dropped();
+      return "ok";
+    }, noWait);
+    expect(result).toBe("ok");
+  });
+
+  it("fails after three retries of a drop", async () => {
+    let calls = 0;
+    await expect(
+      connectWithRetry(async () => {
+        calls++;
+        throw dropped();
+      }, noWait),
+    ).rejects.toThrow("GATT Server is disconnected");
+    expect(calls).toBe(4);
+  });
+
+  it("waits half a second between retries", async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    await connectWithRetry(
+      async () => {
+        if (++calls < 3) throw dropped();
+      },
+      async (ms) => void waits.push(ms),
+    );
+    expect(waits).toEqual([500, 500]);
+  });
+
+  it("does not retry an unrelated error", async () => {
+    let calls = 0;
+    await expect(
+      connectWithRetry(async () => {
+        calls++;
+        throw new Error("Turbo refused");
+      }, noWait),
+    ).rejects.toThrow("Turbo refused");
+    expect(calls).toBe(1);
   });
 });

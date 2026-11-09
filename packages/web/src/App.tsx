@@ -160,6 +160,7 @@ export function App() {
           rideFiles={rideFiles}
           devices={devices}
           onPaired={search.remember}
+          runManual={search.manual}
           onClose={close}
         />
       ) : library && (library.needsSetup || rerunSetup) ? (

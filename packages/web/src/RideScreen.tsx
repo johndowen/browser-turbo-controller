@@ -115,6 +115,8 @@ export interface RideScreenProps {
   /** The session-long owner of the paired devices. */
   readonly devices: ConnectedDevices;
   /** Told when the Rider pairs a device by hand, so it can be remembered. */
+  /** Runs a pairing by hand so automatic connection stands aside. */
+  readonly runManual?: <T>(pair: () => Promise<T>) => Promise<T>;
   readonly onPaired?: (
     kind: "turbo",
     device: { id: string; name: string },
@@ -135,6 +137,7 @@ export function RideScreen({
   rideFiles,
   devices,
   onPaired,
+  runManual,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -241,9 +244,8 @@ export function RideScreen({
     });
     try {
       if (kind === "turbo") {
-        const result = await pairTurbo((text) =>
-          setMessage({ text, bad: true }),
-        );
+        const pair = () => pairTurbo((text) => setMessage({ text, bad: true }));
+        const result = await (runManual ? runManual(pair) : pair());
         if (result.ok) {
           devices.pairTurbo(result.turbo);
           onPaired?.("turbo", { id: result.id, name: result.turbo.name });

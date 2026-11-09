@@ -10,6 +10,7 @@ import {
   connectFtmsTurbo,
   connectHeartRateStrap,
   connectPowerMeter,
+  connectWithRetry,
   FTMS_SERVICE,
   type FtmsLink,
   type FtmsTurbo,
@@ -139,10 +140,10 @@ export async function pairTurbo(
     const device = await api.requestDevice({
       filters: [{ services: [FTMS_SERVICE] }],
     });
-    const turbo = await connectFtmsTurbo(linkTo(device), {
+    const turbo = await connectWithRetry(
+      () => connectFtmsTurbo(linkTo(device), { wait, onError }),
       wait,
-      onError,
-    });
+    );
     return { ok: true, turbo, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
@@ -263,7 +264,10 @@ export function webBluetoothPort(): BluetoothPort {
     async connectTurbo(id) {
       const device = seen.get(id);
       if (!device) throw new Error("Device not permitted");
-      return connectFtmsTurbo(linkTo(device), { wait, onError: () => {} });
+      return connectWithRetry(
+        () => connectFtmsTurbo(linkTo(device), { wait, onError: () => {} }),
+        wait,
+      );
     },
   };
 }
