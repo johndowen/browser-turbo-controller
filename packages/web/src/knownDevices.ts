@@ -2,7 +2,19 @@ import type { DeviceMemory, KnownDevice } from "@turbo/core";
 
 const KEY = "known-devices";
 
-type Stored = Record<string, KnownDevice[]>;
+type Stored = Record<string, unknown>;
+
+const isKnown = (value: unknown): value is KnownDevice =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as KnownDevice).id === "string" &&
+  typeof (value as KnownDevice).name === "string" &&
+  typeof (value as KnownDevice).lastUsed === "number";
+
+/** Reads a kind's entry: a list, or the single device earlier versions stored. */
+export function readKnown(entry: unknown): KnownDevice[] {
+  return (Array.isArray(entry) ? entry : [entry]).filter(isKnown);
+}
 
 /** The Known devices in browser local storage. Every read and write tolerates storage being unavailable. */
 export function localStorageMemory(): DeviceMemory {
@@ -18,13 +30,12 @@ export function localStorageMemory(): DeviceMemory {
   };
   return {
     list(kind) {
-      const list = read()[kind];
-      return Array.isArray(list) ? list : [];
+      return readKnown(read()[kind]);
     },
     remember(kind, device) {
       try {
         const all = read();
-        const others = (all[kind] ?? []).filter((d) => d.id !== device.id);
+        const others = readKnown(all[kind]).filter((d) => d.id !== device.id);
         localStorage.setItem(
           KEY,
           JSON.stringify({ ...all, [kind]: [...others, device] }),

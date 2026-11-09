@@ -407,4 +407,43 @@ describe("strap and power meter", () => {
     finish(1);
     await manual;
   });
+
+  it("falls back to another known device when the most recent is absent", async () => {
+    const t = setup({
+      knownStraps: [whoop, { id: "polar", name: "Polar", lastUsed: 9 }],
+    });
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.search.start();
+    await settle();
+    expect(t.order).toEqual(["whoop"]);
+  });
+
+  it("pairing a known device again updates it instead of duplicating it", () => {
+    const t = setup({ knownStraps: [whoop] });
+    t.search.remember("strap", { id: "whoop", name: "WHOOP 4" });
+    expect(t.storedStraps).toEqual([
+      { id: "whoop", name: "WHOOP 4", lastUsed: 1000 },
+    ]);
+  });
+
+  it("skips a device the browser no longer permits and reports it needs a fresh pair", async () => {
+    const t = setup({
+      knownStraps: [whoop, { id: "polar", name: "Polar", lastUsed: 9 }],
+    });
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.search.start();
+    await settle();
+    expect(t.devices.strap).toBeDefined();
+    expect(t.search.needsFreshPair("strap").map((d) => d.id)).toEqual([
+      "polar",
+    ]);
+    expect(t.search.needsFreshPair("turbo")).toEqual([]);
+  });
+
+  it("reports nothing as needing a fresh pair when the browser cannot list devices", async () => {
+    const t = setup({ knownStraps: [whoop], supported: false });
+    t.search.start();
+    await settle();
+    expect(t.search.needsFreshPair("strap")).toEqual([]);
+  });
 });

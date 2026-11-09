@@ -39,7 +39,13 @@ export interface DeviceSearch {
   start(): void;
   /** Looks once more, e.g. when the page becomes visible or focused. */
   search(): void;
-  /** Records a device the Rider paired by hand. */
+  /**
+   * The Known devices of a kind the browser no longer permits, as of the last
+   * search: the Rider needs to pair them afresh. Empty when the browser could
+   * not list its devices, since nothing is then known to be missing.
+   */
+  needsFreshPair(kind: DeviceKind): readonly KnownDevice[];
+  /** Records a device the Rider paired by hand, or updates its name and last-used time. */
   remember(kind: DeviceKind, device: { id: string; name: string }): void;
   /**
    * Runs a pairing the Rider started by hand. It always wins: automatic
@@ -96,6 +102,7 @@ export function deviceSearch(ports: {
   let busy = false;
   let manualPairs = 0;
   let stops: (() => void)[] = [];
+  let permittedIds: ReadonlySet<string> | null = null;
 
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
@@ -140,12 +147,18 @@ export function deviceSearch(ports: {
 
   /** One attempt at a time across all kinds; a kind that fails never blocks the next. */
   const findAll = async () => {
+    if (KINDS.every((kind) => known(kind).length === 0)) return;
+    let ids: ReadonlySet<string>;
+    try {
+      ids = new Set((await bluetooth.permitted()).map((p) => p.id));
+    } catch (error) {
+      permittedIds = null;
+      throw error;
+    }
+    permittedIds = ids;
     const kinds = KINDS.filter(
       (kind) => !standAside(kind) && known(kind).length > 0,
     );
-    if (kinds.length === 0) return;
-    const permitted = await bluetooth.permitted();
-    const ids = new Set(permitted.map((p) => p.id));
     for (const kind of kinds) {
       try {
         await findKind(kind, ids);
@@ -181,6 +194,10 @@ export function deviceSearch(ports: {
       search();
     },
     search,
+    needsFreshPair(kind) {
+      const ids = permittedIds;
+      return ids ? known(kind).filter((d) => !ids.has(d.id)) : [];
+    },
     remember,
     async manual(pair) {
       manualPairs++;
