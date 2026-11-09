@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
+import type { DeviceKind } from "./connectedDevices.js";
 import { connectedDevices } from "./connectedDevices.js";
-import { simulatedTurbo, type Turbo } from "./device.js";
+import {
+  type Device,
+  simulatedHeartRateStrap,
+  simulatedPowerMeter,
+  simulatedTurbo,
+  type Turbo,
+} from "./device.js";
 import {
   type BluetoothPort,
   connectWithRetry,
@@ -15,40 +22,62 @@ const settle = async () => {
 
 function setup(opts: {
   known?: KnownDevice[];
+  knownStraps?: KnownDevice[];
+  knownMeters?: KnownDevice[];
   storageBroken?: boolean;
   supported?: boolean;
 }) {
-  const stored = [...(opts.known ?? [])];
+  const stored: Record<DeviceKind, KnownDevice[]> = {
+    turbo: [...(opts.known ?? [])],
+    strap: [...(opts.knownStraps ?? [])],
+    meter: [...(opts.knownMeters ?? [])],
+  };
   const memory: DeviceMemory = {
-    list() {
+    list(kind) {
       if (opts.storageBroken) throw new Error("denied");
-      return stored;
+      return stored[kind];
     },
-    remember(_kind, device) {
+    remember(kind, device) {
       if (opts.storageBroken) throw new Error("denied");
-      const i = stored.findIndex((d) => d.id === device.id);
-      if (i >= 0) stored[i] = device;
-      else stored.push(device);
+      const list = stored[kind];
+      const i = list.findIndex((d) => d.id === device.id);
+      if (i >= 0) list[i] = device;
+      else list.push(device);
     },
     clear() {
-      stored.length = 0;
+      for (const kind of KINDS) stored[kind].length = 0;
     },
   };
-  const reachable = new Map<string, Turbo>();
+  const reachable = new Map<string, Device>();
   const permitted = new Set<string>();
   let gate: Promise<void> | null = null;
   let advertise: (id: string) => void = () => {};
+  let running = 0;
+  let mostAtOnce = 0;
+  const order: string[] = [];
+  const connect = async (id: string) => {
+    running++;
+    mostAtOnce = Math.max(mostAtOnce, running);
+    try {
+      if (gate) await gate;
+      await Promise.resolve();
+      const device = reachable.get(id);
+      if (!device) throw new Error("out of range");
+      order.push(id);
+      return device;
+    } finally {
+      running--;
+    }
+  };
   const bluetooth: BluetoothPort = {
     async permitted() {
       if (opts.supported === false) throw new Error("unsupported");
       return [...permitted].map((id) => ({ id, name: id }));
     },
     async connectTurbo(id) {
-      if (gate) await gate;
-      const turbo = reachable.get(id);
-      if (!turbo) throw new Error("out of range");
-      return turbo;
+      return (await connect(id)) as Turbo;
     },
+    connectSensor: (_kind, id) => connect(id),
     onAdvertising(listener) {
       advertise = listener;
       return () => {};
@@ -67,10 +96,13 @@ function setup(opts: {
   return {
     devices,
     search,
-    stored,
-    appears(id: string) {
+    stored: stored.turbo,
+    storedStraps: stored.strap,
+    mostAtOnce: () => mostAtOnce,
+    order,
+    appears(id: string, device: Device = simulatedTurbo()) {
       permitted.add(id);
-      reachable.set(id, simulatedTurbo());
+      reachable.set(id, device);
     },
     permitOnly(id: string) {
       permitted.add(id);
@@ -90,6 +122,9 @@ function setup(opts: {
   };
 }
 
+const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
+const whoop = { id: "whoop", name: "WHOOP", lastUsed: 5 };
+const stages = { id: "stages", name: "Stages", lastUsed: 7 };
 const kickr = { id: "kickr", name: "KICKR", lastUsed: 10 };
 
 describe("device search", () => {
@@ -278,5 +313,99 @@ describe("retrying a dropped connect", () => {
       }, noWait),
     ).rejects.toThrow("Turbo refused");
     expect(calls).toBe(1);
+  });
+});
+
+describe("strap and power meter", () => {
+  const all = () =>
+    setup({ known: [kickr], knownStraps: [whoop], knownMeters: [stages] });
+
+  it("connects all three kinds, one attempt at a time", async () => {
+    const t = all();
+    t.appears("kickr");
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.appears("stages", simulatedPowerMeter(200));
+    t.search.start();
+    await settle();
+    expect(t.devices.connectedKinds()).toEqual(["turbo", "strap", "meter"]);
+    expect(t.mostAtOnce()).toBe(1);
+  });
+
+  it("a strap that is switched off never blocks the Turbo or the meter", async () => {
+    const t = all();
+    t.appears("kickr");
+    t.appears("stages", simulatedPowerMeter(200));
+    t.search.start();
+    await settle();
+    expect(t.devices.connectedKinds()).toEqual(["turbo", "meter"]);
+  });
+
+  it("a strap that fails to connect never blocks the others", async () => {
+    const t = all();
+    t.permitOnly("whoop");
+    t.appears("kickr");
+    t.appears("stages", simulatedPowerMeter(200));
+    t.search.start();
+    await settle();
+    expect(t.devices.state("strap")).toBe("none");
+    expect(t.devices.state("meter")).toBe("connected");
+  });
+
+  it("connects the strap that appears later, on the timer", async () => {
+    const t = all();
+    t.appears("kickr");
+    t.search.start();
+    await settle();
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.tick();
+    await settle();
+    expect(t.devices.connectedKinds()).toEqual(["turbo", "strap"]);
+  });
+
+  it("works with only a Turbo remembered", async () => {
+    const t = setup({ known: [kickr] });
+    t.appears("kickr");
+    t.search.start();
+    await settle();
+    expect(t.devices.connectedKinds()).toEqual(["turbo"]);
+  });
+
+  it("keeps one device per kind, preferring the most recent", async () => {
+    const t = setup({
+      knownStraps: [whoop, { id: "polar", name: "Polar", lastUsed: 9 }],
+    });
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.appears("polar", simulatedHeartRateStrap(80));
+    t.search.start();
+    await settle();
+    expect(t.order).toEqual(["polar"]);
+    expect(t.devices.strap?.name).toBe(simulatedHeartRateStrap(80).name);
+  });
+
+  it("remembers a strap paired by hand and one connected automatically", async () => {
+    const t = all();
+    t.search.remember("strap", { id: "new", name: "New" });
+    expect(t.storedStraps.map((d) => d.id)).toContain("new");
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.search.start();
+    await settle();
+    expect(t.storedStraps.find((d) => d.id === "whoop")?.lastUsed).toBe(1000);
+  });
+
+  it("a manual pair also pauses strap attempts and drops a late strap", async () => {
+    const t = setup({ knownStraps: [whoop] });
+    t.appears("whoop", simulatedHeartRateStrap(90));
+    const release = t.hold();
+    t.search.start();
+    await settle();
+    let finish: (v: number) => void = () => {};
+    const manual = t.search.manual(
+      () => new Promise<number>((r) => (finish = r)),
+    );
+    release();
+    await settle();
+    expect(t.devices.state("strap")).toBe("none");
+    finish(1);
+    await manual;
   });
 });

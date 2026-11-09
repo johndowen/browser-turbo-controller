@@ -1,5 +1,5 @@
-import type { ConnectedDevices } from "./connectedDevices.js";
-import type { Turbo } from "./device.js";
+import type { ConnectedDevices, DeviceKind } from "./connectedDevices.js";
+import type { Device, Turbo } from "./device.js";
 
 /** A device the Rider has paired before, as the memory keeps it. */
 export interface KnownDevice {
@@ -11,8 +11,8 @@ export interface KnownDevice {
 
 /** The Known devices per kind. Reads and writes may throw when storage is unavailable. */
 export interface DeviceMemory {
-  list(kind: "turbo"): readonly KnownDevice[];
-  remember(kind: "turbo", device: KnownDevice): void;
+  list(kind: DeviceKind): readonly KnownDevice[];
+  remember(kind: DeviceKind, device: KnownDevice): void;
   /** Forgets every Known device of every kind. */
   clear(): void;
 }
@@ -22,6 +22,8 @@ export interface BluetoothPort {
   /** The devices the browser already permits this site to use. */
   permitted(): Promise<readonly { id: string; name: string }[]>;
   connectTurbo(id: string): Promise<Turbo>;
+  /** Connects a heart-rate strap or power meter. */
+  connectSensor(kind: "strap" | "meter", id: string): Promise<Device>;
   /** Optional: tells the listener when a device is seen advertising. Returns an unsubscribe. */
   onAdvertising?(listener: (id: string) => void): () => void;
 }
@@ -38,7 +40,7 @@ export interface DeviceSearch {
   /** Looks once more, e.g. when the page becomes visible or focused. */
   search(): void;
   /** Records a device the Rider paired by hand. */
-  remember(kind: "turbo", device: { id: string; name: string }): void;
+  remember(kind: DeviceKind, device: { id: string; name: string }): void;
   /**
    * Runs a pairing the Rider started by hand. It always wins: automatic
    * attempts pause until it finishes, and an automatic result that arrives
@@ -74,7 +76,9 @@ export async function connectWithRetry<T>(
   }
 }
 
-/** How often the search repeats while no Turbo is connected. */
+const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
+
+/** How often the search repeats. */
 export const SEARCH_INTERVAL_MS = 15_000;
 
 /**
@@ -93,48 +97,68 @@ export function deviceSearch(ports: {
   let manualPairs = 0;
   let stops: (() => void)[] = [];
 
-  const known = (): readonly KnownDevice[] => {
+  const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
-      return [...memory.list("turbo")].sort((a, b) => b.lastUsed - a.lastUsed);
+      return [...memory.list(kind)].sort((a, b) => b.lastUsed - a.lastUsed);
     } catch {
       return [];
     }
   };
-  const remember = (device: { id: string; name: string }) => {
+  const remember = (kind: DeviceKind, device: { id: string; name: string }) => {
     try {
-      memory.remember("turbo", { ...device, lastUsed: timer.now() });
+      memory.remember(kind, { ...device, lastUsed: timer.now() });
     } catch {
       // Storage is unavailable: the app works and remembers nothing.
     }
   };
+  const standAside = (kind: DeviceKind) =>
+    manualPairs > 0 || devices.state(kind) === "connected";
 
-  const findTurbo = async () => {
-    if (manualPairs > 0 || devices.state("turbo") === "connected") return;
-    const candidates = known();
-    if (candidates.length === 0) return;
-    const permitted = await bluetooth.permitted();
-    const ids = new Set(permitted.map((p) => p.id));
-    for (const candidate of candidates) {
+  const findKind = async (kind: DeviceKind, ids: ReadonlySet<string>) => {
+    if (standAside(kind)) return;
+    for (const candidate of known(kind)) {
       if (!ids.has(candidate.id)) continue;
-      let turbo: Turbo;
+      let device: Device;
       try {
-        turbo = await bluetooth.connectTurbo(candidate.id);
+        device =
+          kind === "turbo"
+            ? await bluetooth.connectTurbo(candidate.id)
+            : await bluetooth.connectSensor(kind, candidate.id);
       } catch {
         continue;
       }
-      // A manual pair or a Turbo connected meanwhile wins. The late result is
-      // dropped, not closed: two connections to one device share the underlying one.
-      if (manualPairs > 0 || devices.state("turbo") === "connected") return;
-      devices.pairTurbo(turbo);
-      remember({ id: candidate.id, name: turbo.name });
+      // A manual pair or a device of this kind connected meanwhile wins. The
+      // late result is dropped, not closed: two connections to one device
+      // share the underlying one.
+      if (standAside(kind)) return;
+      if (kind === "turbo") devices.pairTurbo(device as Turbo);
+      else devices.pairSensor(kind, device);
+      remember(kind, { id: candidate.id, name: device.name });
       return;
+    }
+  };
+
+  /** One attempt at a time across all kinds; a kind that fails never blocks the next. */
+  const findAll = async () => {
+    const kinds = KINDS.filter(
+      (kind) => !standAside(kind) && known(kind).length > 0,
+    );
+    if (kinds.length === 0) return;
+    const permitted = await bluetooth.permitted();
+    const ids = new Set(permitted.map((p) => p.id));
+    for (const kind of kinds) {
+      try {
+        await findKind(kind, ids);
+      } catch {
+        // Skipped silently; the next trigger tries again.
+      }
     }
   };
 
   const search = () => {
     if (stops.length === 0 || busy || manualPairs > 0) return;
     busy = true;
-    void findTurbo()
+    void findAll()
       .catch(() => {})
       .finally(() => {
         busy = false;
@@ -147,7 +171,8 @@ export function deviceSearch(ports: {
       stops = [timer.every(SEARCH_INTERVAL_MS, search)];
       try {
         const stopAdvertising = bluetooth.onAdvertising?.((id) => {
-          if (known().some((k) => k.id === id)) search();
+          if (KINDS.some((kind) => known(kind).some((k) => k.id === id)))
+            search();
         });
         if (stopAdvertising) stops.push(stopAdvertising);
       } catch {
@@ -156,7 +181,7 @@ export function deviceSearch(ports: {
       search();
     },
     search,
-    remember: (_kind, device) => remember(device),
+    remember,
     async manual(pair) {
       manualPairs++;
       try {

@@ -200,7 +200,7 @@ function sensorLinkTo(
 }
 
 export type PairSensorResult =
-  | { ok: true; sensor: Sensor }
+  | { ok: true; sensor: Sensor; id: string }
   | { ok: false; message: string };
 
 async function pairSensor(
@@ -221,7 +221,7 @@ async function pairSensor(
         wait,
       },
     );
-    return { ok: true, sensor };
+    return { ok: true, sensor, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
     return {
@@ -257,7 +257,7 @@ export function webBluetoothPort(): BluetoothPort {
   const permitted = async () => {
     const devices = (await bluetooth()?.getDevices?.()) ?? [];
     for (const device of devices) seen.set(device.id, device);
-    return devices.map((d) => ({ id: d.id, name: d.name ?? "Turbo" }));
+    return devices.map((d) => ({ id: d.id, name: d.name ?? "Device" }));
   };
   return {
     permitted,
@@ -266,6 +266,23 @@ export function webBluetoothPort(): BluetoothPort {
       if (!device) throw new Error("Device not permitted");
       return connectWithRetry(
         () => connectFtmsTurbo(linkTo(device), { wait, onError: () => {} }),
+        wait,
+      );
+    },
+    async connectSensor(kind, id) {
+      const device = seen.get(id);
+      if (!device) throw new Error("Device not permitted");
+      const strap = kind === "strap";
+      return connectWithRetry(
+        () =>
+          (strap ? connectHeartRateStrap : connectPowerMeter)(
+            sensorLinkTo(
+              device,
+              strap ? HEART_RATE_SERVICE : CYCLING_POWER_SERVICE,
+              strap ? HEART_RATE_MEASUREMENT : CYCLING_POWER_MEASUREMENT,
+            ),
+            { wait },
+          ),
         wait,
       );
     },

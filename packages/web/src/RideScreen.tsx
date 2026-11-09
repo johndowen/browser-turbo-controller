@@ -118,7 +118,7 @@ export interface RideScreenProps {
   readonly runManual?: <T>(pair: () => Promise<T>) => Promise<T>;
   /** Told when the Rider pairs a device by hand, so it can be remembered. */
   readonly onPaired?: (
-    kind: "turbo",
+    kind: DeviceKind,
     device: { id: string; name: string },
   ) => void;
   readonly onClose: () => void;
@@ -255,11 +255,12 @@ export function RideScreen({
         }
         return;
       }
-      const result = await (kind === "strap"
-        ? pairHeartRateStrap()
-        : pairPowerMeter());
+      const pairSensor = () =>
+        kind === "strap" ? pairHeartRateStrap() : pairPowerMeter();
+      const result = await (runManual ? runManual(pairSensor) : pairSensor());
       if (result.ok) {
         devices.pairSensor(kind, result.sensor);
+        onPaired?.(kind, { id: result.id, name: result.sensor.name });
         setMessage({ text: `Paired ${result.sensor.name}.`, bad: false });
       } else {
         setMessage({ text: result.message, bad: true });
