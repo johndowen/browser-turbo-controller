@@ -241,11 +241,11 @@ export function deviceSearch(ports: {
       for (const kind of KINDS) quietSince[kind] = timer.now();
       try {
         const stopAdvertising = bluetooth.onAdvertising?.((id) => {
-          for (const kind of KINDS)
-            if (known(kind).some((k) => k.id === id))
-              quietSince[kind] = timer.now();
-          if (KINDS.some((kind) => known(kind).some((k) => k.id === id)))
-            search();
+          const seenKinds = KINDS.filter((kind) =>
+            known(kind).some((k) => k.id === id),
+          );
+          for (const kind of seenKinds) quietSince[kind] = timer.now();
+          if (seenKinds.length > 0) search();
         });
         if (stopAdvertising) stops.push(stopAdvertising);
       } catch {
