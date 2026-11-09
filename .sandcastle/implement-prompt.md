@@ -2,7 +2,7 @@
 
 Implement ticket issue {{TASK_ID}}: {{ISSUE_TITLE}}
 
-Pull in the ticket using `gh issue view <ID>`. Its parent is the spec, issue #1: read that too with `gh issue view 1`.
+Pull in the ticket using `gh issue view <ID>`. Its parent spec is named under "## Parent" in the ticket: read that too with `gh issue view <PARENT>`.
 
 Read these in the repo before writing code, and use their vocabulary exactly:
 
@@ -31,7 +31,7 @@ Explore the repo to learn what you need for the task, but keep your own context 
 
 - For broad questions ("where is X handled?", "how do the existing tests set up Y?"), ask the Explore subagent (Agent tool, subagent_type "Explore") and use its short answer instead of reading many files yourself.
 - Read in full only the files you will edit or must understand exactly. For anything long, read the relevant range or grep for it.
-- Read the spec (#1), the glossary and the ADRs once, and do not re-read them.
+- Read the parent spec, the glossary and the ADRs once, and do not re-read them.
 
 Pay extra attention to test files that touch the relevant parts of the code.
 
@@ -53,7 +53,7 @@ Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm bu
 Make a git commit. The commit message must:
 
 1. Start with `RALPH:` prefix
-2. Include task completed + ticket and spec reference (#{{TASK_ID}}, #1)
+2. Include task completed + ticket and parent spec reference (#{{TASK_ID}} and its parent spec)
 3. Key decisions made
 4. Files changed
 5. Blockers or notes for next iteration

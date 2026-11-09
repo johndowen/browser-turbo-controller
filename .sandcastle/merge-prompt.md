@@ -26,8 +26,8 @@ If a criterion cannot be met yet (for example it needs a feature a later ticket 
 
 Never close a ticket that has criteria not implemented. Move each unmet criterion into a new issue:
 
-1. `gh issue create --title "<ticket number>b: <what remains>" --label ready-for-agent` with a "## Parent" of #1, a short "What to build" and the moved criteria.
-2. Block the new issue on the ticket that makes it possible, and add it under #1, using `gh api` (`repos/<repo>/issues/<n>/dependencies/blocked_by` and `repos/<repo>/issues/1/sub_issues`, each with the other issue's database id from `gh api repos/<repo>/issues/<n> --jq .id`).
+1. `gh issue create --title "<ticket number>b: <what remains>" --label ready-for-agent` with a "## Parent" naming the same parent spec as the original ticket, a short "What to build" and the moved criteria.
+2. Block the new issue on the ticket that makes it possible, and add it under that parent spec, using `gh api` (`repos/<repo>/issues/<n>/dependencies/blocked_by` and `repos/<repo>/issues/<parent>/sub_issues`, each with the other issue's database id from `gh api repos/<repo>/issues/<n> --jq .id`).
 3. Close the original with a comment naming the new issue.
 
 Here are all the issues:
