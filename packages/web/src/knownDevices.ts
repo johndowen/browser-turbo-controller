@@ -33,5 +33,12 @@ export function localStorageMemory(): DeviceMemory {
         // Storage is unavailable: nothing is remembered.
       }
     },
+    clear() {
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+        // Storage is unavailable: there is nothing to clear.
+      }
+    },
   };
 }

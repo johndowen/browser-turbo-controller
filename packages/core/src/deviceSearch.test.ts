@@ -30,6 +30,9 @@ function setup(opts: {
       if (i >= 0) stored[i] = device;
       else stored.push(device);
     },
+    clear() {
+      stored.length = 0;
+    },
   };
   const reachable = new Map<string, Turbo>();
   const permitted = new Set<string>();

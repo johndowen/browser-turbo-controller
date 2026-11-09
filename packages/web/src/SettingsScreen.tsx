@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
+import { localStorageMemory } from "./knownDevices.js";
 import { RiderForm } from "./RiderForm.js";
 import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
@@ -115,7 +116,11 @@ export function SettingsScreen({
     )
       return;
     try {
-      await deleteAllData({ library, rides: rideFiles });
+      await deleteAllData({
+        library,
+        rides: rideFiles,
+        devices: localStorageMemory(),
+      });
       onDataChanged();
       setBackup({ text: "All data deleted.", failed: false });
     } catch (e) {
