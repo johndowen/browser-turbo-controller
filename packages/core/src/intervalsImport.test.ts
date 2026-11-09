@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 import {
   type ActivitySource,
   type CancelToken,
-  defaultSyncRange,
   importFitFiles,
+  isLargeSyncRange,
   listRides,
   memoryRideFileStore,
   type RemoteActivity,
   type SourceResult,
   syncIntervalsIcu,
+  syncRangeFor,
 } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
@@ -386,18 +387,65 @@ describe("syncIntervalsIcu", () => {
   });
 });
 
-describe("defaultSyncRange", () => {
-  const now = new Date(2026, 10, 7, 12).getTime();
-  it("starts at the Fitness starting date when set", () => {
-    expect(
-      defaultSyncRange({ date: "2026-09-01", fitness: 40, fatigue: 40 }, now),
-    ).toEqual({ from: "2026-09-01", to: "2026-11-07" });
-  });
-  it("otherwise covers the last 6 weeks", () => {
-    expect(defaultSyncRange(undefined, now)).toEqual({
+describe("syncRangeFor", () => {
+  const at = (y: number, m: number, d: number) =>
+    new Date(y, m - 1, d, 12).getTime();
+  it("6 weeks covers the last 6 weeks up to today", () => {
+    expect(syncRangeFor("6-weeks", at(2026, 11, 7))).toEqual({
       from: "2026-09-26",
       to: "2026-11-07",
     });
+  });
+  it("6 weeks crosses a year boundary and a leap day", () => {
+    expect(syncRangeFor("6-weeks", at(2027, 1, 10)).from).toBe("2026-11-29");
+    expect(syncRangeFor("6-weeks", at(2024, 3, 10))).toEqual({
+      from: "2024-01-28",
+      to: "2024-03-10",
+    });
+  });
+  it("This season runs from 1 January of the current year to today", () => {
+    expect(syncRangeFor("this-season", at(2026, 11, 7))).toEqual({
+      from: "2026-01-01",
+      to: "2026-11-07",
+    });
+  });
+  it("This season on 1 January itself is a single day", () => {
+    expect(syncRangeFor("this-season", at(2027, 1, 1))).toEqual({
+      from: "2027-01-01",
+      to: "2027-01-01",
+    });
+  });
+  it("This season on 31 December still starts in that year", () => {
+    expect(syncRangeFor("this-season", at(2024, 12, 31))).toEqual({
+      from: "2024-01-01",
+      to: "2024-12-31",
+    });
+  });
+  it("Since start runs from 1 January 2000 to today", () => {
+    expect(syncRangeFor("since-start", at(2026, 11, 7))).toEqual({
+      from: "2000-01-01",
+      to: "2026-11-07",
+    });
+  });
+});
+
+describe("isLargeSyncRange", () => {
+  it("is false up to a year and true beyond, counting leap years", () => {
+    expect(isLargeSyncRange({ from: "2026-01-01", to: "2026-12-31" })).toBe(
+      false,
+    );
+    expect(isLargeSyncRange({ from: "2023-03-01", to: "2024-03-01" })).toBe(
+      true,
+    );
+    expect(isLargeSyncRange({ from: "2024-01-01", to: "2024-12-31" })).toBe(
+      false,
+    );
+    expect(isLargeSyncRange({ from: "2024-01-01", to: "2025-01-02" })).toBe(
+      true,
+    );
+    expect(isLargeSyncRange({ from: "2000-01-01", to: "2026-11-07" })).toBe(
+      true,
+    );
   });
 });
 

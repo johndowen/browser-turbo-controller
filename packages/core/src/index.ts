@@ -96,13 +96,15 @@ export {
   type DateRange,
   DEFAULT_CONCURRENCY,
   DEFAULT_SYNC_WEEKS,
-  defaultSyncRange,
+  isLargeSyncRange,
   type RemoteActivity,
   type SourceFailure,
   type SourceResult,
   type SyncProgress,
+  type SyncRangeOption,
   type SyncResult,
   syncIntervalsIcu,
+  syncRangeFor,
 } from "./intervalsImport.js";
 export { type LapTableRow, lapTable } from "./lapTable.js";
 export {
