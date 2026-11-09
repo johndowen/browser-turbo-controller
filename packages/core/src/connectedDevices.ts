@@ -40,11 +40,8 @@ export function connectedDevices(): ConnectedDevices {
   };
   const state = (kind: DeviceKind): DeviceState => {
     const device = held(kind);
-    return device === null
-      ? "none"
-      : device.connected
-        ? "connected"
-        : "dropped";
+    if (device === null) return "none";
+    return device.connected ? "connected" : "dropped";
   };
   return {
     get turbo() {
