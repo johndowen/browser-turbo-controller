@@ -114,9 +114,9 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   /** The session-long owner of the paired devices. */
   readonly devices: ConnectedDevices;
-  /** Told when the Rider pairs a device by hand, so it can be remembered. */
   /** Runs a pairing by hand so automatic connection stands aside. */
   readonly runManual?: <T>(pair: () => Promise<T>) => Promise<T>;
+  /** Told when the Rider pairs a device by hand, so it can be remembered. */
   readonly onPaired?: (
     kind: "turbo",
     device: { id: string; name: string },
