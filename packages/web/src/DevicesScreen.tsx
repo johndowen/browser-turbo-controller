@@ -42,6 +42,11 @@ export function DevicesScreen({
   const [pairing, setPairing] = useState<DeviceKind | null>(null);
   const [errors, setErrors] = useState<Partial<Record<DeviceKind, string>>>({});
   useEffect(() => devices.subscribe(refresh), [devices]);
+  // The nudge appears with time alone, so look again now and then.
+  useEffect(() => {
+    const id = setInterval(refresh, 1000);
+    return () => clearInterval(id);
+  }, []);
   const supported = bluetoothSupported();
 
   const setError = (kind: DeviceKind, message: string | null) =>
@@ -95,12 +100,19 @@ export function DevicesScreen({
           });
           const error = errors[kind];
           const paused = search.paused(kind);
+          const help = search.help(kind);
           return (
             <li key={kind} className="card devices__kind">
               <h3>
                 <Icon name={ICONS[kind]} /> {KIND_LABELS[kind]}
               </h3>
               <p className="devices__state">{status.state}</p>
+              {help ? (
+                <p className="devices__help">
+                  {help.hint}
+                  {help.nudge ? <> {help.nudge}</> : null}
+                </p>
+              ) : null}
               {status.needsFreshPair.length > 0 ? (
                 <p>
                   Needs a fresh pair:{" "}

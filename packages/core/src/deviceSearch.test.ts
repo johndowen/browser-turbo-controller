@@ -13,6 +13,7 @@ import {
   type DeviceMemory,
   deviceSearch,
   type KnownDevice,
+  NUDGE_AFTER_MS,
 } from "./deviceSearch.js";
 
 const settle = async () => {
@@ -99,9 +100,10 @@ function setup(opts: {
       return () => {};
     },
   };
+  const clock = { now: 1000 };
   let tick: () => void = () => {};
   const timer = {
-    now: () => 1000,
+    now: () => clock.now,
     every(_ms: number, fn: () => void) {
       tick = fn;
       return () => {};
@@ -137,6 +139,7 @@ function setup(opts: {
       };
     },
     tick: () => tick(),
+    clock,
     advertise: (id: string) => advertise(id),
   };
 }
@@ -145,6 +148,58 @@ const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
 const whoop = { id: "whoop", name: "WHOOP", lastUsed: 5 };
 const stages = { id: "stages", name: "Stages", lastUsed: 7 };
 const kickr = { id: "kickr", name: "KICKR", lastUsed: 10 };
+
+describe("wake-up hints and the still-not-found nudge", () => {
+  const known = (id: string): KnownDevice => ({ id, name: id, lastUsed: 1 });
+
+  it("shows a hint per kind at once and the nudge only after the quiet period", async () => {
+    const t = setup({
+      known: [known("t")],
+      knownStraps: [known("s")],
+      knownMeters: [known("m")],
+    });
+    for (const id of ["t", "s", "m"]) t.permitOnly(id);
+    t.search.start();
+    await settle();
+    expect(t.search.help("turbo")).toEqual({
+      hint: "Spin the pedals to wake the Turbo.",
+      nudge: null,
+    });
+    expect(t.search.help("strap")?.hint).toBe(
+      "Put the heart-rate strap on to wake it.",
+    );
+    expect(t.search.help("meter")?.hint).toBe(
+      "Spin the cranks to wake the power meter.",
+    );
+    t.clock.now += NUDGE_AFTER_MS - 1;
+    expect(t.search.help("turbo")?.nudge).toBeNull();
+    t.clock.now += 1;
+    expect(t.search.help("turbo")?.nudge).toMatch(
+      /on, in range and not connected/,
+    );
+  });
+
+  it("gives no help once connected, when not set up, or when disconnected", async () => {
+    const t = setup({ known: [known("t")] });
+    t.appears("t");
+    t.search.start();
+    await settle();
+    expect(t.search.help("turbo")).toBeNull();
+    expect(t.search.help("strap")).toBeNull();
+    t.search.disconnect("turbo");
+    expect(t.search.help("turbo")).toBeNull();
+  });
+
+  it("restarts the quiet period when the device is seen advertising", async () => {
+    const t = setup({ known: [known("t")] });
+    t.permitOnly("t");
+    t.search.start();
+    await settle();
+    t.clock.now += NUDGE_AFTER_MS;
+    t.advertise("t");
+    expect(t.search.help("turbo")?.nudge).toBeNull();
+  });
+});
 
 describe("device search", () => {
   it("connects nothing when nothing is remembered", async () => {

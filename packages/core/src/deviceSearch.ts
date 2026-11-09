@@ -40,7 +40,21 @@ export interface SearchTimer {
   every(ms: number, fn: () => void): () => void;
 }
 
+/** What helps the Rider when a kind's device is not found yet. */
+export interface SearchHelp {
+  /** How to wake the device: shown as soon as the search for it starts. */
+  readonly hint: string;
+  /** Asks whether it is on, in range and free of another app: shown after a quiet period. Null before then. */
+  readonly nudge: string | null;
+}
+
 export interface DeviceSearch {
+  /**
+   * Help while a kind's known device is being looked for; null when it is
+   * connected, paused, in need of a fresh pair or not set up. The nudge
+   * appears once the device has gone unseen for NUDGE_AFTER_MS.
+   */
+  help(kind: DeviceKind): SearchHelp | null;
   /** Starts looking now and keeps looking while the app is open. */
   start(): void;
   /** Looks once more, e.g. when the page becomes visible or focused. */
@@ -99,6 +113,17 @@ export async function connectWithRetry<T>(
   }
 }
 
+/** How to wake each kind of device so that it can be found. */
+export const WAKE_HINTS: Record<DeviceKind, string> = {
+  turbo: "Spin the pedals to wake the Turbo.",
+  strap: "Put the heart-rate strap on to wake it.",
+  meter: "Spin the cranks to wake the power meter.",
+};
+export const STILL_NOT_FOUND_NUDGE =
+  "Still not found. Is it on, in range and not connected to another app?";
+/** How long a device goes unseen before the nudge appears. */
+export const NUDGE_AFTER_MS = 15_000;
+
 const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
 
 /** How often the search repeats. */
@@ -122,6 +147,8 @@ export function deviceSearch(ports: {
   const connectedIds: Partial<Record<DeviceKind, string>> = {};
   const pausedIds = new Set<string>();
   let permittedIds: ReadonlySet<string> | null = null;
+  /** When the search for a kind's device started, or the device was last seen. */
+  const quietSince: Partial<Record<DeviceKind, number>> = {};
 
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
@@ -147,6 +174,11 @@ export function deviceSearch(ports: {
     devices.unpair(kind);
     if (id !== undefined) void bluetooth.close(id).catch(() => {});
   };
+  const isLooking = (kind: DeviceKind) =>
+    devices.state(kind) !== "connected" &&
+    known(kind).some(
+      (d) => !pausedIds.has(d.id) && !(permittedIds && !permittedIds.has(d.id)),
+    );
   const standAside = (kind: DeviceKind) =>
     manualPairs > 0 || devices.state(kind) === "connected";
 
@@ -206,8 +238,12 @@ export function deviceSearch(ports: {
     start() {
       if (stops.length > 0) return;
       stops = [timer.every(SEARCH_INTERVAL_MS, search)];
+      for (const kind of KINDS) quietSince[kind] = timer.now();
       try {
         const stopAdvertising = bluetooth.onAdvertising?.((id) => {
+          for (const kind of KINDS)
+            if (known(kind).some((k) => k.id === id))
+              quietSince[kind] = timer.now();
           if (KINDS.some((kind) => known(kind).some((k) => k.id === id)))
             search();
         });
@@ -218,6 +254,19 @@ export function deviceSearch(ports: {
       search();
     },
     search,
+    help(kind) {
+      if (!isLooking(kind)) {
+        delete quietSince[kind];
+        return null;
+      }
+      const since = quietSince[kind] ?? timer.now();
+      quietSince[kind] = since;
+      return {
+        hint: WAKE_HINTS[kind],
+        nudge:
+          timer.now() - since >= NUDGE_AFTER_MS ? STILL_NOT_FOUND_NUDGE : null,
+      };
+    },
     paused: (kind) => known(kind).filter((d) => pausedIds.has(d.id)),
     forget(kind, id) {
       pausedIds.delete(id);
@@ -236,6 +285,7 @@ export function deviceSearch(ports: {
     },
     reconnect(kind) {
       for (const device of known(kind)) pausedIds.delete(device.id);
+      quietSince[kind] = timer.now();
       search();
     },
     needsFreshPair(kind) {

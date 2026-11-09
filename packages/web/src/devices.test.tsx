@@ -10,6 +10,7 @@ const search = (stale: KnownDevice[] = []) => ({
   start: () => undefined,
   search: () => undefined,
   needsFreshPair: () => stale,
+  help: () => null,
   paused: () => [],
   forget: () => undefined,
   disconnect: () => undefined,

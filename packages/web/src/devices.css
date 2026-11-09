@@ -20,3 +20,6 @@
 .devices__state {
   font-weight: 600;
 }
+.devices__help {
+  overflow-wrap: anywhere;
+}
