@@ -13,12 +13,13 @@ const row: Box[] = MENU_ITEMS.map((_, i) => ({
 }));
 
 describe("bottom menu", () => {
-  it("offers Workouts, Calendar, Fitness, History and Settings", () => {
+  it("offers Workouts, Calendar, Fitness, History, Devices and Settings", () => {
     expect(MENU_ITEMS.map((i) => i.label)).toEqual([
       "Workouts",
       "Calendar",
       "Fitness",
       "History",
+      "Devices",
       "Settings",
     ]);
   });
@@ -46,5 +47,6 @@ describe("bottom menu", () => {
   it("shows on every screen except the Ride screen", () => {
     expect(showsMenu({ riding: false, settingUp: false })).toBe(true);
     expect(showsMenu({ riding: true, settingUp: false })).toBe(false);
+    expect(showsMenu({ riding: false, settingUp: true })).toBe(false);
   });
 });

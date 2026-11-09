@@ -1,9 +1,11 @@
 import {
   type ConnectedDevices,
   connectedDevices,
+  type DeviceKind,
   deviceSearch,
   findInterruptedRide,
   type InterruptedRide,
+  type KnownDevice,
   Library,
   Ride,
   type RideFileStore,
@@ -11,6 +13,7 @@ import {
 import { useEffect, useReducer, useRef, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
+import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
 import { formatClock } from "./format.js";
 import { localStorageMemory } from "./knownDevices.js";
@@ -53,9 +56,17 @@ export function App() {
   const [rerunSetup, setRerunSetup] = useState(false);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<ConnectedDevices>(connectedDevices()).current;
+  const memory = useRef(localStorageMemory()).current;
+  const known = (kind: DeviceKind): readonly KnownDevice[] => {
+    try {
+      return memory.list(kind);
+    } catch {
+      return [];
+    }
+  };
   const search = useRef(
     deviceSearch({
-      memory: localStorageMemory(),
+      memory,
       bluetooth: webBluetoothPort(),
       timer: {
         now: () => Date.now(),
@@ -207,6 +218,14 @@ export function App() {
             </section>
           ) : null}
           <div className="screen" key={screen}>
+            {screen === "devices" && (
+              <DevicesScreen
+                devices={devices}
+                search={search}
+                known={known}
+                runManual={search.manual}
+              />
+            )}
             {screen === "workouts" && (
               <WorkoutLibrary
                 library={library}

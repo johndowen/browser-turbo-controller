@@ -6,6 +6,7 @@ export type Screen =
   | "calendar"
   | "fitness"
   | "history"
+  | "devices"
   | "settings";
 
 export interface MenuItem {
@@ -20,6 +21,7 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { screen: "calendar", icon: "calendar", label: "Calendar" },
   { screen: "fitness", icon: "fitness", label: "Fitness" },
   { screen: "history", icon: "history", label: "History" },
+  { screen: "devices", icon: "turbo", label: "Devices" },
   { screen: "settings", icon: "settings", label: "Settings" },
 ];
 

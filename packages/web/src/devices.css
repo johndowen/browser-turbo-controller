@@ -1,0 +1,22 @@
+/* Devices tab: one card per kind in a single centred column. */
+.devices {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.devices__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.devices__kind h3 {
+  margin-top: 0;
+}
+.devices__kind button {
+  max-width: 100%;
+}
+.devices__state {
+  font-weight: 600;
+}
