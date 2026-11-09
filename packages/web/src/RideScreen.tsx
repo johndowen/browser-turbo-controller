@@ -5,7 +5,6 @@
 import {
   type ActionResult,
   type ConnectedDevices,
-  type DeviceKind,
   focusWarning,
   type Gap,
   liveStats,
@@ -36,11 +35,6 @@ import {
 } from "./dial.js";
 import { formatClock } from "./format.js";
 import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
-import {
-  pairHeartRateStrap,
-  pairPowerMeter,
-  pairTurbo,
-} from "./webBluetooth.js";
 import "./ride.css";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
