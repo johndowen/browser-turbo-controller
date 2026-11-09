@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DeviceKind } from "./connectedDevices.js";
-import { connectedDevices } from "./connectedDevices.js";
+import { connectedDevices, type DeviceKind } from "./connectedDevices.js";
 import {
   type Device,
   simulatedHeartRateStrap,
