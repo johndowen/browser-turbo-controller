@@ -3,8 +3,8 @@
  * Library and every Ride File, and nothing else. The Profile is copied field
  * by field so credentials (the intervals.icu key now, tokens later) can never
  * reach the file (ADR 0005). Known devices are left out too: a device
- * identifier means nothing in another browser (ADR 0008). The file records a version so a later restore can
- * tell which layout it is reading.
+ * identifier means nothing in another browser (ADR 0008). The file records a
+ * version so a later restore can tell which layout it is reading.
  */
 
 import type { DeviceMemory } from "./deviceSearch.js";
