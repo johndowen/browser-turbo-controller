@@ -39,6 +39,7 @@ import "./ride.css";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
+import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
@@ -83,9 +84,7 @@ function status(state: RideState): string {
       return state.pauseReason === "turbo-disconnected"
         ? "Paused: the Turbo disconnected"
         : state.pauseReason === "crash-recovery"
-          ? state.turbo === "connected"
-            ? "Paused: recovered after a crash. Resume when you are ready"
-            : "Paused: recovered after a crash. Connect the Turbo on the Devices tab before you Resume"
+          ? recoveredStatus(state).text
           : "Paused";
     case "cooldown":
       return "Cool-down: the Workout is over, keep spinning and press Finish when done";
@@ -245,6 +244,9 @@ export function RideScreen({
     setMessage(result.ok ? null : { text: result.message, bad: true });
     refresh();
   });
+  // A recovered Ride takes the Turbo that has connected; it stays Paused.
+  if (ride && !discarded && source.kind === "recovered")
+    adoptConnectedTurbo(ride, devices);
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;
@@ -412,7 +414,11 @@ export function RideScreen({
 
       <div className="ride-main">
         {state ? (
-          <RideStatus state={state} discarded={discarded} />
+          <RideStatus
+            state={state}
+            discarded={discarded}
+            onOpenDevices={onOpenDevices}
+          />
         ) : (
           <p>Press Start Ride to pair the simulated Turbo and begin.</p>
         )}
@@ -436,9 +442,11 @@ export function RideScreen({
 function RideStatus({
   state,
   discarded,
+  onOpenDevices,
 }: {
   state: RideState;
   discarded: boolean;
+  onOpenDevices: () => void;
 }) {
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
@@ -468,6 +476,14 @@ function RideStatus({
           <b>Discarded</b>
         ) : showPhase ? (
           <b>{status(state)}</b>
+        ) : null}
+        {!discarded &&
+        state.phase === "paused" &&
+        state.pauseReason === "crash-recovery" &&
+        recoveredStatus(state).needsDevices ? (
+          <button type="button" onClick={onOpenDevices}>
+            Open Devices
+          </button>
         ) : null}
         {lastGap ? (
           <span>
