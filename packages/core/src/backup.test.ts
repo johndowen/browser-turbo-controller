@@ -35,6 +35,12 @@ const backup = async ({ library, rides }: Awaited<ReturnType<typeof setup>>) =>
   });
 
 describe("backup", () => {
+  it("holds no Known devices", async () => {
+    const text = await backup(await setup());
+    expect(text).not.toContain("known");
+    expect(text).not.toContain("lastUsed");
+  });
+
   it("holds the Profile, all Workouts and all Ride Files, and nothing else", async () => {
     const parsed = JSON.parse(await backup(await setup()));
     expect(Object.keys(parsed).sort()).toEqual([
@@ -199,9 +205,20 @@ describe("restore", () => {
 });
 
 describe("delete all data", () => {
+  it("clears the Known device memory", async () => {
+    const { library, rides } = await setup();
+    const stored = [{ id: "kickr", name: "KICKR", lastUsed: 1 }];
+    await deleteAllData({
+      library,
+      rides,
+      devices: { clear: () => stored.splice(0) },
+    });
+    expect(stored).toEqual([]);
+  });
+
   it("removes the Profile, Workouts and Ride Files", async () => {
     const { library, rides } = await setup();
-    await deleteAllData({ library, rides });
+    await deleteAllData({ library, rides, devices: { clear() {} } });
     expect(library.workouts).toEqual([]);
     expect(library.ftp).toBeNull();
     expect(library.intervalsCredentials).toBeNull();

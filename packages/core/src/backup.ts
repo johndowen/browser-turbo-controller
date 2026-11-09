@@ -2,10 +2,12 @@
  * Backing up all of the Rider's data to one file: the Profile, the Workout
  * Library and every Ride File, and nothing else. The Profile is copied field
  * by field so credentials (the intervals.icu key now, tokens later) can never
- * reach the file (ADR 0005). The file records a version so a later restore can
+ * reach the file (ADR 0005). Known devices are left out too: a device
+ * identifier means nothing in another browser (ADR 0008). The file records a version so a later restore can
  * tell which layout it is reading.
  */
 
+import type { DeviceMemory } from "./deviceSearch.js";
 import type {
   Library,
   Profile,
@@ -222,11 +224,13 @@ export async function restoreBackup(
   await target.library.replaceAll(backup.profile, backup.workouts);
 }
 
-/** Removes the Profile, every Workout and every Ride File. */
+/** Removes the Profile, every Workout, every Ride File and every Known device. */
 export async function deleteAllData(target: {
   readonly library: Library;
   readonly rides: RideFileStore;
+  readonly devices: Pick<DeviceMemory, "clear">;
 }): Promise<void> {
   await clearRides(target.rides);
   await target.library.clearAll();
+  target.devices.clear();
 }

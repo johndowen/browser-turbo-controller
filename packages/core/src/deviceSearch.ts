@@ -13,6 +13,8 @@ export interface KnownDevice {
 export interface DeviceMemory {
   list(kind: "turbo"): readonly KnownDevice[];
   remember(kind: "turbo", device: KnownDevice): void;
+  /** Forgets every Known device of every kind. */
+  clear(): void;
 }
 
 /** What the browser lets the app reach. Every method may fail or be absent. */
