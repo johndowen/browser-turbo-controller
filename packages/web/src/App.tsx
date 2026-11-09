@@ -1,6 +1,7 @@
 import {
   type ConnectedDevices,
   connectedDevices,
+  deviceSearch,
   findInterruptedRide,
   type InterruptedRide,
   Library,
@@ -12,6 +13,7 @@ import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { formatClock } from "./format.js";
+import { localStorageMemory } from "./knownDevices.js";
 import { type Screen, showsMenu } from "./menu.js";
 import { RideHistory } from "./RideHistory.js";
 import {
@@ -34,6 +36,7 @@ import {
 } from "./storage.js";
 import { applyTheme } from "./theme.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
+import { webBluetoothPort } from "./webBluetooth.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -50,6 +53,35 @@ export function App() {
   const [rerunSetup, setRerunSetup] = useState(false);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<ConnectedDevices>(connectedDevices()).current;
+  const search = useRef(
+    deviceSearch({
+      memory: localStorageMemory(),
+      bluetooth: webBluetoothPort(),
+      timer: {
+        now: () => Date.now(),
+        every: (ms, fn) => {
+          const id = setInterval(fn, ms);
+          return () => clearInterval(id);
+        },
+      },
+      devices,
+    }),
+  ).current;
+  // Looks for Known devices from the moment the app opens, and again whenever
+  // the Rider returns to the page.
+  useEffect(() => {
+    search.start();
+    const back = () => {
+      if (document.visibilityState === "visible") search.search();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+      search.stop();
+    };
+  }, [search]);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -127,6 +159,7 @@ export function App() {
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           devices={devices}
+          onPaired={search.remember}
           onClose={close}
         />
       ) : library && (library.needsSetup || rerunSetup) ? (

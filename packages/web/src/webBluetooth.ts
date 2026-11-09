@@ -3,6 +3,7 @@
 // Web Bluetooth glue for the FTMS adapter: the only place that touches
 // navigator.bluetooth. Chromium only (docs/adr/0002).
 import {
+  type BluetoothPort,
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,
@@ -34,6 +35,7 @@ interface GattServer {
   }>;
 }
 interface BluetoothDevice extends EventTarget {
+  readonly id: string;
   readonly name?: string;
   readonly gatt?: GattServer;
 }
@@ -41,6 +43,7 @@ interface BluetoothApi {
   requestDevice(options: {
     filters: { services: number[] }[];
   }): Promise<BluetoothDevice>;
+  getDevices?(): Promise<BluetoothDevice[]>;
 }
 
 function bluetooth(): BluetoothApi | null {
@@ -120,7 +123,7 @@ function linkTo(device: BluetoothDevice): FtmsLink {
 }
 
 export type PairResult =
-  | { ok: true; turbo: FtmsTurbo }
+  | { ok: true; turbo: FtmsTurbo; id: string }
   | { ok: false; message: string };
 
 /** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
@@ -137,7 +140,7 @@ export async function pairTurbo(
       wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       onError,
     });
-    return { ok: true, turbo };
+    return { ok: true, turbo, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
     return {
@@ -243,3 +246,24 @@ export const pairPowerMeter = () =>
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
   );
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** The Bluetooth port for the automatic search: lists permitted devices and connects one. No policy. */
+export function webBluetoothPort(): BluetoothPort {
+  const seen = new Map<string, BluetoothDevice>();
+  const permitted = async () => {
+    const devices = (await bluetooth()?.getDevices?.()) ?? [];
+    for (const device of devices) seen.set(device.id, device);
+    return devices.map((d) => ({ id: d.id, name: d.name ?? "Turbo" }));
+  };
+  return {
+    permitted,
+    async connectTurbo(id) {
+      const device = seen.get(id);
+      if (!device) throw new Error("Device not permitted");
+      return connectFtmsTurbo(linkTo(device), { wait, onError: () => {} });
+    },
+  };
+}

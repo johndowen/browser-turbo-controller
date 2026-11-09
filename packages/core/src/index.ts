@@ -39,6 +39,7 @@ export {
   simulatedTurbo,
   type Turbo,
 } from "./device.js";
+export * from "./deviceSearch.js";
 export * from "./editHistory.js";
 export { exportFit } from "./fit.js";
 export {

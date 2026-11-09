@@ -114,6 +114,11 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   /** The session-long owner of the paired devices. */
   readonly devices: ConnectedDevices;
+  /** Told when the Rider pairs a device by hand, so it can be remembered. */
+  readonly onPaired?: (
+    kind: "turbo",
+    device: { id: string; name: string },
+  ) => void;
   readonly onClose: () => void;
 }
 
@@ -129,6 +134,7 @@ export function RideScreen({
   riderWeight,
   rideFiles,
   devices,
+  onPaired,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -240,6 +246,7 @@ export function RideScreen({
         );
         if (result.ok) {
           devices.pairTurbo(result.turbo);
+          onPaired?.("turbo", { id: result.id, name: result.turbo.name });
           setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
         } else {
           setMessage({ text: result.message, bad: true });
