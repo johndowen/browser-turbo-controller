@@ -51,9 +51,9 @@ export function startBlocker(
 }
 
 /**
- * The screen before a Ride starts: the Workout, a read-only summary of the connected devices, a single
- * Start Ride button and, only for the simulated Turbo, a collapsed developer
- * Simulator section.
+ * The screen before a Ride starts: the Workout, a read-only summary of the
+ * connected devices, a single Start Ride button and, only for the simulated
+ * Turbo, a collapsed developer Simulator section.
  */
 export function PreRide(p: PreRideProps) {
   const parsed = useMemo(() => parseWorkout(p.text), [p.text]);
@@ -82,7 +82,7 @@ export function PreRide(p: PreRideProps) {
     meter: p.powerMeter,
   };
 
-  const missing = !(
+  const anyDeviceMissing = !(
     p.realTurbo?.connected &&
     p.realStrap?.connected &&
     p.powerMeter?.connected
@@ -168,7 +168,7 @@ export function PreRide(p: PreRideProps) {
             "Optional. Overrides Turbo power.",
           )}
         </ul>
-        {missing ? (
+        {anyDeviceMissing ? (
           <button type="button" className="btn" onClick={p.onOpenDevices}>
             Open Devices
           </button>
