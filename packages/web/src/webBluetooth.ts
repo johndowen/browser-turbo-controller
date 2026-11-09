@@ -39,6 +39,7 @@ interface BluetoothDevice extends EventTarget {
   readonly id: string;
   readonly name?: string;
   readonly gatt?: GattServer;
+  forget?(): Promise<void>;
 }
 interface BluetoothApi {
   requestDevice(options: {
@@ -259,8 +260,16 @@ export function webBluetoothPort(): BluetoothPort {
     for (const device of devices) seen.set(device.id, device);
     return devices.map((d) => ({ id: d.id, name: d.name ?? "Device" }));
   };
+  const find = async (id: string) =>
+    seen.get(id) ?? (await permitted(), seen.get(id));
   return {
     permitted,
+    async close(id) {
+      (await find(id))?.gatt?.disconnect();
+    },
+    async revoke(id) {
+      await (await find(id))?.forget?.();
+    },
     async connectTurbo(id) {
       const device = seen.get(id);
       if (!device) throw new Error("Device not permitted");

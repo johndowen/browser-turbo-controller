@@ -10,6 +10,10 @@ const search = (stale: KnownDevice[] = []) => ({
   start: () => undefined,
   search: () => undefined,
   needsFreshPair: () => stale,
+  paused: () => [],
+  forget: () => undefined,
+  disconnect: () => undefined,
+  reconnect: () => undefined,
   remember: () => undefined,
   manual: <T,>(p: () => Promise<T>) => p(),
   stop: () => undefined,
@@ -58,7 +62,8 @@ describe("Devices tab", () => {
     );
     for (const label of ["Turbo", "Heart-rate strap", "Power meter"])
       expect(html).toContain(label);
-    expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(3);
+    expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(6);
+    expect(html).toContain("Forget old");
     expect(html).toContain("Pair");
     expect(html).toContain("Needs a fresh pair");
     // No Web Bluetooth in the test environment.

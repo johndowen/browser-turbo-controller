@@ -44,6 +44,20 @@ export function localStorageMemory(): DeviceMemory {
         // Storage is unavailable: nothing is remembered.
       }
     },
+    forget(kind, id) {
+      try {
+        const all = read();
+        localStorage.setItem(
+          KEY,
+          JSON.stringify({
+            ...all,
+            [kind]: readKnown(all[kind]).filter((d) => d.id !== id),
+          }),
+        );
+      } catch {
+        // Storage is unavailable: nothing is remembered.
+      }
+    },
     clear() {
       try {
         localStorage.removeItem(KEY);

@@ -25,6 +25,7 @@ function setup(opts: {
   knownMeters?: KnownDevice[];
   storageBroken?: boolean;
   supported?: boolean;
+  revokes?: boolean;
 }) {
   const stored: Record<DeviceKind, KnownDevice[]> = {
     turbo: [...(opts.known ?? [])],
@@ -43,10 +44,16 @@ function setup(opts: {
       if (i >= 0) list[i] = device;
       else list.push(device);
     },
+    forget(kind, id) {
+      if (opts.storageBroken) throw new Error("denied");
+      stored[kind] = stored[kind].filter((d) => d.id !== id);
+    },
     clear() {
       for (const kind of KINDS) stored[kind].length = 0;
     },
   };
+  const closed: string[] = [];
+  const revoked: string[] = [];
   const reachable = new Map<string, Device>();
   const permitted = new Set<string>();
   let gate: Promise<void> | null = null;
@@ -77,6 +84,16 @@ function setup(opts: {
       return (await connect(id)) as Turbo;
     },
     connectSensor: (_kind, id) => connect(id),
+    async close(id) {
+      closed.push(id);
+    },
+    ...(opts.revokes === false
+      ? {}
+      : {
+          async revoke(id: string) {
+            revoked.push(id);
+          },
+        }),
     onAdvertising(listener) {
       advertise = listener;
       return () => {};
@@ -96,6 +113,9 @@ function setup(opts: {
     devices,
     search,
     stored: stored.turbo,
+    storedOf: (kind: DeviceKind) => stored[kind],
+    closed,
+    revoked,
     storedStraps: stored.strap,
     mostAtOnce: () => mostAtOnce,
     order,
@@ -445,5 +465,102 @@ describe("strap and power meter", () => {
     t.search.start();
     await settle();
     expect(t.search.needsFreshPair("strap")).toEqual([]);
+  });
+
+  describe("forget and disconnect", () => {
+    const connected = async (opts: Parameters<typeof setup>[0] = {}) => {
+      const t = setup({
+        known: [kickr, { id: "wahoo", name: "Wahoo", lastUsed: 1 }],
+        knownStraps: [whoop],
+        ...opts,
+      });
+      t.appears("kickr");
+      t.appears("whoop", simulatedHeartRateStrap());
+      t.search.start();
+      await settle();
+      return t;
+    };
+
+    it("forgets only that device, closes it and revokes permission", async () => {
+      const t = await connected();
+      t.search.forget("turbo", "kickr");
+      await settle();
+      expect(t.storedOf("turbo").map((d) => d.id)).toEqual(["wahoo"]);
+      expect(t.storedOf("strap").map((d) => d.id)).toEqual(["whoop"]);
+      expect(t.devices.state("turbo")).toBe("none");
+      expect(t.devices.state("strap")).toBe("connected");
+      expect(t.closed).toEqual(["kickr"]);
+      expect(t.revoked).toEqual(["kickr"]);
+    });
+
+    it("forgets a device that is not connected without closing anything", async () => {
+      const t = await connected();
+      t.search.forget("turbo", "wahoo");
+      await settle();
+      expect(t.storedOf("turbo").map((d) => d.id)).toEqual(["kickr"]);
+      expect(t.devices.state("turbo")).toBe("connected");
+      expect(t.closed).toEqual([]);
+      expect(t.revoked).toEqual(["wahoo"]);
+    });
+
+    it("forgets when the browser cannot revoke permission", async () => {
+      const t = await connected({ revokes: false });
+      t.search.forget("turbo", "kickr");
+      await settle();
+      expect(t.storedOf("turbo").map((d) => d.id)).toEqual(["wahoo"]);
+      expect(t.closed).toEqual(["kickr"]);
+    });
+
+    it("forgets even when storage is unavailable", async () => {
+      const t = setup({ storageBroken: true });
+      t.search.forget("turbo", "kickr");
+      await settle();
+      expect(t.revoked).toEqual(["kickr"]);
+    });
+
+    it("disconnects, keeps the device known and stops reconnecting it", async () => {
+      const t = await connected();
+      t.search.disconnect("turbo");
+      await settle();
+      expect(t.closed).toEqual(["kickr"]);
+      expect(t.revoked).toEqual([]);
+      expect(t.storedOf("turbo").map((d) => d.id)).toContain("kickr");
+      expect(t.devices.state("turbo")).toBe("none");
+      t.search.search();
+      t.tick();
+      t.advertise("kickr");
+      await settle();
+      expect(t.devices.state("turbo")).toBe("none");
+      expect(t.search.paused("turbo").map((d) => d.id)).toEqual(["kickr"]);
+    });
+
+    it("lets another known device of the kind connect while one is paused", async () => {
+      const t = await connected();
+      t.appears("wahoo");
+      t.search.disconnect("turbo");
+      await settle();
+      t.search.search();
+      await settle();
+      expect(t.devices.turbo).not.toBeNull();
+      expect(t.order.at(-1)).toBe("wahoo");
+    });
+
+    it("reconnects when the Rider asks", async () => {
+      const t = await connected();
+      t.search.disconnect("turbo");
+      await settle();
+      t.search.reconnect("turbo");
+      await settle();
+      expect(t.devices.state("turbo")).toBe("connected");
+      expect(t.search.paused("turbo")).toEqual([]);
+    });
+
+    it("forgetting a paused device clears its pause", async () => {
+      const t = await connected();
+      t.search.disconnect("turbo");
+      t.search.forget("turbo", "kickr");
+      await settle();
+      expect(t.search.paused("turbo")).toEqual([]);
+    });
   });
 });

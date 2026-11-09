@@ -99,6 +99,16 @@ export function DevicesScreen({
                 </p>
               ) : null}
               {error ? <p role="alert">{error}</p> : null}
+              {search.paused(kind).length > 0 ? (
+                <p>
+                  Disconnected:{" "}
+                  {search
+                    .paused(kind)
+                    .map((d) => d.name)
+                    .join(", ")}
+                  . It is not reconnected until you ask.
+                </p>
+              ) : null}
               <button
                 type="button"
                 disabled={!supported || pairing !== null}
@@ -110,6 +120,40 @@ export function DevicesScreen({
                     ? "Pairing…"
                     : "Pair"}
               </button>
+              {status.connected ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    search.disconnect(kind);
+                    refresh();
+                  }}
+                >
+                  Disconnect
+                </button>
+              ) : null}
+              {search.paused(kind).length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    search.reconnect(kind);
+                    refresh();
+                  }}
+                >
+                  Reconnect
+                </button>
+              ) : null}
+              {known(kind).map((device) => (
+                <button
+                  key={device.id}
+                  type="button"
+                  onClick={() => {
+                    search.forget(kind, device.id);
+                    refresh();
+                  }}
+                >
+                  Forget {device.name}
+                </button>
+              ))}
             </li>
           );
         })}

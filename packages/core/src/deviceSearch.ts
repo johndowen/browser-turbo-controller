@@ -13,6 +13,8 @@ export interface KnownDevice {
 export interface DeviceMemory {
   list(kind: DeviceKind): readonly KnownDevice[];
   remember(kind: DeviceKind, device: KnownDevice): void;
+  /** Forgets one Known device. */
+  forget(kind: DeviceKind, id: string): void;
   /** Forgets every Known device of every kind. */
   clear(): void;
 }
@@ -24,6 +26,10 @@ export interface BluetoothPort {
   connectTurbo(id: string): Promise<Turbo>;
   /** Connects a heart-rate strap or power meter. */
   connectSensor(kind: "strap" | "meter", id: string): Promise<Device>;
+  /** Closes the connection to a device. */
+  close(id: string): Promise<void>;
+  /** Optional: asks the browser to revoke its permission for a device. */
+  revoke?(id: string): Promise<void>;
   /** Optional: tells the listener when a device is seen advertising. Returns an unsubscribe. */
   onAdvertising?(listener: (id: string) => void): () => void;
 }
@@ -44,6 +50,17 @@ export interface DeviceSearch {
    * search: the Rider needs to pair them afresh. Empty when the browser could
    * not list its devices, since nothing is then known to be missing.
    */
+  /** Known devices of a kind the Rider disconnected: not reconnected automatically until asked. */
+  paused(kind: DeviceKind): readonly KnownDevice[];
+  /**
+   * Forgets one Known device: removes it from the memory, closes it if it is
+   * connected and revokes the browser's permission where supported.
+   */
+  forget(kind: DeviceKind, id: string): void;
+  /** Closes the connected device of a kind but keeps it known, pausing its automatic reconnection. */
+  disconnect(kind: DeviceKind): void;
+  /** The Rider asks for a kind's paused devices again: lifts the pause and looks now. */
+  reconnect(kind: DeviceKind): void;
   needsFreshPair(kind: DeviceKind): readonly KnownDevice[];
   /** Records a device the Rider paired by hand, or updates its name and last-used time. */
   remember(kind: DeviceKind, device: { id: string; name: string }): void;
@@ -102,6 +119,8 @@ export function deviceSearch(ports: {
   let busy = false;
   let manualPairs = 0;
   let stops: (() => void)[] = [];
+  const connectedIds: Partial<Record<DeviceKind, string>> = {};
+  const pausedIds = new Set<string>();
   let permittedIds: ReadonlySet<string> | null = null;
 
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
@@ -112,11 +131,21 @@ export function deviceSearch(ports: {
     }
   };
   const remember = (kind: DeviceKind, device: { id: string; name: string }) => {
+    // Pairing a device by hand is the Rider asking for it.
+    pausedIds.delete(device.id);
+    connectedIds[kind] = device.id;
     try {
       memory.remember(kind, { ...device, lastUsed: timer.now() });
     } catch {
       // Storage is unavailable: the app works and remembers nothing.
     }
+  };
+  /** Hands back the connected device of a kind and closes its connection. */
+  const release = (kind: DeviceKind) => {
+    const id = connectedIds[kind];
+    delete connectedIds[kind];
+    devices.unpair(kind);
+    if (id !== undefined) void bluetooth.close(id).catch(() => {});
   };
   const standAside = (kind: DeviceKind) =>
     manualPairs > 0 || devices.state(kind) === "connected";
@@ -124,7 +153,7 @@ export function deviceSearch(ports: {
   const findKind = async (kind: DeviceKind, ids: ReadonlySet<string>) => {
     if (standAside(kind)) return;
     for (const candidate of known(kind)) {
-      if (!ids.has(candidate.id)) continue;
+      if (!ids.has(candidate.id) || pausedIds.has(candidate.id)) continue;
       let device: Device;
       try {
         device =
@@ -189,6 +218,26 @@ export function deviceSearch(ports: {
       search();
     },
     search,
+    paused: (kind) => known(kind).filter((d) => pausedIds.has(d.id)),
+    forget(kind, id) {
+      pausedIds.delete(id);
+      try {
+        memory.forget(kind, id);
+      } catch {
+        // Storage is unavailable: there is nothing to remove.
+      }
+      if (connectedIds[kind] === id) release(kind);
+      void bluetooth.revoke?.(id).catch(() => {});
+    },
+    disconnect(kind) {
+      const id = connectedIds[kind];
+      if (id !== undefined) pausedIds.add(id);
+      release(kind);
+    },
+    reconnect(kind) {
+      for (const device of known(kind)) pausedIds.delete(device.id);
+      search();
+    },
     needsFreshPair(kind) {
       const ids = permittedIds;
       return ids ? known(kind).filter((d) => !ids.has(d.id)) : [];
