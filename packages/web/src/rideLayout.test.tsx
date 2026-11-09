@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { memoryRideFileStore, Ride } from "@turbo/core";
+import { connectedDevices, memoryRideFileStore, Ride } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { createSimulation, RideScreen } from "./RideScreen.js";
@@ -31,6 +31,7 @@ function render(adjustment = 0) {
       ftp={200}
       riderWeight={75}
       rideFiles={memoryRideFileStore()}
+      devices={connectedDevices()}
       onClose={() => undefined}
     />,
   );
