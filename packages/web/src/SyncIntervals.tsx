@@ -2,13 +2,15 @@ import {
   type ActivityOutcome,
   type CancelToken,
   type DateRange,
-  defaultSyncRange,
   intervalsIcuActivitySource,
+  isLargeSyncRange,
   type Library,
   type RideFileStore,
   type SyncProgress,
+  type SyncRangeOption,
   type SyncResult,
   syncIntervalsIcu,
+  syncRangeFor,
 } from "@turbo/core";
 import { useRef, useState } from "react";
 import { getFromIntervals } from "./storage.js";
@@ -16,6 +18,12 @@ import { getFromIntervals } from "./storage.js";
 const source = intervalsIcuActivitySource(getFromIntervals);
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
+
+const RANGE_OPTIONS: readonly (readonly [SyncRangeOption, string])[] = [
+  ["6-weeks", "6 weeks"],
+  ["this-season", "This season"],
+  ["since-start", "Since start"],
+];
 
 const outcomeText = (a: ActivityOutcome) => {
   switch (a.status) {
@@ -54,18 +62,18 @@ export function SyncIntervals({
   onOpenSettings: () => void;
 }) {
   const credentials = library.intervalsCredentials;
+  const [option, setOption] = useState<SyncRangeOption | null>("6-weeks");
   const [range, setRange] = useState<DateRange>(() =>
-    defaultSyncRange(
-      library.startingForm
-        ? {
-            date: library.startingForm.asOf,
-            fitness: library.startingForm.fitness,
-            fatigue: library.startingForm.fatigue,
-          }
-        : undefined,
-      Date.now(),
-    ),
+    syncRangeFor("6-weeks", Date.now()),
   );
+  const choose = (o: SyncRangeOption) => {
+    setOption(o);
+    setRange(syncRangeFor(o, Date.now()));
+  };
+  const edit = (r: DateRange) => {
+    setOption(null);
+    setRange(r);
+  };
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
@@ -110,6 +118,24 @@ export function SyncIntervals({
 
   return (
     <section className="calendar-sync" aria-label="Sync from intervals.icu">
+      <div
+        className="calendar-sync-options"
+        role="radiogroup"
+        aria-label="Date range"
+      >
+        {RANGE_OPTIONS.map(([o, label]) => (
+          <label key={o} className="calendar-sync-option">
+            <input
+              type="radio"
+              name="sync-range"
+              checked={option === o}
+              disabled={running}
+              onChange={() => choose(o)}
+            />{" "}
+            {label}
+          </label>
+        ))}
+      </div>
       <div className="calendar-sync-controls">
         <label>
           From{" "}
@@ -118,7 +144,7 @@ export function SyncIntervals({
             value={range.from}
             max={range.to}
             disabled={running}
-            onChange={(e) => setRange({ ...range, from: e.target.value })}
+            onChange={(e) => edit({ ...range, from: e.target.value })}
           />
         </label>
         <label>
@@ -128,7 +154,7 @@ export function SyncIntervals({
             value={range.to}
             min={range.from}
             disabled={running}
-            onChange={(e) => setRange({ ...range, to: e.target.value })}
+            onChange={(e) => edit({ ...range, to: e.target.value })}
           />
         </label>
         <button
@@ -149,6 +175,13 @@ export function SyncIntervals({
           </button>
         ) : null}
       </div>
+      {isLargeSyncRange(range) ? (
+        <p className="calendar-sync-note">
+          This is a large range and may take a while. You can stop the sync and
+          run it again; rides already in the app are skipped, so nothing is
+          duplicated.
+        </p>
+      ) : null}
       {running ? (
         <p role="status">
           {progress
