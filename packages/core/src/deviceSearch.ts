@@ -148,13 +148,8 @@ export function deviceSearch(ports: {
   /** One attempt at a time across all kinds; a kind that fails never blocks the next. */
   const findAll = async () => {
     if (KINDS.every((kind) => known(kind).length === 0)) return;
-    let ids: ReadonlySet<string>;
-    try {
-      ids = new Set((await bluetooth.permitted()).map((p) => p.id));
-    } catch (error) {
-      permittedIds = null;
-      throw error;
-    }
+    permittedIds = null; // stays unknown if listing fails
+    const ids = new Set((await bluetooth.permitted()).map((p) => p.id));
     permittedIds = ids;
     const kinds = KINDS.filter(
       (kind) => !standAside(kind) && known(kind).length > 0,
