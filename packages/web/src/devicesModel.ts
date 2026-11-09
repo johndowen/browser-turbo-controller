@@ -26,7 +26,7 @@ export function kindStatus(
   },
 ): KindStatus {
   const { devices } = ports;
-  const device = kind === "turbo" ? devices.turbo : devices[kind];
+  const device = devices[kind];
   const stale = ports.needsFreshPair(kind);
   const base = {
     kind,
