@@ -260,8 +260,10 @@ export function webBluetoothPort(): BluetoothPort {
     for (const device of devices) seen.set(device.id, device);
     return devices.map((d) => ({ id: d.id, name: d.name ?? "Device" }));
   };
-  const find = async (id: string) =>
-    seen.get(id) ?? (await permitted(), seen.get(id));
+  const find = async (id: string) => {
+    if (!seen.has(id)) await permitted();
+    return seen.get(id);
+  };
   return {
     permitted,
     async close(id) {
