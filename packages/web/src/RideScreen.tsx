@@ -462,6 +462,11 @@ function RideStatus({
     state.phase === "paused" ||
     state.phase === "waiting" ||
     state.phase === "finished";
+  const showOpenDevices =
+    !discarded &&
+    state.phase === "paused" &&
+    state.pauseReason === "crash-recovery" &&
+    recoveredStatus(state).needsDevices;
 
   return (
     <>
@@ -477,10 +482,7 @@ function RideStatus({
         ) : showPhase ? (
           <b>{status(state)}</b>
         ) : null}
-        {!discarded &&
-        state.phase === "paused" &&
-        state.pauseReason === "crash-recovery" &&
-        recoveredStatus(state).needsDevices ? (
+        {showOpenDevices ? (
           <button type="button" onClick={onOpenDevices}>
             Open Devices
           </button>
