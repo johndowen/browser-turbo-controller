@@ -85,6 +85,7 @@ export function DevicesScreen({
             needsFreshPair: search.needsFreshPair,
           });
           const error = errors[kind];
+          const paused = search.paused(kind);
           return (
             <li key={kind} className="card devices__kind">
               <h3>
@@ -99,14 +100,10 @@ export function DevicesScreen({
                 </p>
               ) : null}
               {error ? <p role="alert">{error}</p> : null}
-              {search.paused(kind).length > 0 ? (
+              {paused.length > 0 ? (
                 <p>
-                  Disconnected:{" "}
-                  {search
-                    .paused(kind)
-                    .map((d) => d.name)
-                    .join(", ")}
-                  . It is not reconnected until you ask.
+                  Disconnected: {paused.map((d) => d.name).join(", ")}. It is
+                  not reconnected until you ask.
                 </p>
               ) : null}
               <button
@@ -131,7 +128,7 @@ export function DevicesScreen({
                   Disconnect
                 </button>
               ) : null}
-              {search.paused(kind).length > 0 ? (
+              {paused.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => {

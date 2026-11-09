@@ -50,6 +50,7 @@ export interface DeviceSearch {
    * search: the Rider needs to pair them afresh. Empty when the browser could
    * not list its devices, since nothing is then known to be missing.
    */
+  needsFreshPair(kind: DeviceKind): readonly KnownDevice[];
   /** Known devices of a kind the Rider disconnected: not reconnected automatically until asked. */
   paused(kind: DeviceKind): readonly KnownDevice[];
   /**
@@ -61,7 +62,6 @@ export interface DeviceSearch {
   disconnect(kind: DeviceKind): void;
   /** The Rider asks for a kind's paused devices again: lifts the pause and looks now. */
   reconnect(kind: DeviceKind): void;
-  needsFreshPair(kind: DeviceKind): readonly KnownDevice[];
   /** Records a device the Rider paired by hand, or updates its name and last-used time. */
   remember(kind: DeviceKind, device: { id: string; name: string }): void;
   /**
