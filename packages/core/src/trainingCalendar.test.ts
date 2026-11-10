@@ -1,12 +1,9 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access is known present here; checked by tests
 import { describe, expect, it } from "vitest";
 import {
-  buildCalendar,
   dailyLoads,
   fitnessSeries,
-  linkPlans,
   type PlannedWorkout,
-  projectWeeks,
   type RideSummary,
   trainingCalendar,
 } from "./index.js";
@@ -66,38 +63,29 @@ describe.each([
   const input = { rides, plans, today, start: st };
   const tc = trainingCalendar(input);
 
-  it("gives the Calendar weeks the existing code gives", () => {
-    const old = buildCalendar(
-      rides,
-      today,
-      st,
-      plans.map((p) => p.date),
-    );
-    expect(tc.weeks.map((w) => w.weekStart)).toEqual(
-      old.map((w) => w.weekStart),
-    );
-    for (const [i, w] of old.entries()) {
-      const n = tc.weeks[i]!;
-      expect(n.days.map((d) => [d.date, d.rides])).toEqual(
-        w.days.map((d) => [d.date, d.rides]),
-      );
-      expect(n.rideCount).toBe(w.rideCount);
-      expect(n.durationSeconds).toBe(w.durationSeconds);
-      expect(n.distanceMeters).toBe(w.distanceMeters);
-      expect(n.load).toBe(w.load);
-      expect(n.fitness).toEqual(w.fitness);
-    }
+  it("lists the Calendar weeks newest first with all seven days", () => {
+    const starts = tc.weeks.map((w) => w.weekStart);
+    expect(starts[0]).toBe("2026-11-09");
+    expect(starts).toEqual([...starts].sort().reverse());
+    expect(tc.weeks.every((w) => w.days.length === 7)).toBe(true);
+    const week = tc.weeks.find((w) => w.weekStart === "2026-11-02")!;
+    expect(week.rideCount).toBe(1);
+    expect(week.durationSeconds).toBe(3600);
+    expect(week.distanceMeters).toBe(30000);
+    expect(week.load).toBe(120);
   });
 
-  it("gives the plan links the existing code gives", () => {
-    const old = linkPlans(plans, rides, today);
-    expect(tc.links.map((l) => [l.plan, l.status, l.rides, l.percent])).toEqual(
-      old.map((l) => [l.plan, l.status, l.rides, l.percent]),
-    );
+  it("links each plan to the Rides of its date in date order", () => {
+    expect(tc.links.map((l) => l.plan?.date)).toEqual(plans.map((p) => p.date));
+    expect(tc.links[0]!.rides.map((r) => r.id)).toEqual(["a", "b"]);
   });
 
-  it("gives the projected weeks the existing code gives", () => {
-    expect(tc.projections).toEqual(projectWeeks(plans, rides, today, st));
+  it("projects every week from the earliest to the latest Ride or plan", () => {
+    expect(tc.projections.map((w) => w.weekStart)[0]).toBe("2026-11-23");
+    expect(tc.projections.at(-1)!.weekStart).toBe("2026-10-12");
+    const week = tc.projections.find((w) => w.weekStart === "2026-11-09")!;
+    expect(week.plannedLoad).toBe(160);
+    expect(week.riddenLoad).toBe(0);
   });
 
   it("gives the Fitness series the Fitness chart draws", () => {
@@ -179,9 +167,7 @@ describe("trainingCalendar cases", () => {
       today,
     });
     expect(onlyPlans.weeks).toEqual([]);
-    expect(onlyPlans.projections).toEqual(
-      projectWeeks([plan("2026-11-12", 50)], [], today),
-    );
+    expect(onlyPlans.projections.map((w) => w.plannedLoad)).toEqual([50]);
   });
 
   it("lists the horizon weeks from the Monday of today, with plan status and projection", () => {

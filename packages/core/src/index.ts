@@ -22,12 +22,6 @@ export {
 } from "./backup.js";
 export { calculate, type PowerStats } from "./calc.js";
 export {
-  buildCalendar,
-  type CalendarDay,
-  type CalendarWeek,
-  type WeekFitness,
-} from "./calendar.js";
-export {
   type Device,
   type Reading,
   type SimulatedHeartRateStrap,
@@ -65,7 +59,6 @@ export {
   formZone,
   localDay,
   MIN_FITNESS_DAYS,
-  type OutdoorRideLoad,
   stepDay,
 } from "./fitness.js";
 export {
@@ -151,7 +144,6 @@ export {
   patternDefinition,
   resolvePatternValues,
 } from "./patterns.js";
-export * from "./planLink.js";
 export * from "./plannedWorkouts.js";
 export {
   isValidDate,
