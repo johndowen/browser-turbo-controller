@@ -2,6 +2,7 @@ import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { movePlanTo, planOnDate } from "./planning.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
 const noop = () => undefined;
@@ -137,5 +138,119 @@ describe("Ride replaces its plan", () => {
     expect(html).toContain("Ridden Load");
     expect(html).toContain("Projected");
     expect(html).toContain("Form");
+  });
+});
+
+describe("Planning, replacing, moving and removing on the Calendar", () => {
+  const yes = async () => true;
+  const label = (key: string) =>
+    new Date(
+      Number(key.slice(0, 4)),
+      Number(key.slice(5, 7)) - 1,
+      Number(key.slice(8)),
+    ).toLocaleDateString(undefined, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
+  const calendar = (library: Library) =>
+    renderToStaticMarkup(
+      <PlanningCalendar library={library} onChange={noop} today="2030-01-09" />,
+    );
+  /** The Calendar day cell for a date, as markup. */
+  const cell = (html: string, key: string) =>
+    html
+      .split('<div class="plan-day')
+      .find((c) => c.includes(`>${label(key)}</div>`)) ?? "";
+  const starter = STARTER_WORKOUTS[0]!;
+
+  it("plans a Workout picked on a Calendar day onto that date", async () => {
+    const library = await open();
+    const created = await library.create("Mine", "-30m 90%");
+    if (!created.ok) throw new Error("could not save");
+    const mine = created.workout;
+    const outcome = await planOnDate(
+      library,
+      "2030-01-11",
+      { kind: "saved", name: mine.name, text: mine.text },
+      yes,
+    );
+    expect(outcome.ok).toBe(true);
+    const html = calendar(library);
+    expect(cell(html, "2030-01-11")).toContain("Mine");
+    expect(cell(html, "2030-01-12")).not.toContain("Mine");
+  });
+
+  it("plans from Workout detail on the chosen date, and the Calendar shows it", async () => {
+    const library = await open();
+    const outcome = await planOnDate(
+      library,
+      "2030-01-15",
+      { kind: "starter", id: starter.id },
+      yes,
+    );
+    expect(outcome.ok).toBe(true);
+    expect(library.plans).toHaveLength(1);
+    expect(library.plans[0]?.date).toBe("2030-01-15");
+    expect(cell(calendar(library), "2030-01-15")).toContain(starter.name);
+  });
+
+  it("plans a Starter Workout without saving it to My Library", async () => {
+    const library = await open();
+    await planOnDate(
+      library,
+      "2030-01-10",
+      { kind: "starter", id: starter.id },
+      yes,
+    );
+    expect(library.workouts).toHaveLength(0);
+    expect(cell(calendar(library), "2030-01-10")).toContain(starter.name);
+  });
+
+  it("asks before replacing an occupied day and keeps the plan if declined", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "First", "-60m 100%");
+    const asked: string[] = [];
+    const outcome = await planOnDate(
+      library,
+      "2030-01-10",
+      { kind: "starter", id: starter.id },
+      async (m) => {
+        asked.push(m);
+        return false;
+      },
+    );
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("First");
+    expect(outcome).toMatchObject({ ok: false, cancelled: true });
+    const kept = cell(calendar(library), "2030-01-10");
+    expect(kept).toContain("First");
+    expect(kept).not.toContain(starter.name);
+    await planOnDate(
+      library,
+      "2030-01-10",
+      { kind: "starter", id: starter.id },
+      yes,
+    );
+    expect(cell(calendar(library), "2030-01-10")).toContain(starter.name);
+  });
+
+  it("moves a plan to another date", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const outcome = await movePlanTo(library, "2030-01-10", "2030-01-13", yes);
+    expect(outcome.ok).toBe(true);
+    const html = calendar(library);
+    expect(cell(html, "2030-01-10")).not.toContain("Steady");
+    expect(cell(html, "2030-01-13")).toContain("Steady");
+  });
+
+  it("removes a plan, leaving the day free to plan again", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    await library.removePlan("2030-01-10");
+    const day = cell(calendar(library), "2030-01-10");
+    expect(day).not.toContain("Steady");
+    expect(day).toContain("plan-add");
   });
 });
