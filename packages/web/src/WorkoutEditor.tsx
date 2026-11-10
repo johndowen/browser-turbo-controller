@@ -154,8 +154,6 @@ export function WorkoutEditor({
     onTextChange(next);
   };
 
-  const chooseMode = onModeChange;
-
   // "Fix in Text mode": once the textarea is showing, put the caret at the error line.
   useEffect(() => {
     if (mode !== "text" || fixLine === null || !textarea.current) return;
@@ -207,7 +205,7 @@ export function WorkoutEditor({
             type="button"
             className="btn"
             aria-pressed={mode === "visual"}
-            onClick={() => chooseMode("visual")}
+            onClick={() => onModeChange("visual")}
           >
             Visual
           </button>
@@ -215,7 +213,7 @@ export function WorkoutEditor({
             type="button"
             className="btn"
             aria-pressed={mode === "text"}
-            onClick={() => chooseMode("text")}
+            onClick={() => onModeChange("text")}
           >
             Text
           </button>
@@ -279,7 +277,7 @@ export function WorkoutEditor({
                 className="btn"
                 onClick={() => {
                   setFixLine(modelResult.errors[0]!.line);
-                  chooseMode("text");
+                  onModeChange("text");
                 }}
               >
                 Fix in Text mode
