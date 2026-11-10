@@ -8,6 +8,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { BLUETOOTH_ARGS, simulateHeartRateStrap } from "./shots/bluetooth.mjs";
 
 const WIDTHS = [390, 1280];
 const HEIGHT = 844;
@@ -50,16 +51,17 @@ function serve() {
   );
 }
 
-async function launch() {
+async function launch(extraArgs = []) {
+  const args = ["--no-sandbox", ...extraArgs];
   try {
-    return await chromium.launch({ args: ["--no-sandbox"] });
+    return await chromium.launch({ args });
   } catch (error) {
     if (!/Executable doesn't exist/.test(String(error))) throw error;
     console.log("Chromium is missing: installing it (once).");
     execFileSync("pnpm", ["exec", "playwright-core", "install", "chromium"], {
       stdio: "inherit",
     });
-    return chromium.launch({ args: ["--no-sandbox"] });
+    return chromium.launch({ args });
   }
 }
 
@@ -98,7 +100,7 @@ async function seed(page) {
 }
 
 async function run(name, scenario, width, base, problems) {
-  const browser = await launch();
+  const browser = await launch(scenario.bluetooth ? BLUETOOTH_ARGS : []);
   const context = await browser.newContext({
     viewport: { width, height: HEIGHT },
     serviceWorkers: "block",
@@ -127,6 +129,8 @@ async function run(name, scenario, width, base, problems) {
     globalThis.Date = Shifted;
   }, NOW.getTime() - Date.now());
   try {
+    if (scenario.bluetooth === "heart-rate-strap")
+      await simulateHeartRateStrap(browser, page);
     await page.goto(base + (scenario.start ?? ""));
     if (scenario.seed !== false) await seed(page);
     await page.waitForLoadState("networkidle");
