@@ -238,7 +238,10 @@ describe("the log of a manual pairing", () => {
   const events = (log: ReturnType<typeof newLog>) =>
     log.entries().map((e: BluetoothLogEntry) => e.event);
   const entry = (log: ReturnType<typeof newLog>, event: string) =>
-    log.entries().find((e) => e.event === event)?.detail as Record<string, any>;
+    log.entries().find((e) => e.event === event)?.detail as Record<
+      string,
+      unknown
+    >;
 
   it("records the chooser, device, attempt, services, control and outcome of a Turbo", async () => {
     const log = newLog();
