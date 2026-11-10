@@ -8,6 +8,7 @@ import {
   type RideFileStore,
 } from "@turbo/core";
 import { useState } from "react";
+import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
 
 export const loadSourceText = (source: LoadSource) =>
@@ -86,17 +87,13 @@ export function OutdoorRidePanel({
               onChange={(e) => setText(e.target.value)}
             />
           </label>{" "}
-          <button type="submit">Save Load</button>
+          <Button type="submit">Save Load</Button>
         </form>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <button
-        type="button"
-        className="btn btn--danger"
-        onClick={() => void remove()}
-      >
+      <Button variant="danger" onClick={() => void remove()}>
         Delete this Ride…
-      </button>
+      </Button>
     </div>
   );
 }

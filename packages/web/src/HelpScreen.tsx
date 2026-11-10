@@ -1,4 +1,4 @@
-import { Button } from "./components.js";
+import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { HELP_ENTRIES, type HelpTarget } from "./helpEntries.js";
 import { Icon } from "./icons.js";
@@ -22,11 +22,11 @@ export function HelpScreen({
       </div>
       <div className="settings__column">
         {HELP_ENTRIES.map((entry) => (
-          <div key={entry.question} className="card help__entry">
+          <Card key={entry.question} className="help__entry">
             <h3>{entry.question}</h3>
             <p>{entry.answer}</p>
             <Button onClick={() => onOpen(entry.target)}>{entry.action}</Button>
-          </div>
+          </Card>
         ))}
       </div>
     </section>

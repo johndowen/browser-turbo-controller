@@ -1,0 +1,12 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "shot": "preride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "shot": "ride" }
+  ]
+}
