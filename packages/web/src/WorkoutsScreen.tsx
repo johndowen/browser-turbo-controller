@@ -25,6 +25,14 @@ import { Button, Card, Chip, EmptyState, FilterBar } from "./components.js";
 
 export type Source = "all" | "starter" | "mine";
 
+/** What Clear filters resets every filter to. */
+export const CLEARED_FILTERS = {
+  query: "",
+  source: "all",
+  zone: null,
+  band: null,
+} as const;
+
 interface LibraryCard {
   key: string;
   view: View;
@@ -272,10 +280,10 @@ export function WorkoutsScreen({
   });
   const filtering = needle !== "" || zoneId !== null || bandId !== null;
   const clearFilters = () => {
-    setQuery("");
-    setSource("all");
-    setZoneId(null);
-    setBandId(null);
+    setQuery(CLEARED_FILTERS.query);
+    setSource(CLEARED_FILTERS.source);
+    setZoneId(CLEARED_FILTERS.zone);
+    setBandId(CLEARED_FILTERS.band);
   };
   return (
     <section className="wk-screen">

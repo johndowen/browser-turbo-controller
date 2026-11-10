@@ -1,7 +1,12 @@
 import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Source, type View, WorkoutsScreen } from "./WorkoutsScreen.js";
+import {
+  CLEARED_FILTERS,
+  type Source,
+  type View,
+  WorkoutsScreen,
+} from "./WorkoutsScreen.js";
 
 const noop = () => undefined;
 const render = (
@@ -203,5 +208,42 @@ describe("Workouts Zone and Duration filters", () => {
     const html = renderF(lib, "Z7", "over-90");
     expect(html).toContain("No Workouts match");
     expect(html).toContain("Clear filters");
+  });
+});
+
+describe("Clear filters", () => {
+  it("an empty combination offers Clear filters, and clearing restores every Workout", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("Zed Tempo", "Main\n-10m 80%");
+    const empty = renderToStaticMarkup(
+      <WorkoutsScreen
+        library={lib}
+        ftp={200}
+        initialSource="mine"
+        initialZone="Z3"
+        initialBand="over-90"
+        onChange={noop}
+        onRide={noop}
+        onOpenSettings={noop}
+      />,
+    );
+    expect(empty).toContain("No Workouts match");
+    expect(empty).toContain("Clear filters");
+    expect(empty).not.toContain("Zed Tempo");
+    const cleared = renderToStaticMarkup(
+      <WorkoutsScreen
+        library={lib}
+        ftp={200}
+        initialSource={CLEARED_FILTERS.source}
+        initialQuery={CLEARED_FILTERS.query}
+        initialZone={CLEARED_FILTERS.zone}
+        initialBand={CLEARED_FILTERS.band}
+        onChange={noop}
+        onRide={noop}
+        onOpenSettings={noop}
+      />,
+    );
+    expect(cleared).toContain("Zed Tempo");
+    for (const w of STARTER_WORKOUTS) expect(cleared).toContain(w.name);
   });
 });

@@ -8,6 +8,7 @@
   --space-5: 24px;
   --space-6: 32px;
 
+  --content-width-wide: 1800px; /* Workouts only, so two cards sit comfortably on a line */
   --content-width: 1400px; /* the content column; the bottom menu is capped to it */
   --menu-clearance: 6rem; /* room under the content for the bottom menu */
 
@@ -124,6 +125,9 @@ body {
   max-width: var(--content-width);
   margin: var(--space-6) auto;
   padding: 0 var(--space-4) var(--menu-clearance);
+}
+.app-main--wide {
+  max-width: var(--content-width-wide);
 }
 .app-interrupted {
   background: var(--color-highlight);
