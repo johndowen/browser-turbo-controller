@@ -3,7 +3,6 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
-
 import {
   dailyLoads,
   dayReadout,

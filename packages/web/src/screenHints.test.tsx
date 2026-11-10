@@ -1,5 +1,6 @@
 import {
   HINT_SCREENS,
+  type HintScreen,
   Library,
   memoryLibraryStore,
   type Profile,
@@ -9,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { HINTS, ScreenHeader } from "./ScreenHeader.js";
 
 const open = (store = memoryLibraryStore()) => Library.open(store, () => "id");
-const header = (library: Library, screen: (typeof HINT_SCREENS)[number]) =>
+const header = (library: Library, screen: HintScreen) =>
   renderToStaticMarkup(
     <ScreenHeader library={library} screen={screen} title="T" />,
   );
