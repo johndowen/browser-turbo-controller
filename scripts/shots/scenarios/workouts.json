@@ -1,8 +1,37 @@
 {
   "steps": [
-    { "click": "Workouts" },
-    { "shot": "workouts" },
-    { "click": "Mine" },
-    { "shot": "workouts-mine" }
+    {
+      "click": "Workouts"
+    },
+    {
+      "shot": "workouts"
+    },
+    {
+      "click": "Mine"
+    },
+    {
+      "shot": "workouts-mine"
+    },
+    {
+      "click": "All"
+    },
+    {
+      "click": "Tempo"
+    },
+    {
+      "shot": "workouts-tempo"
+    },
+    {
+      "click": "Over 90"
+    },
+    {
+      "shot": "workouts-empty-filters"
+    },
+    {
+      "click": "Clear filters"
+    },
+    {
+      "shot": "workouts-cleared"
+    }
   ]
 }

@@ -126,3 +126,82 @@ describe("Workout detail", () => {
     expect(render(lib, "mine")).toContain(starter?.name);
   });
 });
+
+describe("Workouts Zone and Duration filters", () => {
+  const renderF = (
+    lib: Library,
+    zone: string | null,
+    band: string | null,
+    source: Source = "all",
+    query = "",
+  ) =>
+    renderToStaticMarkup(
+      <WorkoutsScreen
+        library={lib}
+        ftp={200}
+        initialSource={source}
+        initialQuery={query}
+        initialZone={zone}
+        initialBand={band}
+        onChange={noop}
+        onRide={noop}
+        onOpenSettings={noop}
+      />,
+    );
+
+  it("shows all seven Zones and greys those with no Workout", async () => {
+    const html = renderF(
+      await Library.open(memoryLibraryStore(), () => "w1"),
+      null,
+      null,
+    );
+    for (const n of [
+      "Active recovery",
+      "Endurance",
+      "Tempo",
+      "Threshold",
+      "VO2max",
+      "Anaerobic",
+      "Neuromuscular",
+    ])
+      expect(html).toContain(`>${n}<`);
+    expect(html).toMatch(/disabled=""[^>]*>Neuromuscular</);
+    expect(html).not.toMatch(/disabled=""[^>]*>Endurance</);
+  });
+
+  it("a Zone shows only Workouts with that Main Zone", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("Zed Tempo", "Main\n-10m 80%");
+    const html = renderF(lib, "Z3", null, "mine");
+    expect(html).toContain("Zed Tempo");
+    expect(renderF(lib, "Z5", null, "mine")).not.toContain("Zed Tempo");
+  });
+
+  it("a Duration band shows only Workouts in that band", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("Zed Tempo", "Main\n-10m 80%");
+    expect(renderF(lib, null, "under-30", "mine")).toContain("Zed Tempo");
+    expect(renderF(lib, null, "over-90", "mine")).not.toContain("Zed Tempo");
+  });
+
+  it("Zone, Duration, Source and search combine", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("Zed Tempo", "Main\n-10m 80%");
+    expect(renderF(lib, "Z3", "under-30", "mine", "zed")).toContain(
+      "Zed Tempo",
+    );
+    expect(renderF(lib, "Z3", "under-30", "mine", "nope")).not.toContain(
+      "Zed Tempo",
+    );
+    expect(renderF(lib, "Z3", "under-30", "starter", "zed")).not.toContain(
+      "Zed Tempo",
+    );
+  });
+
+  it("no match shows an empty state with Clear filters", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    const html = renderF(lib, "Z7", "over-90");
+    expect(html).toContain("No Workouts match");
+    expect(html).toContain("Clear filters");
+  });
+});

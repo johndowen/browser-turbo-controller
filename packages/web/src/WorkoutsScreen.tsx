@@ -1,5 +1,7 @@
 import {
   calculate,
+  DURATION_BANDS,
+  durationBand,
   findStarterWorkout,
   type Library,
   localDay,
@@ -8,6 +10,7 @@ import {
   planWorkout,
   STARTER_WORKOUTS,
   type StoredWorkout,
+  ZONES,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
@@ -70,6 +73,8 @@ export function WorkoutsScreen({
   onOpenSettings,
   initialSource = "all",
   initialQuery = "",
+  initialZone = null,
+  initialBand = null,
   initialView = { kind: "list" },
   initialPlanning = false,
   today = localDay(Date.now()),
@@ -78,6 +83,8 @@ export function WorkoutsScreen({
   today?: string;
   initialSource?: Source;
   initialQuery?: string;
+  initialZone?: string | null;
+  initialBand?: string | null;
   initialView?: View;
   library: Library;
   ftp: number | null;
@@ -87,6 +94,8 @@ export function WorkoutsScreen({
 }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [query, setQuery] = useState(initialQuery);
+  const [zoneId, setZoneId] = useState<string | null>(initialZone);
+  const [bandId, setBandId] = useState<string | null>(initialBand);
   const [view, setView] = useState<View>(initialView);
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
@@ -232,6 +241,16 @@ export function WorkoutsScreen({
   }
 
   const needle = query.trim().toLowerCase();
+  const allCards: LibraryCard[] = [
+    ...STARTER_WORKOUTS.map((w) => ({ ...w, key: `s:${w.id}` })),
+    ...library.workouts.map((w) => ({ ...w, key: `m:${w.id}` })),
+  ].map((w) => ({
+    key: w.key,
+    view: { kind: "list" } as View,
+    name: w.name,
+    text: w.text,
+  }));
+  const zonesInUse = new Set(allCards.map((c) => mainZone(c.text, ftp)?.id));
   const cards: LibraryCard[] = [
     ...(source === "mine"
       ? []
@@ -249,7 +268,20 @@ export function WorkoutsScreen({
           name: w.name,
           text: w.text,
         }))),
-  ].filter((c) => needle === "" || c.name.toLowerCase().includes(needle));
+  ].filter((c) => {
+    if (needle !== "" && !c.name.toLowerCase().includes(needle)) return false;
+    if (zoneId !== null && mainZone(c.text, ftp)?.id !== zoneId) return false;
+    if (bandId === null) return true;
+    const s = summarise(c.text, ftp);
+    return s !== null && durationBand(s.durationSeconds).id === bandId;
+  });
+  const filtering = needle !== "" || zoneId !== null || bandId !== null;
+  const clearFilters = () => {
+    setQuery("");
+    setSource("all");
+    setZoneId(null);
+    setBandId(null);
+  };
   return (
     <section className="wk-screen">
       <ScreenHeader library={library} screen="workouts" title="Workouts" />
@@ -282,26 +314,44 @@ export function WorkoutsScreen({
           New Workout
         </Button>
       </div>
+      <div className="wk-controls wk-controls--filters">
+        <FilterBar
+          label="Zone"
+          value={zoneId}
+          onChange={(v) => setZoneId(v === zoneId ? null : v)}
+          options={ZONES.map((z) => ({
+            value: z.id as string | null,
+            label: z.name,
+            disabled: !zonesInUse.has(z.id),
+          }))}
+        />
+        <FilterBar
+          label="Duration"
+          value={bandId}
+          onChange={(v) => setBandId(v === bandId ? null : v)}
+          options={DURATION_BANDS.map((b) => ({
+            value: b.id as string | null,
+            label: b.label,
+          }))}
+        />
+      </div>
       {notice ? <small className="wk-muted">{notice}</small> : null}
       {cards.length === 0 ? (
         <EmptyState
           icon={<Icon name="workouts" />}
           title={
-            needle !== "" ? "No Workouts match" : "No Workouts of your own yet"
+            filtering ? "No Workouts match" : "No Workouts of your own yet"
           }
           actions={
-            <Button
-              onClick={() => {
-                setQuery("");
-                setSource("all");
-              }}
-            >
-              Show all Workouts
+            <Button onClick={clearFilters}>
+              {zoneId !== null || bandId !== null
+                ? "Clear filters"
+                : "Show all Workouts"}
             </Button>
           }
         >
-          {needle !== ""
-            ? "Try a different name, or show every Workout."
+          {filtering
+            ? "Try different filters, or show every Workout."
             : "Your own Workouts live here. Save a Starter Workout to begin."}
         </EmptyState>
       ) : (

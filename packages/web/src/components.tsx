@@ -125,7 +125,7 @@ export function FilterBar<T extends string | number | null>({
   onChange,
 }: {
   label: string;
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; disabled?: boolean }[];
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -136,6 +136,7 @@ export function FilterBar<T extends string | number | null>({
         <Chip
           key={String(o.value)}
           selected={o.value === value}
+          disabled={o.disabled === true}
           onClick={() => onChange(o.value)}
         >
           {o.label}
