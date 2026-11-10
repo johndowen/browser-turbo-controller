@@ -38,11 +38,14 @@ export function RideHistory({
   library,
   refreshKey,
   onStartRide,
+  onOpenChange,
 }: {
   rideFiles: RideFileStore;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
+  /** Told when an Analysis opens or closes, so a host can hide its own controls. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -50,6 +53,8 @@ export function RideHistory({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+
+  useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -120,7 +125,6 @@ export function RideHistory({
     );
   return (
     <section className="history">
-      <h2>Ride history</h2>
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? (
         <EmptyState

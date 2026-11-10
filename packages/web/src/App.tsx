@@ -12,7 +12,6 @@ import { askConfirm, ConfirmHost } from "./confirm.js";
 import { FitnessView } from "./FitnessView.js";
 import { formatClock } from "./format.js";
 import { type Screen, showsMenu } from "./menu.js";
-import { RideHistory } from "./RideHistory.js";
 import {
   createSimulation,
   RideScreen,
@@ -180,14 +179,6 @@ export function App() {
             )}
             {rideFiles ? (
               <>
-                {screen === "history" && (
-                  <RideHistory
-                    rideFiles={rideFiles}
-                    library={library}
-                    refreshKey={viewRefreshKey}
-                    onStartRide={showWorkouts}
-                  />
-                )}
                 {screen === "calendar" && (
                   <CalendarView
                     rideFiles={rideFiles}

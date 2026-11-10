@@ -1,12 +1,7 @@
 import type { IconName } from "./icons.js";
 
 /** The screens the floating bottom menu switches between. The Ride screen is not one of them. */
-export type Screen =
-  | "workouts"
-  | "calendar"
-  | "fitness"
-  | "history"
-  | "settings";
+export type Screen = "workouts" | "calendar" | "fitness" | "settings";
 
 export interface MenuItem {
   readonly screen: Screen;
@@ -19,7 +14,6 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { screen: "workouts", icon: "workouts", label: "Workouts" },
   { screen: "calendar", icon: "calendar", label: "Calendar" },
   { screen: "fitness", icon: "fitness", label: "Fitness" },
-  { screen: "history", icon: "history", label: "History" },
   { screen: "settings", icon: "settings", label: "Settings" },
 ];
 
