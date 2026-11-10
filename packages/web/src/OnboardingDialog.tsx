@@ -67,7 +67,6 @@ export function OnboardingDialog({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Tab trap for the dialog */}
       <div
         ref={box}
         role="dialog"
