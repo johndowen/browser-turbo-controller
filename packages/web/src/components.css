@@ -191,3 +191,37 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* Card modifiers: selected is the chosen one, status colours the edge, compact is the dense variant. */
+.card--selected {
+  border-color: var(--color-accent);
+  background: var(--color-highlight);
+}
+.card--success {
+  border-left: var(--space-1) solid var(--color-success);
+}
+.card--danger {
+  border-left: var(--space-1) solid var(--color-danger);
+}
+.card--muted {
+  border-left: var(--space-1) solid var(--color-muted);
+}
+.card--compact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+/* Section: a collapsible card panel. */
+.section__title {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.section__title h3 {
+  display: inline;
+  margin: 0;
+}
+.section__body {
+  margin-top: var(--space-3);
+}

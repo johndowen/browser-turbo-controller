@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   Chip,
+  Section as CollapsibleSection,
   Dialog,
   EmptyState,
   FilterBar,
@@ -71,6 +72,21 @@ export function Catalogue() {
       <Section name="Card">
         <Card>A card groups one thing.</Card>
         <Card onSelect={() => undefined}>A card that opens what it shows.</Card>
+        <Card onSelect={() => undefined} selected>
+          A selected card.
+        </Card>
+        <Card status="success">A card with a success status.</Card>
+        <Card status="danger">A card with a danger status.</Card>
+        <Card status="muted">A card with a muted status.</Card>
+        <Card compact>A compact card, tighter padding.</Card>
+      </Section>
+      <Section name="Collapsible section">
+        <CollapsibleSection title="Open section" defaultOpen>
+          Content shown when open.
+        </CollapsibleSection>
+        <CollapsibleSection title="Closed section">
+          Content shown when opened with Enter or Space.
+        </CollapsibleSection>
       </Section>
       <Section name="Stat pill">
         <div className="stat-pill-row">

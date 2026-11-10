@@ -53,33 +53,69 @@ export function Button({
   );
 }
 
-/** A raised panel that groups one thing. With onSelect the whole card is one button that opens what it shows. */
+/** A raised panel that groups one thing. With onSelect the whole card is one button that opens what it shows (selected marks the chosen one). status colours the edge; compact tightens padding and gaps. */
 export function Card({
   as: Tag = "div",
   className,
   onSelect,
+  selected,
+  status,
+  compact,
   children,
   ...rest
 }: HTMLAttributes<HTMLElement> & {
   as?: "div" | "section" | "nav" | "details" | "article";
   open?: boolean;
   onSelect?: () => void;
+  selected?: boolean;
+  status?: "success" | "danger" | "muted";
+  compact?: boolean;
 }) {
+  const classes = join(
+    "card",
+    compact && "card--compact",
+    status && `card--${status}`,
+    selected && "card--selected",
+    className,
+  );
   if (onSelect)
     return (
       <button
         {...rest}
         type="button"
-        className={join("card", "card--select", className)}
+        className={join(classes, "card--select")}
+        aria-pressed={selected === undefined ? undefined : selected}
         onClick={onSelect}
       >
         {children}
       </button>
     );
   return (
-    <Tag {...rest} className={join("card", className)}>
+    <Tag {...rest} className={classes}>
       {children}
     </Tag>
+  );
+}
+
+/** A collapsible panel on a card: the title is a native summary, so Enter and Space toggle it and focus is visible. */
+export function Section({
+  title,
+  defaultOpen,
+  open,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details className="card section" open={open ?? defaultOpen}>
+      <summary className="section__title">
+        <h3>{title}</h3>
+      </summary>
+      <div className="section__body">{children}</div>
+    </details>
   );
 }
 

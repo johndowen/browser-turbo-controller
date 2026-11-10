@@ -63,3 +63,18 @@ describe("old button spellings", () => {
       expect(source(f), f).not.toMatch(/btn-primary|btn-danger|\.card button/);
   });
 });
+
+describe("catalogue Card and Section states", () => {
+  const html = renderToStaticMarkup(<Catalogue />);
+  it("shows selected, status, compact and the collapsible Section", () => {
+    for (const cls of [
+      "card--selected",
+      "card--success",
+      "card--danger",
+      "card--compact",
+      "<details",
+      "<summary",
+    ])
+      expect(html).toContain(cls);
+  });
+});
