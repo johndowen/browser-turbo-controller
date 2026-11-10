@@ -11,10 +11,8 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.test.{ts,tsx}",
-        // The only file that calls the browser's real Web Bluetooth
-        // (navigator.bluetooth, GATT). It cannot run in a unit test. Real
-        // Bluetooth testing beyond fakes is a separate, later topic.
-        "src/webBluetooth.ts",
+        // Test-only fake of the browser's Web Bluetooth.
+        "src/testing/**",
       ],
       reporter: ["text-summary", "json-summary"],
       // Floor values are percentages, set just under the measured level.
