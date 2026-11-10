@@ -241,16 +241,11 @@ export function WorkoutsScreen({
   }
 
   const needle = query.trim().toLowerCase();
-  const allCards: LibraryCard[] = [
-    ...STARTER_WORKOUTS.map((w) => ({ ...w, key: `s:${w.id}` })),
-    ...library.workouts.map((w) => ({ ...w, key: `m:${w.id}` })),
-  ].map((w) => ({
-    key: w.key,
-    view: { kind: "list" } as View,
-    name: w.name,
-    text: w.text,
-  }));
-  const zonesInUse = new Set(allCards.map((c) => mainZone(c.text, ftp)?.id));
+  const zonesInUse = new Set(
+    [...STARTER_WORKOUTS, ...library.workouts].map(
+      (w) => mainZone(w.text, ftp)?.id,
+    ),
+  );
   const cards: LibraryCard[] = [
     ...(source === "mine"
       ? []
