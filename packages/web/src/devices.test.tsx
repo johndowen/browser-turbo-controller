@@ -1,6 +1,7 @@
-import { connectedDevices, type KnownDevice } from "@turbo/core";
+import { bluetoothLog, connectedDevices, type KnownDevice } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { TRAIL_LINES } from "./BluetoothTrail.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { kindStatus } from "./devicesModel.js";
 
@@ -59,6 +60,7 @@ describe("Devices tab", () => {
         search={search([device("old")])}
         known={() => [device("old")]}
         runManual={(p) => p()}
+        trail={null}
       />,
     );
     for (const label of ["Turbo", "Heart-rate strap", "Power meter"])
@@ -70,5 +72,51 @@ describe("Devices tab", () => {
     // No Web Bluetooth in the test environment.
     expect(html).toContain("Chrome or Edge");
     expect(html).toContain("disabled");
+  });
+
+  const screen = (trail: ReturnType<typeof bluetoothLog> | null) =>
+    renderToStaticMarkup(
+      <DevicesScreen
+        devices={connectedDevices()}
+        search={search()}
+        known={none}
+        runManual={(p) => p()}
+        trail={trail}
+      />,
+    );
+  const buttons = (html: string) => html.match(/<button/g)?.length ?? 0;
+  const memoryLog = () => {
+    let t = 0;
+    return bluetoothLog({
+      now: () => t++,
+      storage: { getItem: () => null, setItem: () => undefined },
+    });
+  };
+
+  it("renders the trail collapsed with its count and the empty state", () => {
+    const log = memoryLog();
+    const empty = screen(log);
+    expect(empty).toContain("Bluetooth log (0 events)");
+    expect(empty).toContain("Nothing logged yet.");
+    expect(empty).not.toContain("<details open");
+    expect(empty).toContain("Download Bluetooth log");
+    expect(empty).toContain("Clear log");
+  });
+
+  it("shows only the newest 200 lines", () => {
+    const log = memoryLog();
+    for (let i = 0; i < TRAIL_LINES + 10; i++) log.record("port", `event${i}`);
+    const html = screen(log);
+    expect(html).toContain(`Bluetooth log (${TRAIL_LINES + 10} events)`);
+    expect(html).toContain(`event${TRAIL_LINES + 9}`);
+    expect(html).not.toContain("event9<");
+    expect(html).not.toContain("port event9 ");
+    expect(html).toContain("port event10");
+  });
+
+  it("with the trail off renders exactly the production buttons", () => {
+    const off = screen(null);
+    expect(off).not.toContain("Bluetooth log");
+    expect(buttons(screen(memoryLog())) - buttons(off)).toBe(2);
   });
 });

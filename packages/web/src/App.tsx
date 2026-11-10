@@ -2,16 +2,22 @@ import {
   type ConnectedDevices,
   connectedDevices,
   type DeviceKind,
+  type DeviceSearch,
   deviceSearch,
   findInterruptedRide,
   type InterruptedRide,
   type KnownDevice,
   Library,
+  logConnectedDevices,
+  loggedBluetooth,
+  loggedMemory,
+  loggedSearch,
   Ride,
   type RideFileStore,
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
+import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
@@ -57,7 +63,9 @@ export function App() {
   const [rerunSetup, setRerunSetup] = useState(false);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<ConnectedDevices>(connectedDevices()).current;
-  const memory = useRef(localStorageMemory()).current;
+  const memory = useRef(
+    btLog ? loggedMemory(localStorageMemory(), btLog) : localStorageMemory(),
+  ).current;
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
       return memory.list(kind);
@@ -66,25 +74,38 @@ export function App() {
     }
   };
   const search = useRef(
-    deviceSearch({
-      memory,
-      bluetooth: webBluetoothPort(),
-      timer: {
-        now: () => Date.now(),
-        every: (ms, fn) => {
-          const id = setInterval(fn, ms);
-          return () => clearInterval(id);
+    ((s: DeviceSearch) => (btLog ? loggedSearch(s, btLog) : s))(
+      deviceSearch({
+        memory,
+        bluetooth: btLog
+          ? loggedBluetooth(webBluetoothPort(), btLog, () => Date.now())
+          : webBluetoothPort(),
+        timer: {
+          now: () => Date.now(),
+          every: (ms, fn) => {
+            const id = setInterval(fn, ms);
+            return () => clearInterval(id);
+          },
         },
-      },
-      devices,
-    }),
+        devices,
+      }),
+    ),
   ).current;
+  useEffect(() => {
+    if (!btLog) return;
+    const stops = [logConnectedDevices(devices, btLog), logAdapter(btLog)];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [devices]);
   // Looks for Known devices from the moment the app opens, and again whenever
   // the Rider returns to the page.
   useEffect(() => {
     search.start();
     const back = () => {
-      if (document.visibilityState === "visible") search.search();
+      if (document.visibilityState === "visible") {
+        search.search();
+      }
     };
     document.addEventListener("visibilitychange", back);
     window.addEventListener("focus", back);

@@ -23,3 +23,13 @@
 .devices__help {
   overflow-wrap: anywhere;
 }
+.devices__trail {
+  margin-top: var(--space-4);
+}
+.devices__trail-lines {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+}

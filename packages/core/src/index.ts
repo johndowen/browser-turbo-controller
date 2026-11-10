@@ -20,6 +20,7 @@ export {
   restoreBackup,
   serialiseBackup,
 } from "./backup.js";
+export * from "./bluetoothLog.js";
 export { calculate, type PowerStats } from "./calc.js";
 export {
   buildCalendar,

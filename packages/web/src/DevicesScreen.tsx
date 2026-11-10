@@ -1,10 +1,13 @@
 import type {
+  BluetoothLog,
   ConnectedDevices,
   DeviceKind,
   DeviceSearch,
   KnownDevice,
 } from "@turbo/core";
 import { useEffect, useReducer, useState } from "react";
+import { BluetoothTrail } from "./BluetoothTrail.js";
+import { btLog, TRAIL_ENABLED } from "./btLog.js";
 import { KIND_LABELS, kindStatus } from "./devicesModel.js";
 import { Icon, type IconName } from "./icons.js";
 import {
@@ -30,6 +33,7 @@ export function DevicesScreen({
   known,
   runManual,
   onBack,
+  trail = btLog,
 }: {
   devices: ConnectedDevices;
   search: DeviceSearch;
@@ -37,6 +41,8 @@ export function DevicesScreen({
   runManual: <T>(pair: () => Promise<T>) => Promise<T>;
   /** Shown when Devices was opened from a Workout's pre-Ride screen. */
   onBack?: () => void;
+  /** The Bluetooth log to show and add pairing results to; null shows none. Development and test builds only. */
+  trail?: BluetoothLog | null;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [pairing, setPairing] = useState<DeviceKind | null>(null);
@@ -58,20 +64,27 @@ export function DevicesScreen({
   const pair = async (kind: DeviceKind) => {
     setPairing(kind);
     setError(kind, null);
+    trail?.record("pairing", "open", { kind });
+    const failed = (message: string) => {
+      trail?.record("pairing", "failed", { kind, message });
+      setError(kind, message);
+    };
     try {
       if (kind === "turbo") {
         const result = await runManual(() => pairTurbo(() => undefined));
-        if (!result.ok) return setError(kind, result.message);
+        if (!result.ok) return failed(result.message);
         devices.pairTurbo(result.turbo);
         search.remember(kind, { id: result.id, name: result.turbo.name });
+        trail?.record("pairing", "connected", { kind, id: result.id });
         return;
       }
       const result = await runManual(
         kind === "strap" ? pairHeartRateStrap : pairPowerMeter,
       );
-      if (!result.ok) return setError(kind, result.message);
+      if (!result.ok) return failed(result.message);
       devices.pairSensor(kind, result.sensor);
       search.remember(kind, { id: result.id, name: result.sensor.name });
+      trail?.record("pairing", "connected", { kind, id: result.id });
     } finally {
       setPairing(null);
     }
@@ -176,6 +189,7 @@ export function DevicesScreen({
           );
         })}
       </ul>
+      {TRAIL_ENABLED && trail ? <BluetoothTrail log={trail} /> : null}
     </section>
   );
 }
