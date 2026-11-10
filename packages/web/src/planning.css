@@ -1,0 +1,51 @@
+.plan-calendar {
+  margin-bottom: var(--space-4);
+}
+.plan-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-2);
+}
+.plan-day {
+  border-left: 1px solid var(--color-track);
+  padding: var(--space-2);
+  min-height: 40px;
+}
+.plan-day:first-child {
+  border-left: 0;
+}
+.plan-day-past {
+  opacity: 0.6;
+}
+.plan-day-name,
+.plan-muted {
+  color: var(--color-muted);
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.plan-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.plan-choices {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .plan-week {
+    grid-template-columns: 1fr;
+  }
+  .plan-day {
+    border-left: 0;
+    border-top: 1px solid var(--color-track);
+  }
+}

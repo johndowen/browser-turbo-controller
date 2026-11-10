@@ -1,0 +1,207 @@
+import {
+  type Library,
+  localDay,
+  type PlannedWorkout,
+  STARTER_WORKOUTS,
+} from "@turbo/core";
+import { useState } from "react";
+import { askConfirm } from "./confirm.js";
+import { formatDuration } from "./format.js";
+import {
+  movePlanTo,
+  type PlanOutcome,
+  type PlanSource,
+  planDuration,
+  planOnDate,
+} from "./planning.js";
+import "./planning.css";
+
+const WEEKS = 4;
+
+const parseDate = (key: string) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+};
+const addDays = (key: string, n: number) => {
+  const d = parseDate(key);
+  d.setDate(d.getDate() + n);
+  return localDay(d.getTime());
+};
+const dayLabel = (key: string) =>
+  parseDate(key).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+const mondayOf = (key: string) => {
+  const dow = (parseDate(key).getDay() + 6) % 7;
+  return addDays(key, -dow);
+};
+
+/** Plan Load as shown on a card: rounded, or a prompt to set the FTP. */
+export const planLoadText = (plan: PlannedWorkout) =>
+  plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
+
+/**
+ * The next weeks as days the Rider can plan on. Tapping a day opens a choice
+ * of Workout from Browse or My Library; Planned Workouts show as cards that
+ * can be moved to another date or removed. No drag and drop.
+ */
+export function PlanningCalendar({
+  library,
+  onChange,
+  today = localDay(Date.now()),
+  initialPickDate = null,
+}: {
+  library: Library;
+  onChange: () => void;
+  today?: string;
+  initialPickDate?: string | null;
+}) {
+  const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
+  const [tab, setTab] = useState<"browse" | "library">("browse");
+  const [message, setMessage] = useState<string | null>(null);
+  const first = mondayOf(today);
+  const weeks = Array.from({ length: WEEKS }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => addDays(first, w * 7 + d)),
+  );
+
+  const finish = (outcome: PlanOutcome, done: string) => {
+    if (outcome.ok) {
+      setMessage(done);
+      onChange();
+    } else if (!outcome.cancelled) setMessage(outcome.message);
+  };
+  const plan = async (date: string, source: PlanSource) => {
+    const outcome = await planOnDate(library, date, source, askConfirm);
+    setPickDate(null);
+    finish(outcome, `Planned for ${dayLabel(date)}`);
+  };
+  const move = async (from: string, to: string) => {
+    if (!to) return;
+    finish(
+      await movePlanTo(library, from, to, askConfirm),
+      `Moved to ${dayLabel(to)}`,
+    );
+  };
+  const remove = async (date: string) => {
+    await library.removePlan(date);
+    setMessage(`Removed the plan for ${dayLabel(date)}`);
+    onChange();
+  };
+
+  const mine = library.workouts;
+  return (
+    <section className="plan-calendar" aria-label="Plan ahead">
+      <h3>Plan ahead</h3>
+      {message ? <p role="status">{message}</p> : null}
+      {pickDate ? (
+        <section className="plan-picker card" aria-label="Choose a Workout">
+          <p>
+            <b>Plan {dayLabel(pickDate)}</b>
+          </p>
+          <nav aria-label="Workouts to plan" className="plan-row">
+            {(["browse", "library"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={tab === t}
+                onClick={() => setTab(t)}
+              >
+                {t === "browse" ? "Browse" : "My Library"}
+              </button>
+            ))}
+          </nav>
+          <ul className="plan-choices">
+            {tab === "browse"
+              ? STARTER_WORKOUTS.map((w) => (
+                  <li key={w.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void plan(pickDate, { kind: "starter", id: w.id })
+                      }
+                    >
+                      {w.name}
+                    </button>
+                  </li>
+                ))
+              : mine.map((w) => (
+                  <li key={w.id}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void plan(pickDate, {
+                          kind: "saved",
+                          name: w.name,
+                          text: w.text,
+                        })
+                      }
+                    >
+                      {w.name}
+                    </button>
+                  </li>
+                ))}
+          </ul>
+          {tab === "library" && mine.length === 0 ? (
+            <p className="plan-muted">
+              My Library is empty. Choose from Browse.
+            </p>
+          ) : null}
+          <button type="button" onClick={() => setPickDate(null)}>
+            Cancel
+          </button>
+        </section>
+      ) : null}
+      {weeks.map((days) => (
+        <div className="plan-week" key={days[0]}>
+          {days.map((date) => {
+            const p = library.plans.find((x) => x.date === date);
+            const seconds = p ? planDuration(p) : null;
+            return (
+              <div
+                className={date < today ? "plan-day plan-day-past" : "plan-day"}
+                key={date}
+              >
+                <div className="plan-day-name">{dayLabel(date)}</div>
+                {p ? (
+                  <div className="plan-card">
+                    <b>{p.name}</b>
+                    <span>
+                      {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
+                      {planLoadText(p)}
+                    </span>
+                    <label className="plan-move">
+                      Move to
+                      <input
+                        type="date"
+                        min={today}
+                        value={date}
+                        onChange={(e) => void move(date, e.target.value)}
+                      />
+                    </label>
+                    <button type="button" onClick={() => void remove(date)}>
+                      Remove
+                    </button>
+                  </div>
+                ) : date >= today ? (
+                  <button
+                    type="button"
+                    className="plan-add"
+                    aria-label={`Plan a Workout on ${dayLabel(date)}`}
+                    onClick={() => {
+                      setMessage(null);
+                      setPickDate(date);
+                    }}
+                  >
+                    Plan
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </section>
+  );
+}

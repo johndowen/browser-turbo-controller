@@ -2,6 +2,7 @@ import {
   calculate,
   findStarterWorkout,
   type Library,
+  localDay,
   parseWorkout,
   planWorkout,
   STARTER_GOALS,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { EmptyState } from "./icons.js";
+import { type PlanSource, planOnDate } from "./planning.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
@@ -62,7 +64,11 @@ export function WorkoutsScreen({
   onOpenSettings,
   initialTab = "browse",
   initialView = { kind: "list" },
+  initialPlanning = false,
+  today = localDay(Date.now()),
 }: {
+  initialPlanning?: boolean;
+  today?: string;
   initialTab?: Tab;
   initialView?: View;
   library: Library;
@@ -75,6 +81,8 @@ export function WorkoutsScreen({
   const [view, setView] = useState<View>(initialView);
   const [length, setLength] = useState<StarterLength | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(initialPlanning);
+  const [planDate, setPlanDate] = useState(today);
   const list = () => setView({ kind: "list" });
 
   if (view.kind === "edit") {
@@ -126,6 +134,17 @@ export function WorkoutsScreen({
         setNotice(`Duplicated as "${copy.name}"`);
         setView({ kind: "detail", source: "saved", id: copy.id });
       }
+    };
+    const plan = async () => {
+      const source: PlanSource = starter
+        ? { kind: "starter", id: starter.id }
+        : { kind: "saved", name: item.name, text: item.text };
+      const outcome = await planOnDate(library, planDate, source, askConfirm);
+      if (outcome.ok) {
+        setPlanning(false);
+        setNotice(`Planned "${item.name}" for ${planDate}`);
+        onChange();
+      } else if (!outcome.cancelled) setNotice(outcome.message);
     };
     const remove = async () => {
       if (
@@ -180,6 +199,9 @@ export function WorkoutsScreen({
               Ride
             </button>
           )}
+          <button type="button" onClick={() => setPlanning((v) => !v)}>
+            Plan
+          </button>
           {starter ? (
             <button type="button" onClick={() => void saveCopy()}>
               Save to My Library
@@ -203,6 +225,22 @@ export function WorkoutsScreen({
             </>
           )}
         </div>
+        {planning ? (
+          <p className="wk-row">
+            <label>
+              Plan for
+              <input
+                type="date"
+                min={today}
+                value={planDate}
+                onChange={(e) => setPlanDate(e.target.value)}
+              />
+            </label>
+            <button type="button" onClick={() => void plan()}>
+              Add to Calendar
+            </button>
+          </p>
+        ) : null}
         {notice ? <small className="wk-muted">{notice}</small> : null}
       </section>
     );

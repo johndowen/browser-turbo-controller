@@ -20,6 +20,7 @@ import { formatDuration } from "./format.js";
 import { ImportFit } from "./ImportFit.js";
 import { EmptyState } from "./icons.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
+import { PlanningCalendar } from "./PlanningCalendar.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
@@ -153,6 +154,10 @@ export function CalendarView({
             onOpenSettings={onOpenSettings}
           />
           {error ? <p role="alert">{error}</p> : null}
+          <PlanningCalendar
+            library={library}
+            onChange={() => setVersion((v) => v + 1)}
+          />
           {rides && rides.length === 0 ? (
             <EmptyState
               icon="calendar"
