@@ -39,7 +39,6 @@ export function Button({
   ...rest
 }: ButtonProps) {
   return (
-    // biome-ignore lint/a11y/useButtonType: type is defaulted above and can be "submit"
     <button
       {...rest}
       type={type}
