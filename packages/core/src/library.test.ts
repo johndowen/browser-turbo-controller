@@ -369,3 +369,22 @@ describe("Builder mode", () => {
     expect(reloaded.ftp).toBe(260);
   });
 });
+
+describe("Welcome", () => {
+  it("is needed on first run, and not again once chosen, even across reloads", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    expect(library.needsWelcome).toBe(true);
+    await library.markWelcomed();
+    expect(library.needsWelcome).toBe(false);
+    const reopened = await open(store);
+    expect(reopened.needsWelcome).toBe(false);
+    expect(reopened.needsSetup).toBe(true);
+  });
+
+  it("is not shown to a Rider who already has a Profile", async () => {
+    const store = memoryLibraryStore();
+    await (await open(store)).completeSetup({ ftp: "250" }, "2026-11-07");
+    expect((await open(store)).needsWelcome).toBe(false);
+  });
+});

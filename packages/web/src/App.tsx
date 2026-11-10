@@ -26,6 +26,7 @@ import {
   requestPersistentStorage,
 } from "./storage.js";
 import { applyTheme } from "./theme.js";
+import { WelcomeScreen } from "./WelcomeScreen.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -96,7 +97,7 @@ export function App() {
   };
 
   useScrollToTop(
-    `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsSetup ?? ""}`,
+    `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsWelcome ?? ""}`,
   );
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
@@ -120,7 +121,15 @@ export function App() {
           onClose={close}
           onTurboPaired={() => setTurboUsed(true)}
         />
-      ) : library && (library.needsSetup || rerunSetup) ? (
+      ) : library?.needsWelcome ? (
+        <WelcomeScreen
+          onSetUp={() => {
+            setRerunSetup(true);
+            void library.markWelcomed().then(refresh);
+          }}
+          onLookAround={() => void library.markWelcomed().then(refresh)}
+        />
+      ) : library && rerunSetup ? (
         <SetupFlow
           library={library}
           onDone={() => {
@@ -201,7 +210,7 @@ export function App() {
       {library &&
       showsMenu({
         riding: riding !== null,
-        settingUp: library.needsSetup || rerunSetup,
+        settingUp: library.needsWelcome || rerunSetup,
       }) ? (
         <BottomMenu current={screen} onSelect={setScreen} />
       ) : null}
