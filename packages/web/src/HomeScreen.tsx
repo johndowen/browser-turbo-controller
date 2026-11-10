@@ -7,7 +7,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useState } from "react";
 import { formatClock } from "./format.js";
-import { checklist, nextRide, weekTotal } from "./homeState.js";
+import { checklist, type NextRide, nextRide, weekTotal } from "./homeState.js";
 import "./home.css";
 
 export interface HomeRide {
@@ -29,6 +29,12 @@ interface Props {
   readonly onSetNumbers: () => void;
   readonly today?: Date;
 }
+
+const NEXT_RIDE_HEADING: Record<NextRide["kind"], string> = {
+  planned: "Today's plan",
+  last: "Your last Workout",
+  suggestion: "Suggested Ride",
+};
 
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
@@ -74,13 +80,7 @@ export function HomeView(p: Props) {
       {returning ? (
         <>
           <div className="card home-next">
-            <h3>
-              {next.kind === "planned"
-                ? "Today's plan"
-                : next.kind === "last"
-                  ? "Your last Workout"
-                  : "Suggested Ride"}
-            </h3>
+            <h3>{NEXT_RIDE_HEADING[next.kind]}</h3>
             <p>{next.name}</p>
             <button
               type="button"
