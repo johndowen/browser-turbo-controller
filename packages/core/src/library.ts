@@ -8,10 +8,13 @@
 
 import { localDay } from "./fitness.js";
 import {
+  BAD_PLAN_DATE,
   byPlanDate,
   estimatePlanLoad,
+  OCCUPIED_PLAN_DATE,
   type PlannedWorkout,
   type PlanResult,
+  planRefused,
 } from "./plannedWorkouts.js";
 import {
   isValidDate,
@@ -148,25 +151,12 @@ export class Library {
     text: string,
     options: { readonly replace?: boolean } = {},
   ): Promise<PlanResult> {
-    if (!isValidDate(date))
-      return {
-        ok: false,
-        occupied: false,
-        message: "The date must be a real date written YYYY-MM-DD",
-      };
+    if (!isValidDate(date)) return planRefused(BAD_PLAN_DATE);
     const errors = validate(name, text);
     if (errors.length > 0)
-      return {
-        ok: false,
-        occupied: false,
-        message: errors[0]?.message ?? "Invalid Workout",
-      };
+      return planRefused(errors[0]?.message ?? "Invalid Workout");
     if (this.plansList.some((p) => p.date === date) && !options.replace)
-      return {
-        ok: false,
-        occupied: true,
-        message: "That day already has a Planned Workout",
-      };
+      return planRefused(OCCUPIED_PLAN_DATE, true);
     const plan = {
       date,
       name: name.trim(),
@@ -185,11 +175,9 @@ export class Library {
   ): Promise<PlanResult> {
     const starter = findStarterWorkout(starterId);
     if (!starter)
-      return Promise.resolve({
-        ok: false,
-        occupied: false,
-        message: "That Starter Workout does not exist",
-      });
+      return Promise.resolve(
+        planRefused("That Starter Workout does not exist"),
+      );
     return this.planWorkout(date, starter.name, starter.text, options);
   }
 
@@ -200,25 +188,11 @@ export class Library {
     options: { readonly replace?: boolean } = {},
   ): Promise<PlanResult> {
     const plan = this.plansList.find((p) => p.date === from);
-    if (!plan)
-      return {
-        ok: false,
-        occupied: false,
-        message: "There is no Planned Workout on that day",
-      };
-    if (!isValidDate(to))
-      return {
-        ok: false,
-        occupied: false,
-        message: "The date must be a real date written YYYY-MM-DD",
-      };
+    if (!plan) return planRefused("There is no Planned Workout on that day");
+    if (!isValidDate(to)) return planRefused(BAD_PLAN_DATE);
     if (from === to) return { ok: true, plan };
     if (this.plansList.some((p) => p.date === to) && !options.replace)
-      return {
-        ok: false,
-        occupied: true,
-        message: "That day already has a Planned Workout",
-      };
+      return planRefused(OCCUPIED_PLAN_DATE, true);
     const moved = { ...plan, date: to };
     await this.putPlan(moved);
     await this.removePlan(from);

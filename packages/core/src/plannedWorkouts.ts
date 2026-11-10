@@ -39,3 +39,12 @@ export function estimatePlanLoad(
 
 export const byPlanDate = (a: PlannedWorkout, b: PlannedWorkout) =>
   a.date.localeCompare(b.date);
+
+export const BAD_PLAN_DATE = "The date must be a real date written YYYY-MM-DD";
+export const OCCUPIED_PLAN_DATE = "That day already has a Planned Workout";
+
+export const planRefused = (message: string, occupied = false): PlanResult => ({
+  ok: false,
+  occupied,
+  message,
+});
