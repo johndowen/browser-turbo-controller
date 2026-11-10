@@ -56,11 +56,20 @@ export interface Profile {
   readonly theme?: ThemeChoice;
   /** The builder's last-used mode. Absent in profiles saved before it existed, which means Text. */
   readonly builderMode?: BuilderMode;
+  /** True once the Rider has chosen on the Welcome screen. Absent in older profiles. */
+  readonly welcomed?: boolean;
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
   readonly uploadedRides?: readonly string[];
 }
+
+/** A Profile holding nothing but the Welcome choice is not a saved Profile. */
+const isWelcomeOnly = (p: Profile): boolean =>
+  p.welcomed === true &&
+  Object.keys(p).every(
+    (k) => k === "welcomed" || (k === "ftp" && p.ftp === null),
+  );
 
 export interface LibraryStore {
   listWorkouts(): Promise<StoredWorkout[]>;
@@ -135,7 +144,7 @@ export class Library {
       newId,
       workouts.sort(byName),
       profile ?? { ftp: null },
-      profile !== null,
+      profile !== null && !isWelcomeOnly(profile),
       plans.sort(byPlanDate),
       today,
     );
@@ -230,6 +239,21 @@ export class Library {
   /** The saved Workouts, ordered by name. */
   get workouts(): readonly StoredWorkout[] {
     return this.list;
+  }
+
+  /** True on first run, until the Rider has chosen on the Welcome screen. Riders with a saved Profile never see it. */
+  get needsWelcome(): boolean {
+    return !this.profile.welcomed && !this.profileSaved;
+  }
+
+  /**
+   * Records the Welcome choice so it never shows again. This is not a saved
+   * Profile: needsSetup stays true, so Home's "set your numbers" stays unticked.
+   */
+  async markWelcomed(): Promise<void> {
+    const profile = { ...this.profile, welcomed: true };
+    await this.store.putProfile(profile);
+    this.profile = profile;
   }
 
   /** True until a Profile has been saved: the first-run setup flow shows only then. */
