@@ -8,10 +8,8 @@ import {
   type CalendarWeek,
   fitnessStart,
   type Library,
-  linkPlans,
   listRides,
   localDay,
-  projectWeeks,
   type RideFileStore,
   type RideSummary,
   type StartingForm,
@@ -24,7 +22,12 @@ import { ImportFit } from "./ImportFit.js";
 import { EmptyState } from "./icons.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
-import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
+import {
+  NotRiddenCard,
+  percentText,
+  planStatus,
+  WeekPlanSummary,
+} from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
@@ -123,14 +126,11 @@ export function CalendarView({
         library.plans.map((p) => p.date),
       )
     : [];
-  const links = new Map(
-    linkPlans(library.plans, rides ?? [], today).map((l) => [l.plan.date, l]),
-  );
-  const projections = new Map(
-    projectWeeks(library.plans, rides ?? [], today, start).map((w) => [
-      w.weekStart,
-      w,
-    ]),
+  const { links, projections } = planStatus(
+    library.plans,
+    rides ?? [],
+    today,
+    start,
   );
   return (
     <section className="calendar">
@@ -191,95 +191,98 @@ export function CalendarView({
               or import a FIT file above.
             </EmptyState>
           ) : null}
-          {weeks.map((w) => (
-            <div className="calendar-week" key={w.weekStart}>
-              <header className="calendar-week-total">
-                <b>{weekLabel(w)}</b>
-                <span>{formatDuration(w.durationSeconds)}</span>
-                <span>
-                  {w.rideCount > 0 && w.distanceMeters === 0
-                    ? "–"
-                    : km(w.distanceMeters)}
-                </span>
-                <span>Load {Math.round(w.load)}</span>
-                <WeekFitnessValues fitness={w.fitness} />
-              </header>
-              {projections.get(w.weekStart) &&
-              (projections.get(w.weekStart)?.plannedLoad ?? 0) > 0 ? (
-                <WeekPlanSummary
-                  week={projections.get(w.weekStart) as never}
-                  today={today}
-                />
-              ) : null}
-              {w.rideCount === 0 ? (
-                <p className="calendar-empty">No Rides this week.</p>
-              ) : null}
-              <div className="calendar-days">
-                {w.days.map((d) => (
-                  <div
-                    className={
-                      d.rides.length
-                        ? "calendar-day"
-                        : "calendar-day calendar-day-empty"
-                    }
-                    key={d.date}
-                  >
-                    <div className="calendar-day-name">{dayLabel(d.date)}</div>
-                    {links.get(d.date)?.status === "not ridden" ? (
-                      <NotRiddenCard
-                        name={links.get(d.date)?.plan.name ?? ""}
-                      />
-                    ) : null}
-                    {d.rides.map((r) => (
-                      <button
-                        type="button"
-                        className="calendar-card"
-                        key={r.id}
-                        onClick={() => void show(r.id)}
-                      >
-                        <b>{r.name}</b>
-                        {percentText(links.get(d.date)) ? (
-                          <span className="calendar-achieved">
-                            {percentText(links.get(d.date))}
-                          </span>
-                        ) : null}
-                        {r.outdoor ? (
-                          <span className="calendar-outdoor">Outdoor</span>
-                        ) : null}
-                        <PowerGraph ride={r} />
-                        <dl>
-                          <dt>Time</dt>
-                          <dd>{formatDuration(r.durationSeconds)}</dd>
-                          <dt>Distance</dt>
-                          <dd>{km(r.distanceMeters)}</dd>
-                          <dt>Avg power</dt>
-                          <dd>
-                            {r.averagePower === null
-                              ? "–"
-                              : `${num(r.averagePower)} W`}
-                          </dd>
-                          <dt>Avg HR</dt>
-                          <dd>
-                            {r.averageHeartRate === null
-                              ? "–"
-                              : `${num(r.averageHeartRate)} bpm`}
-                          </dd>
-                          <dt>Load</dt>
-                          <dd>{r.loadSource === "none" ? "–" : num(r.load)}</dd>
-                          <dt>Load source</dt>
-                          <dd>
-                            {r.outdoor
-                              ? loadSourceText(r.loadSource)
-                              : "from power"}
-                          </dd>
-                        </dl>
-                      </button>
-                    ))}
-                  </div>
-                ))}
+          {weeks.map((w) => {
+            const weekPlan = projections.get(w.weekStart);
+            return (
+              <div className="calendar-week" key={w.weekStart}>
+                <header className="calendar-week-total">
+                  <b>{weekLabel(w)}</b>
+                  <span>{formatDuration(w.durationSeconds)}</span>
+                  <span>
+                    {w.rideCount > 0 && w.distanceMeters === 0
+                      ? "–"
+                      : km(w.distanceMeters)}
+                  </span>
+                  <span>Load {Math.round(w.load)}</span>
+                  <WeekFitnessValues fitness={w.fitness} />
+                </header>
+                {weekPlan && weekPlan.plannedLoad > 0 ? (
+                  <WeekPlanSummary week={weekPlan} today={today} />
+                ) : null}
+                {w.rideCount === 0 ? (
+                  <p className="calendar-empty">No Rides this week.</p>
+                ) : null}
+                <div className="calendar-days">
+                  {w.days.map((d) => (
+                    <div
+                      className={
+                        d.rides.length
+                          ? "calendar-day"
+                          : "calendar-day calendar-day-empty"
+                      }
+                      key={d.date}
+                    >
+                      <div className="calendar-day-name">
+                        {dayLabel(d.date)}
+                      </div>
+                      {links.get(d.date)?.status === "not ridden" ? (
+                        <NotRiddenCard
+                          name={links.get(d.date)?.plan.name ?? ""}
+                        />
+                      ) : null}
+                      {d.rides.map((r) => (
+                        <button
+                          type="button"
+                          className="calendar-card"
+                          key={r.id}
+                          onClick={() => void show(r.id)}
+                        >
+                          <b>{r.name}</b>
+                          {percentText(links.get(d.date)) ? (
+                            <span className="calendar-achieved">
+                              {percentText(links.get(d.date))}
+                            </span>
+                          ) : null}
+                          {r.outdoor ? (
+                            <span className="calendar-outdoor">Outdoor</span>
+                          ) : null}
+                          <PowerGraph ride={r} />
+                          <dl>
+                            <dt>Time</dt>
+                            <dd>{formatDuration(r.durationSeconds)}</dd>
+                            <dt>Distance</dt>
+                            <dd>{km(r.distanceMeters)}</dd>
+                            <dt>Avg power</dt>
+                            <dd>
+                              {r.averagePower === null
+                                ? "–"
+                                : `${num(r.averagePower)} W`}
+                            </dd>
+                            <dt>Avg HR</dt>
+                            <dd>
+                              {r.averageHeartRate === null
+                                ? "–"
+                                : `${num(r.averageHeartRate)} bpm`}
+                            </dd>
+                            <dt>Load</dt>
+                            <dd>
+                              {r.loadSource === "none" ? "–" : num(r.load)}
+                            </dd>
+                            <dt>Load source</dt>
+                            <dd>
+                              {r.outdoor
+                                ? loadSourceText(r.loadSource)
+                                : "from power"}
+                            </dd>
+                          </dl>
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </>
       )}
     </section>

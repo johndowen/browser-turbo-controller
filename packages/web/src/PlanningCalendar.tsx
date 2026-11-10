@@ -1,11 +1,9 @@
 import {
   type FitnessInput,
   type Library,
-  linkPlans,
   localDay,
   type PlannedWorkout,
   type PlanRide,
-  projectWeeks,
   STARTER_WORKOUTS,
 } from "@turbo/core";
 import { useState } from "react";
@@ -18,7 +16,12 @@ import {
   planDuration,
   planOnDate,
 } from "./planning.js";
-import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
+import {
+  NotRiddenCard,
+  percentText,
+  planStatus,
+  WeekPlanSummary,
+} from "./planStatus.js";
 import "./planning.css";
 
 const WEEKS = 4;
@@ -100,15 +103,7 @@ export function PlanningCalendar({
     onChange();
   };
 
-  const links = new Map(
-    linkPlans(library.plans, rides, today).map((l) => [l.plan.date, l]),
-  );
-  const projections = new Map(
-    projectWeeks(library.plans, rides, today, start).map((w) => [
-      w.weekStart,
-      w,
-    ]),
-  );
+  const { links, projections } = planStatus(library.plans, rides, today, start);
   const mine = library.workouts;
   return (
     <section className="plan-calendar" aria-label="Plan ahead">
@@ -172,72 +167,73 @@ export function PlanningCalendar({
           </button>
         </section>
       ) : null}
-      {weeks.map((days) => (
-        <div key={days[0]}>
-          {projections.get(days[0] ?? "") ? (
-            <WeekPlanSummary
-              week={projections.get(days[0] ?? "") as never}
-              today={today}
-            />
-          ) : null}
-          <div className="plan-week">
-            {days.map((date) => {
-              const p = library.plans.find((x) => x.date === date);
-              const seconds = p ? planDuration(p) : null;
-              const link = links.get(date);
-              return (
-                <div
-                  className={
-                    date < today ? "plan-day plan-day-past" : "plan-day"
-                  }
-                  key={date}
-                >
-                  <div className="plan-day-name">{dayLabel(date)}</div>
-                  {link?.status === "achieved" ? (
-                    <p className="plan-muted">
-                      Ridden{percentText(link) ? ` · ${percentText(link)}` : ""}
-                    </p>
-                  ) : link?.status === "not ridden" ? (
-                    <NotRiddenCard name={link.plan.name} />
-                  ) : p ? (
-                    <div className="plan-card">
-                      <b>{p.name}</b>
-                      <span>
-                        {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
-                        {planLoadText(p)}
-                      </span>
-                      <label className="plan-move">
-                        Move to
-                        <input
-                          type="date"
-                          min={today}
-                          value={date}
-                          onChange={(e) => void move(date, e.target.value)}
-                        />
-                      </label>
-                      <button type="button" onClick={() => void remove(date)}>
-                        Remove
+      {weeks.map((days) => {
+        const weekPlan = projections.get(days[0] ?? "");
+        return (
+          <div key={days[0]}>
+            {weekPlan ? (
+              <WeekPlanSummary week={weekPlan} today={today} />
+            ) : null}
+            <div className="plan-week">
+              {days.map((date) => {
+                const p = library.plans.find((x) => x.date === date);
+                const seconds = p ? planDuration(p) : null;
+                const link = links.get(date);
+                return (
+                  <div
+                    className={
+                      date < today ? "plan-day plan-day-past" : "plan-day"
+                    }
+                    key={date}
+                  >
+                    <div className="plan-day-name">{dayLabel(date)}</div>
+                    {link?.status === "achieved" ? (
+                      <p className="plan-muted">
+                        Ridden
+                        {percentText(link) ? ` · ${percentText(link)}` : ""}
+                      </p>
+                    ) : link?.status === "not ridden" ? (
+                      <NotRiddenCard name={link.plan.name} />
+                    ) : p ? (
+                      <div className="plan-card">
+                        <b>{p.name}</b>
+                        <span>
+                          {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
+                          {planLoadText(p)}
+                        </span>
+                        <label className="plan-move">
+                          Move to
+                          <input
+                            type="date"
+                            min={today}
+                            value={date}
+                            onChange={(e) => void move(date, e.target.value)}
+                          />
+                        </label>
+                        <button type="button" onClick={() => void remove(date)}>
+                          Remove
+                        </button>
+                      </div>
+                    ) : date >= today ? (
+                      <button
+                        type="button"
+                        className="plan-add"
+                        aria-label={`Plan a Workout on ${dayLabel(date)}`}
+                        onClick={() => {
+                          setMessage(null);
+                          setPickDate(date);
+                        }}
+                      >
+                        Plan
                       </button>
-                    </div>
-                  ) : date >= today ? (
-                    <button
-                      type="button"
-                      className="plan-add"
-                      aria-label={`Plan a Workout on ${dayLabel(date)}`}
-                      onClick={() => {
-                        setMessage(null);
-                        setPickDate(date);
-                      }}
-                    >
-                      Plan
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

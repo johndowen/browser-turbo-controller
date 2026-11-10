@@ -1,7 +1,31 @@
-import type { PlanLink, WeekProjection } from "@turbo/core";
+import {
+  type FitnessInput,
+  linkPlans,
+  type PlanLink,
+  type PlannedWorkout,
+  type PlanRide,
+  projectWeeks,
+  type WeekProjection,
+} from "@turbo/core";
 
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
+
+/** Plan links by date and week projections by week start, for the given plans and Rides. */
+export function planStatus(
+  plans: readonly PlannedWorkout[],
+  rides: readonly PlanRide[],
+  today: string,
+  start?: FitnessInput["start"],
+) {
+  const links = new Map(
+    linkPlans(plans, rides, today).map((l) => [l.plan.date, l]),
+  );
+  const projections = new Map(
+    projectWeeks(plans, rides, today, start).map((w) => [w.weekStart, w]),
+  );
+  return { links, projections };
+}
 
 /** "80% of plan" for an achieved plan with a known percentage (may exceed 100). */
 export const percentText = (link: PlanLink | undefined): string | null =>
