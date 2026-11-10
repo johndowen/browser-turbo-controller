@@ -7,6 +7,7 @@
  */
 
 import { type RiderEntry, type RiderError, validateRider } from "./profile.js";
+import { findStarterWorkout } from "./starterWorkouts.js";
 import { DEFAULT_THEME_CHOICE, type ThemeChoice } from "./theme.js";
 import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
@@ -217,6 +218,17 @@ export class Library {
     const original = this.find(id);
     if (!original) return null;
     const result = await this.create(`${original.name} (copy)`, original.text);
+    return result.ok ? result.workout : null;
+  }
+
+  /**
+   * Saves a copy of a Starter Workout as an ordinary Workout with its own id.
+   * The Starter Workout itself is never changed. Null for an unknown id.
+   */
+  async saveStarterWorkout(starterId: string): Promise<StoredWorkout | null> {
+    const starter = findStarterWorkout(starterId);
+    if (!starter) return null;
+    const result = await this.create(starter.name, starter.text);
     return result.ok ? result.workout : null;
   }
 

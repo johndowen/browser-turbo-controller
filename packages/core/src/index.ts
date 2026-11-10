@@ -214,6 +214,7 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
 export * from "./textMode.js";
 export {
