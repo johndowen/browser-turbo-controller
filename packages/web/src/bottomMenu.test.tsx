@@ -42,3 +42,9 @@ describe("rendered bottom menu", () => {
     );
   });
 });
+
+describe("menu items", () => {
+  it("has no History item", () => {
+    expect(html).not.toContain("History");
+  });
+});
