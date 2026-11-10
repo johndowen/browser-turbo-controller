@@ -47,9 +47,10 @@ export function OnboardingDialog({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "Tab" || !box.current) return;
     const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const active = document.activeElement;
     const target = trapTab(
       items,
-      document.activeElement as HTMLElement,
+      active instanceof HTMLElement ? active : null,
       e.shiftKey,
     );
     if (target) {
