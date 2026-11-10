@@ -40,6 +40,14 @@ _Avoid_: Threshold, max power
 The Rider's stored collection of Workouts.
 _Avoid_: Catalogue, collection
 
+**Starter Workout**:
+A read-only Workout that ships with the app, grouped by goal and length, for a Rider to ride as it is or save a copy of into their Workout Library. A saved copy is an ordinary Workout.
+_Avoid_: Preset, sample, built-in Workout, template (template is for Workouts a Rider saves)
+
+**Home**:
+The screen the app opens to. For a Rider with no Rides it is a short checklist of what to do first; for a returning Rider it offers the next Ride in one step.
+_Avoid_: Dashboard, landing page
+
 **Ride**:
 Anything the Rider rode that counts towards their training: an Indoor Ride or an Outdoor Ride. Every Ride has a Load and appears on the Calendar.
 _Avoid_: Session, activity
@@ -81,8 +89,12 @@ The speed shown and recorded for a Ride, calculated each second from the Rider's
 _Avoid_: Speed (unqualified), GPS speed
 
 **Calendar**:
-The week-by-week view of the Rider's completed Rides, each shown as a card with its duration, distance, power, heart rate and Load, and a total for each week.
-_Avoid_: Planner, schedule (it shows what was ridden, not what is planned)
+The week-by-week view of the Rider's completed Rides and Planned Workouts, each shown as a card with its duration and Load (and, for a Ride, distance, power and heart rate), and a total for each week. Each week also shows the Rider's projected Fitness, Fatigue and Form at its end, assuming the Planned Workouts are achieved.
+_Avoid_: Planner (the Calendar is a view, not a separate tool)
+
+**Planned Workout**:
+A Workout the Rider has put on a date in the Calendar, to be ridden later. It keeps a copy of the Workout's name and text taken when it was planned, so later edits to the Library Workout do not change it, and it has an estimated Load. There is at most one per day. Once the Rider has ridden that day, the Calendar shows the Ride in its place with the percentage of the planned Load achieved; the Workout ridden need not match the one planned.
+_Avoid_: Scheduled Workout, session, booking
 
 **Upload**:
 Sending a finished Ride to an outside service (intervals.icu, or Strava) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from Strava.
