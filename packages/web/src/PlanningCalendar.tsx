@@ -23,7 +23,7 @@ import {
   WeekPlanSummary,
 } from "./planStatus.js";
 import "./planning.css";
-import { Button, FilterBar } from "./components.js";
+import { Button, Card, Chip, FilterBar } from "./components.js";
 
 const WEEKS = 4;
 
@@ -53,7 +53,7 @@ export const planLoadText = (plan: PlannedWorkout) =>
 
 /**
  * The next weeks as days the Rider can plan on. Tapping a day opens a choice
- * of Workout from Browse or My Library; Planned Workouts show as cards that
+ * of Workout from Browse or Workout Library; Planned Workouts show as cards that
  * can be moved to another date or removed. No drag and drop.
  */
 export function PlanningCalendar({
@@ -126,7 +126,11 @@ export function PlanningCalendar({
         </p>
       ) : null}
       {pickDate ? (
-        <section className="plan-picker card" aria-label="Choose a Workout">
+        <Card
+          as="section"
+          className="plan-picker"
+          aria-label="Choose a Workout"
+        >
           <p>
             <b>Plan {dayLabel(pickDate)}</b>
           </p>
@@ -136,25 +140,25 @@ export function PlanningCalendar({
             onChange={setTab}
             options={[
               { value: "browse", label: "Browse" },
-              { value: "library", label: "My Library" },
+              { value: "library", label: "Workout Library" },
             ]}
           />
           <ul className="plan-choices">
             {tab === "browse"
               ? STARTER_WORKOUTS.map((w) => (
                   <li key={w.id}>
-                    <Button
+                    <Chip
                       onClick={() =>
                         void plan(pickDate, { kind: "starter", id: w.id })
                       }
                     >
                       {w.name}
-                    </Button>
+                    </Chip>
                   </li>
                 ))
               : mine.map((w) => (
                   <li key={w.id}>
-                    <Button
+                    <Chip
                       onClick={() =>
                         void plan(pickDate, {
                           kind: "saved",
@@ -164,17 +168,17 @@ export function PlanningCalendar({
                       }
                     >
                       {w.name}
-                    </Button>
+                    </Chip>
                   </li>
                 ))}
           </ul>
           {tab === "library" && mine.length === 0 ? (
             <p className="plan-muted">
-              My Library is empty. Choose from Browse.
+              Workout Library is empty. Choose from Browse.
             </p>
           ) : null}
           <Button onClick={() => setPickDate(null)}>Cancel</Button>
-        </section>
+        </Card>
       ) : null}
       {weeks.map((days) => {
         const weekPlan = projections.get(days[0] ?? "");

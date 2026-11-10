@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "click": "Calendar" },
+    { "click": { "css": ".plan-add" } },
+    { "shot": "plan-picker" },
+    { "click": "Workout Library" },
+    { "shot": "plan-picker-library" }
+  ]
+}

@@ -118,13 +118,13 @@ describe("Workout detail", () => {
       source: "starter",
       id: starter?.id ?? "",
     });
-    expect(html).toContain("Save to My Library");
+    expect(html).toContain("Save to Workout Library");
     expect(html).not.toContain(">Edit<");
     expect(html).not.toContain(">Delete<");
     expect(html).toMatch(/btn--primary[^>]*>Ride</);
   });
 
-  it("saving a Starter Workout adds an editable copy to My Library", async () => {
+  it("saving a Starter Workout adds an editable copy to Workout Library", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "copy");
     const starter = STARTER_WORKOUTS[0];
     await lib.saveStarterWorkout(starter?.id ?? "");

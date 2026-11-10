@@ -145,7 +145,7 @@ export function WorkoutsScreen({
       onChange();
       if (copy) {
         setSource("mine");
-        setNotice(`Saved "${copy.name}" to My Library`);
+        setNotice(`Saved "${copy.name}" to Workout Library`);
         setView({ kind: "detail", source: "saved", id: copy.id });
       }
     };
@@ -214,7 +214,9 @@ export function WorkoutsScreen({
           )}
           <Button onClick={() => setPlanning((v) => !v)}>Plan</Button>
           {starter ? (
-            <Button onClick={() => void saveCopy()}>Save to My Library</Button>
+            <Button onClick={() => void saveCopy()}>
+              Save to Workout Library
+            </Button>
           ) : (
             <>
               <Button
@@ -364,15 +366,19 @@ export function WorkoutsScreen({
             const zone = mainZone(c.text, ftp);
             return (
               <li key={c.key}>
-                <Card className="wk-card" onSelect={() => setView(c.view)}>
+                <Card compact onSelect={() => setView(c.view)}>
                   <Graph text={c.text} ftp={ftp} />
-                  <strong className="wk-card__name">{c.name}</strong>
-                  <span className="wk-card__meta wk-muted">
+                  <strong>{c.name}</strong>
+                  <span className="wk-muted">
                     {s
                       ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
                       : null}
                   </span>
-                  {zone ? <Chip>{zone.name}</Chip> : null}
+                  {zone ? (
+                    <span>
+                      <Chip>{zone.name}</Chip>
+                    </span>
+                  ) : null}
                 </Card>
               </li>
             );

@@ -27,7 +27,7 @@ describe("Calendar planning", () => {
     );
   });
 
-  it("offers Browse and My Library after tapping a day", async () => {
+  it("offers Browse and Workout Library after tapping a day", async () => {
     const html = renderToStaticMarkup(
       <PlanningCalendar
         library={await open()}
@@ -37,7 +37,7 @@ describe("Calendar planning", () => {
       />,
     );
     expect(html).toContain(">Browse<");
-    expect(html).toContain(">My Library<");
+    expect(html).toContain(">Workout Library<");
     expect(html).toContain(STARTER_WORKOUTS[0]?.name);
   });
 
@@ -244,7 +244,7 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
     expect(cell(calendar(library), "2030-01-15")).toContain(starter.name);
   });
 
-  it("plans a Starter Workout without saving it to My Library", async () => {
+  it("plans a Starter Workout without saving it to Workout Library", async () => {
     const library = await open();
     await planOnDate(
       library,
