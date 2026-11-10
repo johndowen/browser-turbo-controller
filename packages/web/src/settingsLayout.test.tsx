@@ -22,13 +22,29 @@ const setup = renderToStaticMarkup(
 );
 
 describe("Settings layout", () => {
-  it("has Rider, Appearance, Integrations and Data as cards in one centred column", () => {
-    for (const name of ["Rider", "Appearance", "Integrations", "Data"])
+  it("has Profile, Appearance, Connections and Data as collapsible sections in one centred column", () => {
+    for (const name of ["Profile", "Appearance", "Connections", "Data"])
       expect(settings).toMatch(
-        new RegExp(`<section class="card"[^>]*><h3[^>]*>${name}</h3>`),
+        new RegExp(
+          `<details class="card settings__section"[^>]*><summary><h3>${name}</h3></summary>`,
+        ),
       );
     expect(settings).toContain("settings__column");
     expect(css).toMatch(/\.settings\s*\{[^}]*margin:\s*0 auto/);
+  });
+
+  it("explains Connections and keeps Upload and Import as action names", () => {
+    expect(settings).toMatch(/Upload sends Rides you\s+finish/);
+    expect(settings).toContain("Import brings Outdoor Rides in");
+  });
+
+  it("hides backup, restore and delete behind a disclosure", () => {
+    const d =
+      settings.match(
+        /<details class="settings__disclosure">[\s\S]*?<\/details>/,
+      )?.[0] ?? "";
+    for (const w of ["Back up", "Restore", "Delete all data"])
+      expect(d).toContain(w);
   });
 
   it("puts every label above its field", () => {
