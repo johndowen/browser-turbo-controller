@@ -1,7 +1,7 @@
 import type { IconName } from "./icons.js";
 
 /** The screens the floating bottom menu switches between. The Ride screen is not one of them. */
-export type Screen = "workouts" | "calendar" | "fitness" | "settings";
+export type Screen = "home" | "workouts" | "calendar" | "fitness" | "settings";
 
 export interface MenuItem {
   readonly screen: Screen;
@@ -11,6 +11,7 @@ export interface MenuItem {
 
 /** In the order shown, left to right. */
 export const MENU_ITEMS: readonly MenuItem[] = [
+  { screen: "home", icon: "home", label: "Home" },
   { screen: "workouts", icon: "workouts", label: "Workouts" },
   { screen: "calendar", icon: "calendar", label: "Calendar" },
   { screen: "fitness", icon: "fitness", label: "Fitness" },

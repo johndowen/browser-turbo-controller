@@ -102,7 +102,12 @@ function status(state: RideState): string {
 export interface RideScreenProps {
   /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
   readonly source:
-    | { readonly kind: "new"; readonly name: string; readonly text: string }
+    | {
+        readonly kind: "new";
+        readonly name: string;
+        readonly text: string;
+        readonly simulated?: boolean;
+      }
     | {
         readonly kind: "recovered";
         readonly ride: Ride;
@@ -112,6 +117,8 @@ export interface RideScreenProps {
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
   readonly onClose: () => void;
+  /** Called when a real Turbo is paired. */
+  readonly onTurboPaired?: () => void;
 }
 
 /**
@@ -126,6 +133,7 @@ export function RideScreen({
   riderWeight,
   rideFiles,
   onClose,
+  onTurboPaired,
 }: RideScreenProps) {
   const sim = useRef(
     source.kind === "recovered" ? source.sim : createSimulation(),
@@ -137,7 +145,9 @@ export function RideScreen({
   const turbo: Turbo = realTurbo ?? sim.turbo;
   const [realStrap, setRealStrap] = useState<Device | null>(null);
   const [powerMeter, setPowerMeter] = useState<Device | null>(null);
-  const [useSimulated, setUseSimulated] = useState(false);
+  const [useSimulated, setUseSimulated] = useState(
+    source.kind === "new" && source.simulated === true,
+  );
   const [connecting, setConnecting] = useState<DeviceKind | null>(null);
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
@@ -235,6 +245,7 @@ export function RideScreen({
         );
         if (result.ok) {
           setRealTurbo(result.turbo);
+          onTurboPaired?.();
           setMessage({ text: `Paired ${result.turbo.name}.`, bad: false });
         } else {
           setMessage({ text: result.message, bad: true });
