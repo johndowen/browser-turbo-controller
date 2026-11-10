@@ -28,6 +28,10 @@ _Avoid_: Gradient, slope
 One of seven power bands (Coggan model) defined as a percentage of the Rider's FTP, each with a fixed colour used in both the Workout editor and Analysis.
 _Avoid_: Level, band
 
+**Main Zone**:
+The Zone that best describes how hard a Workout is: the highest Zone in which it spends at least 10% of its time. It is how a Workout is filtered by effort and labelled on its card, for the Rider's own Workouts and Starter Workouts alike. A Starter Workout has no separate goal.
+_Avoid_: Effort, goal, intensity (that is the Intensity Adjustment), difficulty
+
 **Load**:
 A TSS-style training stress score, IF² × hours × 100 where IF is Normalized power ÷ FTP. Estimated from a Workout's planned targets and calculated from a Ride's recorded power for Analysis. For an Outdoor Ride without power it is estimated from heart rate. A later change to FTP or Threshold Heart Rate never changes a Load already calculated.
 _Avoid_: TSS, stress, effort
@@ -41,7 +45,7 @@ The Rider's stored collection of Workouts.
 _Avoid_: Catalogue, collection
 
 **Starter Workout**:
-A read-only Workout that ships with the app, grouped by goal and length, for a Rider to ride as it is or save a copy of into their Workout Library. A saved copy is an ordinary Workout.
+A read-only Workout that ships with the app, grouped by Zone and length, for a Rider to ride as it is or save a copy of into their Workout Library. A saved copy is an ordinary Workout.
 _Avoid_: Preset, sample, built-in Workout, template (template is for Workouts a Rider saves)
 
 **Ride**:
@@ -131,3 +135,19 @@ _Avoid_: Account, user, preferences
 **Settings**:
 The screen where the Rider manages their Profile, their integrations with outside services, and their data (back up, restore, delete). A first-run setup flow asks for the Profile numbers the first time the app opens.
 _Avoid_: Preferences, options, configuration
+
+**Genre**:
+The one music style the Rider picks in PreRide for a Ride, or Off for no music. It applies to the whole Ride.
+_Avoid_: Style, mood
+
+**Energy Tier**:
+One of four music intensity bands, each covering one or more Zones: Easy (Zones 1–2), Steady (Zone 3), Hard (Zones 4–5) and All-out (Zones 6–7). The music follows the Energy Tier of the Workout at each moment, and a tier change shorter than about a minute is absorbed into its neighbour. An Intensity Adjustment never changes it.
+_Avoid_: Music zone, music level
+
+**Music Source**:
+The playlist assigned to a Genre and Energy Tier that tracks are drawn from. The app ships one for every Genre and Energy Tier, and the Rider can replace any of them with their own.
+_Avoid_: Playlist (a Music Source is raw material, not what plays)
+
+**Soundtrack**:
+The timeline of tracks built for an Indoor Ride from its Workout, Genre and Energy Tiers, keyed to the Workout clock and built when the Rider leaves PreRide. Skipping a Step rebuilds the rest of it from the new position, and Pause stops it with the clock. The tracks that actually played are recorded in the Ride File. Music is optional: a Ride never waits on or fails because of its Soundtrack.
+_Avoid_: Playlist, mix, queue
