@@ -33,10 +33,6 @@
   color: var(--color-accent);
   font-weight: 700;
 }
-/* Lift the gamepad indicator above the menu. */
-.gamepad-indicator {
-  bottom: var(--menu-clearance);
-}
 
 .bottom-menu__item {
   display: inline-flex;

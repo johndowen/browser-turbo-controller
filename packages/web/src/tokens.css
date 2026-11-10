@@ -110,8 +110,7 @@ body {
 .ride-notice,
 .lap-table,
 .history-stat,
-.app-interrupted,
-.gamepad-indicator {
+.app-interrupted {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);

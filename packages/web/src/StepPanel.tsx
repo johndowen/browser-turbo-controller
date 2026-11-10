@@ -15,7 +15,7 @@ const ZONE_BUTTONS = [0, 1, 2, 3, 4, 5];
 
 /**
  * The selected Step's panel: the same changes as dragging the preview graph,
- * as buttons, so the keyboard and a Remote can do everything a pointer can.
+ * as buttons, so the keyboard can do everything a pointer can.
  */
 export function StepPanel({
   model,

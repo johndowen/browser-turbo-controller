@@ -8,7 +8,7 @@ import {
   type RideFileStore,
 } from "@turbo/core";
 import { useState } from "react";
-import { askConfirm } from "./remoteNavigation.js";
+import { askConfirm } from "./confirm.js";
 
 export const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;

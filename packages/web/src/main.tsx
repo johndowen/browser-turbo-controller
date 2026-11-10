@@ -3,14 +3,14 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import "./tokens.css";
 import "./forms.css";
-import "./remote.css";
+import "./focus.css";
 import "./motion.css";
-import { startRemoteNavigation } from "./remoteNavigation.js";
+import { startKeyboard } from "./confirm.js";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
-startRemoteNavigation();
+startKeyboard();
 
 createRoot(root).render(
   <StrictMode>

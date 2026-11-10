@@ -4,7 +4,7 @@ import {
   patternDefinition,
   patternEdited,
 } from "@turbo/core";
-import { askConfirm } from "./remoteNavigation.js";
+import { askConfirm } from "./confirm.js";
 
 const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = {
   x: "",
