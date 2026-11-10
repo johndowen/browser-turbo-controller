@@ -267,7 +267,11 @@ const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
 /** End-of-week Fitness, Fatigue, Form and Ramp; nothing for a week without history. */
-function WeekFitnessValues({ fitness }: { fitness: TrainingWeek["fitness"] }) {
+export function WeekFitnessValues({
+  fitness,
+}: {
+  fitness: TrainingWeek["fitness"];
+}) {
   if (!fitness) return null;
   return (
     <span className="calendar-week-fitness">

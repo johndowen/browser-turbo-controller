@@ -4,14 +4,12 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
-  dailyLoads,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
   type FitnessRange,
   FORM_ZONES,
   type FormZone,
-  fitnessSeries,
   fitnessStart,
   fitnessWindow,
   formZone,
@@ -22,6 +20,7 @@ import {
   type RideFileStore,
   type StartingForm,
   stepDay,
+  trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, EmptyState, FilterBar } from "./components.js";
@@ -56,8 +55,7 @@ export function FitnessView({
   startingForm: StartingForm | null;
   onStartRide: () => void;
 }) {
-  const [series, setSeries] = useState<FitnessDay[] | null>(null);
-  const [range, setRange] = useState<FitnessRange>("6 weeks");
+  const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,11 +63,12 @@ export function FitnessView({
       // The series runs from the first Load to today so the lines are warmed up.
       (rides) =>
         setSeries(
-          fitnessSeries({
-            loads: dailyLoads(rides),
-            finalDay: localDay(Date.now()),
+          trainingCalendar({
+            rides,
+            plans: library.plans,
+            today: localDay(Date.now()),
             start: fitnessStart(startingForm),
-          }),
+          }).series,
         ),
       (e: unknown) => setError(errorMessage(e)),
     );
@@ -81,11 +80,29 @@ export function FitnessView({
     startingForm?.fatigue,
   ]);
 
-  const today = series && series.length > 0 ? series[series.length - 1]! : null;
-  const days = series ? fitnessWindow(series, range) : [];
   return (
     <section className="fitness">
       <ScreenHeader library={library} screen="fitness" title="Fitness" />
+      <FitnessBody series={series} error={error} onStartRide={onStartRide} />
+    </section>
+  );
+}
+
+/** The Fitness screen below its header, from the Training Calendar's series (null while loading). */
+export function FitnessBody({
+  series,
+  error,
+  onStartRide,
+}: {
+  series: readonly FitnessDay[] | null;
+  error: string | null;
+  onStartRide: () => void;
+}) {
+  const [range, setRange] = useState<FitnessRange>("6 weeks");
+  const today = series && series.length > 0 ? series[series.length - 1]! : null;
+  const days = series ? fitnessWindow(series, range) : [];
+  return (
+    <>
       {error ? <p role="alert">{error}</p> : null}
       {series && !today ? (
         <EmptyState
@@ -138,7 +155,7 @@ export function FitnessView({
           )}
         </>
       ) : null}
-    </section>
+    </>
   );
 }
 
