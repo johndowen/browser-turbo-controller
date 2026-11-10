@@ -3,6 +3,7 @@
 // Web Bluetooth glue for the FTMS adapter: the only place that touches
 // navigator.bluetooth. Chromium only (docs/adr/0002).
 import {
+  type BluetoothLog,
   type BluetoothPort,
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
@@ -62,10 +63,66 @@ export const bluetoothUnsupported =
 
 export const bluetoothSupported = (): boolean => bluetooth() !== null;
 
+/** Records the steps of a manual pairing, with the device and kind on each entry. Does nothing without a log. */
+type Trace = (event: string, detail?: Record<string, unknown>) => void;
+const noTrace: Trace = () => {};
+
+const traceTo = (log: BluetoothLog | null | undefined, kind: string): Trace =>
+  log
+    ? (event, detail) => log.record("pairing", event, { kind, ...detail })
+    : noTrace;
+
+/** A trace that goes quiet once the pairing is over, so later reconnects do not log as pairing steps. */
+function untilDone(trace: Trace): { trace: Trace; done: () => void } {
+  let over = false;
+  return {
+    trace: (event, detail) => {
+      if (!over) trace(event, detail);
+    },
+    done: () => {
+      over = true;
+    },
+  };
+}
+
+const errorOf = (error: unknown) =>
+  error instanceof Error
+    ? { name: error.name, message: error.message }
+    : { name: "Error", message: String(error) };
+
+/** Runs a step and records its duration and any error; rethrows the same error. */
+async function traced<T>(
+  trace: Trace,
+  event: string,
+  detail: Record<string, unknown>,
+  step: () => Promise<T>,
+  outcome: (result: T) => Record<string, unknown> = () => ({}),
+): Promise<T> {
+  const started = Date.now();
+  try {
+    const result = await step();
+    trace(event, {
+      ...detail,
+      ok: true,
+      ms: Date.now() - started,
+      ...outcome(result),
+    });
+    return result;
+  } catch (error) {
+    trace(event, {
+      ...detail,
+      ok: false,
+      ms: Date.now() - started,
+      error: errorOf(error),
+    });
+    throw error;
+  }
+}
+
 const bytesOf = (view: DataView) =>
   new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 
-function linkTo(device: BluetoothDevice): FtmsLink {
+function linkTo(device: BluetoothDevice, trace: Trace = noTrace): FtmsLink {
   let controlPoint: Characteristic | null = null;
   let disconnectListener: () => void = () => {};
   let pendingResponse: ((bytes: Uint8Array) => void) | null = null;
@@ -76,9 +133,21 @@ function linkTo(device: BluetoothDevice): FtmsLink {
   });
 
   const open = async () => {
-    const server = await device.gatt!.connect();
-    const service = await server.getPrimaryService(FTMS_SERVICE);
-    const control = await service.getCharacteristic(CONTROL_POINT);
+    const server = await traced(trace, "connect", {}, () =>
+      device.gatt!.connect(),
+    );
+    const { service, control } = await traced(
+      trace,
+      "services",
+      {},
+      async () => {
+        const service = await server.getPrimaryService(FTMS_SERVICE);
+        return {
+          service,
+          control: await service.getCharacteristic(CONTROL_POINT),
+        };
+      },
+    );
     control.addEventListener("characteristicvaluechanged", (event) => {
       const value = (event.target as Characteristic).value;
       if (value) pendingResponse?.(bytesOf(value));
@@ -106,10 +175,18 @@ function linkTo(device: BluetoothDevice): FtmsLink {
         pendingResponse = resolve;
         setTimeout(() => reject(new Error("The Turbo did not answer.")), 5000);
       });
-      await controlPoint.writeValueWithResponse(
-        request as Uint8Array<ArrayBuffer>,
+      return traced(
+        trace,
+        "control",
+        { opcode: request[0] },
+        async () => {
+          await controlPoint!.writeValueWithResponse(
+            request as Uint8Array<ArrayBuffer>,
+          );
+          return response;
+        },
+        (bytes) => ({ response: Array.from(bytes) }),
       );
-      return response;
     },
     onDisconnect: (listener) => void (disconnectListener = listener),
     async reconnect() {
@@ -136,11 +213,13 @@ function linkTo(device: BluetoothDevice): FtmsLink {
 async function closingOnFailure<T>(
   link: { disconnect(): void },
   connect: () => Promise<T>,
+  trace: Trace = noTrace,
 ): Promise<T> {
   try {
     return await connect();
   } catch (error) {
     link.disconnect();
+    trace("cleanup", { action: "disconnect" });
     throw error;
   }
 }
@@ -148,11 +227,16 @@ async function closingOnFailure<T>(
 function connectTurboWithRetry(
   device: BluetoothDevice,
   onError: (message: string) => void,
+  trace: Trace = noTrace,
 ): Promise<FtmsTurbo> {
+  let attempt = 0;
   return connectWithRetry(() => {
-    const link = linkTo(device);
-    return closingOnFailure(link, () =>
-      connectFtmsTurbo(link, { wait, onError }),
+    const link = linkTo(device, trace);
+    trace("attempt", { attempt: ++attempt });
+    return closingOnFailure(
+      link,
+      () => connectFtmsTurbo(link, { wait, onError }),
+      trace,
     );
   }, wait);
 }
@@ -164,23 +248,37 @@ export type PairResult =
 /** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
 export async function pairTurbo(
   onError: (message: string) => void,
+  log?: BluetoothLog | null,
 ): Promise<PairResult> {
+  const { trace, done } = untilDone(traceTo(log, "turbo"));
   const api = bluetooth();
-  if (!api) return { ok: false, message: bluetoothUnsupported };
+  if (!api) {
+    done();
+    return { ok: false, message: bluetoothUnsupported };
+  }
   try {
-    const device = await api.requestDevice({
-      filters: [{ services: [FTMS_SERVICE] }],
-    });
-    const turbo = await connectTurboWithRetry(device, onError);
+    const device = await traced(
+      trace,
+      "chooser",
+      {},
+      () => api.requestDevice({ filters: [{ services: [FTMS_SERVICE] }] }),
+      (chosen) => ({ id: chosen.id, name: chosen.name }),
+    );
+    const turbo = await connectTurboWithRetry(device, onError, trace);
+    trace("outcome", { ok: true, id: device.id });
     return { ok: true, turbo, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
-    return {
-      ok: false,
+    const result = {
+      ok: false as const,
       message: /cancel|chosen/i.test(message)
         ? "No Turbo was chosen."
         : `Could not pair the Turbo: ${message}`,
     };
+    trace("outcome", { ok: false, message: result.message });
+    return result;
+  } finally {
+    done();
   }
 }
 
@@ -188,6 +286,7 @@ function sensorLinkTo(
   device: BluetoothDevice,
   serviceId: number,
   characteristicId: number,
+  trace: Trace = noTrace,
 ): SensorLink {
   let disconnectListener: () => void = () => {};
   let intentional = false;
@@ -196,9 +295,14 @@ function sensorLinkTo(
   });
   let listener: (data: Uint8Array) => void = () => {};
   const open = async () => {
-    const server = await device.gatt!.connect();
-    const service = await server.getPrimaryService(serviceId);
-    const characteristic = await service.getCharacteristic(characteristicId);
+    const server = await traced(trace, "connect", {}, () =>
+      device.gatt!.connect(),
+    );
+    const characteristic = await traced(trace, "services", {}, async () =>
+      (await server.getPrimaryService(serviceId)).getCharacteristic(
+        characteristicId,
+      ),
+    );
     characteristic.addEventListener("characteristicvaluechanged", (event) => {
       const value = (event.target as Characteristic).value;
       if (value) listener(bytesOf(value));
@@ -234,46 +338,69 @@ export type PairSensorResult =
 
 async function pairSensor(
   label: string,
+  kind: "strap" | "meter",
   serviceId: number,
   characteristicId: number,
   connect: typeof connectHeartRateStrap,
+  log?: BluetoothLog | null,
 ): Promise<PairSensorResult> {
+  const { trace, done } = untilDone(traceTo(log, kind));
   const api = bluetooth();
-  if (!api) return { ok: false, message: bluetoothUnsupported };
+  if (!api) {
+    done();
+    return { ok: false, message: bluetoothUnsupported };
+  }
   try {
-    const device = await api.requestDevice({
-      filters: [{ services: [serviceId] }],
-    });
-    const link = sensorLinkTo(device, serviceId, characteristicId);
-    const sensor = await closingOnFailure(link, () => connect(link, { wait }));
+    const device = await traced(
+      trace,
+      "chooser",
+      {},
+      () => api.requestDevice({ filters: [{ services: [serviceId] }] }),
+      (chosen) => ({ id: chosen.id, name: chosen.name }),
+    );
+    let attempt = 0;
+    const sensor = await connectWithRetry(() => {
+      trace("attempt", { attempt: ++attempt });
+      const link = sensorLinkTo(device, serviceId, characteristicId, trace);
+      return closingOnFailure(link, () => connect(link, { wait }), trace);
+    }, wait);
+    trace("outcome", { ok: true, id: device.id });
     return { ok: true, sensor, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
-    return {
-      ok: false,
+    const result = {
+      ok: false as const,
       message: /cancel|chosen/i.test(message)
         ? `No ${label} was chosen.`
         : `Could not pair the ${label}: ${message}`,
     };
+    trace("outcome", { ok: false, message: result.message });
+    return result;
+  } finally {
+    done();
   }
 }
 
 /** Opens the browser chooser (from a click) for a heart-rate strap. */
-export const pairHeartRateStrap = () =>
+export const pairHeartRateStrap = (log?: BluetoothLog | null) =>
   pairSensor(
     "heart-rate strap",
+    "strap",
     HEART_RATE_SERVICE,
     HEART_RATE_MEASUREMENT,
     connectHeartRateStrap,
+    log,
   );
 
 /** Opens the browser chooser (from a click) for a power meter. */
-export const pairPowerMeter = () =>
+export const pairPowerMeter = (log?: BluetoothLog | null) =>
   pairSensor(
     "power meter",
+    "meter",
     CYCLING_POWER_SERVICE,
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
+    log,
   );
 
 /** The Bluetooth port for the automatic search: lists permitted devices and connects one. No policy. */

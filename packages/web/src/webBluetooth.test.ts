@@ -2,6 +2,8 @@
 // recorded bytes as the contract suites.
 
 import {
+  type BluetoothLogEntry,
+  bluetoothLog,
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
   HEART_RATE_MEASUREMENT,
@@ -219,6 +221,227 @@ describe("a failed pairing", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect((await pairing).ok).toBe(false);
     expect(device.connected).toBe(false);
+  });
+});
+
+describe("the log of a manual pairing", () => {
+  const newLog = () => {
+    const stored = new Map<string, string>();
+    return bluetoothLog({
+      now: () => Date.now(),
+      storage: {
+        getItem: (k) => stored.get(k) ?? null,
+        setItem: (k, v) => void stored.set(k, v),
+      },
+    });
+  };
+  const events = (log: ReturnType<typeof newLog>) =>
+    log.entries().map((e: BluetoothLogEntry) => e.event);
+  const entry = (log: ReturnType<typeof newLog>, event: string) =>
+    log.entries().find((e) => e.event === event)?.detail as Record<string, any>;
+
+  it("records the chooser, device, attempt, services, control and outcome of a Turbo", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    expect((await pairTurbo(() => {}, log)).ok).toBe(true);
+    expect(events(log)).toEqual(
+      expect.arrayContaining([
+        "chooser",
+        "attempt",
+        "connect",
+        "services",
+        "control",
+        "outcome",
+      ]),
+    );
+    expect(entry(log, "chooser")).toMatchObject({
+      kind: "turbo",
+      ok: true,
+      name: "Fake Turbo",
+    });
+    expect(entry(log, "connect")).toMatchObject({ ok: true });
+    expect(entry(log, "connect").ms).toBeTypeOf("number");
+    expect(entry(log, "control")).toMatchObject({ opcode: 0, ok: true });
+    expect(entry(log, "outcome")).toMatchObject({ ok: true });
+    expect(events(log)).not.toContain("cleanup");
+    expect(log.entries().every((e) => e.source === "pairing")).toBe(true);
+  });
+
+  it("records a chooser that finds nothing", async () => {
+    const log = newLog();
+    await pairTurbo(() => {}, log);
+    expect(entry(log, "chooser")).toMatchObject({ ok: false });
+    expect(entry(log, "outcome")).toMatchObject({
+      ok: false,
+      message: "No Turbo was chosen.",
+    });
+  });
+
+  it("records a connect that fails, with its error and the cleanup", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    device.gatt.connect = async () => {
+      throw new DOMException("Connection attempt failed.", "NetworkError");
+    };
+    expect((await pairTurbo(() => {}, log)).ok).toBe(false);
+    expect(entry(log, "connect")).toMatchObject({
+      ok: false,
+      error: { name: "NetworkError", message: "Connection attempt failed." },
+    });
+    expect(events(log)).toContain("cleanup");
+    expect(entry(log, "outcome")).toMatchObject({ ok: false });
+  });
+
+  it("records each retried connect attempt", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    const connect = device.gatt.connect.bind(device.gatt);
+    let attempts = 0;
+    device.gatt.connect = async () => {
+      if (++attempts === 1)
+        throw new DOMException("GATT Server is disconnected.", "NetworkError");
+      return connect();
+    };
+    const pairing = pairTurbo(() => {}, log);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await pairing).ok).toBe(true);
+    expect(log.entries().filter((e) => e.event === "attempt")).toHaveLength(2);
+    expect(
+      log
+        .entries()
+        .filter((e) => e.event === "connect")
+        .map((e) => (e.detail as { ok: boolean }).ok),
+    ).toEqual([false, true]);
+  });
+
+  it("records service discovery that fails", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    device.characteristic = () => {
+      throw new Error("No such service");
+    };
+    expect((await pairTurbo(() => {}, log)).ok).toBe(false);
+    expect(entry(log, "services")).toMatchObject({
+      ok: false,
+      error: { message: "No such service" },
+    });
+    expect(events(log)).toContain("cleanup");
+  });
+
+  it("records a refused control request and the cleanup", async () => {
+    const log = newLog();
+    fake.add({
+      ...turboSpec(),
+      answerWrite: (characteristic, request) =>
+        characteristic === CONTROL_POINT
+          ? Uint8Array.from([0x80, request[0] ?? 0, 0x03])
+          : null,
+    });
+    expect((await pairTurbo(() => {}, log)).ok).toBe(false);
+    expect(entry(log, "control")).toMatchObject({
+      opcode: 0,
+      ok: true,
+      response: [0x80, 0, 3],
+    });
+    expect(events(log)).toContain("cleanup");
+    expect(entry(log, "outcome")).toMatchObject({ ok: false });
+  });
+
+  it("records a control request that is never answered", async () => {
+    const log = newLog();
+    fake.add({ ...turboSpec(), answerWrite: () => null });
+    const pairing = pairTurbo(() => {}, log);
+    await vi.advanceTimersByTimeAsync(6000);
+    await pairing;
+    expect(entry(log, "control")).toMatchObject({
+      ok: false,
+      error: { message: "The Turbo did not answer." },
+    });
+    expect(events(log)).toContain("cleanup");
+  });
+
+  const sensors = [
+    ["strap", heartRateStrapSpec, pairHeartRateStrap],
+    ["meter", powerMeterSpec, pairPowerMeter],
+  ] as const;
+
+  it.each(sensors)("records a %s pairing", async (kind, spec, pair) => {
+    const log = newLog();
+    fake.add(spec());
+    expect((await pair(log)).ok).toBe(true);
+    expect(events(log)).toEqual([
+      "chooser",
+      "attempt",
+      "connect",
+      "services",
+      "outcome",
+    ]);
+    expect(entry(log, "chooser")).toMatchObject({ kind });
+  });
+
+  it.each(sensors)(
+    "records a %s whose notifications fail, and the cleanup",
+    async (_kind, spec, pair) => {
+      const log = newLog();
+      const device = fake.add(spec());
+      const original = device.characteristic.bind(device);
+      device.characteristic = (service, id) => {
+        const found = original(service, id);
+        found.startNotifications = async () => {
+          throw new Error("Notifications failed");
+        };
+        return found;
+      };
+      expect((await pair(log)).ok).toBe(false);
+      expect(events(log)).toEqual([
+        "chooser",
+        "attempt",
+        "connect",
+        "services",
+        "cleanup",
+        "outcome",
+      ]);
+      expect(entry(log, "outcome")).toMatchObject({ ok: false });
+    },
+  );
+
+  it.each(sensors)(
+    "records a %s whose connect fails",
+    async (_kind, spec, pair) => {
+      const log = newLog();
+      const device = fake.add(spec());
+      device.gatt.connect = async () => {
+        throw new Error("Connection attempt failed.");
+      };
+      expect((await pair(log)).ok).toBe(false);
+      expect(entry(log, "connect")).toMatchObject({
+        ok: false,
+        error: { message: "Connection attempt failed." },
+      });
+      expect(events(log)).toContain("cleanup");
+    },
+  );
+
+  it.each(sensors)(
+    "records a %s chooser that finds nothing",
+    async (_kind, _spec, pair) => {
+      const log = newLog();
+      expect((await pair(log)).ok).toBe(false);
+      expect(entry(log, "chooser")).toMatchObject({ ok: false });
+      expect(entry(log, "outcome")).toMatchObject({ ok: false });
+    },
+  );
+
+  it("stops logging pairing steps once paired, so reconnects stay quiet", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    await pairTurbo(() => {}, log);
+    const before = log.entries().length;
+    device.drop();
+    await vi.advanceTimersByTimeAsync(10_000);
+    device.restore();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(log.entries()).toHaveLength(before);
   });
 });
 

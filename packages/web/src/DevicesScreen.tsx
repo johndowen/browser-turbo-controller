@@ -72,15 +72,15 @@ export function DevicesScreen({
     };
     try {
       if (kind === "turbo") {
-        const result = await runManual(() => pairTurbo(() => undefined));
+        const result = await runManual(() => pairTurbo(() => undefined, trail));
         if (!result.ok) return failed(result.message);
         devices.pairTurbo(result.turbo);
         search.remember(kind, { id: result.id, name: result.turbo.name });
         trail?.record("pairing", "connected", { kind, id: result.id });
         return;
       }
-      const result = await runManual(
-        kind === "strap" ? pairHeartRateStrap : pairPowerMeter,
+      const result = await runManual(() =>
+        kind === "strap" ? pairHeartRateStrap(trail) : pairPowerMeter(trail),
       );
       if (!result.ok) return failed(result.message);
       devices.pairSensor(kind, result.sensor);
