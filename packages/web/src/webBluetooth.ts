@@ -244,9 +244,9 @@ function connectTurboWithRetry(
 /** The Rider-facing words for a failed pairing; the raw browser error goes to the log only. */
 function pairingFailure(label: string, raw: string): string {
   if (/refused to be controlled/i.test(raw))
-    return `The ${label} would not let this app control it. Another app, such as Zwift or a phone, may be controlling it. Close that app and try again.`;
+    return `Another app, such as Zwift, may be controlling the ${label}. Close it and try again.`;
   const wake = label === "Turbo" ? "Spin the cranks to wake it" : "Wake it";
-  return `Could not reach the ${label}. ${wake}, move closer, and close any other app connected to it, such as Zwift or a phone. Then try again.`;
+  return `Could not reach the ${label}. ${wake}, move closer and close other apps such as Zwift. Then try again.`;
 }
 
 export type PairResult =
