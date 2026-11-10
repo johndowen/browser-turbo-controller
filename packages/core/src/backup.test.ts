@@ -35,9 +35,10 @@ const backup = async ({ library, rides }: Awaited<ReturnType<typeof setup>>) =>
   });
 
 describe("backup", () => {
-  it("holds the Profile, all Workouts and all Ride Files, and nothing else", async () => {
+  it("holds the Profile, Workouts, Planned Workouts and Ride Files, and nothing else", async () => {
     const parsed = JSON.parse(await backup(await setup()));
     expect(Object.keys(parsed).sort()).toEqual([
+      "plans",
       "profile",
       "rides",
       "version",

@@ -56,6 +56,7 @@ export function SettingsScreen({
       for await (const chunk of backupChunks({
         profile: library.profileData,
         workouts: library.workouts,
+        plans: library.plans,
         rideIds: await rideFiles.ids(),
         readRide: (id) => rideFiles.read(id),
       })) {

@@ -2,15 +2,17 @@ import type {
   IntervalsGet,
   IntervalsPost,
   LibraryStore,
+  PlannedWorkout,
   Profile,
   RideFileStore,
   StoredWorkout,
 } from "@turbo/core";
 
 const DB_NAME = "browser-turbo-controller";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const WORKOUTS = "workouts";
 const PROFILE = "profile";
+const PLANS = "plans";
 /** One record per Ride File line, keyed by [ride, seq] (ADR 0003). */
 const RIDE_LINES = "rideLines";
 const BY_RIDE = "byRide";
@@ -29,6 +31,8 @@ function openDatabase(): Promise<IDBDatabase> {
     const db = req.result;
     if (!db.objectStoreNames.contains(WORKOUTS))
       db.createObjectStore(WORKOUTS, { keyPath: "id" });
+    if (!db.objectStoreNames.contains(PLANS))
+      db.createObjectStore(PLANS, { keyPath: "date" });
     if (!db.objectStoreNames.contains(PROFILE)) db.createObjectStore(PROFILE);
     if (!db.objectStoreNames.contains(RIDE_LINES)) {
       db.createObjectStore(RIDE_LINES, {
@@ -76,6 +80,14 @@ export async function indexedDbLibraryStore(): Promise<LibraryStore> {
     putProfile: (profile) =>
       write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
     clearProfile: () => write(db, PROFILE, (s) => s.delete(PROFILE_KEY)),
+    listPlans: () =>
+      request(
+        db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<
+          PlannedWorkout[]
+        >,
+      ),
+    putPlan: (plan) => write(db, PLANS, (s) => s.put(plan)),
+    deletePlan: (date) => write(db, PLANS, (s) => s.delete(date)),
   };
 }
 

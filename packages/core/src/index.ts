@@ -147,6 +147,7 @@ export {
   patternDefinition,
   resolvePatternValues,
 } from "./patterns.js";
+export * from "./plannedWorkouts.js";
 export {
   isValidDate,
   MAX_FTP,
