@@ -10,6 +10,7 @@ import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { FitnessView } from "./FitnessView.js";
+import { HelpScreen } from "./HelpScreen.js";
 import { HomeScreen } from "./HomeScreen.js";
 import { type Screen, showsMenu } from "./menu.js";
 import {
@@ -43,6 +44,8 @@ export function App() {
   const showWorkouts = () => setScreen("workouts");
   const [turboUsed, setTurboUsed] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
+  const [help, setHelp] = useState(false);
+  const [openConnections, setOpenConnections] = useState(false);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
@@ -145,8 +148,19 @@ export function App() {
             refresh();
           }}
         />
+      ) : library && screen === "settings" && help ? (
+        <HelpScreen
+          onBack={() => setHelp(false)}
+          onOpen={(target) => {
+            setHelp(false);
+            setOpenConnections(target === "connections");
+            setScreen(target === "connections" ? "settings" : target);
+          }}
+        />
       ) : library && screen === "settings" ? (
         <SettingsScreen
+          connectionsOpen={openConnections}
+          onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}
@@ -224,7 +238,14 @@ export function App() {
         riding: riding !== null,
         settingUp: library.needsWelcome || rerunSetup,
       }) ? (
-        <BottomMenu current={screen} onSelect={setScreen} />
+        <BottomMenu
+          current={screen}
+          onSelect={(s) => {
+            setHelp(false);
+            setOpenConnections(false);
+            setScreen(s);
+          }}
+        />
       ) : null}
     </main>
   );

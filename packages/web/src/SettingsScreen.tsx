@@ -34,6 +34,8 @@ export function SettingsScreen({
   onBack,
   onRunSetup,
   onDataChanged,
+  onOpenHelp,
+  connectionsOpen = false,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -41,6 +43,9 @@ export function SettingsScreen({
   onBack: () => void;
   onRunSetup: () => void;
   onDataChanged: () => void;
+  onOpenHelp: () => void;
+  /** Open the Connections section on arrival (from Help). */
+  connectionsOpen?: boolean;
 }) {
   useBack(onBack);
   const [backup, setBackup] = useState<{
@@ -138,6 +143,11 @@ export function SettingsScreen({
         }
       />
       <div className="settings__column">
+        <div className="form-actions">
+          <button type="button" onClick={onOpenHelp}>
+            Help
+          </button>
+        </div>
         <details className="card settings__section" open>
           <summary>
             <h3>Profile</h3>
@@ -168,7 +178,7 @@ export function SettingsScreen({
             ))}
           </fieldset>
         </details>
-        <details className="card settings__section">
+        <details className="card settings__section" open={connectionsOpen}>
           <summary>
             <h3>Connections</h3>
           </summary>

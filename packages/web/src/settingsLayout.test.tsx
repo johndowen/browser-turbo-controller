@@ -15,6 +15,7 @@ const settings = renderToStaticMarkup(
     onBack={() => undefined}
     onRunSetup={() => undefined}
     onDataChanged={() => undefined}
+    onOpenHelp={() => undefined}
   />,
 );
 const setup = renderToStaticMarkup(
