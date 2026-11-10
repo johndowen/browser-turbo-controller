@@ -2,6 +2,7 @@
 // recorded bytes as the contract suites.
 
 import {
+  CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
   HEART_RATE_MEASUREMENT,
   INDOOR_BIKE_DATA,
@@ -143,6 +144,81 @@ describe("sensors over Web Bluetooth", () => {
       ok: false,
       message: "No heart-rate strap was chosen.",
     });
+  });
+});
+
+describe("a failed pairing", () => {
+  const refusing = (): ReturnType<typeof turboSpec> => ({
+    ...turboSpec(),
+    answerWrite: (characteristic, request) =>
+      characteristic === CONTROL_POINT
+        ? Uint8Array.from([0x80, request[0] ?? 0, 0x03])
+        : null,
+  });
+
+  it("disconnects a Turbo that refuses control", async () => {
+    const device = fake.add(refusing());
+    const result = await pairTurbo(() => {});
+    expect(result.ok).toBe(false);
+    expect(device.connected).toBe(false);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(device.connected).toBe(false);
+  });
+
+  it("disconnects a Turbo that does not answer in time", async () => {
+    const device = fake.add({ ...turboSpec(), answerWrite: () => null });
+    const pairing = pairTurbo(() => {});
+    await vi.advanceTimersByTimeAsync(6000);
+    const result = await pairing;
+    expect(result.ok).toBe(false);
+    expect(device.connected).toBe(false);
+    device.restore();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(device.connected).toBe(false);
+  });
+
+  it("disconnects a sensor whose notifications cannot start", async () => {
+    const device = fake.add(heartRateStrapSpec());
+    const original = device.characteristic.bind(device);
+    device.characteristic = (service, id) => {
+      const found = original(service, id);
+      found.startNotifications = async () => {
+        throw new Error("Notifications failed");
+      };
+      return found;
+    };
+    const result = await pairHeartRateStrap();
+    expect(result.ok).toBe(false);
+    expect(device.connected).toBe(false);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(device.connected).toBe(false);
+  });
+
+  it("leaves nothing connected when the retry of the first connection fails", async () => {
+    const device = fake.add(turboSpec());
+    const connect = device.gatt.connect.bind(device.gatt);
+    let attempts = 0;
+    device.gatt.connect = async () => {
+      attempts++;
+      const gatt = await connect();
+      if (attempts === 1) {
+        device.gatt.connected = false;
+        throw new DOMException("GATT Server is disconnected.", "NetworkError");
+      }
+      return gatt;
+    };
+    const original = device.characteristic.bind(device);
+    device.characteristic = (service, id) => {
+      const found = original(service, id);
+      found.startNotifications = async () => {
+        throw new Error("Notifications failed");
+      };
+      return found;
+    };
+    const pairing = pairTurbo(() => {});
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await pairing).ok).toBe(false);
+    expect(device.connected).toBe(false);
   });
 });
 

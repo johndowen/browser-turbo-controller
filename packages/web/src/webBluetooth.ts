@@ -113,6 +113,7 @@ function linkTo(device: BluetoothDevice): FtmsLink {
     },
     onDisconnect: (listener) => void (disconnectListener = listener),
     async reconnect() {
+      if (intentional) return false;
       try {
         service = await open();
         return true;
@@ -125,6 +126,23 @@ function linkTo(device: BluetoothDevice): FtmsLink {
       device.gatt?.disconnect();
     },
   };
+}
+
+/**
+ * Runs a connect; if it fails after the connection opened, disconnects the
+ * device on purpose (which also stops any reconnecting) so the browser does
+ * not keep holding it and the next attempt starts clean.
+ */
+async function closingOnFailure<T>(
+  link: { disconnect(): void },
+  connect: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await connect();
+  } catch (error) {
+    link.disconnect();
+    throw error;
+  }
 }
 
 export type PairResult =
@@ -141,10 +159,12 @@ export async function pairTurbo(
     const device = await api.requestDevice({
       filters: [{ services: [FTMS_SERVICE] }],
     });
-    const turbo = await connectWithRetry(
-      () => connectFtmsTurbo(linkTo(device), { wait, onError }),
-      wait,
-    );
+    const turbo = await connectWithRetry(() => {
+      const link = linkTo(device);
+      return closingOnFailure(link, () =>
+        connectFtmsTurbo(link, { wait, onError }),
+      );
+    }, wait);
     return { ok: true, turbo, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
@@ -186,6 +206,7 @@ function sensorLinkTo(
     },
     onDisconnect: (next) => void (disconnectListener = next),
     async reconnect() {
+      if (intentional) return false;
       try {
         await open();
         return true;
@@ -216,12 +237,8 @@ async function pairSensor(
     const device = await api.requestDevice({
       filters: [{ services: [serviceId] }],
     });
-    const sensor = await connect(
-      sensorLinkTo(device, serviceId, characteristicId),
-      {
-        wait,
-      },
-    );
+    const link = sensorLinkTo(device, serviceId, characteristicId);
+    const sensor = await closingOnFailure(link, () => connect(link, { wait }));
     return { ok: true, sensor, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
@@ -275,27 +292,27 @@ export function webBluetoothPort(): BluetoothPort {
     async connectTurbo(id) {
       const device = seen.get(id);
       if (!device) throw new Error("Device not permitted");
-      return connectWithRetry(
-        () => connectFtmsTurbo(linkTo(device), { wait, onError: () => {} }),
-        wait,
-      );
+      return connectWithRetry(() => {
+        const link = linkTo(device);
+        return closingOnFailure(link, () =>
+          connectFtmsTurbo(link, { wait, onError: () => {} }),
+        );
+      }, wait);
     },
     async connectSensor(kind, id) {
       const device = seen.get(id);
       if (!device) throw new Error("Device not permitted");
       const strap = kind === "strap";
-      return connectWithRetry(
-        () =>
-          (strap ? connectHeartRateStrap : connectPowerMeter)(
-            sensorLinkTo(
-              device,
-              strap ? HEART_RATE_SERVICE : CYCLING_POWER_SERVICE,
-              strap ? HEART_RATE_MEASUREMENT : CYCLING_POWER_MEASUREMENT,
-            ),
-            { wait },
-          ),
-        wait,
-      );
+      return connectWithRetry(() => {
+        const link = sensorLinkTo(
+          device,
+          strap ? HEART_RATE_SERVICE : CYCLING_POWER_SERVICE,
+          strap ? HEART_RATE_MEASUREMENT : CYCLING_POWER_MEASUREMENT,
+        );
+        return closingOnFailure(link, () =>
+          (strap ? connectHeartRateStrap : connectPowerMeter)(link, { wait }),
+        );
+      }, wait);
     },
   };
 }
