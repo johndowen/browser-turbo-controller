@@ -59,12 +59,7 @@ describe("screens use the catalogue", () => {
 
 describe("old button spellings", () => {
   it("are gone from every source file", () => {
-    for (const f of [
-      "tokens.css",
-      "forms.css",
-      "workouts.css",
-      "HomeScreen.tsx",
-    ])
+    for (const f of ["tokens.css", "forms.css", "workouts.css"])
       expect(source(f), f).not.toMatch(/btn-primary|btn-danger|\.card button/);
   });
 });

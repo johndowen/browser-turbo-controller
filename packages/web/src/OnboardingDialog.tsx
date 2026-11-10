@@ -10,7 +10,7 @@ const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
- * Onboarding as a popup over Home. Close, Escape and a click outside all close
+ * Onboarding as a popup over Workouts. Close, Escape and a click outside all close
  * it; focus moves in, stays in, and returns to where it came from.
  */
 export function OnboardingDialog({

@@ -140,3 +140,19 @@ body {
   vertical-align: -0.25em;
   flex: none;
 }
+
+.resume-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.resume-banner p,
+.resume-banner span {
+  margin: 0;
+}
+.resume-banner__actions {
+  display: flex;
+  gap: var(--space-2);
+}

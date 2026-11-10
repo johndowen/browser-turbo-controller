@@ -3,7 +3,7 @@ import type { Library } from "@turbo/core";
 /** The onboarding popup's step: Welcome, or the Profile steps. */
 export type OnboardingStep = "welcome" | "setup";
 
-/** On first run Home opens with the Welcome popup over it; otherwise nothing opens. */
+/** On first run Workouts opens with the Welcome popup over it; otherwise nothing opens. */
 export function initialOnboarding(
   library: Pick<Library, "needsWelcome">,
 ): OnboardingStep | null {
@@ -12,7 +12,7 @@ export function initialOnboarding(
 
 /**
  * Store the Welcome choice so Welcome never returns. Resolves to whether the
- * Profile steps run next (Set me up) or the Rider goes straight to Home.
+ * Profile steps run next (Set me up) or the Rider goes straight to Workouts.
  */
 export async function chooseWelcome(
   library: Pick<Library, "markWelcomed">,
@@ -30,18 +30,6 @@ export async function closeOnboarding(
   library: Pick<Library, "markWelcomed" | "needsWelcome">,
 ): Promise<void> {
   if (library.needsWelcome) await library.markWelcomed();
-}
-
-/**
- * Whether Home's first-use hint shows: not under the popup, and not above the
- * new-Rider checklist until the Rider has finished or dismissed onboarding.
- */
-export function homeHintHidden(state: {
-  popupOpen: boolean;
-  checklistShowing: boolean;
-  welcomed: boolean;
-}): boolean {
-  return state.popupOpen || (state.checklistShowing && !state.welcomed);
 }
 
 /** Where Tab goes inside a dialog: wraps at both ends, and pulls stray focus in. */

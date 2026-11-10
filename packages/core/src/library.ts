@@ -47,7 +47,6 @@ export type BuilderMode = "visual" | "text";
 
 /** The screens that show a first-use hint. */
 export const HINT_SCREENS = [
-  "home",
   "workouts",
   "calendar",
   "fitness",
@@ -263,7 +262,7 @@ export class Library {
 
   /**
    * Records the Welcome choice so it never shows again. This is not a saved
-   * Profile: needsSetup stays true, so Home's "set your numbers" stays unticked.
+   * Profile: needsSetup stays true.
    */
   async markWelcomed(): Promise<void> {
     const profile = { ...this.profile, welcomed: true };

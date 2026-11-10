@@ -139,7 +139,7 @@ input[type="checkbox"] {
   color: var(--color-muted);
 }
 
-/* Onboarding popup over Home: single column, fits a phone. */
+/* Onboarding popup over Workouts: single column, fits a phone. */
 .onboarding {
   width: min(100% - var(--space-4) * 2, 480px);
   max-height: calc(100dvh - var(--space-4) * 2);

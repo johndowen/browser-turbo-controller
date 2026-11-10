@@ -11,9 +11,9 @@ import { CalendarView } from "./CalendarView.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { FitnessView } from "./FitnessView.js";
 import { HelpScreen } from "./HelpScreen.js";
-import { HomeScreen } from "./HomeScreen.js";
 import { type Screen, showsMenu } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
+import { ResumeBanner } from "./ResumeBanner.js";
 import {
   createSimulation,
   RideScreen,
@@ -44,9 +44,8 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   // Kept while riding, so Back from the Ride screen returns to where the Rider was.
-  const [screen, setScreen] = useState<Screen>("home");
+  const [screen, setScreen] = useState<Screen>("workouts");
   const showWorkouts = () => setScreen("workouts");
-  const [turboUsed, setTurboUsed] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);
   const [openConnections, setOpenConnections] = useState(false);
@@ -69,7 +68,7 @@ export function App() {
       .catch((e: unknown) => setError(message(e)));
   }, []);
 
-  // First run opens the Welcome popup over Home, once, when the Library loads.
+  // First run opens the Welcome popup over Workouts, once, when the Library loads.
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
   useEffect(() => {
@@ -144,7 +143,6 @@ export function App() {
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           onClose={close}
-          onTurboPaired={() => setTurboUsed(true)}
         />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
@@ -162,7 +160,7 @@ export function App() {
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}
-          onBack={() => setScreen("home")}
+          onBack={() => setScreen("workouts")}
           onRunSetup={() => setOnboarding("setup")}
           onDataChanged={() => {
             setDataVersion((n) => n + 1);
@@ -172,22 +170,13 @@ export function App() {
         />
       ) : library ? (
         <div className="screen" key={screen}>
-          {screen === "home" && rideFiles && (
-            <HomeScreen
-              library={library}
-              rideFiles={rideFiles}
-              refreshKey={viewRefreshKey}
-              turboUsed={turboUsed}
+          {screen === "workouts" && interrupted ? (
+            <ResumeBanner
               interrupted={interrupted}
-              canResume={rideFiles !== null}
               onResume={resume}
               onDiscard={() => void discard()}
-              onSetNumbers={() => setOnboarding("setup")}
-              onOpenWelcome={() => setOnboarding("welcome")}
-              onboardingOpen={onboarding !== null}
-              onRide={(ride) => setRiding({ kind: "new", ...ride })}
             />
-          )}
+          ) : null}
           {screen === "workouts" && (
             <WorkoutsScreen
               library={library}

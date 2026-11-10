@@ -1,14 +1,12 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HomeView } from "./HomeScreen.js";
 import { showsMenu } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
 import {
   chooseWelcome,
   closeOnboarding,
-  homeHintHidden,
   initialOnboarding,
   trapTab,
 } from "./welcomeFlow.js";
@@ -28,24 +26,6 @@ describe("Welcome screen", () => {
 });
 
 const newRider = () => Library.open(memoryLibraryStore(), () => "id");
-const home = (library: Library, open = false) =>
-  renderToStaticMarkup(
-    <HomeView
-      library={library}
-      rides={[]}
-      turboUsed={false}
-      interrupted={null}
-      canResume
-      onResume={noop}
-      onDiscard={noop}
-      onRide={noop}
-      onSetNumbers={noop}
-      onOpenWelcome={noop}
-      onboardingOpen={open}
-      today={new Date(2026, 10, 11, 12)}
-    />,
-  );
-
 const dialog = (library: Library, step: "welcome" | "setup") =>
   renderToStaticMarkup(
     <OnboardingDialog
@@ -58,11 +38,10 @@ const dialog = (library: Library, step: "welcome" | "setup") =>
   );
 
 describe("Onboarding popup", () => {
-  it("opens on first run over Home, and the menu stays", async () => {
+  it("opens on first run over Workouts, and the menu stays", async () => {
     const library = await newRider();
     expect(initialOnboarding(library)).toBe("welcome");
     expect(showsMenu({ riding: false })).toBe(true);
-    expect(home(library, true)).toContain("Set your numbers");
   });
 
   it("is a modal dialog with a Close button and one primary action", async () => {
@@ -94,65 +73,27 @@ describe("Onboarding popup", () => {
     },
   );
 
-  it("Set me up then completing saves the Profile and ticks the numbers", async () => {
+  it("Set me up then completing saves the Profile", async () => {
     const library = await newRider();
     const { runSetup } = await chooseWelcome(library, "set-up");
     expect(runSetup).toBe(true);
     await library.completeSetup({ ftp: "250" }, "2026-11-07");
     expect(library.needsSetup).toBe(false);
-    expect(home(library)).toContain("Numbers set");
   });
 
-  it("closing part-way saves nothing and leaves the numbers unticked", async () => {
+  it("closing part-way saves nothing", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "id");
     await chooseWelcome(library, "set-up");
     await closeOnboarding(library);
     expect(library.needsSetup).toBe(true);
     expect(library.ftp).toBeNull();
-    expect(home(library)).toContain("Set your numbers");
   });
 
-  it("Home offers the Profile steps again while the Profile is not set", async () => {
-    const library = await newRider();
-    await closeOnboarding(library);
-    const html = home(library);
-    expect(html).toContain("Set numbers");
-  });
-
-  it("Home's ? button reopens Welcome and old Profiles still load", async () => {
-    const library = await newRider();
-    await closeOnboarding(library);
-    expect(home(library)).toContain("Help for Home");
+  it("old Profiles still load", async () => {
     const store = memoryLibraryStore();
     await store.putProfile({ ftp: 250, welcomed: true } as never);
     expect((await Library.open(store, () => "id")).needsSetup).toBe(false);
-  });
-});
-
-describe("Home hint with onboarding", () => {
-  it("is hidden under the popup and over the new-Rider checklist, shown after", () => {
-    const hidden = (s: Parameters<typeof homeHintHidden>[0]) =>
-      homeHintHidden(s);
-    expect(
-      hidden({ popupOpen: true, checklistShowing: false, welcomed: true }),
-    ).toBe(true);
-    expect(
-      hidden({ popupOpen: false, checklistShowing: true, welcomed: false }),
-    ).toBe(true);
-    expect(
-      hidden({ popupOpen: false, checklistShowing: true, welcomed: true }),
-    ).toBe(false);
-    expect(
-      hidden({ popupOpen: false, checklistShowing: false, welcomed: true }),
-    ).toBe(false);
-  });
-
-  it("renders no hint while the popup is open, and the hint once dismissed", async () => {
-    const library = await newRider();
-    expect(home(library, true)).not.toContain("screen-hint");
-    await closeOnboarding(library);
-    expect(home(library)).toContain("screen-hint");
   });
 });
 

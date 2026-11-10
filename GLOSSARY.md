@@ -44,10 +44,6 @@ _Avoid_: Catalogue, collection
 A read-only Workout that ships with the app, grouped by goal and length, for a Rider to ride as it is or save a copy of into their Workout Library. A saved copy is an ordinary Workout.
 _Avoid_: Preset, sample, built-in Workout, template (template is for Workouts a Rider saves)
 
-**Home**:
-The screen the app opens to. For a Rider with no Rides it is a short checklist of what to do first; for a returning Rider it offers the next Ride in one step.
-_Avoid_: Dashboard, landing page
-
 **Ride**:
 Anything the Rider rode that counts towards their training: an Indoor Ride or an Outdoor Ride. Every Ride has a Load and appears on the Calendar.
 _Avoid_: Session, activity

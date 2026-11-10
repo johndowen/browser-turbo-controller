@@ -4,7 +4,6 @@ import { Button, PageHeader } from "./components.js";
 
 /** One line per screen, shown the first time it is visited. */
 export const HINTS: Record<HintScreen, string> = {
-  home: "Home shows what to ride next and how your week is going.",
   workouts: "Pick a ready-made Workout, or build your own with New Workout.",
   calendar: "Plan Workouts on future days; a Ride replaces that day's plan.",
   fitness: "Fitness, Fatigue and Form show how your training is building.",
@@ -29,9 +28,9 @@ export function ScreenHeader({
   title: string;
   className?: string;
   leading?: ReactNode;
-  /** Keep the hint out of sight (Home, under onboarding). */
+  /** Keep the hint out of sight . */
   hintHidden?: boolean;
-  /** Replaces what "?" does (Home reopens the Welcome popup). */
+  /** Replaces what "?" does . */
   onHelp?: () => void;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);

@@ -29,7 +29,7 @@ describe("first-use hints", () => {
     const store = memoryLibraryStore();
     await store.putProfile({ ftp: 250, welcomed: true } as Profile);
     const library = await open(store);
-    expect(header(library, "home")).toContain(HINTS.home);
+    expect(header(library, "workouts")).toContain(HINTS.workouts);
     expect(library.needsSetup).toBe(false);
   });
 
@@ -38,7 +38,7 @@ describe("first-use hints", () => {
     const library = await open(store);
     await library.dismissHint("calendar");
     expect(header(library, "calendar")).not.toContain(HINTS.calendar);
-    expect(header(library, "home")).toContain(HINTS.home);
+    expect(header(library, "workouts")).toContain(HINTS.workouts);
     const reloaded = await open(store);
     expect(header(reloaded, "calendar")).not.toContain(HINTS.calendar);
   });
@@ -56,7 +56,7 @@ describe("first-use hints", () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.markWelcomed();
-    await library.dismissHint("home");
+    await library.dismissHint("workouts");
     const reloaded = await open(store);
     expect(reloaded.needsSetup).toBe(true);
     expect(reloaded.needsWelcome).toBe(false);
