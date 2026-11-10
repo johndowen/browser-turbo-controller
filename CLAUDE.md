@@ -13,6 +13,10 @@ Features are built by the Sandcastle factory, not by hand. Tickets and specs liv
 - **Parallel features:** one branch per feature (`feature/<name>` off `main`), each tested from its own `git worktree` with its own dev-server port. Run one factory at a time, and only the running feature's tickets may be `ready-for-agent`. Merge each feature into `main` directly, one at a time. Pull requests are only for Dependabot (ADR 0007).
 - **Release:** production is a release branch promoted by green CI (`docs/adr/0007-production-is-a-release-branch-promoted-by-green-ci.md`).
 
+## UX standard
+
+Every screen follows `.sandcastle/UX_STANDARD.md` (guided, uncluttered screens). The plan, implement and review prompts point at it, and review rejects breaches.
+
 ## Issue tracker
 
 GitHub Issues through `gh`. Do not write tickets as local markdown files.

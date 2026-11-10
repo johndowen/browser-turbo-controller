@@ -24,6 +24,8 @@ Drop an issue from this round if it would clash with another chosen issue, and p
 
 For each unblocked issue, assign a branch name using the exact format `sandcastle/issue-{id}` (no slug or other suffix). This must be deterministic so that re-planning the same issue always produces the same branch name and accumulated progress is preserved.
 
+Plan with the UX standard in mind: a ticket that adds or changes a screen must be built under `.sandcastle/UX_STANDARD.md`, and two tickets that change the same screen clash.
+
 # OUTPUT
 
 Output your plan as a JSON object wrapped in `<plan>` tags:

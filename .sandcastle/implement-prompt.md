@@ -9,6 +9,7 @@ Read these in the repo before writing code, and use their vocabulary exactly:
 - `GLOSSARY.md` for the domain language
 - `docs/adr/` for decisions already made. Do not deviate from an ADR.
 - `.sandcastle/CODING_STANDARDS.md`
+- `.sandcastle/UX_STANDARD.md`. Every screen you build or change must follow it.
 - The throwaway prototype lives on the branch `prototype/workout-builder-and-ride-replay` (files `prototypes/PROTOTYPE-workout-builder-and-ride-replay.html` and `prototypes/calc.test.js`). Read it with `git show` as a reference for behaviour only. Reimplement its rules, do not copy its code.
 
 Only work on the issue specified.
