@@ -31,6 +31,8 @@ export interface StarterWorkout {
 
 const warmup = (minutes: number) => `Warmup\n-${minutes}m ramp 45-75%\n\n`;
 const cooldown = (minutes: number) => `Cooldown\n-${minutes}m ramp 55-40%\n`;
+const steady = (label: string, minutes: number, percent: number) =>
+  `${label}\n-${minutes}m ${percent}%\n\n`;
 /** A repeat block of work then rest. */
 const sets = (
   label: string,
@@ -51,9 +53,6 @@ const make = (
   length,
   text,
 });
-
-const steady = (label: string, minutes: number, percent: number) =>
-  `${label}\n-${minutes}m ${percent}%\n\n`;
 
 export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
   [
@@ -184,6 +183,9 @@ export function findStarterWorkout(id: string): StarterWorkout | undefined {
   return STARTER_WORKOUTS.find((w) => w.id === id);
 }
 
+/** Any FTP works: Load is relative to FTP. */
+const REFERENCE_FTP = 100;
+
 export interface StarterSummary {
   readonly durationSeconds: number;
   /** Load is relative to FTP, so it is the same for every Rider. */
@@ -195,7 +197,6 @@ export function summariseStarter(starter: StarterWorkout): StarterSummary {
   const parsed = parseWorkout(starter.text);
   if (!parsed.ok)
     throw new Error(`Starter Workout ${starter.id} does not parse`);
-  const REFERENCE_FTP = 100;
   const plan = planWorkout(parsed.workout, REFERENCE_FTP);
   const stats = calculate(plan.watts ?? [], REFERENCE_FTP);
   return { durationSeconds: plan.durationSeconds, load: stats?.load ?? 0 };
