@@ -199,6 +199,9 @@ export function App() {
                   startingForm={library.startingForm}
                   onOpenSettings={() => setScreen("settings")}
                   onStartRide={showWorkouts}
+                  onRidePlan={(plan) =>
+                    setRiding({ kind: "new", name: plan.name, text: plan.text })
+                  }
                 />
               )}
               {screen === "fitness" && (

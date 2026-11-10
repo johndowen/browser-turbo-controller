@@ -139,3 +139,21 @@ describe("Ride replaces its plan", () => {
     expect(html).toContain("Form");
   });
 });
+
+describe("Ride from a plan card", () => {
+  it("offers Ride on a Planned Workout card only when riding is wired", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const render = (onRide?: () => void) =>
+      renderToStaticMarkup(
+        <PlanningCalendar
+          library={library}
+          onChange={noop}
+          today="2030-01-09"
+          onRide={onRide}
+        />,
+      );
+    expect(render(noop)).toContain('aria-label="Ride Steady"');
+    expect(render()).not.toContain('aria-label="Ride Steady"');
+  });
+});

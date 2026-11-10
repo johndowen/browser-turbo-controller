@@ -92,3 +92,46 @@ describe("Home for a returning Rider", () => {
     ).toBe(50);
   });
 });
+
+describe("Home with today's Planned Workout", () => {
+  it("leads with the plan, even for a new Rider, and rides the plan's copy", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "id");
+    await lib.setFtp(200);
+    await lib.planWorkout("2026-11-11", "Steady", "-60m 100%");
+    await lib.planWorkout("2026-11-12", "Other", "-30m 80%");
+    const rode: unknown[] = [];
+    const props = {
+      library: lib,
+      rides: [] as RideSummary[],
+      turboUsed: false,
+      interrupted: null,
+      canResume: true,
+      onResume: noop,
+      onDiscard: noop,
+      onRide: (r: unknown) => rode.push(r),
+      onSetNumbers: noop,
+      today,
+    };
+    const html = renderToStaticMarkup(<HomeView {...props} />);
+    expect(html).toContain("Today&#x27;s plan");
+    expect(html).toContain("Steady");
+    expect(html).not.toContain("Getting started");
+    // Start the Ride from the Ride button on the plan card.
+    const buttons: { onClick?: () => void; children?: unknown }[] = [];
+    const walk = (n: unknown): void => {
+      if (!n || typeof n !== "object") return;
+      const el = n as {
+        type?: unknown;
+        props?: { onClick?: () => void; children?: unknown };
+      };
+      if (el.type === "button" && el.props) buttons.push(el.props);
+      const kids = el.props?.children ?? (Array.isArray(n) ? n : undefined);
+      for (const k of Array.isArray(kids) ? kids : [kids]) walk(k);
+    };
+    walk(HomeView(props));
+    buttons.find((b) => b.children === "Ride")?.onClick?.();
+    expect(rode).toEqual([
+      { kind: "planned", name: "Steady", text: "-60m 100%" },
+    ]);
+  });
+});

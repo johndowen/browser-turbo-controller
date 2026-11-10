@@ -77,7 +77,7 @@ export function HomeView(p: Props) {
           </button>
         </section>
       ) : null}
-      {returning ? (
+      {returning || next.kind === "planned" ? (
         <>
           <div className="card home-next">
             <h3>{NEXT_RIDE_HEADING[next.kind]}</h3>

@@ -62,6 +62,7 @@ export function PlanningCalendar({
   initialPickDate = null,
   rides = [],
   start,
+  onRide,
 }: {
   library: Library;
   onChange: () => void;
@@ -70,6 +71,8 @@ export function PlanningCalendar({
   /** Kept Rides; a Ride on a planned date takes the plan's place. */
   rides?: readonly PlanRide[];
   start?: FitnessInput["start"];
+  /** Ride a plan, using the plan's own copy of the Workout. */
+  onRide?: ((plan: PlannedWorkout) => void) | undefined;
 }) {
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
   const [tab, setTab] = useState<"browse" | "library">("browse");
@@ -201,6 +204,16 @@ export function PlanningCalendar({
                           {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
                           {planLoadText(p)}
                         </span>
+                        {onRide ? (
+                          <button
+                            type="button"
+                            className="btn"
+                            aria-label={`Ride ${p.name}`}
+                            onClick={() => onRide(p)}
+                          >
+                            Ride
+                          </button>
+                        ) : null}
                         <label className="plan-move">
                           Move to
                           <input

@@ -64,6 +64,7 @@ export function CalendarView({
   startingForm,
   onOpenSettings,
   onStartRide,
+  onRidePlan,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -71,6 +72,7 @@ export function CalendarView({
   startingForm: StartingForm | null;
   onOpenSettings: () => void;
   onStartRide: () => void;
+  onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -187,6 +189,7 @@ export function CalendarView({
             library={library}
             rides={rides ?? []}
             start={start}
+            onRide={onRidePlan}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides && rides.length === 0 ? (
