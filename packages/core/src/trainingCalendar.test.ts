@@ -183,4 +183,24 @@ describe("trainingCalendar cases", () => {
       projectWeeks([plan("2026-11-12", 50)], [], today),
     );
   });
+
+  it("lists the horizon weeks from the Monday of today, with plan status and projection", () => {
+    const tc = trainingCalendar({
+      rides: [],
+      plans: [plan("2026-11-12", 50)],
+      today,
+      horizonWeeks: 4,
+    });
+    expect(tc.horizon).toHaveLength(4);
+    const first = tc.horizon[0]!;
+    expect(first.weekStart).toBe("2026-11-09");
+    expect(first.days).toHaveLength(7);
+    expect(first.days[3]!.status).toBe("planned");
+    expect(first.isProjected).toBe(true);
+    expect(first.projection).toEqual(tc.projections[0]);
+    expect(tc.horizon[1]!.projection).toBeNull();
+    expect(trainingCalendar({ rides: [], plans: [], today }).horizon).toEqual(
+      [],
+    );
+  });
 });

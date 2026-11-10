@@ -38,6 +38,8 @@ export interface TrainingWeek {
   readonly durationSeconds: number;
   readonly distanceMeters: number;
   readonly load: number;
+  /** True when any day of the week is today or later. */
+  readonly isProjected: boolean;
   /** Fitness at the end of the week (as of today for the current week); null before the first Load or for a week not begun. */
   readonly fitness: {
     readonly fitness: number;
@@ -45,6 +47,15 @@ export interface TrainingWeek {
     readonly form: number;
     readonly ramp: number;
   } | null;
+}
+
+/** A week of the planner horizon: all seven days from Monday, whether or not anything is planned. */
+export interface TrainingHorizonWeek {
+  readonly weekStart: string;
+  readonly days: readonly TrainingDay[];
+  readonly isProjected: boolean;
+  /** Planned and ridden Load and projected figures; null when no Ride or plan reaches the week. */
+  readonly projection: TrainingProjection | null;
 }
 
 export interface TrainingProjection {
@@ -66,6 +77,8 @@ export interface TrainingCalendarInput {
   /** Local date, YYYY-MM-DD. */
   readonly today: string;
   readonly start?: FitnessInput["start"];
+  /** Weeks to list in `horizon`, from the Monday of today; default none. */
+  readonly horizonWeeks?: number;
 }
 
 export interface TrainingCalendar {
@@ -73,6 +86,8 @@ export interface TrainingCalendar {
   readonly weeks: readonly TrainingWeek[];
   /** Weeks from the earliest to the latest Ride or Planned Workout, newest first, with planned and ridden Load and projected end-of-week figures. */
   readonly projections: readonly TrainingProjection[];
+  /** The next weeks from the Monday of today, for planning ahead. */
+  readonly horizon: readonly TrainingHorizonWeek[];
   /** Plan links by date, in date order. */
   readonly links: readonly TrainingDay[];
   /** Fitness, Fatigue and Form from the first Load to today, from Rides only. */
@@ -98,7 +113,7 @@ const mondayOf = (key: string) =>
 export function trainingCalendar(
   input: TrainingCalendarInput,
 ): TrainingCalendar {
-  const { rides, plans, today, start } = input;
+  const { rides, plans, today, start, horizonWeeks = 0 } = input;
   const byDay = new Map<string, RideSummary[]>();
   for (const r of [...rides].sort((a, b) => a.startedAt - b.startedAt)) {
     const day = localDay(r.startedAt);
@@ -132,6 +147,19 @@ export function trainingCalendar(
     };
   };
 
+  const horizonOf = (
+    projections: readonly TrainingProjection[],
+  ): TrainingHorizonWeek[] =>
+    Array.from({ length: horizonWeeks }, (_, w) => {
+      const weekStart = addDays(mondayOf(today), w * 7);
+      return {
+        weekStart,
+        days: Array.from({ length: 7 }, (_, i) => dayOf(addDays(weekStart, i))),
+        isProjected: addDays(weekStart, 6) >= today,
+        projection: projections.find((p) => p.weekStart === weekStart) ?? null,
+      };
+    });
+
   const links = [...plans]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((p) => dayOf(p.date));
@@ -140,7 +168,14 @@ export function trainingCalendar(
   const rideDates = [...byDay.keys()].sort();
   const series = fitnessSeries({ loads: ridden, finalDay: today, start });
   if (dates.length === 0)
-    return { weeks: [], projections: [], links, series, projectedSeries: [] };
+    return {
+      weeks: [],
+      projections: [],
+      horizon: horizonOf([]),
+      links,
+      series,
+      projectedSeries: [],
+    };
 
   const projectedLoads = new Map<string, number>(ridden);
   for (const [date, plan] of planByDate)
@@ -181,7 +216,14 @@ export function trainingCalendar(
 
   const newestRide = rideDates[rideDates.length - 1];
   if (newestRide === undefined)
-    return { weeks: [], projections, links, series, projectedSeries };
+    return {
+      weeks: [],
+      projections,
+      horizon: horizonOf(projections),
+      links,
+      series,
+      projectedSeries,
+    };
   const newest = mondayOf(newestRide);
   const rideFinal = addDays(newest, 6) < today ? addDays(newest, 6) : today;
   const calSeries = new Map(
@@ -211,6 +253,7 @@ export function trainingCalendar(
         0,
       ),
       load: weekRides.reduce((n, r) => n + (r.load ?? 0), 0),
+      isProjected: sunday >= today,
       fitness: end
         ? {
             fitness: end.fitness,
@@ -221,5 +264,12 @@ export function trainingCalendar(
         : null,
     });
   }
-  return { weeks, projections, links, series, projectedSeries };
+  return {
+    weeks,
+    projections,
+    horizon: horizonOf(projections),
+    links,
+    series,
+    projectedSeries,
+  };
 }

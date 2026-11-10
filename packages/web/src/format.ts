@@ -17,3 +17,22 @@ export function formatClock(totalSeconds: number): string {
   const x = String(s % 60).padStart(2, "0");
   return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
 }
+
+/** "Mon, 9 Nov" for a local date key (YYYY-MM-DD); display only. */
+export function dayLabel(key: string): string {
+  const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+/** "9 Nov – 15 Nov 2026" for a week from its Monday and Sunday keys. */
+export function weekRangeLabel(monday: string, sunday: string): string {
+  const at = (key: string) => {
+    const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  return `${at(monday).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${at(sunday).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
+}

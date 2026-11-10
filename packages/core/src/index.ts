@@ -233,6 +233,7 @@ export {
   type TrainingCalendar,
   type TrainingCalendarInput,
   type TrainingDay,
+  type TrainingHorizonWeek,
   type TrainingPlanStatus,
   type TrainingProjection,
   type TrainingWeek,
