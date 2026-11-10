@@ -49,3 +49,19 @@
     border-top: 1px solid var(--color-track);
   }
 }
+.plan-not-ridden,
+.plan-week-summary {
+  color: var(--color-muted);
+}
+.plan-week-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-1);
+}
+.plan-projected {
+  font-weight: 600;
+}
+.calendar-achieved {
+  color: var(--color-muted);
+}

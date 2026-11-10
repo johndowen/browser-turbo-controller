@@ -8,7 +8,10 @@ import {
   type CalendarWeek,
   fitnessStart,
   type Library,
+  linkPlans,
   listRides,
+  localDay,
+  projectWeeks,
   type RideFileStore,
   type RideSummary,
   type StartingForm,
@@ -21,6 +24,7 @@ import { ImportFit } from "./ImportFit.js";
 import { EmptyState } from "./icons.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
@@ -109,9 +113,25 @@ export function CalendarView({
       />
     );
   }
+  const today = localDay(Date.now());
+  const start = fitnessStart(startingForm);
   const weeks = rides
-    ? buildCalendar(rides, undefined, fitnessStart(startingForm))
+    ? buildCalendar(
+        rides,
+        today,
+        start,
+        library.plans.map((p) => p.date),
+      )
     : [];
+  const links = new Map(
+    linkPlans(library.plans, rides ?? [], today).map((l) => [l.plan.date, l]),
+  );
+  const projections = new Map(
+    projectWeeks(library.plans, rides ?? [], today, start).map((w) => [
+      w.weekStart,
+      w,
+    ]),
+  );
   return (
     <section className="calendar">
       {listOpen ? null : (
@@ -156,6 +176,8 @@ export function CalendarView({
           {error ? <p role="alert">{error}</p> : null}
           <PlanningCalendar
             library={library}
+            rides={rides ?? []}
+            start={start}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides && rides.length === 0 ? (
@@ -182,6 +204,13 @@ export function CalendarView({
                 <span>Load {Math.round(w.load)}</span>
                 <WeekFitnessValues fitness={w.fitness} />
               </header>
+              {projections.get(w.weekStart) &&
+              (projections.get(w.weekStart)?.plannedLoad ?? 0) > 0 ? (
+                <WeekPlanSummary
+                  week={projections.get(w.weekStart) as never}
+                  today={today}
+                />
+              ) : null}
               {w.rideCount === 0 ? (
                 <p className="calendar-empty">No Rides this week.</p>
               ) : null}
@@ -196,6 +225,11 @@ export function CalendarView({
                     key={d.date}
                   >
                     <div className="calendar-day-name">{dayLabel(d.date)}</div>
+                    {links.get(d.date)?.status === "not ridden" ? (
+                      <NotRiddenCard
+                        name={links.get(d.date)?.plan.name ?? ""}
+                      />
+                    ) : null}
                     {d.rides.map((r) => (
                       <button
                         type="button"
@@ -204,6 +238,11 @@ export function CalendarView({
                         onClick={() => void show(r.id)}
                       >
                         <b>{r.name}</b>
+                        {percentText(links.get(d.date)) ? (
+                          <span className="calendar-achieved">
+                            {percentText(links.get(d.date))}
+                          </span>
+                        ) : null}
                         {r.outdoor ? (
                           <span className="calendar-outdoor">Outdoor</span>
                         ) : null}

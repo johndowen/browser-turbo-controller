@@ -1,7 +1,11 @@
 import {
+  type FitnessInput,
   type Library,
+  linkPlans,
   localDay,
   type PlannedWorkout,
+  type PlanRide,
+  projectWeeks,
   STARTER_WORKOUTS,
 } from "@turbo/core";
 import { useState } from "react";
@@ -14,6 +18,7 @@ import {
   planDuration,
   planOnDate,
 } from "./planning.js";
+import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
 
 const WEEKS = 4;
@@ -52,11 +57,16 @@ export function PlanningCalendar({
   onChange,
   today = localDay(Date.now()),
   initialPickDate = null,
+  rides = [],
+  start,
 }: {
   library: Library;
   onChange: () => void;
   today?: string;
   initialPickDate?: string | null;
+  /** Kept Rides; a Ride on a planned date takes the plan's place. */
+  rides?: readonly PlanRide[];
+  start?: FitnessInput["start"];
 }) {
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
   const [tab, setTab] = useState<"browse" | "library">("browse");
@@ -90,6 +100,15 @@ export function PlanningCalendar({
     onChange();
   };
 
+  const links = new Map(
+    linkPlans(library.plans, rides, today).map((l) => [l.plan.date, l]),
+  );
+  const projections = new Map(
+    projectWeeks(library.plans, rides, today, start).map((w) => [
+      w.weekStart,
+      w,
+    ]),
+  );
   const mine = library.workouts;
   return (
     <section className="plan-calendar" aria-label="Plan ahead">
@@ -154,52 +173,69 @@ export function PlanningCalendar({
         </section>
       ) : null}
       {weeks.map((days) => (
-        <div className="plan-week" key={days[0]}>
-          {days.map((date) => {
-            const p = library.plans.find((x) => x.date === date);
-            const seconds = p ? planDuration(p) : null;
-            return (
-              <div
-                className={date < today ? "plan-day plan-day-past" : "plan-day"}
-                key={date}
-              >
-                <div className="plan-day-name">{dayLabel(date)}</div>
-                {p ? (
-                  <div className="plan-card">
-                    <b>{p.name}</b>
-                    <span>
-                      {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
-                      {planLoadText(p)}
-                    </span>
-                    <label className="plan-move">
-                      Move to
-                      <input
-                        type="date"
-                        min={today}
-                        value={date}
-                        onChange={(e) => void move(date, e.target.value)}
-                      />
-                    </label>
-                    <button type="button" onClick={() => void remove(date)}>
-                      Remove
+        <div key={days[0]}>
+          {projections.get(days[0] ?? "") ? (
+            <WeekPlanSummary
+              week={projections.get(days[0] ?? "") as never}
+              today={today}
+            />
+          ) : null}
+          <div className="plan-week">
+            {days.map((date) => {
+              const p = library.plans.find((x) => x.date === date);
+              const seconds = p ? planDuration(p) : null;
+              const link = links.get(date);
+              return (
+                <div
+                  className={
+                    date < today ? "plan-day plan-day-past" : "plan-day"
+                  }
+                  key={date}
+                >
+                  <div className="plan-day-name">{dayLabel(date)}</div>
+                  {link?.status === "achieved" ? (
+                    <p className="plan-muted">
+                      Ridden{percentText(link) ? ` · ${percentText(link)}` : ""}
+                    </p>
+                  ) : link?.status === "not ridden" ? (
+                    <NotRiddenCard name={link.plan.name} />
+                  ) : p ? (
+                    <div className="plan-card">
+                      <b>{p.name}</b>
+                      <span>
+                        {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
+                        {planLoadText(p)}
+                      </span>
+                      <label className="plan-move">
+                        Move to
+                        <input
+                          type="date"
+                          min={today}
+                          value={date}
+                          onChange={(e) => void move(date, e.target.value)}
+                        />
+                      </label>
+                      <button type="button" onClick={() => void remove(date)}>
+                        Remove
+                      </button>
+                    </div>
+                  ) : date >= today ? (
+                    <button
+                      type="button"
+                      className="plan-add"
+                      aria-label={`Plan a Workout on ${dayLabel(date)}`}
+                      onClick={() => {
+                        setMessage(null);
+                        setPickDate(date);
+                      }}
+                    >
+                      Plan
                     </button>
-                  </div>
-                ) : date >= today ? (
-                  <button
-                    type="button"
-                    className="plan-add"
-                    aria-label={`Plan a Workout on ${dayLabel(date)}`}
-                    onClick={() => {
-                      setMessage(null);
-                      setPickDate(date);
-                    }}
-                  >
-                    Plan
-                  </button>
-                ) : null}
-              </div>
-            );
-          })}
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ))}
     </section>

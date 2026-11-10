@@ -63,6 +63,8 @@ export function buildCalendar(
   rides: readonly RideSummary[],
   today: string = localDay(Date.now()),
   start?: FitnessInput["start"],
+  /** Extra dates (YYYY-MM-DD, e.g. Planned Workouts) whose weeks must be shown even without Rides. */
+  extraDays: readonly string[] = [],
 ): CalendarWeek[] {
   if (rides.length === 0) return [];
   const byDay = new Map<string, RideSummary[]>();
@@ -71,7 +73,15 @@ export function buildCalendar(
     byDay.set(key, [...(byDay.get(key) ?? []), r]);
   }
   const times = rides.map((r) => r.startedAt);
-  const oldest = mondayOf(Math.min(...times));
+  const earliestExtra = extraDays.reduce<string | null>(
+    (a, d) => (a === null || d < a ? d : a),
+    null,
+  );
+  const oldestRide = mondayOf(Math.min(...times));
+  const oldest =
+    earliestExtra !== null && earliestExtra < dateKey(oldestRide)
+      ? mondayOf(new Date(`${earliestExtra}T12:00:00`).getTime())
+      : oldestRide;
   const newest = mondayOf(Math.max(...times));
   const finalDay = earlier(dateKey(addDays(newest, 6)), today);
   const series = new Map(

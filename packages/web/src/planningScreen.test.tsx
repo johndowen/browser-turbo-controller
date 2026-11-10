@@ -78,3 +78,64 @@ describe("Plan on Workout detail", () => {
     expect(render(true)).toContain("Add to Calendar");
   });
 });
+
+describe("Ride replaces its plan", () => {
+  const ride = (day: number, load: number) => ({
+    outdoor: false as const,
+    loadSource: "power" as const,
+    id: `r${day}`,
+    name: "Other ride",
+    startedAt: new Date(2030, 0, day, 8).getTime(),
+    durationSeconds: 3600,
+    load,
+    plannedLoad: null,
+    averagePower: 150,
+    averageHeartRate: null,
+    distanceMeters: null,
+    powerGraph: [],
+  });
+  const render = (library: Library, rides: ReturnType<typeof ride>[]) =>
+    renderToStaticMarkup(
+      <PlanningCalendar
+        library={library}
+        onChange={noop}
+        today="2030-01-12"
+        rides={rides}
+      />,
+    );
+
+  it("shows the percent achieved instead of the plan, including above 100%", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const planned = library.plans[0]?.load ?? 0;
+    const html = render(library, [ride(10, planned * 1.5)]);
+    expect(html).toContain("150% of plan");
+    expect(html).not.toContain(">Steady<");
+  });
+
+  it("shows a never-ridden past plan as Not ridden, muted", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const html = render(library, []);
+    expect(html).toContain("Not ridden");
+    expect(html).toContain("plan-not-ridden");
+  });
+
+  it("shows the plan again once the Ride is deleted", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-14", "Later", "-60m 100%");
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    expect(render(library, [ride(14, 50)])).toContain("% of plan");
+    expect(render(library, [])).toContain("Later");
+  });
+
+  it("shows planned, ridden Load and Projected values for a week with future days", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-14", "Later", "-60m 100%");
+    const html = render(library, [ride(10, 40)]);
+    expect(html).toContain("Planned Load");
+    expect(html).toContain("Ridden Load");
+    expect(html).toContain("Projected");
+    expect(html).toContain("Form");
+  });
+});

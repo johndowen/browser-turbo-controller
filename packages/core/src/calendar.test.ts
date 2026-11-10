@@ -176,3 +176,19 @@ describe("buildCalendar starting values", () => {
     expect(week.fitness!.ramp).toBeCloseTo(end.fitness - 40, 10);
   });
 });
+
+describe("buildCalendar extra days", () => {
+  it("keeps older weeks holding only an extra day", () => {
+    const weeks = buildCalendar(
+      [ride("a", at(2026, 11, 4))],
+      "2026-11-08",
+      undefined,
+      ["2026-10-20"],
+    );
+    expect(weeks.map((w) => w.weekStart)).toEqual([
+      "2026-11-02",
+      "2026-10-26",
+      "2026-10-19",
+    ]);
+  });
+});
