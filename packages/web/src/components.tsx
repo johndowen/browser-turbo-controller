@@ -68,6 +68,7 @@ export function Card({
   if (onSelect)
     return (
       <button
+        {...rest}
         type="button"
         className={join("card", "card--select", className)}
         onClick={onSelect}

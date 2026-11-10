@@ -509,10 +509,6 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
 }
 .wk-card > svg {
   width: 100%;
