@@ -9,7 +9,7 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useRef, useState } from "react";
-import { Button } from "./components.js";
+import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
@@ -147,19 +147,13 @@ export function SettingsScreen({
         <div className="form-actions">
           <Button onClick={onOpenHelp}>Help</Button>
         </div>
-        <details className="card settings__section" open>
-          <summary>
-            <h3>Profile</h3>
-          </summary>
+        <Section title="Profile" defaultOpen>
           <RiderForm library={library} onChange={onChange} />
           <div className="form-actions">
             <Button onClick={onRunSetup}>Run setup again</Button>
           </div>
-        </details>
-        <details className="card settings__section">
-          <summary>
-            <h3>Appearance</h3>
-          </summary>
+        </Section>
+        <Section title="Appearance">
           <fieldset className="settings__choices">
             <legend>Theme</legend>
             {THEME_CHOICES.map((choice) => (
@@ -174,11 +168,8 @@ export function SettingsScreen({
               </label>
             ))}
           </fieldset>
-        </details>
-        <details className="card settings__section" open={connectionsOpen}>
-          <summary>
-            <h3>Connections</h3>
-          </summary>
+        </Section>
+        <Section title="Connections" open={connectionsOpen}>
           <p className="muted">
             intervals.icu keeps your training history. Upload sends Rides you
             finish to it; Import brings Outdoor Rides in from it.
@@ -198,11 +189,8 @@ export function SettingsScreen({
               return result;
             }}
           />
-        </details>
-        <details className="card settings__section">
-          <summary>
-            <h3>Data</h3>
-          </summary>
+        </Section>
+        <Section title="Data">
           {rideFiles ? (
             <ImportFit
               rideFiles={rideFiles}
@@ -246,7 +234,11 @@ export function SettingsScreen({
               </span>
             </p>
             <p>
-              <Button onClick={deleteEverything} disabled={!rideFiles}>
+              <Button
+                variant="danger"
+                onClick={deleteEverything}
+                disabled={!rideFiles}
+              >
                 Delete all data
               </Button>
             </p>
@@ -259,7 +251,7 @@ export function SettingsScreen({
               {backup.text}
             </p>
           ) : null}
-        </details>
+        </Section>
       </div>
     </section>
   );

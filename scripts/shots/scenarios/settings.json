@@ -1,7 +1,7 @@
 {
   "steps": [
     { "click": "Settings" },
-    { "click": { "css": ".settings__section:nth-of-type(3) summary" } },
+    { "click": { "css": ".section:nth-of-type(3) summary" } },
     { "shot": "settings" }
   ]
 }

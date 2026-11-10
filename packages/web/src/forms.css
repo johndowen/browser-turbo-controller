@@ -122,14 +122,6 @@ input[type="checkbox"] {
   padding: 0;
 }
 
-.settings__section > summary {
-  cursor: pointer;
-  list-style-position: inside;
-}
-.settings__section > summary h3 {
-  display: inline;
-}
-
 .screen-hint {
   display: flex;
   align-items: center;

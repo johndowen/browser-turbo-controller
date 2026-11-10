@@ -27,7 +27,7 @@ describe("Settings layout", () => {
     for (const name of ["Profile", "Appearance", "Connections", "Data"])
       expect(settings).toMatch(
         new RegExp(
-          `<details class="card settings__section"[^>]*><summary><h3>${name}</h3></summary>`,
+          `<details class="card section"[^>]*><summary class="section__title"><h3>${name}</h3></summary>`,
         ),
       );
     expect(settings).toContain("settings__column");
