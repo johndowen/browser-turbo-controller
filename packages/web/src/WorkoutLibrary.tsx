@@ -59,18 +59,28 @@ export function WorkoutLibrary({
   onChange,
   onRide,
   onOpenSettings,
+  initialId,
+  startNew = false,
+  onBack,
 }: {
   library: Library;
   ftp: number | null;
   onChange: () => void;
   onRide: (workout: StoredWorkout) => void;
   onOpenSettings: () => void;
+  /** Opens the editor on this saved Workout. */
+  initialId?: string | undefined;
+  /** Opens the editor on a new Workout, asking for a start point. */
+  startNew?: boolean;
+  /** Returns to the Workout screens; shown when given. */
+  onBack?: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft>(() =>
-    library.workouts[0] ? draftOf(library.workouts[0]) : newDraft(),
-  );
+  const [draft, setDraft] = useState<Draft>(() => {
+    const first = initialId ? library.find(initialId) : library.workouts[0];
+    return first && !startNew ? draftOf(first) : newDraft();
+  });
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(startNew);
   const [edited, setEdited] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -155,6 +165,16 @@ export function WorkoutLibrary({
     <div className="wk-layout">
       <nav aria-label="Workout Library" className="wk-list card">
         <h2 className="wk-heading">Workout Library</h2>
+        {onBack ? (
+          <p className="wk-row">
+            <button
+              type="button"
+              onClick={() => void leave().then((ok) => ok && onBack())}
+            >
+              Back to Workouts
+            </button>
+          </p>
+        ) : null}
         <p className="wk-row">
           <button
             type="button"
