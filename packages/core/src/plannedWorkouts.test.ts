@@ -124,6 +124,44 @@ describe("Planned Workouts", () => {
     expect(after).toEqual({ Future: 25, Today: 25, Past: 100 });
   });
 
+  it("gives a plan no Load until FTP is entered, then only today and later", async () => {
+    const store = memoryLibraryStore();
+    const library = await Library.open(
+      store,
+      () => "id",
+      () => TODAY,
+    );
+    for (const [date, name] of [
+      ["2026-11-12", "Future"],
+      ["2026-11-10", "Today"],
+      ["2026-11-05", "Past"],
+    ] as const)
+      await library.planWorkout(date, name, "-60m 200w");
+    expect(library.plans.map((p) => p.load)).toEqual([null, null, null]);
+    await library.setFtp(200);
+    const loads = Object.fromEntries(
+      library.plans.map((p) => [p.name, p.load]),
+    );
+    expect(loads).toEqual({ Future: 100, Today: 100, Past: null });
+    const reopened = await Library.open(
+      store,
+      () => "id",
+      () => TODAY,
+    );
+    expect(reopened.plans.map((p) => p.load)).toEqual([null, 100, 100]);
+  });
+
+  it("re-estimates plans when FTP is saved with the whole Rider section", async () => {
+    const library = await open();
+    await library.planWorkout("2026-11-12", "Future", "-60m 200w");
+    await library.planWorkout("2026-11-01", "Past", "-60m 200w");
+    await library.setRider({ ftp: "400" }, TODAY);
+    expect(library.plans.map((p) => [p.name, p.load])).toEqual([
+      ["Past", 100],
+      ["Future", 25],
+    ]);
+  });
+
   it("persists plans through the store", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
