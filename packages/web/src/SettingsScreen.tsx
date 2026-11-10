@@ -100,7 +100,7 @@ export function SettingsScreen({
       await restoreBackup(parsed.backup, { library, rides: rideFiles });
       onDataChanged();
       setBackup({
-        text: "Restored. Backups never include your intervals.icu key: enter it again under Integrations.",
+        text: "Restored. Backups never include your intervals.icu key: enter it again under Connections.",
         failed: false,
       });
     } catch (e) {
@@ -132,17 +132,21 @@ export function SettingsScreen({
         <h2 className="settings__title">Settings</h2>
       </div>
       <div className="settings__column">
-        <section className="card" aria-labelledby="settings-rider">
-          <h3 id="settings-rider">Rider</h3>
+        <details className="card settings__section" open>
+          <summary>
+            <h3>Profile</h3>
+          </summary>
           <RiderForm library={library} onChange={onChange} />
           <div className="form-actions">
             <button type="button" onClick={onRunSetup}>
               Run setup again
             </button>
           </div>
-        </section>
-        <section className="card" aria-labelledby="settings-appearance">
-          <h3 id="settings-appearance">Appearance</h3>
+        </details>
+        <details className="card settings__section">
+          <summary>
+            <h3>Appearance</h3>
+          </summary>
           <fieldset className="settings__choices">
             <legend>Theme</legend>
             {THEME_CHOICES.map((choice) => (
@@ -157,9 +161,15 @@ export function SettingsScreen({
               </label>
             ))}
           </fieldset>
-        </section>
-        <section className="card" aria-labelledby="settings-integrations">
-          <h3 id="settings-integrations">Integrations</h3>
+        </details>
+        <details className="card settings__section">
+          <summary>
+            <h3>Connections</h3>
+          </summary>
+          <p className="muted">
+            intervals.icu keeps your training history. Upload sends Rides you
+            finish to it; Import brings Outdoor Rides in from it.
+          </p>
           <IntervalsForm
             credentials={library.intervalsCredentials}
             onSave={async (athleteId, apiKey) => {
@@ -171,9 +181,11 @@ export function SettingsScreen({
               return result;
             }}
           />
-        </section>
-        <section className="card" aria-labelledby="settings-data">
-          <h3 id="settings-data">Data</h3>
+        </details>
+        <details className="card settings__section">
+          <summary>
+            <h3>Data</h3>
+          </summary>
           {rideFiles ? (
             <ImportFit
               rideFiles={rideFiles}
@@ -182,52 +194,55 @@ export function SettingsScreen({
               onError={(m) => setBackup({ text: m, failed: true })}
             />
           ) : null}
-          <p>
-            <button
-              type="button"
-              onClick={backUp}
-              disabled={backingUp || !rideFiles}
-            >
-              Back up
-            </button>{" "}
-            <span className="muted">
-              Saves your Profile, Workouts and Ride Files to one file. The
-              intervals.icu key is never included.
-            </span>
-          </p>
-          <p>
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              aria-label="Backup file"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void restore(file);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              disabled={!rideFiles}
-            >
-              Restore
-            </button>{" "}
-            <span className="muted">
-              Replaces all existing data with a backup file.
-            </span>
-          </p>
-          <p>
-            <button
-              type="button"
-              onClick={deleteEverything}
-              disabled={!rideFiles}
-            >
-              Delete all data
-            </button>
-          </p>
+          <details className="settings__disclosure">
+            <summary>Backup, restore and delete</summary>
+            <p>
+              <button
+                type="button"
+                onClick={backUp}
+                disabled={backingUp || !rideFiles}
+              >
+                Back up
+              </button>{" "}
+              <span className="muted">
+                Saves your Profile, Workouts and Ride Files to one file. The
+                intervals.icu key is never included.
+              </span>
+            </p>
+            <p>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="Backup file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void restore(file);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={!rideFiles}
+              >
+                Restore
+              </button>{" "}
+              <span className="muted">
+                Replaces all existing data with a backup file.
+              </span>
+            </p>
+            <p>
+              <button
+                type="button"
+                onClick={deleteEverything}
+                disabled={!rideFiles}
+              >
+                Delete all data
+              </button>
+            </p>
+          </details>
           {backup ? (
             <p
               role={backup.failed ? "alert" : "status"}
@@ -236,7 +251,7 @@ export function SettingsScreen({
               {backup.text}
             </p>
           ) : null}
-        </section>
+        </details>
       </div>
     </section>
   );

@@ -75,7 +75,7 @@ export function SyncIntervals({
     return (
       <p className="calendar-sync-missing">
         To sync from intervals.icu, add your athlete ID and API key in Settings
-        under Integrations.{" "}
+        under Connections.{" "}
         <button type="button" onClick={onOpenSettings}>
           Open Settings
         </button>
