@@ -1,5 +1,7 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
+  type BuilderMode,
+  findStarterWorkout,
   Library,
   type PatternId,
   type PatternSession,
@@ -17,17 +19,9 @@ import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
 
-const EXAMPLE = `Warmup
--10m ramp 30-90%
-
--2m 68%
-
-Main set 5x
--8m 98%
--4m 55%
-
-Cooldown
--3m ramp 55-30%`;
+/** One line shown in an empty editor. */
+export const BLANK_PLACEHOLDER =
+  "Type Steps like -10m 60%, one per line (label lines are optional)";
 
 interface Draft {
   /** null until the draft is first saved. */
@@ -41,7 +35,7 @@ interface Draft {
 const newDraft = (): Draft => ({
   id: null,
   name: "New Workout",
-  text: EXAMPLE,
+  text: "",
 });
 const draftOf = (w: StoredWorkout): Draft => ({
   id: w.id,
@@ -79,6 +73,11 @@ export function WorkoutLibrary({
     const first = initialId ? library.find(initialId) : library.workouts[0];
     return first && !startNew ? draftOf(first) : newDraft();
   });
+  const [mode, setMode] = useState<BuilderMode>(library.builderMode);
+  const chooseMode = (next: BuilderMode) => {
+    setMode(next);
+    void library.setBuilderMode(next);
+  };
   const [errors, setErrors] = useState<readonly WorkoutError[]>([]);
   const [choosing, setChoosing] = useState(startNew);
   const [edited, setEdited] = useState(false);
@@ -107,6 +106,11 @@ export function WorkoutLibrary({
   const choosePattern = (id: PatternId) => {
     const { session, text } = startPattern(id);
     show({ id: null, name: "New Workout", text, pattern: session });
+  };
+
+  const chooseStarter = (id: string) => {
+    const starter = findStarterWorkout(id);
+    if (starter) show({ id: null, name: starter.name, text: starter.text });
   };
 
   const leave = async () =>
@@ -226,6 +230,7 @@ export function WorkoutLibrary({
         {choosing ? (
           <PatternGallery
             onChoose={choosePattern}
+            onChooseStarter={chooseStarter}
             onBlank={() => show({ id: null, name: "New Workout", text: "" })}
             onCancel={() => setChoosing(false)}
           />
@@ -306,6 +311,9 @@ export function WorkoutLibrary({
           text={draft.text}
           onTextChange={(text) => changeDraft({ ...draft, text })}
           ftp={ftp}
+          mode={mode}
+          onModeChange={chooseMode}
+          placeholder={BLANK_PLACEHOLDER}
           pattern={draft.pattern ?? null}
           onPatternChange={(pattern, text) =>
             changeDraft({ ...draft, pattern, text: text ?? draft.text })

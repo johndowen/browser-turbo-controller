@@ -42,6 +42,9 @@ export type StartingForm = {
   readonly asOf: string;
 };
 
+/** Which way the Rider edits a Workout in the builder. */
+export type BuilderMode = "visual" | "text";
+
 export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
@@ -51,6 +54,8 @@ export interface Profile {
   readonly startingForm?: StartingForm;
   /** Appearance. Absent in profiles saved before it existed, which means System. */
   readonly theme?: ThemeChoice;
+  /** The builder's last-used mode. Absent in profiles saved before it existed, which means Text. */
+  readonly builderMode?: BuilderMode;
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
@@ -370,6 +375,15 @@ export class Library {
 
   async setTheme(theme: ThemeChoice): Promise<void> {
     await this.patch({ theme });
+  }
+
+  /** The builder's last-used mode, Text until the Rider picks Visual. */
+  get builderMode(): BuilderMode {
+    return this.profile.builderMode ?? "text";
+  }
+
+  async setBuilderMode(builderMode: BuilderMode): Promise<void> {
+    await this.patch({ builderMode });
   }
 
   get thresholdHeartRate(): number | null {

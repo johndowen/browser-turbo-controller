@@ -99,6 +99,7 @@ export {
 } from "./intervalsImport.js";
 export { type LapTableRow, lapTable } from "./lapTable.js";
 export {
+  type BuilderMode,
   type FtpResult,
   Library,
   type LibraryStore,

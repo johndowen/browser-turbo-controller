@@ -6,6 +6,7 @@
 import {
   adjustStep,
   type BlockPath,
+  type BuilderMode,
   calculate,
   canRedo,
   canUndo,
@@ -25,12 +26,7 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  type BuilderMode,
-  lineStartOffset,
-  loadBuilderMode,
-  saveBuilderMode,
-} from "./builderMode.js";
+import { lineStartOffset } from "./builderMode.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
@@ -59,6 +55,9 @@ export function WorkoutEditor({
   ftp,
   pattern = null,
   onPatternChange,
+  mode,
+  onModeChange,
+  placeholder,
 }: {
   text: string;
   onTextChange: (text: string) => void;
@@ -67,9 +66,12 @@ export function WorkoutEditor({
   pattern?: PatternSession | null;
   /** New session, and the new text when it replaces the Workout's text. */
   onPatternChange?: (session: PatternSession, text: string | null) => void;
+  /** The editing mode, kept by the caller so it is remembered in the Profile. */
+  mode: BuilderMode;
+  onModeChange: (mode: BuilderMode) => void;
+  /** One-line hint shown while the text is empty. */
+  placeholder?: string;
 }) {
-  const storage = typeof localStorage === "undefined" ? null : localStorage;
-  const [mode, setMode] = useState<BuilderMode>(() => loadBuilderMode(storage));
   const [fixLine, setFixLine] = useState<number | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const parsed = useMemo(() => parseWorkout(text), [text]);
@@ -152,10 +154,7 @@ export function WorkoutEditor({
     onTextChange(next);
   };
 
-  const chooseMode = (next: BuilderMode) => {
-    setMode(next);
-    saveBuilderMode(storage, next);
-  };
+  const chooseMode = onModeChange;
 
   // "Fix in Text mode": once the textarea is showing, put the caret at the error line.
   useEffect(() => {
@@ -294,6 +293,7 @@ export function WorkoutEditor({
               onTextChange={onTextChange}
               ftp={ftp}
               textarea={textarea}
+              placeholder={placeholder}
             />
             <p>
               <small className="wk-muted">

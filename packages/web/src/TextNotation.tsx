@@ -44,11 +44,13 @@ export function TextNotation({
   onTextChange,
   ftp,
   textarea,
+  placeholder,
 }: {
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
   textarea: React.RefObject<HTMLTextAreaElement | null>;
+  placeholder?: string | undefined;
 }) {
   const [caret, setCaret] = useState(0);
   const [pendingCaret, setPendingCaret] = useState<number | null>(null);
@@ -132,6 +134,7 @@ export function TextNotation({
             id="workout-text"
             ref={textarea}
             value={text}
+            placeholder={placeholder}
             wrap="off"
             spellCheck={false}
             autoCapitalize="off"

@@ -349,3 +349,23 @@ describe("Appearance", () => {
     expect(reloaded.ftp).toBe(260);
   });
 });
+
+describe("Builder mode", () => {
+  it("is Text until chosen, and an old Profile without it still opens", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ftp: 230 });
+    const library = await Library.open(store, counter());
+    expect(library.builderMode).toBe("text");
+  });
+
+  it("remembers the last-used mode and keeps the rest of the Profile", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    await library.setRider({ ftp: "250" }, "2026-11-07");
+    await library.setBuilderMode("visual");
+    await library.setRider({ ftp: "260" }, "2026-11-07");
+    const reloaded = await Library.open(store, counter());
+    expect(reloaded.builderMode).toBe("visual");
+    expect(reloaded.ftp).toBe(260);
+  });
+});
