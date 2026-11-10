@@ -6,10 +6,11 @@
   flex-wrap: wrap;
 }
 .wk-list {
-  flex: 0 0 220px;
+  /* Grows only when wrapped onto its own row; beside the editor, .wk-main takes the spare width. */
+  flex: 1 1 220px;
 }
 .wk-main {
-  flex: 1 1 700px;
+  flex: 1000 1 700px;
   min-width: 0;
   display: flex;
   flex-direction: column;
