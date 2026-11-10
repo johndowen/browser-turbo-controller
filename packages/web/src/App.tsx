@@ -126,9 +126,7 @@ export function App() {
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main
-      className={`app-main${screen === "workouts" && !riding ? " app-main--wide" : ""}`}
-    >
+    <main className="app-main">
       <ConfirmHost />
       {error ? (
         <p role="alert">Browser storage is unavailable: {error}</p>
