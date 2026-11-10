@@ -172,3 +172,21 @@ input[type="checkbox"] {
   margin: var(--space-2) 0;
   color: var(--color-muted);
 }
+
+/* Onboarding popup over Home: single column, fits a phone. */
+.onboarding {
+  width: min(100% - var(--space-4) * 2, 480px);
+  max-height: calc(100dvh - var(--space-4) * 2);
+  overflow-y: auto;
+}
+.onboarding__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.dialog__title {
+  margin-top: 0;
+}
+.onboarding .setup {
+  margin: 0;
+  padding: 0;
+}

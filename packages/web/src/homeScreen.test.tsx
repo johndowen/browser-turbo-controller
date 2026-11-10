@@ -27,6 +27,8 @@ const render = (rides: RideSummary[], extra = {}) =>
       onDiscard={noop}
       onRide={noop}
       onSetNumbers={noop}
+      onOpenWelcome={noop}
+      onboardingOpen={false}
       today={today}
       {...extra}
     />,
@@ -58,10 +60,11 @@ describe("Home checklist", () => {
 
 describe("Home for a new Rider", () => {
   const html = render([]);
-  it("shows the checklist with the simulated Turbo and one primary action", () => {
+  it("shows the checklist with a plain-text Turbo step and one primary action", () => {
     expect(html).toContain("Getting started");
-    expect(html).toContain("Try simulated Turbo");
-    expect(html).toContain("Connect Turbo");
+    expect(html).toContain("A Turbo is paired when a Ride is started.");
+    expect(html).not.toContain("Connect Turbo");
+    expect(html).not.toContain("Try simulated Turbo");
     expect(html.match(/btn-primary/g)).toHaveLength(1);
   });
   it("shows the Resume prompt on Home", () => {
@@ -110,6 +113,8 @@ describe("Home with today's Planned Workout", () => {
       onDiscard: noop,
       onRide: (r: unknown) => rode.push(r),
       onSetNumbers: noop,
+      onOpenWelcome: noop,
+      onboardingOpen: false,
       today,
     };
     const html = renderToStaticMarkup(<HomeView {...props} />);

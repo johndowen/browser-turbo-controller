@@ -114,9 +114,12 @@ const STEPS: readonly SetupStep[] = [
 export function SetupFlow({
   library,
   onDone,
+  embedded = false,
 }: {
   library: Library;
   onDone: () => void;
+  /** Inside the onboarding popup, which owns Escape (it closes and saves nothing). */
+  embedded?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   // Running setup again starts from what is saved, so skipping a step keeps its value.
@@ -172,10 +175,13 @@ export function SetupFlow({
   };
 
   const skipAll = () => void finish(baseline());
-  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
+  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)), !embedded);
 
   return (
-    <section aria-label="First-run setup" className="setup card">
+    <section
+      aria-label="First-run setup"
+      className={embedded ? "setup" : "setup card"}
+    >
       <p className="muted setup__progress">
         Step {index + 1} of {STEPS.length}
       </p>

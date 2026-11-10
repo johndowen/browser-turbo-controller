@@ -20,15 +20,21 @@ export function ScreenHeader({
   title,
   className,
   leading,
+  hintHidden = false,
+  onHelp,
 }: {
   library: Library;
   screen: HintScreen;
   title: string;
   className?: string;
   leading?: ReactNode;
+  /** Keep the hint out of sight (Home, under onboarding). */
+  hintHidden?: boolean;
+  /** Replaces what "?" does (Home reopens the Welcome popup). */
+  onHelp?: () => void;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const shown = library.isHintShown(screen);
+  const shown = library.isHintShown(screen) && !hintHidden;
   const change = (action: () => Promise<void>) => () =>
     void action().then(refresh);
   return (
@@ -40,8 +46,8 @@ export function ScreenHeader({
           type="button"
           className="btn screen-header__help"
           aria-label={`Help for ${title}`}
-          aria-expanded={shown}
-          onClick={change(() => library.showHint(screen))}
+          aria-expanded={onHelp ? undefined : shown}
+          onClick={onHelp ?? change(() => library.showHint(screen))}
         >
           ?
         </button>

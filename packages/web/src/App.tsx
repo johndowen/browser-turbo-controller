@@ -13,13 +13,13 @@ import { FitnessView } from "./FitnessView.js";
 import { HelpScreen } from "./HelpScreen.js";
 import { HomeScreen } from "./HomeScreen.js";
 import { type Screen, showsMenu } from "./menu.js";
+import { OnboardingDialog } from "./OnboardingDialog.js";
 import {
   createSimulation,
   RideScreen,
   type RideScreenProps,
 } from "./RideScreen.js";
 import { SettingsScreen } from "./SettingsScreen.js";
-import { SetupFlow } from "./SetupFlow.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
   indexedDbLibraryStore,
@@ -27,9 +27,13 @@ import {
   requestPersistentStorage,
 } from "./storage.js";
 import { applyTheme } from "./theme.js";
-import { WelcomeScreen } from "./WelcomeScreen.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
-import { chooseWelcome, firstRunScreen } from "./welcomeFlow.js";
+import {
+  chooseWelcome,
+  closeOnboarding,
+  initialOnboarding,
+  type OnboardingStep,
+} from "./welcomeFlow.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -46,7 +50,7 @@ export function App() {
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);
   const [openConnections, setOpenConnections] = useState(false);
-  const [rerunSetup, setRerunSetup] = useState(false);
+  const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
   // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -65,18 +69,28 @@ export function App() {
       .catch((e: unknown) => setError(message(e)));
   }, []);
 
+  // First run opens the Welcome popup over Home, once, when the Library loads.
+  const libraryLoaded = library !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
+  useEffect(() => {
+    if (library) setOnboarding(initialOnboarding(library));
+  }, [libraryLoaded]);
+
   // Keyed on the choice, so a restored backup or a changed choice shows at once.
   const theme = library?.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
   }, [theme]);
 
-  const chooseAndGo = async (
-    lib: Library,
-    choice: "set-up" | "look-around",
-  ) => {
-    const { runSetup } = await chooseWelcome(lib, choice);
-    setRerunSetup(runSetup);
+  const startSetup = async (lib: Library) => {
+    await chooseWelcome(lib, "set-up");
+    setOnboarding("setup");
+    refresh();
+  };
+
+  const closePopup = async (lib: Library) => {
+    setOnboarding(null);
+    await closeOnboarding(lib);
     refresh();
   };
 
@@ -109,11 +123,8 @@ export function App() {
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
-  useScrollToTop(
-    `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsWelcome ?? ""}`,
-  );
+  useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
-  const first = library ? firstRunScreen(library, rerunSetup) : "app";
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className="app-main">
@@ -135,19 +146,6 @@ export function App() {
           onClose={close}
           onTurboPaired={() => setTurboUsed(true)}
         />
-      ) : library && first === "welcome" ? (
-        <WelcomeScreen
-          onSetUp={() => void chooseAndGo(library, "set-up")}
-          onLookAround={() => void chooseAndGo(library, "look-around")}
-        />
-      ) : library && first === "setup" ? (
-        <SetupFlow
-          library={library}
-          onDone={() => {
-            setRerunSetup(false);
-            refresh();
-          }}
-        />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
           onBack={() => setHelp(false)}
@@ -165,7 +163,7 @@ export function App() {
           rideFiles={rideFiles}
           onChange={refresh}
           onBack={() => setScreen("home")}
-          onRunSetup={() => setRerunSetup(true)}
+          onRunSetup={() => setOnboarding("setup")}
           onDataChanged={() => {
             setDataVersion((n) => n + 1);
             setInterrupted(null);
@@ -184,7 +182,9 @@ export function App() {
               canResume={rideFiles !== null}
               onResume={resume}
               onDiscard={() => void discard()}
-              onSetNumbers={() => setRerunSetup(true)}
+              onSetNumbers={() => setOnboarding("setup")}
+              onOpenWelcome={() => setOnboarding("welcome")}
+              onboardingOpen={onboarding !== null}
               onRide={(ride) => setRiding({ kind: "new", ...ride })}
             />
           )}
@@ -233,11 +233,19 @@ export function App() {
       ) : error ? null : (
         <p>Loading…</p>
       )}
-      {library &&
-      showsMenu({
-        riding: riding !== null,
-        settingUp: library.needsWelcome || rerunSetup,
-      }) ? (
+      {library && !riding && onboarding ? (
+        <OnboardingDialog
+          library={library}
+          step={onboarding}
+          onSetUp={() => void startSetup(library)}
+          onClose={() => void closePopup(library)}
+          onDone={() => {
+            setOnboarding(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {library && showsMenu({ riding: riding !== null }) ? (
         <BottomMenu
           current={screen}
           onSelect={(s) => {

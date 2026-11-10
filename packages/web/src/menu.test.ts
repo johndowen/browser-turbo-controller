@@ -20,7 +20,7 @@ describe("bottom menu", () => {
   });
 
   it("shows on every screen except the Ride screen", () => {
-    expect(showsMenu({ riding: false, settingUp: false })).toBe(true);
-    expect(showsMenu({ riding: true, settingUp: false })).toBe(false);
+    expect(showsMenu({ riding: false })).toBe(true);
+    expect(showsMenu({ riding: true })).toBe(false);
   });
 });
