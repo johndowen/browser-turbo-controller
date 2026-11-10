@@ -61,7 +61,7 @@ export function HomeView(p: Props) {
     checklistShowing,
     welcomed: !p.library.needsWelcome,
   });
-  const cls = (id: string) => `btn${firstOpen === id ? " btn--primary" : ""}`;
+  const variant = (id: string) => (firstOpen === id ? "primary" : "secondary");
 
   return (
     <section className="home">
@@ -96,7 +96,7 @@ export function HomeView(p: Props) {
             <h3>{NEXT_RIDE_HEADING[next.kind]}</h3>
             <p>{next.name}</p>
             <Button
-              className={p.interrupted ? "btn" : "btn btn--primary"}
+              variant={p.interrupted ? "secondary" : "primary"}
               onClick={() => p.onRide(next)}
             >
               Ride
@@ -120,7 +120,7 @@ export function HomeView(p: Props) {
             <span aria-hidden="true">{items[0]?.done ? "✓" : "○"}</span>{" "}
             <span>{items[0]?.done ? "Numbers set" : items[0]?.label}</span>{" "}
             {items[0]?.done ? null : (
-              <Button className={cls("numbers")} onClick={p.onSetNumbers}>
+              <Button variant={variant("numbers")} onClick={p.onSetNumbers}>
                 Set numbers
               </Button>
             )}
@@ -132,7 +132,7 @@ export function HomeView(p: Props) {
           <li data-done={items[2]?.done}>
             <span aria-hidden="true">{items[2]?.done ? "✓" : "○"}</span>{" "}
             <span>{items[2]?.label}</span>{" "}
-            <Button className={cls("ride")} onClick={() => p.onRide(next)}>
+            <Button variant={variant("ride")} onClick={() => p.onRide(next)}>
               Ride {next.name}
             </Button>
           </li>
