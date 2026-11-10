@@ -177,6 +177,27 @@ describe("restore", () => {
       "missing Profile",
       async () => JSON.stringify({ version: 1, workouts: [], rides: [] }),
     ],
+    [
+      "damaged starting form",
+      async () =>
+        JSON.stringify({
+          version: 1,
+          profile: { ftp: 250, startingForm: { fitness: 1 } },
+          workouts: [],
+          rides: [],
+        }),
+    ],
+    [
+      "Planned Workouts that are not a list",
+      async () =>
+        JSON.stringify({
+          version: 1,
+          profile: { ftp: null },
+          workouts: [],
+          plans: "nope",
+          rides: [],
+        }),
+    ],
   ];
   it.each(bad)("a %s file is rejected with a message", async (_name, make) => {
     const result = parseBackup(await make());
