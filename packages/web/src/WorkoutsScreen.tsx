@@ -17,6 +17,7 @@ import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { EmptyState } from "./icons.js";
 import { type PlanSource, planOnDate } from "./planning.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
@@ -251,6 +252,7 @@ export function WorkoutsScreen({
   );
   return (
     <section className="wk-screen">
+      <ScreenHeader library={library} screen="workouts" title="Workouts" />
       <nav aria-label="Workouts view" className="wk-tabs">
         {(["browse", "library"] as const).map((t) => (
           <button

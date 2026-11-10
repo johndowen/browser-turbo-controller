@@ -23,11 +23,6 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.settings__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
 .settings__title,
 .setup__title {
   margin: 0;
@@ -158,4 +153,22 @@ input[type="checkbox"] {
 }
 .settings__section > summary h3 {
   display: inline;
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.screen-header h2 {
+  margin: 0;
+  flex: 1;
+}
+.screen-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+  color: var(--color-muted);
 }

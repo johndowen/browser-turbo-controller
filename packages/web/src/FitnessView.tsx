@@ -3,6 +3,7 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+
 import {
   dailyLoads,
   dayReadout,
@@ -15,6 +16,7 @@ import {
   fitnessStart,
   fitnessWindow,
   formZone,
+  type Library,
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
@@ -24,6 +26,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "./icons.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
 
@@ -41,11 +44,13 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
 export function FitnessView({
+  library,
   rideFiles,
   refreshKey,
   startingForm,
   onStartRide,
 }: {
+  library: Library;
   rideFiles: RideFileStore;
   refreshKey: unknown;
   startingForm: StartingForm | null;
@@ -80,7 +85,7 @@ export function FitnessView({
   const days = series ? fitnessWindow(series, range) : [];
   return (
     <section className="fitness">
-      <h2>Fitness</h2>
+      <ScreenHeader library={library} screen="fitness" title="Fitness" />
       {error ? <p role="alert">{error}</p> : null}
       {series && !today ? (
         <EmptyState

@@ -8,6 +8,7 @@ import {
 import { useEffect, useState } from "react";
 import { formatClock } from "./format.js";
 import { checklist, type NextRide, nextRide, weekTotal } from "./homeState.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import "./home.css";
 
 export interface HomeRide {
@@ -53,7 +54,7 @@ export function HomeView(p: Props) {
 
   return (
     <section className="home">
-      <h2>Home</h2>
+      <ScreenHeader library={p.library} screen="home" title="Home" />
       {p.interrupted ? (
         <section role="alert" className="app-interrupted">
           <p>

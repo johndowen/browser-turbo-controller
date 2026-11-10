@@ -1,6 +1,7 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+
 import {
   type Analysis,
   analyseRide,
@@ -33,6 +34,7 @@ import {
   WeekPlanSummary,
 } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
 
@@ -143,7 +145,7 @@ export function CalendarView({
     <section className="calendar">
       {listOpen ? null : (
         <>
-          <h2>Calendar</h2>
+          <ScreenHeader library={library} screen="calendar" title="Calendar" />
           <fieldset className="calendar-toggle" aria-label="Calendar view">
             {(["weeks", "list"] as const).map((m) => (
               <button

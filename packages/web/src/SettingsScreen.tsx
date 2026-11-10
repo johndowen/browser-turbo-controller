@@ -14,6 +14,7 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { RiderForm } from "./RiderForm.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -125,12 +126,17 @@ export function SettingsScreen({
   };
   return (
     <section aria-label="Settings" className="settings">
-      <div className="settings__header">
-        <button type="button" onClick={onBack}>
-          <Icon name="back" /> Back
-        </button>
-        <h2 className="settings__title">Settings</h2>
-      </div>
+      <ScreenHeader
+        library={library}
+        screen="settings"
+        title="Settings"
+        className="settings__title"
+        leading={
+          <button type="button" onClick={onBack}>
+            <Icon name="back" /> Back
+          </button>
+        }
+      />
       <div className="settings__column">
         <details className="card settings__section" open>
           <summary>

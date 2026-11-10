@@ -45,6 +45,16 @@ export type StartingForm = {
 /** Which way the Rider edits a Workout in the builder. */
 export type BuilderMode = "visual" | "text";
 
+/** The screens that show a first-use hint. */
+export const HINT_SCREENS = [
+  "home",
+  "workouts",
+  "calendar",
+  "fitness",
+  "settings",
+] as const;
+export type HintScreen = (typeof HINT_SCREENS)[number];
+
 export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
@@ -58,6 +68,8 @@ export interface Profile {
   readonly builderMode?: BuilderMode;
   /** True once the Rider has chosen on the Welcome screen. Absent in older profiles. */
   readonly welcomed?: boolean;
+  /** Screens whose first-use hint the Rider dismissed. Absent in older profiles, which means every hint shows. */
+  readonly hintsDismissed?: readonly HintScreen[];
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
@@ -68,7 +80,10 @@ export interface Profile {
 const isWelcomeOnly = (p: Profile): boolean =>
   p.welcomed === true &&
   Object.keys(p).every(
-    (k) => k === "welcomed" || (k === "ftp" && p.ftp === null),
+    (k) =>
+      k === "welcomed" ||
+      k === "hintsDismissed" ||
+      (k === "ftp" && p.ftp === null),
   );
 
 export interface LibraryStore {
@@ -408,6 +423,28 @@ export class Library {
 
   async setBuilderMode(builderMode: BuilderMode): Promise<void> {
     await this.patch({ builderMode });
+  }
+
+  /** Whether a screen's first-use hint shows: until dismissed, and again after the "?" button. */
+  isHintShown(screen: HintScreen): boolean {
+    return !(this.profile.hintsDismissed ?? []).includes(screen);
+  }
+
+  async dismissHint(screen: HintScreen): Promise<void> {
+    if (!this.isHintShown(screen)) return;
+    await this.patch({
+      hintsDismissed: [...(this.profile.hintsDismissed ?? []), screen],
+    });
+  }
+
+  /** The "?" button: brings a dismissed hint back. */
+  async showHint(screen: HintScreen): Promise<void> {
+    if (this.isHintShown(screen)) return;
+    await this.patch({
+      hintsDismissed: (this.profile.hintsDismissed ?? []).filter(
+        (s) => s !== screen,
+      ),
+    });
   }
 
   get thresholdHeartRate(): number | null {

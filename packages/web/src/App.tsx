@@ -206,6 +206,7 @@ export function App() {
               )}
               {screen === "fitness" && (
                 <FitnessView
+                  library={library}
                   rideFiles={rideFiles}
                   refreshKey={viewRefreshKey}
                   startingForm={library.startingForm}
