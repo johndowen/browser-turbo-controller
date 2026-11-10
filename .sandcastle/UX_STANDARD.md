@@ -13,6 +13,7 @@ Every screen must keep the Rider guided and the screen uncluttered. Each rule be
    - On a desktop the content keeps the existing capped width.
    - No side-by-side panes anywhere, except the Workout list beside its detail.
 6. **Empty states.** Every empty state names the screen's purpose in one short sentence and offers exactly one next action.
+7. **Use the component catalogue.** Build screens from the catalogue components (Button, Card, Chip, FilterBar, PageHeader, Dialog, EmptyState, StatPill; see `packages/web/src/components.tsx` and the page at `#catalogue`). Do not invent a button, chip, card or header pattern for one screen: add a new component to the catalogue first, with every state shown on the catalogue page.
 
 ## Keyboard and focus
 

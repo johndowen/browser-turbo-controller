@@ -205,7 +205,7 @@ export function PreRide(p: PreRideProps) {
       <div className="preride-start">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn--primary"
           disabled={blocker !== null}
           aria-describedby="preride-note"
           onClick={p.onStart}

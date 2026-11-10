@@ -30,6 +30,6 @@ describe("Calendar guide", () => {
     );
     expect(html).toContain("Ride a Workout");
     expect(html).toContain("Plan a Workout");
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
   });
 });

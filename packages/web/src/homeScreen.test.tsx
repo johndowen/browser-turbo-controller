@@ -1,6 +1,7 @@
 import { Library, memoryLibraryStore, type RideSummary } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Button } from "./components.js";
 import { HomeView } from "./HomeScreen.js";
 import { checklist, weekTotal } from "./homeState.js";
 
@@ -65,7 +66,7 @@ describe("Home for a new Rider", () => {
     expect(html).toContain("A Turbo is paired when a Ride is started.");
     expect(html).not.toContain("Connect Turbo");
     expect(html).not.toContain("Try simulated Turbo");
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
   });
   it("shows the Resume prompt on Home", () => {
     const h = render([], {
@@ -82,7 +83,7 @@ describe("Home for a returning Rider", () => {
   it("offers the next Ride in one step and this week's total", () => {
     expect(html).not.toContain("Getting started");
     expect(html).toContain("Your last Workout");
-    expect(html).toMatch(/btn-primary[^>]*>Ride</);
+    expect(html).toMatch(/btn--primary[^>]*>Ride</);
     expect(html).toContain("1 Ride");
     expect(html).toContain("Load 50");
   });
@@ -129,7 +130,8 @@ describe("Home with today's Planned Workout", () => {
         type?: unknown;
         props?: { onClick?: () => void; children?: unknown };
       };
-      if (el.type === "button" && el.props) buttons.push(el.props);
+      if ((el.type === "button" || el.type === Button) && el.props)
+        buttons.push(el.props);
       const kids = el.props?.children ?? (Array.isArray(n) ? n : undefined);
       for (const k of Array.isArray(kids) ? kids : [kids]) walk(k);
     };

@@ -36,6 +36,7 @@ import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
+import { Button, FilterBar } from "./components.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -145,18 +146,15 @@ export function CalendarView({
       {listOpen ? null : (
         <>
           <ScreenHeader library={library} screen="calendar" title="Calendar" />
-          <fieldset className="calendar-toggle" aria-label="Calendar view">
-            {(["weeks", "list"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-              >
-                {m === "weeks" ? "Weeks" : "List"}
-              </button>
-            ))}
-          </fieldset>
+          <FilterBar
+            label="Calendar view"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "weeks", label: "Weeks" },
+              { value: "list", label: "List" },
+            ]}
+          />
           <CalendarExplainer />
           <CalendarLegend />
         </>
@@ -239,8 +237,8 @@ export function CalendarView({
                         />
                       ) : null}
                       {d.rides.map((r) => (
-                        <button
-                          type="button"
+                        <Button
+                          block
                           className="calendar-card"
                           key={r.id}
                           onClick={() => void show(r.id)}
@@ -283,7 +281,7 @@ export function CalendarView({
                                 : "from power"}
                             </dd>
                           </dl>
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   ))}

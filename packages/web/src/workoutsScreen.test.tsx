@@ -66,8 +66,8 @@ describe("Workout detail", () => {
       source: "saved",
       id: "w1",
     });
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
-    expect(html).toMatch(/btn-primary[^>]*>Ride</);
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
+    expect(html).toMatch(/btn--primary[^>]*>Ride</);
     expect(html).toContain(">Edit<");
     expect(html).toContain(">Duplicate<");
     expect(html).toContain("Steps");
@@ -85,7 +85,7 @@ describe("Workout detail", () => {
     expect(html).toContain("Save to My Library");
     expect(html).not.toContain(">Edit<");
     expect(html).not.toContain(">Delete<");
-    expect(html).toMatch(/btn-primary[^>]*>Ride</);
+    expect(html).toMatch(/btn--primary[^>]*>Ride</);
   });
 
   it("saving a Starter Workout adds an editable copy to My Library", async () => {

@@ -96,31 +96,3 @@ export function Icon({ name }: { name: IconName }) {
     </svg>
   );
 }
-
-/** Helpful empty state: says what is missing and offers the next action. */
-export function EmptyState({
-  icon,
-  title,
-  children,
-  actionLabel,
-  onAction,
-}: {
-  icon: IconName;
-  title: string;
-  children: ReactNode;
-  actionLabel: string;
-  onAction: () => void;
-}) {
-  return (
-    <div className="empty-state">
-      <span className="empty-state__icon">
-        <Icon name={icon} />
-      </span>
-      <h3>{title}</h3>
-      <p>{children}</p>
-      <button type="button" className="btn btn-primary" onClick={onAction}>
-        {actionLabel}
-      </button>
-    </div>
-  );
-}

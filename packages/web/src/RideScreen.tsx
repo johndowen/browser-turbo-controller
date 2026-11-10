@@ -421,7 +421,7 @@ export function RideScreen({
           </button>
           <button
             type="button"
-            className="btn-danger"
+            className="btn btn--danger"
             disabled={discarded}
             onClick={() => void discard()}
           >

@@ -13,6 +13,7 @@ import {
   type RiderField,
 } from "@turbo/core";
 import { type FormEvent, useState } from "react";
+import { Button } from "./components.js";
 
 function todayText(): string {
   const d = new Date();
@@ -191,7 +192,7 @@ export function RiderForm({
         </div>
       </fieldset>
       <div className="form-actions">
-        <button type="submit">Save</button>
+        <Button type="submit">Save</Button>
         {saved ? (
           <span role="status" className="msg--ok">
             Saved

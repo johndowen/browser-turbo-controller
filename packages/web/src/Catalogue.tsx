@@ -1,0 +1,102 @@
+import { type ReactNode, useState } from "react";
+import {
+  Button,
+  Card,
+  Chip,
+  Dialog,
+  EmptyState,
+  FilterBar,
+  PageHeader,
+  StatPill,
+} from "./components.js";
+import { Icon } from "./icons.js";
+
+function Section({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <Card as="section" aria-label={name}>
+      <h3>{name}</h3>
+      <div className="catalogue__row">{children}</div>
+    </Card>
+  );
+}
+
+/** The living catalogue: every component in every state. Open the app at #catalogue. */
+export function Catalogue() {
+  const [range, setRange] = useState<string>("6w");
+  const [open, setOpen] = useState(false);
+  return (
+    <main className="catalogue">
+      <PageHeader
+        title="Component catalogue"
+        trailing={<Chip>Header trailing</Chip>}
+      />
+      <Section name="Button">
+        <Button variant="primary">Primary</Button>
+        <Button>Secondary</Button>
+        <Button variant="danger">Danger</Button>
+        <Button compact>Compact</Button>
+        <Button compact variant="danger">
+          Compact danger
+        </Button>
+        <Button disabled>Disabled</Button>
+        <Button block aria-current="true">
+          Block row (current)
+        </Button>
+      </Section>
+      <Section name="Chip">
+        <Chip>Label</Chip>
+        <Chip selected={false} onClick={() => undefined}>
+          Filter off
+        </Chip>
+        <Chip onClick={() => undefined}>Action chip</Chip>
+        <Chip selected onClick={() => undefined}>
+          Filter on
+        </Chip>
+        <Chip disabled selected={false} onClick={() => undefined}>
+          Filter disabled
+        </Chip>
+      </Section>
+      <Section name="Filter bar">
+        <FilterBar
+          label="Range"
+          value={range}
+          onChange={setRange}
+          options={[
+            { value: "2w", label: "2 weeks" },
+            { value: "6w", label: "6 weeks" },
+            { value: "1y", label: "1 year" },
+          ]}
+        />
+      </Section>
+      <Section name="Card">
+        <Card>A card groups one thing.</Card>
+      </Section>
+      <Section name="Stat pill">
+        <div className="stat-pill-row">
+          <StatPill label="Duration" value="45:00" />
+          <StatPill label="Load" value="52" />
+        </div>
+      </Section>
+      <Section name="Empty state">
+        <EmptyState
+          icon={<Icon name="calendar" />}
+          title="Nothing here yet"
+          actions={<Button variant="primary">Next action</Button>}
+        >
+          One short sentence about this screen.
+        </EmptyState>
+      </Section>
+      <Section name="Dialog">
+        <Button onClick={() => setOpen(true)}>Open dialog</Button>
+        {open ? (
+          <Dialog label="Example" onBackdropClick={() => setOpen(false)}>
+            <p className="dialog__message">A dialog over the page.</p>
+            <div className="dialog__actions">
+              <Button onClick={() => setOpen(false)}>Close</Button>
+            </div>
+          </Dialog>
+        ) : null}
+      </Section>
+    </main>
+  );
+}

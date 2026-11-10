@@ -127,7 +127,7 @@ async function run(name, scenario, width, base, problems) {
     globalThis.Date = Shifted;
   }, NOW.getTime() - Date.now());
   try {
-    await page.goto(base);
+    await page.goto(base + (scenario.start ?? ""));
     if (scenario.seed !== false) await seed(page);
     await page.waitForLoadState("networkidle");
     for (const step of scenario.steps) {

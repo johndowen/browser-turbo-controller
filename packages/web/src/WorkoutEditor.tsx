@@ -27,21 +27,13 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { lineStartOffset } from "./builderMode.js";
+import { Button, FilterBar, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
 import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
 import { type StepDrag, WorkoutGraph } from "./WorkoutGraph.js";
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="wk-stat">
-      <span className="wk-stat__label">{label}</span>
-      <b className="wk-stat__value">{value}</b>
-    </div>
-  );
-}
 
 /**
  * The Workout editor: as the Rider types, the notation is parsed and previewed.
@@ -200,43 +192,32 @@ export function WorkoutEditor({
             }}
           />
         ) : null}
-        <div className="wk-toggle" role="group" aria-label="Editing mode">
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={mode === "visual"}
-            onClick={() => onModeChange("visual")}
-          >
-            Visual
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={mode === "text"}
-            onClick={() => onModeChange("text")}
-          >
-            Text
-          </button>
+        <div className="wk-toggle">
+          <FilterBar
+            label="Editing mode"
+            value={mode}
+            onChange={onModeChange}
+            options={[
+              { value: "visual", label: "Visual" },
+              { value: "text", label: "Text" },
+            ]}
+          />
           {mode === "visual" ? (
             <>
-              <button
-                type="button"
-                className="btn"
+              <Button
                 disabled={!canUndo(history)}
                 onClick={undo}
                 aria-keyshortcuts="Control+Z"
               >
                 Undo
-              </button>
-              <button
-                type="button"
-                className="btn"
+              </Button>
+              <Button
                 disabled={!canRedo(history)}
                 onClick={redo}
                 aria-keyshortcuts="Control+Shift+Z Control+Y"
               >
                 Redo
-              </button>
+              </Button>
             </>
           ) : null}
         </div>
@@ -272,16 +253,14 @@ export function WorkoutEditor({
                 Line {modelResult.errors[0]!.line}:{" "}
                 {modelResult.errors[0]!.message}
               </p>
-              <button
-                type="button"
-                className="btn"
+              <Button
                 onClick={() => {
                   setFixLine(modelResult.errors[0]!.line);
                   onModeChange("text");
                 }}
               >
                 Fix in Text mode
-              </button>
+              </Button>
             </div>
           )
         ) : (
@@ -339,22 +318,31 @@ export function WorkoutEditor({
         {plan && plan.percent && stats ? (
           <>
             <div className="wk-stats">
-              <Stat
+              <StatPill
                 label="Duration"
                 value={formatDuration(stats.durationSeconds)}
               />
-              <Stat label="Load" value={String(Math.round(stats.load))} />
-              <Stat
+              <StatPill label="Load" value={String(Math.round(stats.load))} />
+              <StatPill
                 label="Intensity (IF)"
                 value={stats.intensityFactor.toFixed(2)}
               />
-              <Stat label="Normalized" value={power(stats.normalizedPower)} />
-              <Stat label="Average" value={power(stats.averagePower)} />
-              <Stat label="Variability" value={stats.variability.toFixed(2)} />
+              <StatPill
+                label="Normalized"
+                value={power(stats.normalizedPower)}
+              />
+              <StatPill label="Average" value={power(stats.averagePower)} />
+              <StatPill
+                label="Variability"
+                value={stats.variability.toFixed(2)}
+              />
               {ftp !== null ? (
                 <>
-                  <Stat label="Work" value={`${Math.round(stats.workKj)} kJ`} />
-                  <Stat
+                  <StatPill
+                    label="Work"
+                    value={`${Math.round(stats.workKj)} kJ`}
+                  />
+                  <StatPill
                     label="Work above FTP"
                     value={`${Math.round(stats.workAboveFtpKj)} kJ`}
                   />

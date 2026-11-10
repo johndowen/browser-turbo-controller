@@ -1,5 +1,6 @@
 import type { Library } from "@turbo/core";
 import { useEffect, useRef } from "react";
+import { Button, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
 import { SetupFlow } from "./SetupFlow.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
@@ -60,33 +61,21 @@ export function OnboardingDialog({
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the popup through useBack
-    // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop click is a pointer shortcut for Close
-    <div
-      className="dialog-backdrop"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Dialog
+      label="Getting started"
+      className="onboarding"
+      boxRef={box}
+      onBackdropClick={onClose}
+      onKeyDown={onKeyDown}
     >
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Getting started"
-        className="dialog onboarding"
-        onKeyDown={onKeyDown}
-      >
-        <div className="onboarding__bar">
-          <button type="button" className="btn" onClick={onClose}>
-            Close
-          </button>
-        </div>
-        {step === "welcome" ? (
-          <WelcomeScreen onSetUp={onSetUp} onLookAround={onClose} />
-        ) : (
-          <SetupFlow library={library} onDone={onDone} embedded />
-        )}
+      <div className="onboarding__bar">
+        <Button onClick={onClose}>Close</Button>
       </div>
-    </div>
+      {step === "welcome" ? (
+        <WelcomeScreen onSetUp={onSetUp} onLookAround={onClose} />
+      ) : (
+        <SetupFlow library={library} onDone={onDone} embedded />
+      )}
+    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from "./components.js";
 import { useBack } from "./confirm.js";
 import { HELP_ENTRIES, type HelpTarget } from "./helpEntries.js";
 import { Icon } from "./icons.js";
@@ -14,9 +15,9 @@ export function HelpScreen({
   return (
     <section aria-label="Help" className="settings">
       <div className="screen-header">
-        <button type="button" onClick={onBack}>
+        <Button onClick={onBack}>
           <Icon name="back" /> Back
-        </button>
+        </Button>
         <h2>Help</h2>
       </div>
       <div className="settings__column">
@@ -24,9 +25,7 @@ export function HelpScreen({
           <div key={entry.question} className="card help__entry">
             <h3>{entry.question}</h3>
             <p>{entry.answer}</p>
-            <button type="button" onClick={() => onOpen(entry.target)}>
-              {entry.action}
-            </button>
+            <Button onClick={() => onOpen(entry.target)}>{entry.action}</Button>
           </div>
         ))}
       </div>

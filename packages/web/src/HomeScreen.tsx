@@ -11,6 +11,7 @@ import { checklist, type NextRide, nextRide, weekTotal } from "./homeState.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { homeHintHidden } from "./welcomeFlow.js";
 import "./home.css";
+import { Button } from "./components.js";
 
 export interface HomeRide {
   readonly name: string;
@@ -60,7 +61,7 @@ export function HomeView(p: Props) {
     checklistShowing,
     welcomed: !p.library.needsWelcome,
   });
-  const cls = (id: string) => `btn${firstOpen === id ? " btn-primary" : ""}`;
+  const cls = (id: string) => `btn${firstOpen === id ? " btn--primary" : ""}`;
 
   return (
     <section className="home">
@@ -77,21 +78,16 @@ export function HomeView(p: Props) {
             <b>{p.interrupted.state.name}</b> was interrupted at{" "}
             {formatClock(p.interrupted.state.workoutSeconds)}.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={p.onResume}
             disabled={!p.canResume}
           >
             Resume Ride
-          </button>{" "}
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={p.onDiscard}
-          >
+          </Button>{" "}
+          <Button variant="danger" onClick={p.onDiscard}>
             Discard…
-          </button>
+          </Button>
         </section>
       ) : null}
       {checklistShowing ? null : (
@@ -99,13 +95,12 @@ export function HomeView(p: Props) {
           <div className="card home-next">
             <h3>{NEXT_RIDE_HEADING[next.kind]}</h3>
             <p>{next.name}</p>
-            <button
-              type="button"
-              className={p.interrupted ? "btn" : "btn btn-primary"}
+            <Button
+              className={p.interrupted ? "btn" : "btn btn--primary"}
               onClick={() => p.onRide(next)}
             >
               Ride
-            </button>
+            </Button>
           </div>
           <div className="card home-week">
             <h3>This week</h3>
@@ -115,9 +110,7 @@ export function HomeView(p: Props) {
             </p>
           </div>
           {p.library.needsSetup ? (
-            <button type="button" className="btn" onClick={p.onSetNumbers}>
-              Finish setup
-            </button>
+            <Button onClick={p.onSetNumbers}>Finish setup</Button>
           ) : null}
         </>
       )}
@@ -127,13 +120,9 @@ export function HomeView(p: Props) {
             <span aria-hidden="true">{items[0]?.done ? "✓" : "○"}</span>{" "}
             <span>{items[0]?.done ? "Numbers set" : items[0]?.label}</span>{" "}
             {items[0]?.done ? null : (
-              <button
-                type="button"
-                className={cls("numbers")}
-                onClick={p.onSetNumbers}
-              >
+              <Button className={cls("numbers")} onClick={p.onSetNumbers}>
                 Set numbers
-              </button>
+              </Button>
             )}
           </li>
           <li data-done={items[1]?.done}>
@@ -143,13 +132,9 @@ export function HomeView(p: Props) {
           <li data-done={items[2]?.done}>
             <span aria-hidden="true">{items[2]?.done ? "✓" : "○"}</span>{" "}
             <span>{items[2]?.label}</span>{" "}
-            <button
-              type="button"
-              className={cls("ride")}
-              onClick={() => p.onRide(next)}
-            >
+            <Button className={cls("ride")} onClick={() => p.onRide(next)}>
               Ride {next.name}
-            </button>
+            </Button>
           </li>
         </ol>
       ) : null}

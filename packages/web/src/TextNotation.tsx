@@ -8,6 +8,7 @@ import {
   suggestAt,
 } from "@turbo/core";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Chip } from "./components.js";
 
 const QUICK_ADDS: { kind: QuickAdd; label: string }[] = [
   { kind: "step", label: "Step" },
@@ -105,14 +106,9 @@ export function TextNotation({
     <>
       <div className="wk-quick" role="group" aria-label="Add to the Workout">
         {QUICK_ADDS.map((q) => (
-          <button
-            key={q.kind}
-            type="button"
-            className="btn"
-            onClick={() => quickAdd(q.kind)}
-          >
+          <Button key={q.kind} onClick={() => quickAdd(q.kind)}>
             + {q.label}
-          </button>
+          </Button>
         ))}
       </div>
       <label htmlFor="workout-text" className="wk-label">
@@ -179,14 +175,9 @@ export function TextNotation({
       </ul>
       <div className="wk-chips" role="group" aria-label="Suggestions">
         {suggestions.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            className="btn wk-chip"
-            onClick={() => choose(s.label, s.replaceFrom)}
-          >
+          <Chip key={s.label} onClick={() => choose(s.label, s.replaceFrom)}>
             {s.label}
-          </button>
+          </Chip>
         ))}
       </div>
     </>

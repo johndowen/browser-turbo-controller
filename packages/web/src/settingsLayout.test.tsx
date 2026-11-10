@@ -76,7 +76,7 @@ describe("first-run setup layout", () => {
     expect(setup).toContain("<h2");
     expect(setup).toMatch(/<label class="field__label">FTP<span/);
     expect(setup).toMatch(
-      /<button type="submit" class="btn-primary">Next<\/button>/,
+      /<button type="submit" class="btn btn--primary">Next<\/button>/,
     );
     expect(css).toMatch(/\.setup\s*\{[^}]*margin:[^;]*auto/);
   });

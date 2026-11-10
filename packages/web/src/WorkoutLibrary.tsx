@@ -13,11 +13,12 @@ import {
 } from "@turbo/core";
 import { type ChangeEvent, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
-import { EmptyState } from "./icons.js";
+import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
+import { Button, EmptyState } from "./components.js";
 
 /** One line shown in an empty editor. */
 export const BLANK_PLACEHOLDER =
@@ -171,24 +172,18 @@ export function WorkoutLibrary({
         <h2 className="wk-heading">Workout Library</h2>
         {onBack ? (
           <p className="wk-row">
-            <button
-              type="button"
-              onClick={() => void leave().then((ok) => ok && onBack())}
-            >
+            <Button onClick={() => void leave().then((ok) => ok && onBack())}>
               Back to Workouts
-            </button>
+            </Button>
           </p>
         ) : null}
         <p className="wk-row">
-          <button
-            type="button"
+          <Button
             onClick={() => void leave().then((ok) => ok && setChoosing(true))}
           >
             New
-          </button>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            Import…
-          </button>
+          </Button>
+          <Button onClick={() => fileInput.current?.click()}>Import…</Button>
           <input
             ref={fileInput}
             type="file"
@@ -199,10 +194,13 @@ export function WorkoutLibrary({
         </p>
         {library.workouts.length === 0 ? (
           <EmptyState
-            icon="workouts"
+            icon={<Icon name="workouts" />}
             title="No Workouts yet"
-            actionLabel="Start a Workout"
-            onAction={() => setChoosing(true)}
+            actions={
+              <Button variant="primary" onClick={() => setChoosing(true)}>
+                Start a Workout
+              </Button>
+            }
           >
             Write a Workout in the editor and Save it, or import a text file.
           </EmptyState>
@@ -210,17 +208,16 @@ export function WorkoutLibrary({
         <ul className="wk-items">
           {library.workouts.map((w) => (
             <li key={w.id}>
-              <button
-                type="button"
+              <Button
                 aria-current={w.id === draft.id ? "true" : undefined}
                 onClick={() =>
                   w.id !== draft.id &&
                   void leave().then((ok) => ok && show(draftOf(w)))
                 }
-                className="wk-item"
+                block
               >
                 {w.name}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -246,16 +243,13 @@ export function WorkoutLibrary({
             />
           </label>
           <div className="wk-actions">
-            <button type="button" onClick={save} disabled={!canSave}>
+            <Button onClick={save} disabled={!canSave}>
               Save
-            </button>
+            </Button>
             {saved ? (
               <>
-                <button type="button" onClick={duplicate}>
-                  Duplicate
-                </button>
-                <button
-                  type="button"
+                <Button onClick={duplicate}>Duplicate</Button>
+                <Button
                   onClick={() => {
                     const file = Library.exportWorkout(saved);
                     downloadText(file.filename, file.text);
@@ -263,29 +257,22 @@ export function WorkoutLibrary({
                   title={dirty ? "Exports the saved version" : undefined}
                 >
                   Export
-                </button>
-                <button type="button" onClick={remove}>
-                  Delete
-                </button>
+                </Button>
+                <Button onClick={remove}>Delete</Button>
                 {ftp === null ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={onOpenSettings}
-                  >
+                  <Button variant="primary" onClick={onOpenSettings}>
                     Set your FTP in Settings
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
+                  <Button
+                    variant="primary"
                     onClick={() =>
                       void leave().then((ok) => ok && onRide(saved))
                     }
                     title={dirty ? "Rides the saved version" : undefined}
                   >
                     Start ride
-                  </button>
+                  </Button>
                 )}
               </>
             ) : null}

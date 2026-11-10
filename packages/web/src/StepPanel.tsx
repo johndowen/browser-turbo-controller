@@ -8,6 +8,7 @@ import {
   stepAt,
   type WorkoutModel,
 } from "@turbo/core";
+import { Button } from "./components.js";
 import { formatDuration } from "./format.js";
 import { targetText } from "./WorkoutGraph.js";
 
@@ -44,48 +45,22 @@ export function StepPanel({
         </p>
       ) : null}
       <div className="vb-panel__row" role="group" aria-label="Time">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => change({ seconds: -30 })}
-        >
-          −30 s
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => change({ seconds: 30 })}
-        >
-          +30 s
-        </button>
+        <Button onClick={() => change({ seconds: -30 })}>−30 s</Button>
+        <Button onClick={() => change({ seconds: 30 })}>+30 s</Button>
       </div>
       <div className="vb-panel__row" role="group" aria-label="Power">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => change({ percent: -1 })}
-        >
-          −1%
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => change({ percent: 1 })}
-        >
-          +1%
-        </button>
+        <Button onClick={() => change({ percent: -1 })}>−1%</Button>
+        <Button onClick={() => change({ percent: 1 })}>+1%</Button>
         {ZONE_BUTTONS.map((z) => (
-          <button
+          <Button
             key={z}
-            type="button"
-            className="btn"
             aria-label={`Zone ${z + 1}`}
             onClick={() =>
               onTextChange(formatWorkoutModel(setStepZone(model, at, z, ftp)))
             }
           >
             Z{z + 1}
-          </button>
+          </Button>
         ))}
       </div>
     </section>

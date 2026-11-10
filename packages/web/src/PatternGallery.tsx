@@ -5,6 +5,7 @@ import {
   STARTER_WORKOUTS,
 } from "@turbo/core";
 import { useState } from "react";
+import { Button } from "./components.js";
 
 type Choice = "start" | "starter" | "pattern";
 
@@ -29,31 +30,15 @@ export function PatternGallery({
       {choice === "start" ? (
         <ul className="wk-gallery__list">
           <li>
-            <button
-              type="button"
-              className="btn wk-gallery__item"
-              onClick={() => setChoice("starter")}
-            >
+            <Button onClick={() => setChoice("starter")}>
               Copy a Starter Workout
-            </button>
+            </Button>
           </li>
           <li>
-            <button
-              type="button"
-              className="btn wk-gallery__item"
-              onClick={() => setChoice("pattern")}
-            >
-              Use a Pattern
-            </button>
+            <Button onClick={() => setChoice("pattern")}>Use a Pattern</Button>
           </li>
           <li>
-            <button
-              type="button"
-              className="btn wk-gallery__item"
-              onClick={onBlank}
-            >
-              Blank
-            </button>
+            <Button onClick={onBlank}>Blank</Button>
           </li>
         </ul>
       ) : null}
@@ -64,13 +49,9 @@ export function PatternGallery({
               <ul className="wk-gallery__list">
                 {STARTER_WORKOUTS.filter((w) => w.goal === goal).map((w) => (
                   <li key={w.id}>
-                    <button
-                      type="button"
-                      className="btn wk-gallery__item"
-                      onClick={() => onChooseStarter(w.id)}
-                    >
+                    <Button onClick={() => onChooseStarter(w.id)}>
                       {w.name}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -81,24 +62,16 @@ export function PatternGallery({
         <ul className="wk-gallery__list">
           {PATTERNS.map((p) => (
             <li key={p.id}>
-              <button
-                type="button"
-                className="btn wk-gallery__item"
-                onClick={() => onChoose(p.id)}
-              >
-                {p.name}
-              </button>
+              <Button onClick={() => onChoose(p.id)}>{p.name}</Button>
             </li>
           ))}
         </ul>
       ) : null}
-      <button
-        type="button"
-        className="btn"
+      <Button
         onClick={choice === "start" ? onCancel : () => setChoice("start")}
       >
         {choice === "start" ? "Cancel" : "Back"}
-      </button>
+      </Button>
     </section>
   );
 }

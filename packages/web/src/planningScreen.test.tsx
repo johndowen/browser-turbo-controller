@@ -22,7 +22,9 @@ describe("Calendar planning", () => {
       />,
     );
     expect(html).toContain('aria-label="Plan a Workout on');
-    expect(html.match(/class="plan-add"/g)).toHaveLength(28 - 2);
+    expect(html.match(/class="btn btn--compact plan-add"/g)).toHaveLength(
+      28 - 2,
+    );
   });
 
   it("offers Browse and My Library after tapping a day", async () => {

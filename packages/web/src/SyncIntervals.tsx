@@ -11,6 +11,7 @@ import {
   syncIntervalsIcu,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { Button } from "./components.js";
 import { getFromIntervals } from "./storage.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
@@ -76,9 +77,7 @@ export function SyncIntervals({
       <p className="calendar-sync-missing">
         To sync from intervals.icu, add your athlete ID and API key in Settings
         under Connections.{" "}
-        <button type="button" onClick={onOpenSettings}>
-          Open Settings
-        </button>
+        <Button onClick={onOpenSettings}>Open Settings</Button>
       </p>
     );
   }
@@ -131,22 +130,18 @@ export function SyncIntervals({
             onChange={(e) => setRange({ ...range, to: e.target.value })}
           />
         </label>
-        <button
-          type="button"
+        <Button
           disabled={
             running || !range.from || !range.to || range.from > range.to
           }
           onClick={() => void sync()}
         >
           {running ? "Syncing…" : "Sync from intervals.icu"}
-        </button>
+        </Button>
         {running ? (
-          <button
-            type="button"
-            onClick={() => (cancel.current.cancelled = true)}
-          >
+          <Button onClick={() => (cancel.current.cancelled = true)}>
             Cancel
-          </button>
+          </Button>
         ) : null}
       </div>
       {running ? (

@@ -23,6 +23,7 @@ import {
   WeekPlanSummary,
 } from "./planStatus.js";
 import "./planning.css";
+import { Button, FilterBar } from "./components.js";
 
 const WEEKS = 4;
 
@@ -117,36 +118,31 @@ export function PlanningCalendar({
           <p>
             <b>Plan {dayLabel(pickDate)}</b>
           </p>
-          <nav aria-label="Workouts to plan" className="plan-row">
-            {(["browse", "library"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={tab === t}
-                onClick={() => setTab(t)}
-              >
-                {t === "browse" ? "Browse" : "My Library"}
-              </button>
-            ))}
-          </nav>
+          <FilterBar
+            label="Workouts to plan"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "browse", label: "Browse" },
+              { value: "library", label: "My Library" },
+            ]}
+          />
           <ul className="plan-choices">
             {tab === "browse"
               ? STARTER_WORKOUTS.map((w) => (
                   <li key={w.id}>
-                    <button
-                      type="button"
+                    <Button
                       onClick={() =>
                         void plan(pickDate, { kind: "starter", id: w.id })
                       }
                     >
                       {w.name}
-                    </button>
+                    </Button>
                   </li>
                 ))
               : mine.map((w) => (
                   <li key={w.id}>
-                    <button
-                      type="button"
+                    <Button
                       onClick={() =>
                         void plan(pickDate, {
                           kind: "saved",
@@ -156,7 +152,7 @@ export function PlanningCalendar({
                       }
                     >
                       {w.name}
-                    </button>
+                    </Button>
                   </li>
                 ))}
           </ul>
@@ -165,9 +161,7 @@ export function PlanningCalendar({
               My Library is empty. Choose from Browse.
             </p>
           ) : null}
-          <button type="button" onClick={() => setPickDate(null)}>
-            Cancel
-          </button>
+          <Button onClick={() => setPickDate(null)}>Cancel</Button>
         </section>
       ) : null}
       {weeks.map((days) => {
@@ -205,14 +199,12 @@ export function PlanningCalendar({
                           {planLoadText(p)}
                         </span>
                         {onRide ? (
-                          <button
-                            type="button"
-                            className="btn"
+                          <Button
                             aria-label={`Ride ${p.name}`}
                             onClick={() => onRide(p)}
                           >
                             Ride
-                          </button>
+                          </Button>
                         ) : null}
                         <label className="plan-move">
                           Move to
@@ -223,13 +215,13 @@ export function PlanningCalendar({
                             onChange={(e) => void move(date, e.target.value)}
                           />
                         </label>
-                        <button type="button" onClick={() => void remove(date)}>
+                        <Button onClick={() => void remove(date)}>
                           Remove
-                        </button>
+                        </Button>
                       </div>
                     ) : date >= today ? (
-                      <button
-                        type="button"
+                      <Button
+                        compact
                         className="plan-add"
                         aria-label={`Plan a Workout on ${dayLabel(date)}`}
                         onClick={() => {
@@ -238,7 +230,7 @@ export function PlanningCalendar({
                         }}
                       >
                         Plan
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 );

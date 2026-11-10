@@ -23,7 +23,7 @@ describe("Welcome screen", () => {
     expect(html).toContain("Build a Workout");
     expect(html).toContain("Set me up");
     expect(html).toContain("Look around first");
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
   });
 });
 
@@ -71,7 +71,7 @@ describe("Onboarding popup", () => {
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain("Close");
     expect(html).toContain("Set me up");
-    expect(html.match(/btn-primary/g)).toHaveLength(1);
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
   });
 
   it("Set me up continues in the same popup at the Profile steps", async () => {

@@ -14,6 +14,7 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
+import { Button } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
 
@@ -228,20 +229,16 @@ export function SetupFlow({
         ))}
         <div className="form-actions">
           {index > 0 ? (
-            <button type="button" onClick={() => setIndex(index - 1)}>
+            <Button onClick={() => setIndex(index - 1)}>
               <Icon name="back" /> Back
-            </button>
+            </Button>
           ) : null}
-          <button type="submit" className="btn-primary">
+          <Button variant="primary" type="submit">
             {last ? "Finish" : "Next"}
-          </button>
-          <button type="button" onClick={skip}>
-            Skip
-          </button>
+          </Button>
+          <Button onClick={skip}>Skip</Button>
           {index === 0 ? (
-            <button type="button" onClick={skipAll}>
-              Skip everything
-            </button>
+            <Button onClick={skipAll}>Skip everything</Button>
           ) : null}
         </div>
       </form>

@@ -36,9 +36,9 @@ describe("Workouts toolbar for an unsaved Workout", () => {
   it("keeps the order Save, Duplicate, Export, Delete, Start ride", () => {
     const at = [
       "Save\n",
-      "Duplicate\n",
+      ">Duplicate<",
       "Export\n",
-      "Delete\n",
+      ">Delete<",
       "Start ride\n",
     ].map((l) => source.indexOf(l));
     expect([...at].sort((a, b) => a - b)).toEqual(at);

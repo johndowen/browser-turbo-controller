@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Button, Dialog } from "./components.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 
 // Back handlers, innermost (most recently mounted) last.
@@ -102,23 +103,14 @@ function ConfirmDialog({
     };
   }, []);
   return (
-    <div className="dialog-backdrop">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Confirm"
-        className="dialog"
-      >
-        <p className="dialog__message">{message}</p>
-        <div className="dialog__actions">
-          <button type="button" ref={cancel} onClick={() => onAnswer(false)}>
-            Cancel
-          </button>
-          <button type="button" onClick={() => onAnswer(true)}>
-            OK
-          </button>
-        </div>
+    <Dialog label="Confirm">
+      <p className="dialog__message">{message}</p>
+      <div className="dialog__actions">
+        <Button ref={cancel} onClick={() => onAnswer(false)}>
+          Cancel
+        </Button>
+        <Button onClick={() => onAnswer(true)}>OK</Button>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -9,6 +9,7 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { Button } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
@@ -137,16 +138,14 @@ export function SettingsScreen({
         title="Settings"
         className="settings__title"
         leading={
-          <button type="button" onClick={onBack}>
+          <Button onClick={onBack}>
             <Icon name="back" /> Back
-          </button>
+          </Button>
         }
       />
       <div className="settings__column">
         <div className="form-actions">
-          <button type="button" onClick={onOpenHelp}>
-            Help
-          </button>
+          <Button onClick={onOpenHelp}>Help</Button>
         </div>
         <details className="card settings__section" open>
           <summary>
@@ -154,9 +153,7 @@ export function SettingsScreen({
           </summary>
           <RiderForm library={library} onChange={onChange} />
           <div className="form-actions">
-            <button type="button" onClick={onRunSetup}>
-              Run setup again
-            </button>
+            <Button onClick={onRunSetup}>Run setup again</Button>
           </div>
         </details>
         <details className="card settings__section">
@@ -213,13 +210,9 @@ export function SettingsScreen({
           <details className="settings__disclosure">
             <summary>Backup, restore and delete</summary>
             <p>
-              <button
-                type="button"
-                onClick={backUp}
-                disabled={backingUp || !rideFiles}
-              >
+              <Button onClick={backUp} disabled={backingUp || !rideFiles}>
                 Back up
-              </button>{" "}
+              </Button>{" "}
               <span className="muted">
                 Saves your Profile, Workouts and Ride Files to one file. The
                 intervals.icu key is never included.
@@ -238,25 +231,20 @@ export function SettingsScreen({
                   if (file) void restore(file);
                 }}
               />
-              <button
-                type="button"
+              <Button
                 onClick={() => fileInput.current?.click()}
                 disabled={!rideFiles}
               >
                 Restore
-              </button>{" "}
+              </Button>{" "}
               <span className="muted">
                 Replaces all existing data with a backup file.
               </span>
             </p>
             <p>
-              <button
-                type="button"
-                onClick={deleteEverything}
-                disabled={!rideFiles}
-              >
+              <Button onClick={deleteEverything} disabled={!rideFiles}>
                 Delete all data
-              </button>
+              </Button>
             </p>
           </details>
           {backup ? (

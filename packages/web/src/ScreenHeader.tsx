@@ -1,5 +1,6 @@
 import type { HintScreen, Library } from "@turbo/core";
 import { type ReactNode, useReducer } from "react";
+import { Button, PageHeader } from "./components.js";
 
 /** One line per screen, shown the first time it is visited. */
 export const HINTS: Record<HintScreen, string> = {
@@ -39,30 +40,31 @@ export function ScreenHeader({
     void action().then(refresh);
   return (
     <>
-      <div className="screen-header">
-        {leading}
-        <h2 className={className}>{title}</h2>
-        <button
-          type="button"
-          className="btn screen-header__help"
-          aria-label={`Help for ${title}`}
-          aria-expanded={onHelp ? undefined : shown}
-          onClick={onHelp ?? change(() => library.showHint(screen))}
-        >
-          ?
-        </button>
-      </div>
+      <PageHeader
+        title={title}
+        className={className}
+        leading={leading}
+        trailing={
+          <Button
+            className="screen-header__help"
+            aria-label={`Help for ${title}`}
+            aria-expanded={onHelp ? undefined : shown}
+            onClick={onHelp ?? change(() => library.showHint(screen))}
+          >
+            ?
+          </Button>
+        }
+      />
       {shown ? (
         <p className="screen-hint" role="note">
           <span>{HINTS[screen]}</span>
-          <button
-            type="button"
-            className="btn screen-hint__dismiss"
+          <Button
+            className="screen-hint__dismiss"
             aria-label={`Dismiss the hint for ${title}`}
             onClick={change(() => library.dismissHint(screen))}
           >
             Got it
-          </button>
+          </Button>
         </p>
       ) : null}
     </>

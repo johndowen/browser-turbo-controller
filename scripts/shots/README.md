@@ -14,6 +14,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 ```
 
 - `seed` (default true): restore the fixture first. `false` starts as a brand-new Rider.
+- `start` (default none): a URL hash to open first, e.g. `"#catalogue"` for the component catalogue.
 - `{ "click": "Name" }`: press the button or link with that name (the Settings
   section summaries count). `{ "click": { "css": "..." } }` uses a CSS selector.
 - `{ "shot": "name" }`: save `shots/<name>-<width>.png`.

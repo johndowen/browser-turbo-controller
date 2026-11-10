@@ -24,7 +24,8 @@ import {
   stepDay,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { EmptyState } from "./icons.js";
+import { Button, EmptyState, FilterBar } from "./components.js";
+import { Icon } from "./icons.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
@@ -88,10 +89,13 @@ export function FitnessView({
       {error ? <p role="alert">{error}</p> : null}
       {series && !today ? (
         <EmptyState
-          icon="fitness"
+          icon={<Icon name="fitness" />}
           title="No Fitness history yet"
-          actionLabel="Pick a Workout"
-          onAction={onStartRide}
+          actions={
+            <Button variant="primary" onClick={onStartRide}>
+              Pick a Workout
+            </Button>
+          }
         >
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
@@ -123,18 +127,12 @@ export function FitnessView({
             </p>
           ) : (
             <>
-              <div className="fitness-range" role="group" aria-label="Range">
-                {FITNESS_RANGES.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={r === range}
-                    onClick={() => setRange(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
+              <FilterBar
+                label="Range"
+                value={range}
+                onChange={setRange}
+                options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
+              />
               <FitnessChart days={days} />
             </>
           )}

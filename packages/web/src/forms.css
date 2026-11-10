@@ -122,31 +122,6 @@ input[type="checkbox"] {
   padding: 0;
 }
 
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: grid;
-  place-items: center;
-  z-index: 20;
-}
-.dialog {
-  background: var(--color-card);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-raised);
-  padding: var(--space-5);
-  max-width: 480px;
-}
-.dialog__message {
-  margin-top: 0;
-}
-.dialog__actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
 .settings__section > summary {
   cursor: pointer;
   list-style-position: inside;
@@ -155,15 +130,6 @@ input[type="checkbox"] {
   display: inline;
 }
 
-.screen-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.screen-header h2 {
-  margin: 0;
-  flex: 1;
-}
 .screen-hint {
   display: flex;
   align-items: center;

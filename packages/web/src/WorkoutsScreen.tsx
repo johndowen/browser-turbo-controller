@@ -15,12 +15,13 @@ import {
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
-import { EmptyState } from "./icons.js";
+import { Icon } from "./icons.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
+import { Button, EmptyState, FilterBar } from "./components.js";
 
 export type Tab = "browse" | "library";
 export type View =
@@ -110,9 +111,7 @@ export function WorkoutsScreen({
     if (!item) {
       return (
         <section className="card">
-          <button type="button" onClick={list}>
-            Back to Workouts
-          </button>
+          <Button onClick={list}>Back to Workouts</Button>
           <p>This Workout is no longer available.</p>
         </section>
       );
@@ -161,9 +160,7 @@ export function WorkoutsScreen({
     return (
       <section className="card wk-detail" aria-label="Workout detail">
         <p className="wk-row">
-          <button type="button" onClick={list}>
-            Back to Workouts
-          </button>
+          <Button onClick={list}>Back to Workouts</Button>
         </p>
         <h2 className="wk-heading">{item.name}</h2>
         <Graph text={item.text} ftp={ftp} />
@@ -184,45 +181,28 @@ export function WorkoutsScreen({
         </ol>
         <div className="wk-actions">
           {ftp === null ? (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onOpenSettings}
-            >
+            <Button variant="primary" onClick={onOpenSettings}>
               Set your FTP in Settings
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => onRide(item)}
-            >
+            <Button variant="primary" onClick={() => onRide(item)}>
               Ride
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={() => setPlanning((v) => !v)}>
-            Plan
-          </button>
+          <Button onClick={() => setPlanning((v) => !v)}>Plan</Button>
           {starter ? (
-            <button type="button" onClick={() => void saveCopy()}>
-              Save to My Library
-            </button>
+            <Button onClick={() => void saveCopy()}>Save to My Library</Button>
           ) : (
             <>
-              <button
-                type="button"
+              <Button
                 onClick={() =>
                   setView({ kind: "edit", id: item.id, isNew: false })
                 }
               >
                 Edit
-              </button>
-              <button type="button" onClick={() => void duplicate()}>
-                Duplicate
-              </button>
-              <button type="button" onClick={() => void remove()}>
-                Delete
-              </button>
+              </Button>
+              <Button onClick={() => void duplicate()}>Duplicate</Button>
+              <Button onClick={() => void remove()}>Delete</Button>
             </>
           )}
         </div>
@@ -237,9 +217,7 @@ export function WorkoutsScreen({
                 onChange={(e) => setPlanDate(e.target.value)}
               />
             </label>
-            <button type="button" onClick={() => void plan()}>
-              Add to Calendar
-            </button>
+            <Button onClick={() => void plan()}>Add to Calendar</Button>
           </p>
         ) : null}
         {notice ? <small className="wk-muted">{notice}</small> : null}
@@ -253,43 +231,30 @@ export function WorkoutsScreen({
   return (
     <section className="wk-screen">
       <ScreenHeader library={library} screen="workouts" title="Workouts" />
-      <nav aria-label="Workouts view" className="wk-tabs">
-        {(["browse", "library"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tab === t}
-            onClick={() => {
-              setTab(t);
-              setNotice(null);
-            }}
-          >
-            {t === "browse" ? "Browse" : "My Library"}
-          </button>
-        ))}
-      </nav>
+      <FilterBar
+        label="Workouts view"
+        value={tab}
+        onChange={(t) => {
+          setTab(t);
+          setNotice(null);
+        }}
+        options={[
+          { value: "browse", label: "Browse" },
+          { value: "library", label: "My Library" },
+        ]}
+      />
       {notice ? <small className="wk-muted">{notice}</small> : null}
       {tab === "browse" ? (
         <div className="card">
-          <nav aria-label="Length" className="wk-row">
-            <button
-              type="button"
-              aria-pressed={length === null}
-              onClick={() => setLength(null)}
-            >
-              All
-            </button>
-            {STARTER_LENGTHS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={length === l}
-                onClick={() => setLength(l)}
-              >
-                {l} min
-              </button>
-            ))}
-          </nav>
+          <FilterBar
+            label="Length"
+            value={length}
+            onChange={setLength}
+            options={[
+              { value: null, label: "All" },
+              ...STARTER_LENGTHS.map((l) => ({ value: l, label: `${l} min` })),
+            ]}
+          />
           {STARTER_GOALS.map((goal) => {
             const items = shown.filter((w) => w.goal === goal);
             if (items.length === 0) return null;
@@ -302,9 +267,8 @@ export function WorkoutsScreen({
                     const rel = summarise(w.text, ftp);
                     return (
                       <li key={w.id}>
-                        <button
-                          type="button"
-                          className="wk-item"
+                        <Button
+                          block
                           onClick={() =>
                             setView({
                               kind: "detail",
@@ -319,7 +283,7 @@ export function WorkoutsScreen({
                             {minutes(sum.durationSeconds)} ·{" "}
                             {loadText(rel ? rel.load : null)}
                           </span>
-                        </button>
+                        </Button>
                         <Graph text={w.text} ftp={ftp} />
                       </li>
                     );
@@ -332,19 +296,19 @@ export function WorkoutsScreen({
       ) : (
         <div className="card">
           <p className="wk-row">
-            <button
-              type="button"
-              onClick={() => setView({ kind: "edit", isNew: true })}
-            >
+            <Button onClick={() => setView({ kind: "edit", isNew: true })}>
               New Workout
-            </button>
+            </Button>
           </p>
           {library.workouts.length === 0 ? (
             <EmptyState
-              icon="workouts"
+              icon={<Icon name="workouts" />}
               title="No Workouts yet"
-              actionLabel="Browse Starter Workouts"
-              onAction={() => setTab("browse")}
+              actions={
+                <Button variant="primary" onClick={() => setTab("browse")}>
+                  Browse Starter Workouts
+                </Button>
+              }
             >
               Your own Workouts live here. Find one to start from in Browse.
             </EmptyState>
@@ -354,9 +318,8 @@ export function WorkoutsScreen({
                 const s = summarise(w.text, ftp);
                 return (
                   <li key={w.id}>
-                    <button
-                      type="button"
-                      className="wk-item"
+                    <Button
+                      block
                       onClick={() =>
                         setView({ kind: "detail", source: "saved", id: w.id })
                       }
@@ -368,7 +331,7 @@ export function WorkoutsScreen({
                           {minutes(s.durationSeconds)} · {loadText(s.load)}
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                     <Graph text={w.text} ftp={ftp} />
                   </li>
                 );

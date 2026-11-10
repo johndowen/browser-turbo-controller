@@ -18,9 +18,10 @@ import {
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
+import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { formatClock, formatDuration } from "./format.js";
-import { EmptyState, Icon } from "./icons.js";
+import { Icon } from "./icons.js";
 import { downloadFile, postToIntervals } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -128,10 +129,13 @@ export function RideHistory({
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? (
         <EmptyState
-          icon="history"
+          icon={<Icon name="history" />}
           title="No Rides yet"
-          actionLabel="Pick a Workout"
-          onAction={onStartRide}
+          actions={
+            <Button variant="primary" onClick={onStartRide}>
+              Pick a Workout
+            </Button>
+          }
         >
           Finished Rides appear here. Open the Workout Library, choose a Workout
           and start a Ride.
@@ -223,15 +227,6 @@ export function RideHistory({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="history-stat">
-      <div className="history-stat-label">{label}</div>
-      <div className="history-stat-value">{value}</div>
-    </div>
-  );
-}
-
 export function AnalysisView({
   analysis: a,
   onBack,
@@ -254,20 +249,20 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {r ? (
-        <div className="history-stats">
-          <Stat
+        <div className="stat-pill-row">
+          <StatPill
             label="Duration (ridden)"
             value={formatDuration(r.durationSeconds)}
           />
-          <Stat label="Average power" value={`${num(r.averagePower)} W`} />
-          <Stat
+          <StatPill label="Average power" value={`${num(r.averagePower)} W`} />
+          <StatPill
             label="Normalized power"
             value={`${num(r.normalizedPower)} W`}
           />
-          <Stat label="IF" value={num(r.intensityFactor, 2)} />
-          <Stat label="Load" value={num(r.load)} />
-          <Stat label="Planned Load" value={p ? num(p.load) : "-"} />
-          <Stat
+          <StatPill label="IF" value={num(r.intensityFactor, 2)} />
+          <StatPill label="Load" value={num(r.load)} />
+          <StatPill label="Planned Load" value={p ? num(p.load) : "-"} />
+          <StatPill
             label="Ridden vs planned"
             value={
               a.loadDifference === null
