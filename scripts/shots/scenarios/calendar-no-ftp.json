@@ -1,0 +1,12 @@
+{
+  "seed": false,
+  "steps": [
+    { "click": "Close" },
+    { "click": "Calendar" },
+    { "click": { "css": ".plan-add" } },
+    { "click": { "css": ".plan-picker ul button" } },
+    { "shot": "calendar-no-ftp" },
+    { "click": "List" },
+    { "shot": "calendar-list-no-ftp" }
+  ]
+}

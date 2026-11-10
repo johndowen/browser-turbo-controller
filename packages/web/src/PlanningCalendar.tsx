@@ -64,6 +64,7 @@ export function PlanningCalendar({
   rides = [],
   start,
   onRide,
+  onOpenSettings,
 }: {
   library: Library;
   onChange: () => void;
@@ -74,6 +75,8 @@ export function PlanningCalendar({
   start?: FitnessInput["start"];
   /** Ride a plan, using the plan's own copy of the Workout. */
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
+  /** Opens Settings, so a Rider with no FTP can set it. */
+  onOpenSettings?: (() => void) | undefined;
 }) {
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
   const [tab, setTab] = useState<"browse" | "library">("browse");
@@ -113,6 +116,15 @@ export function PlanningCalendar({
     <section className="plan-calendar" aria-label="Plan ahead">
       <h3>Plan ahead</h3>
       {message ? <p role="status">{message}</p> : null}
+      {library.plans.some((p) => p.load === null) ? (
+        <p className="plan-muted" role="note">
+          Your FTP is not set, so Planned Workouts have no Load and no percent
+          achieved yet. Set your FTP in Settings to see them.{" "}
+          {onOpenSettings ? (
+            <Button onClick={onOpenSettings}>Set FTP in Settings</Button>
+          ) : null}
+        </p>
+      ) : null}
       {pickDate ? (
         <section className="plan-picker card" aria-label="Choose a Workout">
           <p>

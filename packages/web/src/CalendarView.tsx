@@ -189,6 +189,7 @@ export function CalendarView({
             rides={rides ?? []}
             start={start}
             onRide={onRidePlan}
+            onOpenSettings={onOpenSettings}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides && rides.length === 0 ? (
