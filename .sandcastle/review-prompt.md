@@ -42,7 +42,15 @@ Review the code changes on branch `{{BRANCH}}` and improve code clarity, consist
 
 6. **Check the UX standard**: Any screen added or changed must follow @.sandcastle/UX_STANDARD.md. Reject work that breaks a rule: fix the breach, naming the rule number in the commit message.
 
-7. **Preserve functionality**: Never change what the code does - only how it does it. All original features, outputs, and behaviors must remain intact.
+7. **Look at the app**: If the diff adds or changes anything a Rider sees, do not trust the code alone. Run `pnpm shots` for the scenarios covering the touched screens (the implementer added or extended them in `scripts/shots/scenarios/`), then read those PNGs with the Read tool at both 390px and 1280px wide: at most six images. `shots/` is git-ignored, never commit it. Fail the work, and fix it directly where you can, if any of these is true:
+   - text is clipped, overlapping or misaligned, or the screen is cluttered against the UX standard (name the rule number)
+   - a button or link leads to an empty, broken or unrelated screen, such as a Ride screen with no Workout
+   - a screen or popup has no way out (a close control, Escape and the menu)
+   - the Rider is blocked from reaching other screens by onboarding or setup
+     A fixed-position menu overlapping tall pages is a capture artifact, not a defect. If you find a defect you cannot fix inside this ticket, leave a comment on the issue saying what and where.
+     Then leave one comment on the issue with a line per screen and width saying what you saw. Screenshots cannot be attached from the command line, so describe them.
+
+8. **Preserve functionality**: Never change what the code does - only how it does it. The one exception is fixing a defect you found in step 7. All original features, outputs, and behaviors must remain intact.
 
 # EXECUTION
 
