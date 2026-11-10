@@ -73,9 +73,9 @@ export function App() {
       return [];
     }
   };
-  const search = useRef(
-    ((s: DeviceSearch) => (btLog ? loggedSearch(s, btLog) : s))(
-      deviceSearch({
+  const search = useRef<DeviceSearch>(
+    (() => {
+      const created = deviceSearch({
         memory,
         bluetooth: btLog
           ? loggedBluetooth(webBluetoothPort(), btLog, () => Date.now())
@@ -88,8 +88,9 @@ export function App() {
           },
         },
         devices,
-      }),
-    ),
+      });
+      return btLog ? loggedSearch(created, btLog) : created;
+    })(),
   ).current;
   useEffect(() => {
     if (!btLog) return;
@@ -103,9 +104,7 @@ export function App() {
   useEffect(() => {
     search.start();
     const back = () => {
-      if (document.visibilityState === "visible") {
-        search.search();
-      }
+      if (document.visibilityState === "visible") search.search();
     };
     document.addEventListener("visibilitychange", back);
     window.addEventListener("focus", back);
