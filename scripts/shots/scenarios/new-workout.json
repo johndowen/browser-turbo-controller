@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "shot": "new-workout-gallery" },
+    { "click": "Blank" },
+    { "shot": "new-workout-editor" }
+  ]
+}

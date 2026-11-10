@@ -133,10 +133,10 @@ export function WorkoutsScreen({
     const item = starter ?? saved;
     if (!item) {
       return (
-        <section className="card">
+        <Card as="section">
           <Button onClick={list}>Back to Workouts</Button>
           <p>This Workout is no longer available.</p>
-        </section>
+        </Card>
       );
     }
     const s = summarise(item.text, ftp);
@@ -181,7 +181,7 @@ export function WorkoutsScreen({
       list();
     };
     return (
-      <section className="card wk-detail" aria-label="Workout detail">
+      <Card as="section" className="wk-detail" aria-label="Workout detail">
         <p className="wk-row">
           <Button onClick={list}>Back to Workouts</Button>
         </p>
@@ -246,7 +246,7 @@ export function WorkoutsScreen({
           </p>
         ) : null}
         {notice ? <small className="wk-muted">{notice}</small> : null}
-      </section>
+      </Card>
     );
   }
 

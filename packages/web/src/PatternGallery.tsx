@@ -6,7 +6,7 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useState } from "react";
-import { Button } from "./components.js";
+import { Button, Card } from "./components.js";
 
 type Choice = "start" | "starter" | "pattern";
 
@@ -26,7 +26,7 @@ export function PatternGallery({
 }) {
   const [choice, setChoice] = useState<Choice>(initialChoice);
   return (
-    <section className="wk-gallery card" aria-label="New Workout">
+    <Card as="section" className="wk-gallery" aria-label="New Workout">
       <h2 className="wk-heading">Start a new Workout</h2>
       {choice === "start" ? (
         <ul className="wk-gallery__list">
@@ -75,6 +75,6 @@ export function PatternGallery({
       >
         {choice === "start" ? "Cancel" : "Back"}
       </Button>
-    </section>
+    </Card>
   );
 }

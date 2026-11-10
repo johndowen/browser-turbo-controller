@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Catalogue } from "./Catalogue.js";
@@ -76,5 +76,26 @@ describe("catalogue Card and Section states", () => {
       "<summary",
     ])
       expect(html).toContain(cls);
+  });
+});
+
+describe("raw markup outside the catalogue", () => {
+  const files = readdirSync(new URL(".", import.meta.url)).filter(
+    (f) =>
+      f.endsWith(".tsx") &&
+      !f.endsWith(".test.tsx") &&
+      f !== "components.tsx" &&
+      f !== "Catalogue.tsx",
+  );
+  it.each(files)("%s has no raw card or raw danger button", (f) => {
+    const s = source(f);
+    // A raw card: a class list containing the word "card" on its own.
+    expect(s).not.toMatch(
+      /className=\{?["'`][^"'`]*(^|[\s"'`])card([\s"'`]|$)/,
+    );
+    expect(s).not.toMatch(/className=["'][^"']*\bcard["']/);
+    // A raw danger button: a native button, or a "danger" class on one.
+    expect(s).not.toMatch(/<button[^>]*(danger|btn)/);
+    expect(s).not.toMatch(/<button\b[^>]*className=["'][^"']*\bdanger\b/);
   });
 });

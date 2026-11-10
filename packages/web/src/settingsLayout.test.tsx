@@ -76,7 +76,7 @@ describe("Settings layout", () => {
 
 describe("first-run setup layout", () => {
   it("is a centred card with progress, heading, label-above field and a primary action", () => {
-    expect(setup).toMatch(/<section[^>]*class="setup card"/);
+    expect(setup).toMatch(/<section[^>]*class="card setup"/);
     expect(setup).toContain("Step 1 of 4");
     expect(setup).toContain("<h2");
     expect(setup).toMatch(/<label class="field__label">FTP<span/);

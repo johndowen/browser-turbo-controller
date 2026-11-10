@@ -14,7 +14,7 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
-import { Button } from "./components.js";
+import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
 
@@ -178,11 +178,8 @@ export function SetupFlow({
   const skipAll = () => void finish(baseline());
   useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)), !embedded);
 
-  return (
-    <section
-      aria-label="First-run setup"
-      className={embedded ? "setup" : "setup card"}
-    >
+  const body = (
+    <>
       <p className="muted setup__progress">
         Step {index + 1} of {STEPS.length}
       </p>
@@ -242,6 +239,15 @@ export function SetupFlow({
           ) : null}
         </div>
       </form>
+    </>
+  );
+  return embedded ? (
+    <section aria-label="First-run setup" className="setup">
+      {body}
     </section>
+  ) : (
+    <Card as="section" aria-label="First-run setup" className="setup">
+      {body}
+    </Card>
   );
 }

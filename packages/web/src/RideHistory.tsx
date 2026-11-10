@@ -201,13 +201,9 @@ export function RideHistory({
                         </a>{" "}
                       </>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => void remove(r)}
-                      className="danger"
-                    >
+                    <Button variant="danger" onClick={() => void remove(r)}>
                       Delete…
-                    </button>
+                    </Button>
                     {uploadMessage ? (
                       <div
                         role={uploadMessage.failed ? "alert" : "status"}

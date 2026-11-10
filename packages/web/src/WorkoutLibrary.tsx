@@ -18,7 +18,7 @@ import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
-import { Button, EmptyState } from "./components.js";
+import { Button, Card, EmptyState } from "./components.js";
 
 /** One line shown in an empty editor. */
 export const BLANK_PLACEHOLDER =
@@ -168,7 +168,7 @@ export function WorkoutLibrary({
 
   return (
     <div className="wk-layout">
-      <nav aria-label="Workout Library" className="wk-list card">
+      <Card as="nav" aria-label="Workout Library" className="wk-list">
         <h2 className="wk-heading">Workout Library</h2>
         {onBack ? (
           <p className="wk-row">
@@ -221,7 +221,7 @@ export function WorkoutLibrary({
             </li>
           ))}
         </ul>
-      </nav>
+      </Card>
 
       <section className="wk-main">
         {choosing ? (
@@ -232,7 +232,7 @@ export function WorkoutLibrary({
             onCancel={() => setChoosing(false)}
           />
         ) : null}
-        <div className="wk-toolbar card">
+        <Card className="wk-toolbar">
           <label className="wk-name-field">
             <span className="wk-name-field__label">Name</span>
             <input
@@ -284,7 +284,7 @@ export function WorkoutLibrary({
                 : "Unsaved changes"
               : notice}
           </small>
-        </div>
+        </Card>
         {errors.length > 0 ? (
           <ul role="alert" className="wk-errors">
             {errors.map((e, i) => (

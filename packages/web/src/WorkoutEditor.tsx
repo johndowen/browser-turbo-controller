@@ -27,7 +27,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { lineStartOffset } from "./builderMode.js";
-import { Button, FilterBar, StatPill } from "./components.js";
+import { Button, Card, FilterBar, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
@@ -172,7 +172,7 @@ export function WorkoutEditor({
 
   return (
     <div className="wk-editor">
-      <div className="wk-editor__notation card">
+      <Card className="wk-editor__notation">
         {pattern ? (
           <PatternPanel
             session={pattern}
@@ -288,9 +288,9 @@ export function WorkoutEditor({
             <small className="wk-muted">Set your FTP to see watts.</small>
           </p>
         ) : null}
-      </div>
+      </Card>
 
-      <div className="wk-editor__preview card">
+      <Card className="wk-editor__preview">
         {parsed.ok ? (
           <div role="status" className="wk-box wk-box--ok">
             Valid Workout
@@ -400,7 +400,7 @@ export function WorkoutEditor({
             ) : null}
           </>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }
