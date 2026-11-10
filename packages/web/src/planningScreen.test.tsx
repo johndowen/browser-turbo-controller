@@ -55,6 +55,35 @@ describe("Calendar planning", () => {
   });
 });
 
+describe("Calendar with no FTP", () => {
+  it("explains the missing Load, offers Settings, and still shows the weekly summary", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const html = renderToStaticMarkup(
+      <PlanningCalendar
+        library={library}
+        onChange={noop}
+        onOpenSettings={noop}
+        today="2030-01-09"
+      />,
+    );
+    expect(html).toContain("Your FTP is not set");
+    expect(html).toContain("Set FTP in Settings");
+    expect(html).toContain("Load: set your FTP");
+    expect(html).toContain("Planned Load");
+    expect(html).not.toContain("NaN");
+  });
+
+  it("shows no FTP notice when FTP is set", async () => {
+    const library = await open();
+    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    const html = renderToStaticMarkup(
+      <PlanningCalendar library={library} onChange={noop} today="2030-01-09" />,
+    );
+    expect(html).not.toContain("Your FTP is not set");
+  });
+});
+
 describe("Plan on Workout detail", () => {
   it("shows Plan for a Starter Workout and a date picker when opened", async () => {
     const view = {
