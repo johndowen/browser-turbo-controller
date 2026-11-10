@@ -115,6 +115,7 @@ export {
   type WorkoutFile,
 } from "./library.js";
 export { type LiveStats, liveStats } from "./liveStats.js";
+export * from "./mainZone.js";
 export {
   manualOutdoorLoad,
   type OutdoorLoad,

@@ -1,8 +1,9 @@
 import {
+  mainZone,
   PATTERNS,
   type PatternId,
-  STARTER_GOALS,
   STARTER_WORKOUTS,
+  ZONES,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
@@ -43,11 +44,13 @@ export function PatternGallery({
         </ul>
       ) : null}
       {choice === "starter"
-        ? STARTER_GOALS.map((goal) => (
-            <div key={goal}>
-              <h3 className="wk-muted">{goal}</h3>
+        ? ZONES.map((zone) => (
+            <div key={zone.id}>
+              <h3 className="wk-muted">{zone.name}</h3>
               <ul className="wk-gallery__list">
-                {STARTER_WORKOUTS.filter((w) => w.goal === goal).map((w) => (
+                {STARTER_WORKOUTS.filter(
+                  (w) => mainZone(w.text)?.id === zone.id,
+                ).map((w) => (
                   <li key={w.id}>
                     <Button onClick={() => onChooseStarter(w.id)}>
                       {w.name}

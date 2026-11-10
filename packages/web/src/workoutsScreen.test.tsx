@@ -18,12 +18,12 @@ const render = (library: Library, tab: Tab = "browse", view?: View) =>
   );
 
 describe("Workouts screen", () => {
-  it("opens on Browse with Starter Workouts by goal, a length filter, duration and Load", async () => {
+  it("opens on Browse with Starter Workouts by Main Zone, a length filter, duration and Load", async () => {
     const html = render(await Library.open(memoryLibraryStore(), () => "id"));
     expect(html).toMatch(/aria-pressed="true"[^>]*>Browse</);
     expect(html).toMatch(/aria-pressed="false"[^>]*>My Library</);
-    for (const goal of ["Recovery", "Sweet Spot", "VO2"])
-      expect(html).toContain(`<h2 class="wk-heading">${goal}</h2>`);
+    for (const zone of ["Active recovery", "Endurance"])
+      expect(html).toContain(`<h2 class="wk-heading">${zone}</h2>`);
     for (const l of [30, 45, 60, 90]) expect(html).toContain(`>${l} min<`);
     expect(html).toContain(STARTER_WORKOUTS[0]?.name);
     expect(html).toMatch(/Load \d+/);

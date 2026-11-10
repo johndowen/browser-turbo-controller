@@ -1,20 +1,11 @@
 /**
  * Starter Workouts (see GLOSSARY.md): a curated, read-only set of Workouts
- * that ship with the app, grouped by goal and length. Each is written in the
+ * that ship with the app, filtered by length; each has a Main Zone computed from its Steps. Each is written in the
  * ordinary Workout notation. Saving one into the Workout Library gives an
  * ordinary Workout (Library.saveStarterWorkout). Pure and DOM-free.
  */
 import { calculate } from "./calc.js";
 import { parseWorkout, planWorkout } from "./workout.js";
-
-export const STARTER_GOALS = [
-  "Recovery",
-  "Endurance",
-  "Sweet Spot",
-  "Threshold",
-  "VO2",
-] as const;
-export type StarterGoal = (typeof STARTER_GOALS)[number];
 
 export const STARTER_LENGTHS = [30, 45, 60, 90] as const;
 export type StarterLength = (typeof STARTER_LENGTHS)[number];
@@ -22,7 +13,6 @@ export type StarterLength = (typeof STARTER_LENGTHS)[number];
 export interface StarterWorkout {
   readonly id: string;
   readonly name: string;
-  readonly goal: StarterGoal;
   /** Nominal length in minutes; the notation lasts exactly this long. */
   readonly length: StarterLength;
   /** The Workout notation. */
@@ -41,15 +31,15 @@ const sets = (
   rest: string,
 ): string => `${label}\n${count}x\n-${work}\n-${rest}\n\n`;
 
+/** `series` only names the id; there is no stored goal. */
 const make = (
-  goal: StarterGoal,
+  series: string,
   length: StarterLength,
   name: string,
   text: string,
 ): StarterWorkout => ({
-  id: `starter-${goal.toLowerCase().replace(/ /g, "-")}-${length}`,
+  id: `starter-${series.toLowerCase().replace(/ /g, "-")}-${length}`,
   name,
-  goal,
   length,
   text,
 });
@@ -167,12 +157,7 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
   ].map((w) => Object.freeze(w)),
 );
 
-/** The Starter Workouts for a goal, in length order. */
-export function startersByGoal(goal: StarterGoal): readonly StarterWorkout[] {
-  return STARTER_WORKOUTS.filter((w) => w.goal === goal);
-}
-
-/** The Starter Workouts of a length, in goal order. */
+/** The Starter Workouts of a length. */
 export function startersByLength(
   length: StarterLength,
 ): readonly StarterWorkout[] {

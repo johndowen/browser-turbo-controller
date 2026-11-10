@@ -20,7 +20,7 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
   {
     question: "How do I find a Workout?",
     answer:
-      "Browse shows Starter Workouts by goal and length. My Library holds your own.",
+      "Browse shows Starter Workouts by Zone and length. My Library holds your own.",
     action: "Go to Workouts",
     target: "workouts",
   },

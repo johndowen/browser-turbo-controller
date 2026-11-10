@@ -5,20 +5,16 @@ import {
   Library,
   memoryLibraryStore,
   parseWorkout,
-  STARTER_GOALS,
   STARTER_LENGTHS,
   STARTER_WORKOUTS,
-  startersByGoal,
   startersByLength,
   summariseStarter,
 } from "./index.js";
 
 describe("Starter Workouts", () => {
-  it("there are 15 to 20, covering every goal and every length", () => {
+  it("there are 15 to 20, covering every length", () => {
     expect(STARTER_WORKOUTS.length).toBeGreaterThanOrEqual(15);
     expect(STARTER_WORKOUTS.length).toBeLessThanOrEqual(20);
-    for (const goal of STARTER_GOALS)
-      expect(startersByGoal(goal).length).toBeGreaterThan(0);
     for (const length of STARTER_LENGTHS)
       expect(startersByLength(length).length).toBeGreaterThan(0);
     expect(new Set(STARTER_WORKOUTS.map((w) => w.id)).size).toBe(
@@ -35,14 +31,11 @@ describe("Starter Workouts", () => {
     }
   });
 
-  it("lists by goal and by length", () => {
-    expect(startersByGoal("VO2").every((w) => w.goal === "VO2")).toBe(true);
+  it("lists by length", () => {
     expect(startersByLength(90).every((w) => w.length === 90)).toBe(true);
-    const total = STARTER_GOALS.flatMap((g) => startersByGoal(g)).length;
-    expect(total).toBe(STARTER_WORKOUTS.length);
   });
 
-  it("harder goals carry more Load at the same length", () => {
+  it("harder Workouts carry more Load at the same length", () => {
     const load = (id: string) => {
       const w = findStarterWorkout(id);
       if (!w) throw new Error(id);

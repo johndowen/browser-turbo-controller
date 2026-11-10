@@ -3,14 +3,15 @@ import {
   findStarterWorkout,
   type Library,
   localDay,
+  mainZone,
   parseWorkout,
   planWorkout,
-  STARTER_GOALS,
   STARTER_LENGTHS,
   STARTER_WORKOUTS,
   type StarterLength,
   type StoredWorkout,
   summariseStarter,
+  ZONES,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
@@ -255,12 +256,12 @@ export function WorkoutsScreen({
               ...STARTER_LENGTHS.map((l) => ({ value: l, label: `${l} min` })),
             ]}
           />
-          {STARTER_GOALS.map((goal) => {
-            const items = shown.filter((w) => w.goal === goal);
+          {ZONES.map((zone) => {
+            const items = shown.filter((w) => mainZone(w.text)?.id === zone.id);
             if (items.length === 0) return null;
             return (
-              <section key={goal} aria-label={goal}>
-                <h2 className="wk-heading">{goal}</h2>
+              <section key={zone.id} aria-label={zone.name}>
+                <h2 className="wk-heading">{zone.name}</h2>
                 <ul className="wk-items">
                   {items.map((w) => {
                     const sum = summariseStarter(w);

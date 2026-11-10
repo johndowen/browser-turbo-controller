@@ -21,8 +21,8 @@ describe("New Workout start point", () => {
     expect(html).toContain("Use a Pattern");
     expect(html).toContain("Blank");
   });
-  it("lists Starter Workouts by goal and Patterns", () => {
-    expect(gallery("starter")).toContain("Recovery");
+  it("lists Starter Workouts by Main Zone and Patterns", () => {
+    expect(gallery("starter")).toContain("Active recovery");
     expect(gallery("pattern")).toContain("Back");
   });
   it("has a one-line placeholder for Blank", () => {

@@ -79,7 +79,7 @@ export function nextRide(
   if (lastWorkout)
     return { kind: "last", name: lastWorkout.name, text: lastWorkout.text };
   const suggestion =
-    STARTER_WORKOUTS.find((w) => w.goal === "Endurance" && w.length === 60) ??
+    STARTER_WORKOUTS.find((w) => w.id === "starter-endurance-60") ??
     // biome-ignore lint/style/noNonNullAssertion: the starter set is never empty
     STARTER_WORKOUTS[0]!;
   return { kind: "suggestion", name: suggestion.name, text: suggestion.text };
