@@ -25,44 +25,48 @@ const replaceMessage = (library: Library, date: string) => {
   return `${date} already has "${existing?.name ?? "a Planned Workout"}". Replace it?`;
 };
 
-/** Plans a Workout on a date, asking before it replaces an existing plan. */
-export async function planOnDate(
+/** Runs an attempt, asking before it retries with replace over an occupied date. */
+async function attemptWithReplace(
   library: Library,
   date: string,
-  source: PlanSource,
   confirm: Confirm,
+  attempt: (replace: boolean) => ReturnType<Library["movePlan"]>,
 ): Promise<PlanOutcome> {
-  const run = (replace: boolean) =>
-    source.kind === "starter"
-      ? library.planStarterWorkout(date, source.id, { replace })
-      : library.planWorkout(date, source.name, source.text, { replace });
-  let result = await run(false);
+  let result = await attempt(false);
   if (!result.ok && result.occupied) {
     if (!(await confirm(replaceMessage(library, date))))
       return { ok: false, cancelled: true, message: "Plan kept as it was" };
-    result = await run(true);
+    result = await attempt(true);
   }
   return result.ok
     ? result
     : { ok: false, cancelled: false, message: result.message };
 }
 
+/** Plans a Workout on a date, asking before it replaces an existing plan. */
+export function planOnDate(
+  library: Library,
+  date: string,
+  source: PlanSource,
+  confirm: Confirm,
+): Promise<PlanOutcome> {
+  return attemptWithReplace(library, date, confirm, (replace) =>
+    source.kind === "starter"
+      ? library.planStarterWorkout(date, source.id, { replace })
+      : library.planWorkout(date, source.name, source.text, { replace }),
+  );
+}
+
 /** Moves a plan to another date, asking before it replaces a plan there. */
-export async function movePlanTo(
+export function movePlanTo(
   library: Library,
   from: string,
   to: string,
   confirm: Confirm,
 ): Promise<PlanOutcome> {
-  let result = await library.movePlan(from, to);
-  if (!result.ok && result.occupied) {
-    if (!(await confirm(replaceMessage(library, to))))
-      return { ok: false, cancelled: true, message: "Plan kept as it was" };
-    result = await library.movePlan(from, to, { replace: true });
-  }
-  return result.ok
-    ? result
-    : { ok: false, cancelled: false, message: result.message };
+  return attemptWithReplace(library, to, confirm, (replace) =>
+    library.movePlan(from, to, { replace }),
+  );
 }
 
 /** Duration of a Planned Workout's text, or null when the text no longer parses. */
