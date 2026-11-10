@@ -5,7 +5,7 @@
  * add-only: an existing Ride is never changed or deleted.
  */
 import { listRides } from "./analysis.js";
-import { localDay } from "./fitness.js";
+import { type FitnessInput, localDay } from "./fitness.js";
 import type { Thresholds } from "./outdoorLoad.js";
 import { importFitFiles, startsSameRide } from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
@@ -80,46 +80,27 @@ export type SyncResult =
 export const DEFAULT_CONCURRENCY = 3;
 export const DEFAULT_SYNC_WEEKS = 6;
 
-export type SyncRangeOption = "6-weeks" | "this-season" | "since-start";
-
-/** Since start reaches back to this day; there is no lookup of the Rider's earliest activity. */
-export const SINCE_START_DAY = "2000-01-01";
-
-/** Longer than this many days, the sync form tells the Rider the sync can be stopped and run again. */
-export const LARGE_SYNC_DAYS = 365;
-
 /**
- * The date range for a quick option, ending today. 6 weeks is the last 6 weeks, This season is
- * 1 January of the current year (a season is a calendar year), Since start is 1 January 2000.
- * `now` is epoch milliseconds.
+ * The date range a sync offers first: since the Fitness starting date when the Rider
+ * set one, otherwise the last 6 weeks. `now` is epoch milliseconds.
  */
-export function syncRangeFor(option: SyncRangeOption, now: number): DateRange {
+export function defaultSyncRange(
+  start: FitnessInput["start"],
+  now: number,
+): DateRange {
   const to = localDay(now);
+  if (start && start.date <= to) return { from: start.date, to };
   const d = new Date(now);
-  switch (option) {
-    case "this-season":
-      return { from: `${String(d.getFullYear()).padStart(4, "0")}-01-01`, to };
-    case "since-start":
-      return { from: SINCE_START_DAY, to };
-    case "6-weeks":
-      return {
-        from: localDay(
-          new Date(
-            d.getFullYear(),
-            d.getMonth(),
-            d.getDate() - DEFAULT_SYNC_WEEKS * 7,
-          ).getTime(),
-        ),
-        to,
-      };
-  }
-}
-
-/** Whether a range is large enough (over a year) to warrant the stop-and-run-again note. */
-export function isLargeSyncRange(range: DateRange): boolean {
-  const from = Date.parse(`${range.from}T00:00:00Z`);
-  const to = Date.parse(`${range.to}T00:00:00Z`);
-  return (to - from) / 86_400_000 > LARGE_SYNC_DAYS;
+  return {
+    from: localDay(
+      new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate() - DEFAULT_SYNC_WEEKS * 7,
+      ).getTime(),
+    ),
+    to,
+  };
 }
 
 /** Progress of a running sync: activities listed, and how many have been dealt with. */

@@ -1,0 +1,3 @@
+{
+  "steps": [{ "click": "Devices" }, { "shot": "devices-tab" }]
+}

@@ -23,11 +23,6 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.settings__header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
 .settings__title,
 .setup__title {
   margin: 0;
@@ -127,27 +122,29 @@ input[type="checkbox"] {
   padding: 0;
 }
 
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: grid;
-  place-items: center;
-  z-index: 20;
+.screen-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+  color: var(--color-muted);
 }
-.dialog {
-  background: var(--color-card);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-raised);
-  padding: var(--space-5);
-  max-width: 480px;
+
+/* Onboarding popup over Workouts: single column, fits a phone. */
+.onboarding {
+  width: min(100% - var(--space-4) * 2, 480px);
+  max-height: calc(100dvh - var(--space-4) * 2);
+  overflow-y: auto;
 }
-.dialog__message {
+.onboarding__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.dialog__title {
   margin-top: 0;
 }
-.dialog__actions {
-  display: flex;
-  gap: var(--space-2);
+.onboarding .setup {
+  margin: 0;
+  padding: 0;
 }

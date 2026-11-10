@@ -1,32 +1,3 @@
-/** Which way the Rider edits a Workout, remembered between visits. */
-export type BuilderMode = "visual" | "text";
-
-export const BUILDER_MODE_KEY = "builderMode";
-
-export interface ModeStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
-export function loadBuilderMode(storage: ModeStorage | null): BuilderMode {
-  try {
-    return storage?.getItem(BUILDER_MODE_KEY) === "text" ? "text" : "visual";
-  } catch {
-    return "visual";
-  }
-}
-
-export function saveBuilderMode(
-  storage: ModeStorage | null,
-  mode: BuilderMode,
-): void {
-  try {
-    storage?.setItem(BUILDER_MODE_KEY, mode);
-  } catch {
-    // Not remembering the choice is harmless.
-  }
-}
-
 /** Character offset of the start of a 1-based line, clamped to the text. */
 export function lineStartOffset(text: string, line: number): number {
   let offset = 0;

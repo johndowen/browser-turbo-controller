@@ -19,25 +19,21 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
+import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
-import { formatClock } from "./format.js";
+import { HelpScreen } from "./HelpScreen.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { type Screen, showsMenu } from "./menu.js";
-import { RideHistory } from "./RideHistory.js";
+import { OnboardingDialog } from "./OnboardingDialog.js";
+import { ResumeBanner } from "./ResumeBanner.js";
 import {
   createSimulation,
   RideScreen,
   type RideScreenProps,
 } from "./RideScreen.js";
-import {
-  askConfirm,
-  ConfirmHost,
-  GamepadIndicator,
-} from "./remoteNavigation.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { SettingsScreen } from "./SettingsScreen.js";
-import { SetupFlow } from "./SetupFlow.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
   indexedDbLibraryStore,
@@ -45,8 +41,14 @@ import {
   requestPersistentStorage,
 } from "./storage.js";
 import { applyTheme } from "./theme.js";
-import { WorkoutLibrary } from "./WorkoutLibrary.js";
+import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
+import {
+  chooseWelcome,
+  closeOnboarding,
+  initialOnboarding,
+  type OnboardingStep,
+} from "./welcomeFlow.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -60,7 +62,9 @@ export function App() {
   const [screen, setScreen] = useState<Screen>("workouts");
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
-  const [rerunSetup, setRerunSetup] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [openConnections, setOpenConnections] = useState(false);
+  const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<ConnectedDevices>(connectedDevices()).current;
   const memory = useRef(
@@ -139,11 +143,30 @@ export function App() {
       .catch((e: unknown) => setError(message(e)));
   }, []);
 
+  // First run opens the Welcome popup over Workouts, once, when the Library loads.
+  const libraryLoaded = library !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
+  useEffect(() => {
+    if (library) setOnboarding(initialOnboarding(library));
+  }, [libraryLoaded]);
+
   // Keyed on the choice, so a restored backup or a changed choice shows at once.
   const theme = library?.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
   }, [theme]);
+
+  const startSetup = async (lib: Library) => {
+    await chooseWelcome(lib, "set-up");
+    setOnboarding("setup");
+    refresh();
+  };
+
+  const closePopup = async (lib: Library) => {
+    setOnboarding(null);
+    await closeOnboarding(lib);
+    refresh();
+  };
 
   const resume = () => {
     if (!rideFiles || !interrupted) return;
@@ -174,15 +197,12 @@ export function App() {
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
-  useScrollToTop(
-    `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsSetup ?? ""}`,
-  );
+  useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className="app-main">
       <ConfirmHost />
-      <GamepadIndicator />
       {error ? (
         <p role="alert">Browser storage is unavailable: {error}</p>
       ) : null}
@@ -209,21 +229,24 @@ export function App() {
           onOpenDevices={() => setDetour(openDevices)}
           onClose={close}
         />
-      ) : library && (library.needsSetup || rerunSetup) ? (
-        <SetupFlow
-          library={library}
-          onDone={() => {
-            setRerunSetup(false);
-            refresh();
+      ) : library && screen === "settings" && help ? (
+        <HelpScreen
+          onBack={() => setHelp(false)}
+          onOpen={(target) => {
+            setHelp(false);
+            setOpenConnections(target === "connections");
+            setScreen(target === "connections" ? "settings" : target);
           }}
         />
       ) : library && screen === "settings" ? (
         <SettingsScreen
+          connectionsOpen={openConnections}
+          onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}
-          onBack={showWorkouts}
-          onRunSetup={() => setRerunSetup(true)}
+          onBack={() => setScreen("workouts")}
+          onRunSetup={() => setOnboarding("setup")}
           onDataChanged={() => {
             setDataVersion((n) => n + 1);
             setInterrupted(null);
@@ -231,93 +254,88 @@ export function App() {
           }}
         />
       ) : library ? (
-        <>
-          {interrupted ? (
-            <section role="alert" className="app-interrupted">
-              <p>
-                The Ride <b>{interrupted.state.name}</b> was interrupted at{" "}
-                {formatClock(interrupted.state.workoutSeconds)} of Workout time.
-                Resume it to carry on in the same Ride File; it comes back
-                Paused and the Turbo connects on its own or you pair it on the
-                Devices tab first.
-              </p>
-              <button type="button" onClick={resume} disabled={!rideFiles}>
-                Resume Ride
-              </button>{" "}
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => void discard()}
-              >
-                Discard…
-              </button>
-            </section>
+        <div className="screen" key={screen}>
+          {screen === "devices" && (
+            <DevicesScreen
+              devices={devices}
+              search={search}
+              known={known}
+              runManual={search.manual}
+            />
+          )}
+          {screen === "workouts" && interrupted ? (
+            <ResumeBanner
+              interrupted={interrupted}
+              onResume={resume}
+              onDiscard={() => void discard()}
+            />
           ) : null}
-          <div className="screen" key={screen}>
-            {screen === "devices" && (
-              <DevicesScreen
-                devices={devices}
-                search={search}
-                known={known}
-                runManual={search.manual}
-              />
-            )}
-            {screen === "workouts" && (
-              <WorkoutLibrary
-                library={library}
-                ftp={library.ftp}
-                onChange={refresh}
-                onOpenSettings={() => setScreen("settings")}
-                onRide={(workout) =>
-                  setRiding({
-                    kind: "new",
-                    name: workout.name,
-                    text: workout.text,
-                  })
-                }
-              />
-            )}
-            {rideFiles ? (
-              <>
-                {screen === "history" && (
-                  <RideHistory
-                    rideFiles={rideFiles}
-                    library={library}
-                    refreshKey={viewRefreshKey}
-                    onStartRide={showWorkouts}
-                  />
-                )}
-                {screen === "calendar" && (
-                  <CalendarView
-                    rideFiles={rideFiles}
-                    library={library}
-                    refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
-                    onOpenSettings={() => setScreen("settings")}
-                    onStartRide={showWorkouts}
-                  />
-                )}
-                {screen === "fitness" && (
-                  <FitnessView
-                    rideFiles={rideFiles}
-                    refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
-                    onStartRide={showWorkouts}
-                  />
-                )}
-              </>
-            ) : null}
-          </div>
-        </>
+          {screen === "workouts" && (
+            <WorkoutsScreen
+              library={library}
+              ftp={library.ftp}
+              onChange={refresh}
+              onOpenSettings={() => setScreen("settings")}
+              onRide={(workout) =>
+                setRiding({
+                  kind: "new",
+                  name: workout.name,
+                  text: workout.text,
+                })
+              }
+            />
+          )}
+          {rideFiles ? (
+            <>
+              {screen === "calendar" && (
+                <CalendarView
+                  rideFiles={rideFiles}
+                  library={library}
+                  refreshKey={viewRefreshKey}
+                  startingForm={library.startingForm}
+                  onOpenSettings={() => setScreen("settings")}
+                  onStartRide={showWorkouts}
+                  onRidePlan={(plan) =>
+                    setRiding({ kind: "new", name: plan.name, text: plan.text })
+                  }
+                />
+              )}
+              {screen === "fitness" && (
+                <FitnessView
+                  library={library}
+                  rideFiles={rideFiles}
+                  refreshKey={viewRefreshKey}
+                  startingForm={library.startingForm}
+                  onStartRide={showWorkouts}
+                />
+              )}
+            </>
+          ) : null}
+        </div>
       ) : error ? null : (
         <p>Loading…</p>
       )}
-      {library &&
-      showsMenu({
-        riding: riding !== null,
-        settingUp: library.needsSetup || rerunSetup,
-      }) ? (
-        <BottomMenu current={screen} onSelect={setScreen} />
+      {library && !riding && onboarding ? (
+        <OnboardingDialog
+          library={library}
+          step={onboarding}
+          onSetUp={() => void startSetup(library)}
+          onClose={() => void closePopup(library)}
+          onDone={() => {
+            setOnboarding(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {library && showsMenu({ riding: riding !== null }) ? (
+        <BottomMenu
+          current={screen}
+          onSelect={(s) => {
+            setHelp(false);
+            setOpenConnections(false);
+            setScreen(s);
+          }}
+        />
       ) : null}
     </main>
   );

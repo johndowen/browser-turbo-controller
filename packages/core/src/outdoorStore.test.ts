@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 import {
   analyseRide,
-  buildCalendar,
   dailyLoads,
   deleteOutdoorRide,
   enterOutdoorLoad,
@@ -19,6 +18,7 @@ import {
   parseBackup,
   restoreBackup,
   serialiseBackup,
+  trainingCalendar,
 } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
@@ -251,7 +251,11 @@ describe("imported Outdoor Rides in the app", () => {
       averageHeartRate: 130,
     });
     expect(rides[0]!.load).toBeCloseTo(100, 6);
-    const weeks = buildCalendar(rides, "2026-11-08");
+    const weeks = trainingCalendar({
+      rides,
+      plans: [],
+      today: "2026-11-08",
+    }).weeks;
     expect(weeks[0]).toMatchObject({ rideCount: 1, durationSeconds: 3600 });
     expect(weeks[0]!.load).toBeCloseTo(100, 6);
     const series = fitnessSeries({
@@ -334,8 +338,8 @@ describe("Outdoor Rides in backup and restore", () => {
     expect(after).toEqual(before);
     expect(after.map((r) => r.loadSource).sort()).toEqual(["entered", "none"]);
     expect(
-      buildCalendar(after, "2026-11-08")
-        .flatMap((w) => w.days)
+      trainingCalendar({ rides: after, plans: [], today: "2026-11-08" })
+        .weeks.flatMap((w) => w.days)
         .flatMap((d) => d.rides),
     ).toHaveLength(2);
     expect(
@@ -447,7 +451,10 @@ describe("Outdoor Ride cards: Load source, typed Load, delete", () => {
     expect(await deleteOutdoorRide(store, id)).toEqual({ ok: true });
     const rides = await listRides(store);
     expect(rides).toHaveLength(0);
-    expect(buildCalendar(rides, "2026-11-08")[0]?.rideCount ?? 0).toBe(0);
+    expect(
+      trainingCalendar({ rides, plans: [], today: "2026-11-08" }).weeks[0]
+        ?.rideCount ?? 0,
+    ).toBe(0);
     expect([...dailyLoads(rides).values()]).toEqual([]);
   });
 

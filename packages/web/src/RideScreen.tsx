@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { askConfirm, useBack } from "./confirm.js";
 import {
   arcFraction,
   onZoneColour,
@@ -34,8 +35,8 @@ import {
   targetAngle,
 } from "./dial.js";
 import { formatClock } from "./format.js";
-import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import "./ride.css";
+import { Button } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -96,7 +97,12 @@ function status(state: RideState): string {
 export interface RideScreenProps {
   /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
   readonly source:
-    | { readonly kind: "new"; readonly name: string; readonly text: string }
+    | {
+        readonly kind: "new";
+        readonly name: string;
+        readonly text: string;
+        readonly simulated?: boolean;
+      }
     | {
         readonly kind: "recovered";
         readonly ride: Ride;
@@ -137,7 +143,9 @@ export function RideScreen({
   const turbo: Turbo = realTurbo ?? sim.turbo;
   const realStrap = devices.strap;
   const powerMeter = devices.meter;
-  const [useSimulated, setUseSimulated] = useState(false);
+  const [useSimulated, setUseSimulated] = useState(
+    source.kind === "new" && source.simulated === true,
+  );
   const [discarded, setDiscarded] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
@@ -240,10 +248,6 @@ export function RideScreen({
   };
 
   useBack(() => void close());
-  useRideRemote(discarded ? null : ride, (result) => {
-    setMessage(result.ok ? null : { text: result.message, bad: true });
-    refresh();
-  });
   // A recovered Ride takes the Turbo that has connected; it stays Paused.
   if (ride && !discarded && source.kind === "recovered")
     adoptConnectedTurbo(ride, devices);
@@ -282,10 +286,10 @@ export function RideScreen({
   return (
     <section className="ride-screen">
       <p className="ride-title">
-        <button type="button" onClick={() => void close()}>
+        <Button onClick={() => void close()}>
           <Icon name="back" />
           Back to Library
-        </button>
+        </Button>
         <b className="ride-title-name">
           Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}
         </b>
@@ -299,25 +303,16 @@ export function RideScreen({
 
       {ride ? (
         <div className="ride-actions" role="group" aria-label="Ride controls">
-          <button
-            type="button"
-            disabled={over}
-            onClick={() => act("Paused", ride.pause())}
-          >
+          <Button disabled={over} onClick={() => act("Paused", ride.pause())}>
             <Icon name="pause" />
             Pause
-          </button>
-          <button
-            type="button"
-            disabled={over}
-            onClick={() => act("Resumed", ride.resume())}
-          >
+          </Button>
+          <Button disabled={over} onClick={() => act("Resumed", ride.resume())}>
             <Icon name="play" />
             Resume
-          </button>
+          </Button>
           <div className="ride-intensity" role="group" aria-label="Intensity">
-            <button
-              type="button"
+            <Button
               disabled={
                 over || ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT
               }
@@ -325,13 +320,12 @@ export function RideScreen({
             >
               <Icon name="minus" />
               -1%
-            </button>
+            </Button>
             <output aria-label="Intensity as percent of plan">
               <span className="ride-pill-label">Intensity</span>
               <b>{100 + ride.state.adjustment}%</b>
             </output>
-            <button
-              type="button"
+            <Button
               disabled={
                 over || ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT
               }
@@ -339,44 +333,36 @@ export function RideScreen({
             >
               <Icon name="plus" />
               +1%
-            </button>
+            </Button>
           </div>
-          <button
-            type="button"
+          <Button
             disabled={over}
             onClick={() => act("Step skipped", ride.skip())}
           >
             <Icon name="skip" />
             Skip Step
-          </button>
-          <button
-            type="button"
-            disabled={over}
-            onClick={() => act("Lap added", ride.lap())}
-          >
+          </Button>
+          <Button disabled={over} onClick={() => act("Lap added", ride.lap())}>
             <Icon name="lap" />
             Lap
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             disabled={over}
             onClick={() => act("Ride finished and kept", ride.finish())}
           >
             <Icon name="finish" />
             Finish
-          </button>
-          <button
-            type="button"
-            className="btn-danger"
+          </Button>
+          <Button
+            variant="danger"
             disabled={discarded}
             onClick={() => void discard()}
           >
             <Icon name="trash" />
             Discard…
-          </button>
+          </Button>
           {!over && state!.turbo === "dropped" && turbo.connected ? (
-            <button
-              type="button"
+            <Button
               onClick={() =>
                 act(
                   "Turbo paired. It holds the low default until you Resume.",
@@ -385,11 +371,10 @@ export function RideScreen({
               }
             >
               Pair Turbo
-            </button>
+            </Button>
           ) : null}
           {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
-            <button
-              type="button"
+            <Button
               onClick={() =>
                 act(
                   "Heart-rate strap paired",
@@ -398,7 +383,7 @@ export function RideScreen({
               }
             >
               Pair heart-rate strap
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

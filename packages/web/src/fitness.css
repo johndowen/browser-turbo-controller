@@ -23,20 +23,6 @@
   font-weight: 400;
   color: var(--color-muted);
 }
-.fitness-range {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0;
-}
-.fitness-range button {
-  min-height: 40px;
-  padding: var(--space-1) var(--space-4);
-}
-.fitness-range button[aria-pressed="true"] {
-  font-weight: 700;
-  border-color: var(--color-accent);
-}
 .fitness-chart {
   margin: 0;
 }

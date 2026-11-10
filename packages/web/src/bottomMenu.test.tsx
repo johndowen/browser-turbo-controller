@@ -11,7 +11,7 @@ const html = renderToStaticMarkup(
 );
 
 describe("rendered bottom menu", () => {
-  it("is a labelled nav of native buttons, so keyboard and Remote can use it", () => {
+  it("is a labelled nav of native buttons, so the keyboard can use it", () => {
     expect(html).toMatch(/^<nav[^>]*aria-label="Main"/);
     expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(
       MENU_ITEMS.length,
@@ -40,6 +40,11 @@ describe("rendered bottom menu", () => {
     expect(css("./tokens.css")).toMatch(
       /\.app-main\s*\{[^}]*var\(--menu-clearance\)/,
     );
-    expect(css("./bottomMenu.css")).toContain("var(--menu-clearance)");
+  });
+});
+
+describe("menu items", () => {
+  it("has no History item", () => {
+    expect(html).not.toContain("History");
   });
 });

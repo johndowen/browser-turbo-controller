@@ -22,12 +22,6 @@ export {
 } from "./backup.js";
 export * from "./bluetoothLog.js";
 export { calculate, type PowerStats } from "./calc.js";
-export {
-  buildCalendar,
-  type CalendarDay,
-  type CalendarWeek,
-  type WeekFitness,
-} from "./calendar.js";
 export * from "./connectedDevices.js";
 export {
   type Device,
@@ -68,7 +62,6 @@ export {
   formZone,
   localDay,
   MIN_FITNESS_DAYS,
-  type OutdoorRideLoad,
   stepDay,
 } from "./fitness.js";
 export {
@@ -92,19 +85,20 @@ export {
   type DateRange,
   DEFAULT_CONCURRENCY,
   DEFAULT_SYNC_WEEKS,
-  isLargeSyncRange,
+  defaultSyncRange,
   type RemoteActivity,
   type SourceFailure,
   type SourceResult,
   type SyncProgress,
-  type SyncRangeOption,
   type SyncResult,
   syncIntervalsIcu,
-  syncRangeFor,
 } from "./intervalsImport.js";
 export { type LapTableRow, lapTable } from "./lapTable.js";
 export {
+  type BuilderMode,
   type FtpResult,
+  HINT_SCREENS,
+  type HintScreen,
   Library,
   type LibraryStore,
   memoryLibraryStore,
@@ -117,6 +111,7 @@ export {
   type WorkoutFile,
 } from "./library.js";
 export { type LiveStats, liveStats } from "./liveStats.js";
+export * from "./mainZone.js";
 export {
   manualOutdoorLoad,
   type OutdoorLoad,
@@ -152,6 +147,7 @@ export {
   patternDefinition,
   resolvePatternValues,
 } from "./patterns.js";
+export * from "./plannedWorkouts.js";
 export {
   isValidDate,
   MAX_FTP,
@@ -167,15 +163,6 @@ export {
   type RiderValues,
   validateRider,
 } from "./profile.js";
-export {
-  createRemote,
-  type GamepadSnapshot,
-  REPEAT_DELAY_MS,
-  REPEAT_INTERVAL_MS,
-  type Remote,
-  type RemoteInput,
-  STICK_DEAD_ZONE,
-} from "./remote.js";
 export {
   type ActionResult,
   type Clock,
@@ -205,7 +192,6 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
-export { isRideControl, type RideRemote, rideRemote } from "./rideRemote.js";
 export {
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,
@@ -219,6 +205,7 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
 export * from "./textMode.js";
 export {
@@ -237,6 +224,16 @@ export {
   type WakeLockSentinelPort,
   wantsWakeLock,
 } from "./timing.js";
+export {
+  type TrainingCalendar,
+  type TrainingCalendarInput,
+  type TrainingDay,
+  type TrainingHorizonWeek,
+  type TrainingPlanStatus,
+  type TrainingProjection,
+  type TrainingWeek,
+  trainingCalendar,
+} from "./trainingCalendar.js";
 export {
   type IntervalsCredentials,
   type IntervalsPost,

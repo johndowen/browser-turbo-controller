@@ -18,9 +18,10 @@ import {
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
+import { Button, EmptyState, StatPill } from "./components.js";
+import { askConfirm, useBack } from "./confirm.js";
 import { formatClock, formatDuration } from "./format.js";
-import { EmptyState, Icon } from "./icons.js";
-import { askConfirm, useBack } from "./remoteNavigation.js";
+import { Icon } from "./icons.js";
 import { downloadFile, postToIntervals } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -38,11 +39,14 @@ export function RideHistory({
   library,
   refreshKey,
   onStartRide,
+  onOpenChange,
 }: {
   rideFiles: RideFileStore;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
+  /** Told when an Analysis opens or closes, so a host can hide its own controls. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -50,6 +54,8 @@ export function RideHistory({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+
+  useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -120,14 +126,16 @@ export function RideHistory({
     );
   return (
     <section className="history">
-      <h2>Ride history</h2>
       {error ? <p role="alert">{error}</p> : null}
       {rides && rides.length === 0 ? (
         <EmptyState
-          icon="history"
+          icon={<Icon name="history" />}
           title="No Rides yet"
-          actionLabel="Pick a Workout"
-          onAction={onStartRide}
+          actions={
+            <Button variant="primary" onClick={onStartRide}>
+              Pick a Workout
+            </Button>
+          }
         >
           Finished Rides appear here. Open the Workout Library, choose a Workout
           and start a Ride.
@@ -193,13 +201,9 @@ export function RideHistory({
                         </a>{" "}
                       </>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => void remove(r)}
-                      className="danger"
-                    >
+                    <Button variant="danger" onClick={() => void remove(r)}>
                       Delete…
-                    </button>
+                    </Button>
                     {uploadMessage ? (
                       <div
                         role={uploadMessage.failed ? "alert" : "status"}
@@ -216,15 +220,6 @@ export function RideHistory({
         </table>
       ) : null}
     </section>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="history-stat">
-      <div className="history-stat-label">{label}</div>
-      <div className="history-stat-value">{value}</div>
-    </div>
   );
 }
 
@@ -250,20 +245,20 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {r ? (
-        <div className="history-stats">
-          <Stat
+        <div className="stat-pill-row">
+          <StatPill
             label="Duration (ridden)"
             value={formatDuration(r.durationSeconds)}
           />
-          <Stat label="Average power" value={`${num(r.averagePower)} W`} />
-          <Stat
+          <StatPill label="Average power" value={`${num(r.averagePower)} W`} />
+          <StatPill
             label="Normalized power"
             value={`${num(r.normalizedPower)} W`}
           />
-          <Stat label="IF" value={num(r.intensityFactor, 2)} />
-          <Stat label="Load" value={num(r.load)} />
-          <Stat label="Planned Load" value={p ? num(p.load) : "-"} />
-          <Stat
+          <StatPill label="IF" value={num(r.intensityFactor, 2)} />
+          <StatPill label="Load" value={num(r.load)} />
+          <StatPill label="Planned Load" value={p ? num(p.load) : "-"} />
+          <StatPill
             label="Ridden vs planned"
             value={
               a.loadDifference === null

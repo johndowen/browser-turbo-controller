@@ -7,10 +7,15 @@ import {
   logConnectedDevices,
   loggedBluetooth,
   loggedMemory,
+  loggedSearch,
 } from "./bluetoothLog.js";
 import { connectedDevices } from "./connectedDevices.js";
 import { simulatedHeartRateStrap, simulatedTurbo } from "./device.js";
-import type { BluetoothPort, DeviceMemory } from "./deviceSearch.js";
+import type {
+  BluetoothPort,
+  DeviceMemory,
+  DeviceSearch,
+} from "./deviceSearch.js";
 
 function fakeStorage(): LogStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -239,5 +244,55 @@ describe("logged connected devices", () => {
       kind: "strap",
       intentional: false,
     });
+  });
+});
+
+describe("logged Bluetooth port closing and revoking", () => {
+  it("logs a close and a revoke and forwards them to the port", async () => {
+    const { log, now } = make();
+    const closed: string[] = [];
+    const revoked: string[] = [];
+    const port = loggedBluetooth(
+      fakePort({
+        close: async (id) => void closed.push(id),
+        revoke: async (id) => void revoked.push(id),
+      }),
+      log,
+      now,
+    );
+    await port.close("a");
+    await port.revoke?.("b");
+    expect(closed).toEqual(["a"]);
+    expect(revoked).toEqual(["b"]);
+    expect(log.entries().map((e) => [e.event, e.detail])).toEqual([
+      ["close", expect.objectContaining({ id: "a", ok: true })],
+      ["revoke", expect.objectContaining({ id: "b", ok: true })],
+    ]);
+  });
+});
+
+describe("logged search", () => {
+  it("logs start, stop, each trigger and a disconnect the Rider asked for, and forwards them", () => {
+    const { log } = make();
+    const calls: string[] = [];
+    // Only the four logged calls matter here; the other methods pass through untouched.
+    const search = {
+      start: () => void calls.push("start"),
+      stop: () => void calls.push("stop"),
+      search: () => void calls.push("search"),
+      disconnect: (kind: string) => void calls.push(`disconnect ${kind}`),
+    } as unknown as DeviceSearch;
+    const logged = loggedSearch(search, log);
+    logged.start();
+    logged.search();
+    logged.disconnect("turbo");
+    logged.stop();
+    expect(calls).toEqual(["start", "search", "disconnect turbo", "stop"]);
+    expect(log.entries().map((e) => [e.source, e.event, e.detail])).toEqual([
+      ["search", "start", undefined],
+      ["search", "trigger", undefined],
+      ["devices", "disconnect", { kind: "turbo", intentional: true }],
+      ["search", "stop", undefined],
+    ]);
   });
 });

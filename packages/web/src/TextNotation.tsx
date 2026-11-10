@@ -8,6 +8,7 @@ import {
   suggestAt,
 } from "@turbo/core";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Chip } from "./components.js";
 
 const QUICK_ADDS: { kind: QuickAdd; label: string }[] = [
   { kind: "step", label: "Step" },
@@ -44,16 +45,17 @@ export function TextNotation({
   onTextChange,
   ftp,
   textarea,
+  placeholder,
 }: {
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
   textarea: React.RefObject<HTMLTextAreaElement | null>;
+  placeholder?: string | undefined;
 }) {
   const [caret, setCaret] = useState(0);
   const [pendingCaret, setPendingCaret] = useState<number | null>(null);
   const mirror = useRef<HTMLPreElement>(null);
-  const gutter = useRef<HTMLDivElement>(null);
   const lines = useMemo(() => analyseText(text, ftp), [text, ftp]);
 
   const before = text.slice(0, caret);
@@ -84,7 +86,6 @@ export function TextNotation({
       mirror.current.scrollTop = el.scrollTop;
       mirror.current.scrollLeft = el.scrollLeft;
     }
-    if (gutter.current) gutter.current.scrollTop = el.scrollTop;
   };
 
   const choose = (label: string, replaceFrom: number) => {
@@ -103,14 +104,9 @@ export function TextNotation({
     <>
       <div className="wk-quick" role="group" aria-label="Add to the Workout">
         {QUICK_ADDS.map((q) => (
-          <button
-            key={q.kind}
-            type="button"
-            className="btn"
-            onClick={() => quickAdd(q.kind)}
-          >
+          <Button key={q.kind} onClick={() => quickAdd(q.kind)}>
             + {q.label}
-          </button>
+          </Button>
         ))}
       </div>
       <label htmlFor="workout-text" className="wk-label">
@@ -132,6 +128,7 @@ export function TextNotation({
             id="workout-text"
             ref={textarea}
             value={text}
+            placeholder={placeholder}
             wrap="off"
             spellCheck={false}
             autoCapitalize="off"
@@ -146,24 +143,10 @@ export function TextNotation({
             className="wk-textarea wk-text__input"
           />
         </div>
-        <div ref={gutter} className="wk-text__gutter" aria-hidden="true">
-          {lines.map((line) => (
-            <div
-              key={line.line}
-              className={line.error ? "wk-gut wk-gut--error" : "wk-gut"}
-              title={line.error ?? undefined}
-            >
-              {line.error ??
-                (line.readout
-                  ? `${line.readout.time} · ${line.readout.power}`
-                  : "")}
-            </div>
-          ))}
-        </div>
       </div>
       <ul
         id="workout-text-errors"
-        className="wk-sr-list"
+        className="wk-text__errors"
         aria-label="Errors by line"
       >
         {lines
@@ -176,14 +159,9 @@ export function TextNotation({
       </ul>
       <div className="wk-chips" role="group" aria-label="Suggestions">
         {suggestions.map((s) => (
-          <button
-            key={s.label}
-            type="button"
-            className="btn wk-chip"
-            onClick={() => choose(s.label, s.replaceFrom)}
-          >
+          <Chip key={s.label} onClick={() => choose(s.label, s.replaceFrom)}>
             {s.label}
-          </button>
+          </Chip>
         ))}
       </div>
     </>

@@ -8,6 +8,7 @@ import type {
 import { useEffect, useReducer, useState } from "react";
 import { BluetoothTrail } from "./BluetoothTrail.js";
 import { btLog, TRAIL_ENABLED } from "./btLog.js";
+import { Button, Card } from "./components.js";
 import { KIND_LABELS, kindStatus } from "./devicesModel.js";
 import { Icon, type IconName } from "./icons.js";
 import {
@@ -93,10 +94,10 @@ export function DevicesScreen({
   return (
     <section className="devices" aria-labelledby="devices-title">
       {onBack ? (
-        <button type="button" className="btn" onClick={onBack}>
+        <Button onClick={onBack}>
           <Icon name="back" />
           Back
-        </button>
+        </Button>
       ) : null}
       <h2 id="devices-title">Devices</h2>
       {supported ? null : (
@@ -115,76 +116,74 @@ export function DevicesScreen({
           const paused = search.paused(kind);
           const help = search.help(kind);
           return (
-            <li key={kind} className="card devices__kind">
-              <h3>
-                <Icon name={ICONS[kind]} /> {KIND_LABELS[kind]}
-              </h3>
-              <p className="devices__state">{status.state}</p>
-              {help ? (
-                <p className="devices__help">
-                  {help.hint}
-                  {help.nudge ? <> {help.nudge}</> : null}
-                </p>
-              ) : null}
-              {status.needsFreshPair.length > 0 ? (
-                <p>
-                  Needs a fresh pair:{" "}
-                  {status.needsFreshPair.map((d) => d.name).join(", ")}. The
-                  browser no longer permits it.
-                </p>
-              ) : null}
-              {error ? <p role="alert">{error}</p> : null}
-              {paused.length > 0 ? (
-                <p>
-                  Disconnected: {paused.map((d) => d.name).join(", ")}. It is
-                  not reconnected until you ask.
-                </p>
-              ) : null}
-              <button
-                type="button"
-                disabled={!supported || pairing !== null}
-                onClick={() => void pair(kind)}
-              >
-                {status.connected
-                  ? "Pair a different one"
-                  : pairing === kind
-                    ? "Pairing…"
-                    : "Pair"}
-              </button>
-              {status.connected ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    search.disconnect(kind);
-                    refresh();
-                  }}
+            <li key={kind} className="devices__item">
+              <Card className="devices__kind">
+                <h3>
+                  <Icon name={ICONS[kind]} /> {KIND_LABELS[kind]}
+                </h3>
+                <p className="devices__state">{status.state}</p>
+                {help ? (
+                  <p className="devices__help">
+                    {help.hint}
+                    {help.nudge ? <> {help.nudge}</> : null}
+                  </p>
+                ) : null}
+                {status.needsFreshPair.length > 0 ? (
+                  <p>
+                    Needs a fresh pair:{" "}
+                    {status.needsFreshPair.map((d) => d.name).join(", ")}. The
+                    browser no longer permits it.
+                  </p>
+                ) : null}
+                {error ? <p role="alert">{error}</p> : null}
+                {paused.length > 0 ? (
+                  <p>
+                    Disconnected: {paused.map((d) => d.name).join(", ")}. It is
+                    not reconnected until you ask.
+                  </p>
+                ) : null}
+                <Button
+                  disabled={!supported || pairing !== null}
+                  onClick={() => void pair(kind)}
                 >
-                  Disconnect
-                </button>
-              ) : null}
-              {paused.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    search.reconnect(kind);
-                    refresh();
-                  }}
-                >
-                  Reconnect
-                </button>
-              ) : null}
-              {known(kind).map((device) => (
-                <button
-                  key={device.id}
-                  type="button"
-                  onClick={() => {
-                    search.forget(kind, device.id);
-                    refresh();
-                  }}
-                >
-                  Forget {device.name}
-                </button>
-              ))}
+                  {status.connected
+                    ? "Pair a different one"
+                    : pairing === kind
+                      ? "Pairing…"
+                      : "Pair"}
+                </Button>
+                {status.connected ? (
+                  <Button
+                    onClick={() => {
+                      search.disconnect(kind);
+                      refresh();
+                    }}
+                  >
+                    Disconnect
+                  </Button>
+                ) : null}
+                {paused.length > 0 ? (
+                  <Button
+                    onClick={() => {
+                      search.reconnect(kind);
+                      refresh();
+                    }}
+                  >
+                    Reconnect
+                  </Button>
+                ) : null}
+                {known(kind).map((device) => (
+                  <Button
+                    key={device.id}
+                    onClick={() => {
+                      search.forget(kind, device.id);
+                      refresh();
+                    }}
+                  >
+                    Forget {device.name}
+                  </Button>
+                ))}
+              </Card>
             </li>
           );
         })}

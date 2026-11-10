@@ -1,34 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  lineStartOffset,
-  loadBuilderMode,
-  type ModeStorage,
-  otherUnit,
-  saveBuilderMode,
-} from "./builderMode.js";
-
-const memory = (): ModeStorage => {
-  const data = new Map<string, string>();
-  return {
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-  };
-};
-
-describe("builder mode", () => {
-  it("starts in Visual mode and remembers the Rider's choice", () => {
-    const storage = memory();
-    expect(loadBuilderMode(storage)).toBe("visual");
-    saveBuilderMode(storage, "text");
-    expect(loadBuilderMode(storage)).toBe("text");
-    saveBuilderMode(storage, "visual");
-    expect(loadBuilderMode(storage)).toBe("visual");
-  });
-  it("copes with no storage", () => {
-    saveBuilderMode(null, "text");
-    expect(loadBuilderMode(null)).toBe("visual");
-  });
-});
+import { lineStartOffset, otherUnit } from "./builderMode.js";
 
 describe("Fix in Text mode", () => {
   it("opens at the start of the error line", () => {

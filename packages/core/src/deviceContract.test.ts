@@ -12,6 +12,7 @@ import {
   simulatedTurbo,
   type Turbo,
 } from "./index.js";
+import { bikeDataFixture, controlPointSuccess } from "./recordedBytes.js";
 
 interface Harness {
   turbo: Turbo;
@@ -26,19 +27,6 @@ interface Harness {
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
 };
-
-// Recorded Indoor Bike Data notifications: flags 0x0044 (speed present, cadence, power).
-// Layout: flags u16, speed u16, cadence u16 (0.5 rpm), power s16.
-const fixture = (watts: number, cadence: number): Uint8Array => {
-  const bytes = new Uint8Array(8);
-  const view = new DataView(bytes.buffer);
-  view.setUint16(0, 0x0044, true);
-  view.setUint16(2, 2500, true);
-  view.setUint16(4, cadence * 2, true);
-  view.setInt16(6, watts, true);
-  return bytes;
-};
-const SUCCESS = (opcode: number) => Uint8Array.from([0x80, opcode, 0x01]);
 
 async function simulatedHarness(): Promise<Harness> {
   const sim = simulatedTurbo({ cadence: 90 });
@@ -69,7 +57,7 @@ async function ftmsHarness(): Promise<Harness> {
     subscribeBikeData: async (listener) => void (notify = listener),
     writeControlPoint: async (request) => {
       written.push(request);
-      return SUCCESS(request[0]!);
+      return controlPointSuccess(request[0]!);
     },
     onDisconnect: (listener) => void (disconnected = listener),
     reconnect: async () => inRange,
@@ -86,7 +74,7 @@ async function ftmsHarness(): Promise<Harness> {
   return {
     turbo,
     async rider(watts, cadence) {
-      notify(fixture(watts, cadence));
+      notify(bikeDataFixture(watts, cadence));
     },
     async drop() {
       inRange = false;
@@ -217,7 +205,7 @@ describe("FTMS protocol", () => {
       subscribeBikeData: async () => {},
       writeControlPoint: async (r) => {
         written.push([...r]);
-        return SUCCESS(r[0]!);
+        return controlPointSuccess(r[0]!);
       },
       onDisconnect: () => {},
       reconnect: async () => false,
@@ -248,7 +236,7 @@ describe("FTMS protocol", () => {
     const link: FtmsLink = {
       name: "Fixture",
       subscribeBikeData: async (l) => void (notify = l),
-      writeControlPoint: async (r) => SUCCESS(r[0]!),
+      writeControlPoint: async (r) => controlPointSuccess(r[0]!),
       onDisconnect: () => {},
       reconnect: async () => false,
       disconnect: () => {},

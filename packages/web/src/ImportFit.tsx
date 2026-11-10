@@ -6,6 +6,7 @@ import {
   type RideFileStore,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { Button } from "./components.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -67,13 +68,9 @@ export function ImportFit({
   return (
     <>
       <p>
-        <button
-          type="button"
-          disabled={importing}
-          onClick={() => fileInput.current?.click()}
-        >
+        <Button disabled={importing} onClick={() => fileInput.current?.click()}>
           {importing ? "Importing…" : "Import FIT files"}
-        </button>
+        </Button>
         <input
           ref={fileInput}
           type="file"

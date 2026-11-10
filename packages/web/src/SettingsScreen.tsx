@@ -9,12 +9,14 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { Button, Section } from "./components.js";
+import { askConfirm, useBack } from "./confirm.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { RiderForm } from "./RiderForm.js";
-import { askConfirm, useBack } from "./remoteNavigation.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -34,6 +36,8 @@ export function SettingsScreen({
   onBack,
   onRunSetup,
   onDataChanged,
+  onOpenHelp,
+  connectionsOpen = false,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -41,6 +45,9 @@ export function SettingsScreen({
   onBack: () => void;
   onRunSetup: () => void;
   onDataChanged: () => void;
+  onOpenHelp: () => void;
+  /** Open the Connections section on arrival (from Help). */
+  connectionsOpen?: boolean;
 }) {
   useBack(onBack);
   const [backup, setBackup] = useState<{
@@ -57,6 +64,7 @@ export function SettingsScreen({
       for await (const chunk of backupChunks({
         profile: library.profileData,
         workouts: library.workouts,
+        plans: library.plans,
         rideIds: await rideFiles.ids(),
         readRide: (id) => rideFiles.read(id),
       })) {
@@ -100,7 +108,7 @@ export function SettingsScreen({
       await restoreBackup(parsed.backup, { library, rides: rideFiles });
       onDataChanged();
       setBackup({
-        text: "Restored. Backups never include your intervals.icu key: enter it again under Integrations.",
+        text: "Restored. Backups never include your intervals.icu key: enter it again under Connections.",
         failed: false,
       });
     } catch (e) {
@@ -129,24 +137,28 @@ export function SettingsScreen({
   };
   return (
     <section aria-label="Settings" className="settings">
-      <div className="settings__header">
-        <button type="button" onClick={onBack}>
-          <Icon name="back" /> Back
-        </button>
-        <h2 className="settings__title">Settings</h2>
-      </div>
+      <ScreenHeader
+        library={library}
+        screen="settings"
+        title="Settings"
+        className="settings__title"
+        leading={
+          <Button onClick={onBack}>
+            <Icon name="back" /> Back
+          </Button>
+        }
+      />
       <div className="settings__column">
-        <section className="card" aria-labelledby="settings-rider">
-          <h3 id="settings-rider">Rider</h3>
+        <div className="form-actions">
+          <Button onClick={onOpenHelp}>Help</Button>
+        </div>
+        <Section title="Profile" defaultOpen>
           <RiderForm library={library} onChange={onChange} />
           <div className="form-actions">
-            <button type="button" onClick={onRunSetup}>
-              Run setup again
-            </button>
+            <Button onClick={onRunSetup}>Run setup again</Button>
           </div>
-        </section>
-        <section className="card" aria-labelledby="settings-appearance">
-          <h3 id="settings-appearance">Appearance</h3>
+        </Section>
+        <Section title="Appearance">
           <fieldset className="settings__choices">
             <legend>Theme</legend>
             {THEME_CHOICES.map((choice) => (
@@ -161,9 +173,16 @@ export function SettingsScreen({
               </label>
             ))}
           </fieldset>
-        </section>
-        <section className="card" aria-labelledby="settings-integrations">
-          <h3 id="settings-integrations">Integrations</h3>
+        </Section>
+        <Section title="Connections" open={connectionsOpen}>
+          <p className="muted">
+            intervals.icu keeps your training history. Upload sends Rides you
+            finish to it; Import brings Outdoor Rides in from it.
+          </p>
+          <p className="muted">
+            Strava: Upload sends a finished Ride to Strava, one way. Nothing is
+            pulled back from Strava.
+          </p>
           <IntervalsForm
             credentials={library.intervalsCredentials}
             onSave={async (athleteId, apiKey) => {
@@ -175,9 +194,8 @@ export function SettingsScreen({
               return result;
             }}
           />
-        </section>
-        <section className="card" aria-labelledby="settings-data">
-          <h3 id="settings-data">Data</h3>
+        </Section>
+        <Section title="Data">
           {rideFiles ? (
             <ImportFit
               rideFiles={rideFiles}
@@ -186,52 +204,50 @@ export function SettingsScreen({
               onError={(m) => setBackup({ text: m, failed: true })}
             />
           ) : null}
-          <p>
-            <button
-              type="button"
-              onClick={backUp}
-              disabled={backingUp || !rideFiles}
-            >
-              Back up
-            </button>{" "}
-            <span className="muted">
-              Saves your Profile, Workouts and Ride Files to one file. The
-              intervals.icu key is never included.
-            </span>
-          </p>
-          <p>
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              aria-label="Backup file"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void restore(file);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              disabled={!rideFiles}
-            >
-              Restore
-            </button>{" "}
-            <span className="muted">
-              Replaces all existing data with a backup file.
-            </span>
-          </p>
-          <p>
-            <button
-              type="button"
-              onClick={deleteEverything}
-              disabled={!rideFiles}
-            >
-              Delete all data
-            </button>
-          </p>
+          <details className="settings__disclosure">
+            <summary>Backup, restore and delete</summary>
+            <p>
+              <Button onClick={backUp} disabled={backingUp || !rideFiles}>
+                Back up
+              </Button>{" "}
+              <span className="muted">
+                Saves your Profile, Workouts and Ride Files to one file. The
+                intervals.icu key is never included.
+              </span>
+            </p>
+            <p>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="Backup file"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void restore(file);
+                }}
+              />
+              <Button
+                onClick={() => fileInput.current?.click()}
+                disabled={!rideFiles}
+              >
+                Restore
+              </Button>{" "}
+              <span className="muted">
+                Replaces all existing data with a backup file.
+              </span>
+            </p>
+            <p>
+              <Button
+                variant="danger"
+                onClick={deleteEverything}
+                disabled={!rideFiles}
+              >
+                Delete all data
+              </Button>
+            </p>
+          </details>
           {backup ? (
             <p
               role={backup.failed ? "alert" : "status"}
@@ -240,7 +256,7 @@ export function SettingsScreen({
               {backup.text}
             </p>
           ) : null}
-        </section>
+        </Section>
       </div>
     </section>
   );

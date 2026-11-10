@@ -3,7 +3,7 @@
  * Library and every Ride File, and nothing else. The Profile is copied field
  * by field so credentials (the intervals.icu key now, tokens later) can never
  * reach the file (ADR 0005). Known devices are left out too: a device
- * identifier means nothing in another browser (ADR 0008). The file records a
+ * identifier means nothing in another browser (ADR 0010). The file records a
  * version so a later restore can tell which layout it is reading.
  */
 
@@ -14,6 +14,8 @@ import type {
   StartingForm,
   StoredWorkout,
 } from "./library.js";
+import type { PlannedWorkout } from "./plannedWorkouts.js";
+import { isValidDate } from "./profile.js";
 import type { RideFileStore } from "./ridefile.js";
 import { isThemeChoice } from "./theme.js";
 
@@ -22,6 +24,8 @@ export const BACKUP_VERSION = 1;
 export interface BackupInput {
   readonly profile: Profile;
   readonly workouts: readonly StoredWorkout[];
+  /** Planned Workouts. Backups made before they existed have none. */
+  readonly plans?: readonly PlannedWorkout[];
   /** The ids of every stored Ride File. */
   readonly rideIds: readonly string[];
   /** A Ride File's lines, oldest first. */
@@ -65,6 +69,12 @@ export async function* backupChunks(
       name: w.name,
       text: w.text,
     })),
+    plans: (input.plans ?? []).map((p) => ({
+      date: p.date,
+      name: p.name,
+      text: p.text,
+      load: p.load,
+    })),
   };
   yield `${JSON.stringify(head).slice(0, -1)},"rides":[`;
   let first = true;
@@ -86,6 +96,7 @@ export async function serialiseBackup(input: BackupInput): Promise<string> {
 export interface Backup {
   readonly profile: Profile;
   readonly workouts: readonly StoredWorkout[];
+  readonly plans: readonly PlannedWorkout[];
   readonly rides: readonly {
     readonly id: string;
     readonly lines: readonly string[];
@@ -189,6 +200,23 @@ export function parseBackup(text: string): BackupParse {
       return damaged("a Workout is damaged");
     workouts.push({ id: w.id, name: w.name, text: w.text });
   }
+  const plans: PlannedWorkout[] = [];
+  if (raw.plans !== undefined) {
+    if (!Array.isArray(raw.plans))
+      return damaged("the Planned Workouts are damaged");
+    for (const p of raw.plans) {
+      if (
+        !isObj(p) ||
+        typeof p.date !== "string" ||
+        !isValidDate(p.date) ||
+        typeof p.name !== "string" ||
+        typeof p.text !== "string" ||
+        !(p.load === null || isNum(p.load))
+      )
+        return damaged("a Planned Workout is damaged");
+      plans.push({ date: p.date, name: p.name, text: p.text, load: p.load });
+    }
+  }
   if (!Array.isArray(raw.rides)) return damaged("the Ride Files are missing");
   const rides: { id: string; lines: string[] }[] = [];
   for (const r of raw.rides) {
@@ -201,7 +229,7 @@ export function parseBackup(text: string): BackupParse {
       return damaged("a Ride File is damaged");
     rides.push({ id: r.id, lines: r.lines });
   }
-  return { ok: true, backup: { profile, workouts, rides } };
+  return { ok: true, backup: { profile, workouts, plans, rides } };
 }
 
 async function clearRides(rides: RideFileStore): Promise<void> {
@@ -221,7 +249,11 @@ export async function restoreBackup(
     const file = target.rides.file(ride.id);
     for (const line of ride.lines) file.append(line);
   }
-  await target.library.replaceAll(backup.profile, backup.workouts);
+  await target.library.replaceAll(
+    backup.profile,
+    backup.workouts,
+    backup.plans,
+  );
 }
 
 /** Removes the Profile, every Workout, every Ride File and every Known device. */

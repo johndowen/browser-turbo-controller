@@ -4,46 +4,39 @@
 import {
   type Analysis,
   analyseRide,
-  buildCalendar,
-  type CalendarWeek,
   fitnessStart,
   type Library,
   listRides,
+  localDay,
   type RideFileStore,
   type RideSummary,
   type StartingForm,
-  type WeekFitness,
+  type TrainingWeek,
+  trainingCalendar,
   ZONES,
 } from "@turbo/core";
 import { useEffect, useState } from "react";
-import { formatDuration } from "./format.js";
+import {
+  CalendarExplainer,
+  CalendarLegend,
+  EmptyCalendar,
+} from "./calendarGuide.js";
+import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { ImportFit } from "./ImportFit.js";
-import { EmptyState } from "./icons.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
-import { AnalysisView } from "./RideHistory.js";
+import { PlanningCalendar } from "./PlanningCalendar.js";
+import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
+import { AnalysisView, RideHistory } from "./RideHistory.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
+import { Card, Chip, FilterBar } from "./components.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
-const parseDate = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y!, m! - 1, d!);
-};
-const dayLabel = (key: string) =>
-  parseDate(key).toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-const weekLabel = (w: CalendarWeek) => {
-  const end = parseDate(w.days[6]!.date);
-  return `${parseDate(w.weekStart).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${end.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
-};
-
 /** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({
   rideFiles,
@@ -52,6 +45,7 @@ export function CalendarView({
   startingForm,
   onOpenSettings,
   onStartRide,
+  onRidePlan,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -59,6 +53,7 @@ export function CalendarView({
   startingForm: StartingForm | null;
   onOpenSettings: () => void;
   onStartRide: () => void;
+  onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -66,6 +61,9 @@ export function CalendarView({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [mode, setMode] = useState<"weeks" | "list">("weeks");
+  const [listOpen, setListOpen] = useState(false);
+  const [planKey, setPlanKey] = useState(0);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -106,108 +104,161 @@ export function CalendarView({
       />
     );
   }
-  const weeks = rides
-    ? buildCalendar(rides, undefined, fitnessStart(startingForm))
-    : [];
+  const today = localDay(Date.now());
+  const start = fitnessStart(startingForm);
+  const { weeks, projections } = trainingCalendar({
+    rides: rides ?? [],
+    plans: library.plans,
+    today,
+    start,
+  });
+  const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   return (
     <section className="calendar">
-      <h2>Calendar</h2>
-      <ImportFit
-        rideFiles={rideFiles}
-        library={library}
-        onImported={() => setVersion((v) => v + 1)}
-        onError={setError}
-      />
-      <SyncIntervals
-        rideFiles={rideFiles}
-        library={library}
-        onSynced={() => setVersion((v) => v + 1)}
-        onOpenSettings={onOpenSettings}
-      />
-      {error ? <p role="alert">{error}</p> : null}
-      {rides && rides.length === 0 ? (
-        <EmptyState
-          icon="calendar"
-          title="Nothing on the Calendar yet"
-          actionLabel="Pick a Workout"
-          onAction={onStartRide}
-        >
-          Finished and imported Rides show up here by day. Ride a Workout, or
-          import a FIT file above.
-        </EmptyState>
-      ) : null}
-      {weeks.map((w) => (
-        <div className="calendar-week" key={w.weekStart}>
-          <header className="calendar-week-total">
-            <b>{weekLabel(w)}</b>
-            <span>{formatDuration(w.durationSeconds)}</span>
-            <span>
-              {w.rideCount > 0 && w.distanceMeters === 0
-                ? "–"
-                : km(w.distanceMeters)}
-            </span>
-            <span>Load {Math.round(w.load)}</span>
-            <WeekFitnessValues fitness={w.fitness} />
-          </header>
-          {w.rideCount === 0 ? (
-            <p className="calendar-empty">No Rides this week.</p>
+      {listOpen ? null : (
+        <>
+          <ScreenHeader library={library} screen="calendar" title="Calendar" />
+          <FilterBar
+            label="Calendar view"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "weeks", label: "Weeks" },
+              { value: "list", label: "List" },
+            ]}
+          />
+          <CalendarExplainer />
+          <CalendarLegend />
+        </>
+      )}
+      {mode === "list" ? (
+        <RideHistory
+          rideFiles={rideFiles}
+          library={library}
+          refreshKey={`${String(refreshKey)}:${version}`}
+          onStartRide={onStartRide}
+          onOpenChange={setListOpen}
+        />
+      ) : (
+        <>
+          <ImportFit
+            rideFiles={rideFiles}
+            library={library}
+            onImported={() => setVersion((v) => v + 1)}
+            onError={setError}
+          />
+          <SyncIntervals
+            rideFiles={rideFiles}
+            library={library}
+            onSynced={() => setVersion((v) => v + 1)}
+            onOpenSettings={onOpenSettings}
+          />
+          {error ? <p role="alert">{error}</p> : null}
+          <PlanningCalendar
+            key={planKey}
+            initialPickDate={planKey > 0 ? today : null}
+            library={library}
+            rides={rides ?? []}
+            start={start}
+            onRide={onRidePlan}
+            onOpenSettings={onOpenSettings}
+            onChange={() => setVersion((v) => v + 1)}
+          />
+          {rides && rides.length === 0 ? (
+            <EmptyCalendar
+              onRide={onStartRide}
+              onPlan={() => setPlanKey((k) => k + 1)}
+            />
           ) : null}
-          <div className="calendar-days">
-            {w.days.map((d) => (
-              <div
-                className={
-                  d.rides.length
-                    ? "calendar-day"
-                    : "calendar-day calendar-day-empty"
-                }
-                key={d.date}
-              >
-                <div className="calendar-day-name">{dayLabel(d.date)}</div>
-                {d.rides.map((r) => (
-                  <button
-                    type="button"
-                    className="calendar-card"
-                    key={r.id}
-                    onClick={() => void show(r.id)}
-                  >
-                    <b>{r.name}</b>
-                    {r.outdoor ? (
-                      <span className="calendar-outdoor">Outdoor</span>
-                    ) : null}
-                    <PowerGraph ride={r} />
-                    <dl>
-                      <dt>Time</dt>
-                      <dd>{formatDuration(r.durationSeconds)}</dd>
-                      <dt>Distance</dt>
-                      <dd>{km(r.distanceMeters)}</dd>
-                      <dt>Avg power</dt>
-                      <dd>
-                        {r.averagePower === null
-                          ? "–"
-                          : `${num(r.averagePower)} W`}
-                      </dd>
-                      <dt>Avg HR</dt>
-                      <dd>
-                        {r.averageHeartRate === null
-                          ? "–"
-                          : `${num(r.averageHeartRate)} bpm`}
-                      </dd>
-                      <dt>Load</dt>
-                      <dd>{r.loadSource === "none" ? "–" : num(r.load)}</dd>
-                      <dt>Load source</dt>
-                      <dd>
-                        {r.outdoor
-                          ? loadSourceText(r.loadSource)
-                          : "from power"}
-                      </dd>
-                    </dl>
-                  </button>
-                ))}
+          {weeks.map((w) => {
+            const weekPlan = projectionByWeek.get(w.weekStart);
+            return (
+              <div className="calendar-week" key={w.weekStart}>
+                <header className="calendar-week-total">
+                  <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
+                  <span>{formatDuration(w.durationSeconds)}</span>
+                  <span>
+                    {w.rideCount > 0 && w.distanceMeters === 0
+                      ? "–"
+                      : km(w.distanceMeters)}
+                  </span>
+                  <span>Load {Math.round(w.load)}</span>
+                  <WeekFitnessValues fitness={w.fitness} />
+                </header>
+                {weekPlan && weekPlan.plannedLoad > 0 ? (
+                  <WeekPlanSummary week={weekPlan} projected={w.isProjected} />
+                ) : null}
+                {w.rideCount === 0 ? (
+                  <p className="calendar-empty">No Rides this week.</p>
+                ) : null}
+                <div className="calendar-days">
+                  {w.days.map((d) => (
+                    <div
+                      className={
+                        d.rides.length
+                          ? "calendar-day"
+                          : "calendar-day calendar-day-empty"
+                      }
+                      key={d.date}
+                    >
+                      <div className="calendar-day-name">
+                        {dayLabel(d.date)}
+                      </div>
+                      {d.status === "not ridden" ? (
+                        <NotRiddenCard name={d.plan?.name ?? ""} />
+                      ) : null}
+                      {d.rides.map((r) => (
+                        <Card
+                          compact
+                          key={r.id}
+                          onSelect={() => void show(r.id)}
+                        >
+                          <b>{r.name}</b>
+                          {percentText(d) ? (
+                            <span className="calendar-achieved">
+                              {percentText(d)}
+                            </span>
+                          ) : null}
+                          {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                          <PowerGraph ride={r} />
+                          <dl className="card__facts">
+                            <dt>Time</dt>
+                            <dd>{formatDuration(r.durationSeconds)}</dd>
+                            <dt>Distance</dt>
+                            <dd>{km(r.distanceMeters)}</dd>
+                            <dt>Avg power</dt>
+                            <dd>
+                              {r.averagePower === null
+                                ? "–"
+                                : `${num(r.averagePower)} W`}
+                            </dd>
+                            <dt>Avg HR</dt>
+                            <dd>
+                              {r.averageHeartRate === null
+                                ? "–"
+                                : `${num(r.averageHeartRate)} bpm`}
+                            </dd>
+                            <dt>Load</dt>
+                            <dd>
+                              {r.loadSource === "none" ? "–" : num(r.load)}
+                            </dd>
+                            <dt>Load source</dt>
+                            <dd>
+                              {r.outdoor
+                                ? loadSourceText(r.loadSource)
+                                : "from power"}
+                            </dd>
+                          </dl>
+                        </Card>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ))}
+            );
+          })}
+        </>
+      )}
     </section>
   );
 }
@@ -216,7 +267,11 @@ const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
 /** End-of-week Fitness, Fatigue, Form and Ramp; nothing for a week without history. */
-function WeekFitnessValues({ fitness }: { fitness: WeekFitness | null }) {
+export function WeekFitnessValues({
+  fitness,
+}: {
+  fitness: TrainingWeek["fitness"];
+}) {
   if (!fitness) return null;
   return (
     <span className="calendar-week-fitness">

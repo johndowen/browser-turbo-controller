@@ -6,6 +6,7 @@
 import {
   adjustStep,
   type BlockPath,
+  type BuilderMode,
   calculate,
   canRedo,
   canUndo,
@@ -25,27 +26,14 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  type BuilderMode,
-  lineStartOffset,
-  loadBuilderMode,
-  saveBuilderMode,
-} from "./builderMode.js";
+import { lineStartOffset } from "./builderMode.js";
+import { Button, Card, FilterBar, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
 import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
 import { type StepDrag, WorkoutGraph } from "./WorkoutGraph.js";
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="wk-stat">
-      <span className="wk-stat__label">{label}</span>
-      <b className="wk-stat__value">{value}</b>
-    </div>
-  );
-}
 
 /**
  * The Workout editor: as the Rider types, the notation is parsed and previewed.
@@ -59,6 +47,9 @@ export function WorkoutEditor({
   ftp,
   pattern = null,
   onPatternChange,
+  mode,
+  onModeChange,
+  placeholder,
 }: {
   text: string;
   onTextChange: (text: string) => void;
@@ -67,12 +58,16 @@ export function WorkoutEditor({
   pattern?: PatternSession | null;
   /** New session, and the new text when it replaces the Workout's text. */
   onPatternChange?: (session: PatternSession, text: string | null) => void;
+  /** The editing mode, kept by the caller so it is remembered in the Profile. */
+  mode: BuilderMode;
+  onModeChange: (mode: BuilderMode) => void;
+  /** One-line hint shown while the text is empty. */
+  placeholder?: string;
 }) {
-  const storage = typeof localStorage === "undefined" ? null : localStorage;
-  const [mode, setMode] = useState<BuilderMode>(() => loadBuilderMode(storage));
   const [fixLine, setFixLine] = useState<number | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const parsed = useMemo(() => parseWorkout(text), [text]);
+  const blank = text.trim() === "";
   const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
 
   // The selected Step, by place in playing order, so a bar of the graph and a block agree.
@@ -152,11 +147,6 @@ export function WorkoutEditor({
     onTextChange(next);
   };
 
-  const chooseMode = (next: BuilderMode) => {
-    setMode(next);
-    saveBuilderMode(storage, next);
-  };
-
   // "Fix in Text mode": once the textarea is showing, put the caret at the error line.
   useEffect(() => {
     if (mode !== "text" || fixLine === null || !textarea.current) return;
@@ -183,7 +173,7 @@ export function WorkoutEditor({
 
   return (
     <div className="wk-editor">
-      <div className="wk-editor__notation card">
+      <Card className="wk-editor__notation">
         {pattern ? (
           <PatternPanel
             session={pattern}
@@ -203,43 +193,32 @@ export function WorkoutEditor({
             }}
           />
         ) : null}
-        <div className="wk-toggle" role="group" aria-label="Editing mode">
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={mode === "visual"}
-            onClick={() => chooseMode("visual")}
-          >
-            Visual
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={mode === "text"}
-            onClick={() => chooseMode("text")}
-          >
-            Text
-          </button>
+        <div className="wk-toggle">
+          <FilterBar
+            label="Editing mode"
+            value={mode}
+            onChange={onModeChange}
+            options={[
+              { value: "visual", label: "Visual" },
+              { value: "text", label: "Text" },
+            ]}
+          />
           {mode === "visual" ? (
             <>
-              <button
-                type="button"
-                className="btn"
+              <Button
                 disabled={!canUndo(history)}
                 onClick={undo}
                 aria-keyshortcuts="Control+Z"
               >
                 Undo
-              </button>
-              <button
-                type="button"
-                className="btn"
+              </Button>
+              <Button
                 disabled={!canRedo(history)}
                 onClick={redo}
                 aria-keyshortcuts="Control+Shift+Z Control+Y"
               >
                 Redo
-              </button>
+              </Button>
             </>
           ) : null}
         </div>
@@ -275,16 +254,14 @@ export function WorkoutEditor({
                 Line {modelResult.errors[0]!.line}:{" "}
                 {modelResult.errors[0]!.message}
               </p>
-              <button
-                type="button"
-                className="btn"
+              <Button
                 onClick={() => {
                   setFixLine(modelResult.errors[0]!.line);
-                  chooseMode("text");
+                  onModeChange("text");
                 }}
               >
                 Fix in Text mode
-              </button>
+              </Button>
             </div>
           )
         ) : (
@@ -294,6 +271,7 @@ export function WorkoutEditor({
               onTextChange={onTextChange}
               ftp={ftp}
               textarea={textarea}
+              placeholder={placeholder}
             />
             <p>
               <small className="wk-muted">
@@ -311,10 +289,10 @@ export function WorkoutEditor({
             <small className="wk-muted">Set your FTP to see watts.</small>
           </p>
         ) : null}
-      </div>
+      </Card>
 
-      <div className="wk-editor__preview card">
-        {parsed.ok ? (
+      <Card className="wk-editor__preview">
+        {blank ? null : parsed.ok ? (
           <div role="status" className="wk-box wk-box--ok">
             Valid Workout
           </div>
@@ -331,6 +309,10 @@ export function WorkoutEditor({
           </div>
         )}
 
+        {blank || !parsed.ok ? (
+          <p className="wk-empty">Your Workout graph appears here.</p>
+        ) : null}
+
         {plan && !plan.percent ? (
           <p>
             Duration {formatDuration(plan.durationSeconds)}. Set your FTP to
@@ -341,22 +323,31 @@ export function WorkoutEditor({
         {plan && plan.percent && stats ? (
           <>
             <div className="wk-stats">
-              <Stat
+              <StatPill
                 label="Duration"
                 value={formatDuration(stats.durationSeconds)}
               />
-              <Stat label="Load" value={String(Math.round(stats.load))} />
-              <Stat
+              <StatPill label="Load" value={String(Math.round(stats.load))} />
+              <StatPill
                 label="Intensity (IF)"
                 value={stats.intensityFactor.toFixed(2)}
               />
-              <Stat label="Normalized" value={power(stats.normalizedPower)} />
-              <Stat label="Average" value={power(stats.averagePower)} />
-              <Stat label="Variability" value={stats.variability.toFixed(2)} />
+              <StatPill
+                label="Normalized"
+                value={power(stats.normalizedPower)}
+              />
+              <StatPill label="Average" value={power(stats.averagePower)} />
+              <StatPill
+                label="Variability"
+                value={stats.variability.toFixed(2)}
+              />
               {ftp !== null ? (
                 <>
-                  <Stat label="Work" value={`${Math.round(stats.workKj)} kJ`} />
-                  <Stat
+                  <StatPill
+                    label="Work"
+                    value={`${Math.round(stats.workKj)} kJ`}
+                  />
+                  <StatPill
                     label="Work above FTP"
                     value={`${Math.round(stats.workAboveFtpKj)} kJ`}
                   />
@@ -414,7 +405,7 @@ export function WorkoutEditor({
             ) : null}
           </>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }

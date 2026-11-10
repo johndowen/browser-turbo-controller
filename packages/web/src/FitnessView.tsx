@@ -4,26 +4,28 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
-  dailyLoads,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
   type FitnessRange,
   FORM_ZONES,
   type FormZone,
-  fitnessSeries,
   fitnessStart,
   fitnessWindow,
   formZone,
+  type Library,
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
   type RideFileStore,
   type StartingForm,
   stepDay,
+  trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { EmptyState } from "./icons.js";
+import { Button, EmptyState, FilterBar } from "./components.js";
+import { Icon } from "./icons.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
 
@@ -41,18 +43,19 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
 
 /** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
 export function FitnessView({
+  library,
   rideFiles,
   refreshKey,
   startingForm,
   onStartRide,
 }: {
+  library: Library;
   rideFiles: RideFileStore;
   refreshKey: unknown;
   startingForm: StartingForm | null;
   onStartRide: () => void;
 }) {
-  const [series, setSeries] = useState<FitnessDay[] | null>(null);
-  const [range, setRange] = useState<FitnessRange>("6 weeks");
+  const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,11 +63,12 @@ export function FitnessView({
       // The series runs from the first Load to today so the lines are warmed up.
       (rides) =>
         setSeries(
-          fitnessSeries({
-            loads: dailyLoads(rides),
-            finalDay: localDay(Date.now()),
+          trainingCalendar({
+            rides,
+            plans: library.plans,
+            today: localDay(Date.now()),
             start: fitnessStart(startingForm),
-          }),
+          }).series,
         ),
       (e: unknown) => setError(errorMessage(e)),
     );
@@ -76,18 +80,39 @@ export function FitnessView({
     startingForm?.fatigue,
   ]);
 
+  return (
+    <section className="fitness">
+      <ScreenHeader library={library} screen="fitness" title="Fitness" />
+      <FitnessBody series={series} error={error} onStartRide={onStartRide} />
+    </section>
+  );
+}
+
+/** The Fitness screen below its header, from the Training Calendar's series (null while loading). */
+export function FitnessBody({
+  series,
+  error,
+  onStartRide,
+}: {
+  series: readonly FitnessDay[] | null;
+  error: string | null;
+  onStartRide: () => void;
+}) {
+  const [range, setRange] = useState<FitnessRange>("6 weeks");
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];
   return (
-    <section className="fitness">
-      <h2>Fitness</h2>
+    <>
       {error ? <p role="alert">{error}</p> : null}
       {series && !today ? (
         <EmptyState
-          icon="fitness"
+          icon={<Icon name="fitness" />}
           title="No Fitness history yet"
-          actionLabel="Pick a Workout"
-          onAction={onStartRide}
+          actions={
+            <Button variant="primary" onClick={onStartRide}>
+              Pick a Workout
+            </Button>
+          }
         >
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
@@ -119,24 +144,18 @@ export function FitnessView({
             </p>
           ) : (
             <>
-              <div className="fitness-range" role="group" aria-label="Range">
-                {FITNESS_RANGES.map((r) => (
-                  <button
-                    key={r}
-                    type="button"
-                    aria-pressed={r === range}
-                    onClick={() => setRange(r)}
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
+              <FilterBar
+                label="Range"
+                value={range}
+                onChange={setRange}
+                options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
+              />
               <FitnessChart days={days} />
             </>
           )}
         </>
       ) : null}
-    </section>
+    </>
   );
 }
 

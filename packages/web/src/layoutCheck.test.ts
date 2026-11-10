@@ -41,13 +41,7 @@ const SCREENS: Record<string, readonly string[]> = {
   "pre-ride": ["PreRide.tsx"],
   Ride: ["RideScreen.tsx", "LapTable.tsx"],
 };
-const WITH_MENU = new Set([
-  "Workouts",
-  "Calendar",
-  "Fitness",
-  "History",
-  "Settings",
-]);
+const WITH_MENU = new Set(["Workouts", "Calendar", "Fitness", "Settings"]);
 
 const css = strip(
   [
@@ -60,7 +54,7 @@ const css = strip(
     "history.css",
     "preRide.css",
     "ride.css",
-    "remote.css",
+    "focus.css",
   ]
     .map(read)
     .join("\n"),

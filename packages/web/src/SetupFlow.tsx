@@ -14,8 +14,9 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
+import { Button, Card } from "./components.js";
+import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
-import { useBack } from "./remoteNavigation.js";
 
 function todayText(): string {
   const d = new Date();
@@ -114,9 +115,12 @@ const STEPS: readonly SetupStep[] = [
 export function SetupFlow({
   library,
   onDone,
+  embedded = false,
 }: {
   library: Library;
   onDone: () => void;
+  /** Inside the onboarding popup, which owns Escape (it closes and saves nothing). */
+  embedded?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   // Running setup again starts from what is saved, so skipping a step keeps its value.
@@ -172,10 +176,10 @@ export function SetupFlow({
   };
 
   const skipAll = () => void finish(baseline());
-  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)));
+  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)), !embedded);
 
-  return (
-    <section aria-label="First-run setup" className="setup card">
+  const body = (
+    <>
       <p className="muted setup__progress">
         Step {index + 1} of {STEPS.length}
       </p>
@@ -222,23 +226,28 @@ export function SetupFlow({
         ))}
         <div className="form-actions">
           {index > 0 ? (
-            <button type="button" onClick={() => setIndex(index - 1)}>
+            <Button onClick={() => setIndex(index - 1)}>
               <Icon name="back" /> Back
-            </button>
+            </Button>
           ) : null}
-          <button type="submit" className="btn-primary">
+          <Button variant="primary" type="submit">
             {last ? "Finish" : "Next"}
-          </button>
-          <button type="button" onClick={skip}>
-            Skip
-          </button>
+          </Button>
+          <Button onClick={skip}>Skip</Button>
           {index === 0 ? (
-            <button type="button" onClick={skipAll}>
-              Skip everything
-            </button>
+            <Button onClick={skipAll}>Skip everything</Button>
           ) : null}
         </div>
       </form>
+    </>
+  );
+  return embedded ? (
+    <section aria-label="First-run setup" className="setup">
+      {body}
     </section>
+  ) : (
+    <Card as="section" aria-label="First-run setup" className="setup">
+      {body}
+    </Card>
   );
 }

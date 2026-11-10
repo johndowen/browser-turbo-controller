@@ -349,3 +349,54 @@ describe("Appearance", () => {
     expect(reloaded.ftp).toBe(260);
   });
 });
+
+describe("Builder mode", () => {
+  it("is Text until chosen, and an old Profile without it still opens", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ftp: 230 });
+    const library = await Library.open(store, counter());
+    expect(library.builderMode).toBe("text");
+  });
+
+  it("remembers the last-used mode and keeps the rest of the Profile", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    await library.setRider({ ftp: "250" }, "2026-11-07");
+    await library.setBuilderMode("visual");
+    await library.setRider({ ftp: "260" }, "2026-11-07");
+    const reloaded = await Library.open(store, counter());
+    expect(reloaded.builderMode).toBe("visual");
+    expect(reloaded.ftp).toBe(260);
+  });
+});
+
+describe("Welcome", () => {
+  it("is needed on first run, and not again once chosen, even across reloads", async () => {
+    const store = memoryLibraryStore();
+    const library = await open(store);
+    expect(library.needsWelcome).toBe(true);
+    await library.markWelcomed();
+    expect(library.needsWelcome).toBe(false);
+    const reopened = await open(store);
+    expect(reopened.needsWelcome).toBe(false);
+    expect(reopened.needsSetup).toBe(true);
+  });
+
+  it("is not shown to a Rider who already has a Profile", async () => {
+    const store = memoryLibraryStore();
+    await (await open(store)).completeSetup({ ftp: "250" }, "2026-11-07");
+    expect((await open(store)).needsWelcome).toBe(false);
+  });
+});
+
+describe("Library hints", () => {
+  it("brings a dismissed hint back with showHint, and ignores it when already shown", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.showHint("workouts");
+    expect(library.isHintShown("workouts")).toBe(true);
+    await library.dismissHint("workouts");
+    expect(library.isHintShown("workouts")).toBe(false);
+    await library.showHint("workouts");
+    expect(library.isHintShown("workouts")).toBe(true);
+  });
+});

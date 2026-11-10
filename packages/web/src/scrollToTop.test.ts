@@ -12,9 +12,9 @@ describe("scroll reset", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it("runs when the screen, the Ride, setup or the pre-ride to Ride step changes", () => {
+  it("runs when the screen, the Ride or the pre-ride to Ride step changes", () => {
     expect(source("./App.tsx")).toMatch(
-      /useScrollToTop\([^)]*screen[^)]*riding[^)]*rerunSetup/s,
+      /useScrollToTop\([^)]*screen[^)]*riding/s,
     );
     expect(source("./RideScreen.tsx")).toMatch(/useScrollToTop\(/);
   });

@@ -44,4 +44,9 @@ describe("edit history", () => {
     expect(canUndo(EMPTY_EDIT_HISTORY)).toBe(false);
     expect(redoEdit(EMPTY_EDIT_HISTORY, "a")).toBeNull();
   });
+
+  it("does not record the same edit twice in a row", () => {
+    const once = recordEdit(EMPTY_EDIT_HISTORY, "a");
+    expect(recordEdit(once, "a")).toBe(once);
+  });
 });

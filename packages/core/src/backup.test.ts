@@ -41,9 +41,10 @@ describe("backup", () => {
     expect(text).not.toContain("lastUsed");
   });
 
-  it("holds the Profile, all Workouts and all Ride Files, and nothing else", async () => {
+  it("holds the Profile, Workouts, Planned Workouts and Ride Files, and nothing else", async () => {
     const parsed = JSON.parse(await backup(await setup()));
     expect(Object.keys(parsed).sort()).toEqual([
+      "plans",
       "profile",
       "rides",
       "version",
@@ -181,6 +182,27 @@ describe("restore", () => {
     [
       "missing Profile",
       async () => JSON.stringify({ version: 1, workouts: [], rides: [] }),
+    ],
+    [
+      "damaged starting form",
+      async () =>
+        JSON.stringify({
+          version: 1,
+          profile: { ftp: 250, startingForm: { fitness: 1 } },
+          workouts: [],
+          rides: [],
+        }),
+    ],
+    [
+      "Planned Workouts that are not a list",
+      async () =>
+        JSON.stringify({
+          version: 1,
+          profile: { ftp: null },
+          workouts: [],
+          plans: "nope",
+          rides: [],
+        }),
     ],
   ];
   it.each(bad)("a %s file is rejected with a message", async (_name, make) => {

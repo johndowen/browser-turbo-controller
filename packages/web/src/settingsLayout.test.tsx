@@ -15,6 +15,7 @@ const settings = renderToStaticMarkup(
     onBack={() => undefined}
     onRunSetup={() => undefined}
     onDataChanged={() => undefined}
+    onOpenHelp={() => undefined}
   />,
 );
 const setup = renderToStaticMarkup(
@@ -22,13 +23,34 @@ const setup = renderToStaticMarkup(
 );
 
 describe("Settings layout", () => {
-  it("has Rider, Appearance, Integrations and Data as cards in one centred column", () => {
-    for (const name of ["Rider", "Appearance", "Integrations", "Data"])
+  it("has Profile, Appearance, Connections and Data as collapsible sections in one centred column", () => {
+    for (const name of ["Profile", "Appearance", "Connections", "Data"])
       expect(settings).toMatch(
-        new RegExp(`<section class="card"[^>]*><h3[^>]*>${name}</h3>`),
+        new RegExp(
+          `<details class="card section"[^>]*><summary class="section__title"><h3>${name}</h3></summary>`,
+        ),
       );
     expect(settings).toContain("settings__column");
     expect(css).toMatch(/\.settings\s*\{[^}]*margin:\s*0 auto/);
+  });
+
+  it("explains Strava as one-way Upload", () => {
+    expect(settings).toMatch(/Strava: Upload sends a finished Ride to Strava/);
+    expect(settings).toMatch(/Nothing is\s+pulled back from Strava/);
+  });
+
+  it("explains Connections and keeps Upload and Import as action names", () => {
+    expect(settings).toMatch(/Upload sends Rides you\s+finish/);
+    expect(settings).toContain("Import brings Outdoor Rides in");
+  });
+
+  it("hides backup, restore and delete behind a disclosure", () => {
+    const d =
+      settings.match(
+        /<details class="settings__disclosure">[\s\S]*?<\/details>/,
+      )?.[0] ?? "";
+    for (const w of ["Back up", "Restore", "Delete all data"])
+      expect(d).toContain(w);
   });
 
   it("puts every label above its field", () => {
@@ -54,12 +76,12 @@ describe("Settings layout", () => {
 
 describe("first-run setup layout", () => {
   it("is a centred card with progress, heading, label-above field and a primary action", () => {
-    expect(setup).toMatch(/<section[^>]*class="setup card"/);
+    expect(setup).toMatch(/<section[^>]*class="card setup"/);
     expect(setup).toContain("Step 1 of 4");
     expect(setup).toContain("<h2");
     expect(setup).toMatch(/<label class="field__label">FTP<span/);
     expect(setup).toMatch(
-      /<button type="submit" class="btn-primary">Next<\/button>/,
+      /<button type="submit" class="btn btn--primary">Next<\/button>/,
     );
     expect(css).toMatch(/\.setup\s*\{[^}]*margin:[^;]*auto/);
   });

@@ -23,6 +23,7 @@ import {
   type WorkoutModel,
 } from "@turbo/core";
 import { otherUnit } from "./builderMode.js";
+import { Button, Chip } from "./components.js";
 
 type AnyStep = ModelStep | ModelStepInRepeat;
 
@@ -149,14 +150,12 @@ function StepBlock({
           />
         </>
       )}
-      <button
-        type="button"
-        className="btn btn--compact"
-        aria-pressed={target.kind === "ramp"}
+      <Chip
+        selected={target.kind === "ramp"}
         onClick={() => apply((m) => toggleRamp(m, at))}
       >
         {target.kind === "ramp" ? "Make steady" : "Make Ramp"}
-      </button>
+      </Chip>
     </div>
   );
 }
@@ -182,43 +181,40 @@ function Actions({
       role="group"
       aria-label={`${name} actions`}
     >
-      <button
-        type="button"
-        className="btn btn--compact"
+      <Button
+        compact
         aria-label={`Move ${name} up`}
         title="Move up"
         disabled={index === 0}
         onClick={() => apply((m) => moveBlock(m, at, -1))}
       >
         ↑
-      </button>
-      <button
-        type="button"
-        className="btn btn--compact"
+      </Button>
+      <Button
+        compact
         aria-label={`Move ${name} down`}
         title="Move down"
         disabled={index === count - 1}
         onClick={() => apply((m) => moveBlock(m, at, 1))}
       >
         ↓
-      </button>
-      <button
-        type="button"
-        className="btn btn--compact"
+      </Button>
+      <Button
+        compact
         aria-label={`Duplicate ${name}`}
         onClick={() => apply((m) => duplicateBlock(m, at))}
       >
         Duplicate
-      </button>
+      </Button>
       {extra}
-      <button
-        type="button"
-        className="btn btn--compact btn-danger"
+      <Button
+        variant="danger"
+        compact
         aria-label={`Delete ${name}`}
         onClick={() => apply((m) => deleteBlock(m, at))}
       >
         Delete
-      </button>
+      </Button>
     </div>
   );
 }
@@ -242,15 +238,13 @@ export function VisualBlocks({
     selected.item === at.item &&
     selected.inner === at.inner;
   const selectButton = (at: BlockPath, name: string) => (
-    <button
-      type="button"
-      className="btn btn--compact"
-      aria-pressed={isSelected(at)}
-      aria-label={`Select ${name}`}
+    <Chip
+      selected={isSelected(at)}
+      label={`Select ${name}`}
       onClick={() => onSelect(at)}
     >
       Select
-    </button>
+    </Chip>
   );
   const apply = (f: (m: WorkoutModel) => WorkoutModel) =>
     onTextChange(formatWorkoutModel(f(model)));
@@ -282,14 +276,13 @@ export function VisualBlocks({
                   index={i}
                   apply={apply}
                   extra={
-                    <button
-                      type="button"
-                      className="btn btn--compact"
+                    <Button
+                      compact
                       aria-label={`Repeat ${name}`}
                       onClick={() => apply((m) => groupStep(m, i))}
                     >
                       Repeat
-                    </button>
+                    </Button>
                   }
                 />
               </li>
@@ -354,9 +347,7 @@ export function VisualBlocks({
                 })}
               </ol>
               <div className="vb-actions">
-                <button
-                  type="button"
-                  className="btn"
+                <Button
                   onClick={() =>
                     apply((m) => {
                       const last = item.steps[item.steps.length - 1];
@@ -370,7 +361,7 @@ export function VisualBlocks({
                   }
                 >
                   Add Step to repeat
-                </button>
+                </Button>
               </div>
               <Actions
                 at={at}
@@ -379,13 +370,9 @@ export function VisualBlocks({
                 index={i}
                 apply={apply}
                 extra={
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => apply((m) => ungroup(m, i))}
-                  >
+                  <Button onClick={() => apply((m) => ungroup(m, i))}>
                     Ungroup
-                  </button>
+                  </Button>
                 }
               />
             </li>
@@ -393,25 +380,11 @@ export function VisualBlocks({
         })}
       </ol>
       <div className="vb-actions" role="group" aria-label="Add to Workout">
-        <button type="button" className="btn" onClick={() => apply(addStep)}>
-          Add Step
-        </button>
-        <button type="button" className="btn" onClick={() => apply(addRamp)}>
-          Add Ramp
-        </button>
-        <button type="button" className="btn" onClick={() => apply(addRepeat)}>
-          Add repeat
-        </button>
-        <button type="button" className="btn" onClick={() => apply(addWarmup)}>
-          Add warm-up
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => apply(addCooldown)}
-        >
-          Add cool-down
-        </button>
+        <Button onClick={() => apply(addStep)}>Add Step</Button>
+        <Button onClick={() => apply(addRamp)}>Add Ramp</Button>
+        <Button onClick={() => apply(addRepeat)}>Add repeat</Button>
+        <Button onClick={() => apply(addWarmup)}>Add warm-up</Button>
+        <Button onClick={() => apply(addCooldown)}>Add cool-down</Button>
       </div>
     </div>
   );

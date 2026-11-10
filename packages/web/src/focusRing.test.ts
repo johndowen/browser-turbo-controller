@@ -7,17 +7,17 @@ const css = (f: string) =>
   readFileSync(new URL(f, dir), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("every control shows the same focus ring", () => {
-  it("remote.css gives every focused element a thick accent outline, and main.tsx loads it", () => {
-    expect(css("remote.css")).toMatch(
+  it("focus.css gives every focused element a thick accent outline, and main.tsx loads it", () => {
+    expect(css("focus.css")).toMatch(
       /(^|\n):focus\s*\{[^}]*outline:\s*4px solid var\(--color-accent\)/,
     );
     expect(readFileSync(new URL("main.tsx", dir), "utf8")).toContain(
-      'import "./remote.css"',
+      'import "./focus.css"',
     );
   });
 
   it("button, link, summary, radio and checkbox also get the halo", () => {
-    const source = css("remote.css");
+    const source = css("focus.css");
     for (const sel of [
       "button:focus",
       "a:focus",
@@ -29,7 +29,7 @@ describe("every control shows the same focus ring", () => {
     }
   });
 
-  const others = sheets.filter((f) => f !== "remote.css");
+  const others = sheets.filter((f) => f !== "focus.css");
   it.each(others)("%s does not weaken or replace the ring", (file) => {
     const source = css(file);
     expect(source).not.toMatch(/:focus/);

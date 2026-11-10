@@ -1,0 +1,390 @@
+import {
+  calculate,
+  DURATION_BANDS,
+  durationBand,
+  findStarterWorkout,
+  type Library,
+  localDay,
+  mainZone,
+  parseWorkout,
+  planWorkout,
+  STARTER_WORKOUTS,
+  type StoredWorkout,
+  ZONES,
+} from "@turbo/core";
+import { useState } from "react";
+import { askConfirm } from "./confirm.js";
+import { formatClock } from "./format.js";
+import { Icon } from "./icons.js";
+import { type PlanSource, planOnDate } from "./planning.js";
+import { ScreenHeader } from "./ScreenHeader.js";
+import { WorkoutGraph } from "./WorkoutGraph.js";
+import { WorkoutLibrary } from "./WorkoutLibrary.js";
+import "./workouts.css";
+import { Button, Card, Chip, EmptyState, FilterBar } from "./components.js";
+
+export type Source = "all" | "starter" | "mine";
+
+/** What Clear filters resets every filter to. */
+export const CLEARED_FILTERS = {
+  query: "",
+  source: "all",
+  zone: null,
+  band: null,
+} as const;
+
+interface LibraryCard {
+  key: string;
+  view: View;
+  name: string;
+  text: string;
+}
+export type View =
+  | { kind: "list" }
+  | { kind: "detail"; source: "starter" | "saved"; id: string }
+  | { kind: "edit"; id?: string; isNew: boolean };
+
+/** Duration and Load of Workout text, with Load resolved against the Rider's FTP. */
+function summarise(text: string, ftp: number | null) {
+  const parsed = parseWorkout(text);
+  if (!parsed.ok) return null;
+  const plan = planWorkout(parsed.workout, ftp);
+  const load =
+    ftp === null || !plan.watts
+      ? null
+      : (calculate(plan.watts, ftp)?.load ?? 0);
+  return { plan, load, durationSeconds: plan.durationSeconds };
+}
+
+const loadText = (load: number | null) =>
+  load === null ? "Load: set your FTP" : `Load ${Math.round(load)}`;
+
+const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
+
+function Graph({ text, ftp }: { text: string; ftp: number | null }) {
+  const s = summarise(text, ftp);
+  if (!s) return null;
+  return (
+    <WorkoutGraph plan={s.plan} percent={s.plan.percent ?? []} ftp={ftp} />
+  );
+}
+
+/**
+ * Workouts: one grid of Starter and own Workouts with a Source filter and search. Opening a Workout
+ * shows a read-only detail; the builder only appears for Edit or New Workout.
+ */
+export function WorkoutsScreen({
+  library,
+  ftp,
+  onChange,
+  onRide,
+  onOpenSettings,
+  initialSource = "all",
+  initialQuery = "",
+  initialZone = null,
+  initialBand = null,
+  initialView = { kind: "list" },
+  initialPlanning = false,
+  today = localDay(Date.now()),
+}: {
+  initialPlanning?: boolean;
+  today?: string;
+  initialSource?: Source;
+  initialQuery?: string;
+  initialZone?: string | null;
+  initialBand?: string | null;
+  initialView?: View;
+  library: Library;
+  ftp: number | null;
+  onChange: () => void;
+  onRide: (workout: { name: string; text: string }) => void;
+  onOpenSettings: () => void;
+}) {
+  const [source, setSource] = useState<Source>(initialSource);
+  const [query, setQuery] = useState(initialQuery);
+  const [zoneId, setZoneId] = useState<string | null>(initialZone);
+  const [bandId, setBandId] = useState<string | null>(initialBand);
+  const [view, setView] = useState<View>(initialView);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [planning, setPlanning] = useState(initialPlanning);
+  const [planDate, setPlanDate] = useState(today);
+  const list = () => setView({ kind: "list" });
+
+  if (view.kind === "edit") {
+    return (
+      <WorkoutLibrary
+        library={library}
+        ftp={ftp}
+        onChange={onChange}
+        onRide={onRide}
+        onOpenSettings={onOpenSettings}
+        initialId={view.id}
+        startNew={view.isNew}
+        onBack={list}
+      />
+    );
+  }
+
+  if (view.kind === "detail") {
+    const starter =
+      view.source === "starter" ? findStarterWorkout(view.id) : undefined;
+    const saved: StoredWorkout | undefined =
+      view.source === "saved" ? library.find(view.id) : undefined;
+    const item = starter ?? saved;
+    if (!item) {
+      return (
+        <Card as="section">
+          <Button onClick={list}>Back to Workouts</Button>
+          <p>This Workout is no longer available.</p>
+        </Card>
+      );
+    }
+    const s = summarise(item.text, ftp);
+    const saveCopy = async () => {
+      const copy = await library.saveStarterWorkout(item.id);
+      onChange();
+      if (copy) {
+        setSource("mine");
+        setNotice(`Saved "${copy.name}" to Workout Library`);
+        setView({ kind: "detail", source: "saved", id: copy.id });
+      }
+    };
+    const duplicate = async () => {
+      if (!saved) return;
+      const copy = await library.duplicate(saved.id);
+      onChange();
+      if (copy) {
+        setNotice(`Duplicated as "${copy.name}"`);
+        setView({ kind: "detail", source: "saved", id: copy.id });
+      }
+    };
+    const plan = async () => {
+      const source: PlanSource = starter
+        ? { kind: "starter", id: starter.id }
+        : { kind: "saved", name: item.name, text: item.text };
+      const outcome = await planOnDate(library, planDate, source, askConfirm);
+      if (outcome.ok) {
+        setPlanning(false);
+        setNotice(`Planned "${item.name}" for ${planDate}`);
+        onChange();
+      } else if (!outcome.cancelled) setNotice(outcome.message);
+    };
+    const remove = async () => {
+      if (
+        !saved ||
+        !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))
+      )
+        return;
+      await library.delete(saved.id);
+      onChange();
+      setNotice(`Deleted "${saved.name}"`);
+      list();
+    };
+    return (
+      <Card as="section" className="wk-detail" aria-label="Workout detail">
+        <p className="wk-row">
+          <Button onClick={list}>Back to Workouts</Button>
+        </p>
+        <h2 className="wk-heading">{item.name}</h2>
+        <Graph text={item.text} ftp={ftp} />
+        {s ? (
+          <p className="wk-muted">
+            {formatClock(s.durationSeconds)} · {loadText(s.load)}
+          </p>
+        ) : null}
+        <h3 className="wk-heading">Steps</h3>
+        <ol className="wk-steps">
+          {(s?.plan.steps ?? []).map((step, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static read-only list
+            <li key={i}>
+              {step.label ? `${step.label}: ` : ""}
+              {minutes(step.durationSeconds)}
+            </li>
+          ))}
+        </ol>
+        <div className="wk-actions">
+          {ftp === null ? (
+            <Button variant="primary" onClick={onOpenSettings}>
+              Set your FTP in Settings
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => onRide(item)}>
+              Ride
+            </Button>
+          )}
+          <Button onClick={() => setPlanning((v) => !v)}>Plan</Button>
+          {starter ? (
+            <Button onClick={() => void saveCopy()}>
+              Save to Workout Library
+            </Button>
+          ) : (
+            <>
+              <Button
+                onClick={() =>
+                  setView({ kind: "edit", id: item.id, isNew: false })
+                }
+              >
+                Edit
+              </Button>
+              <Button onClick={() => void duplicate()}>Duplicate</Button>
+              <Button onClick={() => void remove()}>Delete</Button>
+            </>
+          )}
+        </div>
+        {planning ? (
+          <p className="wk-row">
+            <label>
+              Plan for
+              <input
+                type="date"
+                min={today}
+                value={planDate}
+                onChange={(e) => setPlanDate(e.target.value)}
+              />
+            </label>
+            <Button onClick={() => void plan()}>Add to Calendar</Button>
+          </p>
+        ) : null}
+        {notice ? <small className="wk-muted">{notice}</small> : null}
+      </Card>
+    );
+  }
+
+  const needle = query.trim().toLowerCase();
+  const zonesInUse = new Set(
+    [...STARTER_WORKOUTS, ...library.workouts].map(
+      (w) => mainZone(w.text, ftp)?.id,
+    ),
+  );
+  const cards: LibraryCard[] = [
+    ...(source === "mine"
+      ? []
+      : STARTER_WORKOUTS.map((w) => ({
+          key: `starter:${w.id}`,
+          view: { kind: "detail", source: "starter", id: w.id } as const,
+          name: w.name,
+          text: w.text,
+        }))),
+    ...(source === "starter"
+      ? []
+      : library.workouts.map((w) => ({
+          key: `saved:${w.id}`,
+          view: { kind: "detail", source: "saved", id: w.id } as const,
+          name: w.name,
+          text: w.text,
+        }))),
+  ].filter((c) => {
+    if (needle !== "" && !c.name.toLowerCase().includes(needle)) return false;
+    if (zoneId !== null && mainZone(c.text, ftp)?.id !== zoneId) return false;
+    if (bandId === null) return true;
+    const s = summarise(c.text, ftp);
+    return s !== null && durationBand(s.durationSeconds).id === bandId;
+  });
+  const filtering = needle !== "" || zoneId !== null || bandId !== null;
+  const clearFilters = () => {
+    setQuery(CLEARED_FILTERS.query);
+    setSource(CLEARED_FILTERS.source);
+    setZoneId(CLEARED_FILTERS.zone);
+    setBandId(CLEARED_FILTERS.band);
+  };
+  return (
+    <section className="wk-screen">
+      <ScreenHeader library={library} screen="workouts" title="Workouts" />
+      <div className="wk-controls">
+        <FilterBar
+          label="Source"
+          value={source}
+          onChange={(v) => {
+            setSource(v);
+            setNotice(null);
+          }}
+          options={[
+            { value: "all", label: "All" },
+            { value: "starter", label: "Starter" },
+            { value: "mine", label: "Mine" },
+          ]}
+        />
+        <input
+          type="search"
+          className="wk-search"
+          aria-label="Search Workouts by name"
+          placeholder="Search by name"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button
+          variant="primary"
+          onClick={() => setView({ kind: "edit", isNew: true })}
+        >
+          New Workout
+        </Button>
+      </div>
+      <div className="wk-controls wk-controls--filters">
+        <FilterBar
+          label="Zone"
+          value={zoneId}
+          onChange={(v) => setZoneId(v === zoneId ? null : v)}
+          options={ZONES.map((z) => ({
+            value: z.id as string | null,
+            label: z.name,
+            disabled: !zonesInUse.has(z.id),
+          }))}
+        />
+        <FilterBar
+          label="Duration"
+          value={bandId}
+          onChange={(v) => setBandId(v === bandId ? null : v)}
+          options={DURATION_BANDS.map((b) => ({
+            value: b.id as string | null,
+            label: b.label,
+          }))}
+        />
+      </div>
+      {notice ? <small className="wk-muted">{notice}</small> : null}
+      {cards.length === 0 ? (
+        <EmptyState
+          icon={<Icon name="workouts" />}
+          title={
+            filtering ? "No Workouts match" : "No Workouts of your own yet"
+          }
+          actions={
+            <Button onClick={clearFilters}>
+              {zoneId !== null || bandId !== null
+                ? "Clear filters"
+                : "Show all Workouts"}
+            </Button>
+          }
+        >
+          {filtering
+            ? "Try different filters, or show every Workout."
+            : "Your own Workouts live here. Save a Starter Workout to begin."}
+        </EmptyState>
+      ) : (
+        <ul className="wk-grid">
+          {cards.map((c) => {
+            const s = summarise(c.text, ftp);
+            const zone = mainZone(c.text, ftp);
+            return (
+              <li key={c.key}>
+                <Card compact onSelect={() => setView(c.view)}>
+                  <Graph text={c.text} ftp={ftp} />
+                  <strong>{c.name}</strong>
+                  <span className="wk-muted">
+                    {s
+                      ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
+                      : null}
+                  </span>
+                  {zone ? (
+                    <span>
+                      <Chip>{zone.name}</Chip>
+                    </span>
+                  ) : null}
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

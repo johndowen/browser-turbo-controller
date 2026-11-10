@@ -6,7 +6,23 @@
  * sees exactly what the Rider saw. An invalid Workout is never stored.
  */
 
-import { type RiderEntry, type RiderError, validateRider } from "./profile.js";
+import { localDay } from "./fitness.js";
+import {
+  BAD_PLAN_DATE,
+  byPlanDate,
+  estimatePlanLoad,
+  OCCUPIED_PLAN_DATE,
+  type PlannedWorkout,
+  type PlanResult,
+  planRefused,
+} from "./plannedWorkouts.js";
+import {
+  isValidDate,
+  type RiderEntry,
+  type RiderError,
+  validateRider,
+} from "./profile.js";
+import { findStarterWorkout } from "./starterWorkouts.js";
 import { DEFAULT_THEME_CHOICE, type ThemeChoice } from "./theme.js";
 import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
@@ -26,6 +42,18 @@ export type StartingForm = {
   readonly asOf: string;
 };
 
+/** Which way the Rider edits a Workout in the builder. */
+export type BuilderMode = "visual" | "text";
+
+/** The screens that show a first-use hint. */
+export const HINT_SCREENS = [
+  "workouts",
+  "calendar",
+  "fitness",
+  "settings",
+] as const;
+export type HintScreen = (typeof HINT_SCREENS)[number];
+
 export interface Profile {
   readonly ftp: number | null;
   /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
@@ -35,11 +63,27 @@ export interface Profile {
   readonly startingForm?: StartingForm;
   /** Appearance. Absent in profiles saved before it existed, which means System. */
   readonly theme?: ThemeChoice;
+  /** The builder's last-used mode. Absent in profiles saved before it existed, which means Text. */
+  readonly builderMode?: BuilderMode;
+  /** True once the Rider has chosen on the Welcome screen. Absent in older profiles. */
+  readonly welcomed?: boolean;
+  /** Screens whose first-use hint the Rider dismissed. Absent in older profiles, which means every hint shows. */
+  readonly hintsDismissed?: readonly HintScreen[];
   /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   /** Ride File ids already uploaded to intervals.icu. */
   readonly uploadedRides?: readonly string[];
 }
+
+/** A Profile holding nothing but the Welcome choice is not a saved Profile. */
+const isWelcomeOnly = (p: Profile): boolean =>
+  p.welcomed === true &&
+  Object.keys(p).every(
+    (k) =>
+      k === "welcomed" ||
+      k === "hintsDismissed" ||
+      (k === "ftp" && p.ftp === null),
+  );
 
 export interface LibraryStore {
   listWorkouts(): Promise<StoredWorkout[]>;
@@ -49,6 +93,9 @@ export interface LibraryStore {
   putProfile(profile: Profile): Promise<void>;
   /** Removes the Profile entirely, so the Library reads as never set up. */
   clearProfile(): Promise<void>;
+  listPlans(): Promise<PlannedWorkout[]>;
+  putPlan(plan: PlannedWorkout): Promise<void>;
+  deletePlan(date: string): Promise<void>;
 }
 
 export type SaveResult =
@@ -92,28 +139,135 @@ export class Library {
     private list: StoredWorkout[],
     private profile: Profile,
     private profileSaved: boolean,
+    private plansList: PlannedWorkout[],
+    private readonly today: () => string,
   ) {}
 
   static async open(
     store: LibraryStore,
     newId: () => string,
+    today: () => string = () => localDay(Date.now()),
   ): Promise<Library> {
-    const [workouts, profile] = await Promise.all([
+    const [workouts, profile, plans] = await Promise.all([
       store.listWorkouts(),
       store.getProfile(),
+      store.listPlans(),
     ]);
     return new Library(
       store,
       newId,
       workouts.sort(byName),
       profile ?? { ftp: null },
-      profile !== null,
+      profile !== null && !isWelcomeOnly(profile),
+      plans.sort(byPlanDate),
+      today,
     );
+  }
+
+  /** The Planned Workouts, oldest date first. */
+  get plans(): readonly PlannedWorkout[] {
+    return this.plansList;
+  }
+
+  /**
+   * Plans a copy of a Workout's name and text on a date. An occupied date is
+   * only replaced when `replace` is true (the Rider has confirmed).
+   */
+  async planWorkout(
+    date: string,
+    name: string,
+    text: string,
+    options: { readonly replace?: boolean } = {},
+  ): Promise<PlanResult> {
+    if (!isValidDate(date)) return planRefused(BAD_PLAN_DATE);
+    const errors = validate(name, text);
+    if (errors.length > 0)
+      return planRefused(errors[0]?.message ?? "Invalid Workout");
+    if (this.plansList.some((p) => p.date === date) && !options.replace)
+      return planRefused(OCCUPIED_PLAN_DATE, true);
+    const plan = {
+      date,
+      name: name.trim(),
+      text,
+      load: estimatePlanLoad(text, this.ftp),
+    };
+    await this.putPlan(plan);
+    return { ok: true, plan };
+  }
+
+  /** Plans a Starter Workout the same way as any other Workout. */
+  planStarterWorkout(
+    date: string,
+    starterId: string,
+    options: { readonly replace?: boolean } = {},
+  ): Promise<PlanResult> {
+    const starter = findStarterWorkout(starterId);
+    if (!starter)
+      return Promise.resolve(
+        planRefused("That Starter Workout does not exist"),
+      );
+    return this.planWorkout(date, starter.name, starter.text, options);
+  }
+
+  /** Moves a plan to another date. An occupied target needs `replace`. */
+  async movePlan(
+    from: string,
+    to: string,
+    options: { readonly replace?: boolean } = {},
+  ): Promise<PlanResult> {
+    const plan = this.plansList.find((p) => p.date === from);
+    if (!plan) return planRefused("There is no Planned Workout on that day");
+    if (!isValidDate(to)) return planRefused(BAD_PLAN_DATE);
+    if (from === to) return { ok: true, plan };
+    if (this.plansList.some((p) => p.date === to) && !options.replace)
+      return planRefused(OCCUPIED_PLAN_DATE, true);
+    const moved = { ...plan, date: to };
+    await this.putPlan(moved);
+    await this.removePlan(from);
+    return { ok: true, plan: moved };
+  }
+
+  async removePlan(date: string): Promise<void> {
+    await this.store.deletePlan(date);
+    this.plansList = this.plansList.filter((p) => p.date !== date);
+  }
+
+  private async putPlan(plan: PlannedWorkout): Promise<void> {
+    await this.store.putPlan(plan);
+    this.plansList = [
+      ...this.plansList.filter((p) => p.date !== plan.date),
+      plan,
+    ].sort(byPlanDate);
+  }
+
+  /** Re-estimates the Load of plans not yet past; a past plan keeps its last estimate. */
+  private async reestimatePlans(): Promise<void> {
+    const today = this.today();
+    for (const plan of this.plansList) {
+      if (plan.date < today) continue;
+      const load = estimatePlanLoad(plan.text, this.ftp);
+      if (load !== plan.load) await this.putPlan({ ...plan, load });
+    }
   }
 
   /** The saved Workouts, ordered by name. */
   get workouts(): readonly StoredWorkout[] {
     return this.list;
+  }
+
+  /** True on first run, until the Rider has chosen on the Welcome screen. Riders with a saved Profile never see it. */
+  get needsWelcome(): boolean {
+    return !this.profile.welcomed && !this.profileSaved;
+  }
+
+  /**
+   * Records the Welcome choice so it never shows again. This is not a saved
+   * Profile: needsSetup stays true.
+   */
+  async markWelcomed(): Promise<void> {
+    const profile = { ...this.profile, welcomed: true };
+    await this.store.putProfile(profile);
+    this.profile = profile;
   }
 
   /** True until a Profile has been saved: the first-run setup flow shows only then. */
@@ -220,6 +374,17 @@ export class Library {
     return result.ok ? result.workout : null;
   }
 
+  /**
+   * Saves a copy of a Starter Workout as an ordinary Workout with its own id.
+   * The Starter Workout itself is never changed. Null for an unknown id.
+   */
+  async saveStarterWorkout(starterId: string): Promise<StoredWorkout | null> {
+    const starter = findStarterWorkout(starterId);
+    if (!starter) return null;
+    const result = await this.create(starter.name, starter.text);
+    return result.ok ? result.workout : null;
+  }
+
   async delete(id: string): Promise<void> {
     await this.store.deleteWorkout(id);
     this.list = this.list.filter((w) => w.id !== id);
@@ -248,6 +413,37 @@ export class Library {
 
   async setTheme(theme: ThemeChoice): Promise<void> {
     await this.patch({ theme });
+  }
+
+  /** The builder's last-used mode, Text until the Rider picks Visual. */
+  get builderMode(): BuilderMode {
+    return this.profile.builderMode ?? "text";
+  }
+
+  async setBuilderMode(builderMode: BuilderMode): Promise<void> {
+    await this.patch({ builderMode });
+  }
+
+  /** Whether a screen's first-use hint shows: until dismissed, and again after the "?" button. */
+  isHintShown(screen: HintScreen): boolean {
+    return !(this.profile.hintsDismissed ?? []).includes(screen);
+  }
+
+  async dismissHint(screen: HintScreen): Promise<void> {
+    if (!this.isHintShown(screen)) return;
+    await this.patch({
+      hintsDismissed: [...(this.profile.hintsDismissed ?? []), screen],
+    });
+  }
+
+  /** The "?" button: brings a dismissed hint back. */
+  async showHint(screen: HintScreen): Promise<void> {
+    if (this.isHintShown(screen)) return;
+    await this.patch({
+      hintsDismissed: (this.profile.hintsDismissed ?? []).filter(
+        (s) => s !== screen,
+      ),
+    });
   }
 
   get thresholdHeartRate(): number | null {
@@ -287,11 +483,15 @@ export class Library {
   async replaceAll(
     profile: Profile,
     workouts: readonly StoredWorkout[],
+    plans: readonly PlannedWorkout[] = [],
   ): Promise<void> {
     for (const w of this.list) await this.store.deleteWorkout(w.id);
     this.list = [];
     for (const w of workouts) await this.store.putWorkout(w);
     this.list = [...workouts].sort(byName);
+    for (const p of this.plansList) await this.store.deletePlan(p.date);
+    this.plansList = [];
+    for (const p of plans) await this.putPlan(p);
     await this.replaceProfile(profile);
   }
 
@@ -299,6 +499,8 @@ export class Library {
   async clearAll(): Promise<void> {
     for (const w of this.list) await this.store.deleteWorkout(w.id);
     this.list = [];
+    for (const p of this.plansList) await this.store.deletePlan(p.date);
+    this.plansList = [];
     await this.store.clearProfile();
     this.profile = { ftp: null };
     this.profileSaved = false;
@@ -314,6 +516,7 @@ export class Library {
     await this.store.putProfile(profile);
     this.profile = profile;
     this.profileSaved = true;
+    await this.reestimatePlans();
     return { ok: true };
   }
 
@@ -359,8 +562,12 @@ export class Library {
 /** A LibraryStore held in memory, for tests and as a reference for adapters. */
 export function memoryLibraryStore(): LibraryStore {
   const workouts = new Map<string, StoredWorkout>();
+  const plans = new Map<string, PlannedWorkout>();
   let profile: Profile | null = null;
   return {
+    listPlans: async () => [...plans.values()],
+    putPlan: async (p) => void plans.set(p.date, { ...p }),
+    deletePlan: async (date) => void plans.delete(date),
     listWorkouts: async () => [...workouts.values()],
     putWorkout: async (w) => void workouts.set(w.id, { ...w }),
     deleteWorkout: async (id) => void workouts.delete(id),

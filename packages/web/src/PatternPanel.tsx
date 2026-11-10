@@ -4,7 +4,8 @@ import {
   patternDefinition,
   patternEdited,
 } from "@turbo/core";
-import { askConfirm } from "./remoteNavigation.js";
+import { Button } from "./components.js";
+import { askConfirm } from "./confirm.js";
 
 const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = {
   x: "",
@@ -54,9 +55,7 @@ export function PatternPanel({
           <small className="wk-muted">
             You have edited this Workout, so the sliders no longer change it.
           </small>{" "}
-          <button
-            type="button"
-            className="btn"
+          <Button
             onClick={() =>
               void askConfirm("Replace your edits with the Pattern?").then(
                 (ok) => ok && onRegenerate(),
@@ -64,7 +63,7 @@ export function PatternPanel({
             }
           >
             Regenerate
-          </button>
+          </Button>
         </p>
       ) : null}
     </fieldset>

@@ -15,6 +15,7 @@ import {
   simulatedPowerMeter,
   simulatedTurbo,
 } from "./index.js";
+import { cyclingPowerFixture, heartRateFixture } from "./recordedBytes.js";
 
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
@@ -27,14 +28,6 @@ interface Harness {
   drop(): Promise<void>;
   reconnect(): Promise<void>;
 }
-
-// Recorded notifications: Heart Rate Measurement (flags 0x00: u8; 0x01: u16) and Cycling Power Measurement (flags u16, power s16).
-const hrFixture = (bpm: number) => Uint8Array.from([0x00, bpm]);
-const powerFixture = (watts: number) => {
-  const b = new Uint8Array(4);
-  new DataView(b.buffer).setInt16(2, watts, true);
-  return b;
-};
 
 function fixtureLink() {
   let notify: (d: Uint8Array) => void = () => {};
@@ -71,7 +64,8 @@ async function adapter(kind: "hr" | "power"): Promise<Harness> {
   const device = await connect(f.link, { wait: f.wait });
   return {
     device,
-    measure: (v) => f.notify(kind === "hr" ? hrFixture(v) : powerFixture(v)),
+    measure: (v) =>
+      f.notify(kind === "hr" ? heartRateFixture(v) : cyclingPowerFixture(v)),
     read: () =>
       kind === "hr" ? device.reading().heartRate : device.reading().power,
     drop: f.drop,

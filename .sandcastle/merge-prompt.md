@@ -16,7 +16,9 @@ After all branches are merged, make a single commit summarizing the merge.
 
 # CLOSE ISSUES
 
-For each branch that was merged, read the issue with `gh issue view <ID>`. Close it only if every acceptance criterion is met by the merged code:
+For each branch that was merged, read the issue with `gh issue view <ID> --comments`. If the merged change touches anything a Rider sees (CSS, components or screens), the issue must have a comment starting with `Screens seen:`. If it has none, do not close it: leave it open and comment `No Screens seen review was recorded, so this was not verified by looking.` so the next run looks at it.
+
+Close it only if every acceptance criterion is met by the merged code:
 
 `gh issue close <ID> --comment "Completed by Sandcastle"`
 

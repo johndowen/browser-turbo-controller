@@ -32,41 +32,11 @@
   color: var(--color-muted);
   margin-bottom: var(--space-1);
 }
-.calendar-card {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin-bottom: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-card);
-  color: var(--color-text);
-  cursor: pointer;
-  font: inherit;
-}
-.calendar-card:hover {
-  background: var(--color-highlight);
-}
 .calendar-graph {
   display: block;
   width: 100%;
   height: 36px;
   margin: var(--space-1) 0;
-}
-.calendar-card dl {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0 var(--space-2);
-  margin: 0;
-  font-size: var(--text-xs);
-}
-.calendar-card dt {
-  color: var(--color-muted);
-}
-.calendar-card dd {
-  margin: 0;
-  text-align: right;
 }
 /* Phone widths: one day per row. */
 @media (max-width: 800px) {
@@ -95,14 +65,6 @@
   margin: 0 0 var(--space-3);
 }
 
-.calendar-outdoor {
-  margin-left: var(--space-2);
-  padding: 0 var(--space-2);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-}
-
 .calendar-sync {
   margin-bottom: var(--space-3);
 }
@@ -116,18 +78,21 @@
 .calendar-sync-missing button {
   min-height: 44px;
 }
-.calendar-sync-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  margin-bottom: var(--space-2);
+
+.calendar-explainer {
+  margin: 0 0 var(--space-2);
+  color: var(--color-muted);
 }
-.calendar-sync-option {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+.calendar-legend {
+  margin-bottom: var(--space-3);
 }
-.calendar-sync-note {
+.calendar-legend summary {
+  cursor: pointer;
+}
+.calendar-legend ul {
   margin: var(--space-2) 0 0;
-  overflow-wrap: anywhere;
+  padding-left: var(--space-4);
+}
+.calendar-empty-state .btn {
+  margin-top: var(--space-2);
 }

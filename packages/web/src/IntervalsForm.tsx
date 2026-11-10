@@ -1,5 +1,6 @@
 import type { FtpResult, IntervalsCredentials } from "@turbo/core";
 import { type FormEvent, useState } from "react";
+import { Button } from "./components.js";
 
 /** intervals.icu athlete ID and API key, kept in this browser's profile only. */
 export function IntervalsForm({
@@ -60,7 +61,7 @@ export function IntervalsForm({
         </p>
       </div>
       <div className="form-actions">
-        <button type="submit">Save intervals.icu</button>
+        <Button type="submit">Save intervals.icu</Button>
         {message ? (
           <span
             role={message.failed ? "alert" : "status"}

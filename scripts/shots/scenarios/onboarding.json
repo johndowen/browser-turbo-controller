@@ -1,0 +1,10 @@
+{
+  "seed": false,
+  "steps": [
+    { "shot": "onboarding-welcome" },
+    { "click": "Close" },
+    { "shot": "first-screen-new-rider" },
+    { "click": "Calendar" },
+    { "shot": "new-rider-calendar-reachable" }
+  ]
+}
