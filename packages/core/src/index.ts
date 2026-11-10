@@ -230,6 +230,15 @@ export {
   wantsWakeLock,
 } from "./timing.js";
 export {
+  type TrainingCalendar,
+  type TrainingCalendarInput,
+  type TrainingDay,
+  type TrainingPlanStatus,
+  type TrainingProjection,
+  type TrainingWeek,
+  trainingCalendar,
+} from "./trainingCalendar.js";
+export {
   type IntervalsCredentials,
   type IntervalsPost,
   intervalsIcuUploader,

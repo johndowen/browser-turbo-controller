@@ -1,0 +1,186 @@
+// biome-ignore-all lint/style/noNonNullAssertion: indexed access is known present here; checked by tests
+import { describe, expect, it } from "vitest";
+import {
+  buildCalendar,
+  dailyLoads,
+  fitnessSeries,
+  linkPlans,
+  type PlannedWorkout,
+  projectWeeks,
+  type RideSummary,
+  trainingCalendar,
+} from "./index.js";
+
+const at = (y: number, m: number, d: number, h = 8) =>
+  new Date(y, m - 1, d, h).getTime();
+const ride = (
+  id: string,
+  startedAt: number,
+  load: number | null,
+  outdoor = false,
+): RideSummary => ({
+  outdoor,
+  loadSource: outdoor ? "heart rate" : "power",
+  id,
+  name: id,
+  startedAt,
+  durationSeconds: 3600,
+  load,
+  plannedLoad: null,
+  averagePower: 150,
+  averageHeartRate: 140,
+  distanceMeters: 30000,
+  powerGraph: [],
+});
+const plan = (date: string, load: number | null): PlannedWorkout => ({
+  date,
+  name: `Plan ${date}`,
+  text: "10m 50%",
+  load,
+});
+
+// 2026-11-02 is a Monday; today is Wednesday 2026-11-11.
+const today = "2026-11-11";
+const rides = [
+  ride("a", at(2026, 10, 14), 60),
+  ride("b", at(2026, 10, 14, 18), 20),
+  ride("c", at(2026, 10, 21), 80, true), // Outdoor Ride
+  ride("d", at(2026, 11, 3), 120), // replaces the plan on 3 Nov
+  ride("e", at(2026, 11, 9), null), // no Load
+];
+const plans = [
+  plan("2026-10-14", 100), // ridden, two Rides
+  plan("2026-10-28", 90), // not ridden
+  plan("2026-11-03", 60), // ridden above plan
+  plan("2026-11-09", null), // ridden, unknown planned Load
+  plan("2026-11-11", 70), // today, planned
+  plan("2026-11-13", 90), // future
+  plan("2026-11-24", 50), // a later week
+];
+const start = { date: "2026-10-01", fitness: 20, fatigue: 25 };
+
+describe.each([
+  ["no starting form", undefined],
+  ["a starting form", start],
+])("trainingCalendar with %s", (_, st) => {
+  const input = { rides, plans, today, start: st };
+  const tc = trainingCalendar(input);
+
+  it("gives the Calendar weeks the existing code gives", () => {
+    const old = buildCalendar(
+      rides,
+      today,
+      st,
+      plans.map((p) => p.date),
+    );
+    expect(tc.weeks.map((w) => w.weekStart)).toEqual(
+      old.map((w) => w.weekStart),
+    );
+    for (const [i, w] of old.entries()) {
+      const n = tc.weeks[i]!;
+      expect(n.days.map((d) => [d.date, d.rides])).toEqual(
+        w.days.map((d) => [d.date, d.rides]),
+      );
+      expect(n.rideCount).toBe(w.rideCount);
+      expect(n.durationSeconds).toBe(w.durationSeconds);
+      expect(n.distanceMeters).toBe(w.distanceMeters);
+      expect(n.load).toBe(w.load);
+      expect(n.fitness).toEqual(w.fitness);
+    }
+  });
+
+  it("gives the plan links the existing code gives", () => {
+    const old = linkPlans(plans, rides, today);
+    expect(tc.links.map((l) => [l.plan, l.status, l.rides, l.percent])).toEqual(
+      old.map((l) => [l.plan, l.status, l.rides, l.percent]),
+    );
+  });
+
+  it("gives the projected weeks the existing code gives", () => {
+    expect(tc.projections).toEqual(projectWeeks(plans, rides, today, st));
+  });
+
+  it("gives the Fitness series the Fitness chart draws", () => {
+    expect(tc.series).toEqual(
+      fitnessSeries({ loads: dailyLoads(rides), finalDay: today, start: st }),
+    );
+  });
+
+  it("agrees between the Calendar's Fitness and the series", () => {
+    const week = tc.weeks.find((w) => w.weekStart === "2026-11-09")!;
+    const day = tc.series.find((d) => d.date === today)!;
+    expect(week.fitness!.fitness).toBe(day.fitness);
+    expect(week.fitness!.fatigue).toBe(day.fatigue);
+    expect(week.fitness!.form).toBe(day.form);
+    const done = tc.weeks.find((w) => w.weekStart === "2026-11-02")!;
+    expect(done.fitness!.fitness).toBe(
+      tc.series.find((d) => d.date === "2026-11-08")!.fitness,
+    );
+  });
+
+  it("projects the weekly figures from the same days as the series", () => {
+    const week = tc.projections.find((w) => w.weekStart === "2026-11-09")!;
+    const day = tc.projectedSeries.find((d) => d.date === "2026-11-15")!;
+    expect(week.projected).toEqual({
+      fitness: day.fitness,
+      fatigue: day.fatigue,
+      form: day.form,
+    });
+  });
+});
+
+describe("trainingCalendar cases", () => {
+  const tc = trainingCalendar({ rides, plans, today });
+  const link = (date: string) => tc.links.find((l) => l.plan?.date === date)!;
+
+  it("a Ride replaces its date's plan and gives the percent achieved", () => {
+    expect(link("2026-11-03").status).toBe("achieved");
+    expect(link("2026-11-03").percent).toBe(200);
+    expect(link("2026-10-14").percent).toBe(80);
+  });
+
+  it("counts Outdoor Rides in the days and the Load", () => {
+    const week = tc.weeks.find((w) => w.weekStart === "2026-10-19")!;
+    expect(week.load).toBe(80);
+    expect(week.days[2]!.rides.map((r) => r.id)).toEqual(["c"]);
+  });
+
+  it("shows Not ridden for a past plan and Planned from today", () => {
+    expect(link("2026-10-28").status).toBe("not ridden");
+    expect(link("2026-11-11").status).toBe("planned");
+    expect(link("2026-11-13").percent).toBeNull();
+  });
+
+  it("has no percent when the planned Load is unknown (no FTP)", () => {
+    expect(link("2026-11-09").status).toBe("achieved");
+    expect(link("2026-11-09").percent).toBeNull();
+    const noFtp = trainingCalendar({
+      rides,
+      plans: plans.map((p) => ({ ...p, load: null })),
+      today,
+    });
+    expect(noFtp.projections.every((w) => w.plannedLoad === 0)).toBe(true);
+    expect(noFtp.links.every((l) => l.percent === null)).toBe(true);
+  });
+
+  it("puts days with no Ride and no plan in the week as empty", () => {
+    const day = tc.weeks[0]!.days[1]!;
+    expect(day.rides).toEqual([]);
+    expect(day.plan).toBeNull();
+    expect(day.status).toBeNull();
+  });
+
+  it("is empty with nothing, and projects plans without Rides", () => {
+    const none = trainingCalendar({ rides: [], plans: [], today });
+    expect([none.weeks, none.projections, none.series]).toEqual([[], [], []]);
+    const onlyPlans = trainingCalendar({
+      rides: [],
+      plans: [plan("2026-11-12", 50)],
+      today,
+    });
+    expect(onlyPlans.weeks).toEqual([]);
+    expect(onlyPlans.projections).toEqual(
+      projectWeeks([plan("2026-11-12", 50)], [], today),
+    );
+  });
+});
