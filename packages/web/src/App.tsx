@@ -26,7 +26,7 @@ import {
   requestPersistentStorage,
 } from "./storage.js";
 import { applyTheme } from "./theme.js";
-import { WorkoutLibrary } from "./WorkoutLibrary.js";
+import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -163,7 +163,7 @@ export function App() {
           ) : null}
           <div className="screen" key={screen}>
             {screen === "workouts" && (
-              <WorkoutLibrary
+              <WorkoutsScreen
                 library={library}
                 ftp={library.ftp}
                 onChange={refresh}
