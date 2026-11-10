@@ -1,8 +1,9 @@
 /**
  * Starter Workouts (see GLOSSARY.md): a curated, read-only set of Workouts
- * that ship with the app, filtered by length; each has a Main Zone computed from its Steps. Each is written in the
- * ordinary Workout notation. Saving one into the Workout Library gives an
- * ordinary Workout (Library.saveStarterWorkout). Pure and DOM-free.
+ * that ship with the app, filtered by length. Each is written in the ordinary
+ * Workout notation and has a Main Zone computed from its Steps. Saving one into
+ * the Workout Library gives an ordinary Workout (Library.saveStarterWorkout).
+ * Pure and DOM-free.
  */
 import { calculate } from "./calc.js";
 import { parseWorkout, planWorkout } from "./workout.js";

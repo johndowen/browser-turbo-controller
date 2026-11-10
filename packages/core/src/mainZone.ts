@@ -21,8 +21,10 @@ export function mainZone(text: string, ftp: number | null = null): Zone | null {
   const plan = planWorkout(parsed.workout, ftp);
   if (!plan.percent || plan.percent.length === 0) return null;
   const seconds = ZONES.map(() => 0);
-  for (const p of plan.percent)
-    seconds[zoneOf(p)] = (seconds[zoneOf(p)] ?? 0) + 1;
+  for (const p of plan.percent) {
+    const zone = zoneOf(p);
+    seconds[zone] = (seconds[zone] ?? 0) + 1;
+  }
   const needed = plan.percent.length * MAIN_ZONE_SHARE;
   for (let i = ZONES.length - 1; i > 0; i--)
     if ((seconds[i] ?? 0) >= needed - 1e-9) return ZONES[i] ?? null;
@@ -50,15 +52,11 @@ export const DURATION_BANDS: readonly DurationBand[] = [
  */
 export function durationBand(durationSeconds: number): DurationBand {
   const minutes = durationSeconds / 60;
-  const index =
-    minutes < 30
-      ? 0
-      : minutes < 45
-        ? 1
-        : minutes < 60
-          ? 2
-          : minutes <= 90
-            ? 3
-            : 4;
+  let index: number;
+  if (minutes < 30) index = 0;
+  else if (minutes < 45) index = 1;
+  else if (minutes < 60) index = 2;
+  else if (minutes <= 90) index = 3;
+  else index = 4;
   return DURATION_BANDS[index] as DurationBand;
 }
