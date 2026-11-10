@@ -10,7 +10,7 @@ Features are built by the Sandcastle factory, not by hand. Tickets and specs liv
 - **Before running it,** list the tickets it will pick up and confirm. Launch it detached (`setsid nohup`) so a killed shell does not orphan containers.
 - **Do not hand-implement features** in the WSL clone. A prototype is throwaway: discard it and put what it taught into a ticket.
 - **Human-only checks** (screens at three widths, real hardware) are tickets labelled `ready-for-human`, written as prose. Never put them as checkboxes in an agent's acceptance criteria.
-- **Parallel features:** one branch per feature (`feature/<name>` off `main`), each tested from its own `git worktree` with its own dev-server port. Run one factory at a time, and only the running feature's tickets may be `ready-for-agent`. Merge to `main` by pull request, one feature at a time.
+- **Parallel features:** one branch per feature (`feature/<name>` off `main`), each tested from its own `git worktree` with its own dev-server port. Run one factory at a time, and only the running feature's tickets may be `ready-for-agent`. Merge each feature into `main` directly, one at a time. Pull requests are only for Dependabot (ADR 0007).
 - **Release:** production is a release branch promoted by green CI (`docs/adr/0007-production-is-a-release-branch-promoted-by-green-ci.md`).
 
 ## Issue tracker
