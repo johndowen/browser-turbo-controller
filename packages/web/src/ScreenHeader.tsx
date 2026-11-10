@@ -20,21 +20,15 @@ export function ScreenHeader({
   title,
   className,
   leading,
-  hintHidden = false,
-  onHelp,
 }: {
   library: Library;
   screen: HintScreen;
   title: string;
   className?: string;
   leading?: ReactNode;
-  /** Keep the hint out of sight . */
-  hintHidden?: boolean;
-  /** Replaces what "?" does . */
-  onHelp?: () => void;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const shown = library.isHintShown(screen) && !hintHidden;
+  const shown = library.isHintShown(screen);
   const change = (action: () => Promise<void>) => () =>
     void action().then(refresh);
   return (
@@ -47,8 +41,8 @@ export function ScreenHeader({
           <Button
             className="screen-header__help"
             aria-label={`Help for ${title}`}
-            aria-expanded={onHelp ? undefined : shown}
-            onClick={onHelp ?? change(() => library.showHint(screen))}
+            aria-expanded={shown}
+            onClick={change(() => library.showHint(screen))}
           >
             ?
           </Button>
