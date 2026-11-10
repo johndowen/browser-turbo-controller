@@ -145,6 +145,18 @@ async function closingOnFailure<T>(
   }
 }
 
+function connectTurboWithRetry(
+  device: BluetoothDevice,
+  onError: (message: string) => void,
+): Promise<FtmsTurbo> {
+  return connectWithRetry(() => {
+    const link = linkTo(device);
+    return closingOnFailure(link, () =>
+      connectFtmsTurbo(link, { wait, onError }),
+    );
+  }, wait);
+}
+
 export type PairResult =
   | { ok: true; turbo: FtmsTurbo; id: string }
   | { ok: false; message: string };
@@ -159,12 +171,7 @@ export async function pairTurbo(
     const device = await api.requestDevice({
       filters: [{ services: [FTMS_SERVICE] }],
     });
-    const turbo = await connectWithRetry(() => {
-      const link = linkTo(device);
-      return closingOnFailure(link, () =>
-        connectFtmsTurbo(link, { wait, onError }),
-      );
-    }, wait);
+    const turbo = await connectTurboWithRetry(device, onError);
     return { ok: true, turbo, id: device.id };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Pairing failed.";
@@ -292,12 +299,7 @@ export function webBluetoothPort(): BluetoothPort {
     async connectTurbo(id) {
       const device = seen.get(id);
       if (!device) throw new Error("Device not permitted");
-      return connectWithRetry(() => {
-        const link = linkTo(device);
-        return closingOnFailure(link, () =>
-          connectFtmsTurbo(link, { wait, onError: () => {} }),
-        );
-      }, wait);
+      return connectTurboWithRetry(device, () => {});
     },
     async connectSensor(kind, id) {
       const device = seen.get(id);
