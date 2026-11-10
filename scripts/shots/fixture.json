@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "profile": {
+    "ftp": 220,
+    "riderWeight": 72,
+    "thresholdHeartRate": 165,
+    "startingForm": { "fitness": 40, "fatigue": 45, "asOf": "2026-06-01" },
+    "theme": "light"
+  },
+  "workouts": [
+    {
+      "id": "w1",
+      "name": "Threshold 2x10",
+      "text": "-10m 55%\n-10m 95%\n-5m 55%\n-10m 95%\n-10m 55%"
+    },
+    { "id": "w2", "name": "Easy spin", "text": "-45m 60%" }
+  ],
+  "plans": [
+    {
+      "date": "2026-06-16",
+      "name": "Threshold 2x10",
+      "text": "-10m 55%\n-10m 95%\n-5m 55%\n-10m 95%\n-10m 55%",
+      "load": null
+    },
+    {
+      "date": "2026-06-18",
+      "name": "Easy spin",
+      "text": "-45m 60%",
+      "load": null
+    }
+  ],
+  "rides": []
+}
