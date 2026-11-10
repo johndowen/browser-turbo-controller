@@ -17,9 +17,13 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useState } from "react";
+import {
+  CalendarExplainer,
+  CalendarLegend,
+  EmptyCalendar,
+} from "./calendarGuide.js";
 import { formatDuration } from "./format.js";
 import { ImportFit } from "./ImportFit.js";
-import { EmptyState } from "./icons.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import {
@@ -76,6 +80,7 @@ export function CalendarView({
   const [version, setVersion] = useState(0);
   const [mode, setMode] = useState<"weeks" | "list">("weeks");
   const [listOpen, setListOpen] = useState(false);
+  const [planKey, setPlanKey] = useState(0);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -149,6 +154,8 @@ export function CalendarView({
               </button>
             ))}
           </fieldset>
+          <CalendarExplainer />
+          <CalendarLegend />
         </>
       )}
       {mode === "list" ? (
@@ -175,21 +182,18 @@ export function CalendarView({
           />
           {error ? <p role="alert">{error}</p> : null}
           <PlanningCalendar
+            key={planKey}
+            initialPickDate={planKey > 0 ? today : null}
             library={library}
             rides={rides ?? []}
             start={start}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides && rides.length === 0 ? (
-            <EmptyState
-              icon="calendar"
-              title="Nothing on the Calendar yet"
-              actionLabel="Pick a Workout"
-              onAction={onStartRide}
-            >
-              Finished and imported Rides show up here by day. Ride a Workout,
-              or import a FIT file above.
-            </EmptyState>
+            <EmptyCalendar
+              onRide={onStartRide}
+              onPlan={() => setPlanKey((k) => k + 1)}
+            />
           ) : null}
           {weeks.map((w) => {
             const weekPlan = projections.get(w.weekStart);
