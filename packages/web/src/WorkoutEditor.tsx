@@ -292,9 +292,7 @@ export function WorkoutEditor({
       </Card>
 
       <Card className="wk-editor__preview">
-        {blank ? (
-          <p className="wk-empty">Your Workout graph appears here.</p>
-        ) : parsed.ok ? (
+        {blank ? null : parsed.ok ? (
           <div role="status" className="wk-box wk-box--ok">
             Valid Workout
           </div>
@@ -311,7 +309,7 @@ export function WorkoutEditor({
           </div>
         )}
 
-        {!blank && !parsed.ok ? (
+        {blank || !parsed.ok ? (
           <p className="wk-empty">Your Workout graph appears here.</p>
         ) : null}
 
