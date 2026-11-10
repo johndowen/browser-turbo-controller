@@ -183,3 +183,11 @@
 .catalogue h3 {
   margin: 0;
 }
+
+/* A card that is one button: keeps card look, resets button chrome. */
+.card--select {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}

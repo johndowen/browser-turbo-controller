@@ -1,1 +1,8 @@
-{ "steps": [{ "click": "Workouts" }, { "shot": "workouts" }] }
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "shot": "workouts" },
+    { "click": "Mine" },
+    { "shot": "workouts-mine" }
+  ]
+}

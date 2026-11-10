@@ -13,14 +13,14 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
   {
     question: "How do I create a Workout?",
     answer:
-      "Open My Library, choose New Workout, then start from a Starter Workout, a Pattern or Blank.",
+      "Open Workouts, choose New Workout, then start from a Starter Workout, a Pattern or Blank.",
     action: "Go to Workouts",
     target: "workouts",
   },
   {
     question: "How do I find a Workout?",
     answer:
-      "Browse shows Starter Workouts by Zone and length. My Library holds your own.",
+      "The Workouts grid shows Starter Workouts and your own. Filter by Source or search by name.",
     action: "Go to Workouts",
     target: "workouts",
   },

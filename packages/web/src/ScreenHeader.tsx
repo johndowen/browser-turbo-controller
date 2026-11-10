@@ -5,7 +5,7 @@ import { Button, PageHeader } from "./components.js";
 /** One line per screen, shown the first time it is visited. */
 export const HINTS: Record<HintScreen, string> = {
   home: "Home shows what to ride next and how your week is going.",
-  workouts: "Browse ready-made Workouts, or build your own in My Library.",
+  workouts: "Pick a ready-made Workout, or build your own with New Workout.",
   calendar: "Plan Workouts on future days; a Ride replaces that day's plan.",
   fitness: "Fitness, Fatigue and Form show how your training is building.",
   settings: "Your numbers, appearance, connections and data live here.",

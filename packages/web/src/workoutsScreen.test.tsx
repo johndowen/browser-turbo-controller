@@ -1,15 +1,21 @@
 import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type Tab, type View, WorkoutsScreen } from "./WorkoutsScreen.js";
+import { type Source, type View, WorkoutsScreen } from "./WorkoutsScreen.js";
 
 const noop = () => undefined;
-const render = (library: Library, tab: Tab = "browse", view?: View) =>
+const render = (
+  library: Library,
+  source: Source = "all",
+  view?: View,
+  query = "",
+) =>
   renderToStaticMarkup(
     <WorkoutsScreen
       library={library}
       ftp={200}
-      initialTab={tab}
+      initialSource={source}
+      initialQuery={query}
       {...(view ? { initialView: view } : {})}
       onChange={noop}
       onRide={noop}
@@ -18,16 +24,44 @@ const render = (library: Library, tab: Tab = "browse", view?: View) =>
   );
 
 describe("Workouts screen", () => {
-  it("opens on Browse with Starter Workouts by Main Zone, a length filter, duration and Load", async () => {
-    const html = render(await Library.open(memoryLibraryStore(), () => "id"));
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Browse</);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>My Library</);
-    for (const zone of ["Active recovery", "Endurance"])
-      expect(html).toContain(`<h2 class="wk-heading">${zone}</h2>`);
-    for (const l of [30, 45, 60, 90]) expect(html).toContain(`>${l} min<`);
+  it("lists Starter and own Workouts in one grid with graph, duration, Load and Main Zone chip", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("My Tempo", "Main\n-10m 80%");
+    const html = render(lib);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>All</);
+    expect(html).toContain(">Starter<");
+    expect(html).toContain(">Mine<");
     expect(html).toContain(STARTER_WORKOUTS[0]?.name);
-    expect(html).toMatch(/Load \d+/);
+    expect(html).toContain("My Tempo");
     expect(html).toContain("<svg");
+    expect(html).toMatch(/\d+ min · Load \d+/);
+    expect(html).toContain('class="chip"');
+    expect(html).toContain("wk-grid");
+  });
+
+  it("Source Mine shows only the Rider's Workouts", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("My Tempo", "Main\n-10m 80%");
+    const html = render(lib, "mine");
+    expect(html).toContain("My Tempo");
+    expect(html).not.toContain(STARTER_WORKOUTS[0]?.name);
+  });
+
+  it("Source Starter shows only Starter Workouts", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("My Tempo", "Main\n-10m 80%");
+    const html = render(lib, "starter");
+    expect(html).not.toContain("My Tempo");
+    expect(html).toContain(STARTER_WORKOUTS[0]?.name);
+  });
+
+  it("an empty Mine offers a way back to every Workout", async () => {
+    const html = render(
+      await Library.open(memoryLibraryStore(), () => "id"),
+      "mine",
+    );
+    expect(html).toContain("No Workouts of your own yet");
+    expect(html).toContain("Show all Workouts");
   });
 
   it("does not show the builder", async () => {
@@ -37,23 +71,20 @@ describe("Workouts screen", () => {
   });
 });
 
-describe("My Library", () => {
-  it("points an empty library to Browse", async () => {
-    const html = render(
-      await Library.open(memoryLibraryStore(), () => "id"),
-      "library",
-    );
-    expect(html).toContain("No Workouts yet");
-    expect(html).toContain("Browse Starter Workouts");
-  });
-
-  it("lists the Rider's Workouts with duration and Load", async () => {
+describe("Workouts search", () => {
+  it("narrows the grid by name", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
     await lib.create("My Tempo", "Main\n-10m 80%");
-    const html = render(lib, "library");
+    const html = render(lib, "all", undefined, "tempo");
     expect(html).toContain("My Tempo");
-    expect(html).toContain("10 min");
-    expect(html).not.toContain("No Workouts yet");
+    expect(html).not.toContain(STARTER_WORKOUTS[0]?.name);
+  });
+
+  it("shows an empty state with a way out when nothing matches", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    const html = render(lib, "all", undefined, "zzzz-nothing");
+    expect(html).toContain("No Workouts match");
+    expect(html).toContain("Show all Workouts");
   });
 });
 
@@ -61,7 +92,7 @@ describe("Workout detail", () => {
   it("a saved Workout has Ride as the one primary action, Edit and Duplicate secondary", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
     await lib.create("My Tempo", "Main\n-10m 80%");
-    const html = render(lib, "library", {
+    const html = render(lib, "mine", {
       kind: "detail",
       source: "saved",
       id: "w1",
@@ -77,7 +108,7 @@ describe("Workout detail", () => {
   it("a Starter Workout can be saved but has no Edit or Delete", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
     const starter = STARTER_WORKOUTS[0];
-    const html = render(lib, "browse", {
+    const html = render(lib, "starter", {
       kind: "detail",
       source: "starter",
       id: starter?.id ?? "",
@@ -92,6 +123,6 @@ describe("Workout detail", () => {
     const lib = await Library.open(memoryLibraryStore(), () => "copy");
     const starter = STARTER_WORKOUTS[0];
     await lib.saveStarterWorkout(starter?.id ?? "");
-    expect(render(lib, "library")).toContain(starter?.name);
+    expect(render(lib, "mine")).toContain(starter?.name);
   });
 });

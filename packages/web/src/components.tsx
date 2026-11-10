@@ -53,16 +53,33 @@ export function Button({
   );
 }
 
-/** A raised panel that groups one thing. */
+/** A raised panel that groups one thing. With onSelect the whole card is one button that opens what it shows. */
 export function Card({
   as: Tag = "div",
   className,
+  onSelect,
+  children,
   ...rest
 }: HTMLAttributes<HTMLElement> & {
   as?: "div" | "section" | "nav" | "details" | "article";
   open?: boolean;
+  onSelect?: () => void;
 }) {
-  return <Tag {...rest} className={join("card", className)} />;
+  if (onSelect)
+    return (
+      <button
+        type="button"
+        className={join("card", "card--select", className)}
+        onClick={onSelect}
+      >
+        {children}
+      </button>
+    );
+  return (
+    <Tag {...rest} className={join("card", className)}>
+      {children}
+    </Tag>
+  );
 }
 
 /** A label, or (with onClick) a filter that is on or off. */

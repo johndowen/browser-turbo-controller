@@ -6,12 +6,8 @@ import {
   mainZone,
   parseWorkout,
   planWorkout,
-  STARTER_LENGTHS,
   STARTER_WORKOUTS,
-  type StarterLength,
   type StoredWorkout,
-  summariseStarter,
-  ZONES,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
@@ -22,9 +18,16 @@ import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
-import { Button, EmptyState, FilterBar } from "./components.js";
+import { Button, Card, Chip, EmptyState, FilterBar } from "./components.js";
 
-export type Tab = "browse" | "library";
+export type Source = "all" | "starter" | "mine";
+
+interface LibraryCard {
+  key: string;
+  view: View;
+  name: string;
+  text: string;
+}
 export type View =
   | { kind: "list" }
   | { kind: "detail"; source: "starter" | "saved"; id: string }
@@ -56,7 +59,7 @@ function Graph({ text, ftp }: { text: string; ftp: number | null }) {
 }
 
 /**
- * Workouts: Browse (Starter Workouts) and My Library tabs. Opening a Workout
+ * Workouts: one grid of Starter and own Workouts with a Source filter and search. Opening a Workout
  * shows a read-only detail; the builder only appears for Edit or New Workout.
  */
 export function WorkoutsScreen({
@@ -65,14 +68,16 @@ export function WorkoutsScreen({
   onChange,
   onRide,
   onOpenSettings,
-  initialTab = "browse",
+  initialSource = "all",
+  initialQuery = "",
   initialView = { kind: "list" },
   initialPlanning = false,
   today = localDay(Date.now()),
 }: {
   initialPlanning?: boolean;
   today?: string;
-  initialTab?: Tab;
+  initialSource?: Source;
+  initialQuery?: string;
   initialView?: View;
   library: Library;
   ftp: number | null;
@@ -80,9 +85,9 @@ export function WorkoutsScreen({
   onRide: (workout: { name: string; text: string }) => void;
   onOpenSettings: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>(initialTab);
+  const [source, setSource] = useState<Source>(initialSource);
+  const [query, setQuery] = useState(initialQuery);
   const [view, setView] = useState<View>(initialView);
-  const [length, setLength] = useState<StarterLength | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
   const [planDate, setPlanDate] = useState(today);
@@ -122,7 +127,7 @@ export function WorkoutsScreen({
       const copy = await library.saveStarterWorkout(item.id);
       onChange();
       if (copy) {
-        setTab("library");
+        setSource("mine");
         setNotice(`Saved "${copy.name}" to My Library`);
         setView({ kind: "detail", source: "saved", id: copy.id });
       }
@@ -226,120 +231,100 @@ export function WorkoutsScreen({
     );
   }
 
-  const shown = STARTER_WORKOUTS.filter(
-    (w) => length === null || w.length === length,
-  );
+  const needle = query.trim().toLowerCase();
+  const cards: LibraryCard[] = [
+    ...(source === "mine"
+      ? []
+      : STARTER_WORKOUTS.map((w) => ({
+          key: `starter:${w.id}`,
+          view: { kind: "detail", source: "starter", id: w.id } as const,
+          name: w.name,
+          text: w.text,
+        }))),
+    ...(source === "starter"
+      ? []
+      : library.workouts.map((w) => ({
+          key: `saved:${w.id}`,
+          view: { kind: "detail", source: "saved", id: w.id } as const,
+          name: w.name,
+          text: w.text,
+        }))),
+  ].filter((c) => needle === "" || c.name.toLowerCase().includes(needle));
   return (
     <section className="wk-screen">
       <ScreenHeader library={library} screen="workouts" title="Workouts" />
-      <FilterBar
-        label="Workouts view"
-        value={tab}
-        onChange={(t) => {
-          setTab(t);
-          setNotice(null);
-        }}
-        options={[
-          { value: "browse", label: "Browse" },
-          { value: "library", label: "My Library" },
-        ]}
-      />
+      <div className="wk-controls">
+        <FilterBar
+          label="Source"
+          value={source}
+          onChange={(v) => {
+            setSource(v);
+            setNotice(null);
+          }}
+          options={[
+            { value: "all", label: "All" },
+            { value: "starter", label: "Starter" },
+            { value: "mine", label: "Mine" },
+          ]}
+        />
+        <input
+          type="search"
+          className="wk-search"
+          aria-label="Search Workouts by name"
+          placeholder="Search by name"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button
+          variant="primary"
+          onClick={() => setView({ kind: "edit", isNew: true })}
+        >
+          New Workout
+        </Button>
+      </div>
       {notice ? <small className="wk-muted">{notice}</small> : null}
-      {tab === "browse" ? (
-        <div className="card">
-          <FilterBar
-            label="Length"
-            value={length}
-            onChange={setLength}
-            options={[
-              { value: null, label: "All" },
-              ...STARTER_LENGTHS.map((l) => ({ value: l, label: `${l} min` })),
-            ]}
-          />
-          {ZONES.map((zone) => {
-            const items = shown.filter((w) => mainZone(w.text)?.id === zone.id);
-            if (items.length === 0) return null;
+      {cards.length === 0 ? (
+        <EmptyState
+          icon={<Icon name="workouts" />}
+          title={
+            needle !== "" ? "No Workouts match" : "No Workouts of your own yet"
+          }
+          actions={
+            <Button
+              onClick={() => {
+                setQuery("");
+                setSource("all");
+              }}
+            >
+              Show all Workouts
+            </Button>
+          }
+        >
+          {needle !== ""
+            ? "Try a different name, or show every Workout."
+            : "Your own Workouts live here. Save a Starter Workout to begin."}
+        </EmptyState>
+      ) : (
+        <ul className="wk-grid">
+          {cards.map((c) => {
+            const s = summarise(c.text, ftp);
+            const zone = mainZone(c.text, ftp);
             return (
-              <section key={zone.id} aria-label={zone.name}>
-                <h2 className="wk-heading">{zone.name}</h2>
-                <ul className="wk-items">
-                  {items.map((w) => {
-                    const sum = summariseStarter(w);
-                    const rel = summarise(w.text, ftp);
-                    return (
-                      <li key={w.id}>
-                        <Button
-                          block
-                          onClick={() =>
-                            setView({
-                              kind: "detail",
-                              source: "starter",
-                              id: w.id,
-                            })
-                          }
-                        >
-                          <strong>{w.name}</strong>
-                          <span className="wk-muted">
-                            {" "}
-                            {minutes(sum.durationSeconds)} ·{" "}
-                            {loadText(rel ? rel.load : null)}
-                          </span>
-                        </Button>
-                        <Graph text={w.text} ftp={ftp} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
+              <li key={c.key}>
+                <Card className="wk-card" onSelect={() => setView(c.view)}>
+                  <Graph text={c.text} ftp={ftp} />
+                  <strong className="wk-card__name">{c.name}</strong>
+                  <span className="wk-card__meta wk-muted">
+                    {s
+                      ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
+                      : null}
+                  </span>
+                  {zone ? <Chip>{zone.name}</Chip> : null}
+                </Card>
+              </li>
             );
           })}
-        </div>
-      ) : (
-        <div className="card">
-          <p className="wk-row">
-            <Button onClick={() => setView({ kind: "edit", isNew: true })}>
-              New Workout
-            </Button>
-          </p>
-          {library.workouts.length === 0 ? (
-            <EmptyState
-              icon={<Icon name="workouts" />}
-              title="No Workouts yet"
-              actions={
-                <Button variant="primary" onClick={() => setTab("browse")}>
-                  Browse Starter Workouts
-                </Button>
-              }
-            >
-              Your own Workouts live here. Find one to start from in Browse.
-            </EmptyState>
-          ) : (
-            <ul className="wk-items">
-              {library.workouts.map((w) => {
-                const s = summarise(w.text, ftp);
-                return (
-                  <li key={w.id}>
-                    <Button
-                      block
-                      onClick={() =>
-                        setView({ kind: "detail", source: "saved", id: w.id })
-                      }
-                    >
-                      <strong>{w.name}</strong>
-                      {s ? (
-                        <span className="wk-muted">
-                          {" "}
-                          {minutes(s.durationSeconds)} · {loadText(s.load)}
-                        </span>
-                      ) : null}
-                    </Button>
-                    <Graph text={w.text} ftp={ftp} />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+        </ul>
       )}
     </section>
   );

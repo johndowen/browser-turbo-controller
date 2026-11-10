@@ -70,6 +70,7 @@ export function Catalogue() {
       </Section>
       <Section name="Card">
         <Card>A card groups one thing.</Card>
+        <Card onSelect={() => undefined}>A card that opens what it shows.</Card>
       </Section>
       <Section name="Stat pill">
         <div className="stat-pill-row">
