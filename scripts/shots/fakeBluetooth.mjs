@@ -5,7 +5,7 @@
 // TypeScript fake in packages/web/src/testing, which is the same model.
 //
 // Scenario: "fakeBluetooth": { "devices": [{ "kind": "turbo" | "heart-rate-strap" | "power-meter",
-//   "name": "...", "watts": 150, "cadence": 85, "bpm": 140 }] }
+//   "name": "...", "watts": 150, "cadence": 85, "bpm": 140, "unreachable": true }] }
 // Steps: { "drop": "<name>" } loses the link and keeps the device out of range;
 //        { "restore": "<name>" } brings it back in range so the app's reconnect succeeds.
 
@@ -81,7 +81,7 @@ export function installFakeBluetooth(devices) {
         return connected;
       },
       async connect() {
-        if (!inRange)
+        if (!inRange || spec.unreachable)
           throw new DOMException("Device is out of range", "NetworkError");
         connected = true;
         return gatt;
@@ -114,7 +114,8 @@ export function installFakeBluetooth(devices) {
     device.restore = () => {
       inRange = true;
     };
-    device.available = () => inRange && !connected;
+    // "unreachable": the chooser offers it but every connect fails, like a Turbo in another building.
+    device.available = () => (spec.unreachable || inRange) && !connected;
     return device;
   };
   const list = devices.map(make);

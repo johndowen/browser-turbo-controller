@@ -241,6 +241,14 @@ function connectTurboWithRetry(
   }, wait);
 }
 
+/** The Rider-facing words for a failed pairing; the raw browser error goes to the log only. */
+function pairingFailure(label: string, raw: string): string {
+  if (/refused to be controlled/i.test(raw))
+    return `The ${label} would not let this app control it. Another app, such as Zwift or a phone, may be controlling it. Close that app and try again.`;
+  const wake = label === "Turbo" ? "Spin the cranks to wake it" : "Wake it";
+  return `Could not reach the ${label}. ${wake}, move closer, and close any other app connected to it, such as Zwift or a phone. Then try again.`;
+}
+
 export type PairResult =
   | { ok: true; turbo: FtmsTurbo; id: string }
   | { ok: false; message: string };
@@ -273,9 +281,9 @@ export async function pairTurbo(
       ok: false as const,
       message: /cancel|chosen/i.test(message)
         ? "No Turbo was chosen."
-        : `Could not pair the Turbo: ${message}`,
+        : pairingFailure("Turbo", message),
     };
-    trace("outcome", { ok: false, message: result.message });
+    trace("outcome", { ok: false, message: result.message, error: message });
     return result;
   } finally {
     done();
@@ -372,9 +380,9 @@ async function pairSensor(
       ok: false as const,
       message: /cancel|chosen/i.test(message)
         ? `No ${label} was chosen.`
-        : `Could not pair the ${label}: ${message}`,
+        : pairingFailure(label, message),
     };
-    trace("outcome", { ok: false, message: result.message });
+    trace("outcome", { ok: false, message: result.message, error: message });
     return result;
   } finally {
     done();

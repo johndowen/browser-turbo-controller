@@ -1,0 +1,17 @@
+{
+  "fakeBluetooth": {
+    "devices": [
+      { "kind": "turbo", "name": "Far Turbo", "unreachable": true },
+      { "kind": "heart-rate-strap", "name": "Far Strap", "unreachable": true }
+    ]
+  },
+  "steps": [
+    { "click": "Devices" },
+    { "click": { "css": ".devices__item:nth-child(1) button" } },
+    { "wait": 3000 },
+    { "shot": "pairing-failure-turbo" },
+    { "click": { "css": ".devices__item:nth-child(2) button" } },
+    { "wait": 3000 },
+    { "shot": "pairing-failure-strap" }
+  ]
+}

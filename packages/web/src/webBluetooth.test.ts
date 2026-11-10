@@ -270,6 +270,19 @@ describe("the log of a manual pairing", () => {
     expect(log.entries().every((e) => e.source === "pairing")).toBe(true);
   });
 
+  it("keeps the raw browser error beside the Rider's message", async () => {
+    const log = newLog();
+    const device = fake.add(turboSpec());
+    device.gatt.connect = async () => {
+      throw new DOMException("Connection attempt failed.", "NetworkError");
+    };
+    await pairTurbo(() => {}, log);
+    expect(entry(log, "outcome")).toMatchObject({
+      ok: false,
+      error: "Connection attempt failed.",
+    });
+  });
+
   it("records a chooser that finds nothing", async () => {
     const log = newLog();
     await pairTurbo(() => {}, log);
@@ -475,5 +488,53 @@ describe("the fake's optional granted-device parts", () => {
     const bare = createFakeBluetooth({ grantedDevices: false });
     expect("getDevices" in bare.api).toBe(false);
     expect("forget" in bare.add(turboSpec())).toBe(false);
+  });
+});
+
+describe("pairing failure messages", () => {
+  const refuseControl = (request: Uint8Array) =>
+    Uint8Array.from([0x80, request[0] ?? 0, 0x03]);
+
+  it("tells the Rider to wake a Turbo, move closer and close other apps", async () => {
+    const device = fake.add(turboSpec());
+    device.gatt.connect = async () => {
+      throw new DOMException("Connection attempt failed.", "NetworkError");
+    };
+    const result = await pairTurbo(() => {});
+    expect(result).toMatchObject({ ok: false });
+    const message = (result as { message: string }).message;
+    expect(message).toContain("Spin the cranks");
+    expect(message).toContain("move closer");
+    expect(message).toContain("Zwift");
+    expect(message).not.toContain("Connection attempt failed");
+  });
+
+  it.each([
+    ["heart-rate strap", heartRateStrapSpec, pairHeartRateStrap],
+    ["power meter", powerMeterSpec, pairPowerMeter],
+  ] as const)(
+    "tells the Rider what to try for a %s",
+    async (label, spec, pair) => {
+      const device = fake.add(spec());
+      device.gatt.connect = async () => {
+        throw new DOMException("Connection attempt failed.", "NetworkError");
+      };
+      const result = await pair();
+      const message = (result as { message: string }).message;
+      expect(message).toContain(`Could not reach the ${label}`);
+      expect(message).toContain("move closer");
+      expect(message).not.toContain("Connection attempt failed");
+    },
+  );
+
+  it("says another app may be controlling a Turbo that refuses control", async () => {
+    fake.add({
+      ...turboSpec(),
+      answerWrite: (_c, request) => refuseControl(request),
+    });
+    const result = await pairTurbo(() => {});
+    const message = (result as { message: string }).message;
+    expect(message).toContain("Another app");
+    expect(message).not.toContain("refused to be controlled");
   });
 });
