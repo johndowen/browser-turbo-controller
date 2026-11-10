@@ -17,6 +17,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `start` (default none): a URL hash to open first, e.g. `"#catalogue"` for the component catalogue.
 - `{ "click": "Name" }`: press the button or link with that name (the Settings
   section summaries count). `{ "click": { "css": "..." } }` uses a CSS selector.
+- `{ "type": { "css": "...", "text": "..." } }`: fill the first matching field with text.
 - `{ "shot": "name" }`: save `shots/<name>-<width>.png`.
 
 Exit code is non-zero when a screen logs a console error or a click target is missing.

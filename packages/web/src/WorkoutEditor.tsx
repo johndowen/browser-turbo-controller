@@ -67,6 +67,7 @@ export function WorkoutEditor({
   const [fixLine, setFixLine] = useState<number | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const parsed = useMemo(() => parseWorkout(text), [text]);
+  const blank = text.trim() === "";
   const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
 
   // The selected Step, by place in playing order, so a bar of the graph and a block agree.
@@ -291,7 +292,9 @@ export function WorkoutEditor({
       </Card>
 
       <Card className="wk-editor__preview">
-        {parsed.ok ? (
+        {blank ? (
+          <p className="wk-empty">Your Workout graph appears here.</p>
+        ) : parsed.ok ? (
           <div role="status" className="wk-box wk-box--ok">
             Valid Workout
           </div>
@@ -307,6 +310,10 @@ export function WorkoutEditor({
             </ul>
           </div>
         )}
+
+        {!blank && !parsed.ok ? (
+          <p className="wk-empty">Your Workout graph appears here.</p>
+        ) : null}
 
         {plan && !plan.percent ? (
           <p>

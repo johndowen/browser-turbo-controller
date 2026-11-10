@@ -140,6 +140,18 @@ async function run(name, scenario, width, base, problems) {
           );
           return;
         }
+      } else if (step.type !== undefined) {
+        try {
+          await page
+            .locator(step.type.css)
+            .first()
+            .fill(step.type.text, { timeout: STEP_TIMEOUT });
+        } catch {
+          problems.push(
+            `${where}: type target missing: ${JSON.stringify(step.type)}`,
+          );
+          return;
+        }
       } else if (step.shot !== undefined) {
         await page.waitForTimeout(SETTLE_MS); // let screen transitions finish
         await page.screenshot({

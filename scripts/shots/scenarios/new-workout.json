@@ -4,6 +4,17 @@
     { "click": "New Workout" },
     { "shot": "new-workout-gallery" },
     { "click": "Blank" },
-    { "shot": "new-workout-editor" }
+    { "shot": "new-workout-editor" },
+    { "click": "Text" },
+    { "shot": "new-workout-text-blank" },
+    { "type": { "css": "#workout-text", "text": "nonsense here" } },
+    { "shot": "new-workout-text-invalid" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Warm up\n-10m 58%\n-5m ramp 40-90%"
+      }
+    },
+    { "shot": "new-workout-text-valid" }
   ]
 }
