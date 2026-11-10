@@ -14,8 +14,8 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
+import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
-import { useBack } from "./remoteNavigation.js";
 
 function todayText(): string {
   const d = new Date();

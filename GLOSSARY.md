@@ -112,10 +112,6 @@ _Avoid_: Preset, template (template is for Workouts a Rider saves)
 The two ways to edit a Workout in the builder. Visual mode edits Steps as blocks and on the preview graph; Text mode edits the notation directly. Both edit the same Workout.
 _Avoid_: Simple/advanced mode, YAML, code
 
-**Remote**:
-A handheld input device the Rider uses to move through the screens and select options without a mouse or keyboard, such as an Xbox gamepad. During a Ride it also toggles Paused and applies Intensity Adjustments.
-_Avoid_: Controller (that is ambiguous with the Turbo)
-
 **Fitness**:
 A long-term measure of the Rider's accumulated training, built from their daily Load over roughly the last six weeks. It rises slowly with consistent riding and falls slowly with rest.
 _Avoid_: CTL, chronic training load

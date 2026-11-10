@@ -8,6 +8,7 @@ import {
 import { useEffect, useReducer, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
+import { askConfirm, ConfirmHost } from "./confirm.js";
 import { FitnessView } from "./FitnessView.js";
 import { formatClock } from "./format.js";
 import { type Screen, showsMenu } from "./menu.js";
@@ -17,11 +18,6 @@ import {
   RideScreen,
   type RideScreenProps,
 } from "./RideScreen.js";
-import {
-  askConfirm,
-  ConfirmHost,
-  GamepadIndicator,
-} from "./remoteNavigation.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { SetupFlow } from "./SetupFlow.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -107,7 +103,6 @@ export function App() {
   return (
     <main className="app-main">
       <ConfirmHost />
-      <GamepadIndicator />
       {error ? (
         <p role="alert">Browser storage is unavailable: {error}</p>
       ) : null}

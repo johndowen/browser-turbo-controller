@@ -60,7 +60,7 @@ const css = strip(
     "history.css",
     "preRide.css",
     "ride.css",
-    "remote.css",
+    "focus.css",
   ]
     .map(read)
     .join("\n"),

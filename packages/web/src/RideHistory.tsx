@@ -18,9 +18,9 @@ import {
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
+import { askConfirm, useBack } from "./confirm.js";
 import { formatClock, formatDuration } from "./format.js";
 import { EmptyState, Icon } from "./icons.js";
-import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile, postToIntervals } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>

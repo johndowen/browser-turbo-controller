@@ -2,7 +2,7 @@ import { Icon } from "./icons.js";
 import { MENU_ITEMS, type Screen } from "./menu.js";
 import "./bottomMenu.css";
 
-/** Floating bottom menu. Native buttons, so the keyboard and the Remote (left/right, select) operate them. */
+/** Floating bottom menu. Native buttons, so the keyboard operates them. */
 export function BottomMenu({
   current,
   onSelect,

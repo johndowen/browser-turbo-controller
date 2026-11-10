@@ -9,11 +9,11 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { askConfirm, useBack } from "./confirm.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { RiderForm } from "./RiderForm.js";
-import { askConfirm, useBack } from "./remoteNavigation.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {

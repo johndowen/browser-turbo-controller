@@ -163,15 +163,6 @@ export {
   validateRider,
 } from "./profile.js";
 export {
-  createRemote,
-  type GamepadSnapshot,
-  REPEAT_DELAY_MS,
-  REPEAT_INTERVAL_MS,
-  type Remote,
-  type RemoteInput,
-  STICK_DEAD_ZONE,
-} from "./remote.js";
-export {
   type ActionResult,
   type Clock,
   type ConnectionState,
@@ -200,7 +191,6 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
-export { isRideControl, type RideRemote, rideRemote } from "./rideRemote.js";
 export {
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,

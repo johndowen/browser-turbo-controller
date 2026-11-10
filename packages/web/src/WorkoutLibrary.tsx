@@ -10,9 +10,9 @@ import {
   type WorkoutError,
 } from "@turbo/core";
 import { type ChangeEvent, useRef, useState } from "react";
+import { askConfirm } from "./confirm.js";
 import { EmptyState } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
-import { askConfirm } from "./remoteNavigation.js";
 import { downloadText } from "./storage.js";
 import { WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";

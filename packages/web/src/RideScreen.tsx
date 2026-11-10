@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { askConfirm, useBack } from "./confirm.js";
 import {
   arcFraction,
   onZoneColour,
@@ -34,7 +35,6 @@ import {
   targetAngle,
 } from "./dial.js";
 import { formatClock } from "./format.js";
-import { askConfirm, useBack, useRideRemote } from "./remoteNavigation.js";
 import {
   pairHeartRateStrap,
   pairPowerMeter,
@@ -288,10 +288,6 @@ export function RideScreen({
   };
 
   useBack(() => void close());
-  useRideRemote(discarded ? null : ride, (result) => {
-    setMessage(result.ok ? null : { text: result.message, bad: true });
-    refresh();
-  });
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;
