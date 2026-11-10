@@ -3,12 +3,13 @@ import {
   type Library,
   localDay,
   type PlannedWorkout,
-  type PlanRide,
+  type RideSummary,
   STARTER_WORKOUTS,
+  trainingCalendar,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
-import { formatDuration } from "./format.js";
+import { dayLabel, formatDuration } from "./format.js";
 import {
   movePlanTo,
   type PlanOutcome,
@@ -16,36 +17,11 @@ import {
   planDuration,
   planOnDate,
 } from "./planning.js";
-import {
-  NotRiddenCard,
-  percentText,
-  planStatus,
-  WeekPlanSummary,
-} from "./planStatus.js";
+import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 
 const WEEKS = 4;
-
-const parseDate = (key: string) => {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
-};
-const addDays = (key: string, n: number) => {
-  const d = parseDate(key);
-  d.setDate(d.getDate() + n);
-  return localDay(d.getTime());
-};
-const dayLabel = (key: string) =>
-  parseDate(key).toLocaleDateString(undefined, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-const mondayOf = (key: string) => {
-  const dow = (parseDate(key).getDay() + 6) % 7;
-  return addDays(key, -dow);
-};
 
 /** Plan Load as shown on a card: rounded, or a prompt to set the FTP. */
 export const planLoadText = (plan: PlannedWorkout) =>
@@ -71,7 +47,7 @@ export function PlanningCalendar({
   today?: string;
   initialPickDate?: string | null;
   /** Kept Rides; a Ride on a planned date takes the plan's place. */
-  rides?: readonly PlanRide[];
+  rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
   /** Ride a plan, using the plan's own copy of the Workout. */
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
@@ -81,11 +57,6 @@ export function PlanningCalendar({
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
   const [tab, setTab] = useState<"browse" | "library">("browse");
   const [message, setMessage] = useState<string | null>(null);
-  const first = mondayOf(today);
-  const weeks = Array.from({ length: WEEKS }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => addDays(first, w * 7 + d)),
-  );
-
   const finish = (outcome: PlanOutcome, done: string) => {
     if (outcome.ok) {
       setMessage(done);
@@ -110,7 +81,13 @@ export function PlanningCalendar({
     onChange();
   };
 
-  const { links, projections } = planStatus(library.plans, rides, today, start);
+  const { horizon } = trainingCalendar({
+    rides,
+    plans: library.plans,
+    today,
+    start,
+    horizonWeeks: WEEKS,
+  });
   const mine = library.workouts;
   return (
     <section className="plan-calendar" aria-label="Plan ahead">
@@ -180,18 +157,20 @@ export function PlanningCalendar({
           <Button onClick={() => setPickDate(null)}>Cancel</Button>
         </Card>
       ) : null}
-      {weeks.map((days) => {
-        const weekPlan = projections.get(days[0] ?? "");
+      {horizon.map((week) => {
         return (
-          <div key={days[0]}>
-            {weekPlan ? (
-              <WeekPlanSummary week={weekPlan} today={today} />
+          <div key={week.weekStart}>
+            {week.projection ? (
+              <WeekPlanSummary
+                week={week.projection}
+                projected={week.isProjected}
+              />
             ) : null}
             <div className="plan-week">
-              {days.map((date) => {
-                const p = library.plans.find((x) => x.date === date);
+              {week.days.map((link) => {
+                const date = link.date;
+                const p = link.plan;
                 const seconds = p ? planDuration(p) : null;
-                const link = links.get(date);
                 return (
                   <div
                     className={
@@ -200,13 +179,13 @@ export function PlanningCalendar({
                     key={date}
                   >
                     <div className="plan-day-name">{dayLabel(date)}</div>
-                    {link?.status === "achieved" ? (
+                    {link.status === "achieved" ? (
                       <p className="plan-muted">
                         Ridden
                         {percentText(link) ? ` · ${percentText(link)}` : ""}
                       </p>
-                    ) : link?.status === "not ridden" ? (
-                      <NotRiddenCard name={link.plan.name} />
+                    ) : link.status === "not ridden" ? (
+                      <NotRiddenCard name={p?.name ?? ""} />
                     ) : p ? (
                       <Card compact>
                         <b>{p.name}</b>
