@@ -10,7 +10,7 @@ import { BottomMenu } from "./BottomMenu.js";
 import { CalendarView } from "./CalendarView.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { FitnessView } from "./FitnessView.js";
-import { formatClock } from "./format.js";
+import { HomeScreen } from "./HomeScreen.js";
 import { type Screen, showsMenu } from "./menu.js";
 import {
   createSimulation,
@@ -37,8 +37,9 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   // Kept while riding, so Back from the Ride screen returns to where the Rider was.
-  const [screen, setScreen] = useState<Screen>("workouts");
+  const [screen, setScreen] = useState<Screen>("home");
   const showWorkouts = () => setScreen("workouts");
+  const [turboUsed, setTurboUsed] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [riding, setRiding] = useState<RideScreenProps["source"] | null>(null);
@@ -117,6 +118,7 @@ export function App() {
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           onClose={close}
+          onTurboPaired={() => setTurboUsed(true)}
         />
       ) : library && (library.needsSetup || rerunSetup) ? (
         <SetupFlow
@@ -131,7 +133,7 @@ export function App() {
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}
-          onBack={showWorkouts}
+          onBack={() => setScreen("home")}
           onRunSetup={() => setRerunSetup(true)}
           onDataChanged={() => {
             setDataVersion((n) => n + 1);
@@ -140,67 +142,59 @@ export function App() {
           }}
         />
       ) : library ? (
-        <>
-          {interrupted ? (
-            <section role="alert" className="app-interrupted">
-              <p>
-                The Ride <b>{interrupted.state.name}</b> was interrupted at{" "}
-                {formatClock(interrupted.state.workoutSeconds)} of Workout time.
-                Resume it to carry on in the same Ride File; it comes back
-                Paused and you pair the Turbo again first.
-              </p>
-              <button type="button" onClick={resume} disabled={!rideFiles}>
-                Resume Ride
-              </button>{" "}
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={() => void discard()}
-              >
-                Discard…
-              </button>
-            </section>
+        <div className="screen" key={screen}>
+          {screen === "home" && rideFiles && (
+            <HomeScreen
+              library={library}
+              rideFiles={rideFiles}
+              refreshKey={viewRefreshKey}
+              turboUsed={turboUsed}
+              interrupted={interrupted}
+              canResume={rideFiles !== null}
+              onResume={resume}
+              onDiscard={() => void discard()}
+              onSetNumbers={() => setRerunSetup(true)}
+              onRide={(ride) => setRiding({ kind: "new", ...ride })}
+            />
+          )}
+          {screen === "workouts" && (
+            <WorkoutsScreen
+              library={library}
+              ftp={library.ftp}
+              onChange={refresh}
+              onOpenSettings={() => setScreen("settings")}
+              onRide={(workout) =>
+                setRiding({
+                  kind: "new",
+                  name: workout.name,
+                  text: workout.text,
+                })
+              }
+            />
+          )}
+          {rideFiles ? (
+            <>
+              {screen === "calendar" && (
+                <CalendarView
+                  rideFiles={rideFiles}
+                  library={library}
+                  refreshKey={viewRefreshKey}
+                  startingForm={library.startingForm}
+                  onOpenSettings={() => setScreen("settings")}
+                  onStartRide={showWorkouts}
+                />
+              )}
+              {screen === "fitness" && (
+                <FitnessView
+                  rideFiles={rideFiles}
+                  refreshKey={viewRefreshKey}
+                  startingForm={library.startingForm}
+                  onStartRide={showWorkouts}
+                />
+              )}
+            </>
           ) : null}
-          <div className="screen" key={screen}>
-            {screen === "workouts" && (
-              <WorkoutsScreen
-                library={library}
-                ftp={library.ftp}
-                onChange={refresh}
-                onOpenSettings={() => setScreen("settings")}
-                onRide={(workout) =>
-                  setRiding({
-                    kind: "new",
-                    name: workout.name,
-                    text: workout.text,
-                  })
-                }
-              />
-            )}
-            {rideFiles ? (
-              <>
-                {screen === "calendar" && (
-                  <CalendarView
-                    rideFiles={rideFiles}
-                    library={library}
-                    refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
-                    onOpenSettings={() => setScreen("settings")}
-                    onStartRide={showWorkouts}
-                  />
-                )}
-                {screen === "fitness" && (
-                  <FitnessView
-                    rideFiles={rideFiles}
-                    refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
-                    onStartRide={showWorkouts}
-                  />
-                )}
-              </>
-            ) : null}
-          </div>
-        </>
+        </div>
       ) : error ? null : (
         <p>Loading…</p>
       )}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 /** The one icon set: simple 24px line icons drawn inline, so nothing loads from a font or CDN. */
 export type IconName =
+  | "home"
   | "workouts"
   | "calendar"
   | "fitness"
@@ -24,6 +25,7 @@ export type IconName =
   | "powerMeter";
 
 const PATHS: Record<IconName, ReactNode> = {
+  home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
   calendar: (
     <>

@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { MENU_ITEMS, showsMenu } from "./menu.js";
 
 describe("bottom menu", () => {
-  it("offers Workouts, Calendar, Fitness and Settings", () => {
+  it("offers Home, Workouts, Calendar, Fitness and Settings", () => {
     expect(MENU_ITEMS.map((i) => i.label)).toEqual([
+      "Home",
       "Workouts",
       "Calendar",
       "Fitness",
