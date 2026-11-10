@@ -229,3 +229,19 @@
 .section__body {
   margin-top: var(--space-3);
 }
+
+/* Facts list inside a card: label left, value right. */
+.card__facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+}
+.card__facts dt {
+  color: var(--color-muted);
+}
+.card__facts dd {
+  margin: 0;
+  text-align: right;
+}

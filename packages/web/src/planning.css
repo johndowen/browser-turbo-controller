@@ -23,11 +23,6 @@
 .plan-muted {
   color: var(--color-muted);
 }
-.plan-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
 .plan-choices {
   list-style: none;
   padding: 0;
@@ -59,4 +54,8 @@
 }
 .calendar-achieved {
   color: var(--color-muted);
+}
+.plan-move input {
+  max-width: 100%;
+  box-sizing: border-box;
 }

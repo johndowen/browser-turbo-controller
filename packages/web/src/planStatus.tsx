@@ -7,6 +7,7 @@ import {
   projectWeeks,
   type WeekProjection,
 } from "@turbo/core";
+import { Card } from "./components.js";
 
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
@@ -69,9 +70,9 @@ export function WeekPlanSummary({
 /** Muted card for a past Planned Workout nobody rode; not an error. */
 export function NotRiddenCard({ name }: { name: string }) {
   return (
-    <div className="plan-card plan-not-ridden">
+    <Card compact status="muted" className="plan-not-ridden">
       <b>{name}</b>
       <span>Not ridden</span>
-    </div>
+    </Card>
   );
 }

@@ -208,7 +208,7 @@ export function PlanningCalendar({
                     ) : link?.status === "not ridden" ? (
                       <NotRiddenCard name={link.plan.name} />
                     ) : p ? (
-                      <div className="plan-card">
+                      <Card compact>
                         <b>{p.name}</b>
                         <span>
                           {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
@@ -234,7 +234,7 @@ export function PlanningCalendar({
                         <Button onClick={() => void remove(date)}>
                           Remove
                         </Button>
-                      </div>
+                      </Card>
                     ) : date >= today ? (
                       <Button
                         compact

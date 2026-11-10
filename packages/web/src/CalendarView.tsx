@@ -36,7 +36,7 @@ import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
-import { Button, FilterBar } from "./components.js";
+import { Card, Chip, FilterBar } from "./components.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -238,11 +238,10 @@ export function CalendarView({
                         />
                       ) : null}
                       {d.rides.map((r) => (
-                        <Button
-                          block
-                          className="calendar-card"
+                        <Card
+                          compact
                           key={r.id}
-                          onClick={() => void show(r.id)}
+                          onSelect={() => void show(r.id)}
                         >
                           <b>{r.name}</b>
                           {percentText(links.get(d.date)) ? (
@@ -250,11 +249,9 @@ export function CalendarView({
                               {percentText(links.get(d.date))}
                             </span>
                           ) : null}
-                          {r.outdoor ? (
-                            <span className="calendar-outdoor">Outdoor</span>
-                          ) : null}
+                          {r.outdoor ? <Chip>Outdoor</Chip> : null}
                           <PowerGraph ride={r} />
-                          <dl>
+                          <dl className="card__facts">
                             <dt>Time</dt>
                             <dd>{formatDuration(r.durationSeconds)}</dd>
                             <dt>Distance</dt>
@@ -282,7 +279,7 @@ export function CalendarView({
                                 : "from power"}
                             </dd>
                           </dl>
-                        </Button>
+                        </Card>
                       ))}
                     </div>
                   ))}
