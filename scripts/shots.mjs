@@ -9,6 +9,7 @@ import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { BLUETOOTH_ARGS, simulateHeartRateStrap } from "./shots/bluetooth.mjs";
+import { installFakeBluetooth } from "./shots/fakeBluetooth.mjs";
 
 const WIDTHS = [390, 1280];
 const HEIGHT = 844;
@@ -128,6 +129,11 @@ async function run(name, scenario, width, base, problems) {
     }
     globalThis.Date = Shifted;
   }, NOW.getTime() - Date.now());
+  if (scenario.fakeBluetooth)
+    await page.addInitScript(
+      installFakeBluetooth,
+      scenario.fakeBluetooth.devices,
+    );
   try {
     if (scenario.bluetooth === "heart-rate-strap")
       await simulateHeartRateStrap(browser, page);
@@ -156,6 +162,14 @@ async function run(name, scenario, width, base, problems) {
           );
           return;
         }
+      } else if (step.drop !== undefined || step.restore !== undefined) {
+        const [call, device] =
+          step.drop !== undefined
+            ? ["__fakeBluetoothDrop", step.drop]
+            : ["__fakeBluetoothRestore", step.restore];
+        await page.evaluate(([c, d]) => window[c](d), [call, device]);
+      } else if (step.wait !== undefined) {
+        await page.waitForTimeout(step.wait);
       } else if (step.shot !== undefined) {
         await page.waitForTimeout(SETTLE_MS); // let screen transitions finish
         await page.screenshot({

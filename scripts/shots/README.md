@@ -24,3 +24,27 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `{ "shot": "name" }`: save `shots/<name>-<width>.png`.
 
 Exit code is non-zero when a screen logs a console error or a click target is missing.
+
+## Scripted fake Bluetooth (`fakeBluetooth`)
+
+`"fakeBluetooth": { "devices": [...] }` installs a fake `navigator.bluetooth` before the page loads
+(`fakeBluetooth.mjs`), so the app's real Web Bluetooth glue pairs, connects, subscribes and writes the
+Turbo control point against it. Without it the simulated Turbo stays the default. Do not combine it
+with `bluetooth`.
+
+Add a device (the chooser offers the first one in range that has the service asked for):
+
+```json
+{ "kind": "turbo", "name": "Fake Turbo", "watts": 180, "cadence": 88 }
+{ "kind": "heart-rate-strap", "name": "Fake Strap", "bpm": 142 }
+{ "kind": "power-meter", "name": "Fake Meter", "watts": 190 }
+```
+
+Each connected device sends its reading every 250 ms. Steps that drive it:
+
+- `{ "drop": "Fake Turbo" }`: the link is lost and the device stays out of range, so reconnects fail.
+- `{ "restore": "Fake Turbo" }`: the device is back in range; the app's next reconnect attempt succeeds
+  (it retries every 2 s).
+- `{ "wait": 1500 }`: wait that many milliseconds (readings arrive, the app reconnects).
+
+See `scenarios/fake-ride-drop.json`: pair a Turbo and a strap, start a Ride, drop the Turbo, restore it.

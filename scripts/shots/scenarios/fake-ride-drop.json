@@ -1,0 +1,29 @@
+{
+  "fakeBluetooth": {
+    "devices": [
+      { "kind": "turbo", "name": "Fake Turbo", "watts": 180, "cadence": 88 },
+      { "kind": "heart-rate-strap", "name": "Fake Strap", "bpm": 142 }
+    ]
+  },
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": { "css": ".preride-device:nth-child(1) button" } },
+    { "click": { "css": ".preride-device:nth-child(2) button" } },
+    { "shot": "fake-paired" },
+    { "click": "Start Ride" },
+    { "wait": 1500 },
+    { "shot": "fake-ride-live" },
+    { "drop": "Fake Turbo" },
+    { "wait": 1500 },
+    { "shot": "fake-ride-dropped" },
+    { "restore": "Fake Turbo" },
+    { "wait": 6000 },
+    { "shot": "fake-ride-recovered" },
+    { "click": "Resume" },
+    { "wait": 1500 },
+    { "shot": "fake-ride-resumed" }
+  ]
+}
