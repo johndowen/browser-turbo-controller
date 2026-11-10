@@ -28,6 +28,7 @@ import {
 import { applyTheme } from "./theme.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
+import { chooseWelcome, firstRunScreen } from "./welcomeFlow.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -67,6 +68,15 @@ export function App() {
     if (theme) applyTheme(theme);
   }, [theme]);
 
+  const chooseAndGo = async (
+    lib: Library,
+    choice: "set-up" | "look-around",
+  ) => {
+    const { runSetup } = await chooseWelcome(lib, choice);
+    setRerunSetup(runSetup);
+    refresh();
+  };
+
   const resume = () => {
     if (!rideFiles || !interrupted) return;
     const sim = createSimulation(interrupted.state.lastTs + 1000);
@@ -100,6 +110,7 @@ export function App() {
     `${screen}:${riding ? "ride" : ""}:${rerunSetup}:${library?.needsWelcome ?? ""}`,
   );
 
+  const first = library ? firstRunScreen(library, rerunSetup) : "app";
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className="app-main">
@@ -121,15 +132,12 @@ export function App() {
           onClose={close}
           onTurboPaired={() => setTurboUsed(true)}
         />
-      ) : library?.needsWelcome ? (
+      ) : library && first === "welcome" ? (
         <WelcomeScreen
-          onSetUp={() => {
-            setRerunSetup(true);
-            void library.markWelcomed().then(refresh);
-          }}
-          onLookAround={() => void library.markWelcomed().then(refresh)}
+          onSetUp={() => void chooseAndGo(library, "set-up")}
+          onLookAround={() => void chooseAndGo(library, "look-around")}
         />
-      ) : library && rerunSetup ? (
+      ) : library && first === "setup" ? (
         <SetupFlow
           library={library}
           onDone={() => {
