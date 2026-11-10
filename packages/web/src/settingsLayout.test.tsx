@@ -34,6 +34,11 @@ describe("Settings layout", () => {
     expect(css).toMatch(/\.settings\s*\{[^}]*margin:\s*0 auto/);
   });
 
+  it("explains Strava as one-way Upload", () => {
+    expect(settings).toMatch(/Strava: Upload sends a finished Ride to Strava/);
+    expect(settings).toMatch(/Nothing is\s+pulled back from Strava/);
+  });
+
   it("explains Connections and keeps Upload and Import as action names", () => {
     expect(settings).toMatch(/Upload sends Rides you\s+finish/);
     expect(settings).toContain("Import brings Outdoor Rides in");

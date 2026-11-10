@@ -183,6 +183,10 @@ export function SettingsScreen({
             intervals.icu keeps your training history. Upload sends Rides you
             finish to it; Import brings Outdoor Rides in from it.
           </p>
+          <p className="muted">
+            Strava: Upload sends a finished Ride to Strava, one way. Nothing is
+            pulled back from Strava.
+          </p>
           <IntervalsForm
             credentials={library.intervalsCredentials}
             onSave={async (athleteId, apiKey) => {
