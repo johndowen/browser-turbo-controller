@@ -8,10 +8,6 @@ import {
   type InterruptedRide,
   type KnownDevice,
   Library,
-  logConnectedDevices,
-  loggedBluetooth,
-  loggedMemory,
-  loggedSearch,
   Ride,
   type RideFileStore,
 } from "@turbo/core";
@@ -67,9 +63,7 @@ export function App() {
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<ConnectedDevices>(connectedDevices()).current;
-  const memory = useRef(
-    btLog ? loggedMemory(localStorageMemory(), btLog) : localStorageMemory(),
-  ).current;
+  const memory = useRef(localStorageMemory()).current;
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
       return memory.list(kind);
@@ -78,31 +72,27 @@ export function App() {
     }
   };
   const search = useRef<DeviceSearch>(
-    (() => {
-      const created = deviceSearch({
-        memory,
-        bluetooth: btLog
-          ? loggedBluetooth(webBluetoothPort(btLog), btLog, () => Date.now())
-          : webBluetoothPort(btLog),
-        timer: {
-          now: () => Date.now(),
-          every: (ms, fn) => {
-            const id = setInterval(fn, ms);
-            return () => clearInterval(id);
-          },
+    deviceSearch({
+      memory,
+      bluetooth: webBluetoothPort(btLog),
+      timer: {
+        now: () => Date.now(),
+        every: (ms, fn) => {
+          const id = setInterval(fn, ms);
+          return () => clearInterval(id);
         },
-        devices,
-      });
-      return btLog ? loggedSearch(created, btLog) : created;
-    })(),
+      },
+      devices,
+      log: btLog,
+    }),
   ).current;
   useEffect(() => {
     if (!btLog) return;
-    const stops = [logConnectedDevices(devices, btLog), logAdapter(btLog)];
+    const stops = [logAdapter(btLog)];
     return () => {
       for (const stop of stops) stop();
     };
-  }, [devices]);
+  }, []);
   // Looks for Known devices from the moment the app opens, and again whenever
   // the Rider returns to the page.
   useEffect(() => {

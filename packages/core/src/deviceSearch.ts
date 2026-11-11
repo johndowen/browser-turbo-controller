@@ -1,5 +1,11 @@
+import type { BluetoothLog } from "./bluetoothLog.js";
 import type { ConnectedDevices, DeviceKind } from "./connectedDevices.js";
 import type { Device, Turbo } from "./device.js";
+import {
+  logConnectedDevices,
+  loggedBluetooth,
+  loggedMemory,
+} from "./deviceLogging.js";
 
 /** A device the Rider has paired before, as the memory keeps it. */
 export interface KnownDevice {
@@ -149,8 +155,15 @@ export function deviceSearch(ports: {
   bluetooth: BluetoothPort;
   timer: SearchTimer;
   devices: ConnectedDevices;
+  /** Records everything the search does with Bluetooth. Null or absent records nothing. */
+  log?: BluetoothLog | null | undefined;
 }): DeviceSearch {
-  const { memory, bluetooth, timer, devices } = ports;
+  const { timer, devices, log } = ports;
+  const memory = log ? loggedMemory(ports.memory, log) : ports.memory;
+  const bluetooth = log
+    ? loggedBluetooth(ports.bluetooth, log, () => timer.now())
+    : ports.bluetooth;
+  let stopLoggingDevices: (() => void) | null = null;
   let busy = false;
   let manualPairs = 0;
   let stops: (() => void)[] = [];
@@ -246,7 +259,10 @@ export function deviceSearch(ports: {
 
   return {
     start() {
+      log?.record("search", "start");
       if (stops.length > 0) return;
+      if (log && !stopLoggingDevices)
+        stopLoggingDevices = logConnectedDevices(devices, log);
       stops = [timer.every(SEARCH_INTERVAL_MS, search)];
       for (const kind of KINDS) quietSince[kind] = timer.now();
       try {
@@ -263,7 +279,10 @@ export function deviceSearch(ports: {
       }
       search();
     },
-    search,
+    search() {
+      log?.record("search", "trigger");
+      search();
+    },
     help(kind) {
       if (!isLooking(kind)) {
         delete quietSince[kind];
@@ -289,6 +308,7 @@ export function deviceSearch(ports: {
       void bluetooth.revoke?.(id).catch(() => {});
     },
     disconnect(kind) {
+      log?.record("devices", "disconnect", { kind, intentional: true });
       const id = connectedIds[kind];
       if (id !== undefined) pausedIds.add(id);
       release(kind);
@@ -303,13 +323,18 @@ export function deviceSearch(ports: {
       return ids ? known(kind).filter((d) => !ids.has(d.id)) : [];
     },
     async pair(kind) {
+      log?.record("pairing", "open", { kind });
       manualPairs++;
       try {
         const result = await bluetooth.pair(kind);
-        if (!result.ok) return result;
+        if (!result.ok) {
+          log?.record("pairing", "failed", { kind, message: result.message });
+          return result;
+        }
         if (kind === "turbo") devices.pairTurbo(result.device as Turbo);
         else devices.pairSensor(kind, result.device);
         remember(kind, { id: result.id, name: result.device.name });
+        log?.record("pairing", "connected", { kind, id: result.id });
         return result;
       } finally {
         manualPairs--;
@@ -317,8 +342,11 @@ export function deviceSearch(ports: {
       }
     },
     stop() {
+      log?.record("search", "stop");
       for (const stop of stops) stop();
       stops = [];
+      stopLoggingDevices?.();
+      stopLoggingDevices = null;
     },
   };
 }

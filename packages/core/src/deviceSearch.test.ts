@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bluetoothLog, type LogStorage } from "./bluetoothLog.js";
 import { connectedDevices, type DeviceKind } from "./connectedDevices.js";
 import {
   type Device,
@@ -28,6 +29,7 @@ function setup(opts: {
   storageBroken?: boolean;
   supported?: boolean;
   revokes?: boolean;
+  log?: ReturnType<typeof bluetoothLog>;
 }) {
   const stored: Record<DeviceKind, KnownDevice[]> = {
     turbo: [...(opts.known ?? [])],
@@ -117,7 +119,13 @@ function setup(opts: {
     },
   };
   const devices = connectedDevices();
-  const search = deviceSearch({ memory, bluetooth, timer, devices });
+  const search = deviceSearch({
+    memory,
+    bluetooth,
+    timer,
+    devices,
+    log: opts.log,
+  });
   return {
     devices,
     search,
@@ -679,5 +687,125 @@ describe("strap and power meter", () => {
       await settle();
       expect(t.search.paused("turbo")).toEqual([]);
     });
+  });
+});
+
+describe("the log Devices records itself", () => {
+  const newLog = () => {
+    const data = new Map<string, string>();
+    const storage: LogStorage = {
+      getItem: (k) => data.get(k) ?? null,
+      setItem: (k, v) => void data.set(k, v),
+    };
+    return bluetoothLog({ now: () => 1, storage });
+  };
+  const names = (log: ReturnType<typeof newLog>) =>
+    log.entries().map((e) => `${e.source}:${e.event}`);
+
+  it("records a hand pairing as open, then port and memory steps, then connected", async () => {
+    const log = newLog();
+    const t = setup({ log });
+    t.choose("turbo", "kickr", simulatedTurbo());
+    await t.search.pair("turbo");
+    const logged = names(log);
+    expect(logged.indexOf("pairing:open")).toBe(0);
+    expect(logged).toContain("memory:remember");
+    expect(logged.at(-1)).toBe("pairing:connected");
+    expect(log.entries().at(-1)?.detail).toEqual({
+      kind: "turbo",
+      id: "kickr",
+    });
+  });
+
+  it("records a failed pairing with the Rider's message", async () => {
+    const log = newLog();
+    const t = setup({ log });
+    t.chooseFailure("strap", "Nothing chosen.");
+    await t.search.pair("strap");
+    expect(log.entries().map((e) => e.event)).toEqual(["open", "failed"]);
+    expect(log.entries()[1]?.detail).toEqual({
+      kind: "strap",
+      message: "Nothing chosen.",
+    });
+  });
+
+  it("records every port call of an automatic search, with the search's own steps", async () => {
+    const log = newLog();
+    const t = setup({ known: [kickr], log });
+    t.appears("kickr");
+    t.search.start();
+    await settle();
+    t.search.disconnect("turbo");
+    await settle();
+    t.search.stop();
+    const logged = names(log);
+    for (const expected of [
+      "search:start",
+      "port:permitted",
+      "port:connectTurbo",
+      "memory:remember",
+      "devices:state",
+      "devices:disconnect",
+      "port:close",
+      "search:stop",
+    ])
+      expect(logged).toContain(expected);
+  });
+
+  it("records failed calls, advertisements, forgetting and a drop the Rider did not ask for", async () => {
+    const log = newLog();
+    const t = setup({ known: [kickr, whoop], log });
+    t.permitOnly("whoop");
+    t.search.start();
+    await settle();
+    t.advertise("whoop");
+    t.appears("kickr");
+    t.search.search();
+    await settle();
+    t.search.forget("turbo", "kickr");
+    await settle();
+    const failed = log.entries().find((e) => e.event === "connectTurbo");
+    expect(failed?.detail).toMatchObject({ ok: false });
+    const logged = names(log);
+    for (const expected of [
+      "port:advertisement",
+      "memory:forget",
+      "port:revoke",
+    ])
+      expect(logged).toContain(expected);
+  });
+
+  it("logs a connected device that drops as an unexpected disconnect", async () => {
+    const log = newLog();
+    const t = setup({ known: [kickr], log });
+    const turbo = simulatedTurbo();
+    let tell: (connected: boolean) => void = () => {};
+    let up = true;
+    const flaky: Turbo = {
+      ...turbo,
+      get connected() {
+        return up;
+      },
+      onConnectionChange(listener) {
+        tell = listener;
+        return () => {};
+      },
+    } as Turbo;
+    t.appears("kickr", flaky);
+    t.search.start();
+    await settle();
+    up = false;
+    tell(false);
+    expect(log.entries().find((e) => e.event === "disconnect")?.detail).toEqual(
+      { kind: "turbo", intentional: false },
+    );
+  });
+
+  it("records nothing, and works, without a log", async () => {
+    const t = setup({ known: [kickr] });
+    t.appears("kickr");
+    t.search.start();
+    await settle();
+    expect(t.devices.state("turbo")).toBe("connected");
   });
 });
