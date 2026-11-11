@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  workers: 2,
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: {
+    baseURL: "http://127.0.0.1:4174",
+    browserName: "chromium",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    serviceWorkers: "block", // Offline/install lifecycle has its own verify:pwa check.
+  },
+  projects: [
+    { name: "phone", use: { viewport: { width: 390, height: 800 } } },
+    { name: "tablet", use: { viewport: { width: 768, height: 720 } } },
+    { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
+  ],
+  webServer: {
+    command:
+      "pnpm build && pnpm --filter web preview --host 127.0.0.1 --port 4174 --strictPort",
+    url: "http://127.0.0.1:4174",
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

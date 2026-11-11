@@ -1,0 +1,158 @@
+import { expect, type Page, test } from "@playwright/test";
+import {
+  completeSetup,
+  mainMenu,
+  openSimulatedRide,
+  rideStatus,
+  rideTile,
+  saveWorkout,
+  simulator,
+} from "./helpers";
+
+// Different targets make the time checkpoints prove that the screen follows
+// Workout Steps, not just that a wall-clock label increases.
+const hourWorkout =
+  "Warmup\n-20m 60%\n\nMain set\n-30m 90%\n\nCooldown\n-10m 50%";
+
+// Install BEFORE navigation/timers, then freeze after the app has loaded. The
+// production simulation uses Date.now(), and Ride.tick catches up from timestamps.
+// fastForward fires due timers once; no real waiting or test-only app hooks.
+async function prepareRide(page: Page) {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
+  await saveWorkout(page, "One hour", hourWorkout);
+  await openSimulatedRide(page);
+}
+
+async function startPedalling(page: Page) {
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await page.clock.runFor(250); // First tick detects pedalling; no Workout seconds yet.
+  await expect(rideStatus(page)).not.toContainText("Paused");
+}
+
+test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-time waits", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await expect(rideStatus(page)).toContainText("Paused: start pedalling");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("Elapsed0:00");
+  await expect(simulator(page)).not.toHaveAttribute("open", "");
+  await startPedalling(page);
+  await simulator(page).locator("summary").click();
+
+  await page.clock.fastForward("20:00");
+  await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("20:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("40:00");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("Main set: 180w, 30:00 left");
+  await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Main set");
+
+  await page.clock.fastForward("30:00");
+  await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("50:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("10:00");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("Cooldown: 100w, 10:00 left");
+  await expect(page.getByText("Target 100 W", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Cooldown");
+
+  await page.clock.fastForward("10:00");
+  await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("1:00:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("0:00");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("Cool-down");
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("dial-target")).toHaveCount(0);
+  await expect(page.getByLabel("Power", { exact: true })).toHaveText("100");
+  await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(rideStatus(page)).toHaveText("Finished");
+  for (const name of ["Pause", "Resume", "Skip Step", "Finish", "+1%", "-1%"]) {
+    await expect(
+      page.getByRole("button", { name, exact: true }),
+    ).toBeDisabled();
+  }
+  await page.getByRole("button", { name: "Back to Library" }).click();
+  await expect(mainMenu(page)).toBeVisible();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Calendar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("One hour");
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.getByRole("table")).toContainText("One hour");
+});
+
+test("paused time and a dropped Turbo do not consume Workout time", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  await page.clock.fastForward("20:00");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.fastForward("10:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("40:00");
+  await expect(rideStatus(page)).toContainText("Paused");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.fastForward("05:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("35:00");
+  await simulator(page)
+    .getByRole("button", { name: "Drop Turbo", exact: true })
+    .click();
+  await expect(rideStatus(page)).toContainText(
+    "Paused: the Turbo disconnected",
+  );
+  await page.clock.fastForward("10:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("35:00");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Turbo is not connected");
+  await simulator(page)
+    .getByRole("button", { name: "Reconnect Turbo", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.fastForward("05:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("30:00");
+});
+
+test("ride Intensity buttons enforce the 75–125% limits and update the target", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const intensity = page.getByRole("group", { name: "Intensity", exact: true });
+  const value = page.getByLabel("Intensity as percent of plan");
+  const raise = intensity.getByRole("button", { name: "+1%", exact: true });
+  const lower = intensity.getByRole("button", { name: "-1%", exact: true });
+  await expect(value).toContainText("100%");
+  await raise.click();
+  await raise.click();
+  await expect(value).toContainText("102%");
+  await expect(page.getByText("Target 122 W", { exact: true })).toBeVisible();
+  for (let i = 0; i < 23; i++) await raise.click();
+  await expect(value).toContainText("125%");
+  await expect(raise).toBeDisabled();
+  await expect(page.getByText("Target 150 W", { exact: true })).toBeVisible();
+  for (let i = 0; i < 50; i++) await lower.click();
+  await expect(value).toContainText("75%");
+  await expect(lower).toBeDisabled();
+  await expect(page.getByText("Target 90 W", { exact: true })).toBeVisible();
+});

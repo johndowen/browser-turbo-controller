@@ -4,3 +4,5 @@ dist/
 .vercel/
 coverage/
 /shots/
+test-results/
+playwright-report/
