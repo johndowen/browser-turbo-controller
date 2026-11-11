@@ -14,6 +14,14 @@ const props = (over: Partial<PreRideProps> = {}): PreRideProps => ({
   realStrap: null,
   powerMeter: null,
   useSimulated: false,
+  deviceState: (kind) => {
+    const device = {
+      turbo: over.realTurbo,
+      strap: over.realStrap,
+      meter: over.powerMeter,
+    }[kind];
+    return device ? (device.connected ? "connected" : "dropped") : "none";
+  },
   speed: 1,
   message: null,
   onBack: () => undefined,
@@ -46,6 +54,18 @@ describe("pre-Ride summary", () => {
     expect(html({ useSimulated: true })).not.toMatch(
       /disabled=""[^>]*aria-describedby/,
     );
+  });
+});
+
+describe("device status", () => {
+  it("shows a dropped device as Dropped, and wording for the other states", () => {
+    const turbo = simulatedTurbo();
+    turbo.drop();
+    const out = html({ realTurbo: turbo });
+    expect(out).toContain('data-status="Dropped"');
+    expect(html({ useSimulated: true })).toContain("Simulated");
+    expect(html({ realTurbo: simulatedTurbo() })).toContain("Connected");
+    expect(html()).toContain("Not connected");
   });
 });
 

@@ -3,6 +3,7 @@ import {
   calculate,
   type Device,
   type DeviceKind,
+  type DeviceState,
   parseWorkout,
   planWorkout,
   type Turbo,
@@ -16,6 +17,8 @@ import type { Simulation } from "./RideScreen.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import "./preRide.css";
 
+const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
+
 export const SPEEDS = [0, 1, 10, 60] as const;
 export type Speed = (typeof SPEEDS)[number];
 
@@ -28,6 +31,8 @@ export interface PreRideProps {
   readonly realStrap: Device | null;
   readonly powerMeter: Device | null;
   readonly useSimulated: boolean;
+  /** The Devices module's state of each kind. */
+  readonly deviceState: (kind: DeviceKind) => DeviceState;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;
   readonly onBack: () => void;
@@ -83,17 +88,13 @@ export function PreRide(p: PreRideProps) {
     meter: p.powerMeter,
   };
 
-  const anyDeviceMissing = !(
-    p.realTurbo?.connected &&
-    p.realStrap?.connected &&
-    p.powerMeter?.connected
-  );
+  const anyDeviceMissing = KINDS.some((k) => p.deviceState(k) !== "connected");
 
   const status = (kind: DeviceKind): string => {
-    const device = pairedDevices[kind];
-    if (!device)
+    const state = p.deviceState(kind);
+    if (state === "none")
       return kind === "turbo" && p.useSimulated ? "Simulated" : "Not connected";
-    return device.connected ? "Connected" : "Dropped";
+    return state === "connected" ? "Connected" : "Dropped";
   };
 
   const row = (
