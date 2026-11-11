@@ -249,14 +249,15 @@ function pairingFailure(label: string, raw: string): string {
   return `Could not reach the ${label}. ${wake}, move closer and close other apps such as Zwift. Then try again.`;
 }
 
-export type PairResult =
+type PairResult =
   | { ok: true; turbo: FtmsTurbo; id: string }
   | { ok: false; message: string };
 
 /** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
-export async function pairTurbo(
+async function pairTurbo(
   onError: (message: string) => void,
   log?: BluetoothLog | null,
+  chosen: (device: BluetoothDevice) => void = () => {},
 ): Promise<PairResult> {
   const { trace, done } = untilDone(traceTo(log, "turbo"));
   const api = bluetooth();
@@ -270,8 +271,9 @@ export async function pairTurbo(
       "chooser",
       {},
       () => api.requestDevice({ filters: [{ services: [FTMS_SERVICE] }] }),
-      (chosen) => ({ id: chosen.id, name: chosen.name }),
+      (picked) => ({ id: picked.id, name: picked.name }),
     );
+    chosen(device);
     const turbo = await connectTurboWithRetry(device, onError, trace);
     trace("outcome", { ok: true, id: device.id });
     return { ok: true, turbo, id: device.id };
@@ -340,7 +342,7 @@ function sensorLinkTo(
   };
 }
 
-export type PairSensorResult =
+type PairSensorResult =
   | { ok: true; sensor: Sensor; id: string }
   | { ok: false; message: string };
 
@@ -351,6 +353,7 @@ async function pairSensor(
   characteristicId: number,
   connect: typeof connectHeartRateStrap,
   log?: BluetoothLog | null,
+  chosen: (device: BluetoothDevice) => void = () => {},
 ): Promise<PairSensorResult> {
   const { trace, done } = untilDone(traceTo(log, kind));
   const api = bluetooth();
@@ -364,8 +367,9 @@ async function pairSensor(
       "chooser",
       {},
       () => api.requestDevice({ filters: [{ services: [serviceId] }] }),
-      (chosen) => ({ id: chosen.id, name: chosen.name }),
+      (picked) => ({ id: picked.id, name: picked.name }),
     );
+    chosen(device);
     let attempt = 0;
     const sensor = await connectWithRetry(() => {
       trace("attempt", { attempt: ++attempt });
@@ -390,7 +394,10 @@ async function pairSensor(
 }
 
 /** Opens the browser chooser (from a click) for a heart-rate strap. */
-export const pairHeartRateStrap = (log?: BluetoothLog | null) =>
+const pairHeartRateStrap = (
+  log?: BluetoothLog | null,
+  chosen?: (device: BluetoothDevice) => void,
+) =>
   pairSensor(
     "heart-rate strap",
     "strap",
@@ -398,10 +405,14 @@ export const pairHeartRateStrap = (log?: BluetoothLog | null) =>
     HEART_RATE_MEASUREMENT,
     connectHeartRateStrap,
     log,
+    chosen,
   );
 
 /** Opens the browser chooser (from a click) for a power meter. */
-export const pairPowerMeter = (log?: BluetoothLog | null) =>
+const pairPowerMeter = (
+  log?: BluetoothLog | null,
+  chosen?: (device: BluetoothDevice) => void,
+) =>
   pairSensor(
     "power meter",
     "meter",
@@ -409,11 +420,16 @@ export const pairPowerMeter = (log?: BluetoothLog | null) =>
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
     log,
+    chosen,
   );
 
-/** The Bluetooth port for the automatic search: lists permitted devices and connects one. No policy. */
-export function webBluetoothPort(): BluetoothPort {
+/**
+ * The Bluetooth port over Web Bluetooth: pairs by hand, lists permitted
+ * devices and connects one. No policy. A log records the steps of each pairing.
+ */
+export function webBluetoothPort(log?: BluetoothLog | null): BluetoothPort {
   const seen = new Map<string, BluetoothDevice>();
+  const chosen = (device: BluetoothDevice) => void seen.set(device.id, device);
   const permitted = async () => {
     const devices = (await bluetooth()?.getDevices?.()) ?? [];
     for (const device of devices) seen.set(device.id, device);
@@ -425,6 +441,20 @@ export function webBluetoothPort(): BluetoothPort {
   };
   return {
     permitted,
+    async pair(kind) {
+      const result =
+        kind === "turbo"
+          ? await pairTurbo(() => {}, log, chosen)
+          : kind === "strap"
+            ? await pairHeartRateStrap(log, chosen)
+            : await pairPowerMeter(log, chosen);
+      if (!result.ok) return result;
+      return {
+        ok: true,
+        id: result.id,
+        device: "turbo" in result ? result.turbo : result.sensor,
+      };
+    },
     async close(id) {
       (await find(id))?.gatt?.disconnect();
     },

@@ -82,8 +82,8 @@ export function App() {
       const created = deviceSearch({
         memory,
         bluetooth: btLog
-          ? loggedBluetooth(webBluetoothPort(), btLog, () => Date.now())
-          : webBluetoothPort(),
+          ? loggedBluetooth(webBluetoothPort(btLog), btLog, () => Date.now())
+          : webBluetoothPort(btLog),
         timer: {
           now: () => Date.now(),
           every: (ms, fn) => {
@@ -216,7 +216,6 @@ export function App() {
           devices={devices}
           search={search}
           known={known}
-          runManual={search.manual}
           onBack={() => setDetour(backFromDevices)}
         />
       ) : library && rideFiles && riding ? (
@@ -256,12 +255,7 @@ export function App() {
       ) : library ? (
         <div className="screen" key={screen}>
           {screen === "devices" && (
-            <DevicesScreen
-              devices={devices}
-              search={search}
-              known={known}
-              runManual={search.manual}
-            />
+            <DevicesScreen devices={devices} search={search} known={known} />
           )}
           {screen === "workouts" && interrupted ? (
             <ResumeBanner

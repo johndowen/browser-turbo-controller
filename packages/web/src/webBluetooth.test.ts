@@ -2,12 +2,15 @@
 // recorded bytes as the contract suites.
 
 import {
+  type BluetoothLog,
   type BluetoothLogEntry,
   bluetoothLog,
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
+  type FtmsTurbo,
   HEART_RATE_MEASUREMENT,
   INDOOR_BIKE_DATA,
+  type Sensor,
 } from "@turbo/core";
 import {
   bikeDataFixture,
@@ -26,10 +29,28 @@ import {
 import {
   bluetoothSupported,
   bluetoothUnsupported,
-  pairHeartRateStrap,
-  pairPowerMeter,
-  pairTurbo,
+  webBluetoothPort,
 } from "./webBluetooth";
+
+// The pair functions are internals of the adapter; these run them through the port.
+const through = async (
+  kind: "turbo" | "strap" | "meter",
+  log?: BluetoothLog | null,
+) => {
+  const result = await webBluetoothPort(log).pair(kind);
+  return result.ok
+    ? {
+        ok: true as const,
+        id: result.id,
+        turbo: result.device as FtmsTurbo,
+        sensor: result.device as Sensor,
+      }
+    : result;
+};
+const pairTurbo = (_onError: () => void, log?: BluetoothLog | null) =>
+  through("turbo", log);
+const pairHeartRateStrap = (log?: BluetoothLog | null) => through("strap", log);
+const pairPowerMeter = (log?: BluetoothLog | null) => through("meter", log);
 
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
@@ -536,5 +557,35 @@ describe("pairing failure messages", () => {
     const message = (result as { message: string }).message;
     expect(message).toContain("Another app");
     expect(message).not.toContain("refused to be controlled");
+  });
+});
+
+describe("the Web Bluetooth port", () => {
+  it("pairs through the chooser and can then close the device it chose", async () => {
+    const device = fake.add(heartRateStrapSpec());
+    const port = webBluetoothPort();
+    const result = await port.pair("strap");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const disconnect = vi.spyOn(device.gatt, "disconnect");
+    await port.close(result.id);
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it("lists the permitted devices and connects one of them", async () => {
+    fake.add(turboSpec());
+    const port = webBluetoothPort();
+    const paired = await port.pair("turbo");
+    if (!paired.ok) throw new Error(paired.message);
+    const listed = await port.permitted();
+    expect(listed.map((d) => d.id)).toContain(paired.id);
+    expect((await port.connectTurbo(paired.id)).name).toBeTruthy();
+  });
+
+  it("answers a failed pairing with the plain message instead of throwing", async () => {
+    expect(await webBluetoothPort().pair("meter")).toEqual({
+      ok: false,
+      message: "No power meter was chosen.",
+    });
   });
 });

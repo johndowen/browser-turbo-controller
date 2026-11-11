@@ -116,6 +116,7 @@ describe("Bluetooth log", () => {
 function fakePort(extra: Partial<BluetoothPort> = {}): BluetoothPort {
   return {
     permitted: async () => [{ id: "a", name: "A" }],
+    pair: async () => ({ ok: false, message: "No device chosen." }),
     connectTurbo: async () => simulatedTurbo(),
     connectSensor: async () => simulatedHeartRateStrap(),
     close: async () => {},

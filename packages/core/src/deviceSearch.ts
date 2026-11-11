@@ -19,10 +19,21 @@ export interface DeviceMemory {
   clear(): void;
 }
 
+/** How a pairing the Rider asked for ended. */
+export type PairOutcome =
+  | { ok: true; id: string; device: Device }
+  | { ok: false; message: string };
+
 /** What the browser lets the app reach. Every method may fail or be absent. */
 export interface BluetoothPort {
   /** The devices the browser already permits this site to use. */
   permitted(): Promise<readonly { id: string; name: string }[]>;
+  /**
+   * Opens the browser's chooser (the Rider must have clicked) for a kind and
+   * connects what they choose. A failure comes back as the plain words to show
+   * the Rider; it does not throw.
+   */
+  pair(kind: DeviceKind): Promise<PairOutcome>;
   connectTurbo(id: string): Promise<Turbo>;
   /** Connects a heart-rate strap or power meter. */
   connectSensor(kind: "strap" | "meter", id: string): Promise<Device>;
@@ -76,14 +87,13 @@ export interface DeviceSearch {
   disconnect(kind: DeviceKind): void;
   /** The Rider asks for a kind's paused devices again: lifts the pause and looks now. */
   reconnect(kind: DeviceKind): void;
-  /** Records a device the Rider paired by hand, or updates its name and last-used time. */
-  remember(kind: DeviceKind, device: { id: string; name: string }): void;
   /**
-   * Runs a pairing the Rider started by hand. It always wins: automatic
-   * attempts pause until it finishes, and an automatic result that arrives
-   * meanwhile is dropped, never closed.
+   * Pairs a kind by hand: the Rider chooses a device in the browser's chooser,
+   * and it is handed to its owner and remembered just as an automatically found
+   * one is. It always wins: automatic attempts pause until it finishes, and an
+   * automatic result that arrives meanwhile is dropped, never closed.
    */
-  manual<T>(pair: () => Promise<T>): Promise<T>;
+  pair(kind: DeviceKind): Promise<PairOutcome>;
   stop(): void;
 }
 
@@ -292,11 +302,15 @@ export function deviceSearch(ports: {
       const ids = permittedIds;
       return ids ? known(kind).filter((d) => !ids.has(d.id)) : [];
     },
-    remember,
-    async manual(pair) {
+    async pair(kind) {
       manualPairs++;
       try {
-        return await pair();
+        const result = await bluetooth.pair(kind);
+        if (!result.ok) return result;
+        if (kind === "turbo") devices.pairTurbo(result.device as Turbo);
+        else devices.pairSensor(kind, result.device);
+        remember(kind, { id: result.id, name: result.device.name });
+        return result;
       } finally {
         manualPairs--;
         search();

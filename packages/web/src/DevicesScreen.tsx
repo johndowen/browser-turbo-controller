@@ -11,13 +11,7 @@ import { btLog, TRAIL_ENABLED } from "./btLog.js";
 import { Button, Card } from "./components.js";
 import { KIND_LABELS, kindStatus } from "./devicesModel.js";
 import { Icon, type IconName } from "./icons.js";
-import {
-  bluetoothSupported,
-  bluetoothUnsupported,
-  pairHeartRateStrap,
-  pairPowerMeter,
-  pairTurbo,
-} from "./webBluetooth.js";
+import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./devices.css";
 
 const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
@@ -32,17 +26,15 @@ export function DevicesScreen({
   devices,
   search,
   known,
-  runManual,
   onBack,
   trail = btLog,
 }: {
   devices: ConnectedDevices;
   search: DeviceSearch;
   known: (kind: DeviceKind) => readonly KnownDevice[];
-  runManual: <T>(pair: () => Promise<T>) => Promise<T>;
   /** Shown when Devices was opened from a Workout's pre-Ride screen. */
   onBack?: () => void;
-  /** The Bluetooth log to show and add pairing results to; null shows none. Development and test builds only. */
+  /** The Bluetooth log to show; null shows none. Development and test builds only. */
   trail?: BluetoothLog | null;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -65,27 +57,9 @@ export function DevicesScreen({
   const pair = async (kind: DeviceKind) => {
     setPairing(kind);
     setError(kind, null);
-    trail?.record("pairing", "open", { kind });
-    const failed = (message: string) => {
-      trail?.record("pairing", "failed", { kind, message });
-      setError(kind, message);
-    };
     try {
-      if (kind === "turbo") {
-        const result = await runManual(() => pairTurbo(() => undefined, trail));
-        if (!result.ok) return failed(result.message);
-        devices.pairTurbo(result.turbo);
-        search.remember(kind, { id: result.id, name: result.turbo.name });
-        trail?.record("pairing", "connected", { kind, id: result.id });
-        return;
-      }
-      const result = await runManual(() =>
-        kind === "strap" ? pairHeartRateStrap(trail) : pairPowerMeter(trail),
-      );
-      if (!result.ok) return failed(result.message);
-      devices.pairSensor(kind, result.sensor);
-      search.remember(kind, { id: result.id, name: result.sensor.name });
-      trail?.record("pairing", "connected", { kind, id: result.id });
+      const result = await search.pair(kind);
+      if (!result.ok) setError(kind, result.message);
     } finally {
       setPairing(null);
     }

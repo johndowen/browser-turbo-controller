@@ -166,6 +166,7 @@ export function loggedBluetooth(
         () => port.permitted(),
         (devices) => ({ devices }),
       ),
+    pair: (kind) => port.pair(kind),
     connectTurbo: (id) =>
       timed("connectTurbo", { id }, () => port.connectTurbo(id)),
     connectSensor: (kind, id) =>
@@ -284,6 +285,14 @@ export function loggedSearch(
     disconnect(kind) {
       log.record("devices", "disconnect", { kind, intentional: true });
       search.disconnect(kind);
+    },
+    async pair(kind) {
+      log.record("pairing", "open", { kind });
+      const result = await search.pair(kind);
+      if (result.ok)
+        log.record("pairing", "connected", { kind, id: result.id });
+      else log.record("pairing", "failed", { kind, message: result.message });
+      return result;
     },
   };
 }

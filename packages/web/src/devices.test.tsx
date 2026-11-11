@@ -16,8 +16,7 @@ const search = (stale: KnownDevice[] = []) => ({
   forget: () => undefined,
   disconnect: () => undefined,
   reconnect: () => undefined,
-  remember: () => undefined,
-  manual: <T,>(p: () => Promise<T>) => p(),
+  pair: async () => ({ ok: false as const, message: "" }),
   stop: () => undefined,
 });
 
@@ -59,7 +58,6 @@ describe("Devices tab", () => {
         devices={connectedDevices()}
         search={search([device("old")])}
         known={() => [device("old")]}
-        runManual={(p) => p()}
         trail={null}
       />,
     );
@@ -80,7 +78,6 @@ describe("Devices tab", () => {
         devices={connectedDevices()}
         search={search()}
         known={none}
-        runManual={(p) => p()}
         trail={trail}
       />,
     );

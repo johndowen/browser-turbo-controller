@@ -14,6 +14,7 @@ import {
   deviceSearch,
   type KnownDevice,
   NUDGE_AFTER_MS,
+  type PairOutcome,
 } from "./deviceSearch.js";
 
 const settle = async () => {
@@ -76,7 +77,13 @@ function setup(opts: {
       running--;
     }
   };
+  const choices = new Map<DeviceKind, PairOutcome>();
+  let pairGate: Promise<void> | null = null;
   const bluetooth: BluetoothPort = {
+    async pair(kind) {
+      if (pairGate) await pairGate;
+      return choices.get(kind) ?? { ok: false, message: "No device chosen." };
+    },
     async permitted() {
       if (opts.supported === false) throw new Error("unsupported");
       return [...permitted].map((id) => ({ id, name: id }));
@@ -135,6 +142,23 @@ function setup(opts: {
       });
       return () => {
         gate = null;
+        release();
+      };
+    },
+    /** What the Rider picks in the chooser for a kind. */
+    choose(kind: DeviceKind, id: string, device: Device) {
+      choices.set(kind, { ok: true, id, device });
+    },
+    chooseFailure(kind: DeviceKind, message: string) {
+      choices.set(kind, { ok: false, message });
+    },
+    holdPair() {
+      let release: () => void = () => {};
+      pairGate = new Promise<void>((r) => {
+        release = r;
+      });
+      return () => {
+        pairGate = null;
         release();
       };
     },
@@ -288,14 +312,53 @@ describe("device search", () => {
     expect(t.devices.connectedKinds()).toEqual([]);
   });
 
-  it("remembers a Turbo paired by hand, tolerating broken storage", () => {
+  it("pairs a Turbo by hand, hands it to its owner and remembers it, tolerating broken storage", async () => {
     const t = setup({});
-    t.search.remember("turbo", { id: "kickr", name: "KICKR" });
-    expect(t.stored).toEqual([{ id: "kickr", name: "KICKR", lastUsed: 1000 }]);
+    const turbo = simulatedTurbo();
+    t.choose("turbo", "kickr", turbo);
+    expect(await t.search.pair("turbo")).toMatchObject({
+      ok: true,
+      id: "kickr",
+    });
+    expect(t.devices.turbo).toBe(turbo);
+    expect(t.stored).toEqual([
+      { id: "kickr", name: turbo.name, lastUsed: 1000 },
+    ]);
     const broken = setup({ storageBroken: true });
-    expect(() =>
-      broken.search.remember("turbo", { id: "x", name: "X" }),
-    ).not.toThrow();
+    broken.choose("turbo", "x", simulatedTurbo());
+    expect((await broken.search.pair("turbo")).ok).toBe(true);
+    expect(broken.devices.state("turbo")).toBe("connected");
+  });
+
+  it("a hand-paired Turbo is remembered like a found one and reconnects next time", async () => {
+    const first = setup({});
+    first.choose("turbo", "kickr", simulatedTurbo());
+    await first.search.pair("turbo");
+    const next = setup({ known: first.stored });
+    next.appears("kickr");
+    next.search.start();
+    await settle();
+    expect(next.devices.state("turbo")).toBe("connected");
+  });
+
+  it("a failed hand pairing gives the message, pairs nothing and remembers nothing", async () => {
+    const t = setup({});
+    t.chooseFailure("turbo", "Could not reach the Turbo.");
+    expect(await t.search.pair("turbo")).toEqual({
+      ok: false,
+      message: "Could not reach the Turbo.",
+    });
+    expect(t.devices.connectedKinds()).toEqual([]);
+    expect(t.stored).toEqual([]);
+  });
+
+  it("pairs a Turbo found by search without the chooser", async () => {
+    const t = setup({ known: [kickr] });
+    t.appears("kickr");
+    t.search.start();
+    await settle();
+    expect(t.devices.state("turbo")).toBe("connected");
+    expect(t.stored[0]?.lastUsed).toBe(1000);
   });
 });
 
@@ -306,39 +369,35 @@ describe("manual pair wins over automatic connection", () => {
     const release = t.hold();
     t.search.start();
     await settle();
-    let finish: (v: string) => void = () => {};
-    const manual = t.search.manual(
-      () =>
-        new Promise<string>((r) => {
-          finish = r;
-        }),
-    );
+    const chosen = simulatedTurbo();
+    t.choose("turbo", "other", chosen);
+    const releasePair = t.holdPair();
+    const manual = t.search.pair("turbo");
     release();
     await settle();
     expect(t.devices.state("turbo")).toBe("none");
     expect(t.devices.connectedKinds()).toEqual([]);
-    finish("done");
+    expect(t.closed).toEqual([]);
+    releasePair();
     await manual;
+    expect(t.devices.turbo).toBe(chosen);
   });
 
   it("pauses automatic attempts during the manual pair and resumes after", async () => {
     const t = setup({ known: [kickr] });
     t.appears("kickr");
-    let finish: () => void = () => {};
-    const manual = t.search.manual(
-      () =>
-        new Promise<void>((r) => {
-          finish = r;
-        }),
-    );
+    t.choose("turbo", "mine", simulatedTurbo());
+    const releasePair = t.holdPair();
+    const manual = t.search.pair("turbo");
     t.search.start();
     t.tick();
     await settle();
     expect(t.devices.state("turbo")).toBe("none");
-    finish();
+    releasePair();
     await manual;
     await settle();
     expect(t.devices.state("turbo")).toBe("connected");
+    expect(t.order).toEqual([]);
   });
 });
 
@@ -456,14 +515,17 @@ describe("strap and power meter", () => {
     expect(t.devices.strap?.name).toBe(simulatedHeartRateStrap(80).name);
   });
 
-  it("remembers a strap paired by hand and one connected automatically", async () => {
+  it("remembers a strap paired by hand and a meter connected automatically", async () => {
     const t = all();
-    t.search.remember("strap", { id: "new", name: "New" });
+    t.choose("strap", "new", simulatedHeartRateStrap(70));
+    await t.search.pair("strap");
     expect(t.storedStraps.map((d) => d.id)).toContain("new");
-    t.appears("whoop", simulatedHeartRateStrap(90));
+    t.appears("stages", simulatedPowerMeter(200));
     t.search.start();
     await settle();
-    expect(t.storedStraps.find((d) => d.id === "whoop")?.lastUsed).toBe(1000);
+    expect(t.storedOf("meter").find((d) => d.id === "stages")?.lastUsed).toBe(
+      1000,
+    );
   });
 
   it("a manual pair also pauses strap attempts and drops a late strap", async () => {
@@ -472,14 +534,13 @@ describe("strap and power meter", () => {
     const release = t.hold();
     t.search.start();
     await settle();
-    let finish: (v: number) => void = () => {};
-    const manual = t.search.manual(
-      () => new Promise<number>((r) => (finish = r)),
-    );
+    t.choose("strap", "mine", simulatedHeartRateStrap(70));
+    const releasePair = t.holdPair();
+    const manual = t.search.pair("strap");
     release();
     await settle();
     expect(t.devices.state("strap")).toBe("none");
-    finish(1);
+    releasePair();
     await manual;
   });
 
@@ -493,11 +554,12 @@ describe("strap and power meter", () => {
     expect(t.order).toEqual(["whoop"]);
   });
 
-  it("pairing a known device again updates it instead of duplicating it", () => {
+  it("pairing a known device again updates it instead of duplicating it", async () => {
     const t = setup({ knownStraps: [whoop] });
-    t.search.remember("strap", { id: "whoop", name: "WHOOP 4" });
+    t.choose("strap", "whoop", simulatedHeartRateStrap(70));
+    await t.search.pair("strap");
     expect(t.storedStraps).toEqual([
-      { id: "whoop", name: "WHOOP 4", lastUsed: 1000 },
+      { id: "whoop", name: simulatedHeartRateStrap(70).name, lastUsed: 1000 },
     ]);
   });
 
