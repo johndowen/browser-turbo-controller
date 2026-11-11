@@ -270,6 +270,7 @@ export function RideScreen({
         realStrap={realStrap}
         powerMeter={powerMeter}
         useSimulated={useSimulated}
+        deviceState={devices.state}
         speed={speed}
         message={message}
         onBack={() => void close()}
