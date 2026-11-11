@@ -15,6 +15,7 @@ const search = (stale: KnownDevice[] = []) => ({
   paused: () => [],
   forget: () => undefined,
   disconnect: () => undefined,
+  forgetAll: () => undefined,
   reconnect: () => undefined,
   pair: async () => ({ ok: false as const, message: "" }),
   stop: () => undefined,

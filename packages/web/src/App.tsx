@@ -230,6 +230,7 @@ export function App() {
       ) : library && screen === "settings" ? (
         <SettingsScreen
           connectionsOpen={openConnections}
+          deviceSearch={search}
           onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}

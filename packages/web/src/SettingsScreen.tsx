@@ -1,5 +1,6 @@
 import {
   backupChunks,
+  type DeviceSearch,
   deleteAllData,
   type Library,
   parseBackup,
@@ -38,6 +39,7 @@ export function SettingsScreen({
   onDataChanged,
   onOpenHelp,
   connectionsOpen = false,
+  deviceSearch,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -48,6 +50,8 @@ export function SettingsScreen({
   onOpenHelp: () => void;
   /** Open the Connections section on arrival (from Help). */
   connectionsOpen?: boolean;
+  /** The running Devices search: Delete all data empties it too. */
+  deviceSearch?: Pick<DeviceSearch, "forgetAll">;
 }) {
   useBack(onBack);
   const [backup, setBackup] = useState<{
@@ -127,7 +131,9 @@ export function SettingsScreen({
       await deleteAllData({
         library,
         rides: rideFiles,
-        devices: localStorageMemory(),
+        devices: deviceSearch
+          ? { clear: () => deviceSearch.forgetAll() }
+          : localStorageMemory(),
       });
       onDataChanged();
       setBackup({ text: "All data deleted.", failed: false });

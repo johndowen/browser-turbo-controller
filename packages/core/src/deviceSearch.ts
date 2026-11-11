@@ -95,6 +95,12 @@ export interface DeviceSearch {
    * connected and revokes the browser's permission where supported.
    */
   forget(kind: DeviceKind, id: string): void;
+  /**
+   * Disconnects every connected device, forgets every Known device and clears
+   * what the search remembers of connected and paused ones. Searching carries
+   * on with nothing to look for until the Rider pairs again.
+   */
+  forgetAll(): void;
   /** Closes the connected device of a kind but keeps it known, pausing its automatic reconnection. */
   disconnect(kind: DeviceKind): void;
   /** The Rider asks for a kind's paused devices again: lifts the pause and looks now. */
@@ -312,6 +318,19 @@ export function deviceSearch(ports: {
       }
       if (connectedIds[kind] === id) release(kind);
       void bluetooth.revoke?.(id).catch(() => {});
+    },
+    forgetAll() {
+      for (const kind of KINDS) {
+        release(kind);
+        delete quietSince[kind];
+      }
+      pausedIds.clear();
+      permittedIds = null;
+      try {
+        memory.clear();
+      } catch {
+        // Storage is unavailable: there is nothing to remove.
+      }
     },
     disconnect(kind) {
       log?.record("devices", "disconnect", { kind, intentional: true });

@@ -606,6 +606,36 @@ describe("strap and power meter", () => {
       return t;
     };
 
+    it("forgets everything: disconnects, clears memory and pauses, nothing reconnects", async () => {
+      const t = await connected();
+      t.search.disconnect("strap");
+      t.search.forgetAll();
+      await settle();
+      expect(t.devices.state("turbo")).toBe("none");
+      expect(t.devices.state("strap")).toBe("none");
+      expect(t.storedOf("turbo")).toEqual([]);
+      expect(t.storedOf("strap")).toEqual([]);
+      expect(t.search.paused("strap")).toEqual([]);
+      expect(t.closed).toContain("kickr");
+      t.search.search();
+      await settle();
+      expect(t.devices.state("turbo")).toBe("none");
+      expect(t.search.help("turbo")).toBeNull();
+    });
+
+    it("forgets everything with nothing connected, without error", () => {
+      const t = setup({});
+      expect(() => t.search.forgetAll()).not.toThrow();
+    });
+
+    it("pairs again after forgetting everything as on a first run", async () => {
+      const t = await connected();
+      t.search.forgetAll();
+      await settle();
+      expect(t.search.paused("turbo")).toEqual([]);
+      expect(t.search.needsFreshPair("turbo")).toEqual([]);
+    });
+
     it("forgets only that device, closes it and revokes permission", async () => {
       const t = await connected();
       t.search.forget("turbo", "kickr");
