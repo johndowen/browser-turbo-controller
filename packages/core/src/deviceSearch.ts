@@ -30,6 +30,12 @@ export type PairOutcome =
   | { ok: true; id: string; device: Device }
   | { ok: false; message: string };
 
+/** Reports one step of a pairing (chooser, connect, services, control, cleanup, outcome) for the log. */
+export type PairStep = (
+  event: string,
+  detail?: Record<string, unknown>,
+) => void;
+
 /** What the browser lets the app reach. Every method may fail or be absent. */
 export interface BluetoothPort {
   /** The devices the browser already permits this site to use. */
@@ -39,7 +45,7 @@ export interface BluetoothPort {
    * connects what they choose. A failure comes back as the plain words to show
    * the Rider; it does not throw.
    */
-  pair(kind: DeviceKind): Promise<PairOutcome>;
+  pair(kind: DeviceKind, step?: PairStep): Promise<PairOutcome>;
   connectTurbo(id: string): Promise<Turbo>;
   /** Connects a heart-rate strap or power meter. */
   connectSensor(kind: "strap" | "meter", id: string): Promise<Device>;
@@ -326,7 +332,13 @@ export function deviceSearch(ports: {
       log?.record("pairing", "open", { kind });
       manualPairs++;
       try {
-        const result = await bluetooth.pair(kind);
+        const result = await bluetooth.pair(
+          kind,
+          log
+            ? (event, detail) =>
+                log.record("pairing", event, { kind, ...detail })
+            : undefined,
+        );
         if (!result.ok) {
           log?.record("pairing", "failed", { kind, message: result.message });
           return result;

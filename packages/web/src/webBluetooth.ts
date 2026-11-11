@@ -3,7 +3,6 @@
 // Web Bluetooth glue for the FTMS adapter: the only place that touches
 // navigator.bluetooth. Chromium only (docs/adr/0002).
 import {
-  type BluetoothLog,
   type BluetoothPort,
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
@@ -18,6 +17,7 @@ import {
   HEART_RATE_MEASUREMENT,
   HEART_RATE_SERVICE,
   INDOOR_BIKE_DATA,
+  type PairStep,
   type Sensor,
   type SensorLink,
 } from "@turbo/core";
@@ -63,14 +63,9 @@ export const bluetoothUnsupported =
 
 export const bluetoothSupported = (): boolean => bluetooth() !== null;
 
-/** Records the steps of a manual pairing, with the device and kind on each entry. Does nothing without a log. */
-type Trace = (event: string, detail?: Record<string, unknown>) => void;
+/** Reports the steps of a manual pairing to whoever is logging them (the Devices module). */
+type Trace = PairStep;
 const noTrace: Trace = () => {};
-
-const traceTo = (log: BluetoothLog | null | undefined, kind: string): Trace =>
-  log
-    ? (event, detail) => log.record("pairing", event, { kind, ...detail })
-    : noTrace;
 
 /** A trace that goes quiet once the pairing is over, so later reconnects do not log as pairing steps. */
 function untilDone(trace: Trace): { trace: Trace; done: () => void } {
@@ -256,10 +251,10 @@ type PairResult =
 /** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
 async function pairTurbo(
   onError: (message: string) => void,
-  log?: BluetoothLog | null,
+  step?: PairStep,
   chosen: (device: BluetoothDevice) => void = () => {},
 ): Promise<PairResult> {
-  const { trace, done } = untilDone(traceTo(log, "turbo"));
+  const { trace, done } = untilDone(step ?? noTrace);
   const api = bluetooth();
   if (!api) {
     done();
@@ -352,10 +347,10 @@ async function pairSensor(
   serviceId: number,
   characteristicId: number,
   connect: typeof connectHeartRateStrap,
-  log?: BluetoothLog | null,
+  step?: PairStep,
   chosen: (device: BluetoothDevice) => void = () => {},
 ): Promise<PairSensorResult> {
-  const { trace, done } = untilDone(traceTo(log, kind));
+  const { trace, done } = untilDone(step ?? noTrace);
   const api = bluetooth();
   if (!api) {
     done();
@@ -395,7 +390,7 @@ async function pairSensor(
 
 /** Opens the browser chooser (from a click) for a heart-rate strap. */
 const pairHeartRateStrap = (
-  log?: BluetoothLog | null,
+  step?: PairStep,
   chosen?: (device: BluetoothDevice) => void,
 ) =>
   pairSensor(
@@ -404,13 +399,13 @@ const pairHeartRateStrap = (
     HEART_RATE_SERVICE,
     HEART_RATE_MEASUREMENT,
     connectHeartRateStrap,
-    log,
+    step,
     chosen,
   );
 
 /** Opens the browser chooser (from a click) for a power meter. */
 const pairPowerMeter = (
-  log?: BluetoothLog | null,
+  step?: PairStep,
   chosen?: (device: BluetoothDevice) => void,
 ) =>
   pairSensor(
@@ -419,15 +414,15 @@ const pairPowerMeter = (
     CYCLING_POWER_SERVICE,
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
-    log,
+    step,
     chosen,
   );
 
 /**
  * The Bluetooth port over Web Bluetooth: pairs by hand, lists permitted
- * devices and connects one. No policy. A log records the steps of each pairing.
+ * devices and connects one. No policy. Reports the steps of each pairing to the caller.
  */
-export function webBluetoothPort(log?: BluetoothLog | null): BluetoothPort {
+export function webBluetoothPort(): BluetoothPort {
   const seen = new Map<string, BluetoothDevice>();
   const chosen = (device: BluetoothDevice) => void seen.set(device.id, device);
   const permitted = async () => {
@@ -441,13 +436,13 @@ export function webBluetoothPort(log?: BluetoothLog | null): BluetoothPort {
   };
   return {
     permitted,
-    async pair(kind) {
+    async pair(kind, step) {
       const result =
         kind === "turbo"
-          ? await pairTurbo(() => {}, log, chosen)
+          ? await pairTurbo(() => {}, step, chosen)
           : kind === "strap"
-            ? await pairHeartRateStrap(log, chosen)
-            : await pairPowerMeter(log, chosen);
+            ? await pairHeartRateStrap(step, chosen)
+            : await pairPowerMeter(step, chosen);
       if (!result.ok) return result;
       return {
         ok: true,

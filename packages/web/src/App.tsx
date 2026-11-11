@@ -74,7 +74,7 @@ export function App() {
   const search = useRef<DeviceSearch>(
     deviceSearch({
       memory,
-      bluetooth: webBluetoothPort(btLog),
+      bluetooth: webBluetoothPort(),
       timer: {
         now: () => Date.now(),
         every: (ms, fn) => {

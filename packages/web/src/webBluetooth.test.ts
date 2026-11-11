@@ -37,7 +37,12 @@ const through = async (
   kind: "turbo" | "strap" | "meter",
   log?: BluetoothLog | null,
 ) => {
-  const result = await webBluetoothPort(log).pair(kind);
+  const result = await webBluetoothPort().pair(
+    kind,
+    log
+      ? (event, detail) => log.record("pairing", event, { kind, ...detail })
+      : undefined,
+  );
   return result.ok
     ? {
         ok: true as const,

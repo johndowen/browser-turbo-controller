@@ -56,7 +56,7 @@ export function loggedBluetooth(
         () => port.permitted(),
         (devices) => ({ devices }),
       ),
-    pair: (kind) => port.pair(kind),
+    pair: (kind, step) => port.pair(kind, step),
     connectTurbo: (id) =>
       timed("connectTurbo", { id }, () => port.connectTurbo(id)),
     connectSensor: (kind, id) =>
