@@ -228,7 +228,9 @@ export function trainingCalendar(
       projectedSeries,
     };
   // The current week is always shown, so its remaining days can be planned.
-  const newest = [mondayOf(newestRide), mondayOf(today)].sort().pop() ?? today;
+  const newest = [mondayOf(newestRide), mondayOf(today)].reduce((a, b) =>
+    a.localeCompare(b) >= 0 ? a : b,
+  );
   const rideFinal = earlierDay(addDays(newest, 6), today);
   const calSeries = new Map(
     fitnessSeries({ loads: ridden, finalDay: rideFinal, start }).map((d) => [
