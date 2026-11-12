@@ -1,3 +1,6 @@
+.history {
+  overflow-x: auto;
+}
 .history table {
   border-collapse: collapse;
   width: 100%;

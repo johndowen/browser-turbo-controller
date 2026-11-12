@@ -445,13 +445,27 @@
     width: 100%;
     box-sizing: border-box;
   }
+  /* The preview's parts join the editor's column so the graph can stay pinned
+     at the top while the Rider types in the notation below it. */
   .wk-editor__preview {
+    display: contents;
+  }
+  .wk-editor__preview > * {
     order: -1;
+    max-width: 100%;
+    box-sizing: border-box;
   }
   .wk-textarea,
   .wk-graph,
   .wk-graph svg {
     max-width: 100%;
+  }
+  .wk-editor__preview > .wk-graph {
+    order: -2;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg);
   }
 }
 
