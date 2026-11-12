@@ -6,6 +6,7 @@ import {
   parseBackup,
   type RideFileStore,
   restoreBackup,
+  SpotifyAccount,
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
@@ -18,6 +19,8 @@ import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
+import { SpotifyConnection } from "./SpotifyConnection.js";
+import { browserSpotifyLink, localStorageTokenStore } from "./spotifyLink.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -40,6 +43,7 @@ export function SettingsScreen({
   onOpenHelp,
   connectionsOpen = false,
   deviceSearch,
+  spotify,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -52,8 +56,15 @@ export function SettingsScreen({
   connectionsOpen?: boolean;
   /** The running Devices search: Delete all data empties it too. */
   deviceSearch?: Pick<Devices, "forgetAll">;
+  /** The Spotify sign-in; defaults to the browser one. */
+  spotify?: SpotifyAccount;
 }) {
   useBack(onBack);
+  const [account] = useState(
+    () =>
+      spotify ??
+      new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
+  );
   const [backup, setBackup] = useState<{
     text: string;
     failed: boolean;
@@ -200,6 +211,7 @@ export function SettingsScreen({
               return result;
             }}
           />
+          <SpotifyConnection account={account} />
         </Section>
         <Section title="Data">
           {rideFiles ? (
