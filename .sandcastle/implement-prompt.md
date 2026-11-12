@@ -61,7 +61,7 @@ If `pnpm shots` itself fails for a reason that is not your change, say so in the
 
 # FEEDBACK LOOPS
 
-Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`, to ensure they pass. Run `pnpm check` again before pushing.
+Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`, then `pnpm test:e2e` (Playwright browser journeys against the production build), to ensure they pass. Run `pnpm check` again before pushing.
 
 # COMMIT
 
