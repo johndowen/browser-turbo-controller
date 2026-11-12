@@ -1,11 +1,16 @@
 {
-  "bluetooth": "heart-rate-strap",
+  "fakeBluetooth": {
+    "devices": [
+      { "kind": "heart-rate-strap", "name": "Fake Strap", "bpm": 142 }
+    ]
+  },
   "steps": [
+    { "click": "Devices" },
+    { "click": { "css": ".devices__item:nth-child(2) button" } },
     { "click": "Workouts" },
     { "click": "Mine" },
     { "click": { "css": ".card--select" } },
     { "click": "Ride" },
-    { "click": { "css": ".preride-device:nth-child(2) button" } },
     { "shot": "bluetooth-strap" }
   ]
 }
