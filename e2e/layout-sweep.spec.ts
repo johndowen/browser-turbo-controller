@@ -77,3 +77,40 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
   ).toBeVisible();
   expect(await layoutFaults(page), "Settings with the offer").toEqual([]);
 });
+
+test("Settings fits the width with the Music section open", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "spotify-sign-in",
+      JSON.stringify({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: Date.now() + 3_600_000,
+        scope: "streaming playlist-modify-private",
+      }),
+    );
+    localStorage.setItem(
+      "spotify-music-sources",
+      JSON.stringify({
+        "rock/easy": "p1",
+        "replaced/rock/easy": "A very long playlist name for my morning rides",
+      }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .first()
+    .click();
+  await page.getByText("Rock", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Reset to suggested" }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Settings with the Music section").toEqual(
+    [],
+  );
+});

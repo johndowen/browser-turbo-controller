@@ -1,0 +1,32 @@
+{
+  "localStorage": {
+    "spotify-sign-in": {
+      "accessToken": "a",
+      "refreshToken": "r",
+      "expiresAt": 4102444800000,
+      "scope": "streaming playlist-modify-private"
+    },
+    "spotify-music-sources": {
+      "rock/easy": "p1",
+      "replaced/rock/easy": "My morning rides"
+    }
+  },
+  "steps": [
+    {
+      "click": "Settings"
+    },
+    {
+      "click": {
+        "css": ".section:nth-of-type(3) summary"
+      }
+    },
+    {
+      "click": {
+        "css": ".settings__disclosure summary"
+      }
+    },
+    {
+      "shot": "settings-music-sources"
+    }
+  ]
+}

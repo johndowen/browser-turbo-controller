@@ -7,6 +7,7 @@ import {
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
+import { MusicSourcesSettings } from "./MusicSourcesSettings.js";
 
 /** Settings entry for Spotify: status, Connect and Disconnect. */
 export function SpotifyConnection({
@@ -110,6 +111,9 @@ export function SpotifyConnection({
         <p role="alert" className="msg--error">
           {error}
         </p>
+      ) : null}
+      {connected && !offer ? (
+        <MusicSourcesSettings account={account} sources={sources} />
       ) : null}
     </section>
   );

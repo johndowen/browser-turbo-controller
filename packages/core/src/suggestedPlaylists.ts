@@ -10,6 +10,8 @@ import {
   failureMessage,
   type SpotifyAccount,
   SpotifyError,
+  type SpotifyLink,
+  type SpotifyPlaylistRef,
 } from "./spotify.js";
 import {
   ENERGY_TIERS,
@@ -70,6 +72,30 @@ export function shouldOfferSuggestedPlaylists(
   return account.connected && Object.keys(store.load()).length === 0;
 }
 
+/** Finds or creates the suggested playlist for a Genre and tier and fills in any missing tracks. */
+export async function ensureSuggestedPlaylist(
+  link: SpotifyLink,
+  token: string,
+  genre: Genre,
+  tier: EnergyTier,
+  existing: readonly SpotifyPlaylistRef[],
+): Promise<{ id: string; created: boolean }> {
+  const name = suggestedPlaylistName(genre, tier);
+  let id = existing.find((p) => p.name === name)?.id;
+  let have: string[] = [];
+  let created = false;
+  if (id) have = await link.playlistTrackIds(token, id);
+  else {
+    id = await link.createPlaylist(token, name);
+    created = true;
+  }
+  const missing = SUGGESTED_TRACKS[genre][tier]
+    .map((t) => t.spotifyId)
+    .filter((t) => !have.includes(t));
+  if (missing.length > 0) await link.addTracks(token, id, missing);
+  return { id, created };
+}
+
 export async function addSuggestedPlaylists(
   account: SpotifyAccount,
   store: MusicSourceStore,
@@ -88,18 +114,15 @@ export async function addSuggestedPlaylists(
         if (store.load()[key]) continue;
         token = await account.accessToken();
         if (!token) throw new SpotifyError("rejected");
-        const name = suggestedPlaylistName(genre, tier);
-        let id = existing.find((p) => p.name === name)?.id;
-        let have: string[] = [];
-        if (id) have = await link.playlistTrackIds(token, id);
-        else {
-          id = await link.createPlaylist(token, name);
-          created++;
-        }
-        const missing = SUGGESTED_TRACKS[genre][tier]
-          .map((t) => t.spotifyId)
-          .filter((t) => !have.includes(t));
-        if (missing.length > 0) await link.addTracks(token, id, missing);
+        const made = await ensureSuggestedPlaylist(
+          link,
+          token,
+          genre,
+          tier,
+          existing,
+        );
+        if (made.created) created++;
+        const id = made.id;
         store.save({ ...store.load(), [key]: id });
       }
     }
