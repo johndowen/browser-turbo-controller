@@ -25,6 +25,7 @@ import { readFileSync } from "node:fs";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { z } from "zod";
+import { preflight } from "./preflight.ts";
 
 // Same image name `sandcastle docker build-image` produces for this repo.
 const IMAGE = "sandcastle:browser-turbo-controller";
@@ -211,6 +212,13 @@ function commitsAhead(branch: string): number {
   } catch {
     return 0; // The branch does not exist, so there is nothing to merge.
   }
+}
+
+// Stop with one plain line per problem, instead of failing deep inside a run.
+const blockers = await preflight(IMAGE);
+if (blockers.length > 0) {
+  for (const blocker of blockers) console.error(`preflight: ${blocker}`);
+  process.exit(1);
 }
 
 for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {

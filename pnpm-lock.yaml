@@ -24,7 +24,7 @@ importers:
         specifier: ^2.2.2
         version: 2.2.2
       playwright-core:
-        specifier: ^1.65.0
+        specifier: 1.65.0
         version: 1.65.0
       tsx:
         specifier: 4.23.15

@@ -28,7 +28,7 @@ If a criterion cannot be met yet (for example it needs a feature a later ticket 
 
 Never close a ticket that has criteria not implemented. Move each unmet criterion into a new issue:
 
-1. `gh issue create --title "<ticket number>b: <what remains>" --label <label>` with a "## Parent" naming the same parent spec as the original ticket, a short "What to build" and the moved criteria. Use `--label ready-for-human` when what remains can only be done by a person (looking at the running app at different widths, trying real hardware, anything needing a real browser or device). Use `--label ready-for-agent` only when what remains is code or tests an agent can write.
+1. `gh issue create --title "<ticket number>b: <what remains>" --label <label>` with a "## Parent" naming the same parent spec as the original ticket, a short "What to build" and the moved criteria. Use `--label ready-for-human` when what remains can only be done by a person (trying real hardware, or judging whether something looks right, which no check can decide). Overflow and clipping at each width are asserted by `e2e/layout-sweep.spec.ts`: add the screen there, and file no human ticket for its widths. Use `--label ready-for-agent` only when what remains is code or tests an agent can write.
 2. Block the new issue on the ticket that makes it possible, and add it under that parent spec, using `gh api` (`repos/<repo>/issues/<n>/dependencies/blocked_by` and `repos/<repo>/issues/<parent>/sub_issues`, each with the other issue's database id from `gh api repos/<repo>/issues/<n> --jq .id`).
 3. Close the original with a comment naming the new issue.
 

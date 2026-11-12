@@ -22,7 +22,9 @@ RUN npm install -g pnpm@10.7.0
 # pinned to the workspace's playwright-core; browsers live outside any home dir
 # so the unprivileged agent user can run them.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN npx -y playwright-core@1.65.0 install --with-deps chromium   && chmod -R a+rX /opt/ms-playwright   && rm -rf /var/lib/apt/lists/*
+# Must equal the Playwright version in package.json: `pnpm lint` fails when they differ.
+ARG PLAYWRIGHT_VERSION=1.65.0
+RUN npx -y playwright-core@${PLAYWRIGHT_VERSION} install --with-deps chromium   && chmod -R a+rX /opt/ms-playwright   && rm -rf /var/lib/apt/lists/*
 
 # Build-args for UID/GID alignment: sandcastle docker build-image
 # defaults these to the host user's UID/GID so image-built files
