@@ -1,4 +1,4 @@
-import type { ConnectedDevices, Ride, RideState } from "@turbo/core";
+import type { Devices, Ride, RideState } from "@turbo/core";
 
 /**
  * A Ride recovered after a crash takes the Turbo that has connected on its own.
@@ -7,7 +7,7 @@ import type { ConnectedDevices, Ride, RideState } from "@turbo/core";
  */
 export function adoptConnectedTurbo(
   ride: Ride,
-  devices: Pick<ConnectedDevices, "turbo">,
+  devices: Pick<Devices, "turbo">,
 ): void {
   const turbo = devices.turbo;
   if (!turbo?.connected) return;

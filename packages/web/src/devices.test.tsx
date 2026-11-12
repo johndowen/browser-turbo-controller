@@ -1,29 +1,27 @@
-import { bluetoothLog, connectedDevices, type KnownDevice } from "@turbo/core";
+import { bluetoothLog, type Devices, type KnownDevice } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TRAIL_LINES } from "./BluetoothTrail.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { kindStatus } from "./devicesModel.js";
+import { fresh } from "./testDevices.js";
 
 const device = (id: string): KnownDevice => ({ id, name: id, lastUsed: 1 });
 const none = () => [] as KnownDevice[];
-const search = (stale: KnownDevice[] = []) => ({
-  start: () => undefined,
-  search: () => undefined,
-  needsFreshPair: () => stale,
-  help: () => null,
-  paused: () => [],
-  forget: () => undefined,
-  disconnect: () => undefined,
-  forgetAll: () => undefined,
-  reconnect: () => undefined,
-  pair: async () => ({ ok: false as const, message: "" }),
-  stop: () => undefined,
-});
+const withStale = (stale: KnownDevice[]): Devices => {
+  const base = fresh();
+  return Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(base),
+      needsFreshPair: { value: () => stale },
+    },
+  ) as Devices;
+};
 
 describe("Devices tab", () => {
   it("shows not set up, looking for it, and needs a fresh pair", () => {
-    const devices = connectedDevices();
+    const devices = fresh();
     const s = (known: KnownDevice[], stale: KnownDevice[] = []) =>
       kindStatus("strap", {
         devices,
@@ -37,7 +35,7 @@ describe("Devices tab", () => {
   });
 
   it("shows connected with its name", () => {
-    const devices = connectedDevices();
+    const devices = fresh();
     devices.pairSensor("strap", {
       name: "HRM-Pro",
       connected: true,
@@ -56,8 +54,7 @@ describe("Devices tab", () => {
   it("renders the three kinds with Pair buttons and explains missing Web Bluetooth", () => {
     const html = renderToStaticMarkup(
       <DevicesScreen
-        devices={connectedDevices()}
-        search={search([device("old")])}
+        devices={withStale([device("old")])}
         known={() => [device("old")]}
         trail={null}
       />,
@@ -75,12 +72,7 @@ describe("Devices tab", () => {
 
   const screen = (trail: ReturnType<typeof bluetoothLog> | null) =>
     renderToStaticMarkup(
-      <DevicesScreen
-        devices={connectedDevices()}
-        search={search()}
-        known={none}
-        trail={trail}
-      />,
+      <DevicesScreen devices={fresh()} known={none} trail={trail} />,
     );
   const buttons = (html: string) => html.match(/<button/g)?.length ?? 0;
   const memoryLog = () => {

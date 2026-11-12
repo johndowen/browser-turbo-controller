@@ -1,12 +1,8 @@
-import {
-  connectedDevices,
-  memoryRideFile,
-  Ride,
-  simulatedTurbo,
-} from "@turbo/core";
+import { memoryRideFile, Ride, simulatedTurbo } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { createSimulation } from "./RideScreen.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
+import { fresh } from "./testDevices.js";
 
 function recovered() {
   const sim = createSimulation();
@@ -35,7 +31,7 @@ function recovered() {
 describe("recovering a crashed Ride", () => {
   it("takes the connected Turbo and stays Paused until Resume", () => {
     const ride = recovered();
-    const devices = connectedDevices();
+    const devices = fresh();
     devices.pairTurbo(simulatedTurbo());
     adoptConnectedTurbo(ride, devices);
     expect(ride.state.turbo).toBe("connected");
@@ -47,7 +43,7 @@ describe("recovering a crashed Ride", () => {
 
   it("says no Turbo is connected and links to Devices when none is", () => {
     const ride = recovered();
-    adoptConnectedTurbo(ride, connectedDevices());
+    adoptConnectedTurbo(ride, fresh());
     expect(ride.state.turbo).not.toBe("connected");
     const status = recoveredStatus(ride.state);
     expect(status.text).toContain("No Turbo is connected");

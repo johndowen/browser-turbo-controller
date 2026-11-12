@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { connectedDevices } from "./connectedDevices.js";
 import { simulatedHeartRateStrap, simulatedTurbo } from "./device.js";
+import { devices } from "./devices.js";
+
+const fresh = () =>
+  devices({
+    memory: { list: () => [], remember() {}, forget() {}, clear() {} },
+    bluetooth: {} as never,
+    timer: { now: () => 0, every: () => () => {} },
+  });
 
 describe("connected devices", () => {
   it("starts with nothing connected", () => {
-    const owner = connectedDevices();
+    const owner = fresh();
     expect(owner.connectedKinds()).toEqual([]);
     expect(owner.state("turbo")).toBe("none");
   });
 
   it("holds a handed-over device and reports the state per kind", () => {
-    const owner = connectedDevices();
+    const owner = fresh();
     const turbo = simulatedTurbo();
     owner.pairTurbo(turbo);
     owner.pairSensor("strap", simulatedHeartRateStrap());
@@ -23,7 +30,7 @@ describe("connected devices", () => {
   });
 
   it("forgets a device only when unpaired, and replaces on re-pair", () => {
-    const owner = connectedDevices();
+    const owner = fresh();
     const first = simulatedTurbo();
     const second = simulatedTurbo();
     owner.pairTurbo(first);
@@ -35,7 +42,7 @@ describe("connected devices", () => {
   });
 
   it("tells subscribers about changes until they unsubscribe", () => {
-    const owner = connectedDevices();
+    const owner = fresh();
     let calls = 0;
     const off = owner.subscribe(() => calls++);
     owner.pairTurbo(simulatedTurbo());

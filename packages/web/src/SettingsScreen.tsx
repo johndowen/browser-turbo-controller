@@ -1,6 +1,6 @@
 import {
   backupChunks,
-  type DeviceSearch,
+  type Devices,
   deleteAllData,
   type Library,
   parseBackup,
@@ -51,7 +51,7 @@ export function SettingsScreen({
   /** Open the Connections section on arrival (from Help). */
   connectionsOpen?: boolean;
   /** The running Devices search: Delete all data empties it too. */
-  deviceSearch?: Pick<DeviceSearch, "forgetAll">;
+  deviceSearch?: Pick<Devices, "forgetAll">;
 }) {
   useBack(onBack);
   const [backup, setBackup] = useState<{

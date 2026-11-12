@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bluetoothLog, type LogStorage } from "./bluetoothLog.js";
-import { connectedDevices, type DeviceKind } from "./connectedDevices.js";
+import type { DeviceKind } from "./connectedDevices.js";
 import {
   type Device,
   simulatedHeartRateStrap,
@@ -12,11 +12,11 @@ import {
   type BluetoothPort,
   connectWithRetry,
   type DeviceMemory,
-  deviceSearch,
   type KnownDevice,
   NUDGE_AFTER_MS,
   type PairOutcome,
 } from "./deviceSearch.js";
+import { devices } from "./devices.js";
 
 const settle = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -118,16 +118,10 @@ function setup(opts: {
       return () => {};
     },
   };
-  const devices = connectedDevices();
-  const search = deviceSearch({
-    memory,
-    bluetooth,
-    timer,
-    devices,
-    log: opts.log,
-  });
+  const all = devices({ memory, bluetooth, timer, log: opts.log });
+  const search = all;
   return {
-    devices,
+    devices: all,
     search,
     stored: stored.turbo,
     storedOf: (kind: DeviceKind) => stored[kind],

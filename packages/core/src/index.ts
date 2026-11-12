@@ -22,7 +22,7 @@ export {
 } from "./backup.js";
 export * from "./bluetoothLog.js";
 export { calculate, type PowerStats } from "./calc.js";
-export * from "./connectedDevices.js";
+export type { DeviceKind, DeviceState } from "./connectedDevices.js";
 export {
   type Device,
   type Reading,
@@ -34,7 +34,17 @@ export {
   simulatedTurbo,
   type Turbo,
 } from "./device.js";
-export * from "./deviceSearch.js";
+export {
+  type BluetoothPort,
+  connectWithRetry,
+  type DeviceMemory,
+  type KnownDevice,
+  type PairOutcome,
+  type PairStep,
+  type SearchHelp,
+  type SearchTimer,
+} from "./deviceSearch.js";
+export { type Devices, devices } from "./devices.js";
 export * from "./editHistory.js";
 export { exportFit } from "./fit.js";
 export {

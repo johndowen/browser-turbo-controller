@@ -4,7 +4,7 @@
 // biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
   type ActionResult,
-  type ConnectedDevices,
+  type Devices,
   focusWarning,
   type Gap,
   liveStats,
@@ -112,7 +112,7 @@ export interface RideScreenProps {
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
   /** The session-long owner of the paired devices. */
-  readonly devices: ConnectedDevices;
+  readonly devices: Devices;
   /** Opens the Devices tab from the pre-Ride screen. */
   readonly onOpenDevices: () => void;
   readonly onClose: () => void;

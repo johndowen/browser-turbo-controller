@@ -1,8 +1,7 @@
 import type {
   BluetoothLog,
-  ConnectedDevices,
   DeviceKind,
-  DeviceSearch,
+  Devices,
   KnownDevice,
 } from "@turbo/core";
 import { useEffect, useReducer, useState } from "react";
@@ -24,13 +23,11 @@ const ICONS: Record<DeviceKind, IconName> = {
 /** The Devices tab: each kind's state, Pair, and the browser's real error for a failed pair. Native buttons, so keyboard and gamepad focus work. */
 export function DevicesScreen({
   devices,
-  search,
   known,
   onBack,
   trail = btLog,
 }: {
-  devices: ConnectedDevices;
-  search: DeviceSearch;
+  devices: Devices;
   known: (kind: DeviceKind) => readonly KnownDevice[];
   /** Shown when Devices was opened from a Workout's pre-Ride screen. */
   onBack?: () => void;
@@ -58,7 +55,7 @@ export function DevicesScreen({
     setPairing(kind);
     setError(kind, null);
     try {
-      const result = await search.pair(kind);
+      const result = await devices.pair(kind);
       if (!result.ok) setError(kind, result.message);
     } finally {
       setPairing(null);
@@ -84,11 +81,11 @@ export function DevicesScreen({
           const status = kindStatus(kind, {
             devices,
             known,
-            needsFreshPair: search.needsFreshPair,
+            needsFreshPair: devices.needsFreshPair,
           });
           const error = errors[kind];
-          const paused = search.paused(kind);
-          const help = search.help(kind);
+          const paused = devices.paused(kind);
+          const help = devices.help(kind);
           return (
             <li key={kind} className="devices__item">
               <Card className="devices__kind">
@@ -129,7 +126,7 @@ export function DevicesScreen({
                 {status.connected ? (
                   <Button
                     onClick={() => {
-                      search.disconnect(kind);
+                      devices.disconnect(kind);
                       refresh();
                     }}
                   >
@@ -139,7 +136,7 @@ export function DevicesScreen({
                 {paused.length > 0 ? (
                   <Button
                     onClick={() => {
-                      search.reconnect(kind);
+                      devices.reconnect(kind);
                       refresh();
                     }}
                   >
@@ -150,7 +147,7 @@ export function DevicesScreen({
                   <Button
                     key={device.id}
                     onClick={() => {
-                      search.forget(kind, device.id);
+                      devices.forget(kind, device.id);
                       refresh();
                     }}
                   >

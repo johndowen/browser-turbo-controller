@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
-import { connectedDevices, memoryRideFileStore, Ride } from "@turbo/core";
+import { memoryRideFileStore, Ride } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { createSimulation, RideScreen } from "./RideScreen.js";
+import { fresh } from "./testDevices.js";
 
 function render(adjustment = 0) {
   vi.stubGlobal("document", {
@@ -31,7 +32,7 @@ function render(adjustment = 0) {
       ftp={200}
       riderWeight={75}
       rideFiles={memoryRideFileStore()}
-      devices={connectedDevices()}
+      devices={fresh()}
       onOpenDevices={() => undefined}
       onClose={() => undefined}
     />,

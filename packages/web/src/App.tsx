@@ -1,9 +1,7 @@
 import {
-  type ConnectedDevices,
-  connectedDevices,
+  devices as buildDevices,
   type DeviceKind,
-  type DeviceSearch,
-  deviceSearch,
+  type Devices,
   findInterruptedRide,
   type InterruptedRide,
   type KnownDevice,
@@ -62,7 +60,6 @@ export function App() {
   const [openConnections, setOpenConnections] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   // Owns the paired devices for the whole session, so leaving a Ride keeps them.
-  const devices = useRef<ConnectedDevices>(connectedDevices()).current;
   const memory = useRef(localStorageMemory()).current;
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
@@ -71,8 +68,9 @@ export function App() {
       return [];
     }
   };
-  const search = useRef<DeviceSearch>(
-    deviceSearch({
+  // One owner of the paired devices for the whole session, so leaving a Ride keeps them.
+  const devices = useRef<Devices>(
+    buildDevices({
       memory,
       bluetooth: webBluetoothPort(),
       timer: {
@@ -82,7 +80,6 @@ export function App() {
           return () => clearInterval(id);
         },
       },
-      devices,
       log: btLog,
     }),
   ).current;
@@ -96,18 +93,18 @@ export function App() {
   // Looks for Known devices from the moment the app opens, and again whenever
   // the Rider returns to the page.
   useEffect(() => {
-    search.start();
+    devices.start();
     const back = () => {
-      if (document.visibilityState === "visible") search.search();
+      if (document.visibilityState === "visible") devices.search();
     };
     document.addEventListener("visibilitychange", back);
     window.addEventListener("focus", back);
     return () => {
       document.removeEventListener("visibilitychange", back);
       window.removeEventListener("focus", back);
-      search.stop();
+      devices.stop();
     };
-  }, [search]);
+  }, [devices]);
   // Visiting Devices from the pre-Ride screen keeps the Workout, so Back returns to it.
   const [detour, setDetour] = useState<RideDetour<RideScreenProps["source"]>>({
     workout: null,
@@ -204,7 +201,6 @@ export function App() {
       {library && riding && detour.onDevices ? (
         <DevicesScreen
           devices={devices}
-          search={search}
           known={known}
           onBack={() => setDetour(backFromDevices)}
         />
@@ -230,7 +226,7 @@ export function App() {
       ) : library && screen === "settings" ? (
         <SettingsScreen
           connectionsOpen={openConnections}
-          deviceSearch={search}
+          deviceSearch={devices}
           onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}
@@ -246,7 +242,7 @@ export function App() {
       ) : library ? (
         <div className="screen" key={screen}>
           {screen === "devices" && (
-            <DevicesScreen devices={devices} search={search} known={known} />
+            <DevicesScreen devices={devices} known={known} />
           )}
           {screen === "workouts" && interrupted ? (
             <ResumeBanner

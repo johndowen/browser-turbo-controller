@@ -1,4 +1,4 @@
-import type { ConnectedDevices, DeviceKind, KnownDevice } from "@turbo/core";
+import type { DeviceKind, Devices, KnownDevice } from "@turbo/core";
 
 export const KIND_LABELS: Record<DeviceKind, string> = {
   turbo: "Turbo",
@@ -20,7 +20,7 @@ export interface KindStatus {
 export function kindStatus(
   kind: DeviceKind,
   ports: {
-    devices: ConnectedDevices;
+    devices: Devices;
     known: (kind: DeviceKind) => readonly KnownDevice[];
     needsFreshPair: (kind: DeviceKind) => readonly KnownDevice[];
   },
