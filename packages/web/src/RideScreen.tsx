@@ -271,6 +271,7 @@ export function RideScreen({
         powerMeter={powerMeter}
         useSimulated={useSimulated}
         deviceState={devices.state}
+        adapterUnavailable={devices.adapterUnavailable()}
         speed={speed}
         message={message}
         onBack={() => void close()}

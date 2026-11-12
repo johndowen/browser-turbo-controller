@@ -45,6 +45,7 @@ Each connected device sends its reading every 250 ms. Steps that drive it:
 - `{ "drop": "Fake Turbo" }`: the link is lost and the device stays out of range, so reconnects fail.
 - `{ "restore": "Fake Turbo" }`: the device is back in range; the app's next reconnect attempt succeeds
   (it retries every 2 s).
+- `{ "adapter": false }`: the computer's Bluetooth adapter stops responding; `{ "adapter": true }` brings it back.
 - `{ "wait": 1500 }`: wait that many milliseconds (readings arrive, the app reconnects).
 
 See `scenarios/fake-ride-drop.json`: pair a Turbo and a strap, start a Ride, drop the Turbo, restore it.

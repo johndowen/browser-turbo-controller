@@ -36,3 +36,10 @@
 .devices__kind .btn {
   margin: 0 var(--space-2) var(--space-2) 0;
 }
+.devices__adapter {
+  margin-top: var(--space-4);
+}
+.devices__adapter ol {
+  padding-left: var(--space-5, 1.25rem);
+  overflow-wrap: anywhere;
+}

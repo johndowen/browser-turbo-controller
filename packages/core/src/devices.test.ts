@@ -28,6 +28,8 @@ function setup(opts: {
   knownMeters?: KnownDevice[];
   storageBroken?: boolean;
   supported?: boolean;
+  /** Whether the port reports adapter availability, and its first answer. */
+  adapter?: boolean;
   revokes?: boolean;
   log?: ReturnType<typeof bluetoothLog>;
 }) {
@@ -71,6 +73,8 @@ function setup(opts: {
     try {
       if (gate) await gate;
       await Promise.resolve();
+      const failure = failures.get(id);
+      if (failure) throw failure;
       const device = reachable.get(id);
       if (!device) throw new Error("out of range");
       order.push(id);
@@ -79,6 +83,9 @@ function setup(opts: {
       running--;
     }
   };
+  let adapterUp = opts.adapter ?? true;
+  let adapterListener: (available: boolean) => void = () => {};
+  const failures = new Map<string, Error>();
   const choices = new Map<DeviceKind, PairOutcome>();
   let pairGate: Promise<void> | null = null;
   const bluetooth: BluetoothPort = {
@@ -108,6 +115,17 @@ function setup(opts: {
       advertise = listener;
       return () => {};
     },
+    ...(opts.adapter === undefined
+      ? {}
+      : {
+          adapter: {
+            available: async () => adapterUp,
+            onChange(listener: (available: boolean) => void) {
+              adapterListener = listener;
+              return () => {};
+            },
+          },
+        }),
   };
   const clock = { now: 1000 };
   let tick: () => void = () => {};
@@ -162,6 +180,16 @@ function setup(opts: {
         pairGate = null;
         release();
       };
+    },
+    setAdapter(available: boolean) {
+      adapterUp = available;
+      adapterListener(available);
+    },
+    failConnect(id: string, message: string) {
+      failures.set(id, new Error(message));
+    },
+    clearFailure(id: string) {
+      failures.delete(id);
     },
     tick: () => tick(),
     clock,
@@ -852,5 +880,68 @@ describe("the log Devices records itself", () => {
     t.search.start();
     await settle();
     expect(t.devices.state("turbo")).toBe("connected");
+  });
+});
+
+describe("Bluetooth adapter not responding", () => {
+  const known = (id: string): KnownDevice => ({ id, name: id, lastUsed: 1 });
+
+  it("shows the adapter state and pauses the search while the adapter is unavailable", async () => {
+    const t = setup({ known: [known("t")], adapter: false });
+    t.appears("t");
+    t.search.start();
+    await settle();
+    expect(t.search.adapterUnavailable()).toBe(true);
+    expect(t.devices.turbo).toBeNull();
+    expect(t.search.help("turbo")).toBeNull();
+    t.search.search();
+    t.tick();
+    await settle();
+    expect(t.devices.turbo).toBeNull();
+  });
+
+  it("resumes by itself and connects the remembered devices when the adapter returns", async () => {
+    const t = setup({ known: [known("t")], adapter: false });
+    t.appears("t");
+    t.search.start();
+    await settle();
+    let notified = 0;
+    t.devices.subscribe(() => notified++);
+    t.setAdapter(true);
+    await settle();
+    expect(t.search.adapterUnavailable()).toBe(false);
+    expect(t.devices.state("turbo")).toBe("connected");
+    expect(notified).toBeGreaterThan(0);
+  });
+
+  it("treats an adapter-level connection failure the same way, and recovers when it returns", async () => {
+    const t = setup({ known: [known("t")], adapter: true });
+    t.appears("t");
+    t.failConnect("t", "Bluetooth adapter is not available.");
+    t.search.start();
+    await settle();
+    expect(t.search.adapterUnavailable()).toBe(true);
+    t.clearFailure("t");
+    t.setAdapter(false);
+    t.setAdapter(true);
+    await settle();
+    expect(t.search.adapterUnavailable()).toBe(false);
+    expect(t.devices.state("turbo")).toBe("connected");
+  });
+
+  it("does not treat an ordinary device failure as an adapter failure", async () => {
+    const t = setup({ known: [known("t")], adapter: true });
+    t.appears("t");
+    t.failConnect("t", "Device is busy");
+    t.search.start();
+    await settle();
+    expect(t.search.adapterUnavailable()).toBe(false);
+  });
+
+  it("treats a failed manual pair that names the adapter the same way", async () => {
+    const t = setup({ adapter: true });
+    t.chooseFailure("turbo", "Bluetooth adapter is not available.");
+    await t.search.pair("turbo");
+    expect(t.search.adapterUnavailable()).toBe(true);
   });
 });

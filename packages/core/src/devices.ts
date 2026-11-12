@@ -25,12 +25,22 @@ export function devices(ports: {
 }): Devices {
   const owner = connectedDevices();
   const search = deviceSearch({ ...ports, devices: owner });
+  const subscribe = (listener: () => void) => {
+    const stops = [
+      owner.subscribe(listener),
+      search.subscribeAdapter(listener),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  };
   // The owner has getters, so combine descriptors rather than spreading values.
   return Object.defineProperties(
     {},
     {
       ...Object.getOwnPropertyDescriptors(owner),
       ...Object.getOwnPropertyDescriptors(search),
+      subscribe: { value: subscribe, enumerable: true },
     },
   ) as Devices;
 }

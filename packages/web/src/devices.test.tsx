@@ -5,6 +5,10 @@ import { TRAIL_LINES } from "./BluetoothTrail.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { kindStatus } from "./devicesModel.js";
 import { fresh } from "./testDevices.js";
+import {
+  createFakeBluetooth,
+  installFakeBluetooth,
+} from "./testing/fakeWebBluetooth.js";
 
 const device = (id: string): KnownDevice => ({ id, name: id, lastUsed: 1 });
 const none = () => [] as KnownDevice[];
@@ -108,5 +112,30 @@ describe("Devices tab", () => {
     const off = screen(null);
     expect(off).not.toContain("Bluetooth log");
     expect(buttons(screen(memoryLog())) - buttons(off)).toBe(2);
+  });
+});
+
+describe("Bluetooth not responding", () => {
+  it("replaces the per-kind states with one message and plain steps", () => {
+    const base = fresh();
+    const down = Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(base),
+        adapterUnavailable: { value: () => true },
+      },
+    ) as Devices;
+    const restore = installFakeBluetooth(createFakeBluetooth());
+    const html = renderToStaticMarkup(
+      <DevicesScreen devices={down} known={none} trail={null} />,
+    );
+    restore();
+    expect(html).toContain("Your computer");
+    expect(html).toContain("Bluetooth isn");
+    expect(html).toContain("t responding");
+    expect(html).toContain("Device Manager");
+    expect(html).toContain("Shift");
+    expect(html).not.toContain("Not set up");
+    expect(html).not.toContain(">Pair<");
   });
 });

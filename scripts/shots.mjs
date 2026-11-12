@@ -168,6 +168,11 @@ async function run(name, scenario, width, base, problems) {
             ? ["__fakeBluetoothDrop", step.drop]
             : ["__fakeBluetoothRestore", step.restore];
         await page.evaluate(([c, d]) => window[c](d), [call, device]);
+      } else if (step.adapter !== undefined) {
+        await page.evaluate(
+          (up) => window.__fakeBluetoothAdapter(up),
+          step.adapter,
+        );
       } else if (step.wait !== undefined) {
         await page.waitForTimeout(step.wait);
       } else if (step.shot !== undefined) {

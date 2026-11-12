@@ -1,0 +1,14 @@
+{
+  "fakeBluetooth": {
+    "devices": [{ "kind": "turbo", "name": "Fake Turbo", "watts": 180 }]
+  },
+  "steps": [
+    { "click": "Devices" },
+    { "adapter": false },
+    { "wait": 500 },
+    { "shot": "bluetooth-not-responding" },
+    { "adapter": true },
+    { "wait": 500 },
+    { "shot": "bluetooth-back" }
+  ]
+}

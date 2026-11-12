@@ -6,6 +6,14 @@ export const KIND_LABELS: Record<DeviceKind, string> = {
   meter: "Power meter",
 };
 
+/** The one message that replaces the per-kind states when the computer's Bluetooth is not responding. */
+export const ADAPTER_MESSAGE = "Your computer's Bluetooth isn't responding";
+/** Plain steps for the Rider; a web page cannot repair the adapter. */
+export const ADAPTER_STEPS: readonly string[] = [
+  "Restart Bluetooth in Device Manager.",
+  "Then do a full shut down with Shift held (hold Shift while you choose Shut down), and start the computer again.",
+];
+
 export interface KindStatus {
   readonly kind: DeviceKind;
   readonly label: string;

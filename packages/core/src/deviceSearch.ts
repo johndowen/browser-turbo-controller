@@ -53,6 +53,12 @@ export interface BluetoothPort {
   close(id: string): Promise<void>;
   /** Optional: asks the browser to revoke its permission for a device. */
   revoke?(id: string): Promise<void>;
+  /** Optional: whether the computer's Bluetooth adapter is available, and when that changes. */
+  adapter?: {
+    available(): Promise<boolean>;
+    /** Tells the listener each change of availability. Returns an unsubscribe. */
+    onChange(listener: (available: boolean) => void): () => void;
+  };
   /** Optional: tells the listener when a device is seen advertising. Returns an unsubscribe. */
   onAdvertising?(listener: (id: string) => void): () => void;
 }
@@ -78,6 +84,15 @@ export interface DeviceSearch {
    * appears once the device has gone unseen for NUDGE_AFTER_MS.
    */
   help(kind: DeviceKind): SearchHelp | null;
+  /**
+   * True while the computer's Bluetooth adapter is not responding: either the
+   * port reports it unavailable, or a connection failed in a way that points at
+   * the adapter. The search is paused meanwhile and resumes by itself when
+   * the adapter reports it is back.
+   */
+  adapterUnavailable(): boolean;
+  /** Called after the adapter's state changes. Returns an unsubscribe. */
+  subscribeAdapter(listener: () => void): () => void;
   /** Starts looking now and keeps looking while the app is open. */
   start(): void;
   /** Looks once more, e.g. when the page becomes visible or focused. */
@@ -141,6 +156,12 @@ export async function connectWithRetry<T>(
   }
 }
 
+/** True for a failure that points at the computer's Bluetooth adapter rather than at a device. */
+export const isAdapterFailure = (error: unknown): boolean =>
+  /adapter (is )?(not available|unavailable|off)|Bluetooth (is )?(turned off|unavailable)|Connection attempt failed/i.test(
+    error instanceof Error ? error.message : String(error),
+  );
+
 /** How to wake each kind of device so that it can be found. */
 export const WAKE_HINTS: Record<DeviceKind, string> = {
   turbo: "Spin the pedals to wake the Turbo.",
@@ -181,6 +202,31 @@ export function deviceSearch(ports: {
   let stops: (() => void)[] = [];
   const connectedIds: Partial<Record<DeviceKind, string>> = {};
   const pausedIds = new Set<string>();
+  let adapterReported = true;
+  let adapterFailed = false;
+  const adapterListeners = new Set<() => void>();
+  const adapterDown = () => !adapterReported || adapterFailed;
+  const notifyAdapter = () => {
+    for (const listener of [...adapterListeners]) listener();
+  };
+  const setAdapter = (available: boolean) => {
+    const before = adapterDown();
+    const wasUp = adapterReported;
+    adapterReported = available;
+    // A failure blamed on the adapter is lifted when the adapter comes back.
+    if (available && !wasUp) adapterFailed = false;
+    if (before !== adapterDown()) {
+      log?.record("adapter", "unavailable", { unavailable: adapterDown() });
+      notifyAdapter();
+      if (!adapterDown()) search();
+    }
+  };
+  const blameAdapter = () => {
+    if (adapterDown()) return;
+    adapterFailed = true;
+    log?.record("adapter", "unavailable", { unavailable: true });
+    notifyAdapter();
+  };
   let permittedIds: ReadonlySet<string> | null = null;
   /** When the search for a kind's device started, or the device was last seen. */
   const quietSince: Partial<Record<DeviceKind, number>> = {};
@@ -210,6 +256,7 @@ export function deviceSearch(ports: {
     if (id !== undefined) void bluetooth.close(id).catch(() => {});
   };
   const isLooking = (kind: DeviceKind) =>
+    !adapterDown() &&
     devices.state(kind) !== "connected" &&
     known(kind).some(
       (d) => !pausedIds.has(d.id) && !(permittedIds && !permittedIds.has(d.id)),
@@ -227,7 +274,11 @@ export function deviceSearch(ports: {
           kind === "turbo"
             ? await bluetooth.connectTurbo(candidate.id)
             : await bluetooth.connectSensor(kind, candidate.id);
-      } catch {
+      } catch (error) {
+        if (isAdapterFailure(error)) {
+          blameAdapter();
+          return;
+        }
         continue;
       }
       // A manual pair or a device of this kind connected meanwhile wins. The
@@ -244,6 +295,7 @@ export function deviceSearch(ports: {
   /** One attempt at a time across all kinds; a kind that fails never blocks the next. */
   const findAll = async () => {
     if (KINDS.every((kind) => known(kind).length === 0)) return;
+    if (adapterDown()) return;
     permittedIds = null; // stays unknown if listing fails
     const ids = new Set((await bluetooth.permitted()).map((p) => p.id));
     permittedIds = ids;
@@ -251,6 +303,7 @@ export function deviceSearch(ports: {
       (kind) => !standAside(kind) && known(kind).length > 0,
     );
     for (const kind of kinds) {
+      if (adapterDown()) return;
       try {
         await findKind(kind, ids);
       } catch {
@@ -259,8 +312,22 @@ export function deviceSearch(ports: {
     }
   };
 
+  /** While paused, asks the port again, for browsers that give no change event. */
+  const probeAdapter = () => {
+    const adapter = bluetooth.adapter;
+    if (!adapter) return;
+    void adapter
+      .available()
+      .then(setAdapter)
+      .catch(() => {});
+  };
+
   const search = () => {
     if (stops.length === 0 || busy || manualPairs > 0) return;
+    if (adapterDown()) {
+      probeAdapter();
+      return;
+    }
     busy = true;
     void findAll()
       .catch(() => {})
@@ -276,6 +343,18 @@ export function deviceSearch(ports: {
       if (log && !stopLoggingDevices)
         stopLoggingDevices = logConnectedDevices(devices, log);
       stops = [timer.every(SEARCH_INTERVAL_MS, search)];
+      try {
+        const adapter = bluetooth.adapter;
+        if (adapter) {
+          stops.push(adapter.onChange(setAdapter));
+          void adapter
+            .available()
+            .then(setAdapter)
+            .catch(() => {});
+        }
+      } catch {
+        // Adapter watching is optional.
+      }
       for (const kind of KINDS) quietSince[kind] = timer.now();
       try {
         const stopAdvertising = bluetooth.onAdvertising?.((id) => {
@@ -307,6 +386,11 @@ export function deviceSearch(ports: {
         nudge:
           timer.now() - since >= NUDGE_AFTER_MS ? STILL_NOT_FOUND_NUDGE : null,
       };
+    },
+    adapterUnavailable: adapterDown,
+    subscribeAdapter(listener) {
+      adapterListeners.add(listener);
+      return () => adapterListeners.delete(listener);
     },
     paused: (kind) => known(kind).filter((d) => pausedIds.has(d.id)),
     forget(kind, id) {
@@ -364,6 +448,7 @@ export function deviceSearch(ports: {
         );
         if (!result.ok) {
           log?.record("pairing", "failed", { kind, message: result.message });
+          if (isAdapterFailure(result.message)) blameAdapter();
           return result;
         }
         if (kind === "turbo") devices.pairTurbo(result.device as Turbo);

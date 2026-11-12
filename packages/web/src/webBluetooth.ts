@@ -47,6 +47,9 @@ interface BluetoothApi {
     filters: { services: number[] }[];
   }): Promise<BluetoothDevice>;
   getDevices?(): Promise<BluetoothDevice[]>;
+  getAvailability?(): Promise<boolean>;
+  addEventListener?(type: string, listener: (event: Event) => void): void;
+  removeEventListener?(type: string, listener: (event: Event) => void): void;
 }
 
 const wait = (ms: number) =>
@@ -431,8 +434,22 @@ export function webBluetoothPort(): BluetoothPort {
     if (!seen.has(id)) await permitted();
     return seen.get(id);
   };
+  const adapter: BluetoothPort["adapter"] = bluetooth()?.getAvailability
+    ? {
+        available: async () => (await bluetooth()?.getAvailability?.()) ?? true,
+        onChange(listener) {
+          const api = bluetooth();
+          const changed = (event: Event) =>
+            listener((event as Event & { value?: boolean }).value !== false);
+          api?.addEventListener?.("availabilitychange", changed);
+          return () =>
+            api?.removeEventListener?.("availabilitychange", changed);
+        },
+      }
+    : undefined;
   return {
     permitted,
+    ...(adapter ? { adapter } : {}),
     async pair(kind, step) {
       const result =
         kind === "turbo"

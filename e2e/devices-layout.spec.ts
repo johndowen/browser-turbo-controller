@@ -148,3 +148,29 @@ test("wake-up hint and still-not-found nudge are readable at the width", async (
   await expect(help).toContainText("not connected to another app?");
   await expectFits(page, ".devices");
 });
+
+test("Bluetooth-not-responding message replaces the kinds, fits the width and goes away by itself", async ({
+  page,
+}) => {
+  await seed(page, [{ kind: "turbo", name: "E2E Turbo" }]);
+  await openDevices(page);
+  const setAdapter = (up: boolean) =>
+    page.evaluate((v) => {
+      (
+        window as unknown as { __fakeBluetoothAdapter: (up: boolean) => void }
+      ).__fakeBluetoothAdapter(v);
+    }, up);
+  await setAdapter(false);
+  const alert = page.getByRole("alert").filter({ hasText: "isn't responding" });
+  await expect(alert).toContainText(
+    "Your computer's Bluetooth isn't responding",
+  );
+  await expect(page.locator(".devices__item")).toHaveCount(0);
+  await expect(page.locator(".devices__adapter")).toContainText(
+    "Device Manager",
+  );
+  await expect(page.locator(".devices__adapter")).toContainText("Shift");
+  await expectFits(page, ".devices");
+  await setAdapter(true);
+  await expect(page.locator(".devices__item")).toHaveCount(3);
+});

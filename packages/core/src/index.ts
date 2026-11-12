@@ -38,6 +38,7 @@ export {
   type BluetoothPort,
   connectWithRetry,
   type DeviceMemory,
+  isAdapterFailure,
   type KnownDevice,
   type PairOutcome,
   type PairStep,

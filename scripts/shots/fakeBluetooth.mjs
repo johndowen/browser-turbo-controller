@@ -123,9 +123,22 @@ export function installFakeBluetooth(devices) {
   const find = (name) => list.find((d) => d.name === name);
   window.__fakeBluetoothDrop = (name) => find(name)?.drop();
   window.__fakeBluetoothRestore = (name) => find(name)?.restore();
+  // The adapter: { "adapter": false } stops it responding, { "adapter": true } brings it back.
+  const adapterEvents = new EventTarget();
+  let adapterUp = true;
+  window.__fakeBluetoothAdapter = (up) => {
+    adapterUp = up;
+    const event = new Event("availabilitychange");
+    event.value = up;
+    adapterEvents.dispatchEvent(event);
+  };
   Object.defineProperty(navigator, "bluetooth", {
     configurable: true,
     value: {
+      getAvailability: async () => adapterUp,
+      addEventListener: (type, fn) => adapterEvents.addEventListener(type, fn),
+      removeEventListener: (type, fn) =>
+        adapterEvents.removeEventListener(type, fn),
       async requestDevice(request) {
         const wanted = (request.filters ?? []).flatMap((f) => f.services ?? []);
         const found = list.find(

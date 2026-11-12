@@ -33,6 +33,8 @@ export interface PreRideProps {
   readonly useSimulated: boolean;
   /** The Devices module's state of each kind. */
   readonly deviceState: (kind: DeviceKind) => DeviceState;
+  /** True while the computer's Bluetooth is not responding. */
+  readonly adapterUnavailable?: boolean;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;
   readonly onBack: () => void;
@@ -160,6 +162,11 @@ export function PreRide(p: PreRideProps) {
 
       <Card className="preride-devices">
         <h2>Devices</h2>
+        {p.adapterUnavailable ? (
+          <p role="alert" className="preride-device__status">
+            Bluetooth isn't responding.
+          </p>
+        ) : null}
         <ul>
           {row("turbo", "turbo", "Turbo")}
           {row("strap", "heart", "Heart-rate strap", "Optional.")}
@@ -170,7 +177,7 @@ export function PreRide(p: PreRideProps) {
             "Optional. Overrides Turbo power.",
           )}
         </ul>
-        {anyDeviceMissing ? (
+        {anyDeviceMissing || p.adapterUnavailable ? (
           <Button onClick={p.onOpenDevices}>Open Devices</Button>
         ) : null}
         {p.realTurbo ? null : (
