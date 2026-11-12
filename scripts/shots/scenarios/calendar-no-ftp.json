@@ -3,6 +3,7 @@
   "steps": [
     { "click": "Close" },
     { "click": "Calendar" },
+    { "click": "Plan ahead" },
     { "click": { "css": ".plan-add" } },
     { "click": { "css": ".plan-picker ul button" } },
     { "shot": "calendar-no-ftp" },
