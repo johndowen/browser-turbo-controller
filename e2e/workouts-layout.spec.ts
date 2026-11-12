@@ -64,10 +64,10 @@ for (const theme of ["Dark", "Light"] as const) {
       }
       expect(await controlFaults(page, ".wk-controls")).toEqual([]);
       expect(
-        await page.locator(".wk-controls--filters").evaluate((el) => ({
-          over: el.scrollWidth > el.clientWidth + 1,
-        })),
-      ).toEqual({ over: false });
+        await page
+          .locator(".wk-controls--filters")
+          .evaluate((el) => el.scrollWidth > el.clientWidth + 1),
+      ).toBe(false);
       // Every chip and the search take a click.
       for (const g of ["Zone", "Duration", "Source"]) {
         const buttons = page
