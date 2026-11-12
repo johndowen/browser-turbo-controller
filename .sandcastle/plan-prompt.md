@@ -24,6 +24,8 @@ Drop an issue from this round if it would clash with another chosen issue, and p
 
 For each unblocked issue, assign a branch name using the exact format `sandcastle/issue-{id}` (no slug or other suffix). This must be deterministic so that re-planning the same issue always produces the same branch name and accumulated progress is preserved.
 
+Tickets that each add their own new spec file under `e2e/` do not clash, so choose them together. Two tickets clash only when both edit the same existing file.
+
 Plan with the UX standard in mind: a ticket that adds or changes a screen must be built under `.sandcastle/UX_STANDARD.md`, and two tickets that change the same screen clash.
 
 # OUTPUT

@@ -63,7 +63,7 @@ If `pnpm shots` itself fails for a reason that is not your change, say so in the
 
 # FEEDBACK LOOPS
 
-Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`, then `pnpm test:e2e` (Playwright browser journeys against the production build), to ensure they pass. Run `pnpm check` again before pushing.
+Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`. Then run the browser tests for what you added or changed, against that build: `E2E_REUSE_BUILD=1 pnpm exec playwright test <the spec files you added or changed> e2e/layout-sweep.spec.ts`. While iterating, add `--project=phone` to run one width, and run every width once before you commit. Leave the full browser suite to the merge step, which runs it on every merge, and to CI. Run `pnpm check` again before pushing.
 
 # COMMIT
 
