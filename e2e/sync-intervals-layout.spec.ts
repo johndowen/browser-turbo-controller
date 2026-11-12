@@ -46,9 +46,8 @@ for (const theme of ["Dark", "Light"] as const) {
     page,
   }) => {
     const requests: string[] = [];
-    await openSyncForm(page, requests);
+    const form = await openSyncForm(page, requests);
     await setTheme(page, theme);
-    const form = page.getByRole("region", { name: "Sync from intervals.icu" });
     await form.scrollIntoViewIfNeeded();
 
     const from = form.getByLabel("From");
@@ -95,8 +94,10 @@ for (const theme of ["Dark", "Light"] as const) {
     ) {
       await page.keyboard.press("Tab");
       order.push(
-        await page.evaluate(
-          () => (document.activeElement as HTMLInputElement | null)?.type ?? "",
+        await page.evaluate(() =>
+          document.activeElement instanceof HTMLInputElement
+            ? document.activeElement.type
+            : (document.activeElement?.tagName.toLowerCase() ?? ""),
         ),
       );
     }
