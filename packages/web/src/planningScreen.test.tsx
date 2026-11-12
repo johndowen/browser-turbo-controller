@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { movePlanTo, planOnDate } from "./planning.js";
+import { present } from "./testing/present.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
 const noop = () => undefined;
@@ -89,7 +90,7 @@ describe("Plan on Workout detail", () => {
     const view = {
       kind: "detail",
       source: "starter",
-      id: STARTER_WORKOUTS[0]!.id,
+      id: present(STARTER_WORKOUTS[0], "a Starter Workout").id,
     } as const;
     const render = (planning: boolean) =>
       renderToStaticMarkup(
@@ -211,7 +212,7 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
     html
       .split('<div class="plan-day')
       .find((c) => c.includes(`>${label(key)}</div>`)) ?? "";
-  const starter = STARTER_WORKOUTS[0]!;
+  const starter = present(STARTER_WORKOUTS[0], "a Starter Workout");
 
   it("plans a Workout picked on a Calendar day onto that date", async () => {
     const library = await open();

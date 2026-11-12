@@ -1,6 +1,7 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { movePlanTo, planDuration, planOnDate } from "./planning.js";
+import { present } from "./testing/present.js";
 
 const TEXT = "-30m 90%";
 const open = async () => {
@@ -30,7 +31,9 @@ describe("planning a Workout", () => {
     expect(b.ok).toBe(false);
     expect(library.plans.map((p) => p.date)).toEqual(["2030-01-02"]);
     expect(library.plans[0]?.load).toBeGreaterThan(0);
-    expect(planDuration(library.plans[0]!)).toBe(30 * 60);
+    expect(planDuration(present(library.plans[0], "the planned Workout"))).toBe(
+      30 * 60,
+    );
   });
 
   it("asks before replacing, and keeps the plan when declined", async () => {
