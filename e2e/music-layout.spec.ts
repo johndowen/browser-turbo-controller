@@ -117,3 +117,49 @@ test("the Ride screen fits the width with the music notice showing", async ({
   await simulator(page).locator("summary").click();
   expect(await layoutFaults(page), "Ride with the notice").toEqual([]);
 });
+
+test("the Ride screen fits the width with the music controls, which work by keyboard", async ({
+  page,
+}) => {
+  await seed(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "rock",
+  });
+  await page.addInitScript(() => {
+    const ok = () => Promise.resolve();
+    (window as unknown as { Spotify: unknown }).Spotify = {
+      Player: class {
+        addListener(event: string, fn: (d: unknown) => void) {
+          if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+        }
+        connect = () => Promise.resolve(true);
+        disconnect = () => {};
+        pause = ok;
+        resume = ok;
+        setVolume = ok;
+        activateElement = ok;
+      },
+    };
+  });
+  await page.route("https://api.spotify.com/**", (r) =>
+    r.request().url().includes("/playlists/")
+      ? r.fulfill({
+          json: {
+            items: [{ track: { id: "t1", duration_ms: 600_000 } }],
+            next: null,
+          },
+        })
+      : r.fulfill({ status: 204, body: "" }),
+  );
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  const music = page.getByRole("group", { name: "Music" });
+  await expect(music).toBeVisible();
+  await music.getByRole("button", { name: "Mute" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(music.getByRole("button", { name: "Unmute" })).toBeVisible();
+  await expect(music.getByRole("slider", { name: "Volume" })).toBeVisible();
+  expect(await layoutFaults(page), "Ride with the music controls").toEqual([]);
+});

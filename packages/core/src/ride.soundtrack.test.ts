@@ -272,6 +272,26 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
     expect(r.nextSong().ok).toBe(false);
   });
 
+  it("volume and mute go straight to the provider and leave the Workout alone", () => {
+    const { r, run, provider } = ride(FOUR_TIERS);
+    run(10);
+    const before = r.state.workoutSeconds;
+    expect(r.setMusicVolume(0.4)).toEqual({ ok: true });
+    expect(r.setMusicMuted(true)).toEqual({ ok: true });
+    expect(provider.commands.slice(-2)).toEqual([
+      { type: "setVolume", volume: 0.4 },
+      { type: "setMuted", muted: true },
+    ]);
+    expect(r.musicLevel).toEqual({ volume: 0.4, muted: true });
+    expect(r.state.workoutSeconds).toBe(before);
+  });
+
+  it("volume and mute are refused when the Ride has no music", () => {
+    const { r } = ride(FOUR_TIERS, "off");
+    expect(r.setMusicVolume(0.5).ok).toBe(false);
+    expect(r.setMusicMuted(true).ok).toBe(false);
+  });
+
   it("a crash-resumed Ride is silent until Resume, then starts a fresh track for the tier", () => {
     const a = ride("-2m 50%\n-2m 55%\n-2m 100%");
     a.run(130);

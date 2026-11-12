@@ -543,6 +543,8 @@ const refuse = (message: string): ActionResult => ({ ok: false, message });
 export class Ride {
   private discarded = false;
   private lastSent: number | null = null;
+  private musicVolume = 1;
+  private musicMuted = false;
   private turbo: Turbo | null = null;
   private strap: Device | null = null;
   private meter: Device | null = null;
@@ -666,6 +668,27 @@ export class Ride {
   get musicState(): MusicState {
     if (this.silence) return this.silence;
     return this.music ? { status: "on" } : { status: "off" };
+  }
+
+  /** The Rider's music volume (0 to 1) and mute, as last set. */
+  get musicLevel(): { readonly volume: number; readonly muted: boolean } {
+    return { volume: this.musicVolume, muted: this.musicMuted };
+  }
+
+  /** Sets the music volume (0 to 1) at once; never touches the Workout. */
+  setMusicVolume(volume: number): ActionResult {
+    if (!this.music) return refuse("There is no music to adjust.");
+    this.musicVolume = Math.min(1, Math.max(0, volume));
+    this.music.provider.setVolume(this.musicVolume);
+    return OK;
+  }
+
+  /** Mutes or unmutes the music at once; never touches the Workout. */
+  setMusicMuted(muted: boolean): ActionResult {
+    if (!this.music) return refuse("There is no music to adjust.");
+    this.musicMuted = muted;
+    this.music.provider.setMuted(muted);
+    return OK;
   }
 
   /** The power the Turbo is being asked to hold. */

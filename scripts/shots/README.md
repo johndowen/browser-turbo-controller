@@ -19,6 +19,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `{ "click": "Name" }`: press the button or link with that name (the Settings
   section summaries count). `{ "click": { "css": "..." } }` uses a CSS selector.
 - `{ "type": { "css": "...", "text": "..." } }`: fill the first matching field with text.
+- `fakeSpotify` (default false): a Web Playback SDK that always works and a playlist API with long tracks, so a Ride with music can be shown.
 - `bluetooth` (default none): `"heart-rate-strap"` launches Chromium with Web Bluetooth and a simulated
   strap over the DevTools BluetoothEmulation domain, and picks it in the chooser. The app's real
   Web Bluetooth code runs; the strap sends no heart-rate values (the domain cannot push notifications).

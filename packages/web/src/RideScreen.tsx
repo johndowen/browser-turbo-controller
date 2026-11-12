@@ -46,6 +46,7 @@ import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
+import { RideMusicControls } from "./RideMusicControls.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -503,6 +504,23 @@ export function RideScreen({
             </Button>
           ) : null}
         </div>
+      ) : null}
+
+      {ride && ride.musicState.status === "on" ? (
+        <RideMusicControls
+          volume={ride.musicLevel.volume}
+          muted={ride.musicLevel.muted}
+          disabled={over}
+          onVolume={(v) => {
+            ride.setMusicVolume(v);
+            refresh();
+          }}
+          onMuted={(m) => {
+            ride.setMusicMuted(m);
+            refresh();
+          }}
+          onNextSong={() => act("Next song", ride.nextSong())}
+        />
       ) : null}
 
       {ride?.musicState.status === "silent" ? (

@@ -134,6 +134,47 @@ async function run(name, scenario, width, base, problems) {
       for (const [k, v] of Object.entries(items))
         localStorage.setItem(k, JSON.stringify(v));
     }, scenario.localStorage);
+  if (scenario.fakeSpotify) {
+    // A Web Playback SDK that always works and a playlist API with long tracks.
+    await page.addInitScript(() => {
+      window.Spotify = {
+        Player: class {
+          addListener(event, fn) {
+            if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+          }
+          connect() {
+            return Promise.resolve(true);
+          }
+          disconnect() {}
+          pause() {
+            return Promise.resolve();
+          }
+          resume() {
+            return Promise.resolve();
+          }
+          setVolume() {
+            return Promise.resolve();
+          }
+          activateElement() {
+            return Promise.resolve();
+          }
+        },
+      };
+    });
+    await page.route("https://api.spotify.com/**", (route) =>
+      route.request().url().includes("/playlists/")
+        ? route.fulfill({
+            json: {
+              items: [
+                { track: { id: "t1", duration_ms: 240000 } },
+                { track: { id: "t2", duration_ms: 240000 } },
+              ],
+              next: null,
+            },
+          })
+        : route.fulfill({ status: 204, body: "" }),
+    );
+  }
   if (scenario.fakeBluetooth)
     await page.addInitScript(
       installFakeBluetooth,
