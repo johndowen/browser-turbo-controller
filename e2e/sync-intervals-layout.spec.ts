@@ -2,8 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, mainMenu } from "./helpers";
 
 // The real intervals.icu service is never called: every request to it is
-// answered here. The quick date-range options (#97) are not on this branch yet,
-// so only the fields and the Sync button are covered until they land.
+// answered here.
 
 async function stubIntervals(page: Page, requests: string[]) {
   await page.route("https://intervals.icu/**", (route) => {
@@ -53,6 +52,9 @@ for (const theme of ["Dark", "Light"] as const) {
     const from = form.getByLabel("From");
     const to = form.getByLabel("To");
     const sync = form.getByRole("button", { name: "Sync from intervals.icu" });
+    const options = ["6 weeks", "This season", "Since start"];
+    for (const name of options)
+      await expect(form.getByRole("radio", { name })).toBeVisible();
     for (const control of [from, to, sync]) await expect(control).toBeVisible();
 
     const width = page.viewportSize()?.width ?? 0;
@@ -82,6 +84,30 @@ for (const theme of ["Dark", "Light"] as const) {
       return out;
     }, width);
     expect(faults).toEqual([]);
+
+    // The options come first in Tab order (one stop for the group, arrows move
+    // between them) and fill both dates.
+    const sixWeeks = form.getByRole("radio", { name: "6 weeks" });
+    await expect(sixWeeks).toBeChecked();
+    await sixWeeks.focus();
+    await page.keyboard.press("Tab");
+    await expect(from).toBeFocused();
+    await sixWeeks.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      form.getByRole("radio", { name: "This season" }),
+    ).toBeChecked();
+    const year = new Date().getFullYear();
+    await expect(from).toHaveValue(`${year}-01-01`);
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      form.getByRole("radio", { name: "Since start" }),
+    ).toBeChecked();
+    await expect(from).toHaveValue("2000-01-01");
+    await expect(form.getByText(/large range/)).toBeVisible();
+    expect(
+      await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
 
     // Tab order: From, then To, then Sync (a date field has several stops of
     // its own: day, month, year and the picker). Sync works from the keyboard.

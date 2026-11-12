@@ -106,6 +106,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  gap: var(--space-2);
 }
 .calendar-sync-note {
   margin: var(--space-2) 0 0;
