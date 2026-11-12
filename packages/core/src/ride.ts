@@ -18,6 +18,15 @@
  * (Bluetooth connections do not survive a crash) before the Rider can Resume.
  */
 import type { Device, Reading, Turbo } from "./device.js";
+import type { MusicProvider } from "./music.js";
+import {
+  buildSoundtrack,
+  type EnergyTier,
+  type MusicSources,
+  type SoundtrackEntry,
+  tierAt,
+  tierSegments,
+} from "./soundtrack.js";
 import {
   DEFAULT_RIDER_WEIGHT,
   type SpeedModel,
@@ -61,6 +70,27 @@ export type RideEvent =
       /** The Virtual Speed parameters in effect; absent in Ride Files from before Virtual Speed. */
       readonly speedModel?: SpeedModel;
     }
+  | {
+      /** The Soundtrack planned when the Ride started; absent without music. */
+      readonly type: "soundtrack-plan";
+      readonly ts: number;
+      readonly genre: string;
+      readonly entries: readonly SoundtrackEntry[];
+    }
+  | {
+      /** A track began playing, at this Workout second. */
+      readonly type: "track-start";
+      readonly ts: number;
+      readonly trackId: string;
+      readonly tier: EnergyTier;
+      readonly workoutSecond: number;
+    }
+  | {
+      readonly type: "track-end";
+      readonly ts: number;
+      readonly trackId: string;
+      readonly reason: TrackEnd;
+    }
   | { readonly type: "pedal"; readonly ts: number }
   | {
       readonly type: "sample";
@@ -89,6 +119,14 @@ export type RideEvent =
   | { readonly type: "heart-rate-return"; readonly ts: number }
   | { readonly type: "finish"; readonly ts: number }
   | { readonly type: "crash-recovery"; readonly ts: number };
+
+/** How a played track ended: on its own, cut at a tier boundary, or otherwise. */
+export type TrackEnd =
+  | "ended"
+  | "cut"
+  | "workout-over"
+  | "ride-over"
+  | "failed";
 
 export type RidePhase =
   | "waiting"
@@ -233,6 +271,10 @@ function apply(s: State, event: RideEvent): void {
   switch (event.type) {
     case "ride-start":
       throw new Error("A Ride File has only one ride-start, on its first line");
+    case "soundtrack-plan":
+    case "track-start":
+    case "track-end":
+      break;
     case "pedal":
       s.phase = "riding";
       s.pedalled = true;
@@ -424,6 +466,39 @@ export interface RideOptions {
   readonly riderWeight?: number;
   readonly clock: Clock;
   readonly file: RideFile;
+  /** Music for the Ride. Absent, or with Genre Off, the Ride has no Soundtrack. */
+  readonly music?: {
+    readonly provider: MusicProvider;
+    /** The Genre's name, or "off". */
+    readonly genre: string;
+    readonly sources: MusicSources;
+  };
+}
+
+/** The track now playing and where it sits on the Workout clock. */
+interface Playing {
+  readonly trackId: string;
+  readonly tier: EnergyTier;
+  /** The track's full length in seconds. */
+  readonly length: number;
+  /** Seconds into the track at `anchorSecond`. */
+  offset: number;
+  anchorSecond: number;
+  /** Where the track stops on the Workout clock, and whether that cuts it. */
+  endSecond: number;
+  cut: boolean;
+  paused: boolean;
+}
+
+/** The Ride's Soundtrack, rebuilt from the clock whenever a skip moves it. */
+interface Music {
+  readonly provider: MusicProvider;
+  readonly sources: MusicSources;
+  readonly segments: ReturnType<typeof tierSegments>;
+  entries: SoundtrackEntry[];
+  readonly played: Set<string>;
+  playing: Playing | null;
+  unsubscribe: () => void;
 }
 
 const OK: ActionResult = { ok: true };
@@ -438,6 +513,7 @@ export class Ride {
   private meter: Device | null = null;
   private unsubscribeTurbo: (() => void) | null = null;
   private unsubscribeStrap: (() => void) | null = null;
+  private music: Music | null = null;
 
   private constructor(
     private readonly s: State,
@@ -500,6 +576,12 @@ export class Ride {
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
     ride.meter = options.powerMeter ?? null;
+    if (
+      options.music &&
+      options.music.genre !== "off" &&
+      options.music.provider.connected
+    )
+      ride.startMusic(options.music);
     return { ok: true, ride };
   }
 
@@ -702,6 +784,9 @@ export class Ride {
     if (this.discarded) return;
     this.discarded = true;
     this.file.clear();
+    this.music?.provider.pause();
+    this.music?.unsubscribe();
+    this.music = null;
     this.sendLowDefault();
     this.stopListening();
   }
@@ -778,8 +863,181 @@ export class Ride {
 
   /** Appends the event to the Ride File, then applies it. */
   private record(event: RideEvent): void {
+    // A skip moves the clock: note how far into the track it was just before.
+    const before = event.type === "skip" ? this.musicPosition() : null;
     this.file.append(JSON.stringify(event));
     apply(this.s, event);
+    if (event.type === "skip") this.musicSkipped(before);
+    this.syncMusic();
+  }
+
+  private startMusic(options: NonNullable<RideOptions["music"]>): void {
+    const { plan } = this.s;
+    const segments = tierSegments(plan.percent, plan.durationSeconds);
+    const entries = buildSoundtrack({
+      segments,
+      sources: options.sources,
+      exclude: new Set(),
+      fromSecond: 0,
+    });
+    this.file.append(
+      JSON.stringify({
+        type: "soundtrack-plan",
+        ts: this.now(),
+        genre: options.genre,
+        entries,
+      } satisfies RideEvent),
+    );
+    const music: Music = {
+      provider: options.provider,
+      sources: options.sources,
+      segments,
+      entries,
+      played: new Set(),
+      playing: null,
+      unsubscribe: () => {},
+    };
+    music.unsubscribe = options.provider.onFailure(() => this.musicFailed());
+    this.music = music;
+  }
+
+  /** Seconds into the playing track, on the Workout clock. */
+  private musicPosition(): number | null {
+    const playing = this.music?.playing;
+    if (!playing) return null;
+    return playing.offset + (this.s.workoutSeconds - playing.anchorSecond);
+  }
+
+  /**
+   * After a skip: a track whose tier still holds keeps playing and the rest of
+   * the Soundtrack is rebuilt around it; a changed tier changes track on the
+   * next sync. Tracks already played are never used again.
+   */
+  private musicSkipped(position: number | null): void {
+    const m = this.music;
+    if (!m) return;
+    const t = this.s.workoutSeconds;
+    const playing = m.playing;
+    const keep =
+      playing && position !== null && playing.tier === this.currentTier()
+        ? playing
+        : null;
+    if (keep) {
+      keep.offset = position ?? 0;
+      keep.anchorSecond = t;
+    } else if (playing) {
+      playing.cut = true;
+    }
+    m.entries = buildSoundtrack({
+      segments: m.segments,
+      sources: m.sources,
+      exclude: m.played,
+      fromSecond: t,
+      continuing: keep
+        ? {
+            trackId: keep.trackId,
+            tier: keep.tier,
+            remainingSeconds: Math.round(keep.length - keep.offset),
+          }
+        : undefined,
+    });
+  }
+
+  private currentTier(): EnergyTier | null {
+    return this.music
+      ? tierAt(this.music.segments, this.s.workoutSeconds)
+      : null;
+  }
+
+  /** Tells the provider what to play for the Workout clock and the phase. */
+  private syncMusic(): void {
+    const m = this.music;
+    if (!m) return;
+    const { phase, workoutSeconds: t } = this.s;
+    const riding = phase === "riding";
+    if (!riding && phase !== "paused" && phase !== "waiting") {
+      this.stopTrack(phase === "finished" ? "ride-over" : "workout-over");
+      return;
+    }
+    if (phase === "waiting") return;
+    const playing = m.playing;
+    if (phase === "paused") {
+      if (playing && !playing.paused) {
+        m.provider.pause();
+        playing.paused = true;
+      }
+      return;
+    }
+    const entry = m.entries.find((e) => e.startSecond <= t && t < e.endSecond);
+    if (playing && entry && entry.trackId === playing.trackId) {
+      playing.endSecond = entry.endSecond;
+      playing.cut = entry.cut;
+      if (playing.paused) {
+        m.provider.resume();
+        playing.paused = false;
+      }
+      return;
+    }
+    if (playing) {
+      const ended = playing.endSecond <= t && !playing.cut;
+      this.stopTrack(ended ? "ended" : "cut", !ended);
+    }
+    if (entry) this.startTrack(m, entry);
+  }
+
+  private startTrack(m: Music, entry: SoundtrackEntry): void {
+    const length =
+      m.sources[entry.tier].find((track) => track.id === entry.trackId)
+        ?.durationSeconds ?? entry.endSecond - entry.startSecond;
+    m.played.add(entry.trackId);
+    m.playing = {
+      trackId: entry.trackId,
+      tier: entry.tier,
+      length,
+      offset: 0,
+      anchorSecond: entry.startSecond,
+      endSecond: entry.endSecond,
+      cut: entry.cut,
+      paused: false,
+    };
+    this.logMusic({
+      type: "track-start",
+      ts: this.now(),
+      trackId: entry.trackId,
+      tier: entry.tier,
+      workoutSecond: this.s.workoutSeconds,
+    });
+    m.provider.play(entry.trackId, 0);
+  }
+
+  /** Ends the playing track, fading it out when it is cut short. */
+  private stopTrack(reason: TrackEnd, fade = reason !== "ended"): void {
+    const m = this.music;
+    const playing = m?.playing;
+    if (!m || !playing) return;
+    m.playing = null;
+    if (fade && !playing.paused) m.provider.fadeOut();
+    this.logMusic({
+      type: "track-end",
+      ts: this.now(),
+      trackId: playing.trackId,
+      reason,
+    });
+  }
+
+  /** Music lines only describe what played; they never change the Ride's state. */
+  private logMusic(event: RideEvent): void {
+    this.file.append(JSON.stringify(event));
+    apply(this.s, event);
+  }
+
+  /** Music failed: the Ride carries on in silence and the file says so. */
+  private musicFailed(): void {
+    const m = this.music;
+    if (!m) return;
+    this.stopTrack("failed", false);
+    m.unsubscribe();
+    this.music = null;
   }
 
   private applyTarget(): void {

@@ -126,6 +126,12 @@ export {
 export { type LiveStats, liveStats } from "./liveStats.js";
 export * from "./mainZone.js";
 export {
+  type FakeMusicProvider,
+  fakeMusicProvider,
+  type MusicCommand,
+  type MusicProvider,
+} from "./music.js";
+export {
   manualOutdoorLoad,
   type OutdoorLoad,
   type OutdoorLoadMethod,
@@ -197,6 +203,7 @@ export {
   type RideSample,
   type RideState,
   type StartResult,
+  type TrackEnd,
   targetPower,
 } from "./ride.js";
 export {
@@ -218,6 +225,12 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export type {
+  EnergyTier,
+  MusicSources,
+  SoundtrackEntry,
+  Track,
+} from "./soundtrack.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
 export * from "./textMode.js";
