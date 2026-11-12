@@ -86,3 +86,12 @@ describe("first-run setup layout", () => {
     expect(css).toMatch(/\.setup\s*\{[^}]*margin:[^;]*auto/);
   });
 });
+
+describe("Settings Spotify entry", () => {
+  it("shows Spotify under Connections with status and Connect", () => {
+    expect(settings).toContain('aria-label="Spotify"');
+    expect(settings).toContain("Not connected");
+    expect(settings).toContain("Connect Spotify");
+    expect(settings).toContain("Needs Spotify Premium");
+  });
+});

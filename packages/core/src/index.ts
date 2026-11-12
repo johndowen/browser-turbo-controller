@@ -231,6 +231,7 @@ export type {
   SoundtrackEntry,
   Track,
 } from "./soundtrack.js";
+export * from "./spotify.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
 export * from "./textMode.js";
