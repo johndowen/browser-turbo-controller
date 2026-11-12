@@ -7,7 +7,13 @@
 import { listRides } from "./analysis.js";
 import { localDay } from "./fitness.js";
 import type { Thresholds } from "./outdoorLoad.js";
-import { importFitFiles, startsSameRide } from "./outdoorStore.js";
+import {
+  classifySyncedRide,
+  importFitFiles,
+  isOutdoorRideId,
+  readOutdoorRide,
+  startsSameRide,
+} from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
 import type { IntervalsCredentials } from "./upload.js";
 
@@ -17,6 +23,8 @@ export interface RemoteActivity {
   readonly name: string;
   /** Start time, epoch milliseconds. */
   readonly startedAt: number;
+  /** True when intervals.icu says it was indoors (trainer or virtual ride); absent when unknown. */
+  readonly indoor?: boolean;
 }
 
 export interface DateRange {
@@ -183,7 +191,14 @@ export async function syncIntervalsIcu(
     return { ok: false, reason: listed.reason, message: listed.message };
   }
 
-  const existing = (await listRides(store)).map((r) => r.startedAt);
+  const known = await listRides(store);
+  const existing = known.map((r) => r.startedAt);
+  // Synced copies hidden behind an app ride are still the ones to correct.
+  const synced: { id: string; startedAt: number }[] = [];
+  for (const id of (await store.ids()).filter(isOutdoorRideId)) {
+    const ride = readOutdoorRide(await store.read(id));
+    if (ride) synced.push({ id, startedAt: ride.startedAt });
+  }
   const outcomes = new Map<string, ActivityOutcome>();
   const queue = [...listed.value].sort((a, b) => a.startedAt - b.startedAt);
   let stopped:
@@ -195,6 +210,14 @@ export async function syncIntervalsIcu(
   const syncActivity = async (a: RemoteActivity): Promise<void> => {
     const base = { id: a.id, name: a.name };
     if (existing.some((t) => startsSameRide(t, a.startedAt))) {
+      // A copy synced earlier is corrected in place; an app-recorded ride is never changed.
+      for (const { id, startedAt } of synced) {
+        if (startsSameRide(startedAt, a.startedAt))
+          await classifySyncedRide(store, id, {
+            name: a.name,
+            ...(a.indoor !== undefined ? { indoor: a.indoor } : {}),
+          });
+      }
       outcomes.set(a.id, {
         ...base,
         status: "recorded",
@@ -227,7 +250,14 @@ export async function syncIntervalsIcu(
     const saved = saving.then(async () => {
       if (cancel.cancelled) return;
       const [r] = await importFitFiles(
-        [{ name: a.name, bytes }],
+        [
+          {
+            name: a.name,
+            bytes,
+            rideName: a.name,
+            ...(a.indoor !== undefined ? { indoor: a.indoor } : {}),
+          },
+        ],
         thresholds,
         store,
       );

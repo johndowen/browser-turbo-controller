@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "click": "Calendar" },
+    { "shot": "calendar-synced-indoor" },
+    { "click": { "css": ".calendar-day .card, .card--compact" } },
+    { "shot": "calendar-synced-indoor-open" }
+  ]
+}

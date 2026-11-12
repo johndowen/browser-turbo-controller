@@ -11,10 +11,12 @@
 import { calculate, type PowerStats } from "./calc.js";
 import {
   analyseOutdoorRide,
+  isOutdoorRideId,
   type LoadSource,
   loadSourceOf,
   outdoorName,
   readOutdoorRide,
+  startsSameRide,
 } from "./outdoorStore.js";
 import {
   foldRideFile,
@@ -93,6 +95,8 @@ export interface Analysis {
   readonly outdoorLoad: {
     readonly source: LoadSource;
     readonly load: number;
+    /** True for an indoor activity synced from intervals.icu. */
+    readonly indoor?: boolean;
   } | null;
 }
 
@@ -377,7 +381,7 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           durationSeconds: outdoor.summary.durationSeconds,
           load: outdoor.load.load,
           plannedLoad: null,
-          outdoor: true,
+          outdoor: !outdoor.indoor,
           loadSource: loadSourceOf(outdoor),
           averagePower: outdoor.summary.averagePower,
           averageHeartRate: outdoor.summary.averageHeartRate,
@@ -415,5 +419,13 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
       // An unreadable Ride File is left out of the list, not deleted.
     }
   }
-  return rides.sort((x, y) => y.startedAt - x.startedAt);
+  // A synced copy of a session the app recorded itself is hidden: one ride, the app's.
+  const own = rides.filter((r) => !isOutdoorRideId(r.id));
+  return rides
+    .filter(
+      (r) =>
+        !isOutdoorRideId(r.id) ||
+        !own.some((o) => startsSameRide(o.startedAt, r.startedAt)),
+    )
+    .sort((x, y) => y.startedAt - x.startedAt);
 }

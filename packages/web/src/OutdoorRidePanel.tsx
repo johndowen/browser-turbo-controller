@@ -64,8 +64,8 @@ export function OutdoorRidePanel({
   return (
     <div className="outdoor-panel">
       <p>
-        <b>Outdoor Ride.</b> Load {Math.round(load.load)} (
-        {loadSourceText(load.source)}
+        <b>{load.indoor ? "Synced indoor ride." : "Outdoor Ride."}</b> Load{" "}
+        {Math.round(load.load)} ({loadSourceText(load.source)}
         {load.source === "entered" ? ", entered by you" : ""}).
       </p>
       {load.source === "none" ? (

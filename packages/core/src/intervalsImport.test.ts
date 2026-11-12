@@ -4,13 +4,16 @@
 import { describe, expect, it } from "vitest";
 import {
   type ActivitySource,
+  analyseRide as analyseRideFile,
   type CancelToken,
   importFitFiles,
   isLargeSyncRange,
   listRides,
   memoryRideFileStore,
   type RemoteActivity,
+  Ride,
   type SourceResult,
+  simulatedTurbo,
   syncIntervalsIcu,
   syncRangeFor,
 } from "./index.js";
@@ -462,5 +465,133 @@ describe("syncIntervalsIcu progress", () => {
       { concurrency: 1, onProgress: (p) => seen.push(`${p.done}/${p.total}`) },
     );
     expect(seen).toEqual(["0/2", "1/2", "2/2"]);
+  });
+});
+
+describe("synced indoor rides", () => {
+  const indoorDay = (n: number, indoor?: boolean): RemoteActivity => ({
+    ...day(n),
+    name: "Threshold 3x14",
+    ...(indoor === undefined ? {} : { indoor }),
+  });
+
+  it("keeps an indoor activity's name, indoor classification, chart and power Load", async () => {
+    const store = memoryRideFileStore();
+    const { source } = fake([indoorDay(1, true)]);
+    await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    const [ride] = await listRides(store);
+    expect(ride).toMatchObject({
+      name: "Threshold 3x14",
+      outdoor: false,
+      loadSource: "power",
+    });
+    expect(ride!.powerGraph.length).toBeGreaterThan(0);
+    const a = analyseRideFile(await store.read(ride!.id));
+    expect(a.name).toBe("Threshold 3x14");
+    expect(a.chart.power.length).toBeGreaterThan(0);
+  });
+
+  it("shows an outdoor activity as Outdoor, and an unclassified one too", async () => {
+    const store = memoryRideFileStore();
+    const { source } = fake([indoorDay(1, false), indoorDay(2)]);
+    await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
+    const rides = await listRides(store);
+    expect(rides.map((r) => r.outdoor)).toEqual([true, true]);
+  });
+
+  it("uses heart rate for Load only when power or FTP is missing", async () => {
+    const store = memoryRideFileStore();
+    const { source } = fake([indoorDay(1, true)]);
+    await syncIntervalsIcu(
+      RANGE,
+      CREDS,
+      source,
+      { thresholdHeartRate: 170 },
+      store,
+    );
+    expect((await listRides(store))[0]).toMatchObject({
+      loadSource: "heart rate",
+    });
+  });
+
+  it("corrects a ride synced wrongly on the next sync, without duplicating", async () => {
+    const store = memoryRideFileStore();
+    await syncIntervalsIcu(
+      RANGE,
+      CREDS,
+      fake([indoorDay(1)]).source,
+      THRESHOLDS,
+      store,
+    );
+    expect((await listRides(store))[0]).toMatchObject({ outdoor: true });
+    const r = await syncIntervalsIcu(
+      RANGE,
+      CREDS,
+      fake([indoorDay(1, true)]).source,
+      THRESHOLDS,
+      store,
+    );
+    expect(r.ok && r.activities[0]?.status).toBe("recorded");
+    const rides = await listRides(store);
+    expect(rides).toHaveLength(1);
+    expect(rides[0]).toMatchObject({ name: "Threshold 3x14", outdoor: false });
+    await syncIntervalsIcu(
+      RANGE,
+      CREDS,
+      fake([indoorDay(1, true)]).source,
+      THRESHOLDS,
+      store,
+    );
+    expect(await listRides(store)).toHaveLength(1);
+  });
+
+  it("never replaces or duplicates a ride the app recorded", async () => {
+    const store = memoryRideFileStore();
+    const startedAt = day(1).startedAt;
+    let now = startedAt;
+    const turbo = simulatedTurbo();
+    const s = Ride.start({
+      name: "My workout",
+      text: "-1m 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: store.file("app"),
+    });
+    if (!s.ok) throw new Error(s.message);
+    turbo.setPedalling(true);
+    turbo.setPower(100);
+    s.ride.tick();
+    now += 1000;
+    s.ride.tick();
+    s.ride.finish();
+    // A synced copy already held from before the app ride existed:
+    await importFitFiles(
+      [
+        {
+          name: "x",
+          bytes: fit(5, startedAt + 30_000),
+          rideName: "Threshold 3x14",
+          indoor: true,
+        },
+      ],
+      THRESHOLDS,
+      store,
+    );
+    await syncIntervalsIcu(
+      RANGE,
+      CREDS,
+      fake([indoorDay(1, true)]).source,
+      THRESHOLDS,
+      store,
+    );
+    const rides = await listRides(store);
+    expect(rides).toHaveLength(1);
+    expect(rides[0]).toMatchObject({
+      id: "app",
+      name: "My workout",
+      outdoor: false,
+    });
   });
 });

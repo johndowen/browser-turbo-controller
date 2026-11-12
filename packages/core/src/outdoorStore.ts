@@ -15,6 +15,7 @@ import type { RideFileStore } from "./ridefile.js";
 
 const OUTDOOR_TYPE = "outdoor-ride";
 const LOAD_TYPE = "outdoor-load";
+const META_TYPE = "outdoor-meta";
 /** The largest Load a Rider may type; a day-long Ride is a few hundred. */
 export const MAX_ENTERED_LOAD = 1000;
 const ID_PREFIX = "outdoor:";
@@ -57,9 +58,19 @@ export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
       const next = JSON.parse(line) as {
         type?: string;
         load?: OutdoorRide["load"];
+        name?: string;
+        indoor?: boolean;
       } | null;
       if (next?.type === LOAD_TYPE && next.load)
         ride = { ...ride, load: next.load };
+      if (next?.type === META_TYPE)
+        ride = {
+          ...ride,
+          ...(typeof next.name === "string" && next.name !== ""
+            ? { name: next.name }
+            : {}),
+          ...(typeof next.indoor === "boolean" ? { indoor: next.indoor } : {}),
+        };
     }
   } catch {
     // keep the Ride as folded so far
@@ -166,17 +177,60 @@ export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
     groups: [],
     gaps: [],
     chart: chartOf(ride),
-    outdoorLoad: { source: loadSourceOf(ride), load: ride.load.load },
+    outdoorLoad: {
+      source: loadSourceOf(ride),
+      load: ride.load.load,
+      ...(ride.indoor ? { indoor: true } : {}),
+    },
   };
 }
 
-/** What the Calendar calls an Outdoor Ride. */
+/** What the Calendar calls a ride held as an Outdoor Ride record: its intervals.icu name, else a generic one. */
 export const outdoorName = (ride: OutdoorRide): string =>
+  ride.name ??
   `Outdoor Ride ${new Date(ride.startedAt).toISOString().slice(0, 10)}`;
+
+/**
+ * Corrects how a synced ride shows: its intervals.icu name and whether it was indoor.
+ * Appended as a later line, so the stored record is never rewritten and repeating it is
+ * harmless. Returns false when nothing changed.
+ */
+export async function classifySyncedRide(
+  store: RideFileStore,
+  id: string,
+  meta: {
+    readonly name?: string | undefined;
+    readonly indoor?: boolean | undefined;
+  },
+): Promise<boolean> {
+  if (!isOutdoorRideId(id)) return false;
+  const lines = await store.read(id);
+  const ride = readOutdoorRide(lines);
+  if (!ride) return false;
+  const name =
+    meta.name !== undefined && meta.name !== "" ? meta.name : undefined;
+  const nameChanged = name !== undefined && name !== ride.name;
+  const indoorChanged =
+    meta.indoor !== undefined && meta.indoor !== (ride.indoor ?? false);
+  if (!nameChanged && !indoorChanged) return false;
+  store.file(id, lines).append(
+    JSON.stringify({
+      type: META_TYPE,
+      ts: Date.now(),
+      ...(nameChanged ? { name } : {}),
+      ...(indoorChanged ? { indoor: meta.indoor } : {}),
+    }),
+  );
+  return true;
+}
 
 export interface FitFile {
   readonly name: string;
   readonly bytes: Uint8Array;
+  /** The ride's name in intervals.icu, kept as its Calendar name. */
+  readonly rideName?: string;
+  /** True for an indoor activity: it is stored as an Outdoor Ride record but shows as indoor. */
+  readonly indoor?: boolean;
 }
 
 export type FileImport =
@@ -218,15 +272,21 @@ export async function importFitFiles(
   store: RideFileStore,
 ): Promise<FileImport[]> {
   const results: FileImport[] = [];
-  for (const { name, bytes } of files) {
+  for (const { name, bytes, rideName, indoor } of files) {
     try {
       const result = importFit(bytes, thresholds);
       if (!result.ok) {
         results.push({ name, status: "failed", message: result.reason });
         continue;
       }
-      const id = outdoorRideId(result.ride);
+      const ride: OutdoorRide = {
+        ...result.ride,
+        ...(rideName ? { name: rideName } : {}),
+        ...(indoor !== undefined ? { indoor } : {}),
+      };
+      const id = outdoorRideId(ride);
       if ((await store.ids()).includes(id)) {
+        await classifySyncedRide(store, id, { name: rideName, indoor });
         results.push({
           name,
           status: "duplicate",
@@ -235,7 +295,7 @@ export async function importFitFiles(
         continue;
       }
       const starts = (await listRides(store)).map((r) => r.startedAt);
-      if (starts.some((t) => startsSameRide(t, result.ride.startedAt))) {
+      if (starts.some((t) => startsSameRide(t, ride.startedAt))) {
         results.push({
           name,
           status: "recorded",
@@ -245,8 +305,8 @@ export async function importFitFiles(
       }
       const line: OutdoorLine = {
         type: OUTDOOR_TYPE,
-        ts: result.ride.startedAt,
-        ride: result.ride,
+        ts: ride.startedAt,
+        ride,
       };
       store.file(id).append(JSON.stringify(line));
       results.push({ name, status: "imported" });

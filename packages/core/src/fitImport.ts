@@ -53,6 +53,10 @@ export interface OutdoorRide {
   readonly samples: readonly OutdoorSample[];
   readonly summary: OutdoorSummary;
   readonly load: OutdoorLoad;
+  /** The name the ride has in intervals.icu; absent means the Calendar's generic Outdoor Ride name. */
+  readonly name?: string;
+  /** True for an indoor activity synced from intervals.icu: it shows as indoor, not Outdoor. */
+  readonly indoor?: boolean;
 }
 
 export type FitImportResult =

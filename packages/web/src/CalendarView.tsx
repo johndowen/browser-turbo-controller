@@ -248,11 +248,7 @@ export function CalendarView({
                               {r.loadSource === "none" ? "–" : num(r.load)}
                             </dd>
                             <dt>Load source</dt>
-                            <dd>
-                              {r.outdoor
-                                ? loadSourceText(r.loadSource)
-                                : "from power"}
-                            </dd>
+                            <dd>{loadSourceText(r.loadSource)}</dd>
                           </dl>
                         </Card>
                       ))}

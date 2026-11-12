@@ -70,6 +70,11 @@ function toActivity(raw: unknown): RemoteActivity | undefined {
     id,
     name: typeof r["name"] === "string" ? r["name"] : id,
     startedAt,
+    ...(r["trainer"] === true || r["type"] === "VirtualRide"
+      ? { indoor: true }
+      : r["trainer"] === false || typeof r["type"] === "string"
+        ? { indoor: false }
+        : {}),
   };
 }
 
