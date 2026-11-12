@@ -8,6 +8,7 @@ import {
   Library,
   Ride,
   type RideFileStore,
+  SpotifyAccount,
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { BottomMenu } from "./BottomMenu.js";
@@ -29,6 +30,11 @@ import {
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { useScrollToTop } from "./scrollToTop.js";
+import {
+  browserSpotifyLink,
+  localStorageMusicSourceStore,
+  localStorageTokenStore,
+} from "./spotifyLink.js";
 import {
   indexedDbLibraryStore,
   indexedDbRideFileStore,
@@ -111,6 +117,11 @@ export function App() {
     onDevices: false,
   });
   const riding = detour.workout;
+  // One Spotify sign-in and one set of Music Sources for Settings and the Ride.
+  const [spotify] = useState(
+    () => new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
+  );
+  const [musicSources] = useState(() => localStorageMusicSourceStore());
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
   // Library mutates in place; bump to re-render after each change.
@@ -212,6 +223,12 @@ export function App() {
           rideFiles={rideFiles}
           devices={devices}
           onOpenDevices={() => setDetour(openDevices)}
+          spotify={spotify}
+          musicSources={musicSources}
+          onOpenSettings={() => {
+            setRiding(null);
+            setScreen("settings");
+          }}
           onClose={close}
         />
       ) : library && screen === "settings" && help ? (
@@ -227,6 +244,8 @@ export function App() {
         <SettingsScreen
           connectionsOpen={openConnections}
           deviceSearch={devices}
+          spotify={spotify}
+          musicSources={musicSources}
           onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}

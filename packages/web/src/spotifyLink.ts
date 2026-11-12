@@ -1,4 +1,6 @@
 import {
+  GENRES,
+  type Genre,
   type MusicSourceMap,
   type MusicSourceStore,
   PLAYLIST_SCOPE,
@@ -233,6 +235,19 @@ export function browserSpotifyLink(
       );
       return items.flatMap((i) => (i?.track?.id ? [i.track.id] : []));
     },
+    async playlistTracks(token, playlistId) {
+      const items = await allPages<{
+        track?: { id?: string; duration_ms?: number } | null;
+      } | null>(
+        token,
+        `/playlists/${playlistId}/items?limit=100&fields=items(track(id,duration_ms)),next`,
+      );
+      return items.flatMap((i) =>
+        i?.track?.id && i.track.duration_ms
+          ? [{ id: i.track.id, durationSeconds: i.track.duration_ms / 1000 }]
+          : [],
+      );
+    },
     async createPlaylist(token, name) {
       const j = await api<{ id: string }>(token, "/me/playlists", {
         method: "POST",
@@ -267,4 +282,24 @@ export function browserSpotifyLink(
       return ((await res.json()) as { product?: string }).product ?? "free";
     },
   };
+}
+
+const GENRE_KEY = "music-genre";
+
+/** The Rider's last Genre (or "off"), remembered in this browser. Off until they choose. */
+export function loadGenre(): Genre | "off" {
+  try {
+    const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
+    return v === "off" || GENRES.includes(v as Genre) ? (v as Genre) : "off";
+  } catch {
+    return "off";
+  }
+}
+
+export function saveGenre(genre: Genre | "off"): void {
+  try {
+    localStorage.setItem(GENRE_KEY, JSON.stringify(genre));
+  } catch {
+    /* storage unavailable: lasts until reload */
+  }
 }

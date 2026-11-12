@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "shot": "preride-music-link" }
+  ]
+}

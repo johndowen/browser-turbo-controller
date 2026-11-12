@@ -1,0 +1,39 @@
+{
+  "localStorage": {
+    "spotify-sign-in": {
+      "accessToken": "a",
+      "refreshToken": "r",
+      "expiresAt": 4102444800000,
+      "scope": "streaming playlist-modify-private"
+    },
+    "spotify-music-sources": {
+      "rock/easy": "p1",
+      "rock/steady": "p2",
+      "rock/hard": "p3",
+      "rock/all-out": "p4"
+    },
+    "music-genre": "rock"
+  },
+  "steps": [
+    {
+      "click": "Workouts"
+    },
+    {
+      "click": "Mine"
+    },
+    {
+      "click": {
+        "css": ".card--select"
+      }
+    },
+    {
+      "click": "Ride"
+    },
+    {
+      "click": "Use simulated Turbo"
+    },
+    {
+      "shot": "preride-music-genre"
+    }
+  ]
+}

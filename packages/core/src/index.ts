@@ -132,6 +132,7 @@ export {
   type MusicProblem,
   type MusicProvider,
 } from "./music.js";
+export * from "./musicSetup.js";
 export {
   manualOutdoorLoad,
   type OutdoorLoad,

@@ -44,6 +44,11 @@ export interface SpotifyLink {
   ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
   /** Track IDs already in a playlist. Throws SpotifyError. */
   playlistTrackIds(accessToken: string, playlistId: string): Promise<string[]>;
+  /** The tracks of a playlist with their lengths. Throws SpotifyError. */
+  playlistTracks(
+    accessToken: string,
+    playlistId: string,
+  ): Promise<SpotifyTrackInfo[]>;
   /** Creates a private playlist in the Rider's account and returns its ID. Throws SpotifyError. */
   createPlaylist(accessToken: string, name: string): Promise<string>;
   /** Adds tracks to a playlist. Throws SpotifyError. */
@@ -52,6 +57,11 @@ export interface SpotifyLink {
     playlistId: string,
     trackIds: readonly string[],
   ): Promise<void>;
+}
+
+export interface SpotifyTrackInfo {
+  readonly id: string;
+  readonly durationSeconds: number;
 }
 
 export interface SpotifyPlaylistRef {
@@ -209,6 +219,8 @@ export interface FakeSpotifyLink extends SpotifyLink {
   signIns: number;
   /** Scope the fake grants at sign-in. */
   grantedScope: string;
+  /** Length in seconds of every track in the fake account. */
+  trackSeconds: number;
   /** Playlists in the fake account, by ID. */
   playlists: Map<string, { name: string; tracks: string[] }>;
   /** Fails the next playlist calls with this error (cleared by the test). */
@@ -233,6 +245,7 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     refreshes: [],
     signIns: 0,
     grantedScope: `streaming ${PLAYLIST_SCOPE}`,
+    trackSeconds: 180,
     playlists: new Map(),
     playlistError: null,
     failAddTracksAfter: null,
@@ -256,6 +269,13 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     async playlistTrackIds(_token, playlistId) {
       if (link.playlistError) throw link.playlistError;
       return [...(link.playlists.get(playlistId)?.tracks ?? [])];
+    },
+    async playlistTracks(_token, playlistId) {
+      if (link.playlistError) throw link.playlistError;
+      return (link.playlists.get(playlistId)?.tracks ?? []).map((id) => ({
+        id,
+        durationSeconds: link.trackSeconds,
+      }));
     },
     async createPlaylist(_token, name) {
       if (link.playlistError) throw link.playlistError;
