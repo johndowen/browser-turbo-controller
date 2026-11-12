@@ -129,6 +129,7 @@ export {
   type FakeMusicProvider,
   fakeMusicProvider,
   type MusicCommand,
+  type MusicProblem,
   type MusicProvider,
 } from "./music.js";
 export {
@@ -191,6 +192,8 @@ export {
   type Lap,
   LOW_DEFAULT_WATTS,
   MAX_INTENSITY_ADJUSTMENT,
+  type MusicState,
+  type MusicStopReason,
   memoryRideFile,
   type PauseReason,
   PEDAL_THRESHOLD_WATTS,

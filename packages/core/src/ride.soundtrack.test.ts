@@ -295,4 +295,86 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
       a.lines().find((l) => l.type === "track-end" && l.reason === "crash"),
     ).toMatchObject({ trackId: "e2" });
   });
+
+  describe("music problems", () => {
+    const start = (problem?: "not-premium" | "signed-out" | "offline") => {
+      const turbo = simulatedTurbo();
+      const provider = fakeMusicProvider(false);
+      if (problem) provider.problem = problem;
+      const file = memoryRideFile();
+      let now = 1_700_000_000_000;
+      const result = Ride.start({
+        name: "W",
+        text: "-4m 50%",
+        ftp: FTP,
+        turbo,
+        heartRateStrap: null,
+        clock: { now: () => now },
+        file,
+        music: { provider, genre: "rock", sources: SOURCES },
+      });
+      if (!result.ok) throw new Error(result.message);
+      turbo.setPedalling(true);
+      const run = (n: number) => {
+        for (let i = 0; i < n; i++) {
+          now += 1000;
+          result.ride.tick();
+        }
+      };
+      run(30);
+      const lines = file.lines().map((l) => JSON.parse(l) as RideEvent);
+      return { ride: result.ride, provider, lines, run };
+    };
+
+    it.each(["not-premium", "signed-out", "offline"] as const)(
+      "starts and runs in silence when the provider reports %s",
+      (problem) => {
+        const { ride, provider, lines } = start(problem);
+        expect(ride.state.phase).toBe("riding");
+        expect(ride.state.workoutSeconds).toBeGreaterThan(0);
+        expect(provider.commands).toEqual([]);
+        expect(ride.musicState).toMatchObject({
+          status: "silent",
+          reason: problem,
+        });
+        expect(lines.some((l) => l.type === "soundtrack-plan")).toBe(true);
+        expect(lines.some((l) => l.type === "track-start")).toBe(false);
+        expect(lines.find((l) => l.type === "music-stopped")).toMatchObject({
+          reason: problem,
+          workoutSecond: 0,
+        });
+      },
+    );
+
+    it("stays silent for a provider that gives no reason", () => {
+      expect(start().ride.musicState).toMatchObject({
+        status: "silent",
+        reason: "unavailable",
+      });
+    });
+
+    it("keeps the Ride unchanged when the provider fails part-way", () => {
+      const { run, provider, r, lines } = ride("-4m 50%");
+      run(50);
+      provider.fail("Spotify lost the connection");
+      run(50);
+      expect(r.state.phase).toBe("riding");
+      expect(r.state.workoutSeconds).toBeGreaterThanOrEqual(100);
+      expect(r.musicState).toMatchObject({
+        status: "silent",
+        reason: "failed",
+        message: "Spotify lost the connection",
+      });
+      const stopped = lines().find((l) => l.type === "music-stopped");
+      expect(stopped).toMatchObject({ reason: "failed" });
+      expect(
+        stopped && "workoutSecond" in stopped && stopped.workoutSecond,
+      ).toBeGreaterThanOrEqual(50);
+    });
+
+    it("says music is on while it plays and off without music", () => {
+      expect(ride("-4m 50%").r.musicState).toEqual({ status: "on" });
+      expect(ride("-4m 50%", "off").r.musicState).toEqual({ status: "off" });
+    });
+  });
 });

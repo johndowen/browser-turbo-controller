@@ -18,7 +18,7 @@
  * (Bluetooth connections do not survive a crash) before the Rider can Resume.
  */
 import type { Device, Reading, Turbo } from "./device.js";
-import type { MusicProvider } from "./music.js";
+import type { MusicProblem, MusicProvider } from "./music.js";
 import {
   buildSoundtrack,
   type EnergyTier,
@@ -79,6 +79,14 @@ export type RideEvent =
       readonly entries: readonly SoundtrackEntry[];
     }
   | {
+      /** Music was planned but is not playing, from this Workout second. */
+      readonly type: "music-stopped";
+      readonly ts: number;
+      readonly workoutSecond: number;
+      readonly reason: MusicStopReason;
+      readonly message?: string;
+    }
+  | {
       /** A track began playing, at this Workout second. */
       readonly type: "track-start";
       readonly ts: number;
@@ -120,6 +128,21 @@ export type RideEvent =
   | { readonly type: "heart-rate-return"; readonly ts: number }
   | { readonly type: "finish"; readonly ts: number }
   | { readonly type: "crash-recovery"; readonly ts: number };
+
+/** Why planned music is not playing: a provider problem, or a failure mid-Ride. */
+export type MusicStopReason = MusicProblem | "unavailable" | "failed";
+
+/** What a screen can tell the Rider about the music. */
+export type MusicState =
+  | { readonly status: "off" }
+  | { readonly status: "on" }
+  | {
+      readonly status: "silent";
+      readonly reason: MusicStopReason;
+      readonly message?: string;
+      /** The Workout second the music stopped, or was found unable to start. */
+      readonly workoutSecond: number;
+    };
 
 /** How a played track ended: on its own, cut at a tier boundary, or otherwise. */
 export type TrackEnd =
@@ -281,6 +304,7 @@ function apply(s: State, event: RideEvent): void {
     case "soundtrack-plan":
     case "track-start":
     case "track-end":
+    case "music-stopped":
       break;
     case "pedal":
       s.phase = "riding";
@@ -525,6 +549,7 @@ export class Ride {
   private unsubscribeTurbo: (() => void) | null = null;
   private unsubscribeStrap: (() => void) | null = null;
   private music: Music | null = null;
+  private silence: Extract<MusicState, { status: "silent" }> | null = null;
 
   private constructor(
     private readonly s: State,
@@ -587,11 +612,7 @@ export class Ride {
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
     ride.meter = options.powerMeter ?? null;
-    if (
-      options.music &&
-      options.music.genre !== "off" &&
-      options.music.provider.connected
-    )
+    if (options.music && options.music.genre !== "off")
       ride.startMusic(options.music);
     return { ok: true, ride };
   }
@@ -633,13 +654,18 @@ export class Ride {
       });
     ride.record({ type: "crash-recovery", ts: ride.now() });
     const music = options.music;
-    if (music && music.genre !== "off" && music.provider.connected)
-      ride.startMusic(music, played);
+    if (music && music.genre !== "off") ride.startMusic(music, played);
     return { ok: true, ride };
   }
 
   get state(): RideState {
     return this.s;
+  }
+
+  /** Whether music is on, off, or planned but silent, and why. */
+  get musicState(): MusicState {
+    if (this.silence) return this.silence;
+    return this.music ? { status: "on" } : { status: "off" };
   }
 
   /** The power the Turbo is being asked to hold. */
@@ -930,7 +956,13 @@ export class Ride {
       playing: null,
       unsubscribe: () => {},
     };
-    music.unsubscribe = options.provider.onFailure(() => this.musicFailed());
+    if (!options.provider.connected) {
+      this.stopMusic(options.provider.problem ?? "unavailable");
+      return;
+    }
+    music.unsubscribe = options.provider.onFailure((message) =>
+      this.musicFailed(message),
+    );
     this.music = music;
   }
 
@@ -1104,12 +1136,31 @@ export class Ride {
   }
 
   /** Music failed: the Ride carries on in silence and the file says so. */
-  private musicFailed(): void {
+  private musicFailed(message: string): void {
     const m = this.music;
     if (!m) return;
     this.stopTrack("failed", false);
     m.unsubscribe();
     this.music = null;
+    this.stopMusic("failed", message);
+  }
+
+  /** Records that planned music is not playing, and from when. */
+  private stopMusic(reason: MusicStopReason, message?: string): void {
+    const workoutSecond = this.s.workoutSeconds;
+    this.silence = {
+      status: "silent",
+      reason,
+      workoutSecond,
+      ...(message === undefined ? {} : { message }),
+    };
+    this.logMusic({
+      type: "music-stopped",
+      ts: this.now(),
+      workoutSecond,
+      reason,
+      ...(message === undefined ? {} : { message }),
+    });
   }
 
   private applyTarget(): void {
