@@ -49,6 +49,7 @@ Review the code changes on branch `{{BRANCH}}` and improve code clarity, consist
    - a button or link leads to an empty, broken or unrelated screen, such as a Ride screen with no Workout
    - a screen or popup has no way out (a close control, Escape and the menu)
    - the Rider is blocked from reaching other screens by onboarding or setup
+   - a screen the diff adds or changes is missing from `e2e/layout-sweep.spec.ts`, or `pnpm exec playwright test e2e/layout-sweep.spec.ts` fails. Add the screen to the sweep and fix what it reports. A width or overflow problem the sweep can catch is fixed in this ticket and never filed as a human ticket.
 
    A fixed-position menu overlapping tall pages is a capture artifact, not a defect. If you find a defect you cannot fix inside this ticket, leave a comment on the issue saying what and where.
 
