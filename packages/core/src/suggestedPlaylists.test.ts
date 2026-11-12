@@ -54,10 +54,7 @@ describe("suggested playlists", () => {
     const { account, store, link } = await setup();
     await addSuggestedPlaylists(account, store);
     // as if the Rider's record was lost: the playlists in Spotify are reused
-    const again = new (await import("./index.js")).SpotifyAccount(
-      link,
-      memoryTokenStore(),
-    );
+    const again = new SpotifyAccount(link, memoryTokenStore());
     await again.connect();
     const store2 = memoryMusicSourceStore();
     const r = await addSuggestedPlaylists(again, store2);

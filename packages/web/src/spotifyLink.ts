@@ -133,13 +133,12 @@ async function tokenRequest(
     expires_in: number;
     scope?: string;
   };
+  const scope = j.scope ?? keepScope;
   return {
     accessToken: j.access_token,
     refreshToken: j.refresh_token ?? keepRefresh ?? "",
     expiresAt: now + j.expires_in * 1000,
-    ...((j.scope ?? keepScope)
-      ? { scope: (j.scope ?? keepScope) as string }
-      : {}),
+    ...(scope ? { scope } : {}),
   };
 }
 

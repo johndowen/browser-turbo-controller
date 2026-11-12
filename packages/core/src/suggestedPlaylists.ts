@@ -105,10 +105,9 @@ export async function addSuggestedPlaylists(
     }
     return { ok: true, created };
   } catch (e) {
-    const rejected = e instanceof SpotifyError && e.kind === "rejected";
     return {
       ok: false,
-      reconnect: rejected,
+      reconnect: e instanceof SpotifyError && e.kind === "rejected",
       message: failureMessage(e),
     };
   }

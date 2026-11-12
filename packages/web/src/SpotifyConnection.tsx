@@ -88,8 +88,7 @@ export function SpotifyConnection({
           <p>
             Add suggested music to your Spotify? This creates{" "}
             {SUGGESTED_PLAYLIST_COUNT} private playlists in your account, one
-            for each Genre and Energy Tier. You own them and can change them in
-            Spotify.
+            for each Genre and Energy Tier.
           </p>
           <div className="form-actions">
             <Button onClick={addPlaylists} disabled={adding}>
