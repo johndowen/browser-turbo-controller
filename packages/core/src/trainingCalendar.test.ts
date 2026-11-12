@@ -7,6 +7,7 @@ import {
   type RideSummary,
   trainingCalendar,
 } from "./index.js";
+import { earlierDay } from "./trainingCalendar.js";
 
 const at = (y: number, m: number, d: number, h = 8) =>
   new Date(y, m - 1, d, h).getTime();
@@ -188,5 +189,19 @@ describe("trainingCalendar cases", () => {
     expect(trainingCalendar({ rides: [], plans: [], today }).horizon).toEqual(
       [],
     );
+  });
+});
+
+describe("earlierDay", () => {
+  it("returns the earlier of two ISO dates", () => {
+    expect(earlierDay("2026-03-01", "2026-03-02")).toBe("2026-03-01");
+    expect(earlierDay("2026-03-02", "2026-03-01")).toBe("2026-03-01");
+  });
+  it("returns the date when both are equal", () => {
+    expect(earlierDay("2026-03-01", "2026-03-01")).toBe("2026-03-01");
+  });
+  it("compares across months and years", () => {
+    expect(earlierDay("2026-02-28", "2026-10-01")).toBe("2026-02-28");
+    expect(earlierDay("2027-01-01", "2026-12-31")).toBe("2026-12-31");
   });
 });
