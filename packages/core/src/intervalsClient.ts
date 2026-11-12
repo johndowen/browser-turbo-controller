@@ -52,6 +52,15 @@ const failureForStatus = (status: number): SourceResult<never> => {
   );
 };
 
+/** Indoor when intervals.icu says trainer or virtual ride; outdoor when it says otherwise; unknown if silent. */
+function indoorOf(r: Record<string, unknown>): { indoor?: boolean } {
+  if (r["trainer"] === true || r["type"] === "VirtualRide")
+    return { indoor: true };
+  if (r["trainer"] === false || typeof r["type"] === "string")
+    return { indoor: false };
+  return {};
+}
+
 /** Reads an activity from the list response; entries without an id or a start time are dropped. */
 function toActivity(raw: unknown): RemoteActivity | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
@@ -70,11 +79,7 @@ function toActivity(raw: unknown): RemoteActivity | undefined {
     id,
     name: typeof r["name"] === "string" ? r["name"] : id,
     startedAt,
-    ...(r["trainer"] === true || r["type"] === "VirtualRide"
-      ? { indoor: true }
-      : r["trainer"] === false || typeof r["type"] === "string"
-        ? { indoor: false }
-        : {}),
+    ...indoorOf(r),
   };
 }
 
