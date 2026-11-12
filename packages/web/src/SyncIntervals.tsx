@@ -78,7 +78,7 @@ export function NoFtpDialog({
         first.
       </p>
       <div className="dialog__actions">
-        <Button ref={first} onClick={onSetFtp}>
+        <Button ref={first} variant="primary" onClick={onSetFtp}>
           Set my FTP first
         </Button>
         <Button onClick={onCancel}>Cancel</Button>
