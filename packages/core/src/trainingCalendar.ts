@@ -103,6 +103,9 @@ const parseKey = (key: string) => {
   const [y = 0, m = 1, d = 1] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
+/** The earlier of two ISO date strings (YYYY-MM-DD), which sort as text. */
+export const earlierDay = (a: string, b: string): string => (a <= b ? a : b);
+
 const addDays = (key: string, n: number) => {
   const d = parseKey(key);
   return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
@@ -225,7 +228,7 @@ export function trainingCalendar(
       projectedSeries,
     };
   const newest = mondayOf(newestRide);
-  const rideFinal = addDays(newest, 6) < today ? addDays(newest, 6) : today;
+  const rideFinal = earlierDay(addDays(newest, 6), today);
   const calSeries = new Map(
     fitnessSeries({ loads: ridden, finalDay: rideFinal, start }).map((d) => [
       d.date,
@@ -236,7 +239,7 @@ export function trainingCalendar(
   for (let monday = newest; monday >= oldest; monday = addDays(monday, -7)) {
     const days = Array.from({ length: 7 }, (_, i) => dayOf(addDays(monday, i)));
     const sunday = addDays(monday, 6);
-    const end = calSeries.get(sunday < today ? sunday : today);
+    const end = calSeries.get(earlierDay(sunday, today));
     const dayBefore = addDays(monday, -1);
     const startsLater =
       start !== undefined && start.date <= rideFinal && start.date > dayBefore;
