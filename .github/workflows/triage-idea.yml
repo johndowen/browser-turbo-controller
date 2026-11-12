@@ -29,6 +29,9 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Use this job's own token. Without it the action asks for an OIDC token
+          # (id-token: write) to act as the Claude GitHub App, and the run fails.
+          github_token: ${{ github.token }}
           prompt: |
             Repository: ${{ github.repository }}
             Issue number: ${{ env.ISSUE_NUMBER }}
