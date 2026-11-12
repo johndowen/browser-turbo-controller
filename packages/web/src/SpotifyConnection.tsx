@@ -1,4 +1,4 @@
-import { PREMIUM_MESSAGE, type SpotifyAccount } from "@turbo/core";
+import type { SpotifyAccount } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 
@@ -47,7 +47,7 @@ export function SpotifyConnection({ account }: { account: SpotifyAccount }) {
       </div>
       {error ? (
         <p role="alert" className="msg--error">
-          {error === PREMIUM_MESSAGE ? PREMIUM_MESSAGE : error}
+          {error}
         </p>
       ) : null}
     </section>

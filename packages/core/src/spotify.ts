@@ -127,12 +127,9 @@ export class SpotifyAccount {
       this.store.save(fresh);
       return fresh.accessToken;
     } catch (e) {
-      if (e instanceof SpotifyError && e.kind === "unavailable") {
-        // An outage is not a lost sign-in: keep it and report a failure.
-        this.report(failureMessage(e));
-        return null;
-      }
-      this.drop();
+      // An outage is not a lost sign-in: keep it and report a failure.
+      const outage = e instanceof SpotifyError && e.kind === "unavailable";
+      if (!outage) this.drop();
       this.report(failureMessage(e));
       return null;
     }
