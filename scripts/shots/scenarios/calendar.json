@@ -1,1 +1,8 @@
-{ "steps": [{ "click": "Calendar" }, { "shot": "calendar" }] }
+{
+  "steps": [
+    { "click": "Calendar" },
+    { "shot": "calendar" },
+    { "click": "Plan ahead" },
+    { "shot": "calendar-plan-ahead-open" }
+  ]
+}

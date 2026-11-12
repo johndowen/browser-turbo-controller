@@ -93,7 +93,7 @@ for (const theme of ["Dark", "Light"] as const) {
       }
     });
 
-    test("Calendar: Weeks and List, with the explainer and legend open", async ({
+    test("Calendar: Weeks and List, compact heading, Plan ahead collapsed then open", async ({
       page,
     }) => {
       await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
@@ -110,8 +110,17 @@ for (const theme of ["Dark", "Light"] as const) {
       await button(page, "Back to Library").click();
 
       await goTo(page, "Calendar");
+      const planAhead = page.getByRole("button", { name: "Plan ahead" });
+      await expect(planAhead).toHaveAttribute("aria-expanded", "false");
+      await expect(page.locator(".calendar-explainer")).toHaveCount(0);
+      await expect(page.locator(".calendar-legend")).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Help for Calendar" }),
+      ).toBeVisible();
+      await fits(page, "Calendar Weeks, Plan ahead collapsed");
       for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
         await page
+          .locator(".calendar-day")
           .getByRole("button", { name: `Plan a Workout on ${day}` })
           .click();
         await page
@@ -121,24 +130,15 @@ for (const theme of ["Dark", "Light"] as const) {
           .click();
         await expect(page.getByRole("status")).toHaveText(`Planned for ${day}`);
       }
-      await page.locator(".calendar-legend > summary").click();
-      const explainer = page.locator(".calendar-explainer");
-      const legend = page.locator(".calendar-legend");
-      await expect(explainer).toBeVisible();
-      await expect(legend.getByText("Weekly totals")).toBeVisible();
-      await expect(
-        legend.getByText("Projected", { exact: true }),
-      ).toBeVisible();
-      await expect(legend.getByText(/Fitness, Fatigue and Form/)).toBeVisible();
-      for (const el of [explainer, legend]) {
-        expect(
-          await el.evaluate((e) => e.scrollWidth > e.clientWidth + 1),
-        ).toBe(false);
-      }
+      await expect(planAhead).toHaveAttribute("aria-expanded", "true");
+      await planAhead.focus();
+      await page.keyboard.press("Enter");
+      await expect(planAhead).toHaveAttribute("aria-expanded", "false");
+      await page.keyboard.press("Enter");
+      await expect(planAhead).toHaveAttribute("aria-expanded", "true");
       await fits(page, "Calendar Weeks");
       await button(page, "List").click();
       await expect(page.getByRole("table")).toContainText("Short ride");
-      await expect(legend).toBeVisible();
       await fits(page, "Calendar List");
     });
 

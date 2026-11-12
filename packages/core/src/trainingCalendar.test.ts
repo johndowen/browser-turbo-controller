@@ -205,3 +205,30 @@ describe("earlierDay", () => {
     expect(earlierDay("2027-01-01", "2026-12-31")).toBe("2026-12-31");
   });
 });
+
+describe("the current week is always a Calendar week once there are Rides", () => {
+  it("shows this week first even when the newest Ride is from an earlier week", () => {
+    const { weeks } = trainingCalendar({
+      rides: [
+        {
+          id: "r1",
+          name: "Old",
+          startedAt: new Date(2030, 0, 2, 8).getTime(),
+          durationSeconds: 3600,
+          load: 50,
+          plannedLoad: null,
+          averagePower: 150,
+          averageHeartRate: null,
+          distanceMeters: null,
+          powerGraph: [],
+          outdoor: false,
+          loadSource: "power",
+        },
+      ],
+      plans: [],
+      today: "2030-01-16",
+    });
+    expect(weeks[0]?.weekStart).toBe("2030-01-14");
+    expect(weeks[0]?.rideCount).toBe(0);
+  });
+});

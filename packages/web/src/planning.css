@@ -59,3 +59,13 @@
   max-width: 100%;
   box-sizing: border-box;
 }
+.plan-calendar__heading {
+  margin: 0 0 var(--space-2);
+}
+.plan-calendar__toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+}

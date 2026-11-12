@@ -17,6 +17,7 @@ describe("Calendar planning", () => {
   it("offers Plan on today and future days only", async () => {
     const html = renderToStaticMarkup(
       <PlanningCalendar
+        initialOpen
         library={await open()}
         onChange={noop}
         today="2030-01-09"
@@ -46,7 +47,12 @@ describe("Calendar planning", () => {
     const library = await open();
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
     const html = renderToStaticMarkup(
-      <PlanningCalendar library={library} onChange={noop} today="2030-01-09" />,
+      <PlanningCalendar
+        library={library}
+        onChange={noop}
+        today="2030-01-09"
+        initialOpen
+      />,
     );
     expect(html).toContain("Steady");
     expect(html).toContain("1h00m");
@@ -62,6 +68,7 @@ describe("Calendar with no FTP", () => {
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
     const html = renderToStaticMarkup(
       <PlanningCalendar
+        initialOpen
         library={library}
         onChange={noop}
         onOpenSettings={noop}
@@ -79,7 +86,12 @@ describe("Calendar with no FTP", () => {
     const library = await open();
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
     const html = renderToStaticMarkup(
-      <PlanningCalendar library={library} onChange={noop} today="2030-01-09" />,
+      <PlanningCalendar
+        library={library}
+        onChange={noop}
+        today="2030-01-09"
+        initialOpen
+      />,
     );
     expect(html).not.toContain("Your FTP is not set");
   });
@@ -130,6 +142,7 @@ describe("Ride replaces its plan", () => {
   const render = (library: Library, rides: ReturnType<typeof ride>[]) =>
     renderToStaticMarkup(
       <PlanningCalendar
+        initialOpen
         library={library}
         onChange={noop}
         today="2030-01-12"
@@ -180,6 +193,7 @@ describe("Ride from a plan card", () => {
     const render = (onRide?: () => void) =>
       renderToStaticMarkup(
         <PlanningCalendar
+          initialOpen
           library={library}
           onChange={noop}
           today="2030-01-09"
@@ -205,7 +219,12 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
     });
   const calendar = (library: Library) =>
     renderToStaticMarkup(
-      <PlanningCalendar library={library} onChange={noop} today="2030-01-09" />,
+      <PlanningCalendar
+        library={library}
+        onChange={noop}
+        today="2030-01-09"
+        initialOpen
+      />,
     );
   /** The Calendar day cell for a date, as markup. */
   const cell = (html: string, key: string) =>

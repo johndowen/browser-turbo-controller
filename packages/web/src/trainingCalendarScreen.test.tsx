@@ -44,6 +44,7 @@ describe("screens show what the Training Calendar module returns", () => {
         onChange={() => undefined}
         today={today}
         rides={rides}
+        initialOpen
       />,
     );
     const week = tc.horizon[0]?.projection;
@@ -71,5 +72,29 @@ describe("screens show what the Training Calendar module returns", () => {
       );
     expect(render(true)).toContain("Projected");
     expect(render(false)).not.toContain("Projected");
+  });
+});
+
+describe("Plan ahead is collapsible", () => {
+  const render = async (props: { initialOpen?: boolean } = {}) =>
+    renderToStaticMarkup(
+      <PlanningCalendar
+        library={await Library.open(memoryLibraryStore(), () => "id")}
+        onChange={() => undefined}
+        today={today}
+        {...props}
+      />,
+    );
+
+  it("starts collapsed, still named Plan ahead, with no days shown", async () => {
+    const html = await render();
+    expect(html).toMatch(/aria-expanded="false"[^>]*>.*Plan ahead/);
+    expect(html).not.toContain("plan-day");
+  });
+
+  it("shows the days with their Plan buttons when open", async () => {
+    const html = await render({ initialOpen: true });
+    expect(html).toMatch(/aria-expanded="true"/);
+    expect(html).toContain("Plan a Workout on");
   });
 });

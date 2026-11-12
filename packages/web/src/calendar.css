@@ -79,20 +79,6 @@
   min-height: 44px;
 }
 
-.calendar-explainer {
-  margin: 0 0 var(--space-2);
-  color: var(--color-muted);
-}
-.calendar-legend {
-  margin-bottom: var(--space-3);
-}
-.calendar-legend summary {
-  cursor: pointer;
-}
-.calendar-legend ul {
-  margin: var(--space-2) 0 0;
-  padding-left: var(--space-4);
-}
 .calendar-empty-state .btn {
   margin-top: var(--space-2);
 }

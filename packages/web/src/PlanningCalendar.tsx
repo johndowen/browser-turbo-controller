@@ -7,10 +7,11 @@ import {
   STARTER_WORKOUTS,
   trainingCalendar,
 } from "@turbo/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { dayLabel, formatDuration } from "./format.js";
 import {
+  canPlanDay,
   movePlanTo,
   type PlanOutcome,
   type PlanSource,
@@ -37,6 +38,7 @@ export function PlanningCalendar({
   onChange,
   today = localDay(Date.now()),
   initialPickDate = null,
+  initialOpen = false,
   rides = [],
   start,
   onRide,
@@ -46,6 +48,8 @@ export function PlanningCalendar({
   onChange: () => void;
   today?: string;
   initialPickDate?: string | null;
+  /** Starts expanded. Plan ahead is collapsed unless a day is already chosen. */
+  initialOpen?: boolean;
   /** Kept Rides; a Ride on a planned date takes the plan's place. */
   rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
@@ -55,6 +59,12 @@ export function PlanningCalendar({
   onOpenSettings?: (() => void) | undefined;
 }) {
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
+  const [open, setOpen] = useState(initialOpen || initialPickDate !== null);
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (initialPickDate !== null)
+      sectionRef.current?.scrollIntoView?.({ block: "start" });
+  }, [initialPickDate]);
   const [tab, setTab] = useState<"browse" | "library">("browse");
   const [message, setMessage] = useState<string | null>(null);
   const finish = (outcome: PlanOutcome, done: string) => {
@@ -89,9 +99,8 @@ export function PlanningCalendar({
     horizonWeeks: WEEKS,
   });
   const mine = library.workouts;
-  return (
-    <section className="plan-calendar" aria-label="Plan ahead">
-      <h3>Plan ahead</h3>
+  const body = (
+    <>
       {message ? <p role="status">{message}</p> : null}
       {library.plans.some((p) => p.load === null) ? (
         <p className="plan-muted" role="note">
@@ -214,7 +223,7 @@ export function PlanningCalendar({
                           Remove
                         </Button>
                       </Card>
-                    ) : date >= today ? (
+                    ) : canPlanDay(link, today) ? (
                       <Button
                         compact
                         className="plan-add"
@@ -234,6 +243,22 @@ export function PlanningCalendar({
           </div>
         );
       })}
+    </>
+  );
+  return (
+    <section className="plan-calendar" aria-label="Plan ahead" ref={sectionRef}>
+      <h3 className="plan-calendar__heading">
+        <Button
+          className="plan-calendar__toggle"
+          aria-expanded={open}
+          aria-controls="plan-ahead-body"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span>Plan ahead</span>
+          <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+        </Button>
+      </h3>
+      {open ? <div id="plan-ahead-body">{body}</div> : null}
     </section>
   );
 }

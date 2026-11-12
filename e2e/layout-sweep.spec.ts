@@ -33,7 +33,7 @@ test("the Workout builder fits the width, with every control inside it", async (
   expect(await layoutFaults(page), "Workout builder").toEqual([]);
 });
 
-test("the New Workout start-point choice, Help and the open Calendar legend fit the width", async ({
+test("the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width", async ({
   page,
 }) => {
   await completeSetup(page);
@@ -42,8 +42,10 @@ test("the New Workout start-point choice, Help and the open Calendar legend fit 
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await page.locator(".calendar-legend > summary").click();
-  expect(await layoutFaults(page), "Calendar legend open").toEqual([]);
+  await expect(page.locator(".calendar-legend")).toHaveCount(0);
+  expect(await layoutFaults(page), "Calendar").toEqual([]);
+  await page.getByRole("button", { name: "Plan ahead" }).click();
+  expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Help", exact: true }).click();

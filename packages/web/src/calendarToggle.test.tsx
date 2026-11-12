@@ -2,6 +2,7 @@ import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { canPlanDay } from "./planning.js";
 import { RideHistory } from "./RideHistory.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -33,5 +34,45 @@ describe("Calendar screen", () => {
       />,
     );
     expect(list).toContain('class="history"');
+  });
+});
+
+describe("Calendar Weeks view tidy-up", () => {
+  it("has no explainer or legend disclosure, keeps the help button", () => {
+    expect(html).not.toContain("What the cards and totals mean");
+    expect(html).not.toContain("calendar-explainer");
+    expect(html).toContain("Help for Calendar");
+  });
+
+  it("starts with Plan ahead collapsed", () => {
+    expect(html).toMatch(/aria-expanded="false"[^>]*>.*Plan ahead/);
+  });
+});
+
+describe("Plan buttons on the current week's remaining days", () => {
+  const week = [
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+  ];
+  const offered = (today: string, plans: string[] = []) =>
+    week.filter((date) =>
+      canPlanDay({ date, plan: plans.includes(date) ? {} : null }, today),
+    );
+
+  it("offers Plan from today to the end of the week, not on passed days", () => {
+    expect(offered("2026-11-11")).toEqual(week.slice(2));
+  });
+
+  it("offers Plan on today alone when today is the last day", () => {
+    expect(offered("2026-11-15")).toEqual(["2026-11-15"]);
+  });
+
+  it("offers no Plan on a day that already has a plan", () => {
+    expect(offered("2026-11-11", ["2026-11-12"])).not.toContain("2026-11-12");
   });
 });

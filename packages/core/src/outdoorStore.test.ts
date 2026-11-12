@@ -256,8 +256,9 @@ describe("imported Outdoor Rides in the app", () => {
       plans: [],
       today: "2026-11-08",
     }).weeks;
-    expect(weeks[0]).toMatchObject({ rideCount: 1, durationSeconds: 3600 });
-    expect(weeks[0]!.load).toBeCloseTo(100, 6);
+    const rideWeek = weeks.find((w) => w.rideCount > 0);
+    expect(rideWeek).toMatchObject({ rideCount: 1, durationSeconds: 3600 });
+    expect(rideWeek!.load).toBeCloseTo(100, 6);
     const series = fitnessSeries({
       loads: dailyLoads(rides),
       finalDay: "2026-11-08",

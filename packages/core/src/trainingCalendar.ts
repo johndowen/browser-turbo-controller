@@ -82,7 +82,7 @@ export interface TrainingCalendarInput {
 }
 
 export interface TrainingCalendar {
-  /** Calendar weeks, newest first, from the newest Ride's week back to the earliest Ride or Planned Workout; empty without Rides. */
+  /** Calendar weeks, newest first, from this week (or the newest Ride's week, if later) back to the earliest Ride or Planned Workout; empty without Rides. */
   readonly weeks: readonly TrainingWeek[];
   /** Weeks from the earliest to the latest Ride or Planned Workout, newest first, with planned and ridden Load and projected end-of-week figures. */
   readonly projections: readonly TrainingProjection[];
@@ -227,7 +227,8 @@ export function trainingCalendar(
       series,
       projectedSeries,
     };
-  const newest = mondayOf(newestRide);
+  // The current week is always shown, so its remaining days can be planned.
+  const newest = [mondayOf(newestRide), mondayOf(today)].sort().pop() ?? today;
   const rideFinal = earlierDay(addDays(newest, 6), today);
   const calSeries = new Map(
     fitnessSeries({ loads: ridden, finalDay: rideFinal, start }).map((d) => [

@@ -16,20 +16,17 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useState } from "react";
-import {
-  CalendarExplainer,
-  CalendarLegend,
-  EmptyCalendar,
-} from "./calendarGuide.js";
+import { EmptyCalendar } from "./calendarGuide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import "./calendar.css";
-import { Card, Chip, FilterBar } from "./components.js";
+import { Button, Card, Chip, FilterBar } from "./components.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -63,6 +60,7 @@ export function CalendarView({
   const [mode, setMode] = useState<"weeks" | "list">("weeks");
   const [listOpen, setListOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
+  const [planDate, setPlanDate] = useState<string | null>(null);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -126,8 +124,6 @@ export function CalendarView({
               { value: "list", label: "List" },
             ]}
           />
-          <CalendarExplainer />
-          <CalendarLegend />
         </>
       )}
       {mode === "list" ? (
@@ -149,7 +145,7 @@ export function CalendarView({
           {error ? <p role="alert">{error}</p> : null}
           <PlanningCalendar
             key={planKey}
-            initialPickDate={planKey > 0 ? today : null}
+            initialPickDate={planKey > 0 ? (planDate ?? today) : null}
             library={library}
             rides={rides ?? []}
             start={start}
@@ -160,7 +156,10 @@ export function CalendarView({
           {rides && rides.length === 0 ? (
             <EmptyCalendar
               onRide={onStartRide}
-              onPlan={() => setPlanKey((k) => k + 1)}
+              onPlan={() => {
+                setPlanDate(null);
+                setPlanKey((k) => k + 1);
+              }}
             />
           ) : null}
           {weeks.map((w) => {
@@ -188,7 +187,7 @@ export function CalendarView({
                   {w.days.map((d) => (
                     <div
                       className={
-                        d.rides.length
+                        d.rides.length || canPlanDay(d, today)
                           ? "calendar-day"
                           : "calendar-day calendar-day-empty"
                       }
@@ -199,6 +198,19 @@ export function CalendarView({
                       </div>
                       {d.status === "not ridden" ? (
                         <NotRiddenCard name={d.plan?.name ?? ""} />
+                      ) : null}
+                      {canPlanDay(d, today) ? (
+                        <Button
+                          compact
+                          className="plan-add"
+                          aria-label={`Plan a Workout on ${dayLabel(d.date)}`}
+                          onClick={() => {
+                            setPlanDate(d.date);
+                            setPlanKey((k) => k + 1);
+                          }}
+                        >
+                          Plan
+                        </Button>
                       ) : null}
                       {d.rides.map((r) => (
                         <Card
