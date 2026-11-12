@@ -119,10 +119,9 @@ function setup(opts: {
     },
   };
   const all = devices({ memory, bluetooth, timer, log: opts.log });
-  const search = all;
   return {
     devices: all,
-    search,
+    search: all,
     stored: stored.turbo,
     storedOf: (kind: DeviceKind) => stored[kind],
     closed,
