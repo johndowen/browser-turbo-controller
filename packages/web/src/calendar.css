@@ -104,3 +104,10 @@
   margin: var(--space-2) 0 0;
   overflow-wrap: anywhere;
 }
+
+/* A ride card keeps a gap above the bottom of its row and rounds all four corners. */
+.calendar-day .card--select {
+  height: auto;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-sm);
+}

@@ -1,0 +1,19 @@
+{
+  "seed": false,
+  "steps": [
+    { "click": "Close" },
+    { "click": "Settings" },
+    { "click": { "css": "summary:has-text(\"Connections\")" } },
+    {
+      "type": {
+        "css": "label:has-text(\"athlete ID\") input",
+        "text": "i12345"
+      }
+    },
+    { "type": { "css": "input[type=password]", "text": "secret" } },
+    { "click": "Save intervals.icu" },
+    { "click": "Calendar" },
+    { "click": "Sync from intervals.icu" },
+    { "shot": "calendar-sync-no-ftp" }
+  ]
+}

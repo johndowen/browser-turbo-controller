@@ -75,4 +75,15 @@ describe("Plan buttons on the current week's remaining days", () => {
   it("offers no Plan on a day that already has a plan", () => {
     expect(offered("2026-11-11", ["2026-11-12"])).not.toContain("2026-11-12");
   });
+
+  it("offers no Plan on a day with a completed ride, today included", () => {
+    const day = (date: string, rides: unknown[]) => ({
+      date,
+      plan: null,
+      rides,
+    });
+    expect(canPlanDay(day("2026-11-12", [{}]), "2026-11-12")).toBe(false);
+    expect(canPlanDay(day("2026-11-13", [{}]), "2026-11-12")).toBe(false);
+    expect(canPlanDay(day("2026-11-12", []), "2026-11-12")).toBe(true);
+  });
 });

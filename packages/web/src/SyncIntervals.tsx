@@ -11,8 +11,9 @@ import {
   syncIntervalsIcu,
   syncRangeFor,
 } from "@turbo/core";
-import { useRef, useState } from "react";
-import { Button, Card } from "./components.js";
+import { useEffect, useRef, useState } from "react";
+import { Button, Card, Dialog } from "./components.js";
+import { useBack } from "./confirm.js";
 import { getFromIntervals } from "./storage.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
@@ -49,6 +50,44 @@ const endText = (r: Extract<SyncResult, { ok: true }>) => {
     : "Sync complete.";
 };
 
+/** Asks the Rider to confirm they do not know their FTP before rides are imported with a Load from heart rate. */
+export function NoFtpDialog({
+  onConfirm,
+  onSetFtp,
+  onCancel,
+}: {
+  onConfirm: () => void;
+  onSetFtp: () => void;
+  onCancel: () => void;
+}) {
+  const first = useRef<HTMLButtonElement>(null);
+  const opener = useRef(document.activeElement);
+  useBack(onCancel);
+  useEffect(() => {
+    first.current?.focus();
+    const before = opener.current;
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+  return (
+    <Dialog label="No FTP set">
+      <p className="dialog__message">
+        You have not set a power FTP. Confirm you do not know it, and rides will
+        take their Load from heart rate instead of power. You can set your FTP
+        first.
+      </p>
+      <div className="dialog__actions">
+        <Button ref={first} onClick={onSetFtp}>
+          Set my FTP first
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={onConfirm}>I do not know my FTP</Button>
+      </div>
+    </Dialog>
+  );
+}
+
 /** Sync from intervals.icu on the Calendar: date range, progress, cancel and a per-activity result list. Manual only. */
 export function SyncIntervals({
   rideFiles,
@@ -65,6 +104,7 @@ export function SyncIntervals({
   const [option, setOption] = useState<SyncRangeOption>("6-weeks");
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [running, setRunning] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
   const cancel = useRef<{ cancelled: boolean }>({ cancelled: false });
 
@@ -78,7 +118,10 @@ export function SyncIntervals({
     );
   }
 
+  const noFtp = !(library.ftp && library.ftp > 0);
+
   const sync = async () => {
+    setAsking(false);
     const range = syncRangeFor(option, Date.now());
     const token: CancelToken & { cancelled: boolean } = { cancelled: false };
     cancel.current = token;
@@ -126,7 +169,10 @@ export function SyncIntervals({
           ))}
         </div>
         <div className="calendar-sync-controls">
-          <Button disabled={running} onClick={() => void sync()}>
+          <Button
+            disabled={running}
+            onClick={() => (noFtp ? setAsking(true) : void sync())}
+          >
             {running ? "Syncing…" : "Sync from intervals.icu"}
           </Button>
           {running ? (
@@ -136,6 +182,16 @@ export function SyncIntervals({
           ) : null}
         </div>
       </Card>
+      {asking ? (
+        <NoFtpDialog
+          onConfirm={() => void sync()}
+          onSetFtp={() => {
+            setAsking(false);
+            onOpenSettings();
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      ) : null}
       {isLargeSyncRange(syncRangeFor(option, Date.now())) ? (
         <p className="calendar-sync-note">
           This is a large range and may take a while. You can stop the sync and

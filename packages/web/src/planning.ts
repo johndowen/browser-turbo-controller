@@ -75,8 +75,8 @@ export function planDuration(plan: PlannedWorkout): number | null {
   return parsed.ok ? planWorkout(parsed.workout, null).durationSeconds : null;
 }
 
-/** Plan ahead's rule, shared with the Calendar's current week: a day that has not passed and holds no plan can be planned. */
+/** Plan ahead's rule, shared with the Calendar's current week: a day that has not passed, holds no plan and has no completed ride can be planned. */
 export const canPlanDay = (
-  day: { date: string; plan: unknown },
+  day: { date: string; plan: unknown; rides?: readonly unknown[] },
   today: string,
-) => !day.plan && day.date >= today;
+) => !day.plan && !day.rides?.length && day.date >= today;

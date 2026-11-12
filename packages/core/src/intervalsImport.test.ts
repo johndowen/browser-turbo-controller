@@ -12,6 +12,7 @@ import {
   memoryRideFileStore,
   type RemoteActivity,
   Ride,
+  readOutdoorRide,
   type SourceResult,
   simulatedTurbo,
   syncIntervalsIcu,
@@ -593,5 +594,77 @@ describe("synced indoor rides", () => {
       name: "My workout",
       outdoor: false,
     });
+  });
+});
+
+describe("a ride's FTP and Load are fixed when it is saved", () => {
+  const storedOf = async (store: ReturnType<typeof memoryRideFileStore>) => {
+    const id = (await store.ids())[0]!;
+    const ride = readOutdoorRide(await store.read(id))!;
+    return {
+      ftp: ride.load.ftp,
+      load: ride.load.load,
+      method: ride.load.method,
+    };
+  };
+  const once = (thresholds: { ftp?: number; thresholdHeartRate?: number }) => {
+    const store = memoryRideFileStore();
+    return importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, T0) }],
+      thresholds,
+      store,
+    ).then(() => store);
+  };
+
+  it("a synced ride stores the app's FTP and the Load calculated with it", async () => {
+    const store = await once(THRESHOLDS);
+    expect(await storedOf(store)).toMatchObject({ ftp: 200, method: "power" });
+  });
+
+  it("changing the FTP and syncing again leaves the stored FTP and Load as they were", async () => {
+    const store = await once(THRESHOLDS);
+    const before = await storedOf(store);
+    await importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, T0) }],
+      { ftp: 300, thresholdHeartRate: 170 },
+      store,
+    );
+    expect(await storedOf(store)).toEqual(before);
+    expect((await listRides(store))[0]?.load).toBe(before.load);
+  });
+
+  it("with no FTP, a synced ride stores no FTP and takes its Load from heart rate or none", async () => {
+    const store = await once({ thresholdHeartRate: 170 });
+    const stored = await storedOf(store);
+    expect(stored.ftp).toBeNull();
+    expect(stored.method).not.toBe("power");
+    expect((await listRides(store))[0]?.powerGraph).toEqual([]);
+  });
+
+  it("a ride recorded in the app keeps the FTP it started with", async () => {
+    const store = memoryRideFileStore();
+    let now = T0;
+    const turbo = simulatedTurbo();
+    const s = Ride.start({
+      name: "Mine",
+      text: "-1m 50%",
+      ftp: 250,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: store.file("app"),
+    });
+    if (!s.ok) throw new Error(s.message);
+    turbo.setPedalling(true);
+    turbo.setPower(100);
+    s.ride.tick();
+    now += 1000;
+    s.ride.tick();
+    s.ride.finish();
+    const first = analyseRideFile(await store.read("app"));
+    const load = (await listRides(store))[0]?.load;
+    expect(first.ftp).toBe(250);
+    expect(analyseRideFile(await store.read("app")).ftp).toBe(250);
+    expect((await listRides(store))[0]?.load).toBe(load);
   });
 });
