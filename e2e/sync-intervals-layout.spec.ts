@@ -49,13 +49,13 @@ for (const theme of ["Dark", "Light"] as const) {
     await setTheme(page, theme);
     await form.scrollIntoViewIfNeeded();
 
-    const from = form.getByLabel("From");
-    const to = form.getByLabel("To");
     const sync = form.getByRole("button", { name: "Sync from intervals.icu" });
     const options = ["6 weeks", "This season", "Since start"];
     for (const name of options)
       await expect(form.getByRole("radio", { name })).toBeVisible();
-    for (const control of [from, to, sync]) await expect(control).toBeVisible();
+    await expect(sync).toBeVisible();
+    await expect(form.getByLabel("From")).toHaveCount(0);
+    await expect(form.locator('input[type="date"]')).toHaveCount(0);
 
     const width = page.viewportSize()?.width ?? 0;
     const faults = await form.evaluate((el, vw) => {
@@ -85,51 +85,38 @@ for (const theme of ["Dark", "Light"] as const) {
     }, width);
     expect(faults).toEqual([]);
 
-    // The options come first in Tab order (one stop for the group, arrows move
-    // between them) and fill both dates.
+    // One Tab stop for the option group, then the Sync button; arrows move
+    // between options.
     const sixWeeks = form.getByRole("radio", { name: "6 weeks" });
     await expect(sixWeeks).toBeChecked();
+    await expect(form.getByText(/large range/)).toHaveCount(0);
     await sixWeeks.focus();
     await page.keyboard.press("Tab");
-    await expect(from).toBeFocused();
+    await expect(sync).toBeFocused();
     await sixWeeks.focus();
     await page.keyboard.press("ArrowRight");
     await expect(
       form.getByRole("radio", { name: "This season" }),
     ).toBeChecked();
-    const year = new Date().getFullYear();
-    await expect(from).toHaveValue(`${year}-01-01`);
     await page.keyboard.press("ArrowRight");
     await expect(
       form.getByRole("radio", { name: "Since start" }),
     ).toBeChecked();
-    await expect(from).toHaveValue("2000-01-01");
+    // Options and Sync share one line in one card (wide screens).
+    if (width >= 600) {
+      const tops = await Promise.all(
+        [sixWeeks, sync].map((l) =>
+          l.evaluate((e) => e.getBoundingClientRect().top),
+        ),
+      );
+      expect(Math.abs((tops[0] ?? 0) - (tops[1] ?? 0))).toBeLessThan(30);
+    }
     await expect(form.getByText(/large range/)).toBeVisible();
     expect(
       await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     ).toBe(true);
 
-    // Tab order: From, then To, then Sync (a date field has several stops of
-    // its own: day, month, year and the picker). Sync works from the keyboard.
-    await from.focus();
-    const order: string[] = [];
-    for (
-      let i = 0;
-      i < 12 && !(await sync.evaluate((e) => e === document.activeElement));
-      i++
-    ) {
-      await page.keyboard.press("Tab");
-      order.push(
-        await page.evaluate(() =>
-          document.activeElement instanceof HTMLInputElement
-            ? document.activeElement.type
-            : (document.activeElement?.tagName.toLowerCase() ?? ""),
-        ),
-      );
-    }
-    await expect(sync).toBeFocused();
-    expect(order.indexOf("date")).toBeGreaterThanOrEqual(0);
-    expect(order.at(-1)).toBe("button");
+    await sync.focus();
     await page.keyboard.press("Enter");
     await expect(form.getByRole("status")).toContainText("Sync complete");
     expect(requests.some((u) => u.includes("/activities"))).toBe(true);

@@ -22,7 +22,6 @@ import {
   EmptyCalendar,
 } from "./calendarGuide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
-import { ImportFit } from "./ImportFit.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
@@ -141,12 +140,6 @@ export function CalendarView({
         />
       ) : (
         <>
-          <ImportFit
-            rideFiles={rideFiles}
-            library={library}
-            onImported={() => setVersion((v) => v + 1)}
-            onError={setError}
-          />
           <SyncIntervals
             rideFiles={rideFiles}
             library={library}

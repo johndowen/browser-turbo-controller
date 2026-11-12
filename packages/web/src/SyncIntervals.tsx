@@ -1,7 +1,6 @@
 import {
   type ActivityOutcome,
   type CancelToken,
-  type DateRange,
   intervalsIcuActivitySource,
   isLargeSyncRange,
   type Library,
@@ -13,7 +12,7 @@ import {
   syncRangeFor,
 } from "@turbo/core";
 import { useRef, useState } from "react";
-import { Button } from "./components.js";
+import { Button, Card } from "./components.js";
 import { getFromIntervals } from "./storage.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
@@ -63,18 +62,7 @@ export function SyncIntervals({
   onOpenSettings: () => void;
 }) {
   const credentials = library.intervalsCredentials;
-  const [option, setOption] = useState<SyncRangeOption | null>("6-weeks");
-  const [range, setRange] = useState<DateRange>(() =>
-    syncRangeFor("6-weeks", Date.now()),
-  );
-  const choose = (o: SyncRangeOption) => {
-    setOption(o);
-    setRange(syncRangeFor(o, Date.now()));
-  };
-  const edit = (r: DateRange) => {
-    setOption(null);
-    setRange(r);
-  };
+  const [option, setOption] = useState<SyncRangeOption>("6-weeks");
   const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
@@ -91,6 +79,7 @@ export function SyncIntervals({
   }
 
   const sync = async () => {
+    const range = syncRangeFor(option, Date.now());
     const token: CancelToken & { cancelled: boolean } = { cancelled: false };
     cancel.current = token;
     setRunning(true);
@@ -117,60 +106,37 @@ export function SyncIntervals({
 
   return (
     <section className="calendar-sync" aria-label="Sync from intervals.icu">
-      <div
-        className="calendar-sync-options"
-        role="radiogroup"
-        aria-label="Date range"
-      >
-        {RANGE_OPTIONS.map(([o, label]) => (
-          <label key={o} className="calendar-sync-option">
-            <input
-              type="radio"
-              name="sync-range"
-              checked={option === o}
-              disabled={running}
-              onChange={() => choose(o)}
-            />{" "}
-            {label}
-          </label>
-        ))}
-      </div>
-      <div className="calendar-sync-controls">
-        <label>
-          From{" "}
-          <input
-            type="date"
-            value={range.from}
-            max={range.to}
-            disabled={running}
-            onChange={(e) => edit({ ...range, from: e.target.value })}
-          />
-        </label>
-        <label>
-          To{" "}
-          <input
-            type="date"
-            value={range.to}
-            min={range.from}
-            disabled={running}
-            onChange={(e) => edit({ ...range, to: e.target.value })}
-          />
-        </label>
-        <Button
-          disabled={
-            running || !range.from || !range.to || range.from > range.to
-          }
-          onClick={() => void sync()}
+      <Card className="calendar-sync-panel">
+        <div
+          className="calendar-sync-options"
+          role="radiogroup"
+          aria-label="Date range"
         >
-          {running ? "Syncing…" : "Sync from intervals.icu"}
-        </Button>
-        {running ? (
-          <Button onClick={() => (cancel.current.cancelled = true)}>
-            Cancel
+          {RANGE_OPTIONS.map(([o, label]) => (
+            <label key={o} className="calendar-sync-option">
+              <input
+                type="radio"
+                name="sync-range"
+                checked={option === o}
+                disabled={running}
+                onChange={() => setOption(o)}
+              />{" "}
+              {label}
+            </label>
+          ))}
+        </div>
+        <div className="calendar-sync-controls">
+          <Button disabled={running} onClick={() => void sync()}>
+            {running ? "Syncing…" : "Sync from intervals.icu"}
           </Button>
-        ) : null}
-      </div>
-      {isLargeSyncRange(range) ? (
+          {running ? (
+            <Button onClick={() => (cancel.current.cancelled = true)}>
+              Cancel
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+      {isLargeSyncRange(syncRangeFor(option, Date.now())) ? (
         <p className="calendar-sync-note">
           This is a large range and may take a while. You can stop the sync and
           run it again; rides already in the app are skipped, so nothing is
