@@ -110,16 +110,16 @@ for (const theme of ["Dark", "Light"] as const) {
       await button(page, "Back to Library").click();
 
       await goTo(page, "Calendar");
-      for (let planned = 0; planned < 3; planned++) {
+      for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
         await page
-          .getByRole("button", { name: /^Plan a Workout on/ })
-          .first()
+          .getByRole("button", { name: `Plan a Workout on ${day}` })
           .click();
         await page
           .getByRole("region", { name: "Choose a Workout" })
           .locator(".plan-choices button")
           .first()
           .click();
+        await expect(page.getByRole("status")).toHaveText(`Planned for ${day}`);
       }
       await page.locator(".calendar-legend > summary").click();
       const explainer = page.locator(".calendar-explainer");
