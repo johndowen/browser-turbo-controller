@@ -121,4 +121,21 @@ describe("Spotify adapter contract (fake link)", () => {
     expect(store.load()).toBeNull();
     expect(await account.accessToken()).toBeNull();
   });
+
+  it("creates a playlist and adds tracks over the link", async () => {
+    const { account, link } = setup();
+    await account.connect();
+    const token = (await account.accessToken()) as string;
+    const id = await link.createPlaylist(token, "Mine");
+    await link.addTracks(token, id, ["a", "b"]);
+    expect(await link.ownPlaylists(token)).toEqual([{ id, name: "Mine" }]);
+    expect(await link.playlistTrackIds(token, id)).toEqual(["a", "b"]);
+  });
+
+  it("knows whether the sign-in may create playlists", async () => {
+    const { account, link } = setup();
+    link.grantedScope = "streaming";
+    await account.connect();
+    expect(account.canCreatePlaylists).toBe(false);
+  });
 });

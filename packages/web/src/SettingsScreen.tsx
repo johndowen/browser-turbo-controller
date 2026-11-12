@@ -3,6 +3,7 @@ import {
   type Devices,
   deleteAllData,
   type Library,
+  type MusicSourceStore,
   parseBackup,
   type RideFileStore,
   restoreBackup,
@@ -20,7 +21,11 @@ import { localStorageMemory } from "./knownDevices.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
-import { browserSpotifyLink, localStorageTokenStore } from "./spotifyLink.js";
+import {
+  browserSpotifyLink,
+  localStorageMusicSourceStore,
+  localStorageTokenStore,
+} from "./spotifyLink.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -44,6 +49,7 @@ export function SettingsScreen({
   connectionsOpen = false,
   deviceSearch,
   spotify,
+  musicSources,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -58,12 +64,17 @@ export function SettingsScreen({
   deviceSearch?: Pick<Devices, "forgetAll">;
   /** The Spotify sign-in; defaults to the browser one. */
   spotify?: SpotifyAccount;
+  /** The Music Sources; defaults to the browser's. */
+  musicSources?: MusicSourceStore;
 }) {
   useBack(onBack);
   const [account] = useState(
     () =>
       spotify ??
       new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
+  );
+  const [sources] = useState(
+    () => musicSources ?? localStorageMusicSourceStore(),
   );
   const [backup, setBackup] = useState<{
     text: string;
@@ -211,7 +222,7 @@ export function SettingsScreen({
               return result;
             }}
           />
-          <SpotifyConnection account={account} />
+          <SpotifyConnection account={account} sources={sources} />
         </Section>
         <Section title="Data">
           {rideFiles ? (

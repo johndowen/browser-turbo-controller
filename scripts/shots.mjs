@@ -129,6 +129,11 @@ async function run(name, scenario, width, base, problems) {
     }
     globalThis.Date = Shifted;
   }, NOW.getTime() - Date.now());
+  if (scenario.localStorage)
+    await page.addInitScript((items) => {
+      for (const [k, v] of Object.entries(items))
+        localStorage.setItem(k, JSON.stringify(v));
+    }, scenario.localStorage);
   if (scenario.fakeBluetooth)
     await page.addInitScript(
       installFakeBluetooth,

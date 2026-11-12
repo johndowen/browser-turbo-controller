@@ -94,4 +94,14 @@ describe("Settings Spotify entry", () => {
     expect(settings).toContain("Connect Spotify");
     expect(settings).toContain("Needs Spotify Premium");
   });
+
+  it("offers the suggested playlists plainly, never creating them unasked", () => {
+    const connection = readFileSync(
+      new URL("./SpotifyConnection.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(connection).toContain("Add suggested playlists");
+    expect(connection).toContain("private playlists in your account");
+    expect(connection).toContain("onClick={addPlaylists}");
+  });
 });

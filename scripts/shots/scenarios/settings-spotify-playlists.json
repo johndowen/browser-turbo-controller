@@ -1,0 +1,15 @@
+{
+  "localStorage": {
+    "spotify-sign-in": {
+      "accessToken": "a",
+      "refreshToken": "r",
+      "expiresAt": 4102444800000,
+      "scope": "streaming playlist-modify-private"
+    }
+  },
+  "steps": [
+    { "click": "Settings" },
+    { "click": { "css": ".section:nth-of-type(3) summary" } },
+    { "shot": "settings-spotify-playlists" }
+  ]
+}

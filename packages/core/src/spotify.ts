@@ -11,7 +11,12 @@ export interface SpotifyTokens {
   readonly refreshToken: string;
   /** Epoch milliseconds when the access token stops working. */
   readonly expiresAt: number;
+  /** Permissions Spotify granted, space separated. Absent on sign-ins made before playlists were added. */
+  readonly scope?: string;
 }
+
+/** The permission to create the Rider's private playlists. */
+export const PLAYLIST_SCOPE = "playlist-modify-private";
 
 /** What went wrong when talking to Spotify. */
 export type SpotifyFailureKind =
@@ -35,6 +40,23 @@ export interface SpotifyLink {
   refresh(refreshToken: string): Promise<SpotifyTokens>;
   /** The account's plan, as Spotify names it ("premium", "free", ...). */
   product(accessToken: string): Promise<string>;
+  /** The Rider's own playlists. Throws SpotifyError. */
+  ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
+  /** Track IDs already in a playlist. Throws SpotifyError. */
+  playlistTrackIds(accessToken: string, playlistId: string): Promise<string[]>;
+  /** Creates a private playlist in the Rider's account and returns its ID. Throws SpotifyError. */
+  createPlaylist(accessToken: string, name: string): Promise<string>;
+  /** Adds tracks to a playlist. Throws SpotifyError. */
+  addTracks(
+    accessToken: string,
+    playlistId: string,
+    trackIds: readonly string[],
+  ): Promise<void>;
+}
+
+export interface SpotifyPlaylistRef {
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface SpotifyTokenStore {
@@ -83,6 +105,18 @@ export class SpotifyAccount {
     private readonly now: () => number = Date.now,
   ) {
     this.status_ = store.load() ? "connected" : "not-connected";
+  }
+
+  /** True when the stored sign-in may create private playlists. Older sign-ins may not. */
+  get canCreatePlaylists(): boolean {
+    return (
+      this.store.load()?.scope?.split(" ").includes(PLAYLIST_SCOPE) ?? false
+    );
+  }
+
+  /** The link, for the playlist calls that need an access token. */
+  get spotifyLink(): SpotifyLink {
+    return this.link;
   }
 
   get status(): SpotifyStatus {
@@ -173,6 +207,14 @@ export interface FakeSpotifyLink extends SpotifyLink {
   refreshError: SpotifyError | null;
   refreshes: string[];
   signIns: number;
+  /** Scope the fake grants at sign-in. */
+  grantedScope: string;
+  /** Playlists in the fake account, by ID. */
+  playlists: Map<string, { name: string; tracks: string[] }>;
+  /** Fails the next playlist calls with this error (cleared by the test). */
+  playlistError: SpotifyError | null;
+  /** Makes addTracks fail after this many more successful calls (null: never). */
+  failAddTracksAfter: number | null;
 }
 
 export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
@@ -181,13 +223,19 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     accessToken: `access-${++n}`,
     refreshToken: `refresh-${n}`,
     expiresAt: now() + 3_600_000,
+    scope: link.grantedScope,
   });
+  let ids = 0;
   const link: FakeSpotifyLink = {
     plan: "premium",
     signInError: null,
     refreshError: null,
     refreshes: [],
     signIns: 0,
+    grantedScope: `streaming ${PLAYLIST_SCOPE}`,
+    playlists: new Map(),
+    playlistError: null,
+    failAddTracksAfter: null,
     async signIn() {
       link.signIns++;
       if (link.signInError) throw link.signInError;
@@ -200,6 +248,28 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     },
     async product() {
       return link.plan;
+    },
+    async ownPlaylists() {
+      if (link.playlistError) throw link.playlistError;
+      return [...link.playlists].map(([id, p]) => ({ id, name: p.name }));
+    },
+    async playlistTrackIds(_token, playlistId) {
+      if (link.playlistError) throw link.playlistError;
+      return [...(link.playlists.get(playlistId)?.tracks ?? [])];
+    },
+    async createPlaylist(_token, name) {
+      if (link.playlistError) throw link.playlistError;
+      const id = `playlist-${++ids}`;
+      link.playlists.set(id, { name, tracks: [] });
+      return id;
+    },
+    async addTracks(_token, playlistId, trackIds) {
+      if (link.playlistError) throw link.playlistError;
+      if (link.failAddTracksAfter !== null) {
+        if (link.failAddTracksAfter <= 0) throw new SpotifyError("unavailable");
+        link.failAddTracksAfter--;
+      }
+      link.playlists.get(playlistId)?.tracks.push(...trackIds);
     },
   };
   return link;

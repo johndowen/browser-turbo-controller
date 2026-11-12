@@ -1,13 +1,51 @@
-import type { SpotifyAccount } from "@turbo/core";
+import {
+  addSuggestedPlaylists,
+  type MusicSourceStore,
+  type SpotifyAccount,
+  SUGGESTED_PLAYLIST_COUNT,
+  shouldOfferSuggestedPlaylists,
+} from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 
 /** Settings entry for Spotify: status, Connect and Disconnect. */
-export function SpotifyConnection({ account }: { account: SpotifyAccount }) {
+export function SpotifyConnection({
+  account,
+  sources,
+}: {
+  account: SpotifyAccount;
+  sources: MusicSourceStore;
+}) {
   const [, redraw] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [needsReconnect, setNeedsReconnect] = useState(false);
+  const [added, setAdded] = useState(false);
   const connected = account.status === "connected";
+  const addPlaylists = async () => {
+    setAdding(true);
+    setError(null);
+    if (needsReconnect) {
+      const signedIn = await account.connect();
+      if (!signedIn.ok) {
+        setAdding(false);
+        setError(signedIn.message);
+        redraw((n) => n + 1);
+        return;
+      }
+      setNeedsReconnect(false);
+    }
+    const result = await addSuggestedPlaylists(account, sources);
+    setAdding(false);
+    if (result.ok) setAdded(true);
+    else {
+      setError(result.message);
+      setNeedsReconnect(result.reconnect);
+    }
+    redraw((n) => n + 1);
+  };
+  const offer = shouldOfferSuggestedPlaylists(account, sources);
   const connect = async () => {
     setBusy(true);
     setError(null);
@@ -45,6 +83,30 @@ export function SpotifyConnection({ account }: { account: SpotifyAccount }) {
           </Button>
         )}
       </div>
+      {connected && (offer || needsReconnect) ? (
+        <div className="form-stack">
+          <p>
+            Add suggested music to your Spotify? This creates{" "}
+            {SUGGESTED_PLAYLIST_COUNT} private playlists in your account, one
+            for each Genre and Energy Tier. You own them and can change them in
+            Spotify.
+          </p>
+          <div className="form-actions">
+            <Button onClick={addPlaylists} disabled={adding}>
+              {adding
+                ? "Adding playlists…"
+                : needsReconnect
+                  ? "Reconnect Spotify and add playlists"
+                  : "Add suggested playlists"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {added ? (
+        <p role="status" className="msg--ok">
+          Suggested playlists added to your Spotify.
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="msg--error">
           {error}

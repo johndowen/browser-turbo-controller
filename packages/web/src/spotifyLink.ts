@@ -1,4 +1,7 @@
 import {
+  type MusicSourceMap,
+  type MusicSourceStore,
+  PLAYLIST_SCOPE,
   SpotifyError,
   type SpotifyLink,
   type SpotifyTokenStore,
@@ -10,10 +13,69 @@ export const SPOTIFY_CLIENT_ID: string =
   (import.meta as { env?: Record<string, string> }).env
     ?.VITE_SPOTIFY_CLIENT_ID ?? "";
 
-const SCOPES =
-  "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state";
+const SCOPES = `streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state ${PLAYLIST_SCOPE}`;
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const KEY = "spotify-sign-in";
+const SOURCES_KEY = "spotify-music-sources";
+
+/** The playlists chosen as Music Sources: their own key, outside the Library, backups and exports. */
+export function localStorageMusicSourceStore(): MusicSourceStore {
+  return {
+    load() {
+      try {
+        const v = JSON.parse(
+          localStorage.getItem(SOURCES_KEY) ?? "{}",
+        ) as MusicSourceMap;
+        return v && typeof v === "object" ? v : {};
+      } catch {
+        return {};
+      }
+    },
+    save(map) {
+      try {
+        localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
+      } catch {
+        /* storage unavailable: lasts until reload */
+      }
+    },
+  };
+}
+
+const API = "https://api.spotify.com/v1";
+
+async function api<T>(
+  token: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path.startsWith("http") ? path : `${API}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    });
+  } catch {
+    throw new SpotifyError("unavailable");
+  }
+  if (res.status === 401 || res.status === 403)
+    throw new SpotifyError("rejected");
+  if (!res.ok) throw new SpotifyError("unavailable");
+  return (await res.json().catch(() => ({}))) as T;
+}
+
+async function allPages<T>(token: string, first: string): Promise<T[]> {
+  const items: T[] = [];
+  let next: string | null = first;
+  while (next) {
+    const page: { items: T[]; next: string | null } = await api(token, next);
+    items.push(...page.items);
+    next = page.next;
+  }
+  return items;
+}
 
 /** The Spotify sign-in lives in its own local-storage key: never in the Library, a backup, Ride File or export. */
 export function localStorageTokenStore(): SpotifyTokenStore {
@@ -54,6 +116,7 @@ const b64url = (bytes: Uint8Array) =>
 async function tokenRequest(
   body: URLSearchParams,
   keepRefresh?: string,
+  keepScope?: string,
   now = Date.now(),
 ): Promise<SpotifyTokens> {
   let res: Response;
@@ -68,11 +131,15 @@ async function tokenRequest(
     access_token: string;
     refresh_token?: string;
     expires_in: number;
+    scope?: string;
   };
   return {
     accessToken: j.access_token,
     refreshToken: j.refresh_token ?? keepRefresh ?? "",
     expiresAt: now + j.expires_in * 1000,
+    ...((j.scope ?? keepScope)
+      ? { scope: (j.scope ?? keepScope) as string }
+      : {}),
   };
 }
 
@@ -153,6 +220,40 @@ export function browserSpotifyLink(
         }),
         refreshToken,
       ),
+    async ownPlaylists(token) {
+      const items = await allPages<{ id: string; name: string } | null>(
+        token,
+        "/me/playlists?limit=50",
+      );
+      return items.flatMap((p) => (p ? [{ id: p.id, name: p.name }] : []));
+    },
+    async playlistTrackIds(token, playlistId) {
+      const items = await allPages<{ track?: { id?: string } | null } | null>(
+        token,
+        `/playlists/${playlistId}/items?limit=100&fields=items(track(id)),next`,
+      );
+      return items.flatMap((i) => (i?.track?.id ? [i.track.id] : []));
+    },
+    async createPlaylist(token, name) {
+      const j = await api<{ id: string }>(token, "/me/playlists", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          public: false,
+          description: "Suggested tracks for Turbo Rides. Yours to change.",
+        }),
+      });
+      return j.id;
+    },
+    async addTracks(token, playlistId, trackIds) {
+      for (let i = 0; i < trackIds.length; i += 100)
+        await api(token, `/playlists/${playlistId}/items`, {
+          method: "POST",
+          body: JSON.stringify({
+            uris: trackIds.slice(i, i + 100).map((t) => `spotify:track:${t}`),
+          }),
+        });
+    },
     async product(accessToken) {
       let res: Response;
       try {

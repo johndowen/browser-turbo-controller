@@ -237,6 +237,8 @@ export type {
 export * from "./spotify.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
+export * from "./suggestedPlaylists.js";
+export * from "./suggestedTracks.js";
 export * from "./textMode.js";
 export {
   DEFAULT_THEME_CHOICE,

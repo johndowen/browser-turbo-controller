@@ -51,3 +51,29 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   expect(await layoutFaults(page), "Help").toEqual([]);
 });
+
+test("Settings fits the width with the Spotify playlist offer showing", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "spotify-sign-in",
+      JSON.stringify({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: Date.now() + 3_600_000,
+        scope: "streaming playlist-modify-private",
+      }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Add suggested playlists" }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Settings with the offer").toEqual([]);
+});
