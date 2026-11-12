@@ -26,6 +26,7 @@ import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { z } from "zod";
 import { preflight } from "./preflight.ts";
+import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
 
 // Same image name `sandcastle docker build-image` produces for this repo.
 const IMAGE = "sandcastle:browser-turbo-controller";
@@ -221,182 +222,194 @@ if (blockers.length > 0) {
   process.exit(1);
 }
 
-for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
-  if (overBudget()) break;
-  console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
+try {
+  for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
+    if (overBudget()) break;
+    console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
-  // -------------------------------------------------------------------------
-  // Phase 1: Plan
-  //
-  // The planning agent (opus, for deeper reasoning) reads the open issue list,
-  // builds a dependency graph, and selects the issues that can be worked in
-  // parallel right now (i.e., no blocking dependencies on other open issues).
-  //
-  // It outputs a <plan> JSON block — Output.object parses and validates it.
-  // -------------------------------------------------------------------------
-  const plan = await sandcastle.run({
-    // No install hook: the planner only reads issues, and a hook would run an
-    // install inside the bind-mounted host folder (slow, and it would rewrite
-    // the host's Windows node_modules).
-    sandbox: docker({ imageName: IMAGE }),
-    name: "planner",
-    // One iteration is enough: the planner just needs to read and reason,
-    // not write code. (Structured output requires maxIterations: 1.)
-    maxIterations: 1,
-    // Opus for planning: dependency analysis benefits from deeper reasoning.
-    agent: sandcastle.claudeCode(PLANNER_MODEL),
-    promptFile: "./.sandcastle/plan-prompt.md",
-    // Extract and validate the <plan> JSON into a typed object. Throws
-    // StructuredOutputError if the tag is missing, the JSON is malformed, or
-    // validation fails — which aborts the loop.
-    output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
-  });
+    // -------------------------------------------------------------------------
+    // Phase 1: Plan
+    //
+    // The planning agent (opus, for deeper reasoning) reads the open issue list,
+    // builds a dependency graph, and selects the issues that can be worked in
+    // parallel right now (i.e., no blocking dependencies on other open issues).
+    //
+    // It outputs a <plan> JSON block — Output.object parses and validates it.
+    // -------------------------------------------------------------------------
+    const plan = await sandcastle.run({
+      // No install hook: the planner only reads issues, and a hook would run an
+      // install inside the bind-mounted host folder (slow, and it would rewrite
+      // the host's Windows node_modules).
+      sandbox: docker({ imageName: IMAGE }),
+      name: "planner",
+      // One iteration is enough: the planner just needs to read and reason,
+      // not write code. (Structured output requires maxIterations: 1.)
+      maxIterations: 1,
+      // Opus for planning: dependency analysis benefits from deeper reasoning.
+      agent: sandcastle.claudeCode(PLANNER_MODEL),
+      promptFile: "./.sandcastle/plan-prompt.md",
+      // Extract and validate the <plan> JSON into a typed object. Throws
+      // StructuredOutputError if the tag is missing, the JSON is malformed, or
+      // validation fails — which aborts the loop.
+      output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
+    });
 
-  logUsage("planner", plan);
-  const issues = plan.output.issues;
+    logUsage("planner", plan);
+    const issues = plan.output.issues;
 
-  if (issues.length === 0) {
-    // No unblocked work — either everything is done or everything is blocked.
-    console.log("No unblocked issues to work on. Exiting.");
-    break;
-  }
+    if (issues.length === 0) {
+      // No unblocked work — either everything is done or everything is blocked.
+      console.log("No unblocked issues to work on. Exiting.");
+      break;
+    }
 
-  console.log(
-    `Planning complete. ${issues.length} issue(s) to work in parallel:`,
-  );
-  for (const issue of issues) {
-    console.log(`  ${issue.id}: ${issue.title} → ${issue.branch}`);
-  }
+    console.log(
+      `Planning complete. ${issues.length} issue(s) to work in parallel:`,
+    );
+    for (const issue of issues) {
+      console.log(`  ${issue.id}: ${issue.title} → ${issue.branch}`);
+    }
 
-  // -------------------------------------------------------------------------
-  // Phase 2: Execute + Review
-  //
-  // For each issue, create a sandbox via createSandbox() so the implementer
-  // and reviewer share the same sandbox instance per branch. The implementer
-  // runs first; if it produces commits, the reviewer runs in the same sandbox.
-  //
-  // Promise.allSettled means one failing pipeline doesn't cancel the others.
-  // -------------------------------------------------------------------------
+    // -------------------------------------------------------------------------
+    // Phase 2: Execute + Review
+    //
+    // For each issue, create a sandbox via createSandbox() so the implementer
+    // and reviewer share the same sandbox instance per branch. The implementer
+    // runs first; if it produces commits, the reviewer runs in the same sandbox.
+    //
+    // Promise.allSettled means one failing pipeline doesn't cancel the others.
+    // -------------------------------------------------------------------------
 
-  const settled = await Promise.allSettled(
-    issues.map(async (issue) => {
-      const sandbox = await sandcastle.createSandbox({
-        branch: issue.branch,
-        sandbox: docker({ imageName: IMAGE }),
-        hooks,
-        copyToWorktree,
-      });
-
-      try {
-        // Run the implementer
-        const implement = await sandbox.run({
-          name: "implementer",
-          maxIterations: IMPLEMENTER_MAX_ITERATIONS,
-          agent: sandcastle.claudeCode(WORKER_MODEL),
-          promptFile: "./.sandcastle/implement-prompt.md",
-          promptArgs: {
-            TASK_ID: issue.id,
-            ISSUE_TITLE: issue.title,
-            BRANCH: issue.branch,
-          },
+    const settled = await Promise.allSettled(
+      issues.map(async (issue) => {
+        const sandbox = await sandcastle.createSandbox({
+          branch: issue.branch,
+          sandbox: docker({ imageName: IMAGE }),
+          hooks,
+          copyToWorktree,
         });
 
-        logUsage(`implementer #${issue.id}`, implement);
-
-        // Only review if the implementer produced commits
-        if (implement.commits.length > 0) {
-          const review = await sandbox.run({
-            name: "reviewer",
-            maxIterations: 1,
+        try {
+          // Run the implementer
+          const implement = await sandbox.run({
+            name: "implementer",
+            maxIterations: IMPLEMENTER_MAX_ITERATIONS,
             agent: sandcastle.claudeCode(WORKER_MODEL),
-            promptFile: "./.sandcastle/review-prompt.md",
+            promptFile: "./.sandcastle/implement-prompt.md",
             promptArgs: {
+              TASK_ID: issue.id,
+              ISSUE_TITLE: issue.title,
               BRANCH: issue.branch,
             },
           });
 
-          logUsage(`reviewer #${issue.id}`, review);
+          logUsage(`implementer #${issue.id}`, implement);
 
-          // Merge commits from both runs so the merge phase sees all of them.
-          // Each sandbox.run() only returns commits from its own run.
-          return {
-            ...review,
-            commits: [...implement.commits, ...review.commits],
-          };
+          // Only review if the implementer produced commits
+          if (implement.commits.length > 0) {
+            const review = await sandbox.run({
+              name: "reviewer",
+              maxIterations: 1,
+              agent: sandcastle.claudeCode(WORKER_MODEL),
+              promptFile: "./.sandcastle/review-prompt.md",
+              promptArgs: {
+                BRANCH: issue.branch,
+              },
+            });
+
+            logUsage(`reviewer #${issue.id}`, review);
+
+            // Merge commits from both runs so the merge phase sees all of them.
+            // Each sandbox.run() only returns commits from its own run.
+            return {
+              ...review,
+              commits: [...implement.commits, ...review.commits],
+            };
+          }
+
+          return implement;
+        } finally {
+          await sandbox.close();
         }
+      }),
+    );
 
-        return implement;
-      } finally {
-        await sandbox.close();
-      }
-    }),
-  );
-
-  // Log any agents that threw (network error, sandbox crash, etc.), and
-  // only pass branches that actually produced commits to the merge phase.
-  // An agent that ran successfully but made no commits has nothing to merge.
-  // A branch also counts when it is already ahead of the base branch from an
-  // earlier round (the agent found the work done and made no new commits).
-  const completedIssues: typeof issues = [];
-  for (const [i, issue] of issues.entries()) {
-    const outcome = settled[i];
-    if (outcome?.status === "rejected") {
-      console.error(
-        `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
-      );
-    } else if (
-      outcome?.status === "fulfilled" &&
-      (outcome.value.commits.length > 0 || commitsAhead(issue.branch) > 0)
+    // A usage limit ends the whole loop cleanly rather than counting as a failed ticket.
+    if (
+      settled.some((o) => o.status === "rejected" && isUsageLimit(o.reason))
     ) {
-      completedIssues.push(issue);
+      stopForUsageLimit();
     }
+
+    // Log any agents that threw (network error, sandbox crash, etc.), and
+    // only pass branches that actually produced commits to the merge phase.
+    // An agent that ran successfully but made no commits has nothing to merge.
+    // A branch also counts when it is already ahead of the base branch from an
+    // earlier round (the agent found the work done and made no new commits).
+    const completedIssues: typeof issues = [];
+    for (const [i, issue] of issues.entries()) {
+      const outcome = settled[i];
+      if (outcome?.status === "rejected") {
+        console.error(
+          `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
+        );
+      } else if (
+        outcome?.status === "fulfilled" &&
+        (outcome.value.commits.length > 0 || commitsAhead(issue.branch) > 0)
+      ) {
+        completedIssues.push(issue);
+      }
+    }
+
+    const completedBranches = completedIssues.map((i) => i.branch);
+
+    console.log(
+      `\nExecution complete. ${completedBranches.length} branch(es) with commits:`,
+    );
+    for (const branch of completedBranches) {
+      console.log(`  ${branch}`);
+    }
+
+    if (completedBranches.length === 0) {
+      // All agents ran but none made commits — nothing to merge this cycle.
+      console.log("No commits produced. Nothing to merge.");
+      continue;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Merge
+    //
+    // One agent merges all completed branches into the current branch,
+    // resolving any conflicts and running tests to confirm everything works.
+    //
+    // The {{BRANCHES}} and {{ISSUES}} prompt arguments are lists that the agent
+    // uses to know which branches to merge and which issues to close.
+    // -------------------------------------------------------------------------
+    const merge = await sandcastle.run({
+      hooks,
+      // Work in a temporary worktree (merged back to HEAD afterwards) rather than
+      // bind-mounting the host folder, so the install above cannot touch the
+      // host's node_modules.
+      branchStrategy: { type: "merge-to-head" },
+      sandbox: docker({ imageName: IMAGE }),
+      name: "merger",
+      maxIterations: 1,
+      agent: sandcastle.claudeCode(WORKER_MODEL),
+      promptFile: "./.sandcastle/merge-prompt.md",
+      promptArgs: {
+        // A markdown list of branch names, one per line.
+        BRANCHES: completedBranches.map((b) => `- ${b}`).join("\n"),
+        // A markdown list of issue IDs and titles, one per line.
+        ISSUES: completedIssues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),
+      },
+    });
+
+    logUsage("merger", merge);
+    console.log("\nBranches merged.");
   }
-
-  const completedBranches = completedIssues.map((i) => i.branch);
-
-  console.log(
-    `\nExecution complete. ${completedBranches.length} branch(es) with commits:`,
-  );
-  for (const branch of completedBranches) {
-    console.log(`  ${branch}`);
-  }
-
-  if (completedBranches.length === 0) {
-    // All agents ran but none made commits — nothing to merge this cycle.
-    console.log("No commits produced. Nothing to merge.");
-    continue;
-  }
-
-  // -------------------------------------------------------------------------
-  // Phase 3: Merge
-  //
-  // One agent merges all completed branches into the current branch,
-  // resolving any conflicts and running tests to confirm everything works.
-  //
-  // The {{BRANCHES}} and {{ISSUES}} prompt arguments are lists that the agent
-  // uses to know which branches to merge and which issues to close.
-  // -------------------------------------------------------------------------
-  const merge = await sandcastle.run({
-    hooks,
-    // Work in a temporary worktree (merged back to HEAD afterwards) rather than
-    // bind-mounting the host folder, so the install above cannot touch the
-    // host's node_modules.
-    branchStrategy: { type: "merge-to-head" },
-    sandbox: docker({ imageName: IMAGE }),
-    name: "merger",
-    maxIterations: 1,
-    agent: sandcastle.claudeCode(WORKER_MODEL),
-    promptFile: "./.sandcastle/merge-prompt.md",
-    promptArgs: {
-      // A markdown list of branch names, one per line.
-      BRANCHES: completedBranches.map((b) => `- ${b}`).join("\n"),
-      // A markdown list of issue IDs and titles, one per line.
-      ISSUES: completedIssues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),
-    },
-  });
-
-  logUsage("merger", merge);
-  console.log("\nBranches merged.");
+} catch (error) {
+  if (isUsageLimit(error)) stopForUsageLimit();
+  throw error;
 }
 
 console.log(
