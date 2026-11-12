@@ -271,7 +271,7 @@ describe("the log of a manual pairing", () => {
 
   it("records the chooser, device, attempt, services, control and outcome of a Turbo", async () => {
     const log = newLog();
-    const device = fake.add(turboSpec());
+    fake.add(turboSpec());
     expect((await pairTurbo(() => {}, log)).ok).toBe(true);
     expect(events(log)).toEqual(
       expect.arrayContaining([

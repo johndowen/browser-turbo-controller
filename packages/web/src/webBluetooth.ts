@@ -343,7 +343,6 @@ type PairSensorResult =
 
 async function pairSensor(
   label: string,
-  kind: "strap" | "meter",
   serviceId: number,
   characteristicId: number,
   connect: typeof connectHeartRateStrap,
@@ -395,7 +394,6 @@ const pairHeartRateStrap = (
 ) =>
   pairSensor(
     "heart-rate strap",
-    "strap",
     HEART_RATE_SERVICE,
     HEART_RATE_MEASUREMENT,
     connectHeartRateStrap,
@@ -410,7 +408,6 @@ const pairPowerMeter = (
 ) =>
   pairSensor(
     "power meter",
-    "meter",
     CYCLING_POWER_SERVICE,
     CYCLING_POWER_MEASUREMENT,
     connectPowerMeter,
