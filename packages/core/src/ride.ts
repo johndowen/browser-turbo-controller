@@ -24,6 +24,7 @@ import {
   type EnergyTier,
   type MusicSources,
   type SoundtrackEntry,
+  type TierSegment,
   tierAt,
   tierSegments,
 } from "./soundtrack.js";
@@ -494,7 +495,7 @@ interface Playing {
 interface Music {
   readonly provider: MusicProvider;
   readonly sources: MusicSources;
-  readonly segments: ReturnType<typeof tierSegments>;
+  readonly segments: readonly TierSegment[];
   entries: SoundtrackEntry[];
   readonly played: Set<string>;
   playing: Playing | null;
