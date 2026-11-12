@@ -1148,18 +1148,14 @@ export class Ride {
   /** Records that planned music is not playing, and from when. */
   private stopMusic(reason: MusicStopReason, message?: string): void {
     const workoutSecond = this.s.workoutSeconds;
-    this.silence = {
-      status: "silent",
-      reason,
-      workoutSecond,
-      ...(message === undefined ? {} : { message }),
-    };
+    const detail = message === undefined ? {} : { message };
+    this.silence = { status: "silent", reason, workoutSecond, ...detail };
     this.logMusic({
       type: "music-stopped",
       ts: this.now(),
       workoutSecond,
       reason,
-      ...(message === undefined ? {} : { message }),
+      ...detail,
     });
   }
 
