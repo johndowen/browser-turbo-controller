@@ -223,13 +223,14 @@ export function RideScreen({
     addError: string | null;
   }>({ busy: false, problem: null, addError: null });
 
-  const musicStatus: PreRideMusicStatus | null = !spotify
-    ? null
-    : spotify.status !== "connected"
-      ? "not-connected"
-      : musicSources && Object.keys(musicSources.load()).length === 0
-        ? "needs-sources"
-        : "ready";
+  const musicStatus = (): PreRideMusicStatus | null => {
+    if (!spotify) return null;
+    if (spotify.status !== "connected") return "not-connected";
+    if (musicSources && Object.keys(musicSources.load()).length === 0)
+      return "needs-sources";
+    return "ready";
+  };
+  const status = musicStatus();
 
   const addPlaylists = async () => {
     if (!spotify || !musicSources) return;
@@ -267,7 +268,7 @@ export function RideScreen({
       withMusic &&
       spotify &&
       musicSources &&
-      musicStatus === "ready" &&
+      status === "ready" &&
       genre !== "off"
     ) {
       setSetup({ busy: true, problem: null, addError: null });
@@ -373,9 +374,9 @@ export function RideScreen({
         onUseSimulated={() => setUseSimulated(true)}
         onStart={() => void start()}
         music={
-          musicStatus
+          status
             ? {
-                status: musicStatus,
+                status,
                 genre,
                 onGenre: (g) => {
                   setGenre(g);

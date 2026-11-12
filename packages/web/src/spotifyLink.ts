@@ -290,7 +290,7 @@ const GENRE_KEY = "music-genre";
 export function loadGenre(): Genre | "off" {
   try {
     const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
-    return v === "off" || GENRES.includes(v as Genre) ? (v as Genre) : "off";
+    return GENRES.find((g) => g === v) ?? "off";
   } catch {
     return "off";
   }

@@ -13,8 +13,7 @@ import {
   type SpotifyAccount,
   SpotifyError,
 } from "./spotify.js";
-import type { MusicSourceStore } from "./suggestedPlaylists.js";
-import { musicSourceKey } from "./suggestedPlaylists.js";
+import { type MusicSourceStore, musicSourceKey } from "./suggestedPlaylists.js";
 import { ENERGY_TIERS, type Genre } from "./suggestedTracks.js";
 
 /** The playing end of the adapter: the Web Playback SDK in the app. Each call may reject. */
