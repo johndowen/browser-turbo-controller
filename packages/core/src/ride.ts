@@ -127,7 +127,13 @@ export type TrackEnd =
   | "cut"
   | "workout-over"
   | "ride-over"
-  | "failed";
+  | "failed"
+  /** Cut by skipping a Step into another Energy Tier. */
+  | "skip"
+  /** Replaced because the Rider asked for the next song. */
+  | "next-song"
+  /** The app crashed while it played. */
+  | "crash";
 
 export type RidePhase =
   | "waiting"
@@ -453,6 +459,8 @@ export interface RecoverOptions {
   /** The surviving Ride File, holding its lines. */
   readonly file: RideFile;
   readonly clock: Clock;
+  /** Music for the resumed Ride; it stays silent until the Rider Resumes. */
+  readonly music?: RideOptions["music"];
 }
 
 export interface RideOptions {
@@ -489,6 +497,8 @@ interface Playing {
   endSecond: number;
   cut: boolean;
   paused: boolean;
+  /** Why the track is to be cut at the next sync, when it is not just ending. */
+  cutBy?: TrackEnd;
 }
 
 /** The Ride's Soundtrack, rebuilt from the clock whenever a skip moves it. */
@@ -605,7 +615,26 @@ export class Ride {
     if (state.phase === "finished")
       return { ok: false, message: "This Ride is already finished." };
     const ride = new Ride(state, options.file, options.clock);
+    const played = new Set<string>();
+    let open: string | null = null;
+    for (const line of parseLines(options.file.lines())) {
+      if (line.type === "track-start") {
+        played.add(line.trackId);
+        open = line.trackId;
+      } else if (line.type === "track-end") open = null;
+    }
+    // A track still open in the file was playing when the app crashed.
+    if (open !== null)
+      ride.logMusic({
+        type: "track-end",
+        ts: ride.now(),
+        trackId: open,
+        reason: "crash",
+      });
     ride.record({ type: "crash-recovery", ts: ride.now() });
+    const music = options.music;
+    if (music && music.genre !== "off" && music.provider.connected)
+      ride.startMusic(music, played);
     return { ok: true, ride };
   }
 
@@ -872,14 +901,17 @@ export class Ride {
     this.syncMusic();
   }
 
-  private startMusic(options: NonNullable<RideOptions["music"]>): void {
+  private startMusic(
+    options: NonNullable<RideOptions["music"]>,
+    played: ReadonlySet<string> = new Set(),
+  ): void {
     const { plan } = this.s;
     const segments = tierSegments(plan.percent, plan.durationSeconds);
     const entries = buildSoundtrack({
       segments,
       sources: options.sources,
-      exclude: new Set(),
-      fromSecond: 0,
+      exclude: played,
+      fromSecond: this.s.workoutSeconds,
     });
     this.file.append(
       JSON.stringify({
@@ -894,7 +926,7 @@ export class Ride {
       sources: options.sources,
       segments,
       entries,
-      played: new Set(),
+      played: new Set(played),
       playing: null,
       unsubscribe: () => {},
     };
@@ -928,6 +960,7 @@ export class Ride {
       keep.anchorSecond = t;
     } else if (playing) {
       playing.cut = true;
+      playing.cutBy = "skip";
     }
     m.entries = buildSoundtrack({
       segments: m.segments,
@@ -942,6 +975,44 @@ export class Ride {
           }
         : undefined,
     });
+  }
+
+  /**
+   * Swaps the playing track for an unplayed one from the same tier and rebuilds
+   * the rest of that tier segment. Tier boundaries never move.
+   */
+  nextSong(): ActionResult {
+    const m = this.music;
+    const playing = m?.playing;
+    const none = refuse("There is no other song for this part of the Workout.");
+    if (!m || !playing || this.s.phase !== "riding") return none;
+    const t = this.s.workoutSeconds;
+    const segment = m.segments.find(
+      (seg) => seg.startSecond <= t && t < seg.endSecond,
+    );
+    if (!segment || segment.tier !== playing.tier) return none;
+    const later = m.entries.filter((e) => e.startSecond >= segment.endSecond);
+    const taken = new Set([...m.played, ...later.map((e) => e.trackId)]);
+    const next = m.sources[segment.tier].find(
+      (track) => !taken.has(track.id) && track.durationSeconds > 0,
+    );
+    if (!next) return none;
+    const rest = buildSoundtrack({
+      segments: [segment],
+      sources: m.sources,
+      exclude: new Set([...taken, next.id]),
+      fromSecond: t,
+      continuing: {
+        trackId: next.id,
+        tier: segment.tier,
+        remainingSeconds: next.durationSeconds,
+      },
+    });
+    m.entries = [...rest, ...later];
+    this.stopTrack("next-song");
+    const first = rest[0];
+    if (first) this.startTrack(m, first);
+    return OK;
   }
 
   private currentTier(): EnergyTier | null {
@@ -981,7 +1052,7 @@ export class Ride {
     }
     if (playing) {
       const ended = playing.endSecond <= t && !playing.cut;
-      this.stopTrack(ended ? "ended" : "cut", !ended);
+      this.stopTrack(ended ? "ended" : (playing.cutBy ?? "cut"), !ended);
     }
     if (entry) this.startTrack(m, entry);
   }

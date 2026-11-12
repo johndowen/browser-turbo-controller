@@ -232,3 +232,67 @@ describe("the Soundtrack follows the Workout", () => {
     );
   });
 });
+
+describe("skip, Next song and crash Resume keep the music in step", () => {
+  it("records that a skip into another tier cut the track", () => {
+    const { r, run, lines } = ride("-2m 50%\n-2m 55%\n-2m 100%");
+    run(30);
+    r.skip();
+    r.skip();
+    expect(lines().find((l) => l.type === "track-end")).toMatchObject({
+      trackId: "e1",
+      reason: "skip",
+    });
+  });
+
+  it("Next song swaps in an unplayed track from the same tier and keeps the boundary", () => {
+    const { r, run, provider, plays, lines } = ride(FOUR_TIERS);
+    run(30);
+    expect(r.nextSong()).toEqual({ ok: true });
+    expect(plays()).toEqual(["e1", "e2"]);
+    expect(provider.commands.at(-2)).toEqual({ type: "fadeOut" });
+    expect(lines().find((l) => l.type === "track-end")).toMatchObject({
+      trackId: "e1",
+      reason: "next-song",
+    });
+    run(300);
+    expect(plays().slice(0, 5)).toEqual(["e1", "e2", "e3", "e4", "s1"]);
+    const starts = lines().filter((l) => l.type === "track-start");
+    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 240 });
+  });
+
+  it("Next song is refused when Paused or when the tier has no other track", () => {
+    const { r, run } = ride("-4m 50%");
+    run(10);
+    r.pause();
+    expect(r.nextSong().ok).toBe(false);
+    r.resume();
+    run(1);
+    for (let i = 0; i < 3; i++) expect(r.nextSong()).toEqual({ ok: true });
+    expect(r.nextSong().ok).toBe(false);
+  });
+
+  it("a crash-resumed Ride is silent until Resume, then starts a fresh track for the tier", () => {
+    const a = ride("-2m 50%\n-2m 55%\n-2m 100%");
+    a.run(130);
+    const provider = fakeMusicProvider();
+    const result = Ride.recover({
+      file: a.file,
+      clock: { now: () => 1_700_001_000_000 },
+      music: { provider, genre: "rock", sources: SOURCES },
+    });
+    if (!result.ok) throw new Error(result.message);
+    const r = result.ride;
+    expect(r.state.phase).toBe("paused");
+    expect(provider.commands).toEqual([]);
+    expect(r.pairTurbo(simulatedTurbo()).ok).toBe(true);
+    expect(provider.commands).toEqual([]);
+    expect(r.resume()).toEqual({ ok: true });
+    expect(provider.commands).toEqual([
+      { type: "play", trackId: "e3", offset: 0 },
+    ]);
+    expect(
+      a.lines().find((l) => l.type === "track-end" && l.reason === "crash"),
+    ).toMatchObject({ trackId: "e2" });
+  });
+});
