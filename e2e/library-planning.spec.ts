@@ -78,6 +78,7 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
     .click();
+  await page.getByRole("button", { name: "Plan ahead" }).click();
   const day = page
     .locator(".plan-day")
     .filter({ has: page.getByText("Planned hour", { exact: true }) });
@@ -92,6 +93,7 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
     .click();
+  await page.getByRole("button", { name: "Plan ahead" }).click();
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
     "2026-11-13",
   );
