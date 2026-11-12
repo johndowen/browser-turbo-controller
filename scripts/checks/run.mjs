@@ -14,12 +14,12 @@ const files = readdirSync(webSrc);
 const problems = [];
 
 const baseline = readFileSync("scripts/checks/glossary-baseline.txt", "utf8");
-const glossary = [];
+const glossaryFound = [];
 const terms = avoidTerms(readFileSync("GLOSSARY.md", "utf8"));
 for (const name of files.filter(
   (f) => f.endsWith(".tsx") && !f.includes(".test."),
 )) {
-  glossary.push(
+  glossaryFound.push(
     ...glossaryProblems(
       `${webSrc}/${name}`,
       readFileSync(join(webSrc, name), "utf8"),
@@ -29,10 +29,10 @@ for (const name of files.filter(
 }
 
 if (process.argv.includes("--write-baseline")) {
-  console.log(glossary.map((p) => p.key).join("\n"));
+  console.log(glossaryFound.map((p) => p.key).join("\n"));
   process.exit(0);
 }
-problems.push(...newProblems(glossary, baseline).map((p) => p.message));
+problems.push(...newProblems(glossaryFound, baseline).map((p) => p.message));
 
 const sizes = spacingTokens(readFileSync(join(webSrc, "tokens.css"), "utf8"));
 for (const name of files.filter(

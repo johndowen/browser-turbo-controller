@@ -334,16 +334,18 @@ try {
       }),
     );
 
-    // Log any agents that threw (network error, sandbox crash, etc.), and
-    // only pass branches that actually produced commits to the merge phase.
-    // An agent that ran successfully but made no commits has nothing to merge.
-    // A branch also counts when it is already ahead of the base branch from an
-    // earlier round (the agent found the work done and made no new commits).
+    // A usage limit ends the whole loop cleanly rather than counting as a failed ticket.
     if (
       settled.some((o) => o.status === "rejected" && isUsageLimit(o.reason))
     ) {
       stopForUsageLimit();
     }
+
+    // Log any agents that threw (network error, sandbox crash, etc.), and
+    // only pass branches that actually produced commits to the merge phase.
+    // An agent that ran successfully but made no commits has nothing to merge.
+    // A branch also counts when it is already ahead of the base branch from an
+    // earlier round (the agent found the work done and made no new commits).
     const completedIssues: typeof issues = [];
     for (const [i, issue] of issues.entries()) {
       const outcome = settled[i];
