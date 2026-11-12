@@ -272,7 +272,8 @@
 }
 .vb-block--step .vb-actions {
   margin-top: 0;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: var(--space-1);
 }
 .vb-name {

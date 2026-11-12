@@ -1,0 +1,16 @@
+name: Idea
+description: Quick idea to triage later
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What's the idea?"
+      description: "Rough is fine. Who is it for, and what problem does it solve?"
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: "Related repo or area (optional)"

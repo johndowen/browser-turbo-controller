@@ -8,7 +8,7 @@ For each branch:
 
 1. Run `git merge <branch> --no-edit`
 2. If there are merge conflicts, resolve them intelligently by reading both sides and choosing the correct resolution
-3. After resolving conflicts, run `pnpm check` and `pnpm build` to verify everything works
+3. After resolving conflicts, run `pnpm check`, `pnpm build` and `pnpm test:e2e` to verify everything works
 4. If tests fail, fix the issues before proceeding to the next branch
 5. If two branches changed `pnpm-lock.yaml`, regenerate it with `pnpm install` rather than hand-merging it, and make sure it is committed and in sync with the package.json files.
 

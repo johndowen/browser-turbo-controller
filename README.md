@@ -9,7 +9,8 @@ Requires Node 22+ and pnpm 10.
 ```sh
 pnpm install
 pnpm dev        # start the app locally (Vite dev server)
-pnpm test       # run the tests
+pnpm test       # run the Vitest unit/contract/static checks
+pnpm test:e2e   # build and run Playwright browser journeys (install Chromium first)
 pnpm typecheck  # type check every package
 pnpm build      # production build of the web app into packages/web/dist
 pnpm lint       # Biome format + lint check (what CI runs)
@@ -21,13 +22,17 @@ pnpm lint:fix   # auto-fix formatting and safe lint problems
 - `packages/core` — the headless, DOM-free core: all domain logic and the main test seam. Its TypeScript configuration leaves out the DOM library and confines imports to `packages/core/src`, so using a browser API or importing UI code is a compile error.
 - `packages/web` — the React + Vite single-page app, a thin shell over the core.
 
+## Browser E2E tests
+
+Playwright runs the production app in Chromium at phone, tablet and desktop widths. Install the browser once with `pnpm exec playwright install chromium`, then run `pnpm test:e2e`. The Ride journeys use the existing simulated Turbo and Playwright virtual time to check a 60-minute Workout at 20 minutes, 50 minutes and completion in seconds. See [the E2E guide](e2e/README.md) for commands, coverage mapping and the rationale for retaining unit-only Vitest cases. CI runs these journeys alongside the existing PWA browser check and keeps failure artifacts.
+
 ## Deploy
 
 The `web` package deploys to Vercel as a static single-page app using `vercel.json` at the repository root. Once the repository is imported into a Vercel project, every push and pull request gets an HTTPS preview URL.
 
 ## Coverage floor
 
-CI runs `pnpm test:coverage` (Vitest, v8 provider) for `core` and `web` and shows each package's summary on the run page. Everything is measured; the only exclusion is `packages/web/src/webBluetooth.ts`, the one file that calls the browser's real Bluetooth and cannot run in a unit test (named, with its reason, in `packages/web/vite.config.ts`).
+CI runs `pnpm test:coverage` (Vitest, v8 provider) for `core` and `web` and shows each package's summary on the run page. Production sources are measured, including the Web Bluetooth adapter tested against a fake. Test files and `packages/web/src/testing/**` (test-only Bluetooth fakes) are excluded in the package coverage configurations.
 
 The floor is the `thresholds` block in `packages/core/vitest.config.ts` and `packages/web/vite.config.ts`, set just under the measured level. CI fails if coverage falls below it. It only ever rises:
 
