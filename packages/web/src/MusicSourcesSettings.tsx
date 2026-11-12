@@ -1,10 +1,11 @@
-import type { EnergyTier } from "@turbo/core";
 import {
   describeMusicSource,
   ENERGY_TIERS,
+  type EnergyTier,
   GENRE_LABELS,
   GENRES,
   type Genre,
+  type MusicSourceChange,
   type MusicSourceStore,
   replaceMusicSource,
   resetMusicSource,
@@ -32,7 +33,7 @@ function TierRow({
   const [error, setError] = useState<string | null>(null);
   const view = describeMusicSource(sources, genre, tier);
   const id = `music-${genre}-${tier}`;
-  const run = async (action: () => ReturnType<typeof resetMusicSource>) => {
+  const run = async (action: () => Promise<MusicSourceChange>) => {
     setBusy(true);
     setError(null);
     const result = await action();

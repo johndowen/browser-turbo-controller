@@ -122,8 +122,7 @@ export async function addSuggestedPlaylists(
           existing,
         );
         if (made.created) created++;
-        const id = made.id;
-        store.save({ ...store.load(), [key]: id });
+        store.save({ ...store.load(), [key]: made.id });
       }
     }
     return { ok: true, created };
