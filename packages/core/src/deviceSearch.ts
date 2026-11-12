@@ -312,7 +312,7 @@ export function deviceSearch(ports: {
     }
   };
 
-  /** While paused, asks the port again, for browsers that give no change event. */
+  /** Asks the port whether the adapter is available, for browsers that give no change event. */
   const probeAdapter = () => {
     const adapter = bluetooth.adapter;
     if (!adapter) return;
@@ -347,10 +347,7 @@ export function deviceSearch(ports: {
         const adapter = bluetooth.adapter;
         if (adapter) {
           stops.push(adapter.onChange(setAdapter));
-          void adapter
-            .available()
-            .then(setAdapter)
-            .catch(() => {});
+          probeAdapter();
         }
       } catch {
         // Adapter watching is optional.
