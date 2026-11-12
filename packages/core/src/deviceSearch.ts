@@ -345,7 +345,11 @@ export function deviceSearch(ports: {
     },
     needsFreshPair(kind) {
       const ids = permittedIds;
-      return ids ? known(kind).filter((d) => !ids.has(d.id)) : [];
+      return ids
+        ? known(kind).filter(
+            (d) => !ids.has(d.id) && connectedIds[kind] !== d.id,
+          )
+        : [];
     },
     async pair(kind) {
       log?.record("pairing", "open", { kind });

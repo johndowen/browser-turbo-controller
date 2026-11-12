@@ -578,6 +578,28 @@ describe("strap and power meter", () => {
     expect(t.search.needsFreshPair("turbo")).toEqual([]);
   });
 
+  it("never reports a connected device as needing a fresh pair, even when the browser lists nothing", async () => {
+    const t = setup({
+      known: [kickr],
+      knownStraps: [whoop],
+      knownMeters: [{ id: "stages", name: "Stages", lastUsed: 1 }],
+    });
+    t.choose("turbo", "kickr", simulatedTurbo());
+    t.choose("strap", "whoop", simulatedHeartRateStrap(70));
+    t.choose("meter", "stages", simulatedPowerMeter(200));
+    await t.search.pair("turbo");
+    await t.search.pair("strap");
+    await t.search.pair("meter");
+    t.search.start();
+    await settle();
+    for (const kind of ["turbo", "strap", "meter"] as const)
+      expect(t.search.needsFreshPair(kind)).toEqual([]);
+    t.search.disconnect("turbo");
+    expect(t.search.needsFreshPair("turbo").map((d) => d.id)).toEqual([
+      "kickr",
+    ]);
+  });
+
   it("reports nothing as needing a fresh pair when the browser cannot list devices", async () => {
     const t = setup({ knownStraps: [whoop], supported: false });
     t.search.start();
