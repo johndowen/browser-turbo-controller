@@ -5,7 +5,6 @@ export type Screen =
   | "workouts"
   | "calendar"
   | "fitness"
-  | "history"
   | "devices"
   | "settings";
 
@@ -27,12 +26,11 @@ export const MENU_ITEMS: readonly MenuItem[] = [
 /** The menu shows on every screen except the Ride screen. Onboarding is a popup and never hides it. */
 export const showsMenu = (state: { riding: boolean }) => !state.riding;
 
-/** The desktop sidebar's entries, in the order shown. History is the Calendar's list of finished Rides. */
+/** The desktop sidebar's entries, in the order shown. Past Rides are the Calendar's List view. */
 export const SIDEBAR_ITEMS: readonly MenuItem[] = [
   { screen: "workouts", icon: "workouts", label: "Workouts" },
   { screen: "calendar", icon: "calendar", label: "Calendar" },
   { screen: "fitness", icon: "fitness", label: "Fitness" },
-  { screen: "history", icon: "history", label: "History" },
   { screen: "devices", icon: "turbo", label: "Devices" },
   { screen: "settings", icon: "settings", label: "Settings" },
 ];

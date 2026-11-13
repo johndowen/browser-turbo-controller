@@ -271,9 +271,8 @@ export function App() {
           )}
           {rideFiles ? (
             <>
-              {(screen === "calendar" || screen === "history") && (
+              {screen === "calendar" && (
                 <CalendarView
-                  initialMode={screen === "history" ? "list" : "weeks"}
                   rideFiles={rideFiles}
                   library={library}
                   refreshKey={viewRefreshKey}

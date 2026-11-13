@@ -26,13 +26,12 @@ describe("bottom menu", () => {
 });
 
 describe("desktop sidebar", () => {
-  it("adds History between Fitness and Devices", async () => {
+  it("has no History item (Calendar's List view covers it)", async () => {
     const { SIDEBAR_ITEMS } = await import("./menu.js");
     expect(SIDEBAR_ITEMS.map((i) => i.label)).toEqual([
       "Workouts",
       "Calendar",
       "Fitness",
-      "History",
       "Devices",
       "Settings",
     ]);

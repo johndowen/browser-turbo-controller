@@ -21,7 +21,6 @@ describe("rendered sidebar", () => {
       "Workouts",
       "Calendar",
       "Fitness",
-      "History",
       "Devices",
       "Settings",
       "Help &amp; support",

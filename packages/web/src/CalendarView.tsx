@@ -42,7 +42,6 @@ export function CalendarView({
   onOpenSettings,
   onStartRide,
   onRidePlan,
-  initialMode = "weeks",
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -51,8 +50,6 @@ export function CalendarView({
   onOpenSettings: () => void;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
-  /** "list" opens on the History list (the sidebar's History entry). */
-  initialMode?: "weeks" | "list";
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -60,7 +57,7 @@ export function CalendarView({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [mode, setMode] = useState<"weeks" | "list">(initialMode);
+  const [mode, setMode] = useState<"weeks" | "list">("weeks");
   const [listOpen, setListOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);

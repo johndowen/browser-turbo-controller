@@ -42,7 +42,7 @@ test("menu buttons navigate with keyboard, mark the current screen and show a fo
   const sidebar = (page.viewportSize()?.width ?? 0) >= 1024;
   await expect(menu.getByRole("button")).toHaveText(
     sidebar
-      ? ["Workouts", "Calendar", "Fitness", "History", "Devices", "Settings"]
+      ? ["Workouts", "Calendar", "Fitness", "Devices", "Settings"]
       : ["Workouts", "Calendar", "Fitness", "Devices", "Settings"],
   );
   if (sidebar) await expect(page.locator(".sidebar")).toBeVisible();
@@ -51,7 +51,6 @@ test("menu buttons navigate with keyboard, mark the current screen and show a fo
   for (const [label, heading] of [
     ["Calendar", "Calendar"],
     ["Fitness", "Fitness"],
-    ...(sidebar ? [["History", "Calendar"]] : []),
     ["Devices", "Devices"],
     ["Settings", "Settings"],
   ]) {
