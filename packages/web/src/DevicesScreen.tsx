@@ -32,6 +32,13 @@ const STEPS: readonly (readonly [string, string])[] = [
     "Disconnect from other training apps if pairing fails.",
   ],
 ];
+function stateTone(status: {
+  connected: boolean;
+  state: string;
+}): "ok" | "busy" | "idle" {
+  if (status.connected) return "ok";
+  return status.state === "Looking for it" ? "busy" : "idle";
+}
 const ICONS: Record<DeviceKind, IconName> = {
   turbo: "turbo",
   strap: "heart",
@@ -133,8 +140,8 @@ export function DevicesScreen({
             <p>Pair a device to bring your workout to life.</p>
           </div>
           <ul className="devices__list">
-            {KINDS.map((kind, index) => {
-              const status = statuses[index] as (typeof statuses)[number];
+            {statuses.map((status) => {
+              const kind = status.kind;
               const error = errors[kind];
               const paused = devices.paused(kind);
               const help = devices.help(kind);
@@ -149,13 +156,7 @@ export function DevicesScreen({
                       <p className="devices__desc">{DESCRIPTIONS[kind]}</p>
                       <StatusPill
                         className="devices__state"
-                        tone={
-                          status.connected
-                            ? "ok"
-                            : status.state === "Looking for it"
-                              ? "busy"
-                              : "idle"
-                        }
+                        tone={stateTone(status)}
                       >
                         {status.state}
                       </StatusPill>
