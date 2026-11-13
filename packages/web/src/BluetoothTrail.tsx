@@ -1,6 +1,8 @@
 import type { BluetoothLog, BluetoothLogEntry } from "@turbo/core";
 import { useEffect, useReducer, useRef } from "react";
 import { downloadLog } from "./btLog.js";
+import { StatusPill } from "./components.js";
+import { Icon } from "./icons.js";
 
 /** How many of the newest lines the trail shows. */
 export const TRAIL_LINES = 200;
@@ -37,7 +39,17 @@ export function BluetoothTrail({ log }: { log: BluetoothLog }) {
   });
   return (
     <details className="devices__trail">
-      <summary>Bluetooth log ({entries.length} events)</summary>
+      <summary className="devices__trail-summary">
+        <Icon name="log" />
+        <span className="devices__trail-text">
+          <b>Bluetooth log</b>
+          <small>Connection details for troubleshooting</small>
+        </span>
+        <StatusPill className="devices__trail-count">
+          {entries.length} events
+        </StatusPill>
+        <Icon name="down" />
+      </summary>
       <pre
         ref={box}
         className="devices__trail-lines"

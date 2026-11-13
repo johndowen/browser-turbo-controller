@@ -25,7 +25,9 @@ export type IconName =
   | "help"
   | "pulse"
   | "search"
-  | "arrow-up-right";
+  | "arrow-up-right"
+  | "bluetooth"
+  | "log";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -83,6 +85,13 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   heart: (
     <path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z" />
+  ),
+  bluetooth: <path d="M7 7l10 10-5 4V3l5 4L7 17" />,
+  log: (
+    <>
+      <rect x="4" y="3.5" width="16" height="17" rx="2" />
+      <path d="M8 9h8M8 13h8M8 17h5" />
+    </>
   ),
   powerMeter: (
     <>

@@ -300,3 +300,21 @@ export function StatPill({
     </div>
   );
 }
+
+/** A small state pill: a dot and a short word. ok is green, busy is amber, idle is grey. */
+export function StatusPill({
+  tone = "idle",
+  children,
+  className,
+}: {
+  tone?: "idle" | "ok" | "busy";
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span className={join("status-pill", `status-pill--${tone}`, className)}>
+      <span className="status-pill__dot" aria-hidden="true" />
+      {children}
+    </span>
+  );
+}

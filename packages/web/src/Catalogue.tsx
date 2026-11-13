@@ -10,6 +10,7 @@ import {
   FilterBar,
   PageHeader,
   StatPill,
+  StatusPill,
 } from "./components.js";
 import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
@@ -143,6 +144,13 @@ export function Catalogue() {
         <div className="stat-pill-row">
           <StatPill label="Duration" value="45:00" />
           <StatPill label="Load" value="52" />
+        </div>
+      </Section>
+      <Section name="Status pill">
+        <div className="stat-pill-row">
+          <StatusPill>Not set up</StatusPill>
+          <StatusPill tone="busy">Looking for it</StatusPill>
+          <StatusPill tone="ok">Connected: HRM-Pro</StatusPill>
         </div>
       </Section>
       <Section name="Empty state">

@@ -66,6 +66,9 @@ describe("Devices tab", () => {
     for (const label of ["Turbo", "Heart-rate strap", "Power meter"])
       expect(html).toContain(label);
     expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(6);
+    expect(html).toContain("0 of 3 paired");
+    expect(html).toContain("Before you pair");
+    expect(html).toContain("Pair your turbo first");
     expect(html).toContain("Forget old");
     expect(html).toContain("Pair");
     expect(html).toContain("Needs a fresh pair");
@@ -90,7 +93,7 @@ describe("Devices tab", () => {
   it("renders the trail collapsed with its count and the empty state", () => {
     const log = memoryLog();
     const empty = screen(log);
-    expect(empty).toContain("Bluetooth log (0 events)");
+    expect(empty).toContain("0 events");
     expect(empty).toContain("Nothing logged yet.");
     expect(empty).not.toContain("<details open");
     expect(empty).toContain("Download Bluetooth log");
@@ -101,7 +104,7 @@ describe("Devices tab", () => {
     const log = memoryLog();
     for (let i = 0; i < TRAIL_LINES + 10; i++) log.record("port", `event${i}`);
     const html = screen(log);
-    expect(html).toContain(`Bluetooth log (${TRAIL_LINES + 10} events)`);
+    expect(html).toContain(`${TRAIL_LINES + 10} events`);
     expect(html).toContain(`event${TRAIL_LINES + 9}`);
     expect(html).not.toContain("event9<");
     expect(html).not.toContain("port event9 ");
