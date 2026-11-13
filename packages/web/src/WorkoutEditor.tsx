@@ -27,7 +27,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { lineStartOffset } from "./builderMode.js";
-import { Button, Card, FilterBar, StatPill } from "./components.js";
+import { Button, Card, FilterBar, Section, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
@@ -322,71 +322,6 @@ export function WorkoutEditor({
 
         {plan && plan.percent && stats ? (
           <>
-            <div className="wk-stats">
-              <StatPill
-                label="Duration"
-                value={formatDuration(stats.durationSeconds)}
-              />
-              <StatPill label="Load" value={String(Math.round(stats.load))} />
-              <StatPill
-                label="Intensity (IF)"
-                value={stats.intensityFactor.toFixed(2)}
-              />
-              <StatPill
-                label="Normalized"
-                value={power(stats.normalizedPower)}
-              />
-              <StatPill label="Average" value={power(stats.averagePower)} />
-              <StatPill
-                label="Variability"
-                value={stats.variability.toFixed(2)}
-              />
-              {ftp !== null ? (
-                <>
-                  <StatPill
-                    label="Work"
-                    value={`${Math.round(stats.workKj)} kJ`}
-                  />
-                  <StatPill
-                    label="Work above FTP"
-                    value={`${Math.round(stats.workAboveFtpKj)} kJ`}
-                  />
-                </>
-              ) : null}
-            </div>
-
-            <table aria-label="Time in Zones" className="wk-zones">
-              <tbody>
-                {ZONES.map((zone, z) => {
-                  const seconds = stats.zoneSeconds[z] ?? 0;
-                  const share = (seconds / stats.durationSeconds) * 100;
-                  return (
-                    <tr key={zone.id}>
-                      <th>{zone.id}</th>
-                      <td>{zone.name}</td>
-                      <td>
-                        <svg
-                          className="wk-zone-bar"
-                          viewBox="0 0 100 10"
-                          preserveAspectRatio="none"
-                          aria-hidden="true"
-                        >
-                          <rect
-                            className="wk-zone-bar__track"
-                            width="100"
-                            height="10"
-                          />
-                          <rect width={share} height="10" fill={zone.colour} />
-                        </svg>
-                      </td>
-                      <td className="wk-num">{formatDuration(seconds)}</td>
-                      <td className="wk-num">{share.toFixed(1)}%</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
             <WorkoutGraph
               plan={plan}
               percent={plan.percent}
@@ -403,6 +338,71 @@ export function WorkoutEditor({
                 </small>
               </p>
             ) : null}
+            <Section title="Workout details">
+              <div className="wk-stats">
+                <StatPill
+                  label="Intensity (IF)"
+                  value={stats.intensityFactor.toFixed(2)}
+                />
+                <StatPill
+                  label="Normalized"
+                  value={power(stats.normalizedPower)}
+                />
+                <StatPill label="Average" value={power(stats.averagePower)} />
+                <StatPill
+                  label="Variability"
+                  value={stats.variability.toFixed(2)}
+                />
+                {ftp !== null ? (
+                  <>
+                    <StatPill
+                      label="Work"
+                      value={`${Math.round(stats.workKj)} kJ`}
+                    />
+                    <StatPill
+                      label="Work above FTP"
+                      value={`${Math.round(stats.workAboveFtpKj)} kJ`}
+                    />
+                  </>
+                ) : null}
+              </div>
+
+              <table aria-label="Time in Zones" className="wk-zones">
+                <tbody>
+                  {ZONES.map((zone, z) => {
+                    const seconds = stats.zoneSeconds[z] ?? 0;
+                    const share = (seconds / stats.durationSeconds) * 100;
+                    return (
+                      <tr key={zone.id}>
+                        <th>{zone.id}</th>
+                        <td>{zone.name}</td>
+                        <td>
+                          <svg
+                            className="wk-zone-bar"
+                            viewBox="0 0 100 10"
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              className="wk-zone-bar__track"
+                              width="100"
+                              height="10"
+                            />
+                            <rect
+                              width={share}
+                              height="10"
+                              fill={zone.colour}
+                            />
+                          </svg>
+                        </td>
+                        <td className="wk-num">{formatDuration(seconds)}</td>
+                        <td className="wk-num">{share.toFixed(1)}%</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Section>
           </>
         ) : null}
       </Card>
