@@ -21,7 +21,9 @@ export type IconName =
   | "right"
   | "turbo"
   | "heart"
-  | "powerMeter";
+  | "powerMeter"
+  | "help"
+  | "pulse";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -44,6 +46,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
     </>
   ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.5" />
+    </>
+  ),
+  pulse: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
   play: <path d="M8 5.5v13l10-6.5z" />,
   pause: <path d="M9 5.5v13M15 5.5v13" />,
   minus: <path d="M5 12h14" />,

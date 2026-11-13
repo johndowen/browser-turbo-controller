@@ -11,6 +11,7 @@ import {
   StatPill,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { AppMark, SidebarItem } from "./Sidebar.js";
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -68,6 +69,25 @@ export function Catalogue() {
             { value: "1y", label: "1 year" },
           ]}
         />
+      </Section>
+      <Section name="App mark">
+        <AppMark />
+      </Section>
+      <Section name="Sidebar nav item">
+        <div className="sidebar-catalogue">
+          <SidebarItem
+            icon="workouts"
+            label="Default"
+            onClick={() => undefined}
+          />
+          <SidebarItem
+            icon="calendar"
+            label="Current screen"
+            current
+            onClick={() => undefined}
+          />
+        </div>
+        <p>Focus the item with Tab to see its focus ring.</p>
       </Section>
       <Section name="Card">
         <Card>A card groups one thing.</Card>

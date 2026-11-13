@@ -24,3 +24,17 @@ describe("bottom menu", () => {
     expect(showsMenu({ riding: true })).toBe(false);
   });
 });
+
+describe("desktop sidebar", () => {
+  it("adds History between Fitness and Devices", async () => {
+    const { SIDEBAR_ITEMS } = await import("./menu.js");
+    expect(SIDEBAR_ITEMS.map((i) => i.label)).toEqual([
+      "Workouts",
+      "Calendar",
+      "Fitness",
+      "History",
+      "Devices",
+      "Settings",
+    ]);
+  });
+});

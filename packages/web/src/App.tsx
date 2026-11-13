@@ -28,6 +28,7 @@ import {
 } from "./RideScreen.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { SettingsScreen } from "./SettingsScreen.js";
+import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
   indexedDbLibraryStore,
@@ -188,7 +189,9 @@ export function App() {
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main className="app-main">
+    <main
+      className={`app-main${library && showsMenu({ riding: riding !== null }) ? " app-main--sidebar" : ""}`}
+    >
       <ConfirmHost />
       {error ? (
         <p role="alert">Browser storage is unavailable: {error}</p>
@@ -268,8 +271,9 @@ export function App() {
           )}
           {rideFiles ? (
             <>
-              {screen === "calendar" && (
+              {(screen === "calendar" || screen === "history") && (
                 <CalendarView
+                  initialMode={screen === "history" ? "list" : "weeks"}
                   rideFiles={rideFiles}
                   library={library}
                   refreshKey={viewRefreshKey}
@@ -305,6 +309,20 @@ export function App() {
           onDone={() => {
             setOnboarding(null);
             refresh();
+          }}
+        />
+      ) : null}
+      {library && showsMenu({ riding: riding !== null }) ? (
+        <Sidebar
+          current={help ? "help" : screen}
+          onSelect={(s) => {
+            setHelp(false);
+            setOpenConnections(false);
+            setScreen(s);
+          }}
+          onHelp={() => {
+            setScreen("settings");
+            setHelp(true);
           }}
         />
       ) : null}
