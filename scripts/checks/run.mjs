@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -19,6 +18,30 @@ import { commentProblems } from "./comments.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const webSrc = "packages/web/src";
+const skippedDirs = new Set([
+  ".git",
+  "node_modules",
+  "dist",
+  "coverage",
+  ".pnpm-store",
+  ".vercel",
+  "shots",
+  "test-results",
+  "playwright-report",
+]);
+
+function listFiles(root) {
+  return readdirSync(root, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = root === "." ? entry.name : `${root}/${entry.name}`;
+      if (entry.isDirectory()) {
+        return skippedDirs.has(entry.name) ? [] : listFiles(path);
+      }
+      return entry.isFile() ? [path] : [];
+    })
+    .sort();
+}
+
 const files = readdirSync(webSrc);
 const problems = [];
 
@@ -58,7 +81,7 @@ for (const name of files.filter(
 
 problems.push(...adrProblems(readdirSync("docs/adr")));
 
-for (const path of execSync("git ls-files", { encoding: "utf8" }).split("\n")) {
+for (const path of listFiles(".")) {
   if (path && path !== "pnpm-lock.yaml") {
     problems.push(...commentProblems(path, readFileSync(path, "utf8")));
   }
@@ -67,9 +90,9 @@ for (const path of execSync("git ls-files", { encoding: "utf8" }).split("\n")) {
 const entryPoints = coreEntryPoints(
   readFileSync("packages/core/package.json", "utf8"),
 );
-for (const path of execSync("git ls-files packages", { encoding: "utf8" })
-  .split("\n")
-  .filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+for (const path of listFiles("packages").filter((f) =>
+  /\.(?:ts|tsx)$/.test(f),
+)) {
   const source = readFileSync(path, "utf8");
   const isTest = /\.test\.tsx?$/.test(path);
   if (path.startsWith("packages/core/src/") && !isTest) {
@@ -82,9 +105,9 @@ for (const path of execSync("git ls-files packages", { encoding: "utf8" })
 }
 
 const unsafeFound = [];
-for (const path of execSync("git ls-files packages e2e", { encoding: "utf8" })
-  .split("\n")
-  .filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+for (const path of [...listFiles("packages"), ...listFiles("e2e")].filter((f) =>
+  /\.(?:ts|tsx)$/.test(f),
+)) {
   unsafeFound.push(...unsafeFindings(path, readFileSync(path, "utf8")));
 }
 if (process.argv.includes("--write-unsafe-baseline")) {
