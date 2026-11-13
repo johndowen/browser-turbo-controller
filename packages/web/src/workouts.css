@@ -609,3 +609,10 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.wk-stats--inline {
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+  margin: var(--space-2) 0;
+}
+.wk-graph ~ .section {
+  margin-top: var(--space-3);
+}

@@ -6,19 +6,21 @@ import {
   type PatternId,
   type PatternSession,
   parseWorkout,
+  planWorkout,
   type SaveResult,
   type StoredWorkout,
   startPattern,
   type WorkoutError,
 } from "@turbo/core";
-import { type ChangeEvent, useRef, useState } from "react";
+import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
-import { WorkoutEditor } from "./WorkoutEditor.js";
+import { planStats, WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
-import { Button, Card, EmptyState } from "./components.js";
+import { Button, Card, EmptyState, StatPill } from "./components.js";
+import { formatDuration } from "./format.js";
 
 /** One line shown in an empty editor. */
 export const BLANK_PLACEHOLDER =
@@ -95,6 +97,12 @@ export function WorkoutLibrary({
   const nameMissing = draft.name.trim() === "";
   const showUnsaved = dirty && (saved !== undefined || edited || nameMissing);
   const canSave = !nameMissing && parseWorkout(draft.text).ok && dirty;
+
+  const summary = useMemo(() => {
+    const parsed = parseWorkout(draft.text);
+    if (!parsed.ok) return null;
+    return planStats(planWorkout(parsed.workout, ftp), ftp);
+  }, [draft.text, ftp]);
 
   const show = (next: Draft, message: string | null = null) => {
     setDraft(next);
@@ -242,8 +250,17 @@ export function WorkoutLibrary({
               aria-invalid={nameMissing}
             />
           </label>
+          {summary ? (
+            <div className="wk-stats wk-stats--inline">
+              <StatPill
+                label="Duration"
+                value={formatDuration(summary.durationSeconds)}
+              />
+              <StatPill label="Load" value={String(Math.round(summary.load))} />
+            </div>
+          ) : null}
           <div className="wk-actions">
-            <Button onClick={save} disabled={!canSave}>
+            <Button variant="primary" onClick={save} disabled={!canSave}>
               Save
             </Button>
             {saved ? (
@@ -260,12 +277,11 @@ export function WorkoutLibrary({
                 </Button>
                 <Button onClick={remove}>Delete</Button>
                 {ftp === null ? (
-                  <Button variant="primary" onClick={onOpenSettings}>
+                  <Button onClick={onOpenSettings}>
                     Set your FTP in Settings
                   </Button>
                 ) : (
                   <Button
-                    variant="primary"
                     onClick={() =>
                       void leave().then((ok) => ok && onRide(saved))
                     }
