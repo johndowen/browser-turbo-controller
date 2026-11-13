@@ -36,6 +36,19 @@ import { VisualBlocks } from "./VisualBlocks.js";
 import { type StepDrag, WorkoutGraph } from "./WorkoutGraph.js";
 
 /**
+ * Stats are computed in watts when an FTP is set, otherwise in percent of FTP
+ * (FTP = 100), which gives the same Load, IF, Variability and Zone times.
+ */
+export function planStats(
+  plan: ReturnType<typeof planWorkout>,
+  ftp: number | null,
+) {
+  if (plan.watts && ftp !== null) return calculate(plan.watts, ftp);
+  if (plan.percent) return calculate(plan.percent, 100);
+  return null;
+}
+
+/**
  * The Workout editor: as the Rider types, the notation is parsed and previewed.
  * The FTP comes from the Rider's profile; until it is set the preview is
  * percent-only. Load is shown rounded; how
@@ -159,14 +172,10 @@ export function WorkoutEditor({
     () => (parsed.ok ? planWorkout(parsed.workout, ftp) : null),
     [parsed, ftp],
   );
-  // Stats are computed in watts when an FTP is set, otherwise in percent of FTP
-  // (FTP = 100), which gives the same Load, IF, Variability and Zone times.
-  const stats = useMemo(() => {
-    if (!plan) return null;
-    if (plan.watts && ftp !== null) return calculate(plan.watts, ftp);
-    if (plan.percent) return calculate(plan.percent, 100);
-    return null;
-  }, [plan, ftp]);
+  const stats = useMemo(
+    () => (plan ? planStats(plan, ftp) : null),
+    [plan, ftp],
+  );
 
   const power = (value: number) =>
     ftp === null ? `${Math.round(value)}%` : `${Math.round(value)} W`;

@@ -1,7 +1,6 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
   type BuilderMode,
-  calculate,
   findStarterWorkout,
   Library,
   type PatternId,
@@ -18,7 +17,7 @@ import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
-import { WorkoutEditor } from "./WorkoutEditor.js";
+import { planStats, WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
 import { Button, Card, EmptyState, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
@@ -102,9 +101,7 @@ export function WorkoutLibrary({
   const summary = useMemo(() => {
     const parsed = parseWorkout(draft.text);
     if (!parsed.ok) return null;
-    const plan = planWorkout(parsed.workout, ftp);
-    if (plan.watts && ftp !== null) return calculate(plan.watts, ftp);
-    return plan.percent ? calculate(plan.percent, 100) : null;
+    return planStats(planWorkout(parsed.workout, ftp), ftp);
   }, [draft.text, ftp]);
 
   const show = (next: Draft, message: string | null = null) => {
