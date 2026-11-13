@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  coreEntryPoints,
+  coreHeadlessProblems,
+  coreImportProblems,
+  devicePortProblems,
+} from "./boundaries.mjs";
+import {
   adrProblems,
   avoidTerms,
   glossaryProblems,
@@ -116,5 +122,73 @@ describe("comments", () => {
       stripComments("a.ts", "// x\nconst a = 1; // y\n"),
       "const a = 1;\n",
     );
+  });
+});
+
+describe("core stays headless", () => {
+  it("fails on DOM, Bluetooth and storage use, naming the alternative", () => {
+    for (const src of [
+      "const w = window.innerWidth;",
+      "document.title = 'x';",
+      "navigator.bluetooth.requestDevice({});",
+      "localStorage.setItem('a','b');",
+      "indexedDB.open('x');",
+    ]) {
+      const found = coreHeadlessProblems("packages/core/src/a.ts", src);
+      assert.equal(found.length, 1, src);
+      assert.match(found[0], /headless/);
+    }
+    assert.match(
+      coreHeadlessProblems("a.ts", "navigator.bluetooth")[0],
+      /BluetoothPort/,
+    );
+  });
+  it("passes clean code, a local named window and comments", () => {
+    const src = "let window = 0;\nwindow += 1;\n// document.title";
+    assert.deepEqual(coreHeadlessProblems("a.ts", src), []);
+  });
+});
+
+describe("web reaches core by its entry point", () => {
+  const entries = coreEntryPoints(
+    JSON.stringify({ exports: { ".": "./a", "./recordedBytes": "./b" } }),
+  );
+  it("reads the entry points from core's exports", () => {
+    assert.deepEqual(entries, ["@turbo/core", "@turbo/core/recordedBytes"]);
+  });
+  it("fails on core internals, naming the public entry point", () => {
+    for (const spec of [
+      "@turbo/core/src/ride",
+      "../../core/src/ride.js",
+      "@turbo/core/ride",
+    ]) {
+      const found = coreImportProblems(
+        "w.ts",
+        `import { x } from "${spec}";`,
+        entries,
+      );
+      assert.equal(found.length, 1, spec);
+      assert.match(found[0], /"@turbo\/core"/);
+    }
+  });
+  it("passes the entry points", () => {
+    const src = `import { a } from "@turbo/core";\nimport { b } from "@turbo/core/recordedBytes";`;
+    assert.deepEqual(coreImportProblems("w.ts", src, entries), []);
+  });
+});
+
+describe("hardware stays behind the device port", () => {
+  const bad = "const d = await navigator.bluetooth.requestDevice({});";
+  it("fails Web Bluetooth outside the adapter", () => {
+    const found = devicePortProblems("packages/web/src/App.tsx", bad);
+    assert.ok(found.length >= 1);
+    assert.match(found[0], /BluetoothPort/);
+  });
+  it("passes the adapter, tests and clean code", () => {
+    assert.deepEqual(
+      devicePortProblems("packages/web/src/webBluetooth.ts", bad),
+      [],
+    );
+    assert.deepEqual(devicePortProblems("packages/web/src/a.tsx", "x()"), []);
   });
 });

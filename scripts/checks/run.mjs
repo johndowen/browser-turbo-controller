@@ -2,6 +2,12 @@ import { execSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  coreEntryPoints,
+  coreHeadlessProblems,
+  coreImportProblems,
+  devicePortProblems,
+} from "./boundaries.mjs";
+import {
   adrProblems,
   avoidTerms,
   glossaryProblems,
@@ -54,6 +60,23 @@ problems.push(...adrProblems(readdirSync("docs/adr")));
 for (const path of execSync("git ls-files", { encoding: "utf8" }).split("\n")) {
   if (path && path !== "pnpm-lock.yaml") {
     problems.push(...commentProblems(path, readFileSync(path, "utf8")));
+  }
+}
+
+const entryPoints = coreEntryPoints(
+  readFileSync("packages/core/package.json", "utf8"),
+);
+for (const path of execSync("git ls-files packages", { encoding: "utf8" })
+  .split("\n")
+  .filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+  const source = readFileSync(path, "utf8");
+  const isTest = /\.test\.tsx?$/.test(path);
+  if (path.startsWith("packages/core/src/") && !isTest) {
+    problems.push(...coreHeadlessProblems(path, source));
+  }
+  if (path.startsWith("packages/web/")) {
+    problems.push(...coreImportProblems(path, source, entryPoints));
+    problems.push(...devicePortProblems(path, source));
   }
 }
 
