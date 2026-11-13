@@ -248,8 +248,11 @@
   text-align: right;
 }
 
+.page-header {
+  flex-wrap: wrap;
+}
 .page-header__text {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
 }
 .page-header__text h2 {
@@ -273,10 +276,4 @@
   .filter-bar__heading {
     flex-basis: 100%;
   }
-}
-.page-header {
-  flex-wrap: wrap;
-}
-.page-header__text {
-  flex-basis: 16rem;
 }
