@@ -16,12 +16,13 @@ import { useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
+import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
-import { Button, Card, Chip, EmptyState, FilterBar } from "./components.js";
+import { Button, Card, EmptyState, FilterBar } from "./components.js";
 
 export type Source = "all" | "starter" | "mine";
 
@@ -289,7 +290,20 @@ export function WorkoutsScreen({
   };
   return (
     <section className="wk-screen">
-      <ScreenHeader library={library} screen="workouts" title="Workouts" />
+      <ScreenHeader
+        library={library}
+        screen="workouts"
+        title="Workouts"
+        tagline="Find your next session. Make every Step count."
+        action={
+          <Button
+            variant="primary"
+            onClick={() => setView({ kind: "edit", isNew: true })}
+          >
+            New Workout
+          </Button>
+        }
+      />
       <div className="wk-controls">
         <FilterBar
           label="Source"
@@ -304,24 +318,22 @@ export function WorkoutsScreen({
             { value: "mine", label: "Mine" },
           ]}
         />
-        <input
-          type="search"
-          className="wk-search"
-          aria-label="Search Workouts by name"
-          placeholder="Search by name"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <Button
-          variant="primary"
-          onClick={() => setView({ kind: "edit", isNew: true })}
-        >
-          New Workout
-        </Button>
+        <label className="wk-searchbox">
+          <Icon name="search" />
+          <input
+            type="search"
+            className="wk-search"
+            aria-label="Search Workouts by name"
+            placeholder="Search by name"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
       </div>
-      <div className="wk-controls wk-controls--filters">
+      <div className="wk-filters">
         <FilterBar
-          label="Zone"
+          label="Type"
+          heading="TYPE"
           value={zoneId}
           onChange={(v) => setZoneId(v === zoneId ? null : v)}
           options={ZONES.map((z) => ({
@@ -332,13 +344,24 @@ export function WorkoutsScreen({
         />
         <FilterBar
           label="Duration"
+          heading="DURATION"
           value={bandId}
           onChange={(v) => setBandId(v === bandId ? null : v)}
-          options={DURATION_BANDS.map((b) => ({
-            value: b.id as string | null,
-            label: b.label,
-          }))}
+          options={[
+            { value: null as string | null, label: "Any duration" },
+            ...DURATION_BANDS.map((b) => ({
+              value: b.id as string | null,
+              label: b.label,
+            })),
+          ]}
         />
+      </div>
+      <hr className="wk-divider" />
+      <div className="wk-library-heading">
+        <h3>Workout library</h3>
+        <span className="wk-muted">
+          Ready-made sessions · select a workout to explore
+        </span>
       </div>
       {notice ? <small className="wk-muted">{notice}</small> : null}
       {cards.length === 0 ? (
@@ -366,17 +389,34 @@ export function WorkoutsScreen({
             const zone = mainZone(c.text, ftp);
             return (
               <li key={c.key}>
-                <Card compact onSelect={() => setView(c.view)}>
-                  <Graph text={c.text} ftp={ftp} />
-                  <strong>{c.name}</strong>
+                <Card
+                  compact
+                  className="wk-workout"
+                  onSelect={() => setView(c.view)}
+                >
+                  <span className="wk-workout__head">
+                    <strong className="wk-workout__name">{c.name}</strong>
+                    <Icon name="arrow-up-right" />
+                  </span>
                   <span className="wk-muted">
                     {s
                       ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
                       : null}
                   </span>
+                  {s ? (
+                    <PowerProfile
+                      plan={s.plan}
+                      percent={s.plan.percent ?? []}
+                      ftp={ftp}
+                      colour={zone?.colour ?? "var(--color-accent)"}
+                    />
+                  ) : null}
                   {zone ? (
-                    <span>
-                      <Chip>{zone.name}</Chip>
+                    <span
+                      className="wk-zone-pill"
+                      ref={(el) => el?.style.setProperty("--zone", zone.colour)}
+                    >
+                      {zone.name}
                     </span>
                   ) : null}
                 </Card>
@@ -385,6 +425,11 @@ export function WorkoutsScreen({
           })}
         </ul>
       )}
+      <p className="wk-muted wk-footnote">
+        {ftp === null
+          ? "Set your FTP in Settings to see power profiles against it."
+          : `Power profiles are relative to your FTP of ${ftp} W.`}
+      </p>
     </section>
   );
 }

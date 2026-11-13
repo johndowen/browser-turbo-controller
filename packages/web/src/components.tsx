@@ -156,18 +156,30 @@ export function Chip({
 /** A row of Chips where each one is a filter or tab; the Rider picks one value. */
 export function FilterBar<T extends string | number | null>({
   label,
+  heading,
   options,
   value,
   onChange,
 }: {
   label: string;
+  /** A muted uppercase row label shown before the chips. */
+  heading?: string;
   options: readonly { value: T; label: string; disabled?: boolean }[];
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and legend
-    <div role="group" aria-label={label} className="filter-bar">
+    <div
+      role="group"
+      aria-label={label}
+      className={join("filter-bar", heading && "filter-bar--labelled")}
+    >
+      {heading ? (
+        <span className="filter-bar__heading" aria-hidden="true">
+          {heading}
+        </span>
+      ) : null}
       {options.map((o) => (
         <Chip
           key={String(o.value)}
@@ -185,11 +197,14 @@ export function FilterBar<T extends string | number | null>({
 /** A screen's heading row: optional leading control, the title, optional trailing control. */
 export function PageHeader({
   title,
+  tagline,
   leading,
   trailing,
   className,
 }: {
   title: string;
+  /** One short line under the title. */
+  tagline?: string;
   leading?: ReactNode;
   trailing?: ReactNode;
   className?: string | undefined;
@@ -197,7 +212,10 @@ export function PageHeader({
   return (
     <div className="page-header">
       {leading}
-      <h2 className={className}>{title}</h2>
+      <div className="page-header__text">
+        <h2 className={className}>{title}</h2>
+        {tagline ? <p className="page-header__tagline">{tagline}</p> : null}
+      </div>
       {trailing}
     </div>
   );

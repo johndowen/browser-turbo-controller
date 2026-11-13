@@ -20,12 +20,17 @@ export function ScreenHeader({
   title,
   className,
   leading,
+  tagline,
+  action,
 }: {
   library: Library;
   screen: HintScreen;
   title: string;
   className?: string;
   leading?: ReactNode;
+  tagline?: string;
+  /** The screen's primary action, shown at the right of the header. */
+  action?: ReactNode;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const shown = library.isHintShown(screen);
@@ -37,15 +42,19 @@ export function ScreenHeader({
         title={title}
         className={className}
         leading={leading}
+        {...(tagline ? { tagline } : {})}
         trailing={
-          <Button
-            className="screen-header__help"
-            aria-label={`Help for ${title}`}
-            aria-expanded={shown}
-            onClick={change(() => library.showHint(screen))}
-          >
-            ?
-          </Button>
+          <>
+            {action}
+            <Button
+              className="screen-header__help"
+              aria-label={`Help for ${title}`}
+              aria-expanded={shown}
+              onClick={change(() => library.showHint(screen))}
+            >
+              ?
+            </Button>
+          </>
         }
       />
       {shown ? (

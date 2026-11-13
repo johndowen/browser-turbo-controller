@@ -1,3 +1,4 @@
+import { parseWorkout, planWorkout } from "@turbo/core";
 import { type ReactNode, useState } from "react";
 import {
   Button,
@@ -11,7 +12,15 @@ import {
   StatPill,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { PowerProfile } from "./PowerProfile.js";
 import { AppMark, SidebarItem } from "./Sidebar.js";
+
+const SAMPLE = parseWorkout("Main\n-10m 60%\n-10m 90%\n-10m 70%");
+const CATALOGUE_PLAN = planWorkout(
+  SAMPLE.ok ? SAMPLE.workout : { steps: [] },
+  250,
+);
+const CATALOGUE_PERCENT = CATALOGUE_PLAN.percent ?? [];
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -30,6 +39,7 @@ export function Catalogue() {
     <main className="catalogue">
       <PageHeader
         title="Component catalogue"
+        tagline="Every component in every state."
         trailing={<Chip>Header trailing</Chip>}
       />
       <Section name="Button">
@@ -68,6 +78,27 @@ export function Catalogue() {
             { value: "6w", label: "6 weeks" },
             { value: "1y", label: "1 year" },
           ]}
+        />
+      </Section>
+      <Section name="Labelled filter bar">
+        <FilterBar
+          label="Type"
+          heading="TYPE"
+          value="a"
+          onChange={() => undefined}
+          options={[
+            { value: "a", label: "Selected" },
+            { value: "b", label: "Not selected" },
+            { value: "c", label: "Disabled", disabled: true },
+          ]}
+        />
+      </Section>
+      <Section name="Power profile">
+        <PowerProfile
+          plan={CATALOGUE_PLAN}
+          percent={CATALOGUE_PERCENT}
+          ftp={250}
+          colour="var(--color-accent)"
         />
       </Section>
       <Section name="App mark">
