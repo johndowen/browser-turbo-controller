@@ -23,7 +23,7 @@ import {
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { Button, EmptyState, FilterBar } from "./components.js";
+import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { Icon } from "./icons.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -82,7 +82,12 @@ export function FitnessView({
 
   return (
     <section className="fitness">
-      <ScreenHeader library={library} screen="fitness" title="Fitness" />
+      <ScreenHeader
+        library={library}
+        screen="fitness"
+        title="Fitness"
+        tagline="See how your training is building, and when to rest."
+      />
       <FitnessBody series={series} error={error} onStartRide={onStartRide} />
     </section>
   );
@@ -120,20 +125,25 @@ export function FitnessBody({
       {today && series ? (
         <>
           <dl className="fitness-today">
-            <div>
+            <Card>
               <dt>Fitness</dt>
               <dd>{today.fitness.toFixed(1)}</dd>
-            </div>
-            <div>
+            </Card>
+            <Card>
               <dt>Fatigue</dt>
               <dd>{today.fatigue.toFixed(1)}</dd>
-            </div>
-            <div>
+            </Card>
+            <Card>
               <dt>Form</dt>
               <dd>
-                {signed(today.form)} <small>{formZone(today.form).name}</small>
+                {signed(today.form)}{" "}
+                <small
+                  className={`fitness-zone-pill ${ZONE_CLASS[formZone(today.form).name]}`}
+                >
+                  {formZone(today.form).name}
+                </small>
               </dd>
-            </div>
+            </Card>
           </dl>
           {series.length < MIN_FITNESS_DAYS ? (
             <p>

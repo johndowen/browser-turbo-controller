@@ -1,13 +1,20 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: selector order is intentional; reordering CSS risks visual change */
 .fitness-today {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  margin: var(--space-2) 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
 }
-.fitness-today div {
+.fitness-today > * {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+.fitness-zone-pill {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
 }
 .fitness-today dt {
   color: var(--color-muted);
