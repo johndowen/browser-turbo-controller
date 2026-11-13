@@ -23,7 +23,6 @@ export const MENU_ITEMS: readonly MenuItem[] = [
 
 export const showsMenu = (state: { riding: boolean }) => !state.riding;
 
-/** The desktop sidebar's entries, in the order shown. Past Rides are the Calendar's List view. */
 export const SIDEBAR_ITEMS: readonly MenuItem[] = [
   { screen: "workouts", icon: "workouts", label: "Workouts" },
   { screen: "calendar", icon: "calendar", label: "Calendar" },

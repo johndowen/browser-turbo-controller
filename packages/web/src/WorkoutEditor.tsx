@@ -35,10 +35,6 @@ import { TextNotation } from "./TextNotation.js";
 import { VisualBlocks } from "./VisualBlocks.js";
 import { type StepDrag, WorkoutGraph } from "./WorkoutGraph.js";
 
-/**
- * Stats are computed in watts when an FTP is set, otherwise in percent of FTP
- * (FTP = 100), which gives the same Load, IF, Variability and Zone times.
- */
 export function planStats(
   plan: ReturnType<typeof planWorkout>,
   ftp: number | null,
@@ -48,12 +44,6 @@ export function planStats(
   return null;
 }
 
-/**
- * The Workout editor: as the Rider types, the notation is parsed and previewed.
- * The FTP comes from the Rider's profile; until it is set the preview is
- * percent-only. Load is shown rounded; how
- * intervals.icu displays it (it appears to truncate) is unverified.
- */
 export function WorkoutEditor({
   text,
   onTextChange,
