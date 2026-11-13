@@ -1,5 +1,4 @@
 /* biome-ignore-all lint/complexity/noImportantStyles: !important is intentional for overrides; separate cleanup */
-/* Gentle, CSS-only motion. Everything here stops when the system asks for reduced motion (see the end). */
 @keyframes screen-in {
   from {
     opacity: 0;

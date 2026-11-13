@@ -12,8 +12,6 @@ type Fake = {
 
 async function seed(page: Page, devices: Fake[]) {
   await page.addInitScript(installFakeBluetooth, devices);
-  // The browser lists permitted devices with ids, so the app remembers them:
-  // that is what Forget, Reconnect and the wake-up hint work from.
   await page.addInitScript(() => {
     const w = window as unknown as {
       __fakeBluetooth: { id?: string; name: string }[];
@@ -28,8 +26,6 @@ async function seed(page: Page, devices: Fake[]) {
 const openDevices = (page: Page) =>
   mainMenu(page).getByRole("button", { name: "Devices", exact: true }).click();
 
-// Overflow, clipping and overlap of every control and every text line in the
-// screen, at the current width.
 async function expectFits(page: Page, selector: string) {
   const width = page.viewportSize()?.width ?? 0;
   const faults = await page.evaluate(
@@ -94,7 +90,6 @@ test("Devices tab and pre-Ride screen fit the width with Disconnect, Reconnect a
   await expectUsable(strap.getByRole("button", { name: "Disconnect" }));
   await expectFits(page, ".devices");
 
-  // Disconnect pauses the Turbo: Reconnect shows, and works.
   await turbo.getByRole("button", { name: "Disconnect" }).click();
   const reconnect = turbo.getByRole("button", { name: "Reconnect" });
   await expectUsable(reconnect);
@@ -102,12 +97,10 @@ test("Devices tab and pre-Ride screen fit the width with Disconnect, Reconnect a
   await reconnect.click();
   await expect(turbo.getByRole("button", { name: "Disconnect" })).toBeVisible();
 
-  // Forget is shown for each known device and works.
   const forget = strap.getByRole("button", { name: /^Forget/ });
   await expectUsable(forget);
   await expectFits(page, ".devices");
 
-  // Pre-Ride screen: each connected device and its controls.
   await mainMenu(page)
     .getByRole("button", { name: "Workouts", exact: true })
     .click();
@@ -130,7 +123,6 @@ test("wake-up hint and still-not-found nudge are readable at the width", async (
   const turbo = page.locator(".devices__item").filter({ hasText: "Turbo" });
   await turbo.getByRole("button", { name: "Pair", exact: true }).click();
   await expect(turbo).toContainText("Far Turbo");
-  // The Turbo goes out of range: the app searches for it and shows the hint.
   await page.evaluate(() => {
     (
       window as unknown as { __fakeBluetoothDrop: (name: string) => void }

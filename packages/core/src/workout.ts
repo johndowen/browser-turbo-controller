@@ -1,18 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * The Workout notation: a line-based text format modelled on intervals.icu.
- *
- * - A line starting with `-` is a Step: `-<duration> <target>`, with an optional
- *   space after the dash. Durations use h, m and s, alone or combined (`1m30s`).
- *   Targets are a percent of FTP (`58%`) or absolute watts (`250w`). A Ramp is
- *   `-<duration> ramp <from>-<to><unit>`.
- * - Any other non-blank line is a label naming the Steps beneath it.
- * - A standalone `Nx` token on a label line (`Sets 10x`, or just `10x`) repeats
- *   the Steps below it until a blank line, the next label or the end of the text.
- *   The rest of the line, if any, becomes the label; `Sets` then `10x` keeps
- *   `Sets`. `5x8 threshold` has no standalone token, so it is a plain label.
- *   Since any label line ends a repeat block, repeats cannot nest.
- */
 
 export type TargetUnit = "%" | "w";
 
@@ -30,19 +16,16 @@ export type Target =
     };
 
 export interface WorkoutStep {
-  /** 1-based line of the text the Step was written on. */
   readonly line: number;
   readonly label: string;
   readonly durationSeconds: number;
   readonly target: Target;
-  /** Which pass of a repeat block this Step belongs to, or null outside a repeat. */
   readonly repetition: {
     readonly index: number;
     readonly count: number;
   } | null;
 }
 
-/** A Workout with its repeat blocks unrolled into a flat list of Steps. */
 export interface Workout {
   readonly steps: readonly WorkoutStep[];
 }
@@ -136,7 +119,6 @@ export function parseWorkout(text: string): ParseResult {
     if (!trimmed.startsWith("-")) {
       const repeat = /(^|\s)(\d+)x(?=\s|$)/i.exec(trimmed);
       if (repeat && block && block.steps.length === 0) {
-        // A repeat straight after a repeat: say so, and drop the outer one's empty-block error.
         block.nested = true;
         errors.push({
           line,
@@ -201,21 +183,11 @@ export interface PlannedStep extends WorkoutStep {
   readonly startSeconds: number;
 }
 
-/**
- * The planned per-second timeline of a Workout. Each second holds the target at
- * its middle, so a Ramp's samples average to the mean of its ends.
- */
 export interface Plan {
   readonly steps: readonly PlannedStep[];
   readonly durationSeconds: number;
-  /** Index into steps for each second. */
   readonly stepAt: readonly number[];
-  /** Planned watts per second, or null without an FTP. */
   readonly watts: readonly number[] | null;
-  /**
-   * Planned percent of FTP per second, or null when it cannot be known: without
-   * an FTP an absolute-watts Step has no percentage.
-   */
   readonly percent: readonly number[] | null;
 }
 

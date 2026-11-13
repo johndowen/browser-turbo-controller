@@ -8,6 +8,7 @@ import {
   spacingProblems,
   spacingTokens,
 } from "./checks.mjs";
+import { commentProblems, stripComments } from "./comments.mjs";
 
 const glossary = `**Workout**:
 A plan.
@@ -72,5 +73,48 @@ describe("ADR numbers", () => {
     const found = adrProblems(["0008-a.md", "0008-b.md", "0009-c.md"]);
     assert.equal(found.length, 1);
     assert.match(found[0], /0008/);
+  });
+});
+
+describe("comments", () => {
+  it("flags line, block, doc, css and hash comments", () => {
+    assert.equal(commentProblems("a.ts", "const a = 1; // why\n").length, 1);
+    assert.equal(
+      commentProblems("a.ts", "/** doc */\nexport const a = 1;\n").length,
+      1,
+    );
+    assert.equal(
+      commentProblems("a.css", "/* x */\na { color: red; }\n").length,
+      1,
+    );
+    assert.equal(commentProblems("a.sh", "echo hi # why\n").length, 1);
+  });
+  it("ignores comment markers inside strings, templates, regexes and shell expansions", () => {
+    const dollar = "$";
+    const src = [
+      'const a = "http://x";',
+      `const b = \`${dollar}{"//"} /* \`;`,
+      "const c = /\\//;",
+      "",
+    ].join("\n");
+    assert.deepEqual(commentProblems("a.ts", src), []);
+    const sh = `echo "a #b" ${dollar}{#x} ${dollar}#\n`;
+    assert.deepEqual(commentProblems("a.sh", sh), []);
+  });
+  it("keeps directives that tools read", () => {
+    const src =
+      '// biome-ignore lint/x: y\n// @ts-expect-error z\n/// <reference types="vite/client" />\n';
+    assert.deepEqual(commentProblems("a.ts", src), []);
+    assert.deepEqual(commentProblems("a.sh", "#!/usr/bin/env bash\n"), []);
+    assert.deepEqual(
+      commentProblems("a.css", "/* biome-ignore-all lint/x: y */\n"),
+      [],
+    );
+  });
+  it("strips a whole-line comment with its line and a trailing one without", () => {
+    assert.equal(
+      stripComments("a.ts", "// x\nconst a = 1; // y\n"),
+      "const a = 1;\n",
+    );
   });
 });

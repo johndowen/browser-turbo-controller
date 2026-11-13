@@ -1,5 +1,4 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: selector order is intentional; reordering CSS risks visual change */
-/* Ride screen: full-width dark, centred; main column first on phones. */
 .ride-screen {
   max-width: 1100px;
   margin: 0 auto;
@@ -214,7 +213,6 @@
   line-height: 1.2;
 }
 
-/* Compact on short screens: the page is not given a fixed height, each part is sized from the viewport. */
 .ride-card {
   margin: var(--space-2) 0;
 }
@@ -226,7 +224,6 @@
   padding: var(--space-1) var(--space-2);
 }
 
-/* Wide screens: readouts left, profile, status and Laps right, so the Laps table gets its own area. */
 @media (min-width: 900px) {
   .ride-main {
     max-width: none;

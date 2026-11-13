@@ -1,15 +1,11 @@
 name: Promote to release
 
-# ADR 0007: `release` only ever moves to a `main` commit whose CI run passed
-# completely (every job, including the Browser check). workflow_run with
-# conclusion == success means exactly that. Nobody pushes to `release` by hand.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
 
-# Never cancel a promotion midway; queue them instead.
 concurrency:
   group: promote-release
   cancel-in-progress: false
@@ -36,6 +32,5 @@ jobs:
             echo "release already contains $SHA; nothing to do"
             exit 0
           fi
-          # No --force: git rejects the push unless it is a fast-forward.
           git push origin "$SHA:refs/heads/release"
           echo "release is now at $SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Pushes the clone's current branch to main, only as a fast-forward, without
-# switching branches. Usage: ship.sh [--dry-run]
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF/common.sh"
 

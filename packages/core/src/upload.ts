@@ -1,8 +1,3 @@
-/**
- * Upload of a finished Ride to intervals.icu (ADR 0005). The Rider's athlete ID
- * and API key live only in the profile; they are never read by the Ride File
- * or FIT export. The service sits behind `RideUploader` so tests use a fake.
- */
 import { exportFit } from "./fit.js";
 
 export interface IntervalsCredentials {
@@ -31,10 +26,8 @@ export interface RideUploader {
   ): Promise<UploadResult>;
 }
 
-/** A multipart POST with basic authentication, resolving to the HTTP status; rejects on network failure. */
 export type IntervalsPost = (request: {
   readonly url: string;
-  /** The web adapter sends this as HTTP basic authentication, user `API_KEY`. */
   readonly apiKey: string;
   readonly filename: string;
   readonly body: Uint8Array<ArrayBuffer>;
@@ -42,7 +35,6 @@ export type IntervalsPost = (request: {
 
 const API = "https://intervals.icu/api/v1/athlete";
 
-/** The intervals.icu uploader: maps HTTP outcomes to clear Rider-facing messages. */
 export function intervalsIcuUploader(post: IntervalsPost): RideUploader {
   return {
     async upload(fit, filename, { athleteId, apiKey }) {
@@ -87,16 +79,11 @@ export function intervalsIcuUploader(post: IntervalsPost): RideUploader {
   };
 }
 
-/** Records which Rides were uploaded. */
 export interface UploadLedger {
   isUploaded(rideId: string): boolean;
   markUploaded(rideId: string): Promise<void>;
 }
 
-/**
- * Uploads the Ride's FIT export. A Ride already uploaded is not sent again; a
- * duplicate reported by the service counts as uploaded, since it is there.
- */
 export async function uploadRide(
   rideId: string,
   lines: readonly string[],

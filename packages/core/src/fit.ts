@@ -1,25 +1,14 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * FIT export: generates a FIT activity file from a finished Ride File on demand
- * (ADR 0001: the live format is JSONL, FIT is only ever an export).
- *
- * Each sample covers the second ending at its timestamp. Pauses, Turbo drops and
- * crash gaps record no samples, so they appear as a timer stop and start event
- * around the gap and no record is invented inside it. A Resumed Ride is one
- * Ride File and so exports as one activity (one session).
- */
 import { calculate } from "./calc.js";
 import { foldRideFile, type RideSample, type RideState } from "./ride.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const GAP_MS = 1500;
-/** Distance in the FIT scale of 100 per metre, speed 1000 per m/s. */
 const DISTANCE_SCALE = 100;
 const SPEED_SCALE = 1000;
 const LAP_AVG = { power: 19, heartRate: 15, cadence: 17 };
 const SESSION_AVG = { power: 20, heartRate: 16, cadence: 18 };
 
-// FIT base types.
 const ENUM = 0x00;
 const UINT8 = 0x02;
 const UINT16 = 0x84;
@@ -27,7 +16,6 @@ const UINT32 = 0x86;
 const UINT32Z = 0x8c;
 const STRING = 0x07;
 
-// Global message numbers.
 const FILE_ID = 0;
 const SESSION = 18;
 const LAP = 19;
@@ -35,7 +23,6 @@ const RECORD = 20;
 const EVENT = 21;
 const WORKOUT = 26;
 const ACTIVITY = 34;
-/** FIT sport cycling, and sub sport virtual activity (what Strava shows as a virtual ride). */
 const SPORT_CYCLING = 2;
 const SUB_SPORT_VIRTUAL = 58;
 const WORKOUT_NAME_BYTES = 32;
@@ -43,9 +30,7 @@ const WORKOUT_NAME_BYTES = 32;
 interface Field {
   readonly num: number;
   readonly type: number;
-  /** Absent values are written as the type's invalid value. */
   readonly value: number | null | undefined;
-  /** Text for a STRING field, written null-terminated in a fixed width. */
   readonly text?: string;
   readonly size?: number;
 }
@@ -89,7 +74,6 @@ function littleEndian(value: number, size: number): number[] {
   );
 }
 
-/** Code point as UTF-8 bytes. */
 function utf8(codePoint: number): number[] {
   if (codePoint < 0x80) return [codePoint];
   if (codePoint < 0x800)
@@ -108,7 +92,6 @@ function utf8(codePoint: number): number[] {
   ];
 }
 
-/** UTF-8 cut on a character boundary, null-terminated, zero padded to the width. */
 function fitText(text: string, width: number): number[] {
   const bytes: number[] = [];
   for (const ch of text) {
@@ -123,7 +106,6 @@ class FitWriter {
   private readonly data: number[] = [];
   private readonly defined = new Map<number, string>();
 
-  /** Writes a data message, preceded by its definition when the local slot changes. */
   message(local: number, globalNum: number, fields: readonly Field[]): void {
     const shape = `${globalNum}:${fields.map((f) => `${f.num}/${f.type}`).join(",")}`;
     if (this.defined.get(local) !== shape) {
@@ -199,7 +181,6 @@ function summary(span: Span) {
   };
 }
 
-/** Lap and session messages share a shape but number their average fields differently. */
 function spanFields(
   index: number,
   span: Span,
@@ -237,10 +218,6 @@ function timerEvent(ts: number, start: boolean): Field[] {
   ];
 }
 
-/**
- * Builds a FIT activity file from a finished Ride File's lines. Throws if the
- * Ride did not finish or recorded no samples.
- */
 export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   const state: RideState = foldRideFile(lines);
   if (state.phase !== "finished")
@@ -251,7 +228,6 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
       "This Ride recorded no samples, so there is nothing to export",
     );
 
-  // Empty Laps (a skipped Step) have no time to describe and are left out.
   const laps = state.laps.filter((l) => l.sampleCount > 0);
   const lapEndsAt = new Map<number, number[]>();
   laps.forEach((l, i) => {
@@ -262,7 +238,6 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
     ]);
   });
 
-  /** The running distance before a sample; a Ride File from before Virtual Speed has none. */
   const distanceBefore = (index: number) =>
     index === 0 ? 0 : (samples[index - 1]!.distance ?? null);
 
@@ -320,7 +295,6 @@ export function exportFit(lines: readonly string[]): Uint8Array<ArrayBuffer> {
   });
   w.message(1, EVENT, timerEvent(last.ts, false));
 
-  // The same numbers Analysis shows for the Ride; total work is in joules.
   const stats = calculate(
     samples.map((p) => p.power),
     state.ftp,

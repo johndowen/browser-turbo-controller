@@ -1,5 +1,3 @@
-// Behaviour tests for the Workout Library and the Rider's profile, driven
-// through the core seam with an in-memory store standing in for IndexedDB.
 import { describe, expect, it } from "vitest";
 import { Library, type LibraryStore, memoryLibraryStore } from "./index.js";
 

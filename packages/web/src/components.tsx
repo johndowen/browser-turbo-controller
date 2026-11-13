@@ -5,13 +5,6 @@ import type {
   Ref,
 } from "react";
 
-/**
- * The component catalogue: the only buttons, cards, chips, headers, dialogs,
- * empty states and stat pills a screen may use. Every state of each one is on
- * the catalogue page (Catalogue.tsx, reached at #catalogue). Styles are in
- * components.css and use the design tokens only.
- */
-
 const join = (...parts: (string | false | undefined)[]): string =>
   parts.filter(Boolean).join(" ");
 
@@ -19,17 +12,13 @@ export type ButtonVariant = "secondary" | "primary" | "danger";
 
 export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> {
-  /** primary: the one main action on a screen. danger: destroys something. */
   variant?: ButtonVariant;
-  /** Smaller, for rows of controls inside an editor. */
   compact?: boolean;
-  /** A full-width, left-aligned row, for a list of choices. */
   block?: boolean;
   className?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** The one button. Defaults to type="button" so it never submits by accident. */
 export function Button({
   variant = "secondary",
   compact = false,
@@ -53,7 +42,6 @@ export function Button({
   );
 }
 
-/** A raised panel that groups one thing. With onSelect the whole card is one button that opens what it shows (selected marks the chosen one). status colours the edge; compact tightens padding and gaps. */
 export function Card({
   as: Tag = "div",
   className,
@@ -97,7 +85,6 @@ export function Card({
   );
 }
 
-/** A collapsible panel on a card: the title is a native summary, so Enter and Space toggle it and focus is visible. */
 export function Section({
   title,
   defaultOpen,
@@ -119,7 +106,6 @@ export function Section({
   );
 }
 
-/** A label, or (with onClick) a filter that is on or off. */
 export function Chip({
   children,
   selected,
@@ -129,12 +115,10 @@ export function Chip({
   label,
 }: {
   children: ReactNode;
-  /** Whether a filter is on. Leave out for a chip that just does something when pressed. */
   selected?: boolean;
   onClick?: () => void;
   disabled?: boolean;
   className?: string;
-  /** Accessible name when the visible text is not enough. */
   label?: string;
 }) {
   if (!onClick)
@@ -153,7 +137,6 @@ export function Chip({
   );
 }
 
-/** A row of Chips where each one is a filter or tab; the Rider picks one value. */
 export function FilterBar<T extends string | number | null>({
   label,
   heading,
@@ -162,7 +145,6 @@ export function FilterBar<T extends string | number | null>({
   onChange,
 }: {
   label: string;
-  /** A muted uppercase row label shown before the chips. */
   heading?: string;
   options: readonly { value: T; label: string; disabled?: boolean }[];
   value: T;
@@ -194,7 +176,6 @@ export function FilterBar<T extends string | number | null>({
   );
 }
 
-/** A screen's heading row: optional leading control, the title, optional trailing control. */
 export function PageHeader({
   title,
   tagline,
@@ -203,7 +184,6 @@ export function PageHeader({
   className,
 }: {
   title: string;
-  /** One short line under the title. */
   tagline?: string;
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -221,7 +201,6 @@ export function PageHeader({
   );
 }
 
-/** A modal box over a dimmed backdrop. The caller owns focus handling and Back. */
 export function Dialog({
   label,
   children,
@@ -234,7 +213,6 @@ export function Dialog({
   children: ReactNode;
   className?: string;
   boxRef?: Ref<HTMLDivElement>;
-  /** Called when the Rider presses the dimmed area outside the box. */
   onBackdropClick?: () => void;
   onKeyDown?: HTMLAttributes<HTMLDivElement>["onKeyDown"];
 }) {
@@ -261,7 +239,6 @@ export function Dialog({
   );
 }
 
-/** What an empty screen says: an icon, one short sentence, and its next action(s). */
 export function EmptyState({
   icon,
   title,
@@ -285,7 +262,6 @@ export function EmptyState({
   );
 }
 
-/** A small figure with its label, such as Load 52. */
 export function StatPill({
   label,
   value,
@@ -301,7 +277,6 @@ export function StatPill({
   );
 }
 
-/** A small state pill: a dot and a short word. ok is green, busy is amber, idle is grey. */
 export function StatusPill({
   tone = "idle",
   children,

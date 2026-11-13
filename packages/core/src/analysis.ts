@@ -1,13 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Analysis: the post-Ride review of a finished Ride File. Everything is derived
- * from the Ride File by folding it, and the headline numbers come from the same
- * calculation module as the Workout editor preview, applied to the recorded
- * samples, so planned and ridden figures compare directly.
- *
- * Pauses and crash gaps record no samples, so they never enter an average; they
- * are reported as gaps and break the chart's lines.
- */
 import { calculate, type PowerStats } from "./calc.js";
 import {
   analyseOutdoorRide,
@@ -35,14 +26,11 @@ export interface LapRow {
   readonly startSecond: number;
   readonly sampleCount: number;
   readonly averagePower: number | null;
-  /** Average over the seconds the heart-rate strap was read, or null if none. */
   readonly averageHeartRate: number | null;
   readonly averageTarget: number | null;
-  /** Average power as a percent of average target: how closely the target was hit. */
   readonly targetAccuracy: number | null;
 }
 
-/** Laps shown together: one repeat block ("10 x 20s/40s") or a single Lap. */
 export interface LapGroup {
   readonly label: string;
   readonly laps: readonly LapRow[];
@@ -55,16 +43,12 @@ export interface LapGroup {
 
 export interface GapRow {
   readonly reason: PauseReason;
-  /** Timestamp the gap starts at, and seconds from the Ride's start. */
   readonly from: number;
   readonly startSecond: number;
-  /** Length of the gap; for a crash gap it runs until the Rider Resumed. */
   readonly seconds: number;
 }
 
-/** Aligned arrays for the time-series chart; null breaks the line at a gap. */
 export interface ChartSeries {
-  /** Seconds since the Ride started (wall time, so gaps keep their width). */
   readonly time: readonly number[];
   readonly power: readonly (number | null)[];
   readonly heartRate: readonly (number | null)[];
@@ -75,27 +59,19 @@ export interface Analysis {
   readonly name: string;
   readonly ftp: number;
   readonly startedAt: number;
-  /** Wall-clock seconds from start to the last line, gaps included. */
   readonly elapsedSeconds: number;
-  /** Numbers for the recorded samples; null if nothing was recorded. */
   readonly ridden: PowerStats | null;
-  /** The same numbers for the Workout as planned (before any Intensity Adjustment). */
   readonly planned: PowerStats | null;
-  /** Ridden Load minus planned Load, or null if either is missing. */
   readonly loadDifference: number | null;
-  /** Average over the seconds the heart-rate strap was read, or null if none. */
   readonly averageHeartRate: number | null;
-  /** Distance ridden in metres, or null in a Ride File from before Virtual Speed. */
   readonly distanceMeters: number | null;
   readonly laps: readonly LapRow[];
   readonly groups: readonly LapGroup[];
   readonly gaps: readonly GapRow[];
   readonly chart: ChartSeries;
-  /** Set for an Outdoor Ride: its Load and where it came from (null for an Indoor Ride). */
   readonly outdoorLoad: {
     readonly source: LoadSource;
     readonly load: number;
-    /** True for an indoor activity synced from intervals.icu. */
     readonly indoor?: boolean;
   } | null;
 }
@@ -147,7 +123,6 @@ function lapRows(state: RideState): LapRow[] {
   });
 }
 
-/** Sample-weighted mean of a per-Lap average. */
 function weighted(
   laps: readonly LapRow[],
   pick: (l: LapRow) => number | null,
@@ -180,7 +155,6 @@ function makeGroup(label: string, laps: readonly LapRow[]): LapGroup {
     laps,
     sampleCount: laps.reduce((n, l) => n + l.sampleCount, 0),
     averagePower,
-    // Heart-rate averages are weighted by the seconds with a reading, which Laps do not carry; approximate by sample count.
     averageHeartRate: weighted(
       laps,
       (l) => l.averageHeartRate,
@@ -200,11 +174,6 @@ const shortDuration = (s: number) =>
         ? `${s}s`
         : `${Math.floor(s / 60)}m${s % 60}s`;
 
-/**
- * Groups the step Laps of a repeat block, e.g. "10 x 20s/40s". A new block
- * starts when the pass index falls back; manual Laps and Steps outside a repeat
- * stand alone.
- */
 function groupLaps(state: RideState, laps: readonly LapRow[]): LapGroup[] {
   const groups: LapGroup[] = [];
   let run: LapRow[] = [];
@@ -269,7 +238,6 @@ function chartOf(state: RideState, startedAt: number): ChartSeries {
   const target: (number | null)[] = [];
   let previous: number | null = null;
   for (const s of state.samples) {
-    // More than a missed tick apart means a gap: a null point breaks the line.
     if (previous !== null && s.ts - previous > 1500) {
       time.push((previous + 1000 - startedAt) / 1000);
       power.push(null);
@@ -285,7 +253,6 @@ function chartOf(state: RideState, startedAt: number): ChartSeries {
   return { time, power, heartRate, target };
 }
 
-/** Analyses a Ride File's lines. Throws if the file is unreadable or the Ride did not finish. */
 export function analyseRide(lines: readonly string[]): Analysis {
   const outdoor = readOutdoorRide(lines);
   if (outdoor) return analyseOutdoorRide(outdoor);
@@ -329,23 +296,17 @@ export interface RideSummary {
   readonly startedAt: number;
   readonly durationSeconds: number;
   readonly load: number | null;
-  /** Load of the Workout as planned, to compare with rides of the same Workout. */
   readonly plannedLoad: number | null;
-  /** True for an Outdoor Ride (the card carries an outdoor label). */
   readonly outdoor: boolean;
-  /** Where the Load came from. An Indoor Ride's Load is calculated from its power. */
   readonly loadSource: LoadSource;
   readonly averagePower: number | null;
   readonly averageHeartRate: number | null;
-  /** Metres, or null when the Ride File has no distance. */
   readonly distanceMeters: number | null;
-  /** Power over the Ride in equal time slices, each with its Zone index, for a small graph. */
   readonly powerGraph: readonly PowerSlice[];
 }
 
 export interface PowerSlice {
   readonly percentOfFtp: number;
-  /** Zone index, 0 = Z1 ... 6 = Z7. */
   readonly zone: number;
 }
 
@@ -366,7 +327,6 @@ function powerGraph(powers: readonly number[], ftp: number): PowerSlice[] {
   return slices;
 }
 
-/** Finished Rides, newest first. Unfinished and unreadable Ride Files are skipped, not deleted. */
 export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
   const rides: RideSummary[] = [];
   for (const id of await store.ids()) {
@@ -415,11 +375,8 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           a.ftp,
         ),
       });
-    } catch {
-      // An unreadable Ride File is left out of the list, not deleted.
-    }
+    } catch {}
   }
-  // A synced copy of a session the app recorded itself is hidden: one ride, the app's.
   const own = rides.filter((r) => !isOutdoorRideId(r.id));
   return rides
     .filter(

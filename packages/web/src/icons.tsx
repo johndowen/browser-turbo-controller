@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** The one icon set: simple 24px line icons drawn inline, so nothing loads from a font or CDN. */
 export type IconName =
   | "workouts"
   | "calendar"
@@ -101,7 +100,6 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
 };
 
-/** Decorative: the button or heading beside it carries the name. */
 export function Icon({ name }: { name: IconName }) {
   return (
     <svg

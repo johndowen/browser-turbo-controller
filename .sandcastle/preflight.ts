@@ -1,16 +1,12 @@
-// Checks that the loop can run, before it starts. Every failure is one plain
-// line saying what to do, instead of a stack trace from deep inside a run.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export type TokenState = "missing" | "ok" | "rejected" | "unreachable";
 
-/** What the loop needs to be true, gathered from the machine. */
 export interface Facts {
   branch: string;
   dirty: boolean;
-  /** Whether the current branch contains origin/main. "unknown" when origin could not be fetched. */
   containsOriginMain: boolean | "unknown";
   githubToken: TokenState;
   claudeAuth: boolean;
@@ -20,7 +16,6 @@ export interface Facts {
 
 const PROTECTED_BRANCHES = ["main", "release"];
 
-/** One plain line per thing that stops the loop. Empty means it can start. */
 export function problemsFor(facts: Facts, image: string): string[] {
   const problems: string[] = [];
   if (PROTECTED_BRANCHES.includes(facts.branch) || facts.branch === "") {
@@ -70,7 +65,6 @@ export function problemsFor(facts: Facts, image: string): string[] {
   return problems;
 }
 
-/** Reads KEY=value lines, ignoring comments and blank lines. Quotes are removed. */
 export function parseEnv(text: string): Record<string, string> {
   const values: Record<string, string> = {};
   for (const raw of text.split(/\r?\n/)) {
@@ -108,7 +102,6 @@ function containsOriginMain(): boolean | "unknown" {
   );
 }
 
-/** Gathers the facts from this machine and returns the problems, if any. */
 export async function preflight(image: string): Promise<string[]> {
   const envPath = fileURLToPath(new URL(".env", import.meta.url));
   const env = existsSync(envPath)

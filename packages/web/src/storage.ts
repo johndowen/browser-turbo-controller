@@ -13,7 +13,6 @@ const DB_VERSION = 3;
 const WORKOUTS = "workouts";
 const PROFILE = "profile";
 const PLANS = "plans";
-/** One record per Ride File line, keyed by [ride, seq] (ADR 0003). */
 const RIDE_LINES = "rideLines";
 const BY_RIDE = "byRide";
 const PROFILE_KEY = "rider";
@@ -43,7 +42,6 @@ function openDatabase(): Promise<IDBDatabase> {
   return request(req);
 }
 
-/** Resolves once the write is committed, so a reload always sees it. */
 function write(
   db: IDBDatabase,
   store: string,
@@ -61,7 +59,6 @@ function write(
 let database: Promise<IDBDatabase> | null = null;
 const shared = () => (database ??= openDatabase());
 
-/** The Workout Library and profile kept in IndexedDB, local to this browser. */
 export async function indexedDbLibraryStore(): Promise<LibraryStore> {
   const db = await shared();
   return {
@@ -99,11 +96,6 @@ interface RideLine {
 
 const linesOf = (id: string) => IDBKeyRange.bound([id, 0], [id, Infinity]);
 
-/**
- * Ride Files kept in IndexedDB, one record per line (ADR 0003). Each append is
- * its own transaction, committed in order, so a crash loses at most the line
- * in flight. A failed write is reported, never retried silently.
- */
 export async function indexedDbRideFileStore(
   onWriteError: (error: unknown) => void,
 ): Promise<RideFileStore> {
@@ -154,7 +146,6 @@ export async function indexedDbRideFileStore(
   };
 }
 
-/** Asks the browser not to evict local data. A refusal is not an error. */
 export async function requestPersistentStorage(): Promise<boolean> {
   try {
     return (await navigator.storage?.persist?.()) ?? false;
@@ -163,7 +154,6 @@ export async function requestPersistentStorage(): Promise<boolean> {
   }
 }
 
-/** Offers bytes to the Rider as a downloaded file. */
 export function downloadFile(
   filename: string,
   data: BlobPart,
@@ -177,12 +167,10 @@ export function downloadFile(
   URL.revokeObjectURL(url);
 }
 
-/** Offers text to the Rider as a downloaded file. */
 export function downloadText(filename: string, text: string): void {
   downloadFile(filename, text, "text/plain");
 }
 
-/** The intervals.icu activities endpoint over fetch: multipart file, HTTP basic authentication. */
 export const postToIntervals: IntervalsPost = async ({
   url,
   apiKey,
@@ -203,7 +191,6 @@ export const postToIntervals: IntervalsPost = async ({
   return { status: response.status };
 };
 
-/** The intervals.icu GET over fetch with HTTP basic authentication. */
 export const getFromIntervals: IntervalsGet = async ({ url, apiKey }) => {
   const response = await fetch(url, {
     headers: { Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}` },

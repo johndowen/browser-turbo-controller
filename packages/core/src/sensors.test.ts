@@ -1,7 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// The heart-rate strap and power meter adapters pass one device-port contract
-// (simulated devices and recorded-byte-fixture adapters), then Ride behaviour.
 import { describe, expect, it } from "vitest";
 import {
   connectHeartRateStrap,
@@ -124,11 +122,11 @@ describe("sensor protocols", () => {
   it("reads 8-bit and 16-bit heart rate and ignores malformed or zero notifications", async () => {
     const f = fixtureLink();
     const strap = await connectHeartRateStrap(f.link, { wait: f.wait });
-    f.notify(Uint8Array.from([0x01, 0x2c, 0x01])); // 300 bpm, 16-bit
+    f.notify(Uint8Array.from([0x01, 0x2c, 0x01]));
     expect(strap.reading().heartRate).toBe(300);
-    f.notify(Uint8Array.from([0x01, 0x2c])); // truncated
+    f.notify(Uint8Array.from([0x01, 0x2c]));
     expect(strap.reading().heartRate).toBe(300);
-    f.notify(Uint8Array.from([0x00, 0])); // no contact
+    f.notify(Uint8Array.from([0x00, 0]));
     expect(strap.reading().heartRate).toBeNull();
   });
 });

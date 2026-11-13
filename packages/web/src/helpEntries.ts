@@ -1,4 +1,3 @@
-/** Where a Help entry takes the Rider. */
 export type HelpTarget = "workouts" | "calendar" | "connections";
 
 export interface HelpEntry {
@@ -8,7 +7,6 @@ export interface HelpEntry {
   readonly target: HelpTarget;
 }
 
-/** The how-do-I questions, in the Rider's words. */
 export const HELP_ENTRIES: readonly HelpEntry[] = [
   {
     question: "How do I create a Workout?",

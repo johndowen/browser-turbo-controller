@@ -1,4 +1,3 @@
-/* Floating bottom menu: full width on phones, centred and capped to the content column on large screens. */
 .bottom-menu {
   position: fixed;
   left: 50%;

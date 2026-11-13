@@ -34,12 +34,6 @@ function Highlighted({ line }: { line: LineAnalysis }): ReactNode {
   return out;
 }
 
-/**
- * Text mode: the notation textarea over a highlighted mirror, with a readout
- * and any error beside each line, suggestion chips for the fragment at the
- * caret, and quick-add buttons. Typing never changes the text; only a chip or
- * quick-add the Rider presses does.
- */
 export function TextNotation({
   text,
   onTextChange,

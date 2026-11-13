@@ -1,12 +1,3 @@
-/**
- * Backing up all of the Rider's data to one file: the Profile, the Workout
- * Library and every Ride File, and nothing else. The Profile is copied field
- * by field so credentials (the intervals.icu key now, tokens later) can never
- * reach the file (ADR 0005). Known devices are left out too: a device
- * identifier means nothing in another browser (ADR 0010). The file records a
- * version so a later restore can tell which layout it is reading.
- */
-
 import type { DeviceMemory } from "./deviceSearch.js";
 import type {
   Library,
@@ -24,15 +15,11 @@ export const BACKUP_VERSION = 1;
 export interface BackupInput {
   readonly profile: Profile;
   readonly workouts: readonly StoredWorkout[];
-  /** Planned Workouts. Backups made before they existed have none. */
   readonly plans?: readonly PlannedWorkout[];
-  /** The ids of every stored Ride File. */
   readonly rideIds: readonly string[];
-  /** A Ride File's lines, oldest first. */
   readonly readRide: (id: string) => Promise<readonly string[]>;
 }
 
-/** The Profile fields a backup keeps. Anything not listed here is left out. */
 function backedUpProfile(profile: Profile): Profile {
   return {
     ftp: profile.ftp,
@@ -52,12 +39,6 @@ function backedUpProfile(profile: Profile): Profile {
   };
 }
 
-/**
- * The backup file as consecutive pieces of JSON text. Joined in order they
- * form one JSON document. Each Ride File is read and turned into text on its
- * own, so with many Rides the work is spread over many asynchronous steps
- * instead of one long block, and only one Ride File is in memory at a time.
- */
 export async function* backupChunks(
   input: BackupInput,
 ): AsyncGenerator<string, void, void> {
@@ -86,7 +67,6 @@ export async function* backupChunks(
   yield "]}";
 }
 
-/** The whole backup as one string. */
 export async function serialiseBackup(input: BackupInput): Promise<string> {
   let text = "";
   for await (const chunk of backupChunks(input)) text += chunk;
@@ -154,12 +134,6 @@ function readProfile(v: unknown): Profile | null {
   };
 }
 
-/**
- * Reads a backup file's text and checks all of it. Nothing is applied here:
- * a file that is empty, damaged, of an unknown version or from a newer
- * version is refused with a plain message, so the caller can stop before any
- * existing data is touched.
- */
 export function parseBackup(text: string): BackupParse {
   if (text.trim() === "")
     return {
@@ -236,10 +210,6 @@ async function clearRides(rides: RideFileStore): Promise<void> {
   for (const id of await rides.ids()) rides.file(id).clear();
 }
 
-/**
- * Replaces all existing data with a parsed backup. The Rider must already
- * have accepted the replace warning. The intervals.icu key is not restored.
- */
 export async function restoreBackup(
   backup: Backup,
   target: { readonly library: Library; readonly rides: RideFileStore },
@@ -256,7 +226,6 @@ export async function restoreBackup(
   );
 }
 
-/** Removes the Profile, every Workout, every Ride File and every Known device. */
 export async function deleteAllData(target: {
   readonly library: Library;
   readonly rides: RideFileStore;

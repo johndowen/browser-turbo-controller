@@ -32,7 +32,6 @@ import "./fitness.css";
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
-/** Class suffix per Form zone; the colours live in fitness.css so they are themed. */
 const ZONE_CLASS: Record<FormZone["name"], string> = {
   "Very fresh": "very-fresh",
   Fresh: "fresh",
@@ -41,7 +40,6 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
   "High risk": "high-risk",
 };
 
-/** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
 export function FitnessView({
   library,
   rideFiles,
@@ -60,7 +58,6 @@ export function FitnessView({
 
   useEffect(() => {
     listRides(rideFiles).then(
-      // The series runs from the first Load to today so the lines are warmed up.
       (rides) =>
         setSeries(
           trainingCalendar({
@@ -88,7 +85,6 @@ export function FitnessView({
   );
 }
 
-/** The Fitness screen below its header, from the Training Calendar's series (null while loading). */
 export function FitnessBody({
   series,
   error,
@@ -159,7 +155,6 @@ export function FitnessBody({
   );
 }
 
-/** Position of a day's centre as a percentage of the width, shared by every panel so days line up. */
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
 function FitnessChart({ days }: { days: readonly FitnessDay[] }) {

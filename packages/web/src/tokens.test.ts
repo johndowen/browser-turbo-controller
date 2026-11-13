@@ -33,7 +33,6 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** WCAG AA: 4.5 for text, 3 for non-text parts of the interface. */
 const PAIRS: readonly (readonly [string, string, number])[] = [
   ["text", "bg", 4.5],
   ["text", "card", 4.5],

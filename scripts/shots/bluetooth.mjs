@@ -1,7 +1,3 @@
-// Simulated heart-rate strap for scenarios with "bluetooth": "heart-rate-strap" (issue #203).
-// Chromium's BluetoothEmulation DevTools domain stands in for the radio, so the app's real
-// Web Bluetooth code (requestDevice, connect, getPrimaryService, startNotifications) runs unmodified.
-// It cannot push notifications by itself (see the issue comment), so no heart-rate values arrive.
 export const BLUETOOTH_ARGS = ["--enable-features=WebBluetooth"];
 
 const HEART_RATE_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb";
@@ -34,12 +30,10 @@ export async function simulateHeartRateStrap(browser, page) {
       properties: { notify: true, read: true },
     },
   );
-  // Subscribing writes the client characteristic configuration descriptor; without it, "Not supported".
   await radio.send("BluetoothEmulation.addDescriptor", {
     characteristicId,
     descriptorUuid: CCCD,
   });
-  // The emulation waits for an answer to every operation.
   radio.on("BluetoothEmulation.gattOperationReceived", (e) =>
     radio.send(
       "BluetoothEmulation.simulateGATTOperationResponse",
@@ -58,7 +52,6 @@ export async function simulateHeartRateStrap(browser, page) {
       ok(e.type, { descriptorId: e.descriptorId }),
     ),
   );
-  // The browser's device chooser: pick the first device offered (the event can fire twice).
   const chooser = await page.context().newCDPSession(page);
   await chooser.send("DeviceAccess.enable");
   const answered = new Set();

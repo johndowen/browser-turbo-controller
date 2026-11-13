@@ -15,7 +15,6 @@ const strip = (s: string): string => s.replace(/\/\*[\s\S]*?\*\//g, "");
 const WIDTHS = [390, 768, 1280] as const;
 const REM = 16;
 
-/** Each main screen, the sources that build it, and the stylesheets it relies on. */
 const SCREENS: Record<string, readonly string[]> = {
   setup: ["SetupFlow.tsx", "RiderForm.tsx", "IntervalsForm.tsx"],
   Workouts: [
@@ -64,7 +63,6 @@ const tokens = new Map<string, string>();
 for (const m of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g))
   if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!.trim());
 
-/** Resolve a length (px, rem, var(--token)) to pixels, or null when it is not a plain length. */
 function px(value: string): number | null {
   const v = value.trim();
   const variable = /^var\((--[\w-]+)\)$/.exec(v);
@@ -100,13 +98,11 @@ function classesUsedBy(files: readonly string[]): Set<string> {
 }
 
 function menuHeight(): number {
-  // Item: vertical padding on both sides plus a 1.25em icon, the gap and a normal-height label stacked.
   const item =
     2 * token("--space-3") + 1.25 * REM + token("--space-0") + 1.2 * REM;
   return 2 * token("--space-2") + item;
 }
 
-/** A screen as the stylesheets lay it out: every fixed-width rule it uses becomes a control row. */
 function modelScreen(name: string, viewportWidth: number): LayoutScreen {
   const used = classesUsedBy(SCREENS[name]!);
   const column =

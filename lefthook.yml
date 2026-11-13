@@ -1,4 +1,3 @@
-# Pre-commit runs the same `pnpm check` as local work, the agent loop and CI.
 pre-commit:
   commands:
     check:

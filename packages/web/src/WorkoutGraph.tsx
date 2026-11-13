@@ -23,14 +23,12 @@ const PAD_BOTTOM = 20;
 const GRAPH_W = W - PAD_LEFT - PAD_RIGHT;
 const GRAPH_H = H - PAD_TOP - PAD_BOTTOM;
 
-/** A drag of the selected Step's edge: seconds for the right edge, percent of FTP for the top edge. */
 export interface StepDrag {
   readonly step: number;
   readonly seconds: number;
   readonly percent: number;
 }
 
-/** Drags snap to this many seconds. */
 export const DRAG_SECONDS = 15;
 
 export function targetText(target: Target): string {
@@ -46,10 +44,8 @@ export function stepName(step: PlannedStep): string {
   return `${step.label || "Step"}${repetition}: ${targetText(step.target)}`;
 }
 
-/** What has been ridden so far, drawn over the plan. */
 export interface RideOverlay {
   readonly samples: readonly RideSample[];
-  /** Workout time reached, including cool-down. */
   readonly playhead: number;
 }
 
@@ -69,13 +65,6 @@ function polyline(
   return d;
 }
 
-/**
- * Hand-rolled SVG graph of a planned Workout, plotted in percent of FTP with
- * one colour per Zone and the FTP line at 100%. Hovering shows the time,
- * planned watts (when an FTP is set), percent of FTP, Zone and Step. With a
- * Ride overlay the plan is faint, recorded power and the target are drawn over
- * it, and the readout adds the recorded power and heart rate.
- */
 export function WorkoutGraph({
   plan,
   percent,
@@ -89,10 +78,8 @@ export function WorkoutGraph({
   percent: readonly number[];
   ftp: number | null;
   ride?: RideOverlay;
-  /** Index of the selected Step in playing order. */
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
-  /** When given, the selected Step shows drag handles; a null drag marks the end of a drag. */
   onDragStep?: (drag: StepDrag | null) => void;
 }) {
   const [hover, setHover] = useState<{

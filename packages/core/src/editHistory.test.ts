@@ -10,7 +10,6 @@ import {
   undoEdit,
 } from "./index.js";
 
-/** Apply an edit the way the builder does: record the text before, then move to the new text. */
 function edit(state: { h: EditHistory; text: string }, next: string) {
   return { h: recordEdit(state.h, state.text), text: next };
 }

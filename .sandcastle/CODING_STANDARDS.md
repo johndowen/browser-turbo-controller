@@ -24,3 +24,9 @@
 ## Files
 
 - Source files use LF line endings (enforced by `.gitattributes`). Do not commit line-ending-only changes.
+
+## Comments
+
+- Do not write comments. `pnpm check` fails on any comment in source, CSS, shell, YAML or Dockerfile.
+- Say it with a name, a type, a test or a lint rule. A decision and its reason belong in `docs/adr`; a term belongs in `GLOSSARY.md`.
+- Tool directives are allowed: `biome-ignore`, `@ts-expect-error`, `v8 ignore`, triple-slash references, shebangs.

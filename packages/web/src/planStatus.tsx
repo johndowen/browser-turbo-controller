@@ -4,19 +4,16 @@ import { Card } from "./components.js";
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
-/** "80% of plan" for an achieved plan with a known percentage (may exceed 100). */
 export const percentText = (day: TrainingDay | undefined): string | null =>
   day?.status === "achieved" && day.percent !== null
     ? `${Math.round(day.percent)}% of plan`
     : null;
 
-/** Planned and ridden Load for a week, with the end-of-week Fitness, Fatigue and Form (labelled Projected when future days are involved). */
 export function WeekPlanSummary({
   week,
   projected,
 }: {
   week: TrainingProjection;
-  /** True when any day of the week is today or later. */
   projected: boolean;
 }) {
   return (
@@ -35,7 +32,6 @@ export function WeekPlanSummary({
   );
 }
 
-/** Muted card for a past Planned Workout nobody rode; not an error. */
 export function NotRiddenCard({ name }: { name: string }) {
   return (
     <Card compact status="muted" className="plan-not-ridden">

@@ -1,6 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for FIT export: a finished Ride File in, FIT bytes out, checked
-// by decoding the bytes with Garmin's standard FIT parser.
 import { Decoder, Stream } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
 import {

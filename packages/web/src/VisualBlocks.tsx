@@ -219,7 +219,6 @@ function Actions({
   );
 }
 
-/** Visual mode: the Steps of a Workout as blocks. Every change is handed back as new notation. */
 export function VisualBlocks({
   model,
   ftp,

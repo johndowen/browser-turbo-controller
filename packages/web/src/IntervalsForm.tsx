@@ -2,7 +2,6 @@ import type { FtpResult, IntervalsCredentials } from "@turbo/core";
 import { type FormEvent, useState } from "react";
 import { Button } from "./components.js";
 
-/** intervals.icu athlete ID and API key, kept in this browser's profile only. */
 export function IntervalsForm({
   credentials,
   onSave,

@@ -1,6 +1,5 @@
 import { type Devices, devices } from "@turbo/core";
 
-/** Devices with nothing known and a browser that finds nothing. */
 export const fresh = (): Devices =>
   devices({
     memory: { list: () => [], remember() {}, forget() {}, clear() {} },

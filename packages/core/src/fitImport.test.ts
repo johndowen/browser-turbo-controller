@@ -1,7 +1,5 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for importing an Outdoor Ride: FIT bytes in, Outdoor Ride out.
-// The FIT files are generated here, so each case controls exactly what it holds.
 import { describe, expect, it } from "vitest";
 import { importFit } from "./index.js";
 
@@ -36,17 +34,13 @@ interface Rec {
 interface Opts {
   serial?: number | null;
   created?: number;
-  /** Seconds offsets of the records (default 0..n-1). */
   records: Rec[];
 }
 
-/** A FIT file with a file_id and one record message per Rec; absent fields are written as invalid. */
 function fit({ serial = 12345, created = START, records }: Opts): Uint8Array {
   const body: number[] = [];
-  // file_id: type(0 u8), serial(3 u32z), time_created(4 u32)
   body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
   body.push(0, 4, ...le(serial ?? 0, 4), ...le(created, 4));
-  // record: timestamp(253 u32), hr(3), cadence(4), distance(5 u32), speed(6 u16), power(7 u16)
   body.push(
     0x41,
     0,

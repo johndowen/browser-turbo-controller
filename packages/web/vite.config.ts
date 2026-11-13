@@ -9,14 +9,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: [
-        "src/**/*.test.{ts,tsx}",
-        // Test-only fake of the browser's Web Bluetooth.
-        "src/testing/**",
-      ],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/testing/**"],
       reporter: ["text-summary", "json-summary"],
-      // Floor values are percentages, set just under the measured level.
-      // See "Coverage floor" in the README for how and when to raise them.
       thresholds: { lines: 23, statements: 22, functions: 13, branches: 17 },
     },
   },

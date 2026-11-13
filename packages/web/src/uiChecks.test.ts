@@ -46,7 +46,7 @@ describe("theme choice", () => {
     });
   });
   afterEach(() => {
-    applyTheme("dark"); // stop any system watcher
+    applyTheme("dark");
     vi.unstubAllGlobals();
   });
 
@@ -151,7 +151,6 @@ describe("Zone colours and Zone pill contrast", () => {
   );
 });
 
-/** Classes written by uPlot, not by our code, that history.css styles. */
 const LIBRARY_CLASSES = new Set(["u-legend"]);
 
 describe("style rules", () => {
@@ -172,7 +171,6 @@ describe("style rules", () => {
         ].map((m) => m[1]!),
       );
       for (const name of names) {
-        // A class counts as used when its name appears in code, including as the stem of a built name such as `ride-zone-${n}`.
         const prefix = name.slice(0, name.lastIndexOf("-") + 1);
         const built = prefix.length > 3 && sources.includes(`${prefix}\${`);
         if (

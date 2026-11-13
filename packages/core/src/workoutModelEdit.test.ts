@@ -24,7 +24,6 @@ const model = (text: string): WorkoutModel => {
   return r.model;
 };
 const text = (m: WorkoutModel) => formatWorkoutModel(m);
-/** A visual edit must survive being written as notation and read back. */
 const roundTrips = (m: WorkoutModel) => expect(model(text(m))).toEqual(m);
 
 describe("Visual mode edits", () => {

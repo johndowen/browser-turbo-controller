@@ -1,6 +1,3 @@
-// Fails when the Playwright version differs between package.json and the
-// sandbox image. A browser installed at one version cannot run tests from
-// another, and the mismatch only shows up as a confusing launch error.
 import { readFileSync } from "node:fs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));

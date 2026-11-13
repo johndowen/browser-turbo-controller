@@ -9,9 +9,6 @@ import {
   simulator,
 } from "./helpers";
 
-// Workouts (Browse, Mine, detail, Text builder), Calendar, Settings, Help and
-// the first-use hints, at every width and in both themes (#242, spec #141).
-
 async function setTheme(page: Page, theme: "Dark" | "Light") {
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   const radio = page.getByRole("radio", { name: theme, exact: true });

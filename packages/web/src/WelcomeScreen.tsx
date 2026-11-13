@@ -1,5 +1,4 @@
 import { Button } from "./components.js";
-/** The first-run Welcome, shown inside the onboarding popup: what the app does, then set up or look around. */
 export function WelcomeScreen({
   onSetUp,
   onLookAround,

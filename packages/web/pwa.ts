@@ -10,8 +10,6 @@ const listFiles = (dir: string, prefix = ""): string[] =>
       : [`${prefix}${entry.name}`],
   );
 
-// Writes sw.js after the build, listing every output file (including public/)
-// so the whole app shell is cached on the first visit.
 export function serviceWorkerPlugin(): Plugin {
   let outDir = "";
   return {

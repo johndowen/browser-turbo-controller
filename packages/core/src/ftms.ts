@@ -1,24 +1,12 @@
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-/**
- * The FTMS (Bluetooth Fitness Machine Service) adapter for the device port.
- * It speaks the protocol (Indoor Bike Data notifications in, Control Point
- * commands out) over a small DOM-free link, so it runs against recorded byte
- * fixtures in tests. The web package supplies a link backed by Web Bluetooth.
- */
 import type { Reading, Turbo } from "./device.js";
 
-/** The GATT plumbing the adapter needs from a connected Turbo. */
 export interface FtmsLink {
   readonly name: string;
-  /** Starts Indoor Bike Data notifications (0x2AD2); each notification is passed to the listener. */
   subscribeBikeData(listener: (data: Uint8Array) => void): Promise<void>;
-  /** Writes the Fitness Machine Control Point (0x2AD9) and resolves with the indicated response. */
   writeControlPoint(request: Uint8Array): Promise<Uint8Array>;
-  /** Called whenever the Bluetooth connection is lost. */
   onDisconnect(listener: () => void): void;
-  /** Tries to re-establish the connection; resolves false (or rejects) if the Turbo is not there. */
   reconnect(): Promise<boolean>;
-  /** Drops the connection on purpose, without trying to reconnect. */
   disconnect(): void;
 }
 
@@ -33,7 +21,6 @@ const OP_RESPONSE = 0x80;
 const RESULT_SUCCESS = 0x01;
 const RESULT_NOT_PERMITTED = 0x05;
 
-/** Decodes an Indoor Bike Data notification; null if it is malformed. */
 export function parseIndoorBikeData(data: Uint8Array): Reading | null {
   if (data.length < 2) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -41,7 +28,6 @@ export function parseIndoorBikeData(data: Uint8Array): Reading | null {
   let at = 2;
   let power: number | null = null;
   let cadence: number | null = null;
-  // Field sizes in flag order; bit 0 is inverted (instantaneous speed is present when it is clear).
   const fields: { present: boolean; size: number; read?: () => void }[] = [
     { present: (flags & 0x0001) === 0, size: 2 },
     { present: (flags & 0x0002) !== 0, size: 2 },
@@ -69,16 +55,13 @@ export function parseIndoorBikeData(data: Uint8Array): Reading | null {
 }
 
 export interface FtmsTurbo extends Turbo {
-  /** Disconnects on purpose and stops trying to reconnect. */
   close(): void;
 }
 
 export interface FtmsOptions {
-  /** Waits between reconnect attempts (core has no timers; the web shell passes one). */
   wait: (ms: number) => Promise<void>;
   retryDelayMs?: number;
   maxReconnectAttempts?: number;
-  /** Told about commands the Turbo refused or that could not be sent. */
   onError?: (message: string) => void;
 }
 
@@ -90,12 +73,6 @@ function resultOf(response: Uint8Array, opcode: number): number | null {
     : null;
 }
 
-/**
- * Takes control of a connected Turbo (request control, start) and returns it
- * as a device-port Turbo. If the connection drops it reports disconnected and
- * keeps trying to reconnect; it reports connected again when it succeeds.
- * Rejects if the Turbo refuses control.
- */
 export async function connectFtmsTurbo(
   link: FtmsLink,
   options: FtmsOptions,
@@ -147,9 +124,7 @@ export async function connectFtmsTurbo(
           if (!closed) setConnected(true);
           return;
         }
-      } catch {
-        // Not there yet; try again.
-      }
+      } catch {}
       await wait(retryDelayMs);
     }
   };

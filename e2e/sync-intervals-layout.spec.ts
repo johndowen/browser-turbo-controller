@@ -1,9 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, mainMenu } from "./helpers";
 
-// The real intervals.icu service is never called: every request to it is
-// answered here.
-
 async function stubIntervals(page: Page, requests: string[]) {
   await page.route("https://intervals.icu/**", (route) => {
     requests.push(route.request().url());
@@ -85,8 +82,6 @@ for (const theme of ["Dark", "Light"] as const) {
     }, width);
     expect(faults).toEqual([]);
 
-    // One Tab stop for the option group, then the Sync button; arrows move
-    // between options.
     const sixWeeks = form.getByRole("radio", { name: "6 weeks" });
     await expect(sixWeeks).toBeChecked();
     await expect(form.getByText(/large range/)).toHaveCount(0);
@@ -102,7 +97,6 @@ for (const theme of ["Dark", "Light"] as const) {
     await expect(
       form.getByRole("radio", { name: "Since start" }),
     ).toBeChecked();
-    // Options and Sync share one line in one card (wide screens).
     if (width >= 600) {
       const tops = await Promise.all(
         [sixWeeks, sync].map((l) =>

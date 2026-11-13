@@ -129,7 +129,6 @@ test("screen changes reset scroll and Settings controls clear the floating menu"
   const menuBox = await mainMenu(page).boundingBox();
   expect(lastBox).not.toBeNull();
   expect(menuBox).not.toBeNull();
-  // The desktop sidebar is beside the content, not over it.
   if (lastBox && menuBox && (page.viewportSize()?.width ?? 0) < 1024)
     expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(menuBox.y);
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();

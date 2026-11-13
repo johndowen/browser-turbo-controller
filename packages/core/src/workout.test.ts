@@ -1,6 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for the Workout notation and the planned timeline, lifted from
-// the prototype (prototypes/calc.test.js) and extended for the rules in issue #3.
 import { describe, expect, it } from "vitest";
 import { calculate, type Plan, parseWorkout, planWorkout } from "./index.js";
 

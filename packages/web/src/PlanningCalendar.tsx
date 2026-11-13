@@ -24,15 +24,9 @@ import { Button, Card, Chip, FilterBar } from "./components.js";
 
 const WEEKS = 4;
 
-/** Plan Load as shown on a card: rounded, or a prompt to set the FTP. */
 export const planLoadText = (plan: PlannedWorkout) =>
   plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
 
-/**
- * The next weeks as days the Rider can plan on. Tapping a day opens a choice
- * of Workout from Browse or Workout Library; Planned Workouts show as cards that
- * can be moved to another date or removed. No drag and drop.
- */
 export function PlanningCalendar({
   library,
   onChange,
@@ -48,14 +42,10 @@ export function PlanningCalendar({
   onChange: () => void;
   today?: string;
   initialPickDate?: string | null;
-  /** Starts expanded. Plan ahead is collapsed unless a day is already chosen. */
   initialOpen?: boolean;
-  /** Kept Rides; a Ride on a planned date takes the plan's place. */
   rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
-  /** Ride a plan, using the plan's own copy of the Workout. */
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
-  /** Opens Settings, so a Rider with no FTP can set it. */
   onOpenSettings?: (() => void) | undefined;
 }) {
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);

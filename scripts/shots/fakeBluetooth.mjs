@@ -1,14 +1,3 @@
-// Scripted fake navigator.bluetooth for scenarios with "fakeBluetooth" (issue #202).
-// It is installed with addInitScript before the page loads, so the app's real Web Bluetooth glue
-// (requestDevice, connect, getPrimaryService, startNotifications, control-point writes, drop and
-// reconnect) runs against it. A plain browser-side script: it cannot import the test-only
-// TypeScript fake in packages/web/src/testing, which is the same model.
-//
-// Scenario: "fakeBluetooth": { "devices": [{ "kind": "turbo" | "heart-rate-strap" | "power-meter",
-//   "name": "...", "watts": 150, "cadence": 85, "bpm": 140, "unreachable": true }] }
-// Steps: { "drop": "<name>" } loses the link and keeps the device out of range;
-//        { "restore": "<name>" } brings it back in range so the app's reconnect succeeds.
-
 export function installFakeBluetooth(devices) {
   const SERVICES = {
     turbo: { 6182: [0x2ad2, 0x2ad9] },
@@ -18,7 +7,6 @@ export function installFakeBluetooth(devices) {
   const make = (spec) => {
     const bytes = (kind) => {
       if (kind === "turbo") {
-        // Indoor Bike Data: flags 0x0044, speed, cadence (0.5 rpm), power.
         const b = new Uint8Array(8);
         const v = new DataView(b.buffer);
         v.setUint16(0, 0x0044, true);
@@ -102,7 +90,6 @@ export function installFakeBluetooth(devices) {
       },
     };
     Object.assign(device, { name: spec.name, gatt, spec });
-    // Live readings: a reading every 250 ms on the data characteristic of each started stream.
     setInterval(() => {
       for (const c of chars.values())
         if (c.id !== 0x2ad9) deliver(c, bytes(spec.kind));
@@ -114,7 +101,6 @@ export function installFakeBluetooth(devices) {
     device.restore = () => {
       inRange = true;
     };
-    // "unreachable": the chooser offers it but every connect fails, like a Turbo in another building.
     device.available = () => (spec.unreachable || inRange) && !connected;
     return device;
   };
@@ -123,7 +109,6 @@ export function installFakeBluetooth(devices) {
   const find = (name) => list.find((d) => d.name === name);
   window.__fakeBluetoothDrop = (name) => find(name)?.drop();
   window.__fakeBluetoothRestore = (name) => find(name)?.restore();
-  // The adapter: { "adapter": false } stops it responding, { "adapter": true } brings it back.
   const adapterEvents = new EventTarget();
   let adapterUp = true;
   window.__fakeBluetoothAdapter = (up) => {

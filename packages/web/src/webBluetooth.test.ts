@@ -1,6 +1,3 @@
-// The Web Bluetooth glue, run against the fake Web Bluetooth with the same
-// recorded bytes as the contract suites.
-
 import {
   type BluetoothLog,
   type BluetoothLogEntry,
@@ -32,7 +29,6 @@ import {
   webBluetoothPort,
 } from "./webBluetooth";
 
-// The pair functions are internals of the adapter; these run them through the port.
 const through = async (
   kind: "turbo" | "strap" | "meter",
   log?: BluetoothLog | null,
@@ -112,7 +108,7 @@ describe("Turbo over Web Bluetooth", () => {
     expect(seen).toEqual([false]);
     expect(turbo.reading().power).toBeNull();
 
-    await vi.advanceTimersByTimeAsync(2000); // still out of range
+    await vi.advanceTimersByTimeAsync(2000);
     expect(turbo.connected).toBe(false);
 
     device.restore();

@@ -50,7 +50,6 @@ const endText = (r: Extract<SyncResult, { ok: true }>) => {
     : "Sync complete.";
 };
 
-/** Asks the Rider to confirm they do not know their FTP before rides are imported with a Load from heart rate. */
 export function NoFtpDialog({
   onConfirm,
   onSetFtp,
@@ -88,7 +87,6 @@ export function NoFtpDialog({
   );
 }
 
-/** Sync from intervals.icu on the Calendar: date range, progress, cancel and a per-activity result list. Manual only. */
 export function SyncIntervals({
   rideFiles,
   library,

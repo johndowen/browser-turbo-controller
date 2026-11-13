@@ -2,7 +2,6 @@ import type { InterruptedRide } from "@turbo/core";
 import { Button } from "./components.js";
 import { formatClock } from "./format.js";
 
-/** A slim banner on Workouts when a Ride was interrupted: Resume it or Discard it. */
 export function ResumeBanner({
   interrupted,
   onResume,
