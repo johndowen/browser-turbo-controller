@@ -106,6 +106,7 @@ export function FitnessBody({
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];
+  const todayZone = today ? formZone(today.form) : null;
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}
@@ -122,7 +123,7 @@ export function FitnessBody({
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
       ) : null}
-      {today && series ? (
+      {today && todayZone && series ? (
         <>
           <dl className="fitness-today">
             <Card>
@@ -138,9 +139,9 @@ export function FitnessBody({
               <dd>
                 {signed(today.form)}{" "}
                 <small
-                  className={`fitness-zone-pill ${ZONE_CLASS[formZone(today.form).name]}`}
+                  className={`fitness-zone-pill ${ZONE_CLASS[todayZone.name]}`}
                 >
-                  {formZone(today.form).name}
+                  {todayZone.name}
                 </small>
               </dd>
             </Card>

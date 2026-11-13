@@ -10,8 +10,13 @@
   flex-direction: column;
   min-width: 0;
 }
+.fitness-today > .card {
+  padding: var(--space-3);
+}
 .fitness-zone-pill {
-  display: inline-block;
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-border);
@@ -22,8 +27,9 @@
 }
 .fitness-today dd {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 700;
+  white-space: nowrap;
 }
 .fitness-today dd small {
   font-size: var(--text-sm);
