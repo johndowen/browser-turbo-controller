@@ -192,7 +192,9 @@ export function RiderForm({
         </div>
       </fieldset>
       <div className="form-actions">
-        <Button type="submit">Save</Button>
+        <Button type="submit" variant="primary">
+          Save
+        </Button>
         {saved ? (
           <span role="status" className="msg--ok">
             Saved
