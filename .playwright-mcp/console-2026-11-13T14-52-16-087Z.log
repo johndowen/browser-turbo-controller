@@ -1,0 +1,57 @@
+[      89ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5174/node_modules/.vite/deps/react-dom_client.js?v=55f5ebe8:15802
+[      97ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[      97ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[      97ms] [INFO] [prototype] variant = night @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794581525325:46
+[      98ms] [LOG] [bt] search stop  @ http://localhost:5174/src/btLog.ts:15
+[      98ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[      98ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[      98ms] [INFO] [prototype] variant = night @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794581525325:46
+[     110ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15
+[     113ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15
+[     236ms] [INFO] [prototype] variant = paper @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794581525325:46
+[     316ms] [INFO] [prototype] variant = velodrome @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794581525325:46
+[     417ms] [INFO] [prototype] variant = studio @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794581525325:46
+[  446542ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/SettingsScreen.tsx?t=1794581982611:1
+[  446542ms] [ERROR] [vite] Failed to reload /src/SettingsScreen.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  487640ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/PrototypeSettingsVariants.tsx:1
+[  487640ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  499318ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582035389:1
+[  499318ms] [ERROR] [vite] Failed to reload /src/DevicesScreen.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  544973ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582081038:1
+[  544974ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  545009ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582081106:1
+[  545009ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  545039ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582081159:1
+[  545039ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  552453ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582088519:1
+[  552453ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  552483ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582088575:1
+[  552484ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  552602ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582088670:1
+[  552602ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  552632ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/DevicesScreen.tsx?t=1794582088725:1
+[  552632ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  559534ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/PrototypeDevicesVariants.tsx:1
+[  559534ms] [ERROR] [vite] Failed to reload /src/App.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[  691773ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5174/src/WorkoutLibrary.tsx?t=1794582227847:1
+[  691773ms] [ERROR] [vite] Failed to reload /src/WorkoutLibrary.tsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://localhost:5174/@vite/client:364
+[ 1068046ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5174/node_modules/.vite/deps/react-dom_client.js?v=55f5ebe8:15802
+[ 1068058ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1068059ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[ 1068060ms] [INFO] [prototype] variant = studio @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794582603978:47
+[ 1068060ms] [LOG] [bt] search stop  @ http://localhost:5174/src/btLog.ts:15
+[ 1068060ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1068060ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[ 1068061ms] [INFO] [prototype] variant = studio @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794582603978:47
+[ 1068084ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1068103ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1867904ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5174/node_modules/.vite/deps/react-dom_client.js?v=55f5ebe8:15802
+[ 1867918ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1867918ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[ 1867919ms] [INFO] [prototype] variant = studio @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794583403658:47
+[ 1867919ms] [LOG] [bt] search stop  @ http://localhost:5174/src/btLog.ts:15
+[ 1867920ms] [LOG] [bt] adapter webBluetooth {supported: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1867920ms] [LOG] [bt] search start  @ http://localhost:5174/src/btLog.ts:15
+[ 1867920ms] [INFO] [prototype] variant = studio @ http://localhost:5174/src/PrototypeVariantSwitcher.tsx?t=1794583403658:47
+[ 1867951ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15
+[ 1867975ms] [LOG] [bt] adapter availability {available: true} @ http://localhost:5174/src/btLog.ts:15

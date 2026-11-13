@@ -1,0 +1,237 @@
+/* PROTOTYPE, throwaway: candidate look-and-feel variants, applied via ?variant=<key>. See PrototypeVariantSwitcher.tsx. */
+
+:root:root[data-proto-variant="night"] {
+  color-scheme: dark;
+  --font-body:
+    "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow",
+    system-ui, sans-serif;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 3px;
+  --color-bg: #000000;
+  --color-card: #0d0d0d;
+  --color-border: #2a2a2a;
+  --color-text: #f2f2f2;
+  --color-muted: #8f8f8f;
+  --color-accent: #d4ff3a;
+  --color-on-accent: #000000;
+  --color-track: #1c1c1c;
+  --color-highlight: #1a2205;
+  --color-danger: #ff6b5e;
+  --color-success: #8cff7a;
+  --color-chart-power: #d4ff3a;
+  --color-chart-hr: #ff5d8f;
+  --color-chart-target: #8f8f8f;
+  --color-chart-fatigue: #ff9b57;
+  --color-chart-line: #f2f2f2;
+  --color-bar: #4a4a4a;
+  --color-form-very-fresh: #10223f;
+  --color-form-fresh: #11301a;
+  --color-form-grey: #1c1c1c;
+  --color-form-optimal: #3a3008;
+  --color-form-high-risk: #4a1414;
+  --color-overlay: rgba(0, 0, 0, 0.75);
+  --shadow-card: none;
+  --shadow-raised: 0 0 0 1px #2a2a2a;
+}
+[data-proto-variant="night"] h1,
+[data-proto-variant="night"] h2,
+[data-proto-variant="night"] h3,
+[data-proto-variant="night"] h4,
+[data-proto-variant="night"] .card strong:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+[data-proto-variant="night"] .wk-graph__svg,
+[data-proto-variant="night"] .power-profile__svg {
+  filter: saturate(1.25) brightness(1.1);
+}
+
+:root:root[data-proto-variant="paper"] {
+  color-scheme: light;
+  --radius-sm: 0;
+  --radius-md: 2px;
+  --radius-lg: 4px;
+  --radius-pill: 3px;
+  --color-bg: #f3eee4;
+  --color-card: #fbf8f1;
+  --color-border: #8c806c;
+  --color-text: #1d1a16;
+  --color-muted: #625a4d;
+  --color-accent: #a63d17;
+  --color-on-accent: #ffffff;
+  --color-track: #e4dccd;
+  --color-highlight: #f1e1d2;
+  --color-danger: #9c2a1e;
+  --color-success: #3c6b2a;
+  --color-chart-power: #a63d17;
+  --color-chart-hr: #7a2e5c;
+  --color-chart-target: #625a4d;
+  --color-chart-fatigue: #b06a00;
+  --color-chart-line: #1d1a16;
+  --color-bar: #a59a86;
+  --color-form-very-fresh: #dfe5ec;
+  --color-form-fresh: #e1eadb;
+  --color-form-grey: #e8e3d9;
+  --color-form-optimal: #f3e7c4;
+  --color-form-high-risk: #f0d6cf;
+  --color-overlay: rgba(40, 30, 20, 0.4);
+  --shadow-card: none;
+  --shadow-raised: 0 4px 0 #d8cfbf;
+}
+[data-proto-variant="paper"] h1,
+[data-proto-variant="paper"] h2,
+[data-proto-variant="paper"] h3,
+[data-proto-variant="paper"] h4,
+[data-proto-variant="paper"] .card strong:first-child {
+  font-family: ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+[data-proto-variant="paper"] .wk-graph__svg,
+[data-proto-variant="paper"] .power-profile__svg {
+  filter: saturate(0.55) sepia(0.15);
+}
+
+:root:root[data-proto-variant="velodrome"] {
+  color-scheme: dark;
+  --radius-sm: 10px;
+  --radius-md: 20px;
+  --radius-lg: 32px;
+  --color-bg: #0a0f24;
+  --color-card: #141b3a;
+  --color-border: #34407a;
+  --color-text: #f4f6ff;
+  --color-muted: #a3acd6;
+  --color-accent: #ff6b2c;
+  --color-on-accent: #160800;
+  --color-track: #1f2850;
+  --color-highlight: #2a2148;
+  --color-danger: #ff7a8a;
+  --color-success: #5ee0a0;
+  --color-chart-power: #ff6b2c;
+  --color-chart-hr: #ff5fb5;
+  --color-chart-target: #a3acd6;
+  --color-chart-fatigue: #ffc23d;
+  --color-chart-line: #f4f6ff;
+  --color-bar: #4b5895;
+  --color-form-very-fresh: #1b2d5c;
+  --color-form-fresh: #173d34;
+  --color-form-grey: #23294a;
+  --color-form-optimal: #4a3a14;
+  --color-form-high-risk: #551f33;
+  --color-overlay: rgba(5, 8, 20, 0.7);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --shadow-raised: 0 12px 40px rgba(255, 107, 44, 0.18);
+}
+[data-proto-variant="velodrome"] body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, #2a1f5c 0%, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #3a1a2a 0%, transparent 55%),
+    var(--color-bg);
+  background-attachment: fixed;
+}
+[data-proto-variant="velodrome"] h1,
+[data-proto-variant="velodrome"] h2 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+[data-proto-variant="velodrome"] .card {
+  border-color: transparent;
+}
+
+:root:root[data-proto-variant="studio"] {
+  color-scheme: light;
+  --font-body:
+    "Segoe UI Variable Text", "Inter", system-ui, -apple-system, sans-serif;
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 18px;
+  --space-6: 24px;
+  --text-sm: 0.78rem;
+  --text-md: 0.9rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.45rem;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --color-bg: #ffffff;
+  --color-card: #fbfbfc;
+  --color-border: #8b8d98;
+  --color-text: #111113;
+  --color-muted: #60646c;
+  --color-accent: #5b5bd6;
+  --color-on-accent: #ffffff;
+  --color-track: #eeeef2;
+  --color-highlight: #efefff;
+  --color-danger: #ce2c31;
+  --color-success: #218358;
+  --color-chart-power: #5b5bd6;
+  --color-chart-hr: #cb1d63;
+  --color-chart-target: #8b8d98;
+  --color-chart-fatigue: #cc4e00;
+  --color-chart-line: #111113;
+  --color-bar: #b9bbc6;
+  --color-form-very-fresh: #edf2fe;
+  --color-form-fresh: #e9f6e9;
+  --color-form-grey: #f0f0f3;
+  --color-form-optimal: #fefbe9;
+  --color-form-high-risk: #feebec;
+  --color-overlay: rgba(17, 17, 19, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-raised: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+[data-proto-variant="studio"] .card {
+  border-color: #e4e4e9;
+}
+[data-proto-variant="studio"] .wk-graph__svg,
+[data-proto-variant="studio"] .power-profile__svg {
+  filter: saturate(0.8);
+}
+
+.proto-variant-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: #ff00aa;
+  color: #ffffff;
+  font:
+    600 13px / 1.2 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.proto-variant-bar button {
+  all: unset;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.proto-variant-bar button:focus-visible {
+  outline: 2px solid #ffffff;
+}
+.proto-variant-bar__label {
+  min-width: 220px;
+  text-align: center;
+}
+.proto-variant-bar__hint {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  opacity: 0.85;
+}

@@ -15,6 +15,8 @@ import {
   kindStatus,
 } from "./devicesModel.js";
 import { Icon, type IconName } from "./icons.js";
+import { PrototypeDevices } from "./PrototypeDevicesVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./devices.css";
 
@@ -65,6 +67,7 @@ export function DevicesScreen({
     return () => clearInterval(id);
   }, []);
   const supported = bluetoothSupported();
+  const protoVariant = useProtoVariant();
 
   const setError = (kind: DeviceKind, message: string | null) =>
     setErrors((all) => {
@@ -92,6 +95,51 @@ export function DevicesScreen({
   );
   const pairedCount = statuses.filter((s) => s.connected).length;
   const firstToPair = statuses.find((s) => !s.connected)?.kind;
+
+  if (protoVariant !== "current") {
+    return (
+      <PrototypeDevices
+        variant={protoVariant}
+        rows={statuses.map((status) => ({
+          kind: status.kind,
+          label: KIND_LABELS[status.kind],
+          icon: ICONS[status.kind],
+          desc: DESCRIPTIONS[status.kind],
+          status,
+          tone: stateTone(status),
+          connectedName: status.connected
+            ? (devices[status.kind]?.name ?? null)
+            : null,
+          error: errors[status.kind] ?? null,
+          paused: devices.paused(status.kind),
+          help: devices.help(status.kind),
+          known: known(status.kind),
+        }))}
+        pairedCount={pairedCount}
+        firstToPair={firstToPair ?? null}
+        pairing={pairing}
+        supported={supported}
+        unsupportedMessage={bluetoothUnsupported}
+        adapterDown={supported && devices.adapterUnavailable()}
+        steps={STEPS}
+        onBack={onBack}
+        onPair={(kind) => void pair(kind)}
+        onDisconnect={(kind) => {
+          devices.disconnect(kind);
+          refresh();
+        }}
+        onReconnect={(kind) => {
+          devices.reconnect(kind);
+          refresh();
+        }}
+        onForget={(kind, id) => {
+          devices.forget(kind, id);
+          refresh();
+        }}
+        trail={TRAIL_ENABLED && trail ? <BluetoothTrail log={trail} /> : null}
+      />
+    );
+  }
 
   return (
     <section className="devices" aria-label="Devices">

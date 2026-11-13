@@ -16,6 +16,8 @@ import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
+import { PrototypeEditor } from "./PrototypeEditorVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { downloadText } from "./storage.js";
 import { planStats, WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
@@ -62,6 +64,7 @@ export function WorkoutLibrary({
   startNew?: boolean;
   onBack?: () => void;
 }) {
+  const protoVariant = useProtoVariant();
   const [draft, setDraft] = useState<Draft>(() => {
     const first = initialId ? library.find(initialId) : library.workouts[0];
     return first && !startNew ? draftOf(first) : newDraft();
@@ -164,154 +167,196 @@ export function WorkoutLibrary({
     applied(result, `Imported "${result.workout.name}"`);
   };
 
+  const backButton = onBack ? (
+    <Button onClick={() => void leave().then((ok) => ok && onBack())}>
+      Back to Workouts
+    </Button>
+  ) : null;
+  const libraryNav = (withBack: boolean) => (
+    <Card as="nav" aria-label="Workout Library" className="wk-list">
+      <h2 className="wk-heading">Workout Library</h2>
+      {withBack && backButton ? <p className="wk-row">{backButton}</p> : null}
+      <p className="wk-row">
+        <Button
+          onClick={() => void leave().then((ok) => ok && setChoosing(true))}
+        >
+          New
+        </Button>
+        <Button onClick={() => fileInput.current?.click()}>Import…</Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".txt,text/plain"
+          hidden
+          onChange={importFile}
+        />
+      </p>
+      {library.workouts.length === 0 ? (
+        <EmptyState
+          icon={<Icon name="workouts" />}
+          title="No Workouts yet"
+          actions={
+            <Button variant="primary" onClick={() => setChoosing(true)}>
+              Start a Workout
+            </Button>
+          }
+        >
+          Write a Workout in the editor and Save it, or import a text file.
+        </EmptyState>
+      ) : null}
+      <ul className="wk-items">
+        {library.workouts.map((w) => (
+          <li key={w.id}>
+            <Button
+              aria-current={w.id === draft.id ? "true" : undefined}
+              onClick={() =>
+                w.id !== draft.id &&
+                void leave().then((ok) => ok && show(draftOf(w)))
+              }
+              block
+            >
+              {w.name}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+  const gallery = choosing ? (
+    <PatternGallery
+      onChoose={choosePattern}
+      onChooseStarter={chooseStarter}
+      onBlank={() => show({ id: null, name: "New Workout", text: "" })}
+      onCancel={() => setChoosing(false)}
+    />
+  ) : null;
+  const nameField = (
+    <label className="wk-name-field">
+      <span className="wk-name-field__label">Name</span>
+      <input
+        className="wk-name"
+        value={draft.name}
+        onChange={(e) => changeDraft({ ...draft, name: e.target.value })}
+        aria-invalid={nameMissing}
+      />
+    </label>
+  );
+  const statsPills = summary ? (
+    <div className="wk-stats wk-stats--inline">
+      <StatPill
+        label="Duration"
+        value={formatDuration(summary.durationSeconds)}
+      />
+      <StatPill label="Load" value={String(Math.round(summary.load))} />
+    </div>
+  ) : null;
+  const saveButton = (
+    <Button variant="primary" onClick={save} disabled={!canSave}>
+      Save
+    </Button>
+  );
+  const duplicateButton = saved ? (
+    <Button onClick={duplicate}>Duplicate</Button>
+  ) : null;
+  const exportButton = saved ? (
+    <Button
+      onClick={() => {
+        const file = Library.exportWorkout(saved);
+        downloadText(file.filename, file.text);
+      }}
+      title={dirty ? "Exports the saved version" : undefined}
+    >
+      Export
+    </Button>
+  ) : null;
+  const deleteButton = saved ? <Button onClick={remove}>Delete</Button> : null;
+  const rideButton = !saved ? null : ftp === null ? (
+    <Button onClick={onOpenSettings}>Set your FTP in Settings</Button>
+  ) : (
+    <Button
+      onClick={() => void leave().then((ok) => ok && onRide(saved))}
+      title={dirty ? "Rides the saved version" : undefined}
+    >
+      Start ride
+    </Button>
+  );
+  const status = (
+    <small className="wk-muted wk-status">
+      {showUnsaved
+        ? nameMissing
+          ? "A Workout needs a name"
+          : "Unsaved changes"
+        : notice}
+    </small>
+  );
+  const errorList =
+    errors.length > 0 ? (
+      <ul role="alert" className="wk-errors">
+        {errors.map((e, i) => (
+          <li key={i}>
+            {e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message}
+          </li>
+        ))}
+      </ul>
+    ) : null;
+  const editor = (
+    <WorkoutEditor
+      text={draft.text}
+      onTextChange={(text) => changeDraft({ ...draft, text })}
+      ftp={ftp}
+      mode={mode}
+      onModeChange={chooseMode}
+      placeholder={BLANK_PLACEHOLDER}
+      pattern={draft.pattern ?? null}
+      onPatternChange={(pattern, text) =>
+        changeDraft({ ...draft, pattern, text: text ?? draft.text })
+      }
+    />
+  );
+
+  if (protoVariant !== "current") {
+    return (
+      <PrototypeEditor
+        variant={protoVariant}
+        back={backButton}
+        library={libraryNav(false)}
+        gallery={gallery}
+        name={nameField}
+        stats={statsPills}
+        save={saveButton}
+        duplicate={duplicateButton}
+        exportFile={exportButton}
+        remove={deleteButton}
+        ride={rideButton}
+        status={status}
+        errors={errorList}
+        editor={editor}
+        summary={summary}
+        ftp={ftp}
+      />
+    );
+  }
+
   return (
     <div className="wk-layout">
-      <Card as="nav" aria-label="Workout Library" className="wk-list">
-        <h2 className="wk-heading">Workout Library</h2>
-        {onBack ? (
-          <p className="wk-row">
-            <Button onClick={() => void leave().then((ok) => ok && onBack())}>
-              Back to Workouts
-            </Button>
-          </p>
-        ) : null}
-        <p className="wk-row">
-          <Button
-            onClick={() => void leave().then((ok) => ok && setChoosing(true))}
-          >
-            New
-          </Button>
-          <Button onClick={() => fileInput.current?.click()}>Import…</Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".txt,text/plain"
-            hidden
-            onChange={importFile}
-          />
-        </p>
-        {library.workouts.length === 0 ? (
-          <EmptyState
-            icon={<Icon name="workouts" />}
-            title="No Workouts yet"
-            actions={
-              <Button variant="primary" onClick={() => setChoosing(true)}>
-                Start a Workout
-              </Button>
-            }
-          >
-            Write a Workout in the editor and Save it, or import a text file.
-          </EmptyState>
-        ) : null}
-        <ul className="wk-items">
-          {library.workouts.map((w) => (
-            <li key={w.id}>
-              <Button
-                aria-current={w.id === draft.id ? "true" : undefined}
-                onClick={() =>
-                  w.id !== draft.id &&
-                  void leave().then((ok) => ok && show(draftOf(w)))
-                }
-                block
-              >
-                {w.name}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {libraryNav(true)}
 
       <section className="wk-main">
-        {choosing ? (
-          <PatternGallery
-            onChoose={choosePattern}
-            onChooseStarter={chooseStarter}
-            onBlank={() => show({ id: null, name: "New Workout", text: "" })}
-            onCancel={() => setChoosing(false)}
-          />
-        ) : null}
+        {gallery}
         <Card className="wk-toolbar">
-          <label className="wk-name-field">
-            <span className="wk-name-field__label">Name</span>
-            <input
-              className="wk-name"
-              value={draft.name}
-              onChange={(e) => changeDraft({ ...draft, name: e.target.value })}
-              aria-invalid={nameMissing}
-            />
-          </label>
-          {summary ? (
-            <div className="wk-stats wk-stats--inline">
-              <StatPill
-                label="Duration"
-                value={formatDuration(summary.durationSeconds)}
-              />
-              <StatPill label="Load" value={String(Math.round(summary.load))} />
-            </div>
-          ) : null}
+          {nameField}
+          {statsPills}
           <div className="wk-actions">
-            <Button variant="primary" onClick={save} disabled={!canSave}>
-              Save
-            </Button>
-            {saved ? (
-              <>
-                <Button onClick={duplicate}>Duplicate</Button>
-                <Button
-                  onClick={() => {
-                    const file = Library.exportWorkout(saved);
-                    downloadText(file.filename, file.text);
-                  }}
-                  title={dirty ? "Exports the saved version" : undefined}
-                >
-                  Export
-                </Button>
-                <Button onClick={remove}>Delete</Button>
-                {ftp === null ? (
-                  <Button onClick={onOpenSettings}>
-                    Set your FTP in Settings
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={() =>
-                      void leave().then((ok) => ok && onRide(saved))
-                    }
-                    title={dirty ? "Rides the saved version" : undefined}
-                  >
-                    Start ride
-                  </Button>
-                )}
-              </>
-            ) : null}
+            {saveButton}
+            {duplicateButton}
+            {exportButton}
+            {deleteButton}
+            {rideButton}
           </div>
-          <small className="wk-muted wk-status">
-            {showUnsaved
-              ? nameMissing
-                ? "A Workout needs a name"
-                : "Unsaved changes"
-              : notice}
-          </small>
+          {status}
         </Card>
-        {errors.length > 0 ? (
-          <ul role="alert" className="wk-errors">
-            {errors.map((e, i) => (
-              <li key={i}>
-                {e.line > 0 ? `Line ${e.line}: ${e.message}` : e.message}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <WorkoutEditor
-          text={draft.text}
-          onTextChange={(text) => changeDraft({ ...draft, text })}
-          ftp={ftp}
-          mode={mode}
-          onModeChange={chooseMode}
-          placeholder={BLANK_PLACEHOLDER}
-          pattern={draft.pattern ?? null}
-          onPatternChange={(pattern, text) =>
-            changeDraft({ ...draft, pattern, text: text ?? draft.text })
-          }
-        />
+        {errorList}
+        {editor}
       </section>
     </div>
   );

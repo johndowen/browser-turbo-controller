@@ -17,7 +17,11 @@ import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
+import { PrototypeWorkoutDetail } from "./PrototypeWorkoutDetailVariants.js";
+import { PrototypeWorkouts } from "./PrototypeWorkoutsVariants.js";
 import { type PlanSource, planOnDate } from "./planning.js";
+import "./prototypeWorkoutsVariants.css";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
@@ -103,6 +107,7 @@ export function WorkoutsScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
   const [planDate, setPlanDate] = useState(today);
+  const protoVariant = useProtoVariant();
   const list = () => setView({ kind: "list" });
 
   if (view.kind === "edit") {
@@ -175,6 +180,32 @@ export function WorkoutsScreen({
       setNotice(`Deleted "${saved.name}"`);
       list();
     };
+    if (protoVariant !== "current") {
+      return (
+        <PrototypeWorkoutDetail
+          variant={protoVariant}
+          item={item}
+          s={s}
+          zone={mainZone(item.text, ftp)}
+          ftp={ftp}
+          isStarter={starter !== undefined}
+          today={today}
+          planning={planning}
+          planDate={planDate}
+          setPlanDate={setPlanDate}
+          notice={notice}
+          onBack={list}
+          onRide={() => onRide(item)}
+          onOpenSettings={onOpenSettings}
+          onTogglePlan={() => setPlanning((v) => !v)}
+          onPlan={() => void plan()}
+          onSaveCopy={() => void saveCopy()}
+          onEdit={() => setView({ kind: "edit", id: item.id, isNew: false })}
+          onDuplicate={() => void duplicate()}
+          onDelete={() => void remove()}
+        />
+      );
+    }
     return (
       <Card as="section" className="wk-detail" aria-label="Workout detail">
         <p className="wk-row">
@@ -282,6 +313,30 @@ export function WorkoutsScreen({
     setZoneId(CLEARED_FILTERS.zone);
     setBandId(CLEARED_FILTERS.band);
   };
+  if (protoVariant !== "current") {
+    return (
+      <PrototypeWorkouts
+        variant={protoVariant}
+        items={cards.map((c) => ({
+          ...c,
+          s: summarise(c.text, ftp),
+          zone: mainZone(c.text, ftp),
+        }))}
+        ftp={ftp}
+        query={query}
+        setQuery={setQuery}
+        source={source}
+        setSource={setSource}
+        zoneId={zoneId}
+        setZoneId={setZoneId}
+        bandId={bandId}
+        setBandId={setBandId}
+        onOpen={setView}
+        onNew={() => setView({ kind: "edit", isNew: true })}
+        onRide={onRide}
+      />
+    );
+  }
   return (
     <section className="wk-screen">
       <ScreenHeader

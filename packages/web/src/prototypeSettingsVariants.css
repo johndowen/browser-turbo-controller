@@ -1,0 +1,298 @@
+/* PROTOTYPE, throwaway: layout for the structural Settings variants (PrototypeSettingsVariants.tsx). */
+.pvs [hidden] {
+  display: none !important;
+}
+.pvs-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.pvs-top h2 {
+  margin: 0;
+  margin-right: auto;
+  font-size: var(--text-xl);
+}
+.pvs-eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.pvs button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Cockpit */
+.pvs-hero {
+  padding: var(--space-6);
+  background: var(--color-card);
+  border-left: 4px solid var(--color-accent);
+  margin-bottom: var(--space-5);
+}
+.pvs-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: var(--space-3) 0 var(--space-5);
+}
+.pvs-numbers dt {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pvs-numbers dd {
+  margin: 0;
+  font-size: clamp(3.5rem, 9vw, 7rem);
+  font-weight: 200;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pvs-numbers dd small {
+  font-size: var(--text-lg);
+  color: var(--color-muted);
+  margin-left: var(--space-2);
+}
+.pvs-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.pvs-tile {
+  background: var(--color-card);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.pvs-tile[data-open] {
+  grid-column: 1 / -1;
+  outline: 1px solid var(--color-accent);
+}
+.pvs-tile__head {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  cursor: pointer;
+  min-height: 6.5rem;
+}
+.pvs-tile__head strong {
+  font-size: var(--text-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.pvs-tile__head span {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.pvs-tile__head:hover strong {
+  color: var(--color-accent);
+}
+.pvs-tile__body {
+  padding: 0 var(--space-5) var(--space-5);
+  max-width: 640px;
+}
+
+/* Training log */
+.pvs-log {
+  max-width: 960px;
+}
+.pvs-log__cols {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  border-top: 2px solid var(--color-text);
+  padding-top: var(--space-4);
+}
+.pvs-toc {
+  position: sticky;
+  top: var(--space-4);
+}
+.pvs-toc ol {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  line-height: 2;
+}
+.pvs-toc button {
+  all: unset;
+  cursor: pointer;
+  color: var(--color-accent);
+  border-bottom: 1px dashed var(--color-accent);
+}
+.pvs-toc p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.pvs-chapter {
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  scroll-margin-top: var(--space-4);
+  max-width: 640px;
+}
+.pvs-chapter h3 {
+  margin: 0 0 var(--space-1);
+  font-family: ui-serif, Georgia, serif;
+  font-size: var(--text-xl);
+}
+.pvs-chapter h3 small {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.pvs-chapter__sum {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+/* Zone board */
+.pvs-board {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.pvs-blocks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.pvs-block {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border-top: 4px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.pvs-block:nth-child(2) {
+  border-top-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+}
+.pvs-block:nth-child(3) {
+  border-top-color: var(--color-chart-hr);
+  background: color-mix(in srgb, var(--color-chart-hr) 14%, transparent);
+}
+.pvs-block span {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+.pvs-block b {
+  font-size: var(--text-xl);
+}
+.pvs-block small {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.pvs-tabs {
+  display: flex;
+  background: var(--color-track);
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  margin-bottom: var(--space-4);
+}
+.pvs-tabs button {
+  all: unset;
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.pvs-tabs button[aria-selected="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+.pvs-panel {
+  background: var(--color-card);
+  border-radius: var(--radius-md);
+  border-top: 4px solid var(--color-accent);
+  padding: var(--space-5);
+}
+.pvs-panel__sum {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* Split view */
+.pvs-split {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.pvs-split__list {
+  position: sticky;
+  top: var(--space-4);
+}
+.pvs-split__list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pvs-split__list li button {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.pvs-split__list li small {
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pvs-split__list li button:hover {
+  background: var(--color-track);
+}
+.pvs-split__list li button[aria-current] {
+  background: var(--color-highlight);
+}
+.pvs-split__detail article {
+  background: var(--color-card);
+  border: 1px solid var(--color-track);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  max-width: 720px;
+}
+.pvs-split__detail h1 {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: 2rem;
+}
+
+@media (max-width: 800px) {
+  .pvs-tiles,
+  .pvs-log__cols,
+  .pvs-split,
+  .pvs-blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pvs-toc,
+  .pvs-split__list {
+    position: static;
+  }
+  .pvs-tabs {
+    overflow-x: auto;
+  }
+  .pvs-hero {
+    padding: var(--space-4);
+  }
+}

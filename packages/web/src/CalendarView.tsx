@@ -20,6 +20,8 @@ import { EmptyCalendar } from "./calendarGuide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { PrototypeCalendar } from "./PrototypeCalendarVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
@@ -61,6 +63,7 @@ export function CalendarView({
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
   const [weekIndex, setWeekIndex] = useState(0);
+  const protoVariant = useProtoVariant();
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -103,17 +106,61 @@ export function CalendarView({
   }
   const today = localDay(Date.now());
   const start = fitnessStart(startingForm);
-  const { weeks, projections } = trainingCalendar({
+  const { weeks, projections, horizon } = trainingCalendar({
     rides: rides ?? [],
     plans: library.plans,
     today,
     start,
+    horizonWeeks: 4,
   });
   const shownIndex = Math.min(weekIndex, Math.max(0, weeks.length - 1));
   const shownWeeks = weeks.slice(shownIndex, shownIndex + 1);
   const thisWeek = weeks[0];
   const rideCount = thisWeek?.rideCount ?? 0;
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
+  if (protoVariant !== "current" && mode !== "list") {
+    return (
+      <PrototypeCalendar
+        variant={protoVariant}
+        today={today}
+        ftp={library.ftp}
+        weeks={weeks}
+        horizon={horizon}
+        projectionByWeek={projectionByWeek}
+        shownIndex={shownIndex}
+        setWeekIndex={setWeekIndex}
+        onOpenRide={(id) => void show(id)}
+        onPlan={(date) => {
+          setPlanDate(date);
+          setPlanKey((k) => k + 1);
+        }}
+        onRidePlan={onRidePlan}
+        onStartRide={onStartRide}
+        onShowList={() => setMode("list")}
+        error={error}
+        planner={
+          <PlanningCalendar
+            key={planKey}
+            initialPickDate={planKey > 0 ? (planDate ?? today) : null}
+            library={library}
+            rides={rides ?? []}
+            start={start}
+            onRide={onRidePlan}
+            onOpenSettings={onOpenSettings}
+            onChange={() => setVersion((v) => v + 1)}
+          />
+        }
+        sync={
+          <SyncIntervals
+            rideFiles={rideFiles}
+            library={library}
+            onSynced={() => setVersion((v) => v + 1)}
+            onOpenSettings={onOpenSettings}
+          />
+        }
+      />
+    );
+  }
   return (
     <section className="calendar">
       {listOpen ? null : (

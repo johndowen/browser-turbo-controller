@@ -25,6 +25,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { Icon } from "./icons.js";
+import { PrototypeFitness } from "./PrototypeFitnessVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import "./fitness.css";
@@ -103,6 +105,26 @@ export function FitnessBody({
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];
   const todayZone = today ? formZone(today.form) : null;
+  const protoVariant = useProtoVariant();
+  if (protoVariant !== "current") {
+    const enough = !!series && series.length >= MIN_FITNESS_DAYS;
+    return (
+      <PrototypeFitness
+        variant={protoVariant}
+        series={series}
+        days={days}
+        today={today}
+        todayZone={todayZone}
+        range={range}
+        setRange={setRange}
+        enough={enough}
+        minDays={MIN_FITNESS_DAYS}
+        chart={enough ? <FitnessChart days={days} /> : null}
+        error={error}
+        onStartRide={onStartRide}
+      />
+    );
+  }
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}

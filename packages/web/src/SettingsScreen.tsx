@@ -16,6 +16,8 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
+import { PrototypeSettings } from "./PrototypeSettingsVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { downloadFile } from "./storage.js";
@@ -51,6 +53,7 @@ export function SettingsScreen({
   deviceSearch?: Pick<Devices, "forgetAll">;
 }) {
   useBack(onBack);
+  const protoVariant = useProtoVariant();
   const [backup, setBackup] = useState<{
     text: string;
     failed: boolean;
@@ -137,6 +140,169 @@ export function SettingsScreen({
       setBackup({ text: `Delete failed: ${errorMessage(e)}`, failed: true });
     }
   };
+  const profileBody = (
+    <>
+      <RiderForm library={library} onChange={onChange} />
+      <div className="form-actions">
+        <Button onClick={onRunSetup}>Run setup again</Button>
+      </div>
+    </>
+  );
+  const appearanceBody = (
+    <>
+      <fieldset className="settings__choices">
+        <legend>Theme</legend>
+        {THEME_CHOICES.map((choice) => (
+          <label key={choice} className="settings__choice">
+            <input
+              type="radio"
+              name="theme"
+              checked={library.theme === choice}
+              onChange={() => void library.setTheme(choice).then(onChange)}
+            />{" "}
+            {THEME_LABELS[choice]}
+          </label>
+        ))}
+      </fieldset>
+    </>
+  );
+  const connectionsBody = (
+    <>
+      <p className="muted">
+        intervals.icu keeps your training history. Upload sends Rides you finish
+        to it; Import brings Outdoor Rides in from it.
+      </p>
+      <p className="muted">
+        Strava: Upload sends a finished Ride to Strava, one way. Nothing is
+        pulled back from Strava.
+      </p>
+      <IntervalsForm
+        credentials={library.intervalsCredentials}
+        onSave={async (athleteId, apiKey) => {
+          const result = await library.setIntervalsCredentials(
+            athleteId,
+            apiKey,
+          );
+          onChange();
+          return result;
+        }}
+      />
+    </>
+  );
+  const dataBody = (
+    <>
+      {rideFiles ? (
+        <ImportFit
+          rideFiles={rideFiles}
+          library={library}
+          onImported={onDataChanged}
+          onError={(m) => setBackup({ text: m, failed: true })}
+        />
+      ) : null}
+      <details className="settings__disclosure">
+        <summary>Backup, restore and delete</summary>
+        <p>
+          <Button onClick={backUp} disabled={backingUp || !rideFiles}>
+            Back up
+          </Button>{" "}
+          <span className="muted">
+            Saves your Profile, Workouts and Ride Files to one file. The
+            intervals.icu key is never included.
+          </span>
+        </p>
+        <p>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Backup file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void restore(file);
+            }}
+          />
+          <Button
+            onClick={() => fileInput.current?.click()}
+            disabled={!rideFiles}
+          >
+            Restore
+          </Button>{" "}
+          <span className="muted">
+            Replaces all existing data with a backup file.
+          </span>
+        </p>
+        <p>
+          <Button
+            variant="danger"
+            onClick={deleteEverything}
+            disabled={!rideFiles}
+          >
+            Delete all data
+          </Button>
+        </p>
+      </details>
+      {backup ? (
+        <p
+          role={backup.failed ? "alert" : "status"}
+          className={backup.failed ? "msg--error" : "msg--ok"}
+        >
+          {backup.text}
+        </p>
+      ) : null}
+    </>
+  );
+  if (protoVariant !== "current") {
+    const creds = library.intervalsCredentials;
+    return (
+      <PrototypeSettings
+        variant={protoVariant}
+        initialId={connectionsOpen ? "connections" : "profile"}
+        onBack={onBack}
+        onOpenHelp={onOpenHelp}
+        stats={[
+          ["FTP", library.ftp === null ? "–" : String(library.ftp), "W"],
+          ["Weight", String(library.riderWeight), "kg"],
+          [
+            "Threshold HR",
+            library.thresholdHeartRate === null
+              ? "–"
+              : String(library.thresholdHeartRate),
+            "bpm",
+          ],
+        ]}
+        sections={[
+          {
+            id: "profile",
+            title: "Profile",
+            summary: `FTP ${library.ftp ?? "not set"} · ${library.riderWeight} kg`,
+            body: profileBody,
+          },
+          {
+            id: "appearance",
+            title: "Appearance",
+            summary: `Theme: ${THEME_LABELS[library.theme]}`,
+            body: appearanceBody,
+          },
+          {
+            id: "connections",
+            title: "Connections",
+            summary: creds
+              ? `intervals.icu: athlete ${creds.athleteId}`
+              : "intervals.icu: not connected",
+            body: connectionsBody,
+          },
+          {
+            id: "data",
+            title: "Data",
+            summary: backup?.text ?? "Import, backup, restore, delete",
+            body: dataBody,
+          },
+        ]}
+      />
+    );
+  }
   return (
     <section aria-label="Settings" className="settings">
       <ScreenHeader
@@ -155,110 +321,13 @@ export function SettingsScreen({
           <Button onClick={onOpenHelp}>Help</Button>
         </div>
         <Section title="Profile" defaultOpen>
-          <RiderForm library={library} onChange={onChange} />
-          <div className="form-actions">
-            <Button onClick={onRunSetup}>Run setup again</Button>
-          </div>
+          {profileBody}
         </Section>
-        <Section title="Appearance">
-          <fieldset className="settings__choices">
-            <legend>Theme</legend>
-            {THEME_CHOICES.map((choice) => (
-              <label key={choice} className="settings__choice">
-                <input
-                  type="radio"
-                  name="theme"
-                  checked={library.theme === choice}
-                  onChange={() => void library.setTheme(choice).then(onChange)}
-                />{" "}
-                {THEME_LABELS[choice]}
-              </label>
-            ))}
-          </fieldset>
-        </Section>
+        <Section title="Appearance">{appearanceBody}</Section>
         <Section title="Connections" open={connectionsOpen}>
-          <p className="muted">
-            intervals.icu keeps your training history. Upload sends Rides you
-            finish to it; Import brings Outdoor Rides in from it.
-          </p>
-          <p className="muted">
-            Strava: Upload sends a finished Ride to Strava, one way. Nothing is
-            pulled back from Strava.
-          </p>
-          <IntervalsForm
-            credentials={library.intervalsCredentials}
-            onSave={async (athleteId, apiKey) => {
-              const result = await library.setIntervalsCredentials(
-                athleteId,
-                apiKey,
-              );
-              onChange();
-              return result;
-            }}
-          />
+          {connectionsBody}
         </Section>
-        <Section title="Data">
-          {rideFiles ? (
-            <ImportFit
-              rideFiles={rideFiles}
-              library={library}
-              onImported={onDataChanged}
-              onError={(m) => setBackup({ text: m, failed: true })}
-            />
-          ) : null}
-          <details className="settings__disclosure">
-            <summary>Backup, restore and delete</summary>
-            <p>
-              <Button onClick={backUp} disabled={backingUp || !rideFiles}>
-                Back up
-              </Button>{" "}
-              <span className="muted">
-                Saves your Profile, Workouts and Ride Files to one file. The
-                intervals.icu key is never included.
-              </span>
-            </p>
-            <p>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                aria-label="Backup file"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void restore(file);
-                }}
-              />
-              <Button
-                onClick={() => fileInput.current?.click()}
-                disabled={!rideFiles}
-              >
-                Restore
-              </Button>{" "}
-              <span className="muted">
-                Replaces all existing data with a backup file.
-              </span>
-            </p>
-            <p>
-              <Button
-                variant="danger"
-                onClick={deleteEverything}
-                disabled={!rideFiles}
-              >
-                Delete all data
-              </Button>
-            </p>
-          </details>
-          {backup ? (
-            <p
-              role={backup.failed ? "alert" : "status"}
-              className={backup.failed ? "msg--error" : "msg--ok"}
-            >
-              {backup.text}
-            </p>
-          ) : null}
-        </Section>
+        <Section title="Data">{dataBody}</Section>
       </div>
     </section>
   );

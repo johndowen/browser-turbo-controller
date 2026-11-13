@@ -1,0 +1,9 @@
+- generic [ref=f2e2]:
+  - main [ref=f2e3]:
+    - paragraph [ref=f2e4]: Loading…
+  - toolbar "Prototype theme switcher" [ref=f2e5]:
+    - button "Previous theme" [ref=f2e6] [cursor=pointer]: ←
+    - generic [ref=f2e7]:
+      - text: 3/5 · Paper
+      - generic [ref=f2e8]: warm paper, serif headings, rust, muted zones
+    - button "Next theme" [ref=f2e9] [cursor=pointer]: →

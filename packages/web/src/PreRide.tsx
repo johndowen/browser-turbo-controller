@@ -13,6 +13,8 @@ import { type ReactNode, useMemo } from "react";
 import { Button, Card } from "./components.js";
 import { formatDuration } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
+import { PrototypePreRide } from "./PrototypeRideVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import type { Simulation } from "./RideScreen.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import "./preRide.css";
@@ -54,6 +56,7 @@ export function startBlocker(
 }
 
 export function PreRide(p: PreRideProps) {
+  const protoVariant = useProtoVariant();
   const parsed = useMemo(() => parseWorkout(p.text), [p.text]);
   const plan = useMemo(
     () => (parsed.ok ? planWorkout(parsed.workout, p.ftp) : null),
@@ -113,6 +116,64 @@ export function PreRide(p: PreRideProps) {
       </li>
     );
   };
+
+  // PROTOTYPE, throwaway: structural pre-ride variants, same content and real handlers.
+  if (protoVariant !== "current") {
+    const dev = (kind: DeviceKind, label: string, hint: string | null) => ({
+      label,
+      status: status(kind),
+      name: pairedDevices[kind]?.name ?? null,
+      hint,
+    });
+    return (
+      <PrototypePreRide
+        variant={protoVariant}
+        name={p.name}
+        duration={
+          stats
+            ? formatDuration(stats.durationSeconds)
+            : plan
+              ? formatDuration(plan.durationSeconds)
+              : null
+        }
+        load={stats ? Math.round(stats.load) : null}
+        zones={zones}
+        ftp={p.ftp}
+        devices={[
+          dev("turbo", "Turbo", null),
+          dev("strap", "Heart-rate strap", "Optional."),
+          dev("meter", "Power meter", "Optional. Overrides Turbo power."),
+        ]}
+        adapterUnavailable={p.adapterUnavailable === true}
+        showOpenDevices={anyDeviceMissing || p.adapterUnavailable === true}
+        showUseSimulated={!p.realTurbo}
+        useSimulated={p.useSimulated}
+        blocker={blocker}
+        message={p.message}
+        onBack={p.onBack}
+        onOpenDevices={p.onOpenDevices}
+        onUseSimulated={p.onUseSimulated}
+        onStart={p.onStart}
+        graph={
+          plan && plan.percent ? (
+            <WorkoutGraph plan={plan} percent={plan.percent} ftp={p.ftp} />
+          ) : null
+        }
+        simulator={
+          p.realTurbo || !p.useSimulated ? null : (
+            <Simulator
+              sim={p.sim}
+              speed={p.speed}
+              turboSimulated
+              onSpeed={p.onSpeed}
+              onSkip={p.onSkip}
+              onDevice={p.onDevice}
+            />
+          )
+        }
+      />
+    );
+  }
 
   return (
     <section className="preride">

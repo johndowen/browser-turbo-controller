@@ -40,6 +40,8 @@ import { Button } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
+import { PrototypeRide } from "./PrototypeRideVariants.js";
+import { useProtoVariant } from "./PrototypeVariantSwitcher.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -116,6 +118,7 @@ export function RideScreen({
   onOpenDevices,
   onClose,
 }: RideScreenProps) {
+  const protoVariant = useProtoVariant();
   const sim = useRef(
     source.kind === "recovered" ? source.sim : createSimulation(),
   ).current;
@@ -263,6 +266,91 @@ export function RideScreen({
         onSpeed={changeSpeed}
         onSkip={run}
         onDevice={device}
+      />
+    );
+  }
+
+  // PROTOTYPE, throwaway: structural Ride variants, same live state and real handlers.
+  if (protoVariant !== "current" && ride && state) {
+    return (
+      <PrototypeRide
+        variant={protoVariant}
+        state={state}
+        over={over}
+        discarded={discarded}
+        statusText={discarded ? "Discarded" : status(state)}
+        notice={
+          background || wakeLockProblem
+            ? [background, wakeLockProblem].filter(Boolean).join(" ")
+            : null
+        }
+        message={message}
+        canLower={!over && state.adjustment > -MAX_INTENSITY_ADJUSTMENT}
+        canRaise={!over && state.adjustment < MAX_INTENSITY_ADJUSTMENT}
+        showOpenDevices={
+          !discarded &&
+          state.phase === "paused" &&
+          state.pauseReason === "crash-recovery" &&
+          recoveredStatus(state).needsDevices
+        }
+        onBack={() => void close()}
+        onPause={() => act("Paused", ride.pause())}
+        onResume={() => act("Resumed", ride.resume())}
+        onAdjust={(by) =>
+          act(
+            by < 0 ? "Intensity lowered" : "Intensity raised",
+            ride.adjust(by),
+          )
+        }
+        onSkipStep={() => act("Step skipped", ride.skip())}
+        onLap={() => act("Lap added", ride.lap())}
+        onFinish={() => act("Ride finished and kept", ride.finish())}
+        onDiscard={() => void discard()}
+        onOpenDevices={onOpenDevices}
+        onPairTurbo={
+          !over && state.turbo === "dropped" && turbo.connected
+            ? () =>
+                act(
+                  "Turbo paired. It holds the low default until you Resume.",
+                  ride.pairTurbo(turbo),
+                )
+            : null
+        }
+        onPairStrap={
+          !over && state.heartRate === "dropped" && sim.strap.connected
+            ? () =>
+                act(
+                  "Heart-rate strap paired",
+                  ride.pairHeartRateStrap(sim.strap),
+                )
+            : null
+        }
+        graph={
+          state.plan.percent ? (
+            <WorkoutGraph
+              plan={state.plan}
+              percent={state.plan.percent}
+              ftp={state.ftp}
+              ride={{
+                samples: state.samples,
+                playhead: state.workoutSeconds + state.cooldownSeconds,
+              }}
+            />
+          ) : null
+        }
+        laps={<LapTable state={state} />}
+        simulator={
+          realTurbo ? null : (
+            <Simulator
+              sim={sim}
+              speed={speed}
+              turboSimulated
+              onSpeed={changeSpeed}
+              onSkip={run}
+              onDevice={device}
+            />
+          )
+        }
       />
     );
   }
