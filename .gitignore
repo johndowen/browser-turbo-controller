@@ -6,3 +6,5 @@ coverage/
 /shots/
 test-results/
 playwright-report/
+.playwright-mcp/
+*.log

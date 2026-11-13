@@ -1,9 +1,0 @@
-- generic [ref=f6e2]:
-  - main [ref=f6e3]:
-    - paragraph [ref=f6e4]: Loading…
-  - toolbar "Prototype variant switcher" [ref=f6e5]:
-    - button "Previous variant" [ref=f6e6] [cursor=pointer]: ←
-    - generic [ref=f6e7]:
-      - text: 2/5 · Cockpit
-      - generic [ref=f6e8]: next-up hero + zone shelves; black/lime
-    - button "Next variant" [ref=f6e9] [cursor=pointer]: →
