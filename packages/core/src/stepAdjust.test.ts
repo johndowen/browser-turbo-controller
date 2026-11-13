@@ -51,7 +51,6 @@ describe("Step adjustments (drag and buttons)", () => {
       250,
     );
     expect(text(huge)).toContain(`-${MAX_STEP_SECONDS / 3600}h 300%`);
-    // A Ramp keeps its shape when it hits the limit.
     expect(
       text(adjustStep(base, { item: 1 }, { percent: 999 }, 250)),
     ).toContain("ramp 650-750w");

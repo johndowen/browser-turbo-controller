@@ -28,7 +28,6 @@ function setup(opts: {
   knownMeters?: KnownDevice[];
   storageBroken?: boolean;
   supported?: boolean;
-  /** Whether the port reports adapter availability, and its first answer. */
   adapter?: boolean;
   revokes?: boolean;
   log?: ReturnType<typeof bluetoothLog>;
@@ -164,7 +163,6 @@ function setup(opts: {
         release();
       };
     },
-    /** What the Rider picks in the chooser for a kind. */
     choose(kind: DeviceKind, id: string, device: Device) {
       choices.set(kind, { ok: true, id, device });
     },

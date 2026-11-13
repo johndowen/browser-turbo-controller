@@ -26,7 +26,6 @@ import { Button, Card, EmptyState, FilterBar } from "./components.js";
 
 export type Source = "all" | "starter" | "mine";
 
-/** What Clear filters resets every filter to. */
 export const CLEARED_FILTERS = {
   query: "",
   source: "all",
@@ -45,7 +44,6 @@ export type View =
   | { kind: "detail"; source: "starter" | "saved"; id: string }
   | { kind: "edit"; id?: string; isNew: boolean };
 
-/** Duration and Load of Workout text, with Load resolved against the Rider's FTP. */
 function summarise(text: string, ftp: number | null) {
   const parsed = parseWorkout(text);
   if (!parsed.ok) return null;
@@ -70,10 +68,6 @@ function Graph({ text, ftp }: { text: string; ftp: number | null }) {
   );
 }
 
-/**
- * Workouts: one grid of Starter and own Workouts with a Source filter and search. Opening a Workout
- * shows a read-only detail; the builder only appears for Edit or New Workout.
- */
 export function WorkoutsScreen({
   library,
   ftp,

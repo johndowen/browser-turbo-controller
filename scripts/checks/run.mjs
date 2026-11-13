@@ -1,6 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  coreEntryPoints,
+  coreHeadlessProblems,
+  coreImportProblems,
+  devicePortProblems,
+} from "./boundaries.mjs";
+import {
   adrProblems,
   avoidTerms,
   glossaryProblems,
@@ -8,8 +14,34 @@ import {
   spacingProblems,
   spacingTokens,
 } from "./checks.mjs";
+import { commentProblems } from "./comments.mjs";
+import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const webSrc = "packages/web/src";
+const skippedDirs = new Set([
+  ".git",
+  "node_modules",
+  "dist",
+  "coverage",
+  ".pnpm-store",
+  ".vercel",
+  "shots",
+  "test-results",
+  "playwright-report",
+]);
+
+function listFiles(root) {
+  return readdirSync(root, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = root === "." ? entry.name : `${root}/${entry.name}`;
+      if (entry.isDirectory()) {
+        return skippedDirs.has(entry.name) ? [] : listFiles(path);
+      }
+      return entry.isFile() ? [path] : [];
+    })
+    .sort();
+}
+
 const files = readdirSync(webSrc);
 const problems = [];
 
@@ -48,6 +80,46 @@ for (const name of files.filter(
 }
 
 problems.push(...adrProblems(readdirSync("docs/adr")));
+
+for (const path of listFiles(".")) {
+  if (path && path !== "pnpm-lock.yaml") {
+    problems.push(...commentProblems(path, readFileSync(path, "utf8")));
+  }
+}
+
+const entryPoints = coreEntryPoints(
+  readFileSync("packages/core/package.json", "utf8"),
+);
+for (const path of listFiles("packages").filter((f) =>
+  /\.(?:ts|tsx)$/.test(f),
+)) {
+  const source = readFileSync(path, "utf8");
+  const isTest = /\.test\.tsx?$/.test(path);
+  if (path.startsWith("packages/core/src/") && !isTest) {
+    problems.push(...coreHeadlessProblems(path, source));
+  }
+  if (path.startsWith("packages/web/")) {
+    problems.push(...coreImportProblems(path, source, entryPoints));
+    problems.push(...devicePortProblems(path, source));
+  }
+}
+
+const unsafeFound = [];
+for (const path of [...listFiles("packages"), ...listFiles("e2e")].filter((f) =>
+  /\.(?:ts|tsx)$/.test(f),
+)) {
+  unsafeFound.push(...unsafeFindings(path, readFileSync(path, "utf8")));
+}
+if (process.argv.includes("--write-unsafe-baseline")) {
+  console.log(unsafeFound.map((f) => f.key).join("\n"));
+  process.exit(0);
+}
+problems.push(
+  ...unsafeProblems(
+    unsafeFound,
+    readFileSync("scripts/checks/unsafe-baseline.txt", "utf8"),
+  ),
+);
 
 for (const p of problems) console.error(`check: ${p}`);
 process.exit(problems.length > 0 ? 1 : 0);

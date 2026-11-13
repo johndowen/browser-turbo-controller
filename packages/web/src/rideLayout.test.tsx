@@ -161,13 +161,11 @@ describe("Ride screen layout", () => {
       const graph = dvh(18, h);
       const lapTable = wide ? dvh(24, h) : Math.max(8 * REM, dvh(22, h));
       const menu = 6 * REM;
-      // title, two rows of Ride controls, tiles, status line, margins
       const chrome =
         3 * REM + (wide ? 1 : 2) * 3.5 * REM + 3.5 * REM + 2 * REM + 2 * REM;
       const left = chrome + dial + 3.5 * REM;
       const right = graph + 4 * REM + 2 * REM + lapTable;
       const visible = h - menu;
-      // Wide: the two columns sit side by side; phone: stacked, the Laps table scrolls inside its own area.
       if (wide)
         expect(Math.max(left, right + 3 * REM + 3.5 * REM)).toBeLessThanOrEqual(
           visible + 3 * REM,

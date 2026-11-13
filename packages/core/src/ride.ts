@@ -1,22 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-/**
- * A Ride is a fold over its Ride File: an append-only JSONL log of events
- * (ADR 0001). Every Rider action and device event is decided against the
- * current state, appended to the file as one line, and only then applied, so
- * folding the file always reproduces the Ride exactly.
- *
- * Lifecycle: a Ride starts Paused ("waiting") with the Turbo at a low default;
- * the Workout clock starts when the Rider pedals above a small threshold; each
- * second while riding the Step's target (scaled by the Intensity Adjustment) is
- * sent to the Turbo and a sample is recorded; Pause stops recording and drops to
- * the low default; Resume is manual; after the last Step the Ride records in
- * cool-down at the low default until Finish.
- *
- * Crash Resume: re-folding a surviving Ride File and appending a
- * crash-recovery line gives a Paused Ride whose devices must be re-paired
- * (Bluetooth connections do not survive a crash) before the Rider can Resume.
- */
 import type { Device, Reading, Turbo } from "./device.js";
 import {
   DEFAULT_RIDER_WEIGHT,
@@ -31,34 +14,25 @@ import {
   type WorkoutStep,
 } from "./workout.js";
 
-/** The resistance the Turbo holds whenever the Workout is not being ridden. */
 export const LOW_DEFAULT_WATTS = 50;
-/** Power above which the Rider counts as pedalling. */
 export const PEDAL_THRESHOLD_WATTS = 20;
-/** The Intensity Adjustment limit, in percent either way. */
 export const MAX_INTENSITY_ADJUSTMENT = 25;
-/** One sample per second of Workout time. */
 const SAMPLE_MS = 1000;
 const round = (value: number, places: number) =>
   Math.round(value * 10 ** places) / 10 ** places;
 
 export type PauseReason = "rider" | "turbo-disconnected" | "crash-recovery";
 
-/** One line of the Ride File. Timestamps are milliseconds since the epoch. */
 export type RideEvent =
   | {
       readonly type: "ride-start";
       readonly ts: number;
       readonly name: string;
-      /** The Workout notation as ridden. */
       readonly text: string;
       readonly ftp: number;
-      /** The Workout's Steps with every target resolved to watts. */
       readonly steps: readonly WorkoutStep[];
       readonly heartRateStrap: boolean;
-      /** True when a separate power meter was chosen to override the Turbo's power. */
       readonly powerMeter?: boolean;
-      /** The Virtual Speed parameters in effect; absent in Ride Files from before Virtual Speed. */
       readonly speedModel?: SpeedModel;
     }
   | { readonly type: "pedal"; readonly ts: number }
@@ -70,7 +44,6 @@ export type RideEvent =
       readonly cadence: number | null;
       readonly target: number;
       readonly adjustment: number;
-      /** Virtual Speed in m/s and running distance in metres; absent in older Ride Files. */
       readonly speed?: number;
       readonly distance?: number;
     }
@@ -99,27 +72,21 @@ export type RidePhase =
 
 export interface RideSample {
   readonly ts: number;
-  /** Workout time of the sample; cool-down continues past the Workout's end. */
   readonly workoutSecond: number;
   readonly power: number;
   readonly heartRate: number | null;
   readonly cadence: number | null;
   readonly target: number;
   readonly adjustment: number;
-  /** Virtual Speed in metres per second, or null in a Ride File from before Virtual Speed. */
   readonly speed: number | null;
-  /** Running distance in metres at the end of the sample, or null as above. */
   readonly distance: number | null;
 }
 
 export interface Lap {
   readonly kind: "step" | "manual" | "cooldown";
-  /** The Step the Lap belongs to, or null in cool-down. */
   readonly stepIndex: number | null;
   readonly startSecond: number;
-  /** null while the Lap is open. */
   readonly endSecond: number | null;
-  /** Index of the Lap's first sample and how many samples it holds. */
   readonly firstSample: number;
   readonly sampleCount: number;
   readonly skipped: boolean;
@@ -127,11 +94,9 @@ export interface Lap {
 
 export interface Gap {
   readonly from: number;
-  /** null while still Paused. */
   readonly to: number | null;
   readonly reason: PauseReason;
   readonly workoutSecond: number;
-  /** For a crash gap, when the Ride was recovered; the crash lies between `from` and this. */
   readonly recoveredAt?: number;
 }
 
@@ -141,14 +106,11 @@ export interface RideState {
   readonly name: string;
   readonly text: string;
   readonly ftp: number;
-  /** The Virtual Speed parameters recorded with the Ride, or null in an older Ride File. */
   readonly speedModel: SpeedModel | null;
-  /** Distance ridden so far in metres. */
   readonly distance: number;
   readonly plan: Plan;
   readonly phase: RidePhase;
   readonly pauseReason: PauseReason | null;
-  /** Seconds of Workout time reached. */
   readonly workoutSeconds: number;
   readonly cooldownSeconds: number;
   readonly pedalled: boolean;
@@ -159,10 +121,6 @@ export interface RideState {
   readonly laps: readonly Lap[];
   readonly pauses: readonly Gap[];
   readonly lastTs: number;
-  /**
-   * When the next one-second sample falls due, or null when not recording. The
-   * Workout clock is derived from this timestamp, never from counting ticks.
-   */
   readonly nextSampleAt: number | null;
 }
 
@@ -228,7 +186,6 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
   return s;
 }
 
-/** Applies one event to the state in place. */
 function apply(s: State, event: RideEvent): void {
   switch (event.type) {
     case "ride-start":
@@ -329,8 +286,6 @@ function apply(s: State, event: RideEvent): void {
       s.nextSampleAt = null;
       break;
     case "crash-recovery": {
-      // A pause open at the crash ends at the last line written before it;
-      // the crash gap runs from there until the Rider Resumes.
       const open = s.pauses[s.pauses.length - 1];
       if (open && open.to === null) open.to = s.lastTs;
       s.pauses.push({
@@ -363,12 +318,10 @@ function foldEvents(events: readonly RideEvent[]): State {
 const parseLines = (lines: readonly string[]) =>
   lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent);
 
-/** Rebuilds a Ride's state from the lines of its Ride File. */
 export function foldRideFile(lines: readonly string[]): RideState {
   return foldEvents(parseLines(lines));
 }
 
-/** The power the Turbo should hold now. */
 export function targetPower(s: RideState): number {
   if (s.phase !== "riding") return LOW_DEFAULT_WATTS;
   const planned =
@@ -376,11 +329,9 @@ export function targetPower(s: RideState): number {
   return Math.round(planned * (1 + s.adjustment / 100));
 }
 
-/** Where a Ride File's lines are kept. Appends are written through to storage as they happen. */
 export interface RideFile {
   append(line: string): void;
   lines(): readonly string[];
-  /** Deletes the Ride File. */
   clear(): void;
 }
 
@@ -394,7 +345,6 @@ export function memoryRideFile(initial: readonly string[] = []): RideFile {
 }
 
 export interface Clock {
-  /** Milliseconds since the epoch. */
   now(): number;
 }
 
@@ -407,7 +357,6 @@ export type StartResult =
   | { readonly ok: false; readonly message: string };
 
 export interface RecoverOptions {
-  /** The surviving Ride File, holding its lines. */
   readonly file: RideFile;
   readonly clock: Clock;
 }
@@ -418,9 +367,7 @@ export interface RideOptions {
   readonly ftp: number | null;
   readonly turbo: Turbo;
   readonly heartRateStrap: Device | null;
-  /** Optional power meter; while connected its power overrides the Turbo's. */
   readonly powerMeter?: Device | null;
-  /** The Rider's weight in kilograms, for Virtual Speed. Defaults to a typical weight. */
   readonly riderWeight?: number;
   readonly clock: Clock;
   readonly file: RideFile;
@@ -429,7 +376,6 @@ export interface RideOptions {
 const OK: ActionResult = { ok: true };
 const refuse = (message: string): ActionResult => ({ ok: false, message });
 
-/** A Ride in progress: Rider commands and device events in, Ride File lines and Turbo commands out. */
 export class Ride {
   private discarded = false;
   private lastSent: number | null = null;
@@ -503,11 +449,6 @@ export class Ride {
     return { ok: true, ride };
   }
 
-  /**
-   * Resumes a Ride after a crash from its surviving Ride File. The Ride comes
-   * back Paused with no devices; pair the Turbo (and optionally the strap)
-   * before the Rider can Resume.
-   */
   static recover(options: RecoverOptions): StartResult {
     let state: State;
     try {
@@ -530,17 +471,10 @@ export class Ride {
     return this.s;
   }
 
-  /** The power the Turbo is being asked to hold. */
   get target(): number {
     return targetPower(this.s);
   }
 
-  /**
-   * Brings the Ride up to the clock: detects pedalling, then records one
-   * sample for every second of Workout time that has fallen due since the last
-   * one. Ticks may come late or bunched (a throttled tab); they only delay the
-   * samples, never change how many there are or where Step boundaries fall.
-   */
   tick(): void {
     if (this.closed) return;
     const { turbo } = this;
@@ -554,7 +488,6 @@ export class Ride {
     this.applyTarget();
   }
 
-  /** The Turbo's reading, with power taken from the power meter when one is connected and reporting. */
   private powerReading(turbo: Turbo): Reading {
     const reading = turbo.reading();
     const meterPower = this.meter?.connected
@@ -563,7 +496,6 @@ export class Ride {
     return meterPower === null ? reading : { ...reading, power: meterPower };
   }
 
-  /** Records every sample due by now, using the latest device readings. */
   private catchUp(): void {
     const { turbo, strap } = this;
     if (this.closed || !turbo || this.s.turbo !== "connected") return;
@@ -618,7 +550,6 @@ export class Ride {
     return this.act({ type: "resume", ts: this.now() });
   }
 
-  /** Changes the Intensity Adjustment by one percent, +1 or -1. */
   adjust(delta: number): ActionResult {
     this.catchUp();
     const p = this.s.phase;
@@ -650,7 +581,6 @@ export class Ride {
     return this.act({ type: "lap", ts: this.now() });
   }
 
-  /** Pairs a Turbo to this Ride, replacing any earlier one, as after a crash. It is held at the low default while Paused. */
   pairTurbo(turbo: Turbo): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
     if (!turbo.connected)
@@ -662,7 +592,6 @@ export class Ride {
     return OK;
   }
 
-  /** Pairs a heart-rate strap to this Ride, replacing any earlier one. */
   pairHeartRateStrap(strap: Device): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
     if (!strap.connected)
@@ -675,7 +604,6 @@ export class Ride {
     return OK;
   }
 
-  /** Chooses a power meter for this Ride (or none), overriding the Turbo's power while it is connected. */
   pairPowerMeter(meter: Device | null): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
     if (meter && !meter.connected)
@@ -684,7 +612,6 @@ export class Ride {
     return OK;
   }
 
-  /** Ends the Ride and keeps it, however early. */
   finish(): ActionResult {
     if (this.closed) return refuse("There is no Ride in progress.");
     this.catchUp();
@@ -697,7 +624,6 @@ export class Ride {
     return result;
   }
 
-  /** Throws the Ride away, emptying its Ride File. The UI confirms first. */
   discard(): void {
     if (this.discarded) return;
     this.discarded = true;
@@ -776,7 +702,6 @@ export class Ride {
     return OK;
   }
 
-  /** Appends the event to the Ride File, then applies it. */
   private record(event: RideEvent): void {
     this.file.append(JSON.stringify(event));
     apply(this.s, event);

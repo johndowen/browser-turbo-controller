@@ -1,40 +1,24 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Import of an Outdoor Ride (see GLOSSARY.md) from a FIT file's bytes. Pure: no DOM,
- * storage or network. GPS position is ignored and the file itself is not kept.
- *
- * Records become one sample per second. A gap of up to SMART_RECORDING_SECONDS
- * between records is smart recording, so its seconds hold the previous values and
- * the distance is interpolated. A longer gap (paused, auto-paused, device off) gets
- * no samples and does not count as moving time. A field a record lacks (a sensor
- * dropout) is null in the sample and left out of the Load, not counted as zero.
- */
 import {
   type OutdoorLoad,
   outdoorLoad,
   type Thresholds,
 } from "./outdoorLoad.js";
 
-/** Longest gap between records still treated as smart recording rather than a pause. */
 const SMART_RECORDING_SECONDS = 10;
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
-/** FIT timestamps below this are not UTC dates. */
 const MIN_UTC_TIMESTAMP = 0x10000000;
 
 export interface OutdoorSample {
-  /** Epoch milliseconds of the second this sample covers. */
   readonly ts: number;
   readonly power: number | null;
   readonly heartRate: number | null;
   readonly cadence: number | null;
-  /** Metres per second. */
   readonly speed: number | null;
-  /** Metres from the start of the Ride. */
   readonly distance: number | null;
 }
 
 export interface OutdoorSummary {
-  /** Moving time in seconds: the number of samples. */
   readonly durationSeconds: number;
   readonly elapsedSeconds: number;
   readonly averagePower: number | null;
@@ -47,15 +31,12 @@ export interface OutdoorSummary {
 }
 
 export interface OutdoorRide {
-  /** Start time plus device serial number or file id; the same file always has the same identity. */
   readonly identity: string;
   readonly startedAt: number;
   readonly samples: readonly OutdoorSample[];
   readonly summary: OutdoorSummary;
   readonly load: OutdoorLoad;
-  /** The name the ride has in intervals.icu; absent means the Calendar's generic Outdoor Ride name. */
   readonly name?: string;
-  /** True for an indoor activity synced from intervals.icu: it shows as indoor, not Outdoor. */
   readonly indoor?: boolean;
 }
 
@@ -88,7 +69,6 @@ interface Definition {
   readonly littleEndian: boolean;
   readonly globalNum: number;
   readonly fields: readonly FieldDef[];
-  /** Total bytes of developer fields, skipped. */
   readonly developerBytes: number;
 }
 
@@ -111,7 +91,6 @@ function crc16(bytes: Uint8Array, end: number): number {
   return crc;
 }
 
-/** An unsigned value of 1, 2 or 4 bytes, or null when it holds the type's invalid value. */
 function readUnsigned(
   bytes: Uint8Array,
   at: number,
@@ -227,7 +206,6 @@ function decode(bytes: Uint8Array): Decoded {
       const explicit = values.get(253);
       if (explicit !== undefined && explicit !== null) timestamp = explicit;
       else if (compressedOffset !== null) {
-        // A compressed timestamp header carries the low five bits of the time.
         timestamp =
           (timestamp & ~0x1f) +
           compressedOffset +
@@ -249,7 +227,6 @@ function decode(bytes: Uint8Array): Decoded {
   return { records, serial, timeCreated };
 }
 
-/** One sample per second from the records, filling smart recording and leaving longer gaps empty. */
 function toSamples(records: readonly RawRecord[]): OutdoorSample[] {
   const bySecond = new Map<number, RawRecord>();
   for (const r of records) bySecond.set(r.time, r);
@@ -317,18 +294,12 @@ function summarise(samples: readonly OutdoorSample[]): OutdoorSummary {
   };
 }
 
-/** The device serial number if the file has one, else its creation time. */
 function fileIdentity({ serial, timeCreated }: Decoded): string {
   if (serial !== null) return `serial-${serial}`;
   if (timeCreated !== null) return `created-${timeCreated}`;
   return "unknown";
 }
 
-/**
- * Turn a FIT file's bytes into an Outdoor Ride, with its Load calculated from the
- * given FTP and Threshold Heart Rate (kept with the Load). Never throws: a file
- * that is not FIT, is truncated or damaged, or has no records is rejected with a reason.
- */
 export function importFit(
   bytes: Uint8Array,
   thresholds: Thresholds,

@@ -5,10 +5,6 @@ const W = 300;
 const H = 80;
 const BUCKETS = 100;
 
-/**
- * A small power profile of a Workout: its steps filled in one Zone colour, a dashed FTP line
- * labelled with the Rider's FTP, and the start, middle and end times along the bottom.
- */
 export function PowerProfile({
   plan,
   percent,

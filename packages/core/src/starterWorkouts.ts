@@ -1,10 +1,3 @@
-/**
- * Starter Workouts (see GLOSSARY.md): a curated, read-only set of Workouts
- * that ship with the app, filtered by length. Each is written in the ordinary
- * Workout notation and has a Main Zone computed from its Steps. Saving one into
- * the Workout Library gives an ordinary Workout (Library.saveStarterWorkout).
- * Pure and DOM-free.
- */
 import { calculate } from "./calc.js";
 import { parseWorkout, planWorkout } from "./workout.js";
 
@@ -14,9 +7,7 @@ export type StarterLength = (typeof STARTER_LENGTHS)[number];
 export interface StarterWorkout {
   readonly id: string;
   readonly name: string;
-  /** Nominal length in minutes; the notation lasts exactly this long. */
   readonly length: StarterLength;
-  /** The Workout notation. */
   readonly text: string;
 }
 
@@ -24,7 +15,6 @@ const warmup = (minutes: number) => `Warmup\n-${minutes}m ramp 45-75%\n\n`;
 const cooldown = (minutes: number) => `Cooldown\n-${minutes}m ramp 55-40%\n`;
 const steady = (label: string, minutes: number, percent: number) =>
   `${label}\n-${minutes}m ${percent}%\n\n`;
-/** A repeat block of work then rest. */
 const sets = (
   label: string,
   count: number,
@@ -32,7 +22,6 @@ const sets = (
   rest: string,
 ): string => `${label}\n${count}x\n-${work}\n-${rest}\n\n`;
 
-/** `series` only names the id; there is no stored goal. */
 const make = (
   series: string,
   length: StarterLength,
@@ -158,7 +147,6 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
   ].map((w) => Object.freeze(w)),
 );
 
-/** The Starter Workouts of a length. */
 export function startersByLength(
   length: StarterLength,
 ): readonly StarterWorkout[] {
@@ -169,16 +157,13 @@ export function findStarterWorkout(id: string): StarterWorkout | undefined {
   return STARTER_WORKOUTS.find((w) => w.id === id);
 }
 
-/** Any FTP works: Load is relative to FTP. */
 const REFERENCE_FTP = 100;
 
 export interface StarterSummary {
   readonly durationSeconds: number;
-  /** Load is relative to FTP, so it is the same for every Rider. */
   readonly load: number;
 }
 
-/** Duration and estimated Load of a Starter Workout. */
 export function summariseStarter(starter: StarterWorkout): StarterSummary {
   const parsed = parseWorkout(starter.text);
   if (!parsed.ok)

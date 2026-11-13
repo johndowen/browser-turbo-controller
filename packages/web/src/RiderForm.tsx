@@ -21,7 +21,6 @@ function todayText(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** The Rider section of Settings: FTP, weight, Threshold Heart Rate and starting Fitness and Fatigue, with one Save. */
 export function RiderForm({
   library,
   onChange,

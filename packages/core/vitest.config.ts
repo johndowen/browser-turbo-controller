@@ -1,7 +1,5 @@
 import { defineConfig } from "vitest/config";
 
-// Floor values are percentages, set just under the measured level.
-// See "Coverage floor" in the README for how and when to raise them.
 export default defineConfig({
   test: {
     coverage: {

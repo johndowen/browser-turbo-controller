@@ -22,16 +22,13 @@ import "./workouts.css";
 import { Button, Card, EmptyState, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 
-/** One line shown in an empty editor. */
 export const BLANK_PLACEHOLDER =
   "Type Steps like -10m 60%, one per line (label lines are optional)";
 
 interface Draft {
-  /** null until the draft is first saved. */
   readonly id: string | null;
   readonly name: string;
   readonly text: string;
-  /** The Pattern the text was generated from, for a new Workout started from one. */
   readonly pattern?: PatternSession | null;
 }
 
@@ -46,10 +43,6 @@ const draftOf = (w: StoredWorkout): Draft => ({
   text: w.text,
 });
 
-/**
- * The Workout Library: a list of saved Workouts beside the editor for the one
- * selected. Edits are a draft until saved, and an invalid draft cannot be saved.
- */
 export function WorkoutLibrary({
   library,
   ftp,
@@ -65,11 +58,8 @@ export function WorkoutLibrary({
   onChange: () => void;
   onRide: (workout: StoredWorkout) => void;
   onOpenSettings: () => void;
-  /** Opens the editor on this saved Workout. */
   initialId?: string | undefined;
-  /** Opens the editor on a new Workout, asking for a start point. */
   startNew?: boolean;
-  /** Returns to the Workout screens; shown when given. */
   onBack?: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => {

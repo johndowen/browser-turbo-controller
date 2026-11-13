@@ -1,6 +1,5 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for importing Outdoor Rides from intervals.icu through a fake client.
 import { describe, expect, it } from "vitest";
 import {
   type ActivitySource,
@@ -42,7 +41,6 @@ function crc16(bytes: number[]): number {
 const le = (v: number, n: number) =>
   Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 0xff);
 
-/** A FIT file starting at `startMs` with `seconds` records. */
 function fit(serial: number, startMs: number, seconds = 300): Uint8Array {
   const START = Math.round((startMs - FIT_EPOCH_MS) / 1000);
   const body: number[] = [];
@@ -379,7 +377,6 @@ describe("syncIntervalsIcu", () => {
     expect(
       again.activities.filter((a) => a.status === "imported"),
     ).toHaveLength(0);
-    // A failing sync does not touch them either.
     await syncIntervalsIcu(
       RANGE,
       CREDS,
@@ -567,7 +564,6 @@ describe("synced indoor rides", () => {
     now += 1000;
     s.ride.tick();
     s.ride.finish();
-    // A synced copy already held from before the app ride existed:
     await importFitFiles(
       [
         {

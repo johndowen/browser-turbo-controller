@@ -1,4 +1,3 @@
-// Behaviour tests for Starter Workouts, through the core seam.
 import { describe, expect, it } from "vitest";
 import {
   findStarterWorkout,

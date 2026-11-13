@@ -1,4 +1,3 @@
-/* Design tokens: the one place for colours, spacing, type, radii, shadows and motion. */
 :root {
   --space-0: 2px;
   --space-1: 4px;
@@ -8,9 +7,9 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --content-width: 1400px; /* the content column; the bottom menu is capped to it */
-  --menu-clearance: 6rem; /* room under the content for the bottom menu */
-  --sidebar-width: 220px; /* the desktop sidebar */
+  --content-width: 1400px;
+  --menu-clearance: 6rem;
+  --sidebar-width: 220px;
 
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -26,14 +25,13 @@
   --motion-fast: 120ms;
   --motion-base: 240ms;
   --motion-slow: 400ms;
-  --motion-long: 600ms; /* the dial and Zone pill follow the Rider's effort slowly */
-  --motion-finish: 900ms; /* the one-off Finish celebration */
+  --motion-long: 600ms;
+  --motion-finish: 900ms;
 
   --font-body:
     system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Dark is the default (prototype variant D). */
 :root:not([data-theme]),
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -93,8 +91,6 @@
   --shadow-raised: 0 6px 24px rgba(30, 40, 70, 0.2);
 }
 
-/* Zone colours (see Zone in core) are data colours and are the same in both themes; uiChecks.test.ts keeps them readable on the card, track and background of each. */
-
 body {
   margin: 0;
   background: var(--color-bg);
@@ -103,8 +99,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Shared component classes. */
-/* The card recipe, defined once. Card-like pieces list themselves here and set only their own padding, radius and background. */
 .card,
 .ride-pill,
 .ride-card,
@@ -158,7 +152,6 @@ body {
   gap: var(--space-2);
 }
 
-/* Desktop shell: the left sidebar replaces the floating bottom menu. */
 @media (min-width: 1024px) {
   .app-main--sidebar {
     margin-left: var(--sidebar-width);

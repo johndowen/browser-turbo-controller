@@ -1,9 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// Calculation reference tests lifted from the prototype (prototypes/calc.test.js).
-// They pin the shared calculation module against independent brute-force
-// implementations and analytically known values. Workouts are expressed here as
-// per-second power series; the notation-driven cases arrive with the parser.
 import { describe, expect, it } from "vitest";
 import { calculate, ZONES, zoneOf } from "./index.js";
 
@@ -12,14 +8,12 @@ const FTP = 250;
 const steady = (watts: number, seconds: number): number[] =>
   Array.from({ length: seconds }, () => watts);
 
-// Mid-second sampling of a linear ramp, as the planned timeline will produce.
 const ramp = (from: number, to: number, seconds: number): number[] =>
   Array.from(
     { length: seconds },
     (_, s) => from + ((to - from) * (s + 0.5)) / seconds,
   );
 
-// Brute force from the definition: 30 s SMA from sample 30 onward, ^4, mean, ^0.25.
 function referenceNormalizedPower(w: number[]): number {
   const rolling: number[] = [];
   for (let i = 29; i < w.length; i++) {
@@ -30,7 +24,6 @@ function referenceNormalizedPower(w: number[]): number {
   return (rolling.reduce((a, x) => a + x ** 4, 0) / rolling.length) ** 0.25;
 }
 
-// Coggan TSS: (seconds x NP x IF) / (FTP x 3600) x 100.
 const referenceLoad = (seconds: number, np: number, ftp: number): number =>
   ((seconds * np * (np / ftp)) / (ftp * 3600)) * 100;
 

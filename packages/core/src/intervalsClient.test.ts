@@ -1,4 +1,3 @@
-// Behaviour tests for the intervals.icu client: requests sent and HTTP outcomes mapped, through a fake GET.
 import { describe, expect, it } from "vitest";
 import { type IntervalsGet, intervalsIcuActivitySource } from "./index.js";
 

@@ -1,7 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// Behaviour tests for Virtual Speed: the pure model, the Profile weight, what a
-// Ride records, Resume continuing distance, and the FIT export.
 import { Decoder, Stream } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
 import {

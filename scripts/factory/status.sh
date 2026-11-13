@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# One look at the factory: the clone's branch, whether the loop is running, its
-# latest log, and the tickets the loop would pick up next.
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF/common.sh"
 

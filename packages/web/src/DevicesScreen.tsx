@@ -45,7 +45,6 @@ const ICONS: Record<DeviceKind, IconName> = {
   meter: "powerMeter",
 };
 
-/** The Devices tab: each kind's state, Pair, and the browser's real error for a failed pair. Native buttons, so keyboard and gamepad focus work. */
 export function DevicesScreen({
   devices,
   known,
@@ -54,16 +53,13 @@ export function DevicesScreen({
 }: {
   devices: Devices;
   known: (kind: DeviceKind) => readonly KnownDevice[];
-  /** Shown when Devices was opened from a Workout's pre-Ride screen. */
   onBack?: () => void;
-  /** The Bluetooth log to show; null shows none. Development and test builds only. */
   trail?: BluetoothLog | null;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [pairing, setPairing] = useState<DeviceKind | null>(null);
   const [errors, setErrors] = useState<Partial<Record<DeviceKind, string>>>({});
   useEffect(() => devices.subscribe(refresh), [devices]);
-  // The nudge appears with time alone, so look again now and then.
   useEffect(() => {
     const id = setInterval(refresh, 1000);
     return () => clearInterval(id);

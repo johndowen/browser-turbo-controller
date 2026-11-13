@@ -8,16 +8,11 @@ import {
   saveWorkout,
 } from "./helpers";
 
-// The interrupted-Ride seed: ride for a moment so the Ride File is written to
-// IndexedDB, then reload the page as a crash would. Resume Ride on Workouts
-// opens the recovered Ride screen.
 async function interruptRide(page: Page, withTurbo: boolean) {
   if (withTurbo) {
     await page.addInitScript(installFakeBluetooth, [
       { kind: "turbo", name: "E2E Turbo", watts: 180, cadence: 88 },
     ]);
-    // After a reload the browser still lists the permitted Turbo, so the app
-    // reconnects to it by itself, as it does with real hardware.
     await page.addInitScript(() => {
       const w = window as unknown as {
         __fakeBluetooth: { id?: string; name: string }[];
@@ -105,7 +100,6 @@ for (const withTurbo of [true, false]) {
     }, width);
     expect(faults).toEqual([]);
 
-    // Both choices work: Discard asks first, and answering OK ends the Ride.
     await discard.click();
     await page.getByRole("button", { name: "OK", exact: true }).click();
     await expect(page.getByText("Ride discarded.")).toBeVisible();

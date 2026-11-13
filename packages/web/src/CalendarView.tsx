@@ -33,7 +33,6 @@ const errorMessage = (e: unknown) =>
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
-/** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({
   rideFiles,
   library,
@@ -316,7 +315,6 @@ export function CalendarView({
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
-/** End-of-week Fitness, Fatigue, Form and Ramp; nothing for a week without history. */
 export function WeekFitnessValues({
   fitness,
 }: {
@@ -333,7 +331,6 @@ export function WeekFitnessValues({
   );
 }
 
-/** Small bar graph of power, each bar coloured by its Zone. */
 function PowerGraph({ ride }: { ride: RideSummary }) {
   const slices = ride.powerGraph;
   if (slices.length === 0) return null;

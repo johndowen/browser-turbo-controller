@@ -1,7 +1,6 @@
 import { Button, EmptyState } from "./components.js";
 import { Icon } from "./icons.js";
 
-/** Empty Calendar: one primary action to ride, one secondary action to plan. */
 export function EmptyCalendar({
   onRide,
   onPlan,

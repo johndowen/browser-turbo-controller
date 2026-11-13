@@ -1,11 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Outdoor Rides in the Ride File store. An Outdoor Ride is kept as a single-line
- * Ride File, so storing it is one write: whole or not at all. Its id comes from its
- * identity, so the same FIT file always lands on the same id and a second Import
- * is recognised as a duplicate. Because it is a Ride File it is backed up, restored,
- * listed on the Calendar and counted in Fitness like any other Ride.
- */
 
 import { type Analysis, type ChartSeries, listRides } from "./analysis.js";
 import { calculate } from "./calc.js";
@@ -16,10 +9,8 @@ import type { RideFileStore } from "./ridefile.js";
 const OUTDOOR_TYPE = "outdoor-ride";
 const LOAD_TYPE = "outdoor-load";
 const META_TYPE = "outdoor-meta";
-/** The largest Load a Rider may type; a day-long Ride is a few hundred. */
 export const MAX_ENTERED_LOAD = 1000;
 const ID_PREFIX = "outdoor:";
-/** More than a missed second apart means a pause: a null point breaks the chart's line. */
 const GAP_MS = 1500;
 
 interface OutdoorLine {
@@ -28,19 +19,12 @@ interface OutdoorLine {
   readonly ride: OutdoorRide;
 }
 
-/** The Ride File id an Outdoor Ride is stored under. */
 export const outdoorRideId = (ride: OutdoorRide): string =>
   `${ID_PREFIX}${ride.identity}`;
 
-/** True for the id of an Outdoor Ride, which has no Workout to export or Upload as a FIT file. */
 export const isOutdoorRideId = (id: string): boolean =>
   id.startsWith(ID_PREFIX);
 
-/**
- * The Outdoor Ride in a Ride File's lines, or null when the file is an Indoor Ride's.
- * A Load the Rider typed is a later line that supersedes the imported "no Load"; the
- * first line is never rewritten.
- */
 export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
   const present = lines.filter((l) => l.trim() !== "");
   if (present.length === 0) return null;
@@ -52,7 +36,6 @@ export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
   } catch {
     return null;
   }
-  // A malformed later line ends the fold; the Ride as read so far stands.
   try {
     for (const line of present.slice(1)) {
       const next = JSON.parse(line) as {
@@ -72,13 +55,10 @@ export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
           ...(typeof next.indoor === "boolean" ? { indoor: next.indoor } : {}),
         };
     }
-  } catch {
-    // keep the Ride as folded so far
-  }
+  } catch {}
   return ride;
 }
 
-/** Where a Ride's Load came from, as the cards show it. */
 export type LoadSource = "power" | "heart rate" | "entered" | "none";
 
 export const loadSourceOf = (ride: OutdoorRide): LoadSource => {
@@ -90,10 +70,6 @@ export type OutdoorAction =
   | { readonly ok: true }
   | { readonly ok: false; readonly message: string };
 
-/**
- * Records a Load the Rider typed for an Outdoor Ride that has none. It is appended as
- * a new line with the thresholds in effect, so the imported record stays as it was.
- */
 export async function enterOutdoorLoad(
   store: RideFileStore,
   id: string,
@@ -124,7 +100,6 @@ export async function enterOutdoorLoad(
   return { ok: true };
 }
 
-/** Deletes an Outdoor Ride. An Indoor Ride is refused. */
 export async function deleteOutdoorRide(
   store: RideFileStore,
   id: string,
@@ -157,7 +132,6 @@ function chartOf(ride: OutdoorRide): ChartSeries {
   return { time, power, heartRate, target };
 }
 
-/** Analysis of an Outdoor Ride: headline numbers and chart, with no Laps, plan or target. */
 export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
   const ftp = ride.load.ftp ?? 0;
   const watts = ride.samples.flatMap((s) =>
@@ -185,16 +159,10 @@ export function analyseOutdoorRide(ride: OutdoorRide): Analysis {
   };
 }
 
-/** What the Calendar calls a ride held as an Outdoor Ride record: its intervals.icu name, else a generic one. */
 export const outdoorName = (ride: OutdoorRide): string =>
   ride.name ??
   `Outdoor Ride ${new Date(ride.startedAt).toISOString().slice(0, 10)}`;
 
-/**
- * Corrects how a synced ride shows: its intervals.icu name and whether it was indoor.
- * Appended as a later line, so the stored record is never rewritten and repeating it is
- * harmless. Returns false when nothing changed.
- */
 export async function classifySyncedRide(
   store: RideFileStore,
   id: string,
@@ -227,9 +195,7 @@ export async function classifySyncedRide(
 export interface FitFile {
   readonly name: string;
   readonly bytes: Uint8Array;
-  /** The ride's name in intervals.icu, kept as its Calendar name. */
   readonly rideName?: string;
-  /** True for an indoor activity: it is stored as an Outdoor Ride record but shows as indoor. */
   readonly indoor?: boolean;
 }
 
@@ -251,21 +217,14 @@ export type FileImport =
       readonly message: string;
     };
 
-/** A file starting this close to an existing Ride (either side, inclusive) is that Ride again. */
 export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
 
-/** True when two start times are close enough to be the same Ride. */
 export const startsSameRide = (a: number, b: number): boolean =>
   Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
-/**
- * Imports each FIT file in turn. A file is skipped when it is already stored (same
- * identity) or starts within the window of any Ride in the app (that Ride wins).
- * A bad file fails with a reason. No file stops the others.
- */
 export async function importFitFiles(
   files: readonly FitFile[],
   thresholds: Thresholds,

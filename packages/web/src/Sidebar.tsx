@@ -2,7 +2,6 @@ import { Icon, type IconName } from "./icons.js";
 import { type Screen, SIDEBAR_ITEMS } from "./menu.js";
 import "./sidebar.css";
 
-/** The app mark: a small rounded square with the pulse icon. */
 export function AppMark() {
   return (
     <span className="app-mark" aria-hidden="true">
@@ -11,7 +10,6 @@ export function AppMark() {
   );
 }
 
-/** One row of the sidebar: an icon and a label; the current one is filled with an accent marker. */
 export function SidebarItem({
   icon,
   label,
@@ -36,7 +34,6 @@ export function SidebarItem({
   );
 }
 
-/** Desktop navigation. Native buttons, so the keyboard and Remote operate them. Hidden on narrow screens, where the bottom menu shows. */
 export function Sidebar({
   current,
   onSelect,

@@ -4,7 +4,6 @@ export interface Zone {
   readonly colour: string;
 }
 
-/** The fixed 7-zone Coggan model, shared by the Workout editor and Analysis. */
 export const ZONES: readonly Zone[] = [
   { id: "Z1", name: "Active recovery", colour: "#3d8685" },
   { id: "Z2", name: "Endurance", colour: "#388b42" },
@@ -15,10 +14,6 @@ export const ZONES: readonly Zone[] = [
   { id: "Z7", name: "Neuromuscular", colour: "#d63d8f" },
 ];
 
-/**
- * Zone index (0 = Z1 ... 6 = Z7) for a power given as a percentage of FTP.
- * Upper bounds: Z1 up to 55, Z2 to 75, Z3 to 90, Z4 to 105, Z5 to 120, Z6 to 150.
- */
 export function zoneOf(percentOfFtp: number): number {
   if (percentOfFtp < 56) return 0;
   if (percentOfFtp < 76) return 1;

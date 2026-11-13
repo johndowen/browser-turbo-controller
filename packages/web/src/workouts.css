@@ -1,4 +1,3 @@
-/* Workout Library, editor and graph, on design tokens. */
 .wk-layout {
   display: flex;
   gap: var(--space-4);
@@ -6,7 +5,6 @@
   flex-wrap: wrap;
 }
 .wk-list {
-  /* Grows only when wrapped onto its own row; beside the editor, .wk-main takes the spare width. */
   flex: 1 1 220px;
 }
 .wk-main {
@@ -218,7 +216,6 @@
   box-shadow: var(--shadow-raised);
 }
 
-/* Builder: Visual / Text toggle and Visual mode blocks. */
 .wk-toggle {
   display: flex;
   flex-wrap: wrap;
@@ -256,7 +253,6 @@
 .vb-actions {
   margin-top: var(--space-2);
 }
-/* A Step is one row: Select, name, time, power, then its actions; it wraps on a phone. */
 .vb-block--step {
   display: flex;
   flex-wrap: wrap;
@@ -284,7 +280,6 @@
   width: 5.5em;
 }
 
-/* Text mode: a highlighted mirror under a transparent textarea, errors listed beneath. */
 .wk-quick,
 .wk-chips {
   display: flex;
@@ -375,7 +370,6 @@
   color: var(--color-muted);
 }
 
-/* Preview graph: selected Step and its drag handles. */
 .wk-graph__selected {
   fill: none;
   stroke: var(--color-text);
@@ -433,7 +427,6 @@
   min-height: 40px;
 }
 
-/* Phone: the builder stacks with the preview on top, and nothing runs off the screen. */
 @media (max-width: 48rem) {
   .wk-editor {
     flex-direction: column;
@@ -445,8 +438,6 @@
     width: 100%;
     box-sizing: border-box;
   }
-  /* The preview's parts join the editor's column so the graph can stay pinned
-     at the top while the Rider types in the notation below it. */
   .wk-editor__preview {
     display: contents;
   }
@@ -469,7 +460,6 @@
   }
 }
 
-/* Library grid: one column on a phone, two from about 900px. */
 .wk-controls {
   display: flex;
   flex-wrap: wrap;
@@ -496,7 +486,6 @@
   }
 }
 
-/* Workouts redesign: search box, filter rows, library heading and power-profile cards. */
 .wk-searchbox {
   display: flex;
   flex: 1 1 14rem;

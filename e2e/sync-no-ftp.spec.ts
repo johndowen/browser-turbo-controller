@@ -1,7 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, layoutFaults, mainMenu } from "./helpers";
 
-// The real intervals.icu service is never called: every request is answered here.
 async function openCalendar(
   page: Page,
   ftp: string | null,

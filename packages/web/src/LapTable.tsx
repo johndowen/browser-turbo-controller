@@ -16,7 +16,6 @@ function targetText(row: LapTableRow): string {
   return `${watts} (${percent} FTP)`;
 }
 
-/** Every Lap of the Workout with its target; the table scrolls to keep the current Lap in view. */
 export function LapTable({ state }: { state: RideState }) {
   const rows = lapTable(state);
   const currentRef = useRef<HTMLTableRowElement>(null);

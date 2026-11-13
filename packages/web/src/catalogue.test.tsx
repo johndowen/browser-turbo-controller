@@ -89,12 +89,10 @@ describe("raw markup outside the catalogue", () => {
   );
   it.each(files)("%s has no raw card or raw danger button", (f) => {
     const s = source(f);
-    // A raw card: a class list containing the word "card" on its own.
     expect(s).not.toMatch(
       /className=\{?["'`][^"'`]*(^|[\s"'`])card([\s"'`]|$)/,
     );
     expect(s).not.toMatch(/className=["'][^"']*\bcard["']/);
-    // A raw danger button: a native button, or a "danger" class on one.
     expect(s).not.toMatch(/<button[^>]*(danger|btn)/);
     expect(s).not.toMatch(/<button\b[^>]*className=["'][^"']*\bdanger\b/);
   });

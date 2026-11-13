@@ -1,9 +1,3 @@
-/**
- * Training Calendar: one module that turns the Rider's Rides and Planned
- * Workouts into the Calendar weeks, the Planned Workout links (docs/adr/0008)
- * and the Fitness, Fatigue and Form series, including projected weeks. The date
- * helpers live here once and are not exported from the package. Days are local.
- */
 import type { RideSummary } from "./analysis.js";
 import {
   dailyLoads,
@@ -17,30 +11,21 @@ import type { PlannedWorkout } from "./plannedWorkouts.js";
 export type TrainingPlanStatus = "achieved" | "not ridden" | "planned";
 
 export interface TrainingDay {
-  /** Local date, YYYY-MM-DD. */
   readonly date: string;
-  /** Rides of the day, earliest first. */
   readonly rides: readonly RideSummary[];
-  /** The Planned Workout on the date, if any. */
   readonly plan: PlannedWorkout | null;
-  /** Null without a plan. A Ride replaces the plan on its date. */
   readonly status: TrainingPlanStatus | null;
-  /** Ridden Load ÷ planned Load × 100; null unless achieved with a known, non-zero planned Load. */
   readonly percent: number | null;
 }
 
 export interface TrainingWeek {
-  /** Local date of the Monday. */
   readonly weekStart: string;
-  /** All seven days, Monday first. */
   readonly days: readonly TrainingDay[];
   readonly rideCount: number;
   readonly durationSeconds: number;
   readonly distanceMeters: number;
   readonly load: number;
-  /** True when any day of the week is today or later. */
   readonly isProjected: boolean;
-  /** Fitness at the end of the week (as of today for the current week); null before the first Load or for a week not begun. */
   readonly fitness: {
     readonly fitness: number;
     readonly fatigue: number;
@@ -49,21 +34,17 @@ export interface TrainingWeek {
   } | null;
 }
 
-/** A week of the planner horizon: all seven days from Monday, whether or not anything is planned. */
 export interface TrainingHorizonWeek {
   readonly weekStart: string;
   readonly days: readonly TrainingDay[];
   readonly isProjected: boolean;
-  /** Planned and ridden Load and projected figures; null when no Ride or plan reaches the week. */
   readonly projection: TrainingProjection | null;
 }
 
 export interface TrainingProjection {
   readonly weekStart: string;
-  /** Sum of the Planned Workouts' Load in the week (unknown counts as zero). */
   readonly plannedLoad: number;
   readonly riddenLoad: number;
-  /** End of week assuming the plan is achieved; null before any Load. */
   readonly projected: {
     readonly fitness: number;
     readonly fatigue: number;
@@ -74,25 +55,17 @@ export interface TrainingProjection {
 export interface TrainingCalendarInput {
   readonly rides: readonly RideSummary[];
   readonly plans: readonly PlannedWorkout[];
-  /** Local date, YYYY-MM-DD. */
   readonly today: string;
   readonly start?: FitnessInput["start"];
-  /** Weeks to list in `horizon`, from the Monday of today; default none. */
   readonly horizonWeeks?: number;
 }
 
 export interface TrainingCalendar {
-  /** Calendar weeks, newest first, from this week (or the newest Ride's week, if later) back to the earliest Ride or Planned Workout; empty without Rides. */
   readonly weeks: readonly TrainingWeek[];
-  /** Weeks from the earliest to the latest Ride or Planned Workout, newest first, with planned and ridden Load and projected end-of-week figures. */
   readonly projections: readonly TrainingProjection[];
-  /** The next weeks from the Monday of today, for planning ahead. */
   readonly horizon: readonly TrainingHorizonWeek[];
-  /** Plan links by date, in date order. */
   readonly links: readonly TrainingDay[];
-  /** Fitness, Fatigue and Form from the first Load to today, from Rides only. */
   readonly series: readonly FitnessDay[];
-  /** The same, carried to the end of the last week using planned Load for days today or later without a Ride. */
   readonly projectedSeries: readonly FitnessDay[];
 }
 
@@ -103,7 +76,6 @@ const parseKey = (key: string) => {
   const [y = 0, m = 1, d = 1] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
-/** The earlier of two ISO date strings (YYYY-MM-DD), which sort as text. */
 export const earlierDay = (a: string, b: string): string => (a <= b ? a : b);
 
 const addDays = (key: string, n: number) => {
@@ -227,7 +199,6 @@ export function trainingCalendar(
       series,
       projectedSeries,
     };
-  // The current week is always shown, so its remaining days can be planned.
   const newest = [mondayOf(newestRide), mondayOf(today)].reduce((a, b) =>
     a.localeCompare(b) >= 0 ? a : b,
   );

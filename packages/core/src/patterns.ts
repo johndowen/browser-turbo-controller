@@ -1,11 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Patterns: templates that generate the Steps of a Workout from a few numbers
- * (see GLOSSARY.md). Each Pattern defines its parameters with a default and a
- * range, and returns a WorkoutModel that is an ordinary Workout. Output only
- * uses single-level repeat groups, so it always converts to valid notation.
- * Pure and DOM-free.
- */
 import type {
   ModelItem,
   ModelStepInRepeat,
@@ -106,7 +99,6 @@ export function patternDefinition(id: PatternId): PatternDefinition {
   return found;
 }
 
-/** Every parameter's value: the one given, rounded to its step and held to its range, else its default. */
 export function resolvePatternValues(
   id: PatternId,
   values: PatternValues = {},

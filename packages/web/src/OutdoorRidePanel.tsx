@@ -14,7 +14,6 @@ import { askConfirm } from "./confirm.js";
 export const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;
 
-/** What the Rider can do with an Outdoor Ride in Analysis: type a missing Load, or delete the Ride. */
 export function OutdoorRidePanel({
   id,
   analysis,

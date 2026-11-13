@@ -1,9 +1,3 @@
-/**
- * Validation of the Rider's own numbers (FTP, weight, Threshold Heart Rate and
- * the starting Fitness and Fatigue). Pure: it takes what the Rider typed and
- * says either what to store or, for every problem, which field and why. Nothing
- * is stored unless every entered field is valid.
- */
 import { MAX_RIDER_WEIGHT, MIN_RIDER_WEIGHT } from "./virtualSpeed.js";
 
 export const MIN_FTP = 50;
@@ -21,14 +15,12 @@ export type RiderField =
   | "startingFatigue"
   | "startingAsOf";
 
-/** What the Rider typed, as text. Blank means not entered. */
 export interface RiderEntry {
   readonly ftp?: string;
   readonly weight?: string;
   readonly thresholdHeartRate?: string;
   readonly startingFitness?: string;
   readonly startingFatigue?: string;
-  /** Date as YYYY-MM-DD. */
   readonly startingAsOf?: string;
 }
 
@@ -36,7 +28,6 @@ export interface RiderValues {
   readonly ftp?: number;
   readonly weight?: number;
   readonly thresholdHeartRate?: number;
-  /** Present only when both Fitness and Fatigue were entered. */
   readonly startingForm?: {
     readonly fitness: number;
     readonly fatigue: number;
@@ -61,7 +52,6 @@ function parseNumber(text: string): number {
     : Number.NaN;
 }
 
-/** A real calendar date written YYYY-MM-DD. */
 export function isValidDate(text: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return false;
@@ -78,10 +68,6 @@ export function isValidDate(text: string): boolean {
   );
 }
 
-/**
- * Validates the Rider's entry. `today` (YYYY-MM-DD) is the latest date the
- * starting Fitness and Fatigue may apply to, and the date used when none is typed.
- */
 export function validateRider(entry: RiderEntry, today: string): RiderResult {
   const errors: RiderError[] = [];
   const values: { -readonly [K in keyof RiderValues]: RiderValues[K] } = {};

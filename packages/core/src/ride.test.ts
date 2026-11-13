@@ -1,7 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for riding a Workout, driven through the core seam: Workout
-// text and FTP in, Rider commands and device events through the simulated
-// Turbo and heart-rate strap, an injected clock, and an in-memory Ride File.
 import { describe, expect, it } from "vitest";
 import {
   foldRideFile,
@@ -14,7 +11,6 @@ import {
   simulatedTurbo,
 } from "./index.js";
 
-// 2 minutes at 50%, then 1 minute at 100%, then a 1 minute ramp 100-200 W.
 const WORKOUT = `Warmup
 -2m 50%
 
@@ -154,7 +150,6 @@ describe("a clean Ride", () => {
     const targets = ride.state.samples.map((s) => s.target);
     expect(targets.slice(0, 120)).toEqual(Array(120).fill(100));
     expect(targets.slice(120, 180)).toEqual(Array(60).fill(200));
-    // A ramp from 100 W to 200 W over 60 s, each second at its middle.
     expect(targets.slice(180, 240)).toEqual(
       Array.from({ length: 60 }, (_, s) =>
         Math.round(100 + (100 * (s + 0.5)) / 60),

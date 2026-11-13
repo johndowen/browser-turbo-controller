@@ -2,7 +2,6 @@ import type { HintScreen, Library } from "@turbo/core";
 import { type ReactNode, useReducer } from "react";
 import { Button, PageHeader } from "./components.js";
 
-/** One line per screen, shown the first time it is visited. */
 export const HINTS: Record<HintScreen, string> = {
   workouts: "Pick a ready-made Workout, or build your own with New Workout.",
   calendar: "Plan Workouts on future days; a Ride replaces that day's plan.",
@@ -10,10 +9,6 @@ export const HINTS: Record<HintScreen, string> = {
   settings: "Your numbers, appearance, connections and data live here.",
 };
 
-/**
- * A screen's heading with its "?" button, and under it the one-line first-use
- * hint until the Rider dismisses it. "?" brings a dismissed hint back.
- */
 export function ScreenHeader({
   library,
   screen,
@@ -29,7 +24,6 @@ export function ScreenHeader({
   className?: string;
   leading?: ReactNode;
   tagline?: string;
-  /** The screen's primary action, shown at the right of the header. */
   action?: ReactNode;
 }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);

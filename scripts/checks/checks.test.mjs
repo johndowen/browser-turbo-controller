@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  coreEntryPoints,
+  coreHeadlessProblems,
+  coreImportProblems,
+  devicePortProblems,
+} from "./boundaries.mjs";
+import {
   adrProblems,
   avoidTerms,
   glossaryProblems,
@@ -8,6 +14,8 @@ import {
   spacingProblems,
   spacingTokens,
 } from "./checks.mjs";
+import { commentProblems, stripComments } from "./comments.mjs";
+import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const glossary = `**Workout**:
 A plan.
@@ -72,5 +80,175 @@ describe("ADR numbers", () => {
     const found = adrProblems(["0008-a.md", "0008-b.md", "0009-c.md"]);
     assert.equal(found.length, 1);
     assert.match(found[0], /0008/);
+  });
+});
+
+describe("comments", () => {
+  it("flags line, block, doc, css and hash comments", () => {
+    assert.equal(commentProblems("a.ts", "const a = 1; // why\n").length, 1);
+    assert.equal(
+      commentProblems("a.ts", "/** doc */\nexport const a = 1;\n").length,
+      1,
+    );
+    assert.equal(
+      commentProblems("a.css", "/* x */\na { color: red; }\n").length,
+      1,
+    );
+    assert.equal(commentProblems("a.sh", "echo hi # why\n").length, 1);
+  });
+  it("ignores comment markers inside strings, templates, regexes and shell expansions", () => {
+    const dollar = "$";
+    const src = [
+      'const a = "http://x";',
+      `const b = \`${dollar}{"//"} /* \`;`,
+      "const c = /\\//;",
+      "",
+    ].join("\n");
+    assert.deepEqual(commentProblems("a.ts", src), []);
+    const sh = `echo "a #b" ${dollar}{#x} ${dollar}#\n`;
+    assert.deepEqual(commentProblems("a.sh", sh), []);
+  });
+  it("keeps directives that tools read", () => {
+    const src =
+      '// biome-ignore lint/x: y\n// @ts-expect-error z\n/// <reference types="vite/client" />\n';
+    assert.deepEqual(commentProblems("a.ts", src), []);
+    assert.deepEqual(commentProblems("a.sh", "#!/usr/bin/env bash\n"), []);
+    assert.deepEqual(
+      commentProblems("a.css", "/* biome-ignore-all lint/x: y */\n"),
+      [],
+    );
+  });
+  it("strips a whole-line comment with its line and a trailing one without", () => {
+    assert.equal(
+      stripComments("a.ts", "// x\nconst a = 1; // y\n"),
+      "const a = 1;\n",
+    );
+  });
+});
+
+describe("core stays headless", () => {
+  it("fails on DOM, Bluetooth and storage use, naming the alternative", () => {
+    for (const src of [
+      "const w = window.innerWidth;",
+      "document.title = 'x';",
+      "navigator.bluetooth.requestDevice({});",
+      "localStorage.setItem('a','b');",
+      "indexedDB.open('x');",
+    ]) {
+      const found = coreHeadlessProblems("packages/core/src/a.ts", src);
+      assert.equal(found.length, 1, src);
+      assert.match(found[0], /headless/);
+    }
+    assert.match(
+      coreHeadlessProblems("a.ts", "navigator.bluetooth")[0],
+      /BluetoothPort/,
+    );
+  });
+  it("passes clean code, a local named window and comments", () => {
+    const src = "let window = 0;\nwindow += 1;\n// document.title";
+    assert.deepEqual(coreHeadlessProblems("a.ts", src), []);
+  });
+});
+
+describe("web reaches core by its entry point", () => {
+  const entries = coreEntryPoints(
+    JSON.stringify({ exports: { ".": "./a", "./recordedBytes": "./b" } }),
+  );
+  it("reads the entry points from core's exports", () => {
+    assert.deepEqual(entries, ["@turbo/core", "@turbo/core/recordedBytes"]);
+  });
+  it("fails on core internals, naming the public entry point", () => {
+    for (const spec of [
+      "@turbo/core/src/ride",
+      "../../core/src/ride.js",
+      "@turbo/core/ride",
+    ]) {
+      const found = coreImportProblems(
+        "w.ts",
+        `import { x } from "${spec}";`,
+        entries,
+      );
+      assert.equal(found.length, 1, spec);
+      assert.match(found[0], /"@turbo\/core"/);
+    }
+  });
+  it("passes the entry points", () => {
+    const src = `import { a } from "@turbo/core";\nimport { b } from "@turbo/core/recordedBytes";`;
+    assert.deepEqual(coreImportProblems("w.ts", src, entries), []);
+  });
+});
+
+describe("hardware stays behind the device port", () => {
+  const bad = "const d = await navigator.bluetooth.requestDevice({});";
+  it("fails Web Bluetooth outside the adapter", () => {
+    const found = devicePortProblems("packages/web/src/App.tsx", bad);
+    assert.ok(found.length >= 1);
+    assert.match(found[0], /BluetoothPort/);
+  });
+  it("passes the adapter, tests and clean code", () => {
+    assert.deepEqual(
+      devicePortProblems("packages/web/src/webBluetooth.ts", bad),
+      [],
+    );
+    assert.deepEqual(devicePortProblems("packages/web/src/a.tsx", "x()"), []);
+  });
+});
+
+describe("unsafe typing", () => {
+  const messages = (src) =>
+    unsafeProblems(unsafeFindings("a.ts", src), "").join("\n");
+  it("fails any in each position and names the alternative", () => {
+    for (const src of [
+      "const a: any = 1;",
+      "const a = b as any;",
+      "const a: Array<any> = [];",
+      "function f(x: string | any) {}",
+    ]) {
+      assert.match(messages(src), /unsafe typing \(any\).*unknown/, src);
+    }
+  });
+  it("passes unknown and words containing any", () => {
+    assert.equal(messages("const a: unknown = 1; const company = many;"), "");
+  });
+  it("fails a non-null assertion and names the alternative", () => {
+    for (const src of ["a!.b;", "f(a!);", "x[0]!;", "const y = a.b!;"]) {
+      assert.match(messages(src), /unsafe typing \(non-null\).*narrow/, src);
+    }
+  });
+  it("passes negation and inequality", () => {
+    assert.equal(messages("if (!a && b != c && d !== e) {}"), "");
+  });
+  it("fails an unchecked cast and names the alternative", () => {
+    for (const src of [
+      "const a = b as Foo;",
+      "const a = b as unknown as Foo;",
+      "const a = b as { x: number };",
+      "const a = b as string[];",
+    ]) {
+      assert.match(messages(src), /unsafe typing \(cast\).*type guard/, src);
+    }
+  });
+  it("passes as const, as unknown, renamed imports and strings", () => {
+    const src = [
+      'import { a as b } from "./a.js";',
+      'export { c as d } from "./c.js";',
+      "const e = [1] as const;",
+      "const f = g as unknown;",
+      'const h = "cast as Foo, a!.b, x: any";',
+    ].join("\n");
+    assert.equal(messages(src), "");
+  });
+  it("ignores comments", () => {
+    assert.equal(messages("// x as Foo\nconst a = 1;"), "");
+  });
+  it("accepts a baselined finding and rejects a second copy of it", () => {
+    const found = unsafeFindings("a.ts", "const a = b as Foo;");
+    assert.deepEqual(unsafeProblems(found, found[0].key), []);
+    assert.equal(unsafeProblems([...found, ...found], found[0].key).length, 1);
+  });
+  it("fails a baseline entry that the code no longer has", () => {
+    const problems = unsafeProblems([], "a.ts | cast | const a = b as Foo;");
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /remove it from the baseline/);
   });
 });

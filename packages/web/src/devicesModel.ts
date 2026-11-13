@@ -6,9 +6,7 @@ export const KIND_LABELS: Record<DeviceKind, string> = {
   meter: "Power meter",
 };
 
-/** The one message that replaces the per-kind states when the computer's Bluetooth is not responding. */
 export const ADAPTER_MESSAGE = "Your computer's Bluetooth isn't responding";
-/** Plain steps for the Rider; a web page cannot repair the adapter. */
 export const ADAPTER_STEPS: readonly string[] = [
   "Restart Bluetooth in Device Manager.",
   "Then do a full shut down with Shift held (hold Shift while you choose Shut down), and start the computer again.",
@@ -17,14 +15,11 @@ export const ADAPTER_STEPS: readonly string[] = [
 export interface KindStatus {
   readonly kind: DeviceKind;
   readonly label: string;
-  /** Plain text for the state: connected with its name, looking for it, or not set up. */
   readonly state: string;
   readonly connected: boolean;
-  /** Known devices the browser no longer permits: the Rider must pair them afresh. */
   readonly needsFreshPair: readonly KnownDevice[];
 }
 
-/** What the Devices tab shows for one kind. */
 export function kindStatus(
   kind: DeviceKind,
   ports: {

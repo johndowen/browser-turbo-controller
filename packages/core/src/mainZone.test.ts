@@ -1,4 +1,3 @@
-// Behaviour tests for Main Zone and Duration band, through the core seam.
 import { describe, expect, it } from "vitest";
 import {
   DURATION_BANDS,
@@ -10,7 +9,6 @@ import {
 
 describe("Main Zone", () => {
   it("is the highest Zone with at least 10% of the time", () => {
-    // 50m Z2, 5m Z4 (9.1%) -> Z2; 6m Z4 of 56m (10.7%) -> Z4
     expect(mainZone("-50m 65%\n-5m 100%")?.id).toBe("Z2");
     expect(mainZone("-50m 65%\n-6m 100%")?.id).toBe("Z4");
   });
@@ -20,7 +18,6 @@ describe("Main Zone", () => {
   });
 
   it("splits a Ramp across the Zones it passes through", () => {
-    // 10m ramp 30-100%: 5 of 10 minutes are above 65%, Z4 reached at the end
     expect(mainZone("-10m ramp 30-100%")?.id).toBe("Z4");
   });
 

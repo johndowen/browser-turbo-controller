@@ -1,6 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/complexity/noCommaOperator: existing compact style; separate cleanup
-// Behaviour tests for Upload to intervals.icu: a fake HTTP post stands in for the service.
 import { describe, expect, it } from "vitest";
 import {
   exportFit,

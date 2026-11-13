@@ -72,7 +72,6 @@ describe("Devices tab", () => {
     expect(html).toContain("Forget old");
     expect(html).toContain("Pair");
     expect(html).toContain("Needs a fresh pair");
-    // No Web Bluetooth in the test environment.
     expect(html).toContain("Chrome or Edge");
     expect(html).toContain("disabled");
   });

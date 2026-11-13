@@ -67,14 +67,10 @@ export function WorkoutEditor({
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
-  /** The Pattern this Workout was generated from, if any. */
   pattern?: PatternSession | null;
-  /** New session, and the new text when it replaces the Workout's text. */
   onPatternChange?: (session: PatternSession, text: string | null) => void;
-  /** The editing mode, kept by the caller so it is remembered in the Profile. */
   mode: BuilderMode;
   onModeChange: (mode: BuilderMode) => void;
-  /** One-line hint shown while the text is empty. */
   placeholder?: string;
 }) {
   const [fixLine, setFixLine] = useState<number | null>(null);
@@ -83,7 +79,6 @@ export function WorkoutEditor({
   const blank = text.trim() === "";
   const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
 
-  // The selected Step, by place in playing order, so a bar of the graph and a block agree.
   const [selected, setSelected] = useState<number | null>(null);
   const dragBase = useRef<WorkoutModel | null>(null);
   const paths = useMemo(
@@ -99,7 +94,6 @@ export function WorkoutEditor({
     setSelected(first < 0 ? null : first);
   };
 
-  // One history for every visual edit; Text mode typing is left to the browser's undo.
   const [history, setHistory] = useState(EMPTY_EDIT_HISTORY);
   const visualChange = (next: string) => {
     if (next === text) return;
@@ -155,12 +149,10 @@ export function WorkoutEditor({
         ftp,
       ),
     );
-    // A whole drag is one undo step: record the text before it only once.
     if (starting) setHistory(recordEdit(history, text));
     onTextChange(next);
   };
 
-  // "Fix in Text mode": once the textarea is showing, put the caret at the error line.
   useEffect(() => {
     if (mode !== "text" || fixLine === null || !textarea.current) return;
     const at = lineStartOffset(text, fixLine);

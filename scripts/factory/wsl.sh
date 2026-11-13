@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs a factory command in WSL2 from Git Bash on Windows, so the quoting
-# problems of an inline `wsl.exe -- bash -c '...'` never come up.
-# Usage: scripts/factory/wsl.sh <status|launch|verify|ship> [args]
 set -euo pipefail
 cmd="${1:?usage: scripts/factory/wsl.sh <status|launch|verify|ship> [args]}"
 shift

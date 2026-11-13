@@ -1,9 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Fitness, Fatigue and Form from the Rider's daily Load. Days are local calendar
- * days (YYYY-MM-DD); values are end-of-day. Fitness and Fatigue are exponentially
- * weighted averages of daily Load with fixed time constants of 42 and 7 days.
- */
 import type { RideSummary } from "./analysis.js";
 import type { StartingForm } from "./library.js";
 import type { OutdoorLoad } from "./outdoorLoad.js";
@@ -12,27 +7,17 @@ export const FITNESS_DAYS = 42;
 export const FATIGUE_DAYS = 7;
 
 export interface FitnessDay {
-  /** Local date as YYYY-MM-DD. */
   readonly date: string;
   readonly load: number;
-  /** End of day. */
   readonly fitness: number;
-  /** End of day. */
   readonly fatigue: number;
-  /** The previous day's Fitness minus the previous day's Fatigue. */
   readonly form: number;
 }
 
 export interface FitnessInput {
-  /** Load of each local day; days not listed count as zero. */
   readonly loads:
     | ReadonlyMap<string, number>
     | Readonly<Record<string, number>>;
-  /**
-   * Fitness and Fatigue at the end of the day before `date`, where the series begins.
-   * Rides before `date` are ignored. Without it, or when `date` is after `finalDay`, the series
-   * begins on the first day with Load and both start at zero.
-   */
   readonly start?:
     | {
         readonly date: string;
@@ -40,7 +25,6 @@ export interface FitnessInput {
         readonly fatigue: number;
       }
     | undefined;
-  /** Last day of the series, inclusive. */
   readonly finalDay: string;
 }
 
@@ -54,16 +38,13 @@ const parseDate = (key: string) => {
 const addDays = (d: Date, n: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-/** Local calendar day of a time, as YYYY-MM-DD. */
 export const localDay = (ms: number): string => dateKey(new Date(ms));
 
-/** An Outdoor Ride as Fitness sees it: when it started and its stored Load. */
 export interface OutdoorRideLoad {
   readonly startedAt: number;
   readonly load: OutdoorLoad;
 }
 
-/** Daily Load: the sum of the Load of all Rides, Indoor and Outdoor, on each local calendar day. Rides without Load add nothing. */
 export function dailyLoads(
   rides: readonly (RideSummary | OutdoorRideLoad)[],
 ): Map<string, number> {
@@ -77,14 +58,12 @@ export function dailyLoads(
   return loads;
 }
 
-/** The series start for the Rider's starting Fitness and Fatigue; undefined when none were entered. */
 export function fitnessStart(form: StartingForm | null): FitnessInput["start"] {
   return form
     ? { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue }
     : undefined;
 }
 
-/** The daily series from the start (or first Load) to the final day; empty when there is nothing to show. */
 export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   const loads =
     input.loads instanceof Map
@@ -115,14 +94,12 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   return series;
 }
 
-/** A band of Form with a label, from `from` (inclusive) up to `to` (exclusive). */
 export interface FormZone {
   readonly name: "Very fresh" | "Fresh" | "Grey zone" | "Optimal" | "High risk";
   readonly from: number;
   readonly to: number;
 }
 
-/** Form zones, freshest first. */
 export const FORM_ZONES: readonly FormZone[] = [
   { name: "Very fresh", from: 20, to: Infinity },
   { name: "Fresh", from: 5, to: 20 },
@@ -143,10 +120,8 @@ export const FITNESS_RANGES: readonly FitnessRange[] = [
   "all",
 ];
 
-/** Fewer days than this from the first Load is too short to show lines meaningfully. */
 export const MIN_FITNESS_DAYS = 7;
 
-/** The days of a series, ending on its last day, that fall in the range. */
 export function fitnessWindow(
   series: readonly FitnessDay[],
   range: FitnessRange,
@@ -174,12 +149,10 @@ function firstDayOfRange(end: Date, range: Exclude<FitnessRange, "all">): Date {
   }
 }
 
-/** What the chart's readout says about one day: the day's own point in the series and its Form zone. */
 export interface DayReadout extends FitnessDay {
   readonly zone: FormZone["name"];
 }
 
-/** The readout for the day at `index` of the days the chart draws; the index is clamped to them. Undefined when there are none. */
 export function dayReadout(
   days: readonly FitnessDay[],
   index: number,
@@ -189,7 +162,6 @@ export function dayReadout(
   return { ...day, zone: formZone(day.form).name };
 }
 
-/** The index one or more days on from `index` (negative goes back), stopping at the first and last day. */
 export function stepDay(
   count: number,
   index: number | null,

@@ -32,7 +32,6 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-/** The living catalogue: every component in every state. Open the app at #catalogue. */
 export function Catalogue() {
   const [range, setRange] = useState<string>("6w");
   const [open, setOpen] = useState(false);

@@ -31,24 +31,19 @@ export interface PreRideProps {
   readonly realStrap: Device | null;
   readonly powerMeter: Device | null;
   readonly useSimulated: boolean;
-  /** The Devices module's state of each kind. */
   readonly deviceState: (kind: DeviceKind) => DeviceState;
-  /** True while the computer's Bluetooth is not responding. */
   readonly adapterUnavailable?: boolean;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;
   readonly onBack: () => void;
-  /** Opens the Devices tab; Back from there returns to this Workout. */
   readonly onOpenDevices: () => void;
   readonly onUseSimulated: () => void;
   readonly onStart: () => void;
   readonly onSpeed: (speed: Speed) => void;
   readonly onSkip: (seconds: number) => void;
-  /** Runs a change to a simulated device and reports it. */
   readonly onDevice: (label: string, change: () => void) => void;
 }
 
-/** Why Start Ride is not available yet, or null when it is. */
 export function startBlocker(
   realTurbo: Turbo | null,
   useSimulated: boolean,
@@ -58,11 +53,6 @@ export function startBlocker(
     : "Connect a Turbo on the Devices tab or use the simulated Turbo to start.";
 }
 
-/**
- * The screen before a Ride starts: the Workout, a read-only summary of the
- * connected devices, a single Start Ride button and, only for the simulated
- * Turbo, a collapsed developer Simulator section.
- */
 export function PreRide(p: PreRideProps) {
   const parsed = useMemo(() => parseWorkout(p.text), [p.text]);
   const plan = useMemo(
@@ -227,16 +217,13 @@ export function PreRide(p: PreRideProps) {
 export interface SimulatorProps {
   readonly sim: Simulation;
   readonly speed: Speed;
-  /** False when a real Turbo is paired: only the simulated heart-rate strap is left to control. */
   readonly turboSimulated: boolean;
   readonly onSpeed: (speed: Speed) => void;
   readonly onSkip: (seconds: number) => void;
   readonly onDevice: (label: string, change: () => void) => void;
-  /** During a Ride: the open panel floats above the bottom menu so the Ride screen never grows or scrolls. */
   readonly overlay?: boolean;
 }
 
-/** The collapsed developer section that controls the simulated Turbo and heart-rate strap, before and during a Ride. */
 export function Simulator(p: SimulatorProps) {
   const { sim } = p;
   return (

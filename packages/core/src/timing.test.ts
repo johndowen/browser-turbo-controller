@@ -1,7 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for Ride timing under browser throttling. An injected clock
-// lets ticks arrive late, bunched or not at all; the Workout clock, the Step
-// boundaries and the one-sample-per-second Ride File must not care.
 import { describe, expect, it } from "vitest";
 import {
   focusWarning,
@@ -15,7 +12,6 @@ import {
   wantsWakeLock,
 } from "./index.js";
 
-// 2 minutes at 100 W, then 30 s at 200 W.
 const WORKOUT = `Warmup
 -2m 50%
 
@@ -49,7 +45,6 @@ function pedalling() {
     turbo,
     file,
     pedalAt,
-    /** Moves the clock without ticking, as a throttled tab does. */
     wait: (ms: number) => (now += ms),
     tickAfter: (ms: number) => {
       now += ms;

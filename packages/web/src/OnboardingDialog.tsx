@@ -9,10 +9,6 @@ import { type OnboardingStep, trapTab } from "./welcomeFlow.js";
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/**
- * Onboarding as a popup over Workouts. Close, Escape and a click outside all close
- * it; focus moves in, stays in, and returns to where it came from.
- */
 export function OnboardingDialog({
   library,
   step,
@@ -37,7 +33,6 @@ export function OnboardingDialog({
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
   }, []);
-  // Move focus in on open, and again if a step change dropped it outside.
   // biome-ignore lint/correctness/useExhaustiveDependencies: refocus when the step changes
   useEffect(() => {
     const el = box.current;

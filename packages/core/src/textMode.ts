@@ -1,9 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * Text mode support: what the notation editor shows beside the Rider's text.
- * Everything here reads the text; nothing rewrites it. The only functions that
- * produce text are the explicit quick-adds, which append.
- */
 
 import type { Target } from "./workout.js";
 import { parseWorkout } from "./workout.js";
@@ -16,7 +11,6 @@ export type TokenKind =
   | "power"
   | "repeat";
 
-/** A highlighted span of a line, as offsets into that line's text. */
 export interface TextToken {
   readonly kind: TokenKind;
   readonly start: number;
@@ -24,14 +18,11 @@ export interface TextToken {
 }
 
 export interface LineReadout {
-  /** Duration of the Step, as m:ss or h:mm:ss. */
   readonly time: string;
-  /** Watts at the profile FTP, or percent when there is no FTP. */
   readonly power: string;
 }
 
 export interface LineAnalysis {
-  /** 1-based line number. */
   readonly line: number;
   readonly text: string;
   readonly tokens: readonly TextToken[];
@@ -114,7 +105,6 @@ function tokenise(text: string): TextToken[] {
   return tokens;
 }
 
-/** One entry per line of the text: its highlighting, readout and error, as the parser reads it. */
 export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
   const result = parseWorkout(text);
   const rawLines = text.split(/\r?\n/);
@@ -134,7 +124,6 @@ export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
   } else {
     for (const e of result.errors)
       if (!errors.has(e.line)) errors.set(e.line, e.message);
-    // Steps on valid lines still read, so parse each of them on its own.
     rawLines.forEach((raw, i) => {
       if (errors.has(i + 1) || !raw.trim().startsWith("-")) return;
       const single = parseWorkout(raw);
@@ -152,9 +141,7 @@ export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
 }
 
 export interface Suggestion {
-  /** The chip's text, which is also what it inserts. */
   readonly label: string;
-  /** Offset in the line where the typed fragment starts; the chip replaces from here to the caret. */
   readonly replaceFrom: number;
 }
 
@@ -165,7 +152,6 @@ function powers(ftp: number | null): string[] {
   return ftp === null ? common : [...common, `${Math.round(ftp * 0.75)}w`];
 }
 
-/** Chips for the fragment before the caret: a duration after the dash, then a power. */
 export function suggestAt(
   line: string,
   caret: number,
@@ -204,10 +190,6 @@ const SNIPPETS: Record<QuickAdd, string> = {
   cooldown: "Cooldown\n-5m ramp 70-40%",
 };
 
-/**
- * The text with a snippet appended after what the Rider typed, which is left
- * exactly as it was. `line` is where the added text starts.
- */
 export function quickAddText(
   text: string,
   kind: QuickAdd,

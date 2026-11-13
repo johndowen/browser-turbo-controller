@@ -19,11 +19,8 @@ createRoot(root).render(
   <StrictMode>{showCatalogue ? <Catalogue /> : <App />}</StrictMode>,
 );
 
-// Register after load. A new version waits until the next launch (see serviceWorker.ts).
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      // Offline support is optional; the app still works online without it.
-    });
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }

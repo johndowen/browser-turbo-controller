@@ -1,11 +1,3 @@
-/**
- * The device port: one interface for every Bluetooth device a Ride uses (the
- * Turbo, a heart-rate strap, later a power meter). The Ride reads the latest
- * values once a second and hears about disconnects and returns; only the Turbo
- * takes commands. Adapters: the simulated devices here, and later Web Bluetooth.
- */
-
-/** The latest values a device has reported; null for anything it does not measure. */
 export interface Reading {
   readonly power: number | null;
   readonly cadence: number | null;
@@ -16,11 +8,9 @@ export interface Device {
   readonly name: string;
   readonly connected: boolean;
   reading(): Reading;
-  /** Called with the new state whenever the device disconnects or returns. Returns an unsubscribe. */
   onConnectionChange(listener: (connected: boolean) => void): () => void;
 }
 
-/** A Device whose resistance can be set. */
 export interface Turbo extends Device {
   setTargetPower(watts: number): void;
 }
@@ -43,19 +33,11 @@ class Connection {
   }
 }
 
-/**
- * A Turbo with a simulated Rider on it, for development and tests. While the
- * Rider pedals, power follows the commanded target with optional noise (or a
- * fixed power set by the test); otherwise power is zero.
- */
 export interface SimulatedTurbo extends Turbo {
-  /** Every target power command received while connected, in order. */
   readonly commands: readonly number[];
   readonly pedalling: boolean;
   setPedalling(pedalling: boolean): void;
-  /** Random power noise as a fraction of the target, e.g. 0.05 for +/-5%. */
   setNoise(fraction: number): void;
-  /** Fixes the power the Rider produces, or null to follow the target. */
   setPower(watts: number | null): void;
   drop(): void;
   reconnect(): void;

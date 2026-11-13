@@ -1,13 +1,5 @@
 // biome-ignore-all lint/style/useTemplate: existing string concatenation; separate cleanup
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * The Workout model: the structure of the Workout notation (see workout.ts) as
- * data, so a builder can edit it and write it back as text. Pure and DOM-free.
- *
- * Unlike a parsed Workout, repeat blocks are kept as groups rather than unrolled.
- * Labels are the effective labels: a Step with no label line of its own carries
- * the last label above it, exactly as the notation reads.
- */
 import { parseWorkout, type Target, type WorkoutError } from "./workout.js";
 
 export interface ModelStep {
@@ -17,7 +9,6 @@ export interface ModelStep {
   readonly target: Target;
 }
 
-/** A repeat group. Its Steps carry the group's label; a group of one pass is allowed. */
 export interface ModelRepeat {
   readonly kind: "repeat";
   readonly label: string;
@@ -104,7 +95,6 @@ export function parseWorkoutModel(text: string): ModelParseResult {
       return;
     }
 
-    // Reuse the Workout parser for the Step itself; it reports line 1 for this one line.
     const parsed = parseWorkout(trimmed);
     if (!parsed.ok) {
       for (const e of parsed.errors) errors.push({ line, message: e.message });
@@ -145,11 +135,6 @@ function formatStep(step: ModelStepInRepeat | ModelStep): string {
   return `-${formatDuration(step.durationSeconds)} ${body}`;
 }
 
-/**
- * Writes a model in the standard tidy layout: a label line when the label
- * changes, `Label Nx` before a repeat group, one `-<duration> <target>` line per
- * Step, and a blank line between sections.
- */
 export function formatWorkoutModel(model: WorkoutModel): string {
   const lines: string[] = [];
   let label = "";

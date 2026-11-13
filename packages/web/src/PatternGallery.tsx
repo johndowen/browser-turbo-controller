@@ -10,7 +10,6 @@ import { Button, Card } from "./components.js";
 
 type Choice = "start" | "starter" | "pattern";
 
-/** The start-point choice for a new Workout: copy a Starter Workout, generate from a Pattern, or Blank. */
 export function PatternGallery({
   onChoose,
   onChooseStarter,

@@ -14,7 +14,6 @@ const sources = readdirSync(dir).filter(
     !f.endsWith(".test.tsx"),
 );
 
-/** Declarations as [selector, property, value]. At-rules are flattened; keyframe steps are skipped. */
 function declarations(css: string): [string, string, string][] {
   const out: [string, string, string][] = [];
   for (const m of strip(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -29,10 +28,6 @@ function declarations(css: string): [string, string, string][] {
   return out;
 }
 
-/**
- * Documented exceptions to "no hard-coded sizes": fluid or one-off sizes that are not part of the type or spacing scale.
- * The Ride readout is sized by the viewport so a distant screen can read it.
- */
 const EXCEPTIONS = new Set([".ride-dial-text b|font-size"]);
 
 const SCALE_PROPERTIES =

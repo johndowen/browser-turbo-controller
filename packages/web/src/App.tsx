@@ -53,14 +53,12 @@ export function App() {
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
-  // Kept while riding, so Back from the Ride screen returns to where the Rider was.
   const [screen, setScreen] = useState<Screen>("workouts");
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);
   const [openConnections, setOpenConnections] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
-  // Owns the paired devices for the whole session, so leaving a Ride keeps them.
   const memory = useRef(localStorageMemory()).current;
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
@@ -69,7 +67,6 @@ export function App() {
       return [];
     }
   };
-  // One owner of the paired devices for the whole session, so leaving a Ride keeps them.
   const devices = useRef<Devices>(
     buildDevices({
       memory,
@@ -91,8 +88,6 @@ export function App() {
       for (const stop of stops) stop();
     };
   }, []);
-  // Looks for Known devices from the moment the app opens, and again whenever
-  // the Rider returns to the page.
   useEffect(() => {
     devices.start();
     const back = () => {
@@ -106,7 +101,6 @@ export function App() {
       devices.stop();
     };
   }, [devices]);
-  // Visiting Devices from the pre-Ride screen keeps the Workout, so Back returns to it.
   const [detour, setDetour] = useState<RideDetour<RideScreenProps["source"]>>({
     workout: null,
     onDevices: false,
@@ -114,7 +108,6 @@ export function App() {
   const riding = detour.workout;
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
-  // Library mutates in place; bump to re-render after each change.
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -131,14 +124,12 @@ export function App() {
       .catch((e: unknown) => setError(message(e)));
   }, []);
 
-  // First run opens the Welcome popup over Workouts, once, when the Library loads.
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
   useEffect(() => {
     if (library) setOnboarding(initialOnboarding(library));
   }, [libraryLoaded]);
 
-  // Keyed on the choice, so a restored backup or a changed choice shows at once.
   const theme = library?.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
