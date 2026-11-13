@@ -16,6 +16,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
+import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const webSrc = "packages/web/src";
 const files = readdirSync(webSrc);
@@ -79,6 +80,23 @@ for (const path of execSync("git ls-files packages", { encoding: "utf8" })
     problems.push(...devicePortProblems(path, source));
   }
 }
+
+const unsafeFound = [];
+for (const path of execSync("git ls-files packages e2e", { encoding: "utf8" })
+  .split("\n")
+  .filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+  unsafeFound.push(...unsafeFindings(path, readFileSync(path, "utf8")));
+}
+if (process.argv.includes("--write-unsafe-baseline")) {
+  console.log(unsafeFound.map((f) => f.key).join("\n"));
+  process.exit(0);
+}
+problems.push(
+  ...unsafeProblems(
+    unsafeFound,
+    readFileSync("scripts/checks/unsafe-baseline.txt", "utf8"),
+  ),
+);
 
 for (const p of problems) console.error(`check: ${p}`);
 process.exit(problems.length > 0 ? 1 : 0);

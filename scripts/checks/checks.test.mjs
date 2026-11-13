@@ -15,6 +15,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems, stripComments } from "./comments.mjs";
+import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const glossary = `**Workout**:
 A plan.
@@ -190,5 +191,64 @@ describe("hardware stays behind the device port", () => {
       [],
     );
     assert.deepEqual(devicePortProblems("packages/web/src/a.tsx", "x()"), []);
+  });
+});
+
+describe("unsafe typing", () => {
+  const messages = (src) =>
+    unsafeProblems(unsafeFindings("a.ts", src), "").join("\n");
+  it("fails any in each position and names the alternative", () => {
+    for (const src of [
+      "const a: any = 1;",
+      "const a = b as any;",
+      "const a: Array<any> = [];",
+      "function f(x: string | any) {}",
+    ]) {
+      assert.match(messages(src), /unsafe typing \(any\).*unknown/, src);
+    }
+  });
+  it("passes unknown and words containing any", () => {
+    assert.equal(messages("const a: unknown = 1; const company = many;"), "");
+  });
+  it("fails a non-null assertion and names the alternative", () => {
+    for (const src of ["a!.b;", "f(a!);", "x[0]!;", "const y = a.b!;"]) {
+      assert.match(messages(src), /unsafe typing \(non-null\).*narrow/, src);
+    }
+  });
+  it("passes negation and inequality", () => {
+    assert.equal(messages("if (!a && b != c && d !== e) {}"), "");
+  });
+  it("fails an unchecked cast and names the alternative", () => {
+    for (const src of [
+      "const a = b as Foo;",
+      "const a = b as unknown as Foo;",
+      "const a = b as { x: number };",
+      "const a = b as string[];",
+    ]) {
+      assert.match(messages(src), /unsafe typing \(cast\).*type guard/, src);
+    }
+  });
+  it("passes as const, as unknown, renamed imports and strings", () => {
+    const src = [
+      'import { a as b } from "./a.js";',
+      'export { c as d } from "./c.js";',
+      "const e = [1] as const;",
+      "const f = g as unknown;",
+      'const h = "cast as Foo, a!.b, x: any";',
+    ].join("\n");
+    assert.equal(messages(src), "");
+  });
+  it("ignores comments", () => {
+    assert.equal(messages("// x as Foo\nconst a = 1;"), "");
+  });
+  it("accepts a baselined finding and rejects a second copy of it", () => {
+    const found = unsafeFindings("a.ts", "const a = b as Foo;");
+    assert.deepEqual(unsafeProblems(found, found[0].key), []);
+    assert.equal(unsafeProblems([...found, ...found], found[0].key).length, 1);
+  });
+  it("fails a baseline entry that the code no longer has", () => {
+    const problems = unsafeProblems([], "a.ts | cast | const a = b as Foo;");
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /remove it from the baseline/);
   });
 });

@@ -1,0 +1,433 @@
+e2e/bluetooth.spec.ts | cast | window as unknown as { __fakeBluetoothDrop: (name: string) => void }
+e2e/devices-layout.spec.ts | cast | const w = window as unknown as {
+e2e/devices-layout.spec.ts | cast | window as unknown as { __fakeBluetoothAdapter: (up: boolean) => void }
+e2e/devices-layout.spec.ts | cast | window as unknown as { __fakeBluetoothDrop: (name: string) => void }
+e2e/recovered-ride-layout.spec.ts | cast | const w = window as unknown as {
+e2e/workouts-layout.spec.ts | cast | const card = (li.firstElementChild ?? li) as HTMLElement;
+packages/core/src/analysis.test.ts | non-null | (lap.averagePower! / lap.averageTarget!) * 100,
+packages/core/src/analysis.test.ts | non-null | (lap.averagePower! / lap.averageTarget!) * 100,
+packages/core/src/analysis.test.ts | non-null | (sum, l) => sum + l.averagePower! * l.sampleCount,
+packages/core/src/analysis.test.ts | non-null | const lap = a.laps[0]!;
+packages/core/src/analysis.test.ts | non-null | const n = group!.laps.reduce((sum, l) => sum + l.sampleCount, 0);
+packages/core/src/analysis.test.ts | non-null | const power = group!.laps.reduce(
+packages/core/src/analysis.test.ts | non-null | expect(a.loadDifference).toBeCloseTo(a.ridden!.load - a.planned!.load, 9);
+packages/core/src/analysis.test.ts | non-null | expect(a.loadDifference).toBeCloseTo(a.ridden!.load - a.planned!.load, 9);
+packages/core/src/analysis.test.ts | non-null | expect(group!.averagePower).toBeCloseTo(power / n, 9);
+packages/core/src/analysis.test.ts | non-null | expect(group!.label).toBe("3 x 20s/40s");
+packages/core/src/analysis.test.ts | non-null | expect(group!.sampleCount).toBe(n);
+packages/core/src/analysis.test.ts | non-null | expect(list[0]!.distanceMeters).toBeGreaterThan(0);
+packages/core/src/analysis.test.ts | non-null | expect(list[0]!.load).not.toBeNull();
+packages/core/src/analysis.test.ts | non-null | expect(list[0]!.powerGraph.length).toBeGreaterThan(0);
+packages/core/src/analysis.test.ts | non-null | expect(list[0]!.powerGraph[0]).toMatchObject({ percentOfFtp: 50, zone: 0 });
+packages/core/src/analysis.test.ts | non-null | expect(time.every((t, i) => i === 0 || t > time[i - 1]!)).toBe(true);
+packages/core/src/analysis.ts | cast | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+packages/core/src/analysis.ts | non-null | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+packages/core/src/analysis.ts | non-null | const first = state.plan.steps[run[0]!.stepIndex!]!;
+packages/core/src/analysis.ts | non-null | const first = state.plan.steps[run[0]!.stepIndex!]!;
+packages/core/src/analysis.ts | non-null | const first = state.plan.steps[run[0]!.stepIndex!]!;
+packages/core/src/analysis.ts | non-null | for (let i = run[0]!.stepIndex!; ; i++) {
+packages/core/src/analysis.ts | non-null | for (let i = run[0]!.stepIndex!; ; i++) {
+packages/core/src/analysis.ts | non-null | s.repetition.count !== first.repetition!.count
+packages/core/src/analysis.ts | non-null | s.repetition.index !== first.repetition!.index ||
+packages/core/src/backup.ts | cast | ? { riderWeight: v.riderWeight as number }
+packages/core/src/backup.ts | cast | ? { thresholdHeartRate: v.thresholdHeartRate as number }
+packages/core/src/backup.ts | cast | ? { uploadedRides: v.uploadedRides as string[] }
+packages/core/src/backup.ts | cast | if (!Number.isInteger(raw.version) || (raw.version as number) < 1) {
+packages/core/src/backup.ts | cast | if ((raw.version as number) > BACKUP_VERSION) {
+packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).at === "number" &&
+packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).event === "string";
+packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).source === "string" &&
+packages/core/src/calc.test.ts | non-null | for (let k = i - 29; k <= i; k++) sum += w[k]!;
+packages/core/src/calc.ts | non-null | if (i >= WINDOW) window -= watts[i - WINDOW]!;
+packages/core/src/calc.ts | non-null | window += watts[i]!;
+packages/core/src/deviceContract.test.ts | non-null | return controlPointSuccess(r[0]!);
+packages/core/src/deviceContract.test.ts | non-null | return controlPointSuccess(request[0]!);
+packages/core/src/deviceContract.test.ts | non-null | writeControlPoint: async (r) => Uint8Array.from([0x80, r[0]!, 0x04]),
+packages/core/src/deviceContract.test.ts | non-null | writeControlPoint: async (r) => controlPointSuccess(r[0]!),
+packages/core/src/deviceSearch.ts | cast | if (kind === "turbo") devices.pairTurbo(device as Turbo);
+packages/core/src/deviceSearch.ts | cast | if (kind === "turbo") devices.pairTurbo(result.device as Turbo);
+packages/core/src/devices.test.ts | cast | return (await connect(id)) as Turbo;
+packages/core/src/devices.test.ts | cast | } as Turbo;
+packages/core/src/devices.ts | cast | ) as Devices;
+packages/core/src/devicesOwner.test.ts | cast | bluetooth: {} as never,
+packages/core/src/editHistory.test.ts | non-null | const r1 = redoEdit(u2.history, u2.text)!;
+packages/core/src/editHistory.test.ts | non-null | const u = undoEdit(s.h, s.text)!;
+packages/core/src/editHistory.test.ts | non-null | const u1 = undoEdit(s.h, s.text)!;
+packages/core/src/editHistory.test.ts | non-null | const u2 = undoEdit(u1.history, u1.text)!;
+packages/core/src/editHistory.test.ts | non-null | expect(redoEdit(r1.history, r1.text)!.text).toBe("c");
+packages/core/src/fit.test.ts | non-null | .eventMesgs!.filter((e) => e.event === "timer")
+packages/core/src/fit.test.ts | non-null | const s = state.samples[i]!;
+packages/core/src/fit.test.ts | non-null | const session = m.sessionMesgs![0]!;
+packages/core/src/fit.test.ts | non-null | const session = m.sessionMesgs![0]!;
+packages/core/src/fit.test.ts | non-null | const session = m.sessionMesgs![0]!;
+packages/core/src/fit.test.ts | non-null | const session = m.sessionMesgs![0]!;
+packages/core/src/fit.test.ts | non-null | const times = m.recordMesgs!.map((r) => secs(r.timestamp));
+packages/core/src/fit.test.ts | non-null | expect(lap.avgHeartRate).toBe(Math.round(a.laps[i]!.averageHeartRate!));
+packages/core/src/fit.test.ts | non-null | expect(lap.avgHeartRate).toBe(Math.round(a.laps[i]!.averageHeartRate!));
+packages/core/src/fit.test.ts | non-null | expect(lap.avgPower).toBe(Math.round(a.laps[i]!.averagePower!));
+packages/core/src/fit.test.ts | non-null | expect(lap.avgPower).toBe(Math.round(a.laps[i]!.averagePower!));
+packages/core/src/fit.test.ts | non-null | expect(lap.totalTimerTime).toBe(a.laps[i]!.sampleCount);
+packages/core/src/fit.test.ts | non-null | expect(m.eventMesgs!.filter((e) => e.eventType === "stopAll").length).toBe(
+packages/core/src/fit.test.ts | non-null | expect(m.fileIdMesgs![0]!.type).toBe("activity");
+packages/core/src/fit.test.ts | non-null | expect(m.fileIdMesgs![0]!.type).toBe("activity");
+packages/core/src/fit.test.ts | non-null | expect(m.recordMesgs!.every((r) => r.heartRate === undefined)).toBe(true);
+packages/core/src/fit.test.ts | non-null | expect(m.workoutMesgs![0]!.wktName).toBe("Over-unders");
+packages/core/src/fit.test.ts | non-null | expect(m.workoutMesgs![0]!.wktName).toBe("Over-unders");
+packages/core/src/fit.test.ts | non-null | expect(session.intensityFactor).toBeCloseTo(a.ridden!.intensityFactor, 2);
+packages/core/src/fit.test.ts | non-null | expect(session.normalizedPower).toBe(Math.round(a.ridden!.normalizedPower));
+packages/core/src/fit.test.ts | non-null | expect(session.totalWork).toBe(Math.round(a.ridden!.workKj * 1000));
+packages/core/src/fit.test.ts | non-null | expect(session.trainingStressScore).toBeCloseTo(a.ridden!.load, 0);
+packages/core/src/fit.test.ts | non-null | i > 0 && t - times[i - 1]! > 1 ? [t - times[i - 1]!] : [],
+packages/core/src/fit.test.ts | non-null | i > 0 && t - times[i - 1]! > 1 ? [t - times[i - 1]!] : [],
+packages/core/src/fit.test.ts | non-null | m.lapMesgs!.forEach((lap, i) => {
+packages/core/src/fit.test.ts | non-null | m.recordMesgs!.forEach((rec, i) => {
+packages/core/src/fit.ts | non-null | const encoded = utf8(ch.codePointAt(0)!);
+packages/core/src/fit.ts | non-null | const end = samples[samples.length - 1]!.ts;
+packages/core/src/fit.ts | non-null | const endDistance = span.samples[span.samples.length - 1]!.distance;
+packages/core/src/fit.ts | non-null | const first = samples[0]!;
+packages/core/src/fit.ts | non-null | const lap = laps[n]!;
+packages/core/src/fit.ts | non-null | const last = samples[samples.length - 1]!;
+packages/core/src/fit.ts | non-null | const size = SIZE[f.type]!;
+packages/core/src/fit.ts | non-null | const start = samples[0]!.ts - 1000;
+packages/core/src/fit.ts | non-null | crc = crc ^ tmp ^ table[(byte >> 4) & 0xf]!;
+packages/core/src/fit.ts | non-null | crc = crc ^ tmp ^ table[byte & 0xf]!;
+packages/core/src/fit.ts | non-null | index === 0 ? 0 : (samples[index - 1]!.distance ?? null);
+packages/core/src/fit.ts | non-null | let tmp = table[crc & 0xf]!;
+packages/core/src/fit.ts | non-null | this.data.push(...fitText(f.text ?? "", f.size!));
+packages/core/src/fit.ts | non-null | this.data.push(f.num, f.size ?? SIZE[f.type]!, f.type);
+packages/core/src/fit.ts | non-null | tmp = table[crc & 0xf]!;
+packages/core/src/fit.ts | non-null | v === null || v === undefined ? INVALID[f.type]! : Math.round(v),
+packages/core/src/fitImport.test.ts | non-null | bytes[60] = bytes[60]! ^ 0xff;
+packages/core/src/fitImport.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[(byte >> 4) & 0xf]!;
+packages/core/src/fitImport.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[byte & 0xf]!;
+packages/core/src/fitImport.test.ts | non-null | expect(r.samples[2000]!.power).toBeNull();
+packages/core/src/fitImport.test.ts | non-null | expect(r.samples[2]!.distance).toBe(20);
+packages/core/src/fitImport.test.ts | non-null | let tmp = table[crc & 0xf]!;
+packages/core/src/fitImport.test.ts | non-null | tmp = table[crc & 0xf]!;
+packages/core/src/fitImport.ts | non-null | Math.round((samples[samples.length - 1]!.ts - samples[0]!.ts) / 1000) + 1,
+packages/core/src/fitImport.ts | non-null | Math.round((samples[samples.length - 1]!.ts - samples[0]!.ts) / 1000) + 1,
+packages/core/src/fitImport.ts | non-null | String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!) ===
+packages/core/src/fitImport.ts | non-null | String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!) ===
+packages/core/src/fitImport.ts | non-null | String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!) ===
+packages/core/src/fitImport.ts | non-null | String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!) ===
+packages/core/src/fitImport.ts | non-null | const b = bytes[at + (littleEndian ? size - 1 - i : i)]!;
+packages/core/src/fitImport.ts | non-null | const byte = bytes[i]!;
+packages/core/src/fitImport.ts | non-null | const count = bytes[at + 4]!;
+packages/core/src/fitImport.ts | non-null | const devCount = bytes[at++]!;
+packages/core/src/fitImport.ts | non-null | const fileCrc = bytes[end]! | (bytes[end + 1]! << 8);
+packages/core/src/fitImport.ts | non-null | const fileCrc = bytes[end]! | (bytes[end + 1]! << 8);
+packages/core/src/fitImport.ts | non-null | const header = bytes[at++]!;
+packages/core/src/fitImport.ts | non-null | const headerSize = bytes[0]!;
+packages/core/src/fitImport.ts | non-null | const startedAt = samples[0]!.ts;
+packages/core/src/fitImport.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[(byte >> 4) & 0xf]!;
+packages/core/src/fitImport.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[byte & 0xf]!;
+packages/core/src/fitImport.ts | non-null | developerBytes += bytes[at + i * 3 + 1]!;
+packages/core/src/fitImport.ts | non-null | distances.length === 0 ? null : Math.max(...distances) - distances[0]!,
+packages/core/src/fitImport.ts | non-null | let tmp = table[crc & 0xf]!;
+packages/core/src/fitImport.ts | non-null | num: bytes[at + i * 3]!,
+packages/core/src/fitImport.ts | non-null | size: bytes[at + i * 3 + 1]!,
+packages/core/src/fitImport.ts | non-null | tmp = table[crc & 0xf]!;
+packages/core/src/fitness.test.ts | non-null | const before = s[58]!;
+packages/core/src/fitness.test.ts | non-null | const d = series[2]!;
+packages/core/src/fitness.test.ts | non-null | const last = s[s.length - 1]!;
+packages/core/src/fitness.test.ts | non-null | const r = dayReadout(series, 2)!;
+packages/core/src/fitness.test.ts | non-null | expect(Number.isFinite(s[1]!.fitness)).toBe(true);
+packages/core/src/fitness.test.ts | non-null | expect(dayReadout(series, -3)!.date).toBe("2026-11-01");
+packages/core/src/fitness.test.ts | non-null | expect(dayReadout(series, 99)!.date).toBe("2026-11-07");
+packages/core/src/fitness.test.ts | non-null | expect(fitnessWindow(series, "1 year")[0]!.date).toBe("2025-11-08");
+packages/core/src/fitness.test.ts | non-null | expect(fitnessWindow(series, "6 weeks").at(-1)!.date).toBe("2026-11-07");
+packages/core/src/fitness.test.ts | non-null | expect(s[0]!.date).toBe("2026-11-01");
+packages/core/src/fitness.test.ts | non-null | expect(s[0]!.fatigue).toBeCloseTo(1e9 * (1 - kt), 0);
+packages/core/src/fitness.test.ts | non-null | expect(s[0]!.fatigue).toBeCloseTo(60 * kt + 50 * (1 - kt), 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[0]!.fitness).toBeCloseTo(40 * kf + 50 * (1 - kf), 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[0]!.form).toBe(-20);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.fatigue).toBeCloseTo(100 * (1 - kt) * kt, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.fitness).toBeCloseTo(10 * kf * kf, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.fitness).toBeCloseTo(100 * (1 - kf) * kf, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.fitness).toBeCloseTo(40 * kf * kf + 100 * (1 - kf), 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.form).toBeCloseTo(100 * (1 - kf) - 100 * (1 - kt), 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.form).toBeCloseTo(40 * kf - 60 * kt, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.form).toBeLessThan(0);
+packages/core/src/fitness.test.ts | non-null | expect(s[1]!.load).toBe(0);
+packages/core/src/fitness.test.ts | non-null | expect(s[2]!.form).toBeCloseTo(s[1]!.fitness - s[1]!.fatigue, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[2]!.form).toBeCloseTo(s[1]!.fitness - s[1]!.fatigue, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[2]!.form).toBeCloseTo(s[1]!.fitness - s[1]!.fatigue, 10);
+packages/core/src/fitness.test.ts | non-null | expect(s[59]!.fatigue).toBeCloseTo(100 * (1 - kt), 1);
+packages/core/src/fitness.test.ts | non-null | expect(s[59]!.fitness).toBeGreaterThan(before.fitness);
+packages/core/src/fitness.test.ts | non-null | expect(s[7]!.fatigue / s[0]!.fatigue).toBeLessThan(0.4);
+packages/core/src/fitness.test.ts | non-null | expect(s[7]!.fatigue / s[0]!.fatigue).toBeLessThan(0.4);
+packages/core/src/fitness.test.ts | non-null | expect(s[7]!.fitness / s[0]!.fitness).toBeGreaterThan(0.8);
+packages/core/src/fitness.test.ts | non-null | expect(s[7]!.fitness / s[0]!.fitness).toBeGreaterThan(0.8);
+packages/core/src/fitness.test.ts | non-null | expect(s[s.length - 1]!.fitness).toBeGreaterThan(0);
+packages/core/src/fitness.test.ts | non-null | expect(six[0]!.date).toBe("2026-05-08");
+packages/core/src/fitness.ts | non-null | const day = days[Math.min(days.length - 1, Math.max(0, Math.round(index)))]!;
+packages/core/src/fitness.ts | non-null | return FORM_ZONES.find((z) => form >= z.from)!;
+packages/core/src/fitness.ts | non-null | return new Date(y!, m! - 1, d!);
+packages/core/src/fitness.ts | non-null | return new Date(y!, m! - 1, d!);
+packages/core/src/fitness.ts | non-null | return new Date(y!, m! - 1, d!);
+packages/core/src/intervalsClient.ts | cast | const r = raw as Record<string, unknown>;
+packages/core/src/intervalsImport.test.ts | cast | cancel: token as CancelToken,
+packages/core/src/intervalsImport.test.ts | cast | const token = { cancelled: false } as { cancelled: boolean };
+packages/core/src/intervalsImport.test.ts | cast | fail(reason) as SourceResult<readonly RemoteActivity[]>,
+packages/core/src/intervalsImport.test.ts | non-null | const a = analyseRideFile(await store.read(ride!.id));
+packages/core/src/intervalsImport.test.ts | non-null | const id = (await store.ids())[0]!;
+packages/core/src/intervalsImport.test.ts | non-null | const ride = readOutdoorRide(await store.read(id))!;
+packages/core/src/intervalsImport.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[(byte >> 4) & 0xf]!;
+packages/core/src/intervalsImport.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[byte & 0xf]!;
+packages/core/src/intervalsImport.test.ts | non-null | expect(ride!.powerGraph.length).toBeGreaterThan(0);
+packages/core/src/intervalsImport.test.ts | non-null | let tmp = table[crc & 0xf]!;
+packages/core/src/intervalsImport.test.ts | non-null | tmp = table[crc & 0xf]!;
+packages/core/src/lapTable.ts | non-null | : state.plan.stepAt[state.workoutSeconds]!;
+packages/core/src/liveStats.test.ts | non-null | )!;
+packages/core/src/liveStats.test.ts | non-null | const planned = calculate(r.state.plan.watts!, FTP)!.load;
+packages/core/src/liveStats.test.ts | non-null | const planned = calculate(r.state.plan.watts!, FTP)!.load;
+packages/core/src/mainZone.ts | cast | return DURATION_BANDS[index] as DurationBand;
+packages/core/src/outdoorLoad.test.ts | non-null | expect(day!.fitness).toBeCloseTo(160 * (1 - Math.exp(-1 / 42)), 6);
+packages/core/src/outdoorLoad.test.ts | non-null | expect(day!.load).toBeCloseTo(160, 6);
+packages/core/src/outdoorLoad.test.ts | non-null | expect(r.load).toBeCloseTo(calculate(hour(200), 200)!.load, 9);
+packages/core/src/outdoorStore.test.ts | cast | expect((results[0] as { message: string }).message).not.toBe("");
+packages/core/src/outdoorStore.test.ts | non-null | await enterOutdoorLoad(store, second!, 85, THRESHOLDS);
+packages/core/src/outdoorStore.test.ts | non-null | await store.read(id!),
+packages/core/src/outdoorStore.test.ts | non-null | const analysis = analyseRide(await store.read(id!));
+packages/core/src/outdoorStore.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[(byte >> 4) & 0xf]!;
+packages/core/src/outdoorStore.test.ts | non-null | crc = ((crc >> 4) & 0x0fff) ^ tmp ^ table[byte & 0xf]!;
+packages/core/src/outdoorStore.test.ts | non-null | expect(await store.read((await store.ids())[0]!)).toHaveLength(1);
+packages/core/src/outdoorStore.test.ts | non-null | expect(parsed.ok && parsed.backup.rides[0]!.lines).toEqual(
+packages/core/src/outdoorStore.test.ts | non-null | expect(rideWeek!.load).toBeCloseTo(100, 6);
+packages/core/src/outdoorStore.test.ts | non-null | expect(rides[0]!.load).toBeCloseTo(100, 6);
+packages/core/src/outdoorStore.test.ts | non-null | let tmp = table[crc & 0xf]!;
+packages/core/src/outdoorStore.test.ts | non-null | loads: dailyLoads([ride!]),
+packages/core/src/outdoorStore.test.ts | non-null | return { result: result!, count: (await store.ids()).length };
+packages/core/src/outdoorStore.test.ts | non-null | return { store, id: (await store.ids())[0]! };
+packages/core/src/outdoorStore.test.ts | non-null | rideIds: [id!],
+packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(ride!.startedAt))!.fitness,
+packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(ride!.startedAt))!.fitness,
+packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(rides[0]!.startedAt))!.fitness,
+packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(rides[0]!.startedAt))!.fitness,
+packages/core/src/outdoorStore.test.ts | non-null | tmp = table[crc & 0xf]!;
+packages/core/src/outdoorStore.ts | cast | const first = JSON.parse(present[0]!) as Partial<OutdoorLine> | null;
+packages/core/src/outdoorStore.ts | cast | const next = JSON.parse(line) as {
+packages/core/src/outdoorStore.ts | non-null | const first = JSON.parse(present[0]!) as Partial<OutdoorLine> | null;
+packages/core/src/patterns.ts | non-null | ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!),
+packages/core/src/patterns.ts | non-null | ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!),
+packages/core/src/patterns.ts | non-null | ...steady(v.stepSeconds!, v.startPercent! + i * v.stepPercent!),
+packages/core/src/patterns.ts | non-null | for (let i = 0; i < v.steps!; i++) {
+packages/core/src/patterns.ts | non-null | group("Intervals", v.repeats!, [
+packages/core/src/patterns.ts | non-null | group("Over-unders", v.repeats!, [
+packages/core/src/patterns.ts | non-null | group("Sweet spot", v.repeats!, [
+packages/core/src/patterns.ts | non-null | steady(v.effortSeconds!, v.effortPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.effortSeconds!, v.effortPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.effortSeconds!, v.effortPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.effortSeconds!, v.effortPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.overSeconds!, v.overPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.overSeconds!, v.overPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.restSeconds!, SWEET_SPOT_REST_PERCENT),
+packages/core/src/patterns.ts | non-null | steady(v.restSeconds!, v.restPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.restSeconds!, v.restPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.underSeconds!, v.underPercent!),
+packages/core/src/patterns.ts | non-null | steady(v.underSeconds!, v.underPercent!),
+packages/core/src/patterns.ts | non-null | { ...ramp(WARMUP_SECONDS, 40, v.effortPercent!), label: "Warmup" },
+packages/core/src/patterns.ts | non-null | { ...steady(v.durationSeconds!, v.effortPercent!), label: "Endurance" },
+packages/core/src/patterns.ts | non-null | { ...steady(v.durationSeconds!, v.effortPercent!), label: "Endurance" },
+packages/core/src/recovery.test.ts | cast | lines.map((l) => (JSON.parse(l) as RideEvent).type);
+packages/core/src/recovery.test.ts | non-null | expect(ride.state.pauses[0]!.to).not.toBeNull();
+packages/core/src/recovery.test.ts | non-null | expect(ride.state.pauses[1]!.from).toBe(ride.state.pauses[0]!.recoveredAt);
+packages/core/src/recovery.test.ts | non-null | expect(ride.state.pauses[1]!.from).toBe(ride.state.pauses[0]!.recoveredAt);
+packages/core/src/ride.test.ts | cast | lines.map((l) => JSON.parse(l) as RideEvent);
+packages/core/src/ride.test.ts | non-null | const gap = ride.state.pauses[0]!;
+packages/core/src/ride.test.ts | non-null | expect(gap.to! - gap.from).toBe(30_500);
+packages/core/src/ride.test.ts | non-null | strap!.drop();
+packages/core/src/ride.test.ts | non-null | strap!.reconnect();
+packages/core/src/ride.ts | cast | lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent);
+packages/core/src/ride.ts | non-null | const lap = () => s.laps[s.laps.length - 1]!;
+packages/core/src/ride.ts | non-null | s.plan.stepAt[Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
+packages/core/src/ride.ts | non-null | s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
+packages/core/src/ride.ts | non-null | s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
+packages/core/src/ridefile.ts | cast | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+packages/core/src/ridefile.ts | non-null | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
+packages/core/src/sensors.test.ts | non-null | r.meter!.drop();
+packages/core/src/stepAdjust.ts | cast | ? (item as ModelRepeat).count
+packages/core/src/textMode.test.ts | non-null | expect(analyseText("3x\n\n-1m 50%", 200)[0]!.error).toContain("no Steps");
+packages/core/src/textMode.test.ts | non-null | expect(lines[0]!.error).toBeNull();
+packages/core/src/textMode.test.ts | non-null | expect(lines[0]!.readout).toEqual({ time: "10:00", power: "100 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[0]!.readout).toEqual({ time: "10:00", power: "100 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[0]!.readout).toEqual({ time: "10:00", power: "50%" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[1]!.error).not.toBeNull();
+packages/core/src/textMode.test.ts | non-null | expect(lines[1]!.error).toBeNull();
+packages/core/src/textMode.test.ts | non-null | expect(lines[1]!.readout).toEqual({ time: "0:20", power: "300 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[1]!.readout).toEqual({ time: "1:30", power: "80-160 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[1]!.readout).toEqual({ time: "5:00", power: "250 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[2]!.error).toContain("not a duration");
+packages/core/src/textMode.test.ts | non-null | expect(lines[2]!.readout).toEqual({ time: "5:00", power: "250 W" });
+packages/core/src/textMode.test.ts | non-null | expect(lines[3]!.error).toContain("not a target");
+packages/core/src/textMode.test.ts | non-null | expect(lines[4]!.readout).not.toBeNull();
+packages/core/src/textMode.test.ts | non-null | expect(pieces(analyseText("5x8 threshold", 200)[0]!)).toEqual([
+packages/core/src/textMode.test.ts | non-null | expect(pieces(lines[0]!)).toEqual(["label:Sets", "repeat:10x"]);
+packages/core/src/textMode.test.ts | non-null | expect(pieces(lines[1]!)).toEqual(["dash:-", "duration:20s", "power:150%"]);
+packages/core/src/textMode.test.ts | non-null | expect(pieces(lines[2]!)).toEqual([
+packages/core/src/textMode.test.ts | non-null | expect(pieces(lines[3]!)).toEqual(["dash:-", "duration:3m", "power:250w"]);
+packages/core/src/textMode.test.ts | non-null | expect(pieces(lines[4]!)).toEqual(["label:Warmup"]);
+packages/core/src/textMode.test.ts | non-null | expect(s[0]!.replaceFrom).toBe(1);
+packages/core/src/textMode.test.ts | non-null | expect(s[0]!.replaceFrom).toBe(1);
+packages/core/src/textMode.test.ts | non-null | expect(s[0]!.replaceFrom).toBe(4);
+packages/core/src/textMode.ts | non-null | const durStart = text.indexOf(m[3]!, m[1]!.length + 1);
+packages/core/src/textMode.ts | non-null | const durStart = text.indexOf(m[3]!, m[1]!.length + 1);
+packages/core/src/textMode.ts | non-null | const start = m.index + m[0].indexOf(m[group]!);
+packages/core/src/textMode.ts | non-null | const typed = duration[1]!;
+packages/core/src/textMode.ts | non-null | const typed = power[1]!;
+packages/core/src/textMode.ts | non-null | end: durStart + m[3]!.length,
+packages/core/src/textMode.ts | non-null | let from = durStart + m[3]!.length;
+packages/core/src/textMode.ts | non-null | return { kind, start, end: start + m[group]!.length };
+packages/core/src/textMode.ts | non-null | { kind: "dash", start: m[1]!.length, end: m[1]!.length + 1 },
+packages/core/src/textMode.ts | non-null | { kind: "dash", start: m[1]!.length, end: m[1]!.length + 1 },
+packages/core/src/theme.ts | cast | THEME_CHOICES.includes(v as ThemeChoice);
+packages/core/src/timing.test.ts | cast | .map((l) => JSON.parse(l) as RideEvent)
+packages/core/src/timing.test.ts | cast | expect(wantsWakeLock(phase as RidePhase)).toBe(expected);
+packages/core/src/timing.test.ts | non-null | const gap = Math.min(gaps[i % gaps.length]!, 160_000 - elapsed);
+packages/core/src/timing.test.ts | non-null | s.ts - r.state.samples[0]!.ts,
+packages/core/src/trainingCalendar.test.ts | non-null | const day = tc.projectedSeries.find((d) => d.date === "2026-11-15")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const day = tc.series.find((d) => d.date === today)!;
+packages/core/src/trainingCalendar.test.ts | non-null | const day = tc.weeks[0]!.days[1]!;
+packages/core/src/trainingCalendar.test.ts | non-null | const day = tc.weeks[0]!.days[1]!;
+packages/core/src/trainingCalendar.test.ts | non-null | const done = tc.weeks.find((w) => w.weekStart === "2026-11-02")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const first = tc.horizon[0]!;
+packages/core/src/trainingCalendar.test.ts | non-null | const link = (date: string) => tc.links.find((l) => l.plan?.date === date)!;
+packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.projections.find((w) => w.weekStart === "2026-11-09")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.projections.find((w) => w.weekStart === "2026-11-09")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.find((w) => w.weekStart === "2026-10-19")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.find((w) => w.weekStart === "2026-11-02")!;
+packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.find((w) => w.weekStart === "2026-11-09")!;
+packages/core/src/trainingCalendar.test.ts | non-null | expect(done.fitness!.fitness).toBe(
+packages/core/src/trainingCalendar.test.ts | non-null | expect(first.days[3]!.status).toBe("planned");
+packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.horizon[1]!.projection).toBeNull();
+packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.links[0]!.rides.map((r) => r.id)).toEqual(["a", "b"]);
+packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.projections.at(-1)!.weekStart).toBe("2026-10-12");
+packages/core/src/trainingCalendar.test.ts | non-null | expect(week.days[2]!.rides.map((r) => r.id)).toEqual(["c"]);
+packages/core/src/trainingCalendar.test.ts | non-null | expect(week.fitness!.fatigue).toBe(day.fatigue);
+packages/core/src/trainingCalendar.test.ts | non-null | expect(week.fitness!.fitness).toBe(day.fitness);
+packages/core/src/trainingCalendar.test.ts | non-null | expect(week.fitness!.form).toBe(day.form);
+packages/core/src/trainingCalendar.test.ts | non-null | tc.series.find((d) => d.date === "2026-11-08")!.fitness,
+packages/core/src/upload.test.ts | non-null | expect(posts[0]!.apiKey).toBe("secret-key");
+packages/core/src/upload.test.ts | non-null | expect(posts[0]!.body).toEqual(exportFit(lines));
+packages/core/src/upload.test.ts | non-null | expect(posts[0]!.url).toBe(
+packages/core/src/virtualSpeed.test.ts | cast | (sum, l) => sum + (l.totalDistance as number),
+packages/core/src/virtualSpeed.test.ts | cast | const e = JSON.parse(l) as Record<string, unknown>;
+packages/core/src/virtualSpeed.test.ts | non-null | const lapTotal = messages.lapMesgs!.reduce(
+packages/core/src/virtualSpeed.test.ts | non-null | expect(messages.sessionMesgs![0]!.totalDistance).toBeCloseTo(
+packages/core/src/virtualSpeed.test.ts | non-null | expect(messages.sessionMesgs![0]!.totalDistance).toBeCloseTo(
+packages/core/src/virtualSpeed.test.ts | non-null | expect(r.distance).toBeCloseTo(state.samples[i]!.distance!, 1);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(r.distance).toBeCloseTo(state.samples[i]!.distance!, 1);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(r.speed).toBeCloseTo(state.samples[i]!.speed!, 2);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(r.speed).toBeCloseTo(state.samples[i]!.speed!, 2);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(ride.state.distance).toBe(samples[samples.length - 1]!.distance);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[0]!.speed).toBeGreaterThan(0);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[20]!.distance! - before).toBeLessThan(10);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[20]!.distance! - before).toBeLessThan(10);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[20]!.distance!).toBeGreaterThan(before);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[20]!.distance!).toBeGreaterThan(before);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[i]!.distance!).toBeGreaterThan(samples[i - 1]!.distance!);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[i]!.distance!).toBeGreaterThan(samples[i - 1]!.distance!);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[i]!.distance!).toBeGreaterThan(samples[i - 1]!.distance!);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(samples[i]!.distance!).toBeGreaterThan(samples[i - 1]!.distance!);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(state.samples[0]!.speed).toBeNull();
+packages/core/src/virtualSpeed.test.ts | non-null | expect(stopped[2]!.distance).toBe(stopped[0]!.distance);
+packages/core/src/virtualSpeed.test.ts | non-null | expect(stopped[2]!.distance).toBe(stopped[0]!.distance);
+packages/core/src/virtualSpeed.test.ts | non-null | messages.recordMesgs!.forEach((r, i) => {
+packages/core/src/workout.test.ts | non-null | calculate(watts(text, ftp), ftp)!.load;
+packages/core/src/workout.test.ts | non-null | expect(calculate(watts("-10m ramp 50-100%"), 250)!.workKj).toBeCloseTo(
+packages/core/src/workout.test.ts | non-null | expect(p.steps[0]!.label).toBe("5x8 threshold");
+packages/core/src/workout.test.ts | non-null | expect(p.steps[0]!.label).toBe("Sets");
+packages/core/src/workout.test.ts | non-null | expect(parsed.errors[0]!.line).toBe(2);
+packages/core/src/workout.test.ts | non-null | expect(parsed.errors[0]!.message).toMatch(/duration/);
+packages/core/src/workout.test.ts | non-null | expect(plan("-1m 50%").steps[0]!.label).toBe("");
+packages/core/src/workout.test.ts | non-null | expect(plan("2x\n-1m 100%\n\n-1m 50%").steps[2]!.repetition).toBeNull();
+packages/core/src/workout.ts | non-null | const durationSeconds = parseDuration(parts[1]!);
+packages/core/src/workout.ts | non-null | const target = parseTarget(parts[2] !== undefined, parts[3]!);
+packages/core/src/workout.ts | non-null | return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
+packages/core/src/workout.ts | non-null | unit: unitOf(r[3]!),
+packages/core/src/workoutModel.ts | non-null | const only = parsed.workout.steps[0]!;
+packages/core/src/workoutModelEdit.ts | cast | : (model.items[at.item] as ModelRepeat | undefined)?.steps[at.inner];
+packages/web/src/CalendarView.tsx | non-null | <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
+packages/web/src/CalendarView.tsx | non-null | fill={ZONES[s.zone]!.colour}
+packages/web/src/FitnessView.tsx | cast | latestStep.current((e as CustomEvent<number>).detail);
+packages/web/src/FitnessView.tsx | non-null | const today = series && series.length > 0 ? series[series.length - 1]! : null;
+packages/web/src/FitnessView.tsx | non-null | {days[0]!.date} to {days[n - 1]!.date}
+packages/web/src/FitnessView.tsx | non-null | {days[0]!.date} to {days[n - 1]!.date}
+packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
+packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
+packages/web/src/RideHistory.tsx | non-null | {g.laps[0]!.skipped ? " (skipped)" : ""}
+packages/web/src/RideScreen.tsx | non-null | ]!;
+packages/web/src/RideScreen.tsx | non-null | const zone = ZONES[zoneOf(percent)]!;
+packages/web/src/RideScreen.tsx | non-null | state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
+packages/web/src/RideScreen.tsx | non-null | {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
+packages/web/src/RideScreen.tsx | non-null | {!over && state!.turbo === "dropped" && turbo.connected ? (
+packages/web/src/RiderForm.tsx | cast | affects future Loads only; Loads already calculated stay as they were.
+packages/web/src/RiderForm.tsx | cast | as they were.
+packages/web/src/SetupFlow.tsx | cast | const step = STEPS[index] as SetupStep;
+packages/web/src/WorkoutEditor.tsx | non-null | Line {modelResult.errors[0]!.line}:{" "}
+packages/web/src/WorkoutEditor.tsx | non-null | setFixLine(modelResult.errors[0]!.line);
+packages/web/src/WorkoutEditor.tsx | non-null | {modelResult.errors[0]!.message}
+packages/web/src/WorkoutGraph.tsx | non-null | const zone = p === undefined ? undefined : ZONES[zoneOf(p)]!;
+packages/web/src/WorkoutGraph.tsx | non-null | fill={ZONES[z]!.colour}
+packages/web/src/WorkoutsScreen.tsx | cast | value: b.id as string | null,
+packages/web/src/WorkoutsScreen.tsx | cast | value: z.id as string | null,
+packages/web/src/WorkoutsScreen.tsx | cast | { value: null as string | null, label: "Any duration" },
+packages/web/src/btLog.ts | cast | available: (event as Event & { value?: boolean }).value,
+packages/web/src/btLog.ts | cast | const bt = (navigator as { bluetooth?: AdapterWatch }).bluetooth;
+packages/web/src/devices.test.tsx | cast | ) as Devices;
+packages/web/src/devices.test.tsx | cast | ) as Devices;
+packages/web/src/devices.test.tsx | cast | const none = () => [] as KnownDevice[];
+packages/web/src/devices.test.tsx | cast | } as never);
+packages/web/src/dial.test.ts | non-null | expect(targetAngle(90, 200)).toBeLessThan(targetAngle(100, 200)!);
+packages/web/src/dial.ts | cast | const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
+packages/web/src/dial.ts | cast | }) as [number, number, number];
+packages/web/src/identity.test.ts | cast | const manifest = JSON.parse(read("../public/manifest.webmanifest")) as {
+packages/web/src/knownDevices.ts | cast | ? (parsed as Stored)
+packages/web/src/knownDevices.ts | cast | typeof (value as KnownDevice).id === "string" &&
+packages/web/src/knownDevices.ts | cast | typeof (value as KnownDevice).lastUsed === "number";
+packages/web/src/knownDevices.ts | cast | typeof (value as KnownDevice).name === "string" &&
+packages/web/src/layoutCheck.test.ts | non-null | for (const d of m[2]!.split(";")) {
+packages/web/src/layoutCheck.test.ts | non-null | for (const selector of m[1]!.split(","))
+packages/web/src/layoutCheck.test.ts | non-null | if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!.trim());
+packages/web/src/layoutCheck.test.ts | non-null | if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!.trim());
+packages/web/src/layoutCheck.test.ts | non-null | if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!.trim());
+packages/web/src/layoutCheck.test.ts | non-null | if (variable) return px(tokens.get(variable[1]!) ?? "");
+packages/web/src/layoutCheck.ts | non-null | const a = controls[i]!;
+packages/web/src/layoutCheck.ts | non-null | const b = controls[j]!;
+packages/web/src/paletteSource.test.ts | cast | const documentElement = { dataset: {} as Record<string, string> };
+packages/web/src/paletteSource.test.ts | cast | const manifest = JSON.parse(read("../public/manifest.webmanifest")) as {
+packages/web/src/planningScreen.test.tsx | cast | library={undefined as never}
+packages/web/src/resumeBanner.test.tsx | cast | } as unknown as InterruptedRide;
+packages/web/src/rideTiming.ts | non-null | const current = lock.current!;
+packages/web/src/screenHints.test.tsx | cast | await store.putProfile({ ftp: 250, welcomed: true } as Profile);
+packages/web/src/storage.ts | cast | )) as Profile | undefined) ?? null,
+packages/web/src/storage.ts | cast | )) as RideLine[];
+packages/web/src/storage.ts | cast | db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<
+packages/web/src/storage.ts | cast | db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<
+packages/web/src/storage.ts | cast | ids.push(cursor.key as string);
+packages/web/src/tokenSweep.test.ts | non-null | (m) => m[1]!,
+packages/web/src/tokenSweep.test.ts | non-null | const selector = m[1]!.trim();
+packages/web/src/tokenSweep.test.ts | non-null | for (const d of m[2]!.split(";")) {
+packages/web/src/tokens.test.ts | cast | const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
+packages/web/src/tokens.test.ts | cast | }) as [number, number, number];
+packages/web/src/tokens.test.ts | non-null | m[2]!.trim(),
+packages/web/src/uiChecks.test.ts | non-null | ].map((m) => m[1]!),
+packages/web/src/webBluetooth.test.ts | cast | .map((e) => (e.detail as { ok: boolean }).ok),
+packages/web/src/webBluetooth.test.ts | cast | await (device as unknown as { forget(): Promise<void> }).forget();
+packages/web/src/webBluetooth.test.ts | cast | const api = fake.api as {
+packages/web/src/webBluetooth.test.ts | cast | const message = (result as { message: string }).message;
+packages/web/src/webBluetooth.test.ts | cast | const message = (result as { message: string }).message;
+packages/web/src/webBluetooth.test.ts | cast | const message = (result as { message: string }).message;
+packages/web/src/webBluetooth.test.ts | cast | log.entries().find((e) => e.event === event)?.detail as Record<
+packages/web/src/webBluetooth.test.ts | cast | sensor: result.device as Sensor,
+packages/web/src/webBluetooth.test.ts | cast | turbo: result.device as FtmsTurbo,
+packages/web/src/webBluetooth.ts | cast | const api = (navigator as Navigator & { bluetooth?: BluetoothApi }).bluetooth;
+packages/web/src/webBluetooth.ts | cast | const value = (event.target as Characteristic).value;
+packages/web/src/webBluetooth.ts | cast | const value = (event.target as Characteristic).value;
+packages/web/src/webBluetooth.ts | cast | const value = (event.target as Characteristic).value;
+packages/web/src/webBluetooth.ts | cast | listener((event as Event & { value?: boolean }).value !== false);
+packages/web/src/webBluetooth.ts | cast | request as Uint8Array<ArrayBuffer>,
+packages/web/src/webBluetooth.ts | non-null | await controlPoint!.writeValueWithResponse(
+packages/web/src/webBluetooth.ts | non-null | device.gatt!.connect(),
+packages/web/src/webBluetooth.ts | non-null | device.gatt!.connect(),
+packages/web/src/welcomeScreen.test.tsx | cast | await store.putProfile({ ftp: 250, welcomed: true } as never);
