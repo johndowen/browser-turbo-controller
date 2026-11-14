@@ -237,7 +237,7 @@ export function Simulator(p: SimulatorProps) {
       }
     >
       <summary>
-        Simulator · <span className="preride-badge">developer tool</span>
+        Simulator <span className="preride-badge">developer tool</span>
       </summary>
       <div className="preride-sim__body">
         {p.turboSimulated ? (

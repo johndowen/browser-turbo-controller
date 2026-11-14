@@ -66,7 +66,7 @@ async function interruptRide(page: Page, withTurbo: boolean) {
     await page.getByRole("button", { name: "Start ride", exact: true }).click();
     await page.getByRole("button", { name: "Start Ride", exact: true }).click();
     await expect(
-      page.getByRole("group", { name: "Ride controls", exact: true }),
+      page.getByRole("region", { name: "Ride controls", exact: true }),
     ).toBeVisible();
   } else {
     await openSimulatedRide(page);
@@ -129,7 +129,9 @@ for (const withTurbo of [true, false]) {
     expect(faults).toEqual([]);
 
     await discard.click();
-    await page.getByRole("button", { name: "OK", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Discard Ride", exact: true })
+      .click();
     await expect(page.getByText("Ride discarded.")).toBeVisible();
   });
 }

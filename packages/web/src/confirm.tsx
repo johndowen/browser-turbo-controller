@@ -62,12 +62,24 @@ export function startKeyboard(): () => void {
   return () => window.removeEventListener("keydown", onKey);
 }
 
-type Ask = { message: string; resolve: (ok: boolean) => void };
+export interface ConfirmLabels {
+  readonly confirm?: string;
+  readonly cancel?: string;
+}
+
+type Ask = {
+  message: string;
+  labels: ConfirmLabels;
+  resolve: (ok: boolean) => void;
+};
 let showAsk: ((ask: Ask | null) => void) | null = null;
 
-export function askConfirm(message: string): Promise<boolean> {
+export function askConfirm(
+  message: string,
+  labels: ConfirmLabels = {},
+): Promise<boolean> {
   return new Promise((resolve) => {
-    if (showAsk) showAsk({ message, resolve });
+    if (showAsk) showAsk({ message, labels, resolve });
     else resolve(window.confirm(message));
   });
 }
@@ -83,6 +95,7 @@ export function ConfirmHost() {
   return ask ? (
     <ConfirmDialog
       message={ask.message}
+      labels={ask.labels}
       onAnswer={(ok) => {
         setAsk(null);
         ask.resolve(ok);
@@ -93,9 +106,11 @@ export function ConfirmHost() {
 
 function ConfirmDialog({
   message,
+  labels,
   onAnswer,
 }: {
   message: string;
+  labels: ConfirmLabels;
   onAnswer: (ok: boolean) => void;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
@@ -113,9 +128,9 @@ function ConfirmDialog({
       <p className="dialog__message">{message}</p>
       <div className="dialog__actions">
         <Button ref={cancel} onClick={() => onAnswer(false)}>
-          Cancel
+          {labels.cancel ?? "Cancel"}
         </Button>
-        <Button onClick={() => onAnswer(true)}>OK</Button>
+        <Button onClick={() => onAnswer(true)}>{labels.confirm ?? "OK"}</Button>
       </div>
     </Dialog>
   );

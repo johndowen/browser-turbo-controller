@@ -1,4 +1,3 @@
-// biome-ignore-all lint/a11y/useSemanticElements: ARIA group roles chosen deliberately for the control bar; matches RideScreen
 import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "./components.js";
 import { type Dock, dockFromPointer } from "./controlBarDock.js";
@@ -35,86 +34,83 @@ export function ControlBar(p: ControlBarProps) {
   }, [p.refocus]);
   const other: Dock = p.dock === "top" ? "bottom" : "top";
   return (
-    <div
+    <section
       className={`control-bar control-bar--${p.dock}`}
-      role="group"
       aria-label="Ride controls"
     >
-      <Button
-        compact
-        ref={handle}
-        className="control-bar__handle"
-        aria-label="Move controls"
-        title={`Move controls to the ${other}`}
-        onPointerDown={(e) => {
-          start.current = e.clientY;
-          dragged.current = false;
-        }}
-        onPointerUp={(e) => {
-          if (
-            start.current !== null &&
-            Math.abs(e.clientY - start.current) > DRAG_THRESHOLD_PX
-          ) {
-            dragged.current = true;
-            p.onDock(dockFromPointer(e.clientY, window.innerHeight));
-          }
-          start.current = null;
-        }}
-        onClick={() => {
-          if (dragged.current) dragged.current = false;
-          else p.onDock(other);
-        }}
-      >
-        <Icon name="grip" />
-      </Button>
-      <Button
-        variant="primary"
-        className="control-bar__primary"
-        disabled={p.over}
-        onClick={p.onToggle}
-      >
-        <Icon name={p.paused ? "play" : "pause"} />
-        {p.paused ? "Resume" : "Pause"}
-      </Button>
-      <div
-        className="control-bar__intensity"
-        role="group"
-        aria-label="Intensity"
-      >
-        <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
-          <Icon name="minus" />
-          -1%
+      <div className="control-bar__row">
+        <Button
+          compact
+          ref={handle}
+          className="control-bar__handle"
+          aria-label="Move controls"
+          title={`Move controls to the ${other}`}
+          onPointerDown={(e) => {
+            start.current = e.clientY;
+            dragged.current = false;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          }}
+          onPointerUp={(e) => {
+            if (
+              start.current !== null &&
+              Math.abs(e.clientY - start.current) > DRAG_THRESHOLD_PX
+            ) {
+              dragged.current = true;
+              p.onDock(dockFromPointer(e.clientY, window.innerHeight));
+            }
+            start.current = null;
+          }}
+          onClick={() => {
+            if (dragged.current) dragged.current = false;
+            else p.onDock(other);
+          }}
+        >
+          <Icon name="grip" />
+          <span>Move controls</span>
         </Button>
-        <output aria-label="Intensity as percent of Target">
-          <span className="ride-pill-label">Intensity</span>
-          <b>{p.intensity}%</b>
-        </output>
-        <Button disabled={p.over || p.raiseDisabled} onClick={p.onRaise}>
-          <Icon name="plus" />
-          +1%
+        <Button
+          variant="primary"
+          className="control-bar__primary"
+          disabled={p.over}
+          onClick={p.onToggle}
+        >
+          <Icon name={p.paused ? "play" : "pause"} />
+          {p.paused ? "Resume" : "Pause"}
+        </Button>
+        <section className="control-bar__intensity" aria-label="Intensity">
+          <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
+            −1%
+          </Button>
+          <output aria-label="Intensity as percent of Target">
+            <span className="ride-pill-label">Intensity</span>
+            <b>{p.intensity}%</b>
+          </output>
+          <Button disabled={p.over || p.raiseDisabled} onClick={p.onRaise}>
+            +1%
+          </Button>
+        </section>
+        <Button disabled={p.over} onClick={p.onSkip}>
+          <Icon name="skip" />
+          Skip step
+        </Button>
+        <Button disabled={p.over} onClick={p.onLap}>
+          <Icon name="lap" />
+          Lap
+        </Button>
+        <Button disabled={p.over} onClick={p.onFinish}>
+          <Icon name="finish" />
+          Finish
+        </Button>
+        <Button
+          variant="danger"
+          disabled={p.discardDisabled}
+          onClick={p.onDiscard}
+        >
+          <Icon name="trash" />
+          Discard…
         </Button>
       </div>
-      <Button disabled={p.over} onClick={p.onSkip}>
-        <Icon name="skip" />
-        Skip step
-      </Button>
-      <Button disabled={p.over} onClick={p.onLap}>
-        <Icon name="lap" />
-        Lap
-      </Button>
-      <Button disabled={p.over} onClick={p.onFinish}>
-        <Icon name="finish" />
-        Finish
-      </Button>
-      <Button
-        variant="danger"
-        disabled={p.discardDisabled}
-        onClick={p.onDiscard}
-      >
-        <Icon name="trash" />
-        Discard…
-      </Button>
-      {p.extra}
-    </div>
+      {p.extra ? <div className="control-bar__pair">{p.extra}</div> : null}
+    </section>
   );
 }

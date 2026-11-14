@@ -16,11 +16,11 @@ import "./workouts.css";
 
 const W = 760;
 const H = 200;
-const PAD_LEFT = 40;
-const PAD_RIGHT = 8;
+const PAD_LEFT_FULL = 40;
+const PAD_LEFT_COMPACT = 12;
+const PAD_RIGHT = 12;
 const PAD_TOP = 8;
 const PAD_BOTTOM = 20;
-const GRAPH_W = W - PAD_LEFT - PAD_RIGHT;
 const GRAPH_H = H - PAD_TOP - PAD_BOTTOM;
 
 export interface StepDrag {
@@ -65,6 +65,13 @@ function polyline(
   return d;
 }
 
+const FULL_LAYOUT = { padLeft: PAD_LEFT_FULL, tickCount: 7, wattScale: true };
+const COMPACT_LAYOUT = {
+  padLeft: PAD_LEFT_COMPACT,
+  tickCount: 3,
+  wattScale: false,
+};
+
 export function WorkoutGraph({
   plan,
   percent,
@@ -73,6 +80,7 @@ export function WorkoutGraph({
   selectedStep = null,
   onSelectStep,
   onDragStep,
+  compact = false,
 }: {
   plan: Plan;
   percent: readonly number[];
@@ -81,7 +89,14 @@ export function WorkoutGraph({
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
   onDragStep?: (drag: StepDrag | null) => void;
+  compact?: boolean;
 }) {
+  const {
+    padLeft: PAD_LEFT,
+    tickCount,
+    wattScale,
+  } = compact ? COMPACT_LAYOUT : FULL_LAYOUT;
+  const GRAPH_W = W - PAD_LEFT - PAD_RIGHT;
   const [hover, setHover] = useState<{
     second: number;
     left: number;
@@ -123,7 +138,10 @@ export function WorkoutGraph({
 
   const gridLines: number[] = [];
   for (let g = 0; g <= max; g += 25) gridLines.push(g);
-  const ticks = Array.from({ length: 7 }, (_, k) => (total * k) / 6);
+  const ticks = Array.from(
+    { length: tickCount },
+    (_, k) => (total * k) / (tickCount - 1),
+  );
 
   const sampleAt = new Map(ride?.samples.map((s) => [s.workoutSecond, s]));
 
@@ -300,14 +318,16 @@ export function WorkoutGraph({
               y2={y(g)}
               className="wk-graph__grid"
             />
-            <text
-              x={PAD_LEFT - 4}
-              y={y(g) + 4}
-              textAnchor="end"
-              className="wk-graph__axis"
-            >
-              {ftp === null ? `${g}%` : Math.round((g * ftp) / 100)}
-            </text>
+            {wattScale ? (
+              <text
+                x={PAD_LEFT - 4}
+                y={y(g) + 4}
+                textAnchor="end"
+                className="wk-graph__axis"
+              >
+                {ftp === null ? `${g}%` : Math.round((g * ftp) / 100)}
+              </text>
+            ) : null}
           </g>
         ))}
         {paths.map((d, z) =>
@@ -354,12 +374,14 @@ export function WorkoutGraph({
         >
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
-        {ticks.map((t) => (
+        {ticks.map((t, k) => (
           <text
             key={t}
             x={x(t)}
             y={H - 5}
-            textAnchor="middle"
+            textAnchor={
+              k === 0 ? "start" : k === ticks.length - 1 ? "end" : "middle"
+            }
             className="wk-graph__axis"
           >
             {formatClock(t)}

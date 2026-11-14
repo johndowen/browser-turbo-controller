@@ -95,6 +95,18 @@ describe("Lap table", () => {
     expect(rows[2]?.averageHeartRate).toBeNull();
   });
 
+  it("gives a finished Lap the time it took, a skipped one the time before the skip", () => {
+    const { ride: r, run } = ride();
+    run(70);
+    r.skip();
+    run(5);
+    const rows = lapTable(r.state);
+    expect(rows[0]?.elapsedSeconds).toBe(60);
+    expect(rows[1]?.elapsedSeconds).toBeLessThan(rows[1]?.durationSeconds ?? 0);
+    expect(rows[1]?.status).toBe("completed");
+    expect(rows[3]?.elapsedSeconds).toBeNull();
+  });
+
   it("leaves heart rate empty where the strap gave no readings", () => {
     const { ride: r, run } = ride(false);
     run(70);

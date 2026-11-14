@@ -252,6 +252,10 @@ export function App() {
             setRiding(null);
             setScreen("settings");
           }}
+          onOpenCalendar={() => {
+            setRiding(null);
+            setScreen("calendar");
+          }}
           onClose={close}
         />
       ) : library && screen === "settings" && help ? (

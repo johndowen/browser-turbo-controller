@@ -102,7 +102,7 @@ body {
 .card,
 .ride-pill,
 .ride-card,
-.ride-notice,
+.notice,
 .lap-table,
 .app-interrupted {
   background: var(--color-card);

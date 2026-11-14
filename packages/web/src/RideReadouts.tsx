@@ -1,6 +1,6 @@
-// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: aria-label names the readout for assistive tech and tests, matching the Ride screen
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { Button } from "./components.js";
 import {
   arcFraction,
   DIAL_MAX_WATTS,
@@ -8,6 +8,7 @@ import {
   RING_SWEEP_DEGREES,
   targetAngle,
 } from "./dial.js";
+import { Icon } from "./icons.js";
 
 export const PLACEHOLDER = "–";
 
@@ -40,11 +41,11 @@ export interface SummaryStripProps {
 
 export function SummaryStrip(p: SummaryStripProps) {
   return (
-    <div className="ride-pills ride-summary" aria-label="Ride summary">
+    <section className="ride-pills ride-summary" aria-label="Ride summary">
       <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
       <ReadoutTile label="Work" value={p.work} unit="kJ" />
       <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
-    </div>
+    </section>
   );
 }
 
@@ -53,6 +54,7 @@ export interface CurrentLapCardProps {
   readonly name: string;
   readonly target: string | null;
   readonly timeLeft: string | null;
+  readonly finished?: boolean;
   readonly elapsed: string;
   readonly toGo: string;
   readonly children?: ReactNode;
@@ -64,15 +66,23 @@ export function CurrentLapCard(p: CurrentLapCardProps) {
       className="ride-card ride-profile"
       aria-label="Lap and Workout profile"
     >
-      <p className="ride-lap-label">Current Lap · {p.position}</p>
-      <h3 className="ride-lap-name">{p.name}</h3>
-      {p.target === null ? null : <p className="ride-lap-target">{p.target}</p>}
-      {p.timeLeft === null ? null : (
-        <p className="ride-lap-left">
-          <b>{p.timeLeft}</b>
-          <span className="ride-pill-label">Time left</span>
-        </p>
-      )}
+      <p className="ride-lap-label">
+        {p.finished ? "Ride finished" : `Current Lap · ${p.position}`}
+      </p>
+      <div className="ride-lap-head">
+        <div className="ride-lap-text">
+          <h3 className="ride-lap-name">{p.name}</h3>
+          {p.target === null ? null : (
+            <p className="ride-lap-target">{p.target}</p>
+          )}
+        </div>
+        {p.timeLeft === null ? null : (
+          <p className="ride-lap-left">
+            <b>{p.timeLeft}</b>
+            <span className="ride-pill-label">Lap left</span>
+          </p>
+        )}
+      </div>
       {p.children}
       <div className="ride-times">
         <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
@@ -148,9 +158,9 @@ export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
         {DIAL_MAX_WATTS}
       </span>
       <div className="ride-dial-text">
-        <b aria-label="Power">
+        <output className="ride-dial-power" aria-label="Power" aria-live="off">
           {power === null ? PLACEHOLDER : Math.round(power)}
-        </b>
+        </output>
         <span className="ride-dial-unit">WATTS</span>
         {target === null ? null : (
           <span className="ride-dial-target">Target {target} W</span>
@@ -179,5 +189,54 @@ function ZonePill({
     <em ref={ref} className="ride-zone">
       {id} {name}
     </em>
+  );
+}
+
+export interface RideSavedProps {
+  readonly duration: string;
+  readonly distance: string;
+  readonly load: string;
+  readonly onOpenCalendar?: (() => void) | undefined;
+  readonly onBack: () => void;
+}
+
+export function RideSaved(p: RideSavedProps) {
+  return (
+    <section className="ride-saved" aria-label="Ride saved">
+      <h3 className="ride-saved__title">
+        <Icon name="check" />
+        Ride saved
+      </h3>
+      <p className="ride-saved__text">
+        This Ride is saved and appears on your Calendar.
+      </p>
+      <dl className="ride-saved__facts">
+        <div>
+          <dt>Duration</dt>
+          <dd>{p.duration}</dd>
+        </div>
+        <div>
+          <dt>Distance</dt>
+          <dd>{p.distance} km</dd>
+        </div>
+        <div>
+          <dt>Load</dt>
+          <dd>{p.load}</dd>
+        </div>
+      </dl>
+      <div className="ride-saved__actions">
+        {p.onOpenCalendar ? (
+          <Button variant="primary" onClick={p.onOpenCalendar}>
+            View on Calendar
+          </Button>
+        ) : null}
+        <Button
+          variant={p.onOpenCalendar ? "secondary" : "primary"}
+          onClick={p.onBack}
+        >
+          Back to library
+        </Button>
+      </div>
+    </section>
   );
 }

@@ -13,14 +13,24 @@ export function lapName(row: LapTableRow): string {
 }
 
 export function lapTarget(row: LapTableRow): string {
-  const same = row.targetFromWatts === row.targetToWatts;
-  const watts = same
+  return row.targetFromWatts === row.targetToWatts
     ? `${row.targetFromWatts} W`
     : `${row.targetFromWatts}–${row.targetToWatts} W`;
+}
+
+export function lapDescription(row: LapTableRow): string {
+  const same = row.targetFromWatts === row.targetToWatts;
   const percent = same
     ? `${row.targetFromPercent}%`
     : `${row.targetFromPercent}–${row.targetToPercent}%`;
-  return `${watts} (${percent} FTP)`;
+  return `${same ? "" : "Ramp "}${lapTarget(row)} · ${percent} FTP`;
+}
+
+function durationShown(row: LapTableRow, timeLeft: string | null): string {
+  if (row.status === "current" && timeLeft !== null) return timeLeft;
+  if (row.status === "completed" && row.elapsedSeconds !== null)
+    return formatClock(row.elapsedSeconds);
+  return formatClock(row.durationSeconds);
 }
 
 export interface LapsCardProps {
@@ -47,7 +57,7 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
         <div>
           <h3 className="laps__title">Laps</h3>
           <p className="laps__count">
-            {count} {count === 1 ? "interval" : "intervals"}
+            {count} {count === 1 ? "Lap" : "Laps"}
           </p>
         </div>
         <Button compact aria-expanded={open} onClick={onToggle}>
@@ -63,8 +73,7 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                 <th>Lap</th>
                 <th>Duration</th>
                 <th>Target</th>
-                <th>Avg W</th>
-                <th>Avg HR</th>
+                <th className="lap-num">Avg HR</th>
               </tr>
             </thead>
             <tbody>
@@ -86,14 +95,9 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                   >
                     <td>{row.stepIndex + 1}</td>
                     <td>{lapName(row)}</td>
-                    <td>{formatClock(row.durationSeconds)}</td>
+                    <td>{durationShown(row, timeLeft)}</td>
                     <td>{lapTarget(row)}</td>
-                    <td>
-                      {shown && row.averagePower !== null
-                        ? Math.round(row.averagePower)
-                        : dash}
-                    </td>
-                    <td>
+                    <td className="lap-num">
                       {shown && row.averageHeartRate !== null
                         ? Math.round(row.averageHeartRate)
                         : dash}

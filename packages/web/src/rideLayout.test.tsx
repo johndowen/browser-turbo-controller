@@ -46,7 +46,8 @@ const atTop = render(25);
 const atBottom = render(-25);
 vi.unstubAllGlobals();
 const intensityGroup = (h: string) =>
-  h.match(/<div class="control-bar__intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
+  h.match(/<section class="control-bar__intensity"[\s\S]*?<\/section>/)?.[0] ??
+  "";
 const card =
   html.match(/<section[^>]*ride-profile[\s\S]*?<\/section>/)?.[0] ?? "";
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
@@ -70,7 +71,7 @@ describe("Ride screen layout", () => {
 
   it("shows Intensity as 100% unadjusted beside the lower and raise buttons", () => {
     const group = intensityGroup(html);
-    expect(group).toContain("-1%");
+    expect(group).toContain("−1%");
     expect(group).toContain("100%");
     expect(group).toContain("+1%");
     expect(group).not.toContain("disabled");
@@ -85,7 +86,7 @@ describe("Ride screen layout", () => {
       intensityGroup(atTop).match(/<button[^>]*disabled[^>]*>[\s\S]*?\+1%/),
     ).not.toBeNull();
     expect(
-      intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?-1%/),
+      intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?−1%/),
     ).not.toBeNull();
   });
 

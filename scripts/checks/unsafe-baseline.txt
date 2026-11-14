@@ -355,10 +355,6 @@ packages/web/src/FitnessView.tsx | non-null | {days[0]!.date} to {days[n - 1]!.d
 packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
 packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
 packages/web/src/RideHistory.tsx | non-null | {g.laps[0]!.skipped ? " (skipped)" : ""}
-packages/web/src/RideScreen.tsx | non-null | ]!;
-packages/web/src/RideScreen.tsx | non-null | state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
-packages/web/src/RideScreen.tsx | non-null | {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
-packages/web/src/RideScreen.tsx | non-null | {!over && state!.turbo === "dropped" && turbo.connected ? (
 packages/web/src/RiderForm.tsx | cast | affects future Loads only; Loads already calculated stay as they were.
 packages/web/src/RiderForm.tsx | cast | as they were.
 packages/web/src/SetupFlow.tsx | cast | const step = STEPS[index] as SetupStep;

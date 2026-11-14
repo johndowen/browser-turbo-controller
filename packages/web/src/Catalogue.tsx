@@ -9,6 +9,7 @@ import {
   Dialog,
   EmptyState,
   FilterBar,
+  Notice,
   PageHeader,
   StatPill,
   StatusPill,
@@ -20,6 +21,7 @@ import {
   CurrentLapCard,
   PowerDial,
   ReadoutTile,
+  RideSaved,
   SummaryStrip,
 } from "./RideReadouts.js";
 import { AppMark, SidebarItem } from "./Sidebar.js";
@@ -48,6 +50,7 @@ const LAP_ROWS: LapTableRow[] = [
     repetition: null,
     startSeconds: 0,
     durationSeconds: 600,
+    elapsedSeconds: 540,
     targetFromWatts: 150,
     targetToWatts: 150,
     targetFromPercent: 60,
@@ -63,6 +66,7 @@ const LAP_ROWS: LapTableRow[] = [
     repetition: null,
     startSeconds: 600,
     durationSeconds: 600,
+    elapsedSeconds: 240,
     targetFromWatts: 225,
     targetToWatts: 225,
     targetFromPercent: 90,
@@ -78,6 +82,7 @@ const LAP_ROWS: LapTableRow[] = [
     repetition: null,
     startSeconds: 1200,
     durationSeconds: 600,
+    elapsedSeconds: null,
     targetFromWatts: 175,
     targetToWatts: 125,
     targetFromPercent: 70,
@@ -198,7 +203,7 @@ export function Catalogue() {
         <CurrentLapCard
           position="2 of 3"
           name="Tempo"
-          target="225 W (90% FTP)"
+          target="225 W · 90% FTP"
           timeLeft="7:12"
           elapsed="12:48"
           toGo="17:12"
@@ -305,6 +310,22 @@ export function Catalogue() {
           />
           <ControlBar {...BAR} over intensity={75} lowerDisabled />
         </div>
+      </Section>
+      <Section name="Ride saved">
+        <RideSaved
+          duration="0:09"
+          distance="0.02"
+          load="1"
+          onOpenCalendar={() => {}}
+          onBack={() => {}}
+        />
+        <RideSaved duration="0:09" distance="0.02" load="1" onBack={() => {}} />
+      </Section>
+      <Section name="Notice">
+        <Notice>Information: calm style, then it goes away.</Notice>
+        <Notice tone="problem" action={<Button>Open Devices</Button>}>
+          Stronger style with a warning icon; stays until resolved.
+        </Notice>
       </Section>
       <Section name="Dialog">
         <Button onClick={() => setOpen(true)}>Open dialog</Button>
