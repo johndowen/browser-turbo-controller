@@ -11,7 +11,8 @@ const SIGN_IN = {
   accessToken: "a",
   refreshToken: "r",
   expiresAt: 4_102_444_800_000,
-  scope: "streaming playlist-modify-private",
+  scope:
+    "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
 };
 const SOURCES = {
   "rock/easy": "p1",

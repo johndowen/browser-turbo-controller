@@ -164,6 +164,12 @@ export async function prepareMusic(options: {
   if (!options.online) return { kind: "offline" };
   if (account.status === "needs-premium")
     return { kind: "problem", message: PREMIUM_MESSAGE, reconnect: false };
+  if (account.connected && !account.hasAllPermissions)
+    return {
+      kind: "problem",
+      message: failureMessage(new SpotifyError("forbidden")),
+      reconnect: true,
+    };
   const token = await account.accessToken();
   if (!token) {
     const lost = account.status !== "connected";
@@ -200,10 +206,11 @@ export async function prepareMusic(options: {
     tiers = { easy, steady, hard, "all-out": allOut };
   } catch (e) {
     const rejected = e instanceof SpotifyError && e.kind === "rejected";
+    const forbidden = e instanceof SpotifyError && e.kind === "forbidden";
     return {
       kind: "problem",
       message: rejected ? NO_SOURCE_MESSAGE : failureMessage(e),
-      reconnect: false,
+      reconnect: forbidden,
     };
   }
   return {

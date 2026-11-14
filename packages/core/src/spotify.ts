@@ -7,12 +7,28 @@ export interface SpotifyTokens {
 
 export const PLAYLIST_SCOPE = "playlist-modify-private";
 
-export type SpotifyFailureKind = "denied" | "rejected" | "unavailable";
+export const REQUIRED_SCOPES: readonly string[] = [
+  "streaming",
+  "user-read-email",
+  "user-read-private",
+  "user-modify-playback-state",
+  "user-read-playback-state",
+  "playlist-read-private",
+  PLAYLIST_SCOPE,
+];
+
+export type SpotifyFailureKind =
+  | "denied"
+  | "rejected"
+  | "forbidden"
+  | "blocked"
+  | "not-configured"
+  | "unavailable";
 
 export class SpotifyError extends Error {
   constructor(
     readonly kind: SpotifyFailureKind,
-    message = kind,
+    message: string = kind,
   ) {
     super(message);
   }
@@ -89,10 +105,9 @@ export class SpotifyAccount {
     this.status_ = store.load() ? "connected" : "not-connected";
   }
 
-  get canCreatePlaylists(): boolean {
-    return (
-      this.store.load()?.scope?.split(" ").includes(PLAYLIST_SCOPE) ?? false
-    );
+  get hasAllPermissions(): boolean {
+    const granted = this.store.load()?.scope?.split(" ") ?? [];
+    return REQUIRED_SCOPES.every((s) => granted.includes(s));
   }
 
   get spotifyLink(): SpotifyLink {
@@ -168,6 +183,12 @@ export function failureMessage(e: unknown): string {
         return "Spotify sign-in was cancelled.";
       case "rejected":
         return "Spotify sign-in expired. Connect Spotify again.";
+      case "forbidden":
+        return "Spotify needs more permission. Connect Spotify again and accept every permission it asks for.";
+      case "blocked":
+        return "The Spotify sign-in window was blocked. Allow pop-ups for this site, then try again.";
+      case "not-configured":
+        return "Spotify is not set up in this copy of the app.";
       case "unavailable":
         return "Spotify could not be reached.";
     }
@@ -203,7 +224,7 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     refreshError: null,
     refreshes: [],
     signIns: 0,
-    grantedScope: `streaming ${PLAYLIST_SCOPE}`,
+    grantedScope: REQUIRED_SCOPES.join(" "),
     trackSeconds: 180,
     playlists: new Map(),
     playlistError: null,

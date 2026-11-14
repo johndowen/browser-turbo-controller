@@ -60,7 +60,8 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
         accessToken: "a",
         refreshToken: "r",
         expiresAt: Date.now() + 3_600_000,
-        scope: "streaming playlist-modify-private",
+        scope:
+          "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
       }),
     );
   });
@@ -86,7 +87,8 @@ test("Settings fits the width with the Music section open", async ({
         accessToken: "a",
         refreshToken: "r",
         expiresAt: Date.now() + 3_600_000,
-        scope: "streaming playlist-modify-private",
+        scope:
+          "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
       }),
     );
     localStorage.setItem(
