@@ -5,6 +5,7 @@ export type PreRideMusicStatus = "not-connected" | "needs-sources" | "ready";
 
 export interface PreRideMusicProps {
   readonly status: PreRideMusicStatus;
+  readonly service: string;
   readonly genre: Genre | "off";
   readonly onGenre: (genre: Genre | "off") => void;
   readonly problem: { message: string; reconnect: boolean } | null;
@@ -33,14 +34,14 @@ export function PreRideMusic(p: PreRideMusicProps) {
           <div className="preride-actions">
             {p.problem.reconnect ? (
               <Button onClick={p.onReconnect} disabled={p.busy}>
-                Reconnect Spotify
+                Reconnect {p.service}
               </Button>
             ) : null}
             <Button onClick={p.onRideWithoutMusic}>Ride without music</Button>
           </div>
         </>
       ) : p.status === "not-connected" ? (
-        <Button onClick={p.onOpenSettings}>Connect Spotify to add music</Button>
+        <Button onClick={p.onOpenSettings}>Connect a Music Service</Button>
       ) : p.status === "needs-sources" ? (
         <>
           <p className="preride-hint">

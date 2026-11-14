@@ -35,12 +35,12 @@ async function openPreRide(page: Page) {
   await page.getByRole("button", { name: "Use simulated Turbo" }).click();
 }
 
-test("PreRide fits the width with the Connect Spotify link", async ({
+test("PreRide fits the width with the Connect a Music Service link", async ({
   page,
 }) => {
   await openPreRide(page);
   await expect(
-    page.getByRole("button", { name: "Connect Spotify to add music" }),
+    page.getByRole("button", { name: "Connect a Music Service" }),
   ).toBeVisible();
   await expect(page.getByRole("group", { name: "Genre" })).toHaveCount(0);
   expect(await layoutFaults(page), "PreRide with the link").toEqual([]);

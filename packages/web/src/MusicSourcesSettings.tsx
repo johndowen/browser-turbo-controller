@@ -1,29 +1,36 @@
 import {
-  describeMusicSource,
   ENERGY_TIERS,
   type EnergyTier,
   GENRE_LABELS,
   GENRES,
   type Genre,
   type MusicSourceChange,
-  type MusicSourceStore,
-  replaceMusicSource,
-  resetMusicSource,
-  type SpotifyAccount,
+  type MusicSourceView,
   TIER_LABELS,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 
+export interface MusicSourceActions {
+  readonly service: string;
+  readonly placeholder: string;
+  readonly suggestedLabel: string;
+  describe(genre: Genre, tier: EnergyTier): MusicSourceView;
+  replace(
+    genre: Genre,
+    tier: EnergyTier,
+    link: string,
+  ): Promise<MusicSourceChange>;
+  reset(genre: Genre, tier: EnergyTier): Promise<MusicSourceChange>;
+}
+
 function TierRow({
-  account,
-  sources,
+  actions,
   genre,
   tier,
   onChange,
 }: {
-  account: SpotifyAccount;
-  sources: MusicSourceStore;
+  actions: MusicSourceActions;
   genre: Genre;
   tier: EnergyTier;
   onChange: () => void;
@@ -31,7 +38,7 @@ function TierRow({
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const view = describeMusicSource(sources, genre, tier);
+  const view = actions.describe(genre, tier);
   const id = `music-${genre}-${tier}`;
   const run = async (action: () => Promise<MusicSourceChange>) => {
     setBusy(true);
@@ -50,32 +57,28 @@ function TierRow({
         <span className="muted">
           {view.replaced
             ? `Your playlist: ${view.name ?? "replaced"}`
-            : "Suggested playlist"}
+            : actions.suggestedLabel}
         </span>
       </p>
-      <label htmlFor={id}>Spotify playlist link</label>
+      <label htmlFor={id}>{actions.service} playlist link</label>
       <input
         id={id}
         type="text"
         value={link}
-        placeholder="https://open.spotify.com/playlist/…"
+        placeholder={actions.placeholder}
         onChange={(e) => setLink(e.target.value)}
       />
       <div className="form-actions">
         <Button
           disabled={busy || link.trim() === ""}
-          onClick={() =>
-            run(() => replaceMusicSource(account, sources, genre, tier, link))
-          }
+          onClick={() => run(() => actions.replace(genre, tier, link))}
         >
           Replace
         </Button>
         {view.replaced ? (
           <Button
             disabled={busy}
-            onClick={() =>
-              run(() => resetMusicSource(account, sources, genre, tier))
-            }
+            onClick={() => run(() => actions.reset(genre, tier))}
           >
             Reset to suggested
           </Button>
@@ -91,11 +94,9 @@ function TierRow({
 }
 
 export function MusicSourcesSettings({
-  account,
-  sources,
+  actions,
 }: {
-  account: SpotifyAccount;
-  sources: MusicSourceStore;
+  actions: MusicSourceActions;
 }) {
   const [, redraw] = useState(0);
   return (
@@ -104,8 +105,8 @@ export function MusicSourcesSettings({
         <strong>Music</strong>
       </p>
       <p className="note">
-        Each Genre plays a playlist for each Energy Tier. Paste a link to one of
-        your own Spotify playlists to replace it.
+        Each Genre plays music for each Energy Tier. Paste a link to one of your
+        own {actions.service} playlists to replace it.
       </p>
       {GENRES.map((genre) => (
         <details key={genre} className="settings__disclosure">
@@ -113,8 +114,7 @@ export function MusicSourcesSettings({
           {ENERGY_TIERS.map((tier) => (
             <TierRow
               key={tier}
-              account={account}
-              sources={sources}
+              actions={actions}
               genre={genre}
               tier={tier}
               onChange={() => redraw((n) => n + 1)}

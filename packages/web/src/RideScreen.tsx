@@ -4,14 +4,21 @@
 // biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
   type ActionResult,
+  type AppleMusicAccount,
   addSuggestedPlaylists,
+  connectedMusicService,
+  connectOnly,
   type Devices,
   focusWarning,
   type Gap,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
+  MUSIC_SERVICE_LABELS,
+  type MusicService,
+  type MusicSetup,
   type MusicSourceStore,
   type PlannedStep,
+  prepareAppleMusic,
   prepareMusic,
   Ride,
   type RideFileStore,
@@ -41,6 +48,7 @@ import {
 } from "./dial.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
+import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
@@ -115,6 +123,8 @@ export interface RideScreenProps {
   readonly onOpenDevices: () => void;
   readonly spotify?: SpotifyAccount;
   readonly musicSources?: MusicSourceStore;
+  readonly appleMusic?: AppleMusicAccount;
+  readonly appleMusicSources?: MusicSourceStore;
   readonly onOpenSettings?: () => void;
   readonly onClose: () => void;
 }
@@ -128,6 +138,8 @@ export function RideScreen({
   onOpenDevices,
   spotify,
   musicSources,
+  appleMusic,
+  appleMusicSources,
   onOpenSettings,
   onClose,
 }: RideScreenProps) {
@@ -201,14 +213,23 @@ export function RideScreen({
   const [genre, setGenre] = useState(loadGenre);
   const [setup, setSetup] = useState<{
     busy: boolean;
-    problem: { message: string; reconnect: boolean } | null;
+    problem: {
+      message: string;
+      reconnect: boolean;
+      service: MusicService;
+    } | null;
     addError: string | null;
   }>({ busy: false, problem: null, addError: null });
 
+  const service = connectedMusicService({ spotify, appleMusic });
   const musicStatus = (): PreRideMusicStatus | null => {
-    if (!spotify) return null;
-    if (spotify.status !== "connected") return "not-connected";
-    if (musicSources && Object.keys(musicSources.load()).length === 0)
+    if (!spotify && !appleMusic) return null;
+    if (!service) return "not-connected";
+    if (
+      service === "spotify" &&
+      musicSources &&
+      Object.keys(musicSources.load()).length === 0
+    )
       return "needs-sources";
     return "ready";
   };
@@ -232,39 +253,63 @@ export function RideScreen({
   };
 
   const reconnect = async () => {
-    if (!spotify) return;
+    const which = setup.problem?.service ?? service;
+    const account = which === "apple-music" ? appleMusic : spotify;
+    if (!which || !account) return;
     setSetup({ busy: true, problem: null, addError: null });
-    const result = await spotify.connect();
+    const result = await connectOnly(
+      () => account.connect(),
+      [which === "apple-music" ? spotify : appleMusic],
+    );
     setSetup({
       busy: false,
-      problem: result.ok ? null : { message: result.message, reconnect: true },
+      problem: result.ok
+        ? null
+        : { message: result.message, reconnect: true, service: which },
       addError: null,
     });
+  };
+
+  const prepare = (): Promise<MusicSetup> | null => {
+    if (genre === "off") return null;
+    const wait = (ms: number) =>
+      new Promise<void>((r) => window.setTimeout(r, ms));
+    if (service === "apple-music" && appleMusic && appleMusicSources)
+      return prepareAppleMusic({
+        account: appleMusic,
+        sources: appleMusicSources,
+        genre,
+        player: browserAppleMusicPlayer(),
+        wait,
+        online: navigator.onLine,
+      });
+    if (service === "spotify" && spotify && musicSources)
+      return prepareMusic({
+        account: spotify,
+        sources: musicSources,
+        genre,
+        player: browserSpotifyPlayer(),
+        wait,
+        online: navigator.onLine,
+      });
+    return null;
   };
 
   const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
     let music: RideOptions["music"];
-    if (
-      withMusic &&
-      spotify &&
-      musicSources &&
-      status === "ready" &&
-      genre !== "off"
-    ) {
+    const preparing = withMusic && status === "ready" ? prepare() : null;
+    if (preparing && service) {
       setSetup({ busy: true, problem: null, addError: null });
-      const prepared = await prepareMusic({
-        account: spotify,
-        sources: musicSources,
-        genre,
-        player: browserSpotifyPlayer(),
-        wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
-        online: navigator.onLine,
-      });
+      const prepared = await preparing;
       if (prepared.kind === "problem") {
         setSetup({
           busy: false,
-          problem: { message: prepared.message, reconnect: prepared.reconnect },
+          problem: {
+            message: prepared.message,
+            reconnect: prepared.reconnect,
+            service,
+          },
           addError: null,
         });
         return;
@@ -274,6 +319,7 @@ export function RideScreen({
         music = {
           provider: prepared.provider,
           genre,
+          service,
           sources: prepared.sources,
         };
     }
@@ -363,6 +409,10 @@ export function RideScreen({
                   saveGenre(g);
                   setSetup((m) => ({ ...m, problem: null }));
                 },
+                service:
+                  MUSIC_SERVICE_LABELS[
+                    setup.problem?.service ?? service ?? "spotify"
+                  ],
                 problem: setup.problem,
                 busy: setup.busy,
                 addError: setup.addError,
