@@ -85,10 +85,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          VITE_SPOTIFY_CLIENT_ID: e2e-client
       - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm verify:pwa
       - run: pnpm test:e2e
+        env:
+          E2E_REUSE_BUILD: "1"
       - run: pnpm shots
+        env:
+          SHOTS_REUSE_BUILD: "1"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

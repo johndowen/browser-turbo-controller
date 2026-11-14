@@ -1,6 +1,6 @@
 # pnpm shots
 
-`pnpm shots` builds the app, serves it, seeds `fixture.json` through the app's own
+`pnpm shots` builds the app (or reuses the build when `SHOTS_REUSE_BUILD` is set), serves it, seeds `fixture.json` through the app's own
 Settings restore, drives headless Chromium through every `scenarios/*.json` and saves
 PNGs at 390px and 1280px wide into `shots/` (git-ignored). The clock is fixed at
 2026-06-15 so runs are comparable. The simulated Turbo is used; Bluetooth is only simulated in scenarios that ask for it (below).
