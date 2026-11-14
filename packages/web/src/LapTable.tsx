@@ -13,11 +13,9 @@ export function lapName(row: LapTableRow): string {
 }
 
 export function lapTarget(row: LapTableRow): string {
-  const same = row.targetFromWatts === row.targetToWatts;
-  const watts = same
+  return row.targetFromWatts === row.targetToWatts
     ? `${row.targetFromWatts} W`
     : `${row.targetFromWatts}–${row.targetToWatts} W`;
-  return watts;
 }
 
 export function lapDescription(row: LapTableRow): string {

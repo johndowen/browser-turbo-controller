@@ -433,7 +433,12 @@
 }
 .lap-table td:nth-child(2) {
   white-space: normal;
-  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .lap-table th,
+  .lap-table td {
+    padding-inline: var(--space-1);
+  }
 }
 .lap-table th.lap-num,
 .lap-table td.lap-num {

@@ -445,6 +445,17 @@ export function RideScreen({
   }
 
   const paused = state?.phase === "paused" || state?.phase === "waiting";
+  const simulator = realTurbo ? null : (
+    <Simulator
+      sim={sim}
+      speed={speed}
+      turboSimulated
+      onSpeed={changeSpeed}
+      onSkip={run}
+      onDevice={device}
+    />
+  );
+
   const controlBar = ride ? (
     <ControlBar
       dock={dock}
@@ -559,32 +570,12 @@ export function RideScreen({
           state={state}
           discarded={discarded}
           onOpenDevices={onOpenDevices}
-          simulator={
-            realTurbo ? null : (
-              <Simulator
-                sim={sim}
-                speed={speed}
-                turboSimulated
-                onSpeed={changeSpeed}
-                onSkip={run}
-                onDevice={device}
-              />
-            )
-          }
+          simulator={simulator}
         />
       ) : (
         <>
           <p>Press Start Ride to pair the simulated Turbo and begin.</p>
-          {realTurbo ? null : (
-            <Simulator
-              sim={sim}
-              speed={speed}
-              turboSimulated
-              onSpeed={changeSpeed}
-              onSkip={run}
-              onDevice={device}
-            />
-          )}
+          {simulator}
         </>
       )}
       {ride && dock === "bottom" ? controlBar : null}
