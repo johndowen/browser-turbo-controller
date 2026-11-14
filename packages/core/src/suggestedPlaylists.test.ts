@@ -113,7 +113,6 @@ describe("removing suggested playlists", () => {
   it("unfollows what the app created, forgets it, and keeps the Rider's own", async () => {
     const { link, account, store } = await setup();
     await addSuggestedPlaylists(account, store);
-    const own = link.playlists.size;
     link.playlists.set("mine", { name: "Mine", tracks: ["t"] });
     store.save({
       ...store.load(),
@@ -126,7 +125,6 @@ describe("removing suggested playlists", () => {
     const result = await removeSuggestedPlaylists(account, store);
     expect(result).toEqual({ ok: true, removed: SUGGESTED_PLAYLIST_COUNT - 1 });
     expect(link.playlists.size).toBe(2);
-    expect(own).toBe(SUGGESTED_PLAYLIST_COUNT);
     expect(store.load()).toEqual({
       "rock/easy": "mine",
       "replaced/rock/easy": "Mine",

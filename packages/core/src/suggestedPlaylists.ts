@@ -117,12 +117,17 @@ export async function addSuggestedPlaylists(
   } catch (e) {
     return {
       ok: false,
-      reconnect:
-        e instanceof SpotifyError &&
-        (e.kind === "rejected" || e.kind === "forbidden"),
+      reconnect: needsReconnect(e),
       message: failureMessage(e),
     };
   }
+}
+
+function needsReconnect(error: unknown): boolean {
+  return (
+    error instanceof SpotifyError &&
+    (error.kind === "rejected" || error.kind === "forbidden")
+  );
 }
 
 export type RemovePlaylistsResult =
@@ -164,20 +169,14 @@ export async function removeSuggestedPlaylists(
       removed++;
     } catch (e) {
       failure = e;
-      if (
-        e instanceof SpotifyError &&
-        (e.kind === "rejected" || e.kind === "forbidden")
-      )
-        break;
+      if (needsReconnect(e)) break;
     }
   }
   if (failure === null) return { ok: true, removed };
   return {
     ok: false,
     removed,
-    reconnect:
-      failure instanceof SpotifyError &&
-      (failure.kind === "rejected" || failure.kind === "forbidden"),
+    reconnect: needsReconnect(failure),
     message: failureMessage(failure),
   };
 }
