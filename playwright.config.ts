@@ -29,7 +29,7 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
-    command: `${reuseBuild ? "" : "pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port 4174 --strictPort`,
+    command: `${reuseBuild ? "" : "VITE_SPOTIFY_CLIENT_ID=e2e-client pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port 4174 --strictPort`,
     url: "http://127.0.0.1:4174",
     reuseExistingServer: false,
     timeout: 120_000,

@@ -28,6 +28,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/spotify-callback.html")) return;
   if (request.mode === "navigate") {
     event.respondWith(caches.match("index.html").then((hit) => hit || fetch(request)));
     return;

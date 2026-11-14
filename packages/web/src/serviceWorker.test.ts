@@ -38,4 +38,12 @@ describe("service worker script", () => {
   it("answers page navigations with the cached index.html when offline", () => {
     expect(buildServiceWorker(files)).toContain('request.mode === "navigate"');
   });
+
+  it("leaves the Spotify sign-in callback page to the network", () => {
+    const script = buildServiceWorker(files);
+    expect(script).toContain("/spotify-callback.html");
+    expect(script.indexOf("/spotify-callback.html")).toBeLessThan(
+      script.indexOf('request.mode === "navigate"'),
+    );
+  });
 });
