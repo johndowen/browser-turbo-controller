@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 import { App } from "./App.js";
 import { Catalogue } from "./Catalogue.js";
 import "./tokens.css";
@@ -16,7 +17,15 @@ const showCatalogue = window.location.hash === "#catalogue";
 if (!showCatalogue) startKeyboard();
 
 createRoot(root).render(
-  <StrictMode>{showCatalogue ? <Catalogue /> : <App />}</StrictMode>,
+  <StrictMode>
+    {showCatalogue ? (
+      <Catalogue />
+    ) : (
+      <BrowserRouter useTransitions={false}>
+        <App />
+      </BrowserRouter>
+    )}
+  </StrictMode>,
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

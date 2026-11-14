@@ -15,6 +15,7 @@
     "@turbo/core": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-router": "7.18.5",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
