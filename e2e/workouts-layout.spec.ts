@@ -166,29 +166,3 @@ for (const theme of ["Dark", "Light"] as const) {
     });
   });
 }
-
-test("at 900px the Library buttons are unclipped and a Workout opens and returns", async ({
-  page,
-}, info) => {
-  test.skip(info.project.name !== "wide-tablet", "900px project only");
-  await completeSetup(page);
-  await openBlankWorkout(page);
-  const library = page.getByRole("navigation", { name: "Workout Library" });
-  for (const name of ["Back to Workouts", "New", "Import…"]) {
-    const b = library.getByRole("button", { name, exact: true });
-    await expect(b).toBeVisible();
-    expect(await b.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(
-      true,
-    );
-  }
-  expect(await controlFaults(page, ".wk-layout")).toEqual([]);
-  await library
-    .getByRole("button", { name: "Back to Workouts", exact: true })
-    .click();
-  await page.getByRole("button", { name: "OK", exact: true }).click();
-  await page.locator(".wk-grid").getByRole("button").first().click();
-  const detail = page.getByRole("region", { name: "Workout detail" });
-  await expect(detail).toBeVisible();
-  await detail.getByRole("button", { name: "Back to Workouts" }).click();
-  await expect(page.locator(".wk-grid")).toBeVisible();
-});

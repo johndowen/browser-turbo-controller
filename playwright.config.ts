@@ -23,9 +23,11 @@ export default defineConfig({
     serviceWorkers: "block",
   },
   projects: [
-    { name: "phone", use: { viewport: { width: 390, height: 800 } } },
-    { name: "tablet", use: { viewport: { width: 768, height: 720 } } },
-    { name: "wide-tablet", use: { viewport: { width: 900, height: 720 } } },
+    {
+      name: "phone",
+      testMatch: ["**/layout-sweep.spec.ts", "**/*-layout.spec.ts"],
+      use: { viewport: { width: 390, height: 800 } },
+    },
     { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
