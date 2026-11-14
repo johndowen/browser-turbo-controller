@@ -204,6 +204,10 @@ export function App() {
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
+  let sidebarCurrent: Screen | "help" | null = screen;
+  if (help) sidebarCurrent = "help";
+  if (riding) sidebarCurrent = null;
+
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
@@ -340,7 +344,7 @@ export function App() {
       ) : null}
       {library ? (
         <Sidebar
-          current={riding ? null : help ? "help" : screen}
+          current={sidebarCurrent}
           disabled={sidebarDisabled({ riding: riding !== null })}
           onSelect={(s) => {
             setHelp(false);
