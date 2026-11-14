@@ -6,3 +6,6 @@ coverage/
 /shots/
 test-results/
 playwright-report/
+
+.env.local
+*.env.local
