@@ -8,6 +8,33 @@ import {
   saveWorkout,
 } from "./helpers";
 
+async function storedRideLineCount(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open("browser-turbo-controller");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains("rideLines")) {
+            db.close();
+            resolve(0);
+            return;
+          }
+          const count = db
+            .transaction("rideLines")
+            .objectStore("rideLines")
+            .count();
+          count.onsuccess = () => {
+            db.close();
+            resolve(count.result);
+          };
+          count.onerror = () => reject(count.error);
+        };
+      }),
+  );
+}
+
 async function interruptRide(page: Page, withTurbo: boolean) {
   if (withTurbo) {
     await page.addInitScript(installFakeBluetooth, [
@@ -44,34 +71,7 @@ async function interruptRide(page: Page, withTurbo: boolean) {
   } else {
     await openSimulatedRide(page);
   }
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<number>((resolve, reject) => {
-            const open = indexedDB.open("browser-turbo-controller");
-            open.onerror = () => reject(open.error);
-            open.onsuccess = () => {
-              const db = open.result;
-              if (!db.objectStoreNames.contains("rideLines")) {
-                db.close();
-                resolve(0);
-                return;
-              }
-              const count = db
-                .transaction("rideLines")
-                .objectStore("rideLines")
-                .count();
-              count.onsuccess = () => {
-                db.close();
-                resolve(count.result);
-              };
-              count.onerror = () => reject(count.error);
-            };
-          }),
-      ),
-    )
-    .toBeGreaterThan(0);
+  await expect.poll(() => storedRideLineCount(page)).toBeGreaterThan(0);
   await page.reload();
   await expect(mainMenu(page)).toBeVisible();
   await mainMenu(page)
