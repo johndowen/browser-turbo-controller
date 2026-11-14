@@ -667,6 +667,9 @@ function RideStatus({
   const timeLeft = inWorkout ? formatClock(remaining) : null;
   const last = state.samples[state.samples.length - 1];
   const current = state.phase === "finished" ? undefined : last;
+  let currentLapName = "Cool-down";
+  if (state.phase === "finished") currentLapName = "Finished";
+  else if (currentRow) currentLapName = lapName(currentRow);
   const lastGap = state.pauses[state.pauses.length - 1];
   const showPhase =
     state.phase === "paused" ||
@@ -728,13 +731,7 @@ function RideStatus({
         <div className="ride-side">
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
-            name={
-              state.phase === "finished"
-                ? "Finished"
-                : currentRow
-                  ? lapName(currentRow)
-                  : "Cool-down"
-            }
+            name={currentLapName}
             target={currentRow ? lapDescription(currentRow) : null}
             timeLeft={timeLeft}
             finished={state.phase === "finished" && !discarded}
