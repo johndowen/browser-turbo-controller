@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  DEFAULT_FILTER,
+  parseFilter,
+  selectReady,
+  type Ticket,
+} from "./readyFilter.ts";
+
+const t = (number: number, over: Partial<Ticket> = {}): Ticket => ({
+  number,
+  title: `Ticket ${number}`,
+  assignees: [],
+  labels: ["ready-for-agent"],
+  openBlockers: 0,
+  ...over,
+});
+const terms = (text: string) => {
+  const parsed = parseFilter(text);
+  if ("error" in parsed) throw new Error(parsed.error);
+  return parsed.terms;
+};
+const tickets = [
+  t(1, { assignees: ["ann"] }),
+  t(2, { assignees: ["bob"] }),
+  t(3, { labels: ["ready-for-agent", "bug", "P1"] }),
+  t(4, { assignees: ["ann"], labels: ["ready-for-agent", "bug", "P1"] }),
+  t(5, { assignees: ["ann"], openBlockers: 1 }),
+  t(6, { assignees: ["ann"], title: "Spec: something" }),
+];
+const numbers = (list: Ticket[]) => list.map((x) => x.number);
+const developer = terms(DEFAULT_FILTER);
+const bugAgent = terms("label:bug label:P1 no:assignee");
+
+describe("selectReady", () => {
+  it("gives a developer only their own tickets", () => {
+    const { picked, skipped } = selectReady(tickets, developer, "ann");
+    assert.deepEqual(numbers(picked), [1, 4]);
+    assert.deepEqual(
+      skipped.map((s) => [s.ticket.number, s.reason]),
+      [
+        [2, "assigned to bob"],
+        [3, "no assignee"],
+      ],
+    );
+  });
+
+  it("gives a bug agent only unassigned bugs", () => {
+    const { picked, skipped } = selectReady(tickets, bugAgent, "ann");
+    assert.deepEqual(numbers(picked), [3]);
+    assert.match(
+      skipped.find((s) => s.ticket.number === 4)?.reason ?? "",
+      /assigned to ann/,
+    );
+  });
+
+  it("never matches one ticket in two factories when agent filters use no:assignee", () => {
+    for (const ticket of tickets) {
+      const hits = [developer, bugAgent].filter(
+        (f) => selectReady([ticket], f, "ann").picked.length === 1,
+      );
+      assert.ok(hits.length <= 1, `#${ticket.number}`);
+    }
+  });
+
+  it("a ticket without no:assignee can match two filters", () => {
+    const loose = terms("label:bug");
+    const both = [developer, loose].filter(
+      (f) => selectReady([tickets[3] as Ticket], f, "ann").picked.length === 1,
+    );
+    assert.equal(both.length, 2);
+  });
+
+  it("skips blocked and Spec tickets whatever the filter", () => {
+    const { picked, skipped } = selectReady(tickets, terms("has:label"), "ann");
+    assert.deepEqual(numbers(picked), [1, 2, 3, 4]);
+    assert.equal(skipped.length, 0);
+  });
+
+  it("supports negation and is case-insensitive", () => {
+    const { picked } = selectReady(
+      tickets,
+      terms("-assignee:ANN label:ready-for-agent"),
+      "ann",
+    );
+    assert.deepEqual(numbers(picked), [2, 3]);
+  });
+});
+
+describe("parseFilter", () => {
+  it("rejects invalid filters", () => {
+    for (const bad of [
+      "",
+      "   ",
+      "ann",
+      "milestone:x",
+      "no:milestone",
+      "assignee:",
+      "-no:assignee",
+    ]) {
+      assert.ok("error" in parseFilter(bad), JSON.stringify(bad));
+    }
+  });
+});
