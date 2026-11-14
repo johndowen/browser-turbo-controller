@@ -19,8 +19,10 @@ The filter is GitHub issue search terms: `assignee:<login>` (or `assignee:@me`),
 
 Agent filters should include `no:assignee`, so a ticket assigned to a person always belongs to that person's factory and two filters never match the same ticket. Example bug agent: `FACTORY_FILTER=label:bug label:P1 no:assignee`.
 
-## Dead code
+## Gardener
 
-A scheduled run (`.github/workflows/dead-code.yml`, Mondays, or run it by hand) finds unused files, exports and dependencies in `packages/core` and `packages/web` with knip, and files one `ready-for-agent` ticket per finding, labelled `dead-code`. A finding that already has an open ticket gets no second one. `pnpm dead-code` lists the findings without filing anything; `node scripts/dead-code/report.mjs --file-tickets` files them.
+A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core` and `packages/web`), and files one `ready-for-agent` ticket per violation, labelled `gardener` (dead-code findings also `dead-code`). A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 5 are open, and otherwise holds it back and says so.
+
+`pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings.
 
 To declare an export intentionally public or an entry point once, add it to `knip.json`: a file under `entry`, or `"ignoreIssues": {"<file>": ["exports"]}`. It is then never reported.

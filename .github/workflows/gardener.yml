@@ -1,4 +1,4 @@
-name: Dead code
+name: Gardener
 
 on:
   schedule:
@@ -13,7 +13,7 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      DEAD_CODE_ASSIGNEE: ${{ github.repository_owner }}
+      GARDENER_ASSIGNEE: ${{ github.repository_owner }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -22,5 +22,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: gh label create gardener --description "Opened by the scheduled gardener run" --force
       - run: gh label create dead-code --description "Found by the scheduled dead-code run" --force
-      - run: node scripts/dead-code/report.mjs --file-tickets
+      - run: node scripts/gardener/run.mjs --file-tickets
