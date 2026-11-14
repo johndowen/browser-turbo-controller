@@ -84,7 +84,7 @@ test("PreRide fits the width with the Genre picker, remembers the Genre and show
   expect(await layoutFaults(page), "PreRide with the problem").toEqual([]);
   await page.getByRole("button", { name: "Ride without music" }).click();
   await expect(
-    page.getByRole("group", { name: "Ride controls", exact: true }),
+    page.getByRole("region", { name: "Ride controls", exact: true }),
   ).toBeVisible();
 });
 

@@ -18,5 +18,3 @@ packages/web/src/SyncIntervals.tsx | Sync | Sync from intervals.icu
 packages/web/src/SyncIntervals.tsx | Sync | Sync from intervals.icu
 packages/web/src/SyncIntervals.tsx | Sync | Sync results
 packages/web/src/planStatus.tsx | plan | ${Math.round(day.percent)}% of plan
-packages/web/src/RideScreen.tsx | session | Ride session
-packages/web/src/RideReadouts.tsx | interval | interval left

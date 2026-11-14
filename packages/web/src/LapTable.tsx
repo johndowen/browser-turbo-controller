@@ -26,6 +26,13 @@ export function lapDescription(row: LapTableRow): string {
   return `${same ? "" : "Ramp "}${lapTarget(row)} · ${percent} FTP`;
 }
 
+function durationShown(row: LapTableRow, timeLeft: string | null): string {
+  if (row.status === "current" && timeLeft !== null) return timeLeft;
+  if (row.status === "completed" && row.elapsedSeconds !== null)
+    return formatClock(row.elapsedSeconds);
+  return formatClock(row.durationSeconds);
+}
+
 export interface LapsCardProps {
   readonly rows: readonly LapTableRow[];
   readonly open: boolean;
@@ -50,7 +57,7 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
         <div>
           <h3 className="laps__title">Laps</h3>
           <p className="laps__count">
-            {count} {count === 1 ? "interval" : "intervals"}
+            {count} {count === 1 ? "Lap" : "Laps"}
           </p>
         </div>
         <Button compact aria-expanded={open} onClick={onToggle}>
@@ -88,11 +95,7 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                   >
                     <td>{row.stepIndex + 1}</td>
                     <td>{lapName(row)}</td>
-                    <td>
-                      {isCurrent && timeLeft !== null
-                        ? timeLeft
-                        : formatClock(row.durationSeconds)}
-                    </td>
+                    <td>{durationShown(row, timeLeft)}</td>
                     <td>{lapTarget(row)}</td>
                     <td className="lap-num">
                       {shown && row.averageHeartRate !== null

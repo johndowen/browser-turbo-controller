@@ -67,6 +67,10 @@
   max-width: calc(100vw - 2 * var(--space-3));
   pointer-events: none;
 }
+.ride-toast--bottom {
+  top: auto;
+  bottom: var(--space-3);
+}
 .ride-toast__text {
   display: inline-flex;
   align-items: center;
@@ -95,7 +99,8 @@
   align-items: center;
   justify-content: center;
 }
-.ride-dial-text b {
+.ride-dial-text b,
+.ride-dial-text output {
   font-size: min(26vw, 7.5rem, 10dvh);
   font-weight: 300;
   line-height: 1;

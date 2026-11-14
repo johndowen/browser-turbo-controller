@@ -254,7 +254,7 @@ test("the finished Ride screen fits the width and shows the Ride saved", async (
   await sim
     .getByRole("button", { name: "Start pedalling", exact: true })
     .click();
-  await page.waitForTimeout(1500);
+  await expect(page.getByLabel("Power", { exact: true })).not.toHaveText("–");
   await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   const saved = page.getByRole("region", { name: "Ride saved" });
@@ -281,9 +281,9 @@ test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Di
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
-  const ride = page.getByRole("group", { name: "Ride controls", exact: true });
+  const ride = page.getByRole("region", { name: "Ride controls", exact: true });
   await expect(ride.locator(".btn--primary")).toHaveText("Resume");
-  const intensity = ride.getByRole("group", { name: "Intensity" });
+  const intensity = ride.getByRole("region", { name: "Intensity" });
   await expect(intensity.getByRole("button").first()).toHaveText("−1%");
   await expect(intensity.getByRole("button").last()).toHaveText("+1%");
   const row = ride.locator(".control-bar__row");

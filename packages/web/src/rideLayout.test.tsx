@@ -46,7 +46,8 @@ const atTop = render(25);
 const atBottom = render(-25);
 vi.unstubAllGlobals();
 const intensityGroup = (h: string) =>
-  h.match(/<div class="control-bar__intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
+  h.match(/<section class="control-bar__intensity"[\s\S]*?<\/section>/)?.[0] ??
+  "";
 const card =
   html.match(/<section[^>]*ride-profile[\s\S]*?<\/section>/)?.[0] ?? "";
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");

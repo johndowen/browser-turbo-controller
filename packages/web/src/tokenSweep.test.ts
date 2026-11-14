@@ -28,7 +28,9 @@ function declarations(css: string): [string, string, string][] {
   return out;
 }
 
-const EXCEPTIONS = new Set([".ride-dial-text b|font-size"]);
+const EXCEPTIONS = new Set([
+  ".ride-dial-text b,\n.ride-dial-text output|font-size",
+]);
 
 const SCALE_PROPERTIES =
   /^(font-size|padding|margin|gap|row-gap|column-gap|(padding|margin)-(top|right|bottom|left|inline|block)|border-radius)$/;

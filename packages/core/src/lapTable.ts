@@ -8,6 +8,7 @@ export interface LapTableRow {
   readonly repetition: PlannedStep["repetition"];
   readonly startSeconds: number;
   readonly durationSeconds: number;
+  readonly elapsedSeconds: number | null;
   readonly targetFromWatts: number;
   readonly targetToWatts: number;
   readonly targetFromPercent: number;
@@ -65,6 +66,14 @@ export function lapTable(state: RideState): LapTableRow[] {
       repetition: step.repetition,
       startSeconds: step.startSeconds,
       durationSeconds: step.durationSeconds,
+      elapsedSeconds:
+        status === "upcoming"
+          ? null
+          : state.laps
+              .filter(
+                (lap) => lap.kind !== "cooldown" && lap.stepIndex === stepIndex,
+              )
+              .reduce((sum, lap) => sum + lap.sampleCount, 0),
       targetFromWatts: Math.round(toWatts(from) * factor),
       targetToWatts: Math.round(toWatts(to) * factor),
       targetFromPercent: round1(toPercent(from) * factor),

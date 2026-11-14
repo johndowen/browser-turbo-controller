@@ -113,7 +113,7 @@ export async function openSimulatedRide(page: Page) {
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Start Ride", exact: true }).click();
   await expect(
-    page.getByRole("group", { name: "Ride controls", exact: true }),
+    page.getByRole("region", { name: "Ride controls", exact: true }),
   ).toBeVisible();
 }
 

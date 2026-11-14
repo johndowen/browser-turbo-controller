@@ -1,4 +1,3 @@
-// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: aria-label names the readout for assistive tech and tests, matching the Ride screen
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { Button } from "./components.js";
@@ -42,11 +41,11 @@ export interface SummaryStripProps {
 
 export function SummaryStrip(p: SummaryStripProps) {
   return (
-    <div className="ride-pills ride-summary" aria-label="Ride summary">
+    <section className="ride-pills ride-summary" aria-label="Ride summary">
       <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
       <ReadoutTile label="Work" value={p.work} unit="kJ" />
       <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
-    </div>
+    </section>
   );
 }
 
@@ -80,7 +79,7 @@ export function CurrentLapCard(p: CurrentLapCardProps) {
         {p.timeLeft === null ? null : (
           <p className="ride-lap-left">
             <b>{p.timeLeft}</b>
-            <span className="ride-pill-label">interval left</span>
+            <span className="ride-pill-label">Lap left</span>
           </p>
         )}
       </div>
@@ -159,9 +158,9 @@ export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
         {DIAL_MAX_WATTS}
       </span>
       <div className="ride-dial-text">
-        <b aria-label="Power">
+        <output className="ride-dial-power" aria-label="Power" aria-live="off">
           {power === null ? PLACEHOLDER : Math.round(power)}
-        </b>
+        </output>
         <span className="ride-dial-unit">WATTS</span>
         {target === null ? null : (
           <span className="ride-dial-target">Target {target} W</span>

@@ -65,6 +65,13 @@ function polyline(
   return d;
 }
 
+const FULL_LAYOUT = { padLeft: PAD_LEFT_FULL, tickCount: 7, wattScale: true };
+const COMPACT_LAYOUT = {
+  padLeft: PAD_LEFT_COMPACT,
+  tickCount: 3,
+  wattScale: false,
+};
+
 export function WorkoutGraph({
   plan,
   percent,
@@ -84,7 +91,11 @@ export function WorkoutGraph({
   onDragStep?: (drag: StepDrag | null) => void;
   compact?: boolean;
 }) {
-  const PAD_LEFT = compact ? PAD_LEFT_COMPACT : PAD_LEFT_FULL;
+  const {
+    padLeft: PAD_LEFT,
+    tickCount,
+    wattScale,
+  } = compact ? COMPACT_LAYOUT : FULL_LAYOUT;
   const GRAPH_W = W - PAD_LEFT - PAD_RIGHT;
   const [hover, setHover] = useState<{
     second: number;
@@ -127,7 +138,6 @@ export function WorkoutGraph({
 
   const gridLines: number[] = [];
   for (let g = 0; g <= max; g += 25) gridLines.push(g);
-  const tickCount = compact ? 3 : 7;
   const ticks = Array.from(
     { length: tickCount },
     (_, k) => (total * k) / (tickCount - 1),
@@ -308,7 +318,7 @@ export function WorkoutGraph({
               y2={y(g)}
               className="wk-graph__grid"
             />
-            {compact ? null : (
+            {wattScale ? (
               <text
                 x={PAD_LEFT - 4}
                 y={y(g) + 4}
@@ -317,7 +327,7 @@ export function WorkoutGraph({
               >
                 {ftp === null ? `${g}%` : Math.round((g * ftp) / 100)}
               </text>
-            )}
+            ) : null}
           </g>
         ))}
         {paths.map((d, z) =>

@@ -1,7 +1,3 @@
-// biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// biome-ignore-all lint/a11y/useSemanticElements: ARIA roles chosen deliberately for custom controls; separate accessibility review
-// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
   type ActionResult,
   type AppleMusicAccount,
@@ -79,7 +75,9 @@ export function createSimulation(start = Date.now()) {
       realBase = Date.now();
       speed = next;
     },
-    skip: (ms: number) => void (base += ms),
+    skip: (ms: number) => {
+      base += ms;
+    },
     heartRate: 90,
     heartRateAt: now(),
   };
@@ -92,6 +90,8 @@ export function rideSubtitle(state: RideState): string {
     .filter(Boolean)
     .join(" · ");
 }
+
+const DISCARD_LABELS = { confirm: "Discard Ride", cancel: "Keep riding" };
 
 function status(state: RideState): string {
   switch (state.phase) {
@@ -374,7 +374,7 @@ export function RideScreen({
       !ride ||
       !(await askConfirm(
         "Discard this Ride? Its Ride File will be deleted and cannot be recovered.",
-        { confirm: "Discard Ride", cancel: "Keep riding" },
+        DISCARD_LABELS,
       ))
     )
       return;
@@ -389,7 +389,7 @@ export function RideScreen({
       if (
         !(await askConfirm(
           "Leave and discard the Ride in progress? Its Ride File will be deleted.",
-          { confirm: "Discard Ride", cancel: "Keep riding" },
+          DISCARD_LABELS,
         ))
       )
         return;
@@ -497,7 +497,7 @@ export function RideScreen({
         onDiscard={() => void discard()}
         extra={
           <>
-            {!over && state!.turbo === "dropped" && turbo.connected ? (
+            {state && !over && state.turbo === "dropped" && turbo.connected ? (
               <Button
                 onClick={() =>
                   act(
@@ -509,7 +509,10 @@ export function RideScreen({
                 Pair Turbo
               </Button>
             ) : null}
-            {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
+            {state &&
+            !over &&
+            state.heartRate === "dropped" &&
+            sim.strap.connected ? (
               <Button
                 onClick={() =>
                   act(
@@ -543,7 +546,7 @@ export function RideScreen({
             <p className="ride-subtitle">{rideSubtitle(state)}</p>
           ) : null}
         </div>
-        <Chip className="ride-header__chip">Ride session</Chip>
+        <Chip className="ride-header__chip">Ride</Chip>
       </header>
 
       <div className="ride-messages">
@@ -583,7 +586,11 @@ export function RideScreen({
           </Notice>
         ) : null}
       </div>
-      <div className="ride-toast" role="status" aria-live="polite">
+      <div
+        className={`ride-toast ride-toast--${dock === "top" ? "bottom" : "top"}`}
+        role="status"
+        aria-live="polite"
+      >
         {message && !message.bad && !saved ? (
           <span className="ride-toast__text">
             <Icon name="check" />
@@ -630,7 +637,9 @@ export function RideScreen({
         />
       ) : (
         <>
-          <p>Press Start Ride to pair the simulated Turbo and begin.</p>
+          <Notice>
+            Press Start Ride to pair the simulated Turbo and begin.
+          </Notice>
           {simulator}
         </>
       )}
@@ -658,13 +667,16 @@ function RideStatus({
   const currentRow = inWorkout
     ? (rows.find((r) => r.status === "current") ?? null)
     : null;
+  const stepIndex =
+    state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)];
   const step =
-    state.plan.steps[
-      state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
-    ]!;
-  const remaining =
-    step.startSeconds + step.durationSeconds - state.workoutSeconds;
-  const timeLeft = inWorkout ? formatClock(remaining) : null;
+    stepIndex === undefined ? undefined : state.plan.steps[stepIndex];
+  const timeLeft =
+    inWorkout && step
+      ? formatClock(
+          step.startSeconds + step.durationSeconds - state.workoutSeconds,
+        )
+      : null;
   const last = state.samples[state.samples.length - 1];
   const current = state.phase === "finished" ? undefined : last;
   let currentLapName = "Cool-down";
@@ -694,7 +706,7 @@ function RideStatus({
   return (
     <>
       <div className="ride-grid">
-        <div aria-label="Ride readouts" className="ride-readouts">
+        <section aria-label="Ride readouts" className="ride-readouts">
           <PowerDial
             power={power}
             target={targetWatts}
@@ -727,7 +739,7 @@ function RideStatus({
               unit="km"
             />
           </div>
-        </div>
+        </section>
         <div className="ride-side">
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
@@ -777,9 +789,9 @@ function RideStatus({
             <b>{status(state)}</b>
           ) : null}
           {showOpenDevices ? (
-            <button type="button" onClick={onOpenDevices}>
+            <Button compact onClick={onOpenDevices}>
               Open Devices
-            </button>
+            </Button>
           ) : null}
         </p>
         {lastGap ? (
