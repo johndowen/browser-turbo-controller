@@ -23,6 +23,8 @@ Every screen follows `.sandcastle/UX_STANDARD.md` (guided, uncluttered screens).
 
 GitHub Issues through `gh`. Do not write tickets as local markdown files. State the outcome a ticket must reach and leave the fix to the agent; a fix a linter suggests is a hypothesis to check against the code, not a criterion.
 
+Assign every ticket you create to the person you are working for: pass `--assignee @me` to `gh issue create` (`@me` is whoever is logged in to `gh`). This applies to tickets and specs made through `/to-tickets` and `/to-spec`. Several developers can run a factory, so the owner of a ticket must be visible.
+
 ## Windows shell notes
 
 - Inline `wsl.exe -- bash -c '...'` mangles quoting from Git Bash. Use `scripts/factory/wsl.sh`, or write a script file and run `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash /mnt/c/...`.
