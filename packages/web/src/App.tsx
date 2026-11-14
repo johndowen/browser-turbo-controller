@@ -1,4 +1,5 @@
 import {
+  AppleMusicAccount,
   devices as buildDevices,
   type DeviceKind,
   type Devices,
@@ -11,6 +12,11 @@ import {
   SpotifyAccount,
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  browserAppleMusicLink,
+  localStorageAppleMusicSourceStore,
+  localStorageAppleMusicTokenStore,
+} from "./appleMusicLink.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
@@ -116,6 +122,16 @@ export function App() {
     () => new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
   );
   const [musicSources] = useState(() => localStorageMusicSourceStore());
+  const [appleMusic] = useState(
+    () =>
+      new AppleMusicAccount(
+        browserAppleMusicLink(),
+        localStorageAppleMusicTokenStore(),
+      ),
+  );
+  const [appleMusicSources] = useState(() =>
+    localStorageAppleMusicSourceStore(),
+  );
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -218,6 +234,8 @@ export function App() {
           onOpenDevices={() => setDetour(openDevices)}
           spotify={spotify}
           musicSources={musicSources}
+          appleMusic={appleMusic}
+          appleMusicSources={appleMusicSources}
           onOpenSettings={() => {
             setRiding(null);
             setScreen("settings");
@@ -239,6 +257,8 @@ export function App() {
           deviceSearch={devices}
           spotify={spotify}
           musicSources={musicSources}
+          appleMusic={appleMusic}
+          appleMusicSources={appleMusicSources}
           onOpenHelp={() => setHelp(true)}
           library={library}
           rideFiles={rideFiles}

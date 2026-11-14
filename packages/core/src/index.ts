@@ -9,6 +9,7 @@ export {
   type PowerSlice,
   type RideSummary,
 } from "./analysis.js";
+export * from "./appleMusic.js";
 export {
   BACKUP_VERSION,
   type Backup,
@@ -132,6 +133,7 @@ export {
   type MusicProblem,
   type MusicProvider,
 } from "./music.js";
+export * from "./musicService.js";
 export * from "./musicSetup.js";
 export * from "./musicSourceSettings.js";
 export {
@@ -170,6 +172,7 @@ export {
   resolvePatternValues,
 } from "./patterns.js";
 export * from "./plannedWorkouts.js";
+export * from "./playerMusicProvider.js";
 export {
   isValidDate,
   MAX_FTP,

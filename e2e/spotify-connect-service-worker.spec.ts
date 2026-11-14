@@ -4,6 +4,12 @@ import { completeSetup, mainMenu } from "./helpers";
 test.use({ serviceWorkers: "allow" });
 
 async function fakeSpotify(page: Page, answer: "approve" | "cancel") {
+  await page.context().route("https://api.spotify.com/v1/me", (route) =>
+    route.fulfill({
+      json: { product: "premium" },
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
   await page.context().route("https://accounts.spotify.com/**", (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/api/token") {
@@ -67,8 +73,8 @@ test("Connect Spotify finishes while the service worker is active", async ({
   await openSettingsWithWorkerActive(page);
   await signInThroughPopup(page);
   await expect(
-    page.getByRole("status").filter({ hasText: "Connected" }),
-  ).toBeVisible({ timeout: 5000 });
+    page.getByRole("region", { name: "Spotify" }).getByRole("status"),
+  ).toHaveText("Connected", { timeout: 5000 });
 });
 
 test("cancelling in the popup shows Not connected while the service worker is active", async ({
@@ -78,8 +84,8 @@ test("cancelling in the popup shows Not connected while the service worker is ac
   await openSettingsWithWorkerActive(page);
   await signInThroughPopup(page);
   await expect(
-    page.getByRole("status").filter({ hasText: "Not connected" }),
-  ).toBeVisible();
+    page.getByRole("region", { name: "Spotify" }).getByRole("status"),
+  ).toHaveText("Not connected");
   await expect(
     page.getByRole("button", { name: "Connect Spotify" }),
   ).toBeEnabled();

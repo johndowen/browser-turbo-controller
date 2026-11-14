@@ -9,3 +9,6 @@ playwright-report/
 
 # Per-clone factory filter
 .sandcastle/factory.env
+
+.env.local
+*.env.local

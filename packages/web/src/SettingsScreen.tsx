@@ -1,4 +1,5 @@
 import {
+  AppleMusicAccount,
   backupChunks,
   type Devices,
   deleteAllData,
@@ -12,6 +13,12 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { AppleMusicConnection } from "./AppleMusicConnection.js";
+import {
+  browserAppleMusicLink,
+  localStorageAppleMusicSourceStore,
+  localStorageAppleMusicTokenStore,
+} from "./appleMusicLink.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { ImportFit } from "./ImportFit.js";
@@ -49,6 +56,8 @@ export function SettingsScreen({
   deviceSearch,
   spotify,
   musicSources,
+  appleMusic,
+  appleMusicSources,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -61,6 +70,8 @@ export function SettingsScreen({
   deviceSearch?: Pick<Devices, "forgetAll">;
   spotify?: SpotifyAccount;
   musicSources?: MusicSourceStore;
+  appleMusic?: AppleMusicAccount;
+  appleMusicSources?: MusicSourceStore;
 }) {
   useBack(onBack);
   const [account] = useState(
@@ -71,6 +82,18 @@ export function SettingsScreen({
   const [sources] = useState(
     () => musicSources ?? localStorageMusicSourceStore(),
   );
+  const [apple] = useState(
+    () =>
+      appleMusic ??
+      new AppleMusicAccount(
+        browserAppleMusicLink(),
+        localStorageAppleMusicTokenStore(),
+      ),
+  );
+  const [appleSources] = useState(
+    () => appleMusicSources ?? localStorageAppleMusicSourceStore(),
+  );
+  const [, redrawMusic] = useState(0);
   const [backup, setBackup] = useState<{
     text: string;
     failed: boolean;
@@ -216,7 +239,18 @@ export function SettingsScreen({
               return result;
             }}
           />
-          <SpotifyConnection account={account} sources={sources} />
+          <SpotifyConnection
+            account={account}
+            sources={sources}
+            appleMusic={apple}
+            onChange={() => redrawMusic((n) => n + 1)}
+          />
+          <AppleMusicConnection
+            account={apple}
+            sources={appleSources}
+            spotify={account}
+            onChange={() => redrawMusic((n) => n + 1)}
+          />
         </Section>
         <Section title="Data">
           {rideFiles ? (

@@ -21,6 +21,24 @@ pnpm lint:fix   # auto-fix formatting and safe lint problems
 
 `pnpm dev` serves the app at `http://127.0.0.1:5173` (fixed port). Spotify refuses `localhost` as a redirect URI, so open that address and register `http://127.0.0.1:5173/spotify-callback.html` as a redirect URI in your Spotify app, next to the production one. Set `VITE_SPOTIFY_CLIENT_ID` to its client ID.
 
+## Apple Music sign-in locally
+
+Apple Music needs a developer token signed with your MusicKit private key (ADR 0012). In the Apple Developer portal, create a Media ID with MusicKit and a key with Media Services for it, download the `.p8` file once and keep it outside this repo. Then sign a token with your Team ID and the Key ID:
+
+```sh
+node scripts/apple-music-token.mjs <team-id> <key-id> ~/.keys/AuthKey_XXXX.p8
+```
+
+It prints the token and its expiry date, at most six months away. Set the token as `VITE_APPLE_MUSIC_TOKEN` in your local env and in Vercel, then rebuild. The token is not a secret (it ships in the app); the `.p8` file is, and never goes into the repo, a ticket or a chat. When the token expires, sign a new one.
+
+The suggested tracks carry an Apple Music catalog ID for the UK storefront. To find them again (for example after adding suggested tracks), run:
+
+```sh
+VITE_APPLE_MUSIC_TOKEN=<token> node scripts/apple-music-match.mjs
+```
+
+It writes the IDs it is sure of into `packages/core/src/suggestedTracks.ts` and prints the tracks it could not match, or matched doubtfully, for a person to review.
+
 ## Layout
 
 - `packages/core` — the headless, DOM-free core: all domain logic and the main test seam. Its TypeScript configuration leaves out the DOM library and confines imports to `packages/core/src`, so using a browser API or importing UI code is a compile error.
