@@ -88,7 +88,7 @@ export async function addSuggestedPlaylists(
   account: SpotifyAccount,
   store: MusicSourceStore,
 ): Promise<AddPlaylistsResult> {
-  if (!account.canCreatePlaylists)
+  if (!account.hasAllPermissions)
     return { ok: false, reconnect: true, message: RECONNECT_MESSAGE };
   const link = account.spotifyLink;
   let created = 0;
@@ -117,7 +117,9 @@ export async function addSuggestedPlaylists(
   } catch (e) {
     return {
       ok: false,
-      reconnect: e instanceof SpotifyError && e.kind === "rejected",
+      reconnect:
+        e instanceof SpotifyError &&
+        (e.kind === "rejected" || e.kind === "forbidden"),
       message: failureMessage(e),
     };
   }

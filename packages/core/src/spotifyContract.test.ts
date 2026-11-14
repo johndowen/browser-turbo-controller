@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  failureMessage,
   fakeSpotifyLink,
   memoryTokenStore,
   PREMIUM_MESSAGE,
@@ -133,10 +134,34 @@ describe("Spotify adapter contract (fake link)", () => {
     expect(await link.playlistTrackIds(token, id)).toEqual(["a", "b"]);
   });
 
-  it("knows whether the sign-in may create playlists", async () => {
+  it("knows whether the sign-in has every permission the app needs", async () => {
     const { account, link } = setup();
-    link.grantedScope = "streaming";
     await account.connect();
-    expect(account.canCreatePlaylists).toBe(false);
+    expect(account.hasAllPermissions).toBe(true);
+    link.grantedScope = "streaming playlist-modify-private";
+    await account.connect();
+    expect(account.hasAllPermissions).toBe(false);
+  });
+
+  it("says a missing permission is not an expired sign-in", async () => {
+    const { account, link } = setup();
+    await account.connect();
+    const token = await account.accessToken();
+    if (!token) throw new Error("expected an access token");
+    link.playlistError = new SpotifyError(
+      "forbidden",
+      "Insufficient client scope",
+    );
+    const err = await link.ownPlaylists(token).catch((e: unknown) => e);
+    expect(failureMessage(err)).toBe(
+      "Spotify needs more permission. Connect Spotify again and accept every permission it asks for.",
+    );
+  });
+
+  it("gives a blocked window and a missing client ID their own messages", () => {
+    expect(failureMessage(new SpotifyError("blocked"))).toMatch(/blocked/);
+    expect(failureMessage(new SpotifyError("not-configured"))).toMatch(
+      /not set up/,
+    );
   });
 });

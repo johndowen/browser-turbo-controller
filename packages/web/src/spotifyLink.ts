@@ -2,7 +2,7 @@ import {
   GENRES,
   type Genre,
   type MusicSourceStore,
-  PLAYLIST_SCOPE,
+  REQUIRED_SCOPES,
   SpotifyError,
   type SpotifyLink,
   type SpotifyTokenStore,
@@ -17,7 +17,7 @@ const asNumber = (v: unknown) => (typeof v === "number" ? v : undefined);
 const configuredClientId: unknown = import.meta.env?.VITE_SPOTIFY_CLIENT_ID;
 export const SPOTIFY_CLIENT_ID: string = asString(configuredClientId) ?? "";
 
-const SCOPES = `streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state ${PLAYLIST_SCOPE}`;
+const SCOPES = REQUIRED_SCOPES.join(" ");
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const KEY = "spotify-sign-in";
 const SOURCES_KEY = "spotify-music-sources";
@@ -65,8 +65,8 @@ async function api(
   } catch {
     throw new SpotifyError("unavailable");
   }
-  if (res.status === 401 || res.status === 403)
-    throw new SpotifyError("rejected");
+  if (res.status === 401) throw new SpotifyError("rejected");
+  if (res.status === 403) throw new SpotifyError("forbidden");
   if (!res.ok) throw new SpotifyError("unavailable");
   return res.json().catch(() => ({}));
 }
@@ -166,7 +166,7 @@ export function browserSpotifyLink(
     redirectUriOverride ?? `${location.origin}/spotify-callback.html`;
   return {
     async signIn() {
-      if (!clientId) throw new SpotifyError("unavailable");
+      if (!clientId) throw new SpotifyError("not-configured");
       const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
       const challenge = b64url(
         new Uint8Array(
@@ -192,7 +192,7 @@ export function browserSpotifyLink(
         "spotify-sign-in",
         "width=480,height=700",
       );
-      if (!popup) throw new SpotifyError("unavailable");
+      if (!popup) throw new SpotifyError("blocked");
       const code = await new Promise<string>((resolve, reject) => {
         const timer = setInterval(() => {
           if (popup.closed) done(() => reject(new SpotifyError("denied")));
@@ -298,7 +298,13 @@ export function browserSpotifyLink(
         throw new SpotifyError("unavailable");
       }
       if (!res.ok)
-        throw new SpotifyError(res.status >= 500 ? "unavailable" : "rejected");
+        throw new SpotifyError(
+          res.status >= 500
+            ? "unavailable"
+            : res.status === 403
+              ? "forbidden"
+              : "rejected",
+        );
       const body: unknown = await res.json().catch(() => null);
       return (isRecord(body) ? asString(body.product) : undefined) ?? "free";
     },

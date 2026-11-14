@@ -17,6 +17,10 @@ pnpm lint       # Biome format + lint check (what CI runs)
 pnpm lint:fix   # auto-fix formatting and safe lint problems
 ```
 
+## Spotify sign-in locally
+
+`pnpm dev` serves the app at `http://127.0.0.1:5173` (fixed port). Spotify refuses `localhost` as a redirect URI, so open that address and register `http://127.0.0.1:5173/spotify-callback.html` as a redirect URI in your Spotify app, next to the production one. Set `VITE_SPOTIFY_CLIENT_ID` to its client ID.
+
 ## Layout
 
 - `packages/core` — the headless, DOM-free core: all domain logic and the main test seam. Its TypeScript configuration leaves out the DOM library and confines imports to `packages/core/src`, so using a browser API or importing UI code is a compile error.
