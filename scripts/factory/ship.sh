@@ -4,10 +4,15 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 git fetch -q origin
 branch="$(git branch --show-current)"
+[ -n "$branch" ] && [ "$branch" != "main" ] || { echo "refusing: ship from a feature branch, not main"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "refusing: uncommitted changes"; exit 1; }
-git merge-base --is-ancestor origin/main HEAD || { echo "refusing: not a fast-forward of origin/main. Merge origin/main into $branch first."; exit 1; }
+git merge-base --is-ancestor origin/main HEAD || { echo "refusing: $branch is behind origin/main. Merge origin/main into $branch first."; exit 1; }
 count="$(git rev-list --count origin/main..HEAD)"
 [ "$count" -gt 0 ] || { echo "nothing to ship: $branch has no commits beyond origin/main"; exit 0; }
-echo "would push $count commit(s) from $branch ($(git rev-parse --short HEAD)) to main"
+existing="$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')"
+if [ -n "$existing" ]; then action="update the pull request $existing"; else action="open a pull request into main"; fi
+echo "would push $count commit(s) from $branch ($(git rev-parse --short HEAD)) to origin/$branch and $action"
 [ "${1:-}" = "--dry-run" ] && exit 0
-git push origin HEAD:main
+git push origin "HEAD:refs/heads/$branch"
+[ -n "$existing" ] && { echo "$existing"; exit 0; }
+gh pr create --base main --head "$branch" --fill

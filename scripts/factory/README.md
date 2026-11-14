@@ -7,6 +7,6 @@ Four commands for the Sandcastle factory. They run inside WSL2 against the clone
 | `status`           | The clone's branch, whether the loop is running, its latest log, and the tickets it would pick up next.                    |
 | `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree, Docker or image is wrong.  |
 | `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` in a sandbox container, on a clean export of the ref (default `HEAD`). |
-| `ship [--dry-run]` | Pushes the clone's branch to `main` as a fast-forward only, without switching branches.                                    |
+| `ship [--dry-run]` | Pushes the clone's feature branch to origin and opens (or updates) its pull request into `main`. Never pushes to `main`.   |
 
 `.sandcastle/.env` is per clone: the loop reads the WSL clone's copy, not the Windows checkout's.
