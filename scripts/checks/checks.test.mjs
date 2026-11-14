@@ -15,6 +15,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems, stripComments } from "./comments.mjs";
+import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const glossary = `**Workout**:
@@ -258,5 +259,28 @@ describe("unsafe typing", () => {
     const problems = unsafeProblems([], "a.ts | cast | const a = b as Foo;");
     assert.equal(problems.length, 1);
     assert.match(problems[0], /remove it from the baseline/);
+  });
+});
+
+describe("documentation references", () => {
+  const known = {
+    exists: (path) => path === "docs/adr/0001-x.md" || path === "a/real.ts",
+    scripts: ["check"],
+    adrs: ["0001"],
+  };
+  it("passes references that exist", () => {
+    const text =
+      "See `a/real.ts`, run `pnpm check`, read docs/adr/0001-x.md and ADR 0001.";
+    assert.deepEqual(referenceProblems("README.md", text, known), []);
+  });
+  it("names each missing reference and its file and line", () => {
+    const text =
+      "ok\n`a/missing.ts` and `pnpm nope` and ADR 0042 and docs/adr/0099-y.md";
+    const found = referenceProblems("docs/guide.md", text, known);
+    assert.equal(found.length, 4);
+    assert.match(found[0], /docs\/guide\.md:2: path "a\/missing\.ts"/);
+    assert.match(found.join("\n"), /script "pnpm nope"/);
+    assert.match(found.join("\n"), /ADR 0042/);
+    assert.match(found.join("\n"), /docs\/adr\/0099-y\.md/);
   });
 });
