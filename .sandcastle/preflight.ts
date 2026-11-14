@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { configuredFilter, filterProblem } from "./readyFilter.ts";
 
 export type TokenState = "missing" | "ok" | "rejected" | "unreachable";
 
@@ -12,6 +13,7 @@ export interface Facts {
   claudeAuth: boolean;
   docker: boolean;
   image: boolean;
+  filterProblem?: string | null;
 }
 
 const PROTECTED_BRANCHES = ["main", "release"];
@@ -62,6 +64,7 @@ export function problemsFor(facts: Facts, image: string): string[] {
       `Image ${image} is missing. Build it from .sandcastle/Dockerfile (sandcastle docker build-image).`,
     );
   }
+  if (facts.filterProblem) problems.push(facts.filterProblem);
   return problems;
 }
 
@@ -115,6 +118,7 @@ export async function preflight(image: string): Promise<string[]> {
     githubToken: await tokenState(env.GH_TOKEN),
     claudeAuth: Boolean(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY),
     docker,
+    filterProblem: filterProblem(configuredFilter()),
     image: docker && run("docker", ["image", "inspect", image]).status === 0,
   };
   return problemsFor(facts, image);
