@@ -15,10 +15,5 @@ if [ -n "$log" ]; then
   echo "latest log: $log"
   grep -vE '^\s+at ' "$log" | cut -c1-200 | tail -12
 fi
-repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-echo "the loop would pick up:"
-for n in $(gh issue list --label ready-for-agent --state open --limit 200 --json number,title --jq '.[] | select(.title | startswith("Spec:") | not) | .number'); do
-  open="$(gh api "repos/$repo/issues/$n/dependencies/blocked_by" --jq '[.[] | select(.state == "open")] | length')"
-  if [ "$open" = "0" ]; then echo "  #$n $(gh issue view "$n" --json title --jq .title)"; fi
-done
+pnpm --silent exec tsx .sandcastle/ready-issues.ts --status || echo "(could not list tickets; see the line above)"
 exit 0

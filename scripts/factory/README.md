@@ -10,3 +10,11 @@ Four commands for the Sandcastle factory. They run inside WSL2 against the clone
 | `ship [--dry-run]` | Pushes the clone's feature branch to origin and opens (or updates) its pull request into `main`. Never pushes to `main`.   |
 
 `.sandcastle/.env` is per clone: the loop reads the WSL clone's copy, not the Windows checkout's.
+
+## Which tickets a factory picks up
+
+Only open `ready-for-agent` tickets that match the clone's **filter**. Spec tickets and tickets with an open blocker are skipped whatever the filter. `status` lists the same tickets `launch` will run, then counts the ready tickets outside the filter and says why (for example `assigned to bob`, `no assignee`).
+
+The filter is GitHub issue search terms: `assignee:<login>` (or `assignee:@me`), `label:<name>`, `no:assignee`, `no:label`, `has:assignee`, `has:label`, and a leading `-` to negate `assignee:` or `label:`. Terms are ANDed. Set it with `FACTORY_FILTER=...` in the environment, or in `.sandcastle/factory.env` (git-ignored, not secret; see `factory.env.example`). Default: `assignee:@me`, the tickets assigned to the logged-in `gh` user. An invalid filter stops the loop with a `preflight:` line.
+
+Agent filters should include `no:assignee`, so a ticket assigned to a person always belongs to that person's factory and two filters never match the same ticket. Example bug agent: `FACTORY_FILTER=label:bug label:P1 no:assignee`.
