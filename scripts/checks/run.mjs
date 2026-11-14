@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   coreEntryPoints,
@@ -15,6 +15,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
+import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const webSrc = "packages/web/src";
@@ -85,6 +86,35 @@ for (const path of listFiles(".")) {
   if (path && path !== "pnpm-lock.yaml") {
     problems.push(...commentProblems(path, readFileSync(path, "utf8")));
   }
+}
+
+const docFiles = [
+  "CLAUDE.md",
+  "README.md",
+  "GLOSSARY.md",
+  ...listFiles(".").filter(
+    (f) =>
+      /\.md$/.test(f) &&
+      (f.startsWith("docs/") ||
+        f.startsWith(".sandcastle/") ||
+        f.startsWith(".github/") ||
+        /^(?:e2e|scripts\/[\w-]+)\/README\.md$/.test(f)),
+  ),
+];
+const rootScripts = Object.keys(
+  JSON.parse(readFileSync("package.json", "utf8")).scripts,
+);
+const adrNumbers = readdirSync("docs/adr")
+  .map((n) => n.match(/^(\d+)-/)?.[1])
+  .filter(Boolean);
+for (const path of new Set(docFiles)) {
+  problems.push(
+    ...referenceProblems(path, readFileSync(path, "utf8"), {
+      exists: existsSync,
+      scripts: rootScripts,
+      adrs: adrNumbers,
+    }),
+  );
 }
 
 const entryPoints = coreEntryPoints(

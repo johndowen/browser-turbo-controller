@@ -331,7 +331,7 @@ describe("Apple Music provider (fake player)", () => {
     ]);
   });
 
-  it("reports a failure once, and a rejected sign-in signs the Rider out", async () => {
+  it("a rejected sign-in signs the Rider out, and nothing later plays without one", async () => {
     const { provider: p, player, account } = await provider();
     const messages: string[] = [];
     p.onFailure((m) => messages.push(m));
@@ -341,8 +341,10 @@ describe("Apple Music provider (fake player)", () => {
     await settle();
     expect(messages).toEqual([
       appleMusicFailureMessage(new AppleMusicError("rejected")),
+      appleMusicFailureMessage(new AppleMusicError("rejected")),
     ]);
     expect(account.connected).toBe(false);
+    expect(player.calls).toEqual([]);
   });
 
   it("maps a missing subscription during playback to the plain message", async () => {

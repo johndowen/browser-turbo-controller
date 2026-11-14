@@ -240,9 +240,9 @@ export function browserAppleMusicPlayer(
         await kit.play();
         if (offsetSeconds > 0) await kit.seekToTime(offsetSeconds);
       }),
-    pause: () => run(async (kit) => kit.pause()),
-    resume: () => run((kit) => kit.play()),
-    setVolume: (volume) =>
+    pause: (_token) => run(async (kit) => kit.pause()),
+    resume: (_token) => run((kit) => kit.play()),
+    setVolume: (_token, volume) =>
       run(async (kit) => {
         kit.volume = volume;
       }),

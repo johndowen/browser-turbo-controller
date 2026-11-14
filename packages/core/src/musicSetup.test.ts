@@ -70,15 +70,60 @@ describe("Spotify music provider (fake player)", () => {
     ]);
   });
 
-  it("reports a failure once and drops later commands", async () => {
+  it("starts the player with the Rider's token whichever step comes first", async () => {
+    for (const first of [
+      (p: SpotifyMusicProvider) => p.setVolume(0.5),
+      (p: SpotifyMusicProvider) => p.setMuted(true),
+      (p: SpotifyMusicProvider) => p.pause(),
+      (p: SpotifyMusicProvider) => p.resume(),
+      (p: SpotifyMusicProvider) => p.play("t1", 0),
+    ]) {
+      const { provider, player } = await setup();
+      const failures: string[] = [];
+      provider.onFailure((m) => failures.push(m));
+      first(provider);
+      await settle();
+      expect(player.startedWithoutToken).toBe(false);
+      expect(failures).toEqual([]);
+      expect(player.calls.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("reports a failure and tries again on the next step", async () => {
     const { provider, player } = await setup();
     const failures: string[] = [];
     provider.onFailure((m) => failures.push(m));
     player.broken = new SpotifyError("unavailable");
     provider.play("t1", 0);
-    provider.pause();
     await settle();
     expect(failures).toEqual(["Spotify could not be reached."]);
+    player.broken = null;
+    provider.pause();
+    await settle();
+    expect(player.calls).toEqual([{ type: "pause" }]);
+  });
+
+  it("gives a plain reason for each way the player can fail", async () => {
+    const reasons: Record<
+      "premium" | "rejected" | "unavailable" | "player",
+      string
+    > = {
+      premium: "Music needs Spotify Premium.",
+      rejected: "Spotify sign-in expired. Connect Spotify again.",
+      unavailable: "Spotify could not be reached.",
+      player: "The Spotify player could not start.",
+    };
+    const kinds = ["premium", "rejected", "unavailable", "player"] as const;
+    for (const kind of kinds) {
+      const text = reasons[kind];
+      const { provider, player } = await setup();
+      const failures: string[] = [];
+      provider.onFailure((m) => failures.push(m));
+      player.broken = new SpotifyError(kind);
+      provider.pause();
+      await settle();
+      expect(failures).toEqual([text]);
+    }
   });
 });
 

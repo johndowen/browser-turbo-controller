@@ -242,7 +242,8 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-execSync("pnpm build", { stdio: "inherit" });
+if (!process.env.SHOTS_REUSE_BUILD)
+  execSync("pnpm build", { stdio: "inherit" });
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const server = await serve();

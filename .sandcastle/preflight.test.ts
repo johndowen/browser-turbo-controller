@@ -27,6 +27,13 @@ describe("problemsFor", () => {
     assert.match(problems({ branch: "main" })[0] ?? "", /feature branch/);
   });
 
+  it("reports an invalid factory filter", () => {
+    assert.match(
+      problems({ filterProblem: 'Invalid FACTORY_FILTER "x".' })[0] ?? "",
+      /FACTORY_FILTER/,
+    );
+  });
+
   it("reports uncommitted changes", () => {
     assert.match(problems({ dirty: true })[0] ?? "", /uncommitted/);
   });

@@ -23,6 +23,8 @@ export type SpotifyFailureKind =
   | "forbidden"
   | "blocked"
   | "not-configured"
+  | "premium"
+  | "player"
   | "unavailable";
 
 export class SpotifyError extends Error {
@@ -190,6 +192,10 @@ export function failureMessage(e: unknown): string {
         return "The Spotify sign-in window was blocked. Allow pop-ups for this site, then try again.";
       case "not-configured":
         return "Spotify is not set up in this copy of the app.";
+      case "premium":
+        return PREMIUM_MESSAGE;
+      case "player":
+        return "The Spotify player could not start.";
       case "unavailable":
         return "Spotify could not be reached.";
     }

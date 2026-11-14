@@ -35,7 +35,8 @@ export class SpotifyMusicProvider extends PlayerMusicProvider {
 
 export type FakeSpotifyPlayer = FakeTokenPlayer;
 
-export const fakeSpotifyPlayer = (): FakeSpotifyPlayer => fakeTokenPlayer();
+export const fakeSpotifyPlayer = (): FakeSpotifyPlayer =>
+  fakeTokenPlayer(() => new SpotifyError("rejected"));
 
 export type MusicSetup =
   | {

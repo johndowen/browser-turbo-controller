@@ -554,7 +554,7 @@ export function RideScreen({
 
       {ride?.musicState.status === "silent" ? (
         <p role="status" className="ride-message ride-music-notice">
-          Music stopped. The Ride carries on.
+          Music stopped: {musicStopReason(ride.musicState)} The Ride carries on.
         </p>
       ) : null}
 
@@ -891,4 +891,19 @@ function ZonePill({
       {id} {name}
     </em>
   );
+}
+
+const STOP_REASONS = {
+  "not-premium": "Music needs Spotify Premium.",
+  "signed-out": "Spotify sign-in expired.",
+  offline: "Spotify could not be reached.",
+  unavailable: "Spotify could not be reached.",
+  failed: "The player could not start.",
+} as const;
+
+function musicStopReason(state: {
+  reason: keyof typeof STOP_REASONS;
+  message?: string;
+}): string {
+  return state.message ?? STOP_REASONS[state.reason];
 }
