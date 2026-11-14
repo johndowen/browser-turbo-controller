@@ -49,13 +49,35 @@
 .ride-side {
   min-width: 0;
 }
-.ride-notice {
-  background: var(--color-highlight);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  box-shadow: none;
+.ride-messages {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-height: 3rem;
 }
-
+.ride-notice-detail {
+  font-weight: 400;
+}
+.ride-toast {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: calc(100vw - 2 * var(--space-3));
+  pointer-events: none;
+}
+.ride-toast__text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
 .ride-dial {
   position: relative;
   width: min(86vw, 460px, 30dvh);
@@ -202,8 +224,9 @@
 .ride-status:empty {
   display: none;
 }
-.ride-status-bad {
-  color: var(--color-danger);
+.ride-gaps {
+  font-size: var(--text-sm);
+  flex: none;
 }
 
 .lap-table {
@@ -242,12 +265,6 @@
 }
 .ride-speed {
   margin-right: var(--space-2);
-}
-.ride-message {
-  color: var(--color-muted);
-}
-.ride-message-bad {
-  color: var(--color-danger);
 }
 .ride-dial-finished {
   border-radius: 50%;
@@ -491,4 +508,10 @@
 .lap-table {
   min-width: 0;
   max-width: 100%;
+}
+.ride-message {
+  color: var(--color-muted);
+}
+.ride-message-bad {
+  color: var(--color-danger);
 }

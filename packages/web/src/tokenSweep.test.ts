@@ -115,7 +115,7 @@ describe("token sweep", () => {
       ".card",
       ".ride-pill",
       ".ride-card",
-      ".ride-notice",
+      ".notice",
       ".lap-table",
     ])
       expect(recipeSelectors).toContain(piece);

@@ -9,6 +9,7 @@ import {
   Dialog,
   EmptyState,
   FilterBar,
+  Notice,
   PageHeader,
   StatPill,
   StatusPill,
@@ -305,6 +306,12 @@ export function Catalogue() {
           />
           <ControlBar {...BAR} over intensity={75} lowerDisabled />
         </div>
+      </Section>
+      <Section name="Notice">
+        <Notice>Information: calm style, then it goes away.</Notice>
+        <Notice tone="problem" action={<Button>Open Devices</Button>}>
+          Stronger style with a warning icon; stays until resolved.
+        </Notice>
       </Section>
       <Section name="Dialog">
         <Button onClick={() => setOpen(true)}>Open dialog</Button>

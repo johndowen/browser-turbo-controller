@@ -4,6 +4,7 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { Icon } from "./icons.js";
 
 const join = (...parts: (string | false | undefined)[]): string =>
   parts.filter(Boolean).join(" ");
@@ -291,5 +292,31 @@ export function StatusPill({
       <span className="status-pill__dot" aria-hidden="true" />
       {children}
     </span>
+  );
+}
+
+export function Notice({
+  tone = "info",
+  children,
+  action,
+  className,
+}: {
+  tone?: "info" | "problem";
+  children: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role={tone === "problem" ? "alert" : "status"}
+      className={join("notice", `notice--${tone}`, className)}
+    >
+      <Icon name={tone === "problem" ? "warning" : "info"} />
+      <span className="notice__text">
+        {tone === "problem" ? <b className="notice__label">Problem: </b> : null}
+        {children}
+      </span>
+      {action}
+    </div>
   );
 }

@@ -15,11 +15,13 @@
     { "shot": "ride-simulator-open" },
     { "click": "Drop Turbo" },
     { "shot": "ride-turbo-dropped" },
+    { "click": "Lap" },
+    { "shot": "ride-toast" },
     { "click": { "css": ".ride-statusbar summary" } },
     { "click": "Move controls" },
     { "shot": "ride-controls-top" },
     { "click": "Back to library" },
     { "shot": "ride-leave-confirm" },
-    { "click": "Cancel" }
+    { "click": "Keep riding" }
   ]
 }

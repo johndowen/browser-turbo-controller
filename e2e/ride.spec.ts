@@ -133,7 +133,9 @@ test("paused time and a dropped Turbo do not consume Workout time", async ({
   await page.clock.fastForward("10:00");
   await expect(rideTile(page, "To go").locator("b")).toHaveText("35:00");
   await page.getByRole("button", { name: "Resume", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Turbo is not connected");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Turbo is not connected" }),
+  ).toBeVisible();
   await simulator(page)
     .getByRole("button", { name: "Reconnect Turbo", exact: true })
     .click();
@@ -185,7 +187,7 @@ test("the Ride screen keeps the sidebar with every entry disabled, and no way ou
   for (const attempt of leave) {
     await attempt();
     await expect(dialog).toContainText("discard the Ride in progress");
-    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await dialog.getByRole("button", { name: "Keep riding" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(
       page.getByRole("group", { name: "Ride controls", exact: true }),
@@ -193,7 +195,9 @@ test("the Ride screen keeps the sidebar with every entry disabled, and no way ou
   }
 
   await page.goBack();
-  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Discard Ride", exact: true })
+    .click();
   await expect(page.locator(".sidebar-item:disabled")).toHaveCount(0);
   await expect(
     page.locator(".bottom-menu, .sidebar-item").first(),
@@ -294,4 +298,28 @@ test("the Laps card hides and shows with the keyboard and keeps its state across
   await laps.getByRole("button", { name: "Show 3 laps" }).focus();
   await page.keyboard.press("Space");
   await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
+});
+
+test("Ride messages sit in one place: confirmations go away, problems stay and say what to do", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  const before = await page.locator(".ride-readouts").boundingBox();
+  await page.getByRole("button", { name: "Lap", exact: true }).click();
+  const toast = page.locator(".ride-toast");
+  await expect(toast).toContainText("Lap added");
+  expect(await page.locator(".ride-readouts").boundingBox()).toEqual(before);
+  await page.clock.fastForward("00:06");
+  await expect(toast).not.toContainText("Lap added");
+
+  await simulator(page)
+    .getByRole("button", { name: "Drop Turbo", exact: true })
+    .click();
+  const problem = page
+    .getByRole("alert")
+    .filter({ hasText: "The Turbo disconnected" });
+  await expect(problem).toContainText("Problem");
+  await page.clock.fastForward("00:30");
+  await expect(problem).toBeVisible();
 });

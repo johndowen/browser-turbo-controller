@@ -40,7 +40,7 @@ import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
-import { Button, Chip } from "./components.js";
+import { Button, Chip, Notice } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -59,6 +59,8 @@ import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
+
+const TOAST_MS = 4000;
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
@@ -174,6 +176,11 @@ export function RideScreen({
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
     null,
   );
+  useEffect(() => {
+    if (!message || message.bad) return;
+    const id = window.setTimeout(() => setMessage(null), TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [message]);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => devices.subscribe(refresh), [devices]);
 
@@ -364,6 +371,7 @@ export function RideScreen({
       !ride ||
       !(await askConfirm(
         "Discard this Ride? Its Ride File will be deleted and cannot be recovered.",
+        { confirm: "Discard Ride", cancel: "Keep riding" },
       ))
     )
       return;
@@ -375,7 +383,12 @@ export function RideScreen({
   const close = async () => {
     const inProgress = ride && !discarded && ride.state.phase !== "finished";
     if (inProgress) {
-      if (!(await askConfirm("Leave and discard the Ride in progress?")))
+      if (
+        !(await askConfirm(
+          "Leave and discard the Ride in progress? Its Ride File will be deleted.",
+          { confirm: "Discard Ride", cancel: "Keep riding" },
+        ))
+      )
         return;
       ride.discard();
     }
@@ -525,11 +538,51 @@ export function RideScreen({
         <Chip className="ride-header__chip">Ride session</Chip>
       </header>
 
-      {background || wakeLockProblem ? (
-        <p role="status" className="ride-notice">
-          {[background, wakeLockProblem].filter(Boolean).join(" ")}
-        </p>
-      ) : null}
+      <div className="ride-messages">
+        {background ? (
+          <Notice>
+            This tab is in the background. Bring it to the front.
+            <details className="ride-notice-detail">
+              <summary>Why</summary>
+              {background}
+            </details>
+          </Notice>
+        ) : null}
+        {wakeLockProblem ? <Notice>{wakeLockProblem}</Notice> : null}
+        {state && !over && state.turbo === "dropped" ? (
+          <Notice tone="problem">
+            The Turbo disconnected. Reconnect it, then press Resume.
+          </Notice>
+        ) : null}
+        {state && !over && state.heartRate === "dropped" ? (
+          <Notice tone="problem">
+            The heart-rate strap disconnected. Pair it again, or carry on
+            without heart rate.
+          </Notice>
+        ) : null}
+        {message?.bad ? (
+          <Notice
+            tone="problem"
+            action={<Button onClick={() => setMessage(null)}>Dismiss</Button>}
+          >
+            {message.text}
+          </Notice>
+        ) : null}
+        {ride?.musicState.status === "silent" ? (
+          <Notice>
+            Music stopped: {musicStopReason(ride.musicState)} The Ride carries
+            on.
+          </Notice>
+        ) : null}
+      </div>
+      <div className="ride-toast" role="status" aria-live="polite">
+        {message && !message.bad ? (
+          <span className="ride-toast__text">
+            <Icon name="check" />
+            {message.text}
+          </span>
+        ) : null}
+      </div>
 
       {ride && dock === "top" ? controlBar : null}
 
@@ -548,21 +601,6 @@ export function RideScreen({
           }}
           onNextSong={() => act("Next song", ride.nextSong())}
         />
-      ) : null}
-
-      {ride?.musicState.status === "silent" ? (
-        <p role="status" className="ride-message ride-music-notice">
-          Music stopped: {musicStopReason(ride.musicState)} The Ride carries on.
-        </p>
-      ) : null}
-
-      {message ? (
-        <p
-          role={message.bad ? "alert" : "status"}
-          className={message.bad ? "ride-message-bad" : "ride-message"}
-        >
-          {message.text}
-        </p>
       ) : null}
 
       {state ? (
@@ -720,18 +758,13 @@ function RideStatus({
               Open Devices
             </button>
           ) : null}
-          {lastGap ? (
-            <span>
-              Gaps: {state.pauses.length} ({describeGap(lastGap)})
-            </span>
-          ) : null}
-          {state.turbo === "dropped" ? (
-            <b className="ride-status-bad">Turbo dropped</b>
-          ) : null}
-          {state.heartRate === "dropped" ? (
-            <b className="ride-status-bad">Heart-rate strap dropped</b>
-          ) : null}
         </p>
+        {lastGap ? (
+          <details className="ride-gaps">
+            <summary>Gaps: {state.pauses.length}</summary>
+            {describeGap(lastGap)}
+          </details>
+        ) : null}
         {simulator}
       </div>
     </>

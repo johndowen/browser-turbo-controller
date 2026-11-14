@@ -5,7 +5,6 @@ import {
   mainMenu,
   openBlankWorkout,
   openSimulatedRide,
-  rideStatus,
   saveWorkout,
   simulator,
 } from "./helpers";
@@ -217,7 +216,9 @@ test("the Ride screen fits the width with a dropped device", async ({
   const sim = simulator(page);
   await sim.locator("summary").click();
   await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
-  await expect(rideStatus(page)).toContainText("Turbo dropped");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "The Turbo disconnected" }),
+  ).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, device dropped").toEqual([]);
   await sim.locator("summary").click();
   expect(

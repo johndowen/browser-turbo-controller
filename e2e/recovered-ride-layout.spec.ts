@@ -129,7 +129,9 @@ for (const withTurbo of [true, false]) {
     expect(faults).toEqual([]);
 
     await discard.click();
-    await page.getByRole("button", { name: "OK", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Discard Ride", exact: true })
+      .click();
     await expect(page.getByText("Ride discarded.")).toBeVisible();
   });
 }
