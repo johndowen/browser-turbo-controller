@@ -297,14 +297,9 @@ export function browserSpotifyLink(
       } catch {
         throw new SpotifyError("unavailable");
       }
-      if (!res.ok)
-        throw new SpotifyError(
-          res.status >= 500
-            ? "unavailable"
-            : res.status === 403
-              ? "forbidden"
-              : "rejected",
-        );
+      if (res.status >= 500) throw new SpotifyError("unavailable");
+      if (res.status === 403) throw new SpotifyError("forbidden");
+      if (!res.ok) throw new SpotifyError("rejected");
       const body: unknown = await res.json().catch(() => null);
       return (isRecord(body) ? asString(body.product) : undefined) ?? "free";
     },
