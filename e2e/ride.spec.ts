@@ -79,7 +79,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(rideStatus(page)).toHaveText("Finished");
-  for (const name of ["Pause", "Resume", "Skip Step", "Finish", "+1%", "-1%"]) {
+  for (const name of ["Pause", "Skip step", "Finish", "Lap", "+1%", "-1%"]) {
     await expect(
       page.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
@@ -134,7 +134,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
 }) => {
   await prepareRide(page);
   const intensity = page.getByRole("group", { name: "Intensity", exact: true });
-  const value = page.getByLabel("Intensity as percent of plan");
+  const value = page.getByLabel("Intensity as percent of Target");
   const raise = intensity.getByRole("button", { name: "+1%", exact: true });
   const lower = intensity.getByRole("button", { name: "-1%", exact: true });
   await expect(value).toContainText("100%");
@@ -185,4 +185,52 @@ test("the Ride screen keeps the sidebar with every entry disabled, and no way ou
   await expect(
     page.locator(".bottom-menu, .sidebar-item").first(),
   ).toBeAttached();
+});
+
+test("one primary button toggles Pause and Resume, and the bar keeps its buttons", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  const bar = page.getByRole("group", { name: "Ride controls", exact: true });
+  const labels = () => bar.getByRole("button").allTextContents();
+  const riding = await labels();
+  await expect(bar.locator(".btn--primary")).toHaveText("Pause");
+  await expect(bar.locator(".btn--danger")).toHaveText("Discard…");
+  await bar.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(bar.locator(".btn--primary")).toHaveText("Resume");
+  await expect(
+    bar.getByRole("button", { name: "Pause", exact: true }),
+  ).toHaveCount(0);
+  const paused = await labels();
+  expect(paused.length).toBe(riding.length);
+  await bar.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(bar.locator(".btn--primary")).toHaveText("Pause");
+});
+
+test("the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const bar = page.locator(".control-bar");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  const handle = page.getByRole("button", { name: "Move controls" });
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--top/);
+  const barBox = await bar.boundingBox();
+  const gridBox = await page.locator(".ride-grid").boundingBox();
+  expect((barBox?.y ?? 1e9) < (gridBox?.y ?? 0)).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--top/);
+  await startPedalling(page);
+  await page.clock.fastForward("00:30");
+  await page.reload();
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Resume Ride" }).click();
+  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
 });

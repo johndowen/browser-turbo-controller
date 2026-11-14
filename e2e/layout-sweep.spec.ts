@@ -192,3 +192,25 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   await openSimulatedRide(page);
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
+
+for (const dock of ["bottom", "top"]) {
+  test(`the Ride screen fits the width with the control bar docked at the ${dock}`, async ({
+    page,
+  }) => {
+    await completeSetup(page);
+    await page.evaluate(
+      (d) => localStorage.setItem("turbo-ride-controls-dock", d),
+      dock,
+    );
+    await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+    await openSimulatedRide(page);
+    await expect(page.locator(`.control-bar--${dock}`)).toBeVisible();
+    expect(await layoutFaults(page), `Ride ${dock}`).toEqual([]);
+  });
+}
+
+test("the catalogue control bars fit the width", async ({ page }) => {
+  await page.goto("/#catalogue");
+  await expect(page.locator(".control-bar").first()).toBeVisible();
+  expect(await layoutFaults(page), "Catalogue control bars").toEqual([]);
+});

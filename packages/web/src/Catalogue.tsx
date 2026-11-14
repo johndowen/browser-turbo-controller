@@ -1,5 +1,6 @@
 import { parseWorkout, planWorkout } from "@turbo/core";
 import { type ReactNode, useState } from "react";
+import { ControlBar, type ControlBarProps } from "./ControlBar.js";
 import {
   Button,
   Card,
@@ -15,6 +16,23 @@ import {
 import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
 import { AppMark, SidebarItem } from "./Sidebar.js";
+
+const BAR: ControlBarProps = {
+  dock: "bottom",
+  onDock: () => undefined,
+  paused: false,
+  over: false,
+  intensity: 100,
+  lowerDisabled: false,
+  raiseDisabled: false,
+  onToggle: () => undefined,
+  onLower: () => undefined,
+  onRaise: () => undefined,
+  onSkip: () => undefined,
+  onLap: () => undefined,
+  onFinish: () => undefined,
+  onDiscard: () => undefined,
+};
 
 const SAMPLE = parseWorkout("Main\n-10m 60%\n-10m 90%\n-10m 70%");
 const CATALOGUE_PLAN = planWorkout(
@@ -160,6 +178,19 @@ export function Catalogue() {
         >
           One short sentence about this screen.
         </EmptyState>
+      </Section>
+      <Section name="Ride control bar">
+        <div className="control-bar-catalogue">
+          <ControlBar {...BAR} />
+          <ControlBar {...BAR} dock="top" paused />
+          <ControlBar
+            {...BAR}
+            intensity={125}
+            raiseDisabled
+            extra={<Button>Pair Turbo</Button>}
+          />
+          <ControlBar {...BAR} over intensity={75} lowerDisabled />
+        </div>
       </Section>
       <Section name="Dialog">
         <Button onClick={() => setOpen(true)}>Open dialog</Button>

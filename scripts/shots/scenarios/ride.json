@@ -8,6 +8,8 @@
     { "click": "Use simulated Turbo" },
     { "click": "Start Ride" },
     { "shot": "ride" },
+    { "click": "Move controls" },
+    { "shot": "ride-controls-top" },
     { "click": "Back to library" },
     { "shot": "ride-leave-confirm" },
     { "click": "Cancel" }

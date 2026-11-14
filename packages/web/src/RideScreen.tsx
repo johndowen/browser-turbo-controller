@@ -39,7 +39,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { ControlBar } from "./ControlBar.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
+import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import {
   arcFraction,
   onZoneColour,
@@ -162,6 +164,13 @@ export function RideScreen({
     source.kind === "new" && source.simulated === true,
   );
   const [discarded, setDiscarded] = useState(false);
+  const [dock, setDock] = useState<Dock>(() => readDock());
+  const [dockMoved, setDockMoved] = useState(false);
+  const moveDock = (next: Dock) => {
+    setDockMoved(true);
+    setDock(next);
+    saveDock(next);
+  };
   const [speed, setSpeed] = useState<Speed>(1);
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(
     null,
@@ -436,90 +445,30 @@ export function RideScreen({
     );
   }
 
-  return (
-    <section className="ride-screen">
-      <header className="ride-header">
-        <Button className="ride-back" onClick={() => void close()}>
-          <Icon name="back" />
-          Back to library
-        </Button>
-        <div className="ride-header__text">
-          <h2 className="ride-title-name">
-            {state?.name ?? (source.kind === "new" ? source.name : "")}
-          </h2>
-          {state ? (
-            <p className="ride-subtitle">{rideSubtitle(state)}</p>
-          ) : null}
-        </div>
-        <Chip className="ride-header__chip">Ride session</Chip>
-      </header>
-
-      {background || wakeLockProblem ? (
-        <p role="status" className="ride-notice">
-          {[background, wakeLockProblem].filter(Boolean).join(" ")}
-        </p>
-      ) : null}
-
-      {ride ? (
-        <div className="ride-actions" role="group" aria-label="Ride controls">
-          <Button disabled={over} onClick={() => act("Paused", ride.pause())}>
-            <Icon name="pause" />
-            Pause
-          </Button>
-          <Button disabled={over} onClick={() => act("Resumed", ride.resume())}>
-            <Icon name="play" />
-            Resume
-          </Button>
-          <div className="ride-intensity" role="group" aria-label="Intensity">
-            <Button
-              disabled={
-                over || ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT
-              }
-              onClick={() => act("Intensity lowered", ride.adjust(-1))}
-            >
-              <Icon name="minus" />
-              -1%
-            </Button>
-            <output aria-label="Intensity as percent of plan">
-              <span className="ride-pill-label">Intensity</span>
-              <b>{100 + ride.state.adjustment}%</b>
-            </output>
-            <Button
-              disabled={
-                over || ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT
-              }
-              onClick={() => act("Intensity raised", ride.adjust(1))}
-            >
-              <Icon name="plus" />
-              +1%
-            </Button>
-          </div>
-          <Button
-            disabled={over}
-            onClick={() => act("Step skipped", ride.skip())}
-          >
-            <Icon name="skip" />
-            Skip Step
-          </Button>
-          <Button disabled={over} onClick={() => act("Lap added", ride.lap())}>
-            <Icon name="lap" />
-            Lap
-          </Button>
-          <Button
-            disabled={over}
-            onClick={() => act("Ride finished and kept", ride.finish())}
-          >
-            <Icon name="finish" />
-            Finish
-          </Button>
-          <Button
-            variant="danger"
-            disabled={discarded}
-            onClick={() => void discard()}
-          >
-            <Icon name="trash" />
-            Discard…
-          </Button>
+  const controlBar = ride ? (
+    <ControlBar
+      dock={dock}
+      refocus={dockMoved}
+      onDock={moveDock}
+      paused={state?.phase === "paused"}
+      over={over}
+      discardDisabled={discarded}
+      intensity={100 + ride.state.adjustment}
+      lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
+      raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+      onToggle={() =>
+        state?.phase === "paused"
+          ? act("Resumed", ride.resume())
+          : act("Paused", ride.pause())
+      }
+      onLower={() => act("Intensity lowered", ride.adjust(-1))}
+      onRaise={() => act("Intensity raised", ride.adjust(1))}
+      onSkip={() => act("Step skipped", ride.skip())}
+      onLap={() => act("Lap added", ride.lap())}
+      onFinish={() => act("Ride finished and kept", ride.finish())}
+      onDiscard={() => void discard()}
+      extra={
+        <>
           {!over && state!.turbo === "dropped" && turbo.connected ? (
             <Button
               onClick={() =>
@@ -544,8 +493,36 @@ export function RideScreen({
               Pair heart-rate strap
             </Button>
           ) : null}
+        </>
+      }
+    />
+  ) : null;
+
+  return (
+    <section className="ride-screen">
+      <header className="ride-header">
+        <Button className="ride-back" onClick={() => void close()}>
+          <Icon name="back" />
+          Back to library
+        </Button>
+        <div className="ride-header__text">
+          <h2 className="ride-title-name">
+            {state?.name ?? (source.kind === "new" ? source.name : "")}
+          </h2>
+          {state ? (
+            <p className="ride-subtitle">{rideSubtitle(state)}</p>
+          ) : null}
         </div>
+        <Chip className="ride-header__chip">Ride session</Chip>
+      </header>
+
+      {background || wakeLockProblem ? (
+        <p role="status" className="ride-notice">
+          {[background, wakeLockProblem].filter(Boolean).join(" ")}
+        </p>
       ) : null}
+
+      {ride && dock === "top" ? controlBar : null}
 
       {ride && ride.musicState.status === "on" ? (
         <RideMusicControls
@@ -599,11 +576,11 @@ export function RideScreen({
               onSpeed={changeSpeed}
               onSkip={run}
               onDevice={device}
-              overlay
             />
           )}
         </div>
       </div>
+      {ride && dock === "bottom" ? controlBar : null}
     </section>
   );
 }

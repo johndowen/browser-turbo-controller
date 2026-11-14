@@ -51,13 +51,6 @@
   margin: 0 auto;
   grid-column: 1 / -1;
 }
-.ride-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  justify-content: center;
-  margin: var(--space-2) 0;
-}
 .ride-notice {
   background: var(--color-highlight);
   padding: var(--space-2) var(--space-3);
@@ -225,29 +218,6 @@
   color: var(--color-text);
   font-size: var(--text-lg);
 }
-.ride-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-}
-.ride-intensity {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.ride-intensity output {
-  display: block;
-  text-align: center;
-  min-width: 4em;
-}
-.ride-intensity output b {
-  display: block;
-  font-size: var(--text-xl);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
 .ride-card {
   margin: var(--space-2) 0;
 }
@@ -306,4 +276,60 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+}
+
+.control-bar {
+  position: sticky;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  margin: var(--space-2) 0;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+.control-bar--top {
+  top: var(--space-2);
+}
+.control-bar--bottom {
+  bottom: var(--space-2);
+}
+.control-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.control-bar__handle {
+  touch-action: none;
+  cursor: grab;
+}
+.control-bar__intensity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.control-bar__intensity output {
+  display: block;
+  text-align: center;
+  min-width: 4em;
+}
+.control-bar__intensity output b {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.control-bar-catalogue {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.control-bar-catalogue .control-bar {
+  position: static;
 }

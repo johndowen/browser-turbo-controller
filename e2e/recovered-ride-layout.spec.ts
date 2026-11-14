@@ -105,6 +105,7 @@ for (const withTurbo of [true, false]) {
       if (root.scrollWidth > root.clientWidth)
         out.push("page scrolls sideways");
       const rects: { n: string; r: DOMRect }[] = [];
+      const floating = (el: Element) => el.closest(".control-bar") !== null;
       for (const c of document.querySelectorAll("main button, main input")) {
         const r = c.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
@@ -112,7 +113,7 @@ for (const withTurbo of [true, false]) {
         if (r.left < -1 || r.right > vw + 1) out.push(`${n} outside screen`);
         if (c instanceof HTMLElement && c.scrollWidth > c.clientWidth + 1)
           out.push(`${n} cuts off its content`);
-        rects.push({ n, r });
+        if (!floating(c)) rects.push({ n, r });
       }
       for (const [i, a] of rects.entries())
         for (const b of rects.slice(i + 1))

@@ -46,7 +46,7 @@ const atTop = render(25);
 const atBottom = render(-25);
 vi.unstubAllGlobals();
 const intensityGroup = (h: string) =>
-  h.match(/<div class="ride-intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
+  h.match(/<div class="control-bar__intensity"[\s\S]*?<\/div>/)?.[0] ?? "";
 const card =
   html.match(/<section[^>]*ride-profile[\s\S]*?<\/section>/)?.[0] ?? "";
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
@@ -76,7 +76,7 @@ describe("Ride screen layout", () => {
     expect(group).not.toContain("disabled");
   });
 
-  it("shows Intensity as a percent of plan when raised and lowered, within 75% to 125%", () => {
+  it("shows Intensity as a percent of Target when raised and lowered, within 75% to 125%", () => {
     expect(raised).toContain("102%");
     expect(lowered).toContain("98%");
     expect(atTop).toContain("125%");
@@ -117,20 +117,19 @@ describe("Ride screen layout", () => {
       expect(sim).toContain(text);
   });
 
-  it("floats the open Simulator panel above the menu so Back and the Ride controls stay on screen", () => {
+  it("keeps the Simulator in the page flow so the control bar never covers it", () => {
     const sim = html.match(/<details[\s\S]*?<\/details>/)?.[0] ?? "";
-    expect(sim).toContain("preride-sim--overlay");
-    const rule =
-      readFileSync(new URL("./preRide.css", import.meta.url), "utf8").match(
-        /\.preride-sim--overlay \{[^}]*\}/,
-      )?.[0] ?? "";
-    expect(rule).toContain("position: fixed");
-    expect(rule).toContain("bottom: var(--menu-clearance)");
-    expect(rule).toMatch(/max-height: \d+dvh/);
+    expect(sim).not.toContain("preride-sim--overlay");
   });
 
   it("keeps the Rider's controls", () => {
-    for (const text of ["Pause", "Resume", "Skip Step", "Finish", "Discard"])
+    for (const text of [
+      "Pause",
+      "Skip step",
+      "Finish",
+      "Discard",
+      "Move controls",
+    ])
       expect(html).toContain(text);
   });
 
