@@ -1,4 +1,8 @@
-import { SpotifyError, type SpotifyPlayer } from "@turbo/core";
+import {
+  SpotifyError,
+  type SpotifyFailureKind,
+  type SpotifyPlayer,
+} from "@turbo/core";
 
 interface SdkPlayer {
   connect(): Promise<boolean>;
@@ -59,14 +63,18 @@ function loadSdk(): Promise<Sdk> {
   });
 }
 
-const failureKind = (event: string) =>
-  event === "authentication_error"
-    ? "rejected"
-    : event === "account_error"
-      ? "premium"
-      : event === "initialization_error"
-        ? "player"
-        : "unavailable";
+function failureKind(event: string): SpotifyFailureKind {
+  switch (event) {
+    case "authentication_error":
+      return "rejected";
+    case "account_error":
+      return "premium";
+    case "initialization_error":
+      return "player";
+    default:
+      return "unavailable";
+  }
+}
 
 export function browserSpotifyPlayer(): SpotifyPlayer {
   let token = "";
