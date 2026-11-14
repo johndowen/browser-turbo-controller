@@ -88,7 +88,11 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                   >
                     <td>{row.stepIndex + 1}</td>
                     <td>{lapName(row)}</td>
-                    <td>{formatClock(row.durationSeconds)}</td>
+                    <td>
+                      {isCurrent && timeLeft !== null
+                        ? timeLeft
+                        : formatClock(row.durationSeconds)}
+                    </td>
                     <td>{lapTarget(row)}</td>
                     <td className="lap-num">
                       {shown && row.averageHeartRate !== null

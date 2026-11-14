@@ -333,3 +333,29 @@ test("Ride messages sit in one place: confirmations go away, problems stay and s
   await page.clock.fastForward("00:30");
   await expect(problem).toBeVisible();
 });
+
+test("the active Lap's Duration counts down with the Current Lap card, holds while Paused and follows a skip", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const activeDuration = page
+    .getByRole("table", { name: "Laps" })
+    .locator('[aria-current="step"] td')
+    .nth(2);
+  const card = page.getByRole("region", { name: "Lap and Workout profile" });
+  await expect(activeDuration).toHaveText("20:00");
+  await startPedalling(page);
+  await page.clock.fastForward("05:00");
+  await expect(activeDuration).toHaveText("15:00");
+  await expect(card).toContainText("15:00");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.fastForward("01:00");
+  await expect(activeDuration).toHaveText("15:00");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.getByRole("button", { name: "Skip step", exact: true }).click();
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Main set");
+  await expect(activeDuration).toHaveText("30:00");
+  await expect(card).toContainText("30:00");
+});
