@@ -39,17 +39,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { askConfirm, useBack } from "./confirm.js";
+import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import {
   arcFraction,
   onZoneColour,
   RING_SWEEP_DEGREES,
   targetAngle,
 } from "./dial.js";
-import { formatClock } from "./format.js";
+import { formatClock, formatDuration } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
-import { Button } from "./components.js";
+import { Button, Chip } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -82,6 +82,11 @@ export function createSimulation(start = Date.now()) {
     heartRate: 90,
     heartRateAt: now(),
   };
+}
+
+export function rideSubtitle(state: RideState): string {
+  const type = state.plan.steps.length > 1 ? "Intervals" : "Steady";
+  return `${type} · ${formatDuration(state.plan.durationSeconds)} · FTP ${state.ftp} W`;
 }
 
 function status(state: RideState): string {
@@ -370,6 +375,7 @@ export function RideScreen({
   };
 
   useBack(() => void close());
+  useBrowserBack(() => void close());
   if (ride && !discarded && source.kind === "recovered")
     adoptConnectedTurbo(ride, devices);
   const state = ride?.state;
@@ -432,15 +438,21 @@ export function RideScreen({
 
   return (
     <section className="ride-screen">
-      <p className="ride-title">
-        <Button onClick={() => void close()}>
+      <header className="ride-header">
+        <Button className="ride-back" onClick={() => void close()}>
           <Icon name="back" />
-          Back to Library
+          Back to library
         </Button>
-        <b className="ride-title-name">
-          Ride: {state?.name ?? (source.kind === "new" ? source.name : "")}
-        </b>
-      </p>
+        <div className="ride-header__text">
+          <h2 className="ride-title-name">
+            {state?.name ?? (source.kind === "new" ? source.name : "")}
+          </h2>
+          {state ? (
+            <p className="ride-subtitle">{rideSubtitle(state)}</p>
+          ) : null}
+        </div>
+        <Chip className="ride-header__chip">Ride session</Chip>
+      </header>
 
       {background || wakeLockProblem ? (
         <p role="status" className="ride-notice">
@@ -567,28 +579,30 @@ export function RideScreen({
         </p>
       ) : null}
 
-      <div className="ride-main">
-        {state ? (
-          <RideStatus
-            state={state}
-            discarded={discarded}
-            onOpenDevices={onOpenDevices}
-          />
-        ) : (
-          <p>Press Start Ride to pair the simulated Turbo and begin.</p>
-        )}
-        {state ? <LapTable state={state} /> : null}
-        {realTurbo ? null : (
-          <Simulator
-            sim={sim}
-            speed={speed}
-            turboSimulated
-            onSpeed={changeSpeed}
-            onSkip={run}
-            onDevice={device}
-            overlay
-          />
-        )}
+      <div className="ride-grid">
+        <div className="ride-main">
+          {state ? (
+            <RideStatus
+              state={state}
+              discarded={discarded}
+              onOpenDevices={onOpenDevices}
+            />
+          ) : (
+            <p>Press Start Ride to pair the simulated Turbo and begin.</p>
+          )}
+          {state ? <LapTable state={state} /> : null}
+          {realTurbo ? null : (
+            <Simulator
+              sim={sim}
+              speed={speed}
+              turboSimulated
+              onSpeed={changeSpeed}
+              onSkip={run}
+              onDevice={device}
+              overlay
+            />
+          )}
+        </div>
       </div>
     </section>
   );

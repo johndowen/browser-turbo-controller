@@ -1,6 +1,6 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { describe, expect, it } from "vitest";
-import { MENU_ITEMS, showsMenu } from "./menu.js";
+import { MENU_ITEMS, showsMenu, sidebarDisabled } from "./menu.js";
 
 describe("bottom menu", () => {
   it("offers Workouts, Calendar, Fitness, Devices and Settings", () => {
@@ -22,6 +22,11 @@ describe("bottom menu", () => {
   it("shows on every screen except the Ride screen", () => {
     expect(showsMenu({ riding: false })).toBe(true);
     expect(showsMenu({ riding: true })).toBe(false);
+  });
+
+  it("keeps the sidebar on Ride with every entry disabled", () => {
+    expect(sidebarDisabled({ riding: true })).toBe(true);
+    expect(sidebarDisabled({ riding: false })).toBe(false);
   });
 });
 

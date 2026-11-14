@@ -84,7 +84,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
       page.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
   }
-  await page.getByRole("button", { name: "Back to Library" }).click();
+  await page.getByRole("button", { name: "Back to library" }).click();
   await expect(mainMenu(page)).toBeVisible();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
@@ -150,4 +150,39 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   await expect(value).toContainText("75%");
   await expect(lower).toBeDisabled();
   await expect(page.getByText("Target 90 W", { exact: true })).toBeVisible();
+});
+
+test("the Ride screen keeps the sidebar with every entry disabled, and no way out skips the confirmation", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  await expect(page.locator(".sidebar-item")).toHaveCount(6);
+  await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
+  await expect(page.locator(".bottom-menu")).toHaveCount(0);
+  await expect(page.getByText("Ride session", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Intervals · 1h00m · FTP 200 W/)).toBeVisible();
+
+  const dialog = page.getByRole("dialog", { name: "Confirm" });
+  const leave = [
+    () => page.getByRole("button", { name: "Back to library" }).click(),
+    () => page.goBack(),
+    () => page.keyboard.press("Escape"),
+  ];
+  for (const attempt of leave) {
+    await attempt();
+    await expect(dialog).toContainText("discard the Ride in progress");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("group", { name: "Ride controls", exact: true }),
+    ).toBeVisible();
+  }
+
+  await page.goBack();
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(page.locator(".sidebar-item:disabled")).toHaveCount(0);
+  await expect(
+    page.locator(".bottom-menu, .sidebar-item").first(),
+  ).toBeAttached();
 });

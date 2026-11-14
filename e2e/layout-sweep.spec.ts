@@ -4,6 +4,8 @@ import {
   layoutFaults,
   mainMenu,
   openBlankWorkout,
+  openSimulatedRide,
+  saveWorkout,
 } from "./helpers";
 
 const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
@@ -180,4 +182,13 @@ test("Settings fits the width with Apple Music connected and its Music section o
     await layoutFaults(page),
     "Settings with Apple Music and its Music section",
   ).toEqual([]);
+});
+
+test("the Ride screen fits the width, with the sidebar disabled", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });

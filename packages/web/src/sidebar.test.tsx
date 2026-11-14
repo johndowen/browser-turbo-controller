@@ -37,6 +37,20 @@ describe("rendered sidebar", () => {
     );
   });
 
+  it("disables every entry on the Ride screen, with none current", () => {
+    const h = renderToStaticMarkup(
+      <Sidebar
+        current={null}
+        disabled
+        onSelect={() => undefined}
+        onHelp={() => undefined}
+      />,
+    );
+    expect(h.match(/<button[^>]*disabled/g)).toHaveLength(6);
+    expect(h).not.toContain("aria-current");
+    expect(h).not.toContain("History");
+  });
+
   it("shows only from the desktop breakpoint", () => {
     const css = readFileSync(new URL("./sidebar.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.sidebar\s*\{\s*display:\s*none/);

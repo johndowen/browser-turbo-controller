@@ -23,6 +23,8 @@ export const MENU_ITEMS: readonly MenuItem[] = [
 
 export const showsMenu = (state: { riding: boolean }) => !state.riding;
 
+export const sidebarDisabled = (state: { riding: boolean }) => state.riding;
+
 export const SIDEBAR_ITEMS: readonly MenuItem[] = [
   { screen: "workouts", icon: "workouts", label: "Workouts" },
   { screen: "calendar", icon: "calendar", label: "Calendar" },

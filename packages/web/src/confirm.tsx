@@ -18,6 +18,20 @@ export function useBack(handler: () => void, enabled = true) {
   }, [enabled]);
 }
 
+export function useBrowserBack(handler: () => void) {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => {
+    history.pushState({ guard: true }, "");
+    const onPop = () => {
+      history.pushState({ guard: true }, "");
+      latest.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+}
+
 export function goBack() {
   backHandlers[backHandlers.length - 1]?.();
 }

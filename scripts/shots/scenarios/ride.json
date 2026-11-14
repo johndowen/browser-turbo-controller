@@ -7,6 +7,9 @@
     { "shot": "preride" },
     { "click": "Use simulated Turbo" },
     { "click": "Start Ride" },
-    { "shot": "ride" }
+    { "shot": "ride" },
+    { "click": "Back to library" },
+    { "shot": "ride-leave-confirm" },
+    { "click": "Cancel" }
   ]
 }
