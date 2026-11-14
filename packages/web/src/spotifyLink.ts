@@ -8,6 +8,7 @@ import {
   type SpotifyTokenStore,
   type SpotifyTokens,
 } from "@turbo/core";
+import { ITEM_FIELDS, parsePlaylistItem } from "./playlistItems";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -45,8 +46,6 @@ export function localStorageMusicSourceStore(): MusicSourceStore {
     },
   };
 }
-
-import { ITEM_FIELDS, parsePlaylistItem } from "./playlistItems";
 
 const API = "https://api.spotify.com/v1";
 
