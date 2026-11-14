@@ -1,0 +1,16 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "click": "+1 min" },
+    { "click": "+1 min" },
+    { "click": "Finish" },
+    { "shot": "ride-saved" }
+  ]
+}

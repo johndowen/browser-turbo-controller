@@ -243,6 +243,26 @@ for (const dock of ["bottom", "top"]) {
   });
 }
 
+test("the finished Ride screen fits the width and shows the Ride saved", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  const sim = simulator(page);
+  await sim.locator("summary").click();
+  await sim
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await page.waitForTimeout(1500);
+  await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  const saved = page.getByRole("region", { name: "Ride saved" });
+  await expect(saved).toContainText("Ride saved");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(await layoutFaults(page), "Ride screen, finished").toEqual([]);
+});
+
 test("the catalogue Ride readouts fit the width", async ({ page }) => {
   await page.goto("/#catalogue");
   await expect(page.getByLabel("Laps card")).toBeVisible();

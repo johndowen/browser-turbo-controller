@@ -51,6 +51,7 @@ import {
   PLACEHOLDER,
   PowerDial,
   ReadoutTile,
+  RideSaved,
   SummaryStrip,
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
@@ -134,6 +135,7 @@ export interface RideScreenProps {
   readonly appleMusic?: AppleMusicAccount;
   readonly appleMusicSources?: MusicSourceStore;
   readonly onOpenSettings?: () => void;
+  readonly onOpenCalendar?: () => void;
   readonly onClose: () => void;
 }
 
@@ -149,6 +151,7 @@ export function RideScreen({
   appleMusic,
   appleMusicSources,
   onOpenSettings,
+  onOpenCalendar,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -469,64 +472,69 @@ export function RideScreen({
     />
   );
 
-  const controlBar = ride ? (
-    <ControlBar
-      dock={dock}
-      refocus={dockMoved}
-      onDock={moveDock}
-      paused={paused}
-      over={over}
-      discardDisabled={discarded}
-      intensity={100 + ride.state.adjustment}
-      lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
-      raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
-      onToggle={() =>
-        paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
-      }
-      onLower={() => act("Intensity lowered", ride.adjust(-1))}
-      onRaise={() => act("Intensity raised", ride.adjust(1))}
-      onSkip={() => act("Step skipped", ride.skip())}
-      onLap={() => act("Lap added", ride.lap())}
-      onFinish={() => act("Ride finished and kept", ride.finish())}
-      onDiscard={() => void discard()}
-      extra={
-        <>
-          {!over && state!.turbo === "dropped" && turbo.connected ? (
-            <Button
-              onClick={() =>
-                act(
-                  "Turbo paired. It holds the low default until you Resume.",
-                  ride.pairTurbo(turbo),
-                )
-              }
-            >
-              Pair Turbo
-            </Button>
-          ) : null}
-          {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
-            <Button
-              onClick={() =>
-                act(
-                  "Heart-rate strap paired",
-                  ride.pairHeartRateStrap(sim.strap),
-                )
-              }
-            >
-              Pair heart-rate strap
-            </Button>
-          ) : null}
-        </>
-      }
-    />
-  ) : null;
+  const saved = !!state && !discarded && state.phase === "finished";
+  const savedLoad = state && saved ? liveStats(state).load : null;
+  const controlBar =
+    ride && !saved ? (
+      <ControlBar
+        dock={dock}
+        refocus={dockMoved}
+        onDock={moveDock}
+        paused={paused}
+        over={over}
+        discardDisabled={discarded}
+        intensity={100 + ride.state.adjustment}
+        lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
+        raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+        onToggle={() =>
+          paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
+        }
+        onLower={() => act("Intensity lowered", ride.adjust(-1))}
+        onRaise={() => act("Intensity raised", ride.adjust(1))}
+        onSkip={() => act("Step skipped", ride.skip())}
+        onLap={() => act("Lap added", ride.lap())}
+        onFinish={() => act("Ride saved", ride.finish())}
+        onDiscard={() => void discard()}
+        extra={
+          <>
+            {!over && state!.turbo === "dropped" && turbo.connected ? (
+              <Button
+                onClick={() =>
+                  act(
+                    "Turbo paired. It holds the low default until you Resume.",
+                    ride.pairTurbo(turbo),
+                  )
+                }
+              >
+                Pair Turbo
+              </Button>
+            ) : null}
+            {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
+              <Button
+                onClick={() =>
+                  act(
+                    "Heart-rate strap paired",
+                    ride.pairHeartRateStrap(sim.strap),
+                  )
+                }
+              >
+                Pair heart-rate strap
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+    ) : null;
 
   return (
     <section className="ride-screen">
       <header className="ride-header">
-        <Button className="ride-back" onClick={() => void close()}>
-          <Icon name="back" />
-          Back to library
-        </Button>
+        {saved ? null : (
+          <Button className="ride-back" onClick={() => void close()}>
+            <Icon name="back" />
+            Back to library
+          </Button>
+        )}
         <div className="ride-header__text">
           <h2 className="ride-title-name">
             {state?.name ?? (source.kind === "new" ? source.name : "")}
@@ -576,13 +584,23 @@ export function RideScreen({
         ) : null}
       </div>
       <div className="ride-toast" role="status" aria-live="polite">
-        {message && !message.bad ? (
+        {message && !message.bad && !saved ? (
           <span className="ride-toast__text">
             <Icon name="check" />
             {message.text}
           </span>
         ) : null}
       </div>
+
+      {saved && state ? (
+        <RideSaved
+          duration={formatClock(liveStats(state).elapsedSeconds)}
+          distance={(state.distance / 1000).toFixed(2)}
+          load={savedLoad === null ? PLACEHOLDER : savedLoad.toFixed(0)}
+          onOpenCalendar={onOpenCalendar}
+          onBack={() => void close()}
+        />
+      ) : null}
 
       {ride && dock === "top" ? controlBar : null}
 
@@ -648,6 +666,7 @@ function RideStatus({
     step.startSeconds + step.durationSeconds - state.workoutSeconds;
   const timeLeft = inWorkout ? formatClock(remaining) : null;
   const last = state.samples[state.samples.length - 1];
+  const current = state.phase === "finished" ? undefined : last;
   const lastGap = state.pauses[state.pauses.length - 1];
   const showPhase =
     state.phase === "paused" ||
@@ -660,14 +679,14 @@ function RideStatus({
     recoveredStatus(state).needsDevices;
   const number = (v: number | null | undefined, digits = 0) =>
     v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
-  const power = last?.power ?? null;
+  const power = current?.power ?? null;
   const zone =
     power === null ? null : (ZONES[zoneOf((power / state.ftp) * 100)] ?? null);
   const targetWatts =
     inWorkout && state.plan.watts
       ? targetPower({ ...state, phase: "riding" })
       : null;
-  const speedKmh = last?.speed == null ? null : last.speed * 3.6;
+  const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
     <>
@@ -682,12 +701,12 @@ function RideStatus({
           <div className="ride-pills ride-tiles">
             <ReadoutTile
               label="Heart rate"
-              value={number(last?.heartRate)}
+              value={number(current?.heartRate)}
               unit="bpm"
             />
             <ReadoutTile
               label="Cadence"
-              value={number(last?.cadence)}
+              value={number(current?.cadence)}
               unit="rpm"
             />
             <ReadoutTile
@@ -709,9 +728,16 @@ function RideStatus({
         <div className="ride-side">
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
-            name={currentRow ? lapName(currentRow) : "Cool-down"}
+            name={
+              state.phase === "finished"
+                ? "Finished"
+                : currentRow
+                  ? lapName(currentRow)
+                  : "Cool-down"
+            }
             target={currentRow ? lapDescription(currentRow) : null}
             timeLeft={timeLeft}
+            finished={state.phase === "finished" && !discarded}
             elapsed={formatClock(live.elapsedSeconds)}
             toGo={formatClock(live.remainingSeconds)}
           >

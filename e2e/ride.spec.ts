@@ -92,11 +92,21 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(rideStatus(page)).toHaveText("Finished");
-  for (const name of ["Pause", "Skip step", "Finish", "Lap", "+1%", "−1%"]) {
-    await expect(
-      page.getByRole("button", { name, exact: true }),
-    ).toBeDisabled();
+  const saved = page.getByRole("region", { name: "Ride saved" });
+  await expect(saved).toContainText("Ride saved");
+  await expect(saved).toContainText("Duration");
+  await expect(saved).toContainText("Distance");
+  await expect(saved).toContainText("Load");
+  await expect(saved.locator(".btn--primary")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Ride controls" })).toHaveCount(
+    0,
+  );
+  for (const name of ["Pause", "Resume"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
+      0,
+    );
   }
+  await expect(page.getByLabel("Power", { exact: true })).toHaveText("–");
   await page.getByRole("button", { name: "Back to library" }).click();
   await expect(mainMenu(page)).toBeVisible();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();

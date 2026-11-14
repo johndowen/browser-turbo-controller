@@ -21,6 +21,7 @@ import {
   CurrentLapCard,
   PowerDial,
   ReadoutTile,
+  RideSaved,
   SummaryStrip,
 } from "./RideReadouts.js";
 import { AppMark, SidebarItem } from "./Sidebar.js";
@@ -306,6 +307,16 @@ export function Catalogue() {
           />
           <ControlBar {...BAR} over intensity={75} lowerDisabled />
         </div>
+      </Section>
+      <Section name="Ride saved">
+        <RideSaved
+          duration="0:09"
+          distance="0.02"
+          load="1"
+          onOpenCalendar={() => {}}
+          onBack={() => {}}
+        />
+        <RideSaved duration="0:09" distance="0.02" load="1" onBack={() => {}} />
       </Section>
       <Section name="Notice">
         <Notice>Information: calm style, then it goes away.</Notice>
