@@ -4,15 +4,20 @@
 // biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: existing ARIA usage; separate accessibility review
 import {
   type ActionResult,
+  addSuggestedPlaylists,
   type Devices,
   focusWarning,
   type Gap,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
+  type MusicSourceStore,
   type PlannedStep,
+  prepareMusic,
   Ride,
   type RideFileStore,
+  type RideOptions,
   type RideState,
+  type SpotifyAccount,
   simulatedHeartRateStrap,
   simulatedTurbo,
   type Turbo,
@@ -40,9 +45,13 @@ import { Button } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapTable } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
+import type { PreRideMusicStatus } from "./PreRideMusic.js";
+import { RideMusicControls } from "./RideMusicControls.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
+import { loadGenre, saveGenre } from "./spotifyLink.js";
+import { browserSpotifyPlayer } from "./spotifyPlayer.js";
 import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
 
 export type Simulation = ReturnType<typeof createSimulation>;
@@ -104,6 +113,9 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
+  readonly spotify?: SpotifyAccount;
+  readonly musicSources?: MusicSourceStore;
+  readonly onOpenSettings?: () => void;
   readonly onClose: () => void;
 }
 
@@ -114,6 +126,9 @@ export function RideScreen({
   rideFiles,
   devices,
   onOpenDevices,
+  spotify,
+  musicSources,
+  onOpenSettings,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -183,8 +198,85 @@ export function RideScreen({
     refresh();
   };
 
-  const start = () => {
+  const [genre, setGenre] = useState(loadGenre);
+  const [setup, setSetup] = useState<{
+    busy: boolean;
+    problem: { message: string; reconnect: boolean } | null;
+    addError: string | null;
+  }>({ busy: false, problem: null, addError: null });
+
+  const musicStatus = (): PreRideMusicStatus | null => {
+    if (!spotify) return null;
+    if (spotify.status !== "connected") return "not-connected";
+    if (musicSources && Object.keys(musicSources.load()).length === 0)
+      return "needs-sources";
+    return "ready";
+  };
+  const status = musicStatus();
+
+  const addPlaylists = async () => {
+    if (!spotify || !musicSources) return;
+    setSetup({ busy: true, problem: null, addError: null });
+    let result = await addSuggestedPlaylists(spotify, musicSources);
+    if (!result.ok && result.reconnect) {
+      const signedIn = await spotify.connect();
+      if (signedIn.ok)
+        result = await addSuggestedPlaylists(spotify, musicSources);
+      else result = { ...result, message: signedIn.message };
+    }
+    setSetup({
+      busy: false,
+      problem: null,
+      addError: result.ok ? null : result.message,
+    });
+  };
+
+  const reconnect = async () => {
+    if (!spotify) return;
+    setSetup({ busy: true, problem: null, addError: null });
+    const result = await spotify.connect();
+    setSetup({
+      busy: false,
+      problem: result.ok ? null : { message: result.message, reconnect: true },
+      addError: null,
+    });
+  };
+
+  const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
+    let music: RideOptions["music"];
+    if (
+      withMusic &&
+      spotify &&
+      musicSources &&
+      status === "ready" &&
+      genre !== "off"
+    ) {
+      setSetup({ busy: true, problem: null, addError: null });
+      const prepared = await prepareMusic({
+        account: spotify,
+        sources: musicSources,
+        genre,
+        player: browserSpotifyPlayer(),
+        wait: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+        online: navigator.onLine,
+      });
+      if (prepared.kind === "problem") {
+        setSetup({
+          busy: false,
+          problem: { message: prepared.message, reconnect: prepared.reconnect },
+          addError: null,
+        });
+        return;
+      }
+      setSetup({ busy: false, problem: null, addError: null });
+      if (prepared.kind === "ready")
+        music = {
+          provider: prepared.provider,
+          genre,
+          sources: prepared.sources,
+        };
+    }
     const result = Ride.start({
       name: source.name,
       text: source.text,
@@ -195,6 +287,7 @@ export function RideScreen({
       powerMeter,
       clock: sim.clock,
       file: rideFiles.file(crypto.randomUUID()),
+      ...(music ? { music } : {}),
     });
     if (result.ok) {
       setRide(result.ride);
@@ -259,7 +352,27 @@ export function RideScreen({
         onBack={() => void close()}
         onOpenDevices={onOpenDevices}
         onUseSimulated={() => setUseSimulated(true)}
-        onStart={start}
+        onStart={() => void start()}
+        music={
+          status
+            ? {
+                status,
+                genre,
+                onGenre: (g) => {
+                  setGenre(g);
+                  saveGenre(g);
+                  setSetup((m) => ({ ...m, problem: null }));
+                },
+                problem: setup.problem,
+                busy: setup.busy,
+                addError: setup.addError,
+                onOpenSettings: () => onOpenSettings?.(),
+                onAddPlaylists: () => void addPlaylists(),
+                onReconnect: () => void reconnect(),
+                onRideWithoutMusic: () => void start(false),
+              }
+            : undefined
+        }
         onSpeed={changeSpeed}
         onSkip={run}
         onDevice={device}
@@ -370,6 +483,29 @@ export function RideScreen({
             </Button>
           ) : null}
         </div>
+      ) : null}
+
+      {ride && ride.musicState.status === "on" ? (
+        <RideMusicControls
+          volume={ride.musicLevel.volume}
+          muted={ride.musicLevel.muted}
+          disabled={over}
+          onVolume={(v) => {
+            ride.setMusicVolume(v);
+            refresh();
+          }}
+          onMuted={(m) => {
+            ride.setMusicMuted(m);
+            refresh();
+          }}
+          onNextSong={() => act("Next song", ride.nextSong())}
+        />
+      ) : null}
+
+      {ride?.musicState.status === "silent" ? (
+        <p role="status" className="ride-message ride-music-notice">
+          Music stopped. The Ride carries on.
+        </p>
       ) : null}
 
       {message ? (

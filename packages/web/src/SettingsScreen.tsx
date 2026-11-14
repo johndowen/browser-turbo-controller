@@ -3,9 +3,11 @@ import {
   type Devices,
   deleteAllData,
   type Library,
+  type MusicSourceStore,
   parseBackup,
   type RideFileStore,
   restoreBackup,
+  SpotifyAccount,
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
@@ -18,6 +20,12 @@ import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
+import { SpotifyConnection } from "./SpotifyConnection.js";
+import {
+  browserSpotifyLink,
+  localStorageMusicSourceStore,
+  localStorageTokenStore,
+} from "./spotifyLink.js";
 import { downloadFile } from "./storage.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -39,6 +47,8 @@ export function SettingsScreen({
   onOpenHelp,
   connectionsOpen = false,
   deviceSearch,
+  spotify,
+  musicSources,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -49,8 +59,18 @@ export function SettingsScreen({
   onOpenHelp: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
+  spotify?: SpotifyAccount;
+  musicSources?: MusicSourceStore;
 }) {
   useBack(onBack);
+  const [account] = useState(
+    () =>
+      spotify ??
+      new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
+  );
+  const [sources] = useState(
+    () => musicSources ?? localStorageMusicSourceStore(),
+  );
   const [backup, setBackup] = useState<{
     text: string;
     failed: boolean;
@@ -196,6 +216,7 @@ export function SettingsScreen({
               return result;
             }}
           />
+          <SpotifyConnection account={account} sources={sources} />
         </Section>
         <Section title="Data">
           {rideFiles ? (

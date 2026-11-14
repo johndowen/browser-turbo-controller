@@ -1,0 +1,255 @@
+export interface SpotifyTokens {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly expiresAt: number;
+  readonly scope?: string;
+}
+
+export const PLAYLIST_SCOPE = "playlist-modify-private";
+
+export type SpotifyFailureKind = "denied" | "rejected" | "unavailable";
+
+export class SpotifyError extends Error {
+  constructor(
+    readonly kind: SpotifyFailureKind,
+    message = kind,
+  ) {
+    super(message);
+  }
+}
+
+export interface SpotifyLink {
+  signIn(): Promise<SpotifyTokens>;
+  refresh(refreshToken: string): Promise<SpotifyTokens>;
+  product(accessToken: string): Promise<string>;
+  ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
+  playlistTrackIds(accessToken: string, playlistId: string): Promise<string[]>;
+  playlistTracks(
+    accessToken: string,
+    playlistId: string,
+  ): Promise<SpotifyTrackInfo[]>;
+  createPlaylist(accessToken: string, name: string): Promise<string>;
+  addTracks(
+    accessToken: string,
+    playlistId: string,
+    trackIds: readonly string[],
+  ): Promise<void>;
+}
+
+export interface SpotifyTrackInfo {
+  readonly id: string;
+  readonly durationSeconds: number;
+}
+
+export interface SpotifyPlaylistRef {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface SpotifyTokenStore {
+  load(): SpotifyTokens | null;
+  save(tokens: SpotifyTokens): void;
+  clear(): void;
+}
+
+export function memoryTokenStore(
+  initial: SpotifyTokens | null = null,
+): SpotifyTokenStore {
+  let tokens = initial;
+  return {
+    load: () => tokens,
+    save(t) {
+      tokens = t;
+    },
+    clear() {
+      tokens = null;
+    },
+  };
+}
+
+export type SpotifyStatus = "connected" | "not-connected" | "needs-premium";
+
+export type ConnectResult =
+  | { readonly ok: true; readonly status: SpotifyStatus }
+  | { readonly ok: false; readonly message: string };
+
+export const PREMIUM_MESSAGE = "Music needs Spotify Premium.";
+
+const REFRESH_MARGIN_MS = 60_000;
+
+export class SpotifyAccount {
+  private status_: SpotifyStatus;
+  private readonly failureListeners = new Set<(message: string) => void>();
+
+  constructor(
+    private readonly link: SpotifyLink,
+    private readonly store: SpotifyTokenStore,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.status_ = store.load() ? "connected" : "not-connected";
+  }
+
+  get canCreatePlaylists(): boolean {
+    return (
+      this.store.load()?.scope?.split(" ").includes(PLAYLIST_SCOPE) ?? false
+    );
+  }
+
+  get spotifyLink(): SpotifyLink {
+    return this.link;
+  }
+
+  get status(): SpotifyStatus {
+    return this.status_;
+  }
+
+  get connected(): boolean {
+    return this.status_ === "connected";
+  }
+
+  async connect(): Promise<ConnectResult> {
+    try {
+      const tokens = await this.link.signIn();
+      const product = await this.link.product(tokens.accessToken);
+      if (product !== "premium") {
+        this.drop();
+        this.status_ = "needs-premium";
+        return { ok: false, message: PREMIUM_MESSAGE };
+      }
+      this.store.save(tokens);
+      this.status_ = "connected";
+      return { ok: true, status: "connected" };
+    } catch (e) {
+      this.drop();
+      return { ok: false, message: failureMessage(e) };
+    }
+  }
+
+  disconnect(): void {
+    this.drop();
+  }
+
+  async accessToken(): Promise<string | null> {
+    const tokens = this.store.load();
+    if (!tokens) return null;
+    if (tokens.expiresAt - this.now() > REFRESH_MARGIN_MS)
+      return tokens.accessToken;
+    try {
+      const fresh = await this.link.refresh(tokens.refreshToken);
+      this.store.save(fresh);
+      return fresh.accessToken;
+    } catch (e) {
+      const outage = e instanceof SpotifyError && e.kind === "unavailable";
+      if (!outage) this.drop();
+      this.report(failureMessage(e));
+      return null;
+    }
+  }
+
+  onFailure(listener: (message: string) => void): () => void {
+    this.failureListeners.add(listener);
+    return () => void this.failureListeners.delete(listener);
+  }
+
+  private report(message: string) {
+    for (const l of this.failureListeners) l(message);
+  }
+
+  private drop() {
+    this.store.clear();
+    this.status_ = "not-connected";
+  }
+}
+
+export function failureMessage(e: unknown): string {
+  if (e instanceof SpotifyError) {
+    switch (e.kind) {
+      case "denied":
+        return "Spotify sign-in was cancelled.";
+      case "rejected":
+        return "Spotify sign-in expired. Connect Spotify again.";
+      case "unavailable":
+        return "Spotify could not be reached.";
+    }
+  }
+  return "Spotify could not be reached.";
+}
+
+export interface FakeSpotifyLink extends SpotifyLink {
+  plan: string;
+  signInError: SpotifyError | null;
+  refreshError: SpotifyError | null;
+  refreshes: string[];
+  signIns: number;
+  grantedScope: string;
+  trackSeconds: number;
+  playlists: Map<string, { name: string; tracks: string[] }>;
+  playlistError: SpotifyError | null;
+  failAddTracksAfter: number | null;
+}
+
+export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
+  let n = 0;
+  const issue = (): SpotifyTokens => ({
+    accessToken: `access-${++n}`,
+    refreshToken: `refresh-${n}`,
+    expiresAt: now() + 3_600_000,
+    scope: link.grantedScope,
+  });
+  let ids = 0;
+  const link: FakeSpotifyLink = {
+    plan: "premium",
+    signInError: null,
+    refreshError: null,
+    refreshes: [],
+    signIns: 0,
+    grantedScope: `streaming ${PLAYLIST_SCOPE}`,
+    trackSeconds: 180,
+    playlists: new Map(),
+    playlistError: null,
+    failAddTracksAfter: null,
+    async signIn() {
+      link.signIns++;
+      if (link.signInError) throw link.signInError;
+      return issue();
+    },
+    async refresh(refreshToken) {
+      link.refreshes.push(refreshToken);
+      if (link.refreshError) throw link.refreshError;
+      return issue();
+    },
+    async product() {
+      return link.plan;
+    },
+    async ownPlaylists() {
+      if (link.playlistError) throw link.playlistError;
+      return [...link.playlists].map(([id, p]) => ({ id, name: p.name }));
+    },
+    async playlistTrackIds(_token, playlistId) {
+      if (link.playlistError) throw link.playlistError;
+      return [...(link.playlists.get(playlistId)?.tracks ?? [])];
+    },
+    async playlistTracks(_token, playlistId) {
+      if (link.playlistError) throw link.playlistError;
+      return (link.playlists.get(playlistId)?.tracks ?? []).map((id) => ({
+        id,
+        durationSeconds: link.trackSeconds,
+      }));
+    },
+    async createPlaylist(_token, name) {
+      if (link.playlistError) throw link.playlistError;
+      const id = `playlist-${++ids}`;
+      link.playlists.set(id, { name, tracks: [] });
+      return id;
+    },
+    async addTracks(_token, playlistId, trackIds) {
+      if (link.playlistError) throw link.playlistError;
+      if (link.failAddTracksAfter !== null) {
+        if (link.failAddTracksAfter <= 0) throw new SpotifyError("unavailable");
+        link.failAddTracksAfter--;
+      }
+      link.playlists.get(playlistId)?.tracks.push(...trackIds);
+    },
+  };
+  return link;
+}

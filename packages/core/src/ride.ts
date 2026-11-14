@@ -1,6 +1,16 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 import type { Device, Reading, Turbo } from "./device.js";
+import type { MusicProblem, MusicProvider } from "./music.js";
+import {
+  buildSoundtrack,
+  type EnergyTier,
+  type MusicSources,
+  type SoundtrackEntry,
+  type TierSegment,
+  tierAt,
+  tierSegments,
+} from "./soundtrack.js";
 import {
   DEFAULT_RIDER_WEIGHT,
   type SpeedModel,
@@ -35,6 +45,32 @@ export type RideEvent =
       readonly powerMeter?: boolean;
       readonly speedModel?: SpeedModel;
     }
+  | {
+      readonly type: "soundtrack-plan";
+      readonly ts: number;
+      readonly genre: string;
+      readonly entries: readonly SoundtrackEntry[];
+    }
+  | {
+      readonly type: "music-stopped";
+      readonly ts: number;
+      readonly workoutSecond: number;
+      readonly reason: MusicStopReason;
+      readonly message?: string;
+    }
+  | {
+      readonly type: "track-start";
+      readonly ts: number;
+      readonly trackId: string;
+      readonly tier: EnergyTier;
+      readonly workoutSecond: number;
+    }
+  | {
+      readonly type: "track-end";
+      readonly ts: number;
+      readonly trackId: string;
+      readonly reason: TrackEnd;
+    }
   | { readonly type: "pedal"; readonly ts: number }
   | {
       readonly type: "sample";
@@ -62,6 +98,28 @@ export type RideEvent =
   | { readonly type: "heart-rate-return"; readonly ts: number }
   | { readonly type: "finish"; readonly ts: number }
   | { readonly type: "crash-recovery"; readonly ts: number };
+
+export type MusicStopReason = MusicProblem | "unavailable" | "failed";
+
+export type MusicState =
+  | { readonly status: "off" }
+  | { readonly status: "on" }
+  | {
+      readonly status: "silent";
+      readonly reason: MusicStopReason;
+      readonly message?: string;
+      readonly workoutSecond: number;
+    };
+
+export type TrackEnd =
+  | "ended"
+  | "cut"
+  | "workout-over"
+  | "ride-over"
+  | "failed"
+  | "skip"
+  | "next-song"
+  | "crash";
 
 export type RidePhase =
   | "waiting"
@@ -190,6 +248,11 @@ function apply(s: State, event: RideEvent): void {
   switch (event.type) {
     case "ride-start":
       throw new Error("A Ride File has only one ride-start, on its first line");
+    case "soundtrack-plan":
+    case "track-start":
+    case "track-end":
+    case "music-stopped":
+      break;
     case "pedal":
       s.phase = "riding";
       s.pedalled = true;
@@ -315,11 +378,49 @@ function foldEvents(events: readonly RideEvent[]): State {
   return s;
 }
 
-const parseLines = (lines: readonly string[]) =>
-  lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent);
+const EVENT_TYPES: ReadonlySet<string> = new Set<RideEvent["type"]>([
+  "ride-start",
+  "soundtrack-plan",
+  "music-stopped",
+  "track-start",
+  "track-end",
+  "pedal",
+  "sample",
+  "pause",
+  "resume",
+  "adjust",
+  "skip",
+  "lap",
+  "turbo-drop",
+  "turbo-return",
+  "heart-rate-drop",
+  "heart-rate-return",
+  "finish",
+  "crash-recovery",
+]);
+
+function isRideEvent(value: unknown): value is RideEvent {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("type" in value) || !("ts" in value)) return false;
+  return (
+    typeof value.type === "string" &&
+    EVENT_TYPES.has(value.type) &&
+    typeof value.ts === "number"
+  );
+}
+
+function parseLine(line: string): RideEvent {
+  const parsed: unknown = JSON.parse(line);
+  if (!isRideEvent(parsed))
+    throw new Error("A Ride File line is not a ride event");
+  return parsed;
+}
+
+export const parseRideLines = (lines: readonly string[]) =>
+  lines.filter((l) => l.trim() !== "").map(parseLine);
 
 export function foldRideFile(lines: readonly string[]): RideState {
-  return foldEvents(parseLines(lines));
+  return foldEvents(parseRideLines(lines));
 }
 
 export function targetPower(s: RideState): number {
@@ -359,6 +460,7 @@ export type StartResult =
 export interface RecoverOptions {
   readonly file: RideFile;
   readonly clock: Clock;
+  readonly music?: RideOptions["music"];
 }
 
 export interface RideOptions {
@@ -371,6 +473,33 @@ export interface RideOptions {
   readonly riderWeight?: number;
   readonly clock: Clock;
   readonly file: RideFile;
+  readonly music?: {
+    readonly provider: MusicProvider;
+    readonly genre: string;
+    readonly sources: MusicSources;
+  };
+}
+
+interface Playing {
+  readonly trackId: string;
+  readonly tier: EnergyTier;
+  readonly length: number;
+  offset: number;
+  anchorSecond: number;
+  endSecond: number;
+  cut: boolean;
+  paused: boolean;
+  cutBy?: TrackEnd;
+}
+
+interface Music {
+  readonly provider: MusicProvider;
+  readonly sources: MusicSources;
+  readonly segments: readonly TierSegment[];
+  entries: SoundtrackEntry[];
+  readonly played: Set<string>;
+  playing: Playing | null;
+  unsubscribe: () => void;
 }
 
 const OK: ActionResult = { ok: true };
@@ -379,11 +508,15 @@ const refuse = (message: string): ActionResult => ({ ok: false, message });
 export class Ride {
   private discarded = false;
   private lastSent: number | null = null;
+  private musicVolume = 1;
+  private musicMuted = false;
   private turbo: Turbo | null = null;
   private strap: Device | null = null;
   private meter: Device | null = null;
   private unsubscribeTurbo: (() => void) | null = null;
   private unsubscribeStrap: (() => void) | null = null;
+  private music: Music | null = null;
+  private silence: Extract<MusicState, { status: "silent" }> | null = null;
 
   private constructor(
     private readonly s: State,
@@ -446,13 +579,15 @@ export class Ride {
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
     ride.meter = options.powerMeter ?? null;
+    if (options.music && options.music.genre !== "off")
+      ride.startMusic(options.music);
     return { ok: true, ride };
   }
 
   static recover(options: RecoverOptions): StartResult {
     let state: State;
     try {
-      state = foldEvents(parseLines(options.file.lines()));
+      state = foldEvents(parseRideLines(options.file.lines()));
     } catch {
       return {
         ok: false,
@@ -463,12 +598,52 @@ export class Ride {
     if (state.phase === "finished")
       return { ok: false, message: "This Ride is already finished." };
     const ride = new Ride(state, options.file, options.clock);
+    const played = new Set<string>();
+    let open: string | null = null;
+    for (const line of parseRideLines(options.file.lines())) {
+      if (line.type === "track-start") {
+        played.add(line.trackId);
+        open = line.trackId;
+      } else if (line.type === "track-end") open = null;
+    }
+    if (open !== null)
+      ride.logMusic({
+        type: "track-end",
+        ts: ride.now(),
+        trackId: open,
+        reason: "crash",
+      });
     ride.record({ type: "crash-recovery", ts: ride.now() });
+    const music = options.music;
+    if (music && music.genre !== "off") ride.startMusic(music, played);
     return { ok: true, ride };
   }
 
   get state(): RideState {
     return this.s;
+  }
+
+  get musicState(): MusicState {
+    if (this.silence) return this.silence;
+    return this.music ? { status: "on" } : { status: "off" };
+  }
+
+  get musicLevel(): { readonly volume: number; readonly muted: boolean } {
+    return { volume: this.musicVolume, muted: this.musicMuted };
+  }
+
+  setMusicVolume(volume: number): ActionResult {
+    if (!this.music) return refuse("There is no music to adjust.");
+    this.musicVolume = Math.min(1, Math.max(0, volume));
+    this.music.provider.setVolume(this.musicVolume);
+    return OK;
+  }
+
+  setMusicMuted(muted: boolean): ActionResult {
+    if (!this.music) return refuse("There is no music to adjust.");
+    this.musicMuted = muted;
+    this.music.provider.setMuted(muted);
+    return OK;
   }
 
   get target(): number {
@@ -628,6 +803,9 @@ export class Ride {
     if (this.discarded) return;
     this.discarded = true;
     this.file.clear();
+    this.music?.provider.pause();
+    this.music?.unsubscribe();
+    this.music = null;
     this.sendLowDefault();
     this.stopListening();
   }
@@ -703,8 +881,228 @@ export class Ride {
   }
 
   private record(event: RideEvent): void {
+    const before = event.type === "skip" ? this.musicPosition() : null;
     this.file.append(JSON.stringify(event));
     apply(this.s, event);
+    if (event.type === "skip") this.musicSkipped(before);
+    this.syncMusic();
+  }
+
+  private startMusic(
+    options: NonNullable<RideOptions["music"]>,
+    played: ReadonlySet<string> = new Set(),
+  ): void {
+    const { plan } = this.s;
+    const segments = tierSegments(plan.percent, plan.durationSeconds);
+    const entries = buildSoundtrack({
+      segments,
+      sources: options.sources,
+      exclude: played,
+      fromSecond: this.s.workoutSeconds,
+    });
+    this.file.append(
+      JSON.stringify({
+        type: "soundtrack-plan",
+        ts: this.now(),
+        genre: options.genre,
+        entries,
+      } satisfies RideEvent),
+    );
+    const music: Music = {
+      provider: options.provider,
+      sources: options.sources,
+      segments,
+      entries,
+      played: new Set(played),
+      playing: null,
+      unsubscribe: () => {},
+    };
+    if (!options.provider.connected) {
+      this.stopMusic(options.provider.problem ?? "unavailable");
+      return;
+    }
+    music.unsubscribe = options.provider.onFailure((message) =>
+      this.musicFailed(message),
+    );
+    this.music = music;
+  }
+
+  private musicPosition(): number | null {
+    const playing = this.music?.playing;
+    if (!playing) return null;
+    return playing.offset + (this.s.workoutSeconds - playing.anchorSecond);
+  }
+
+  private musicSkipped(position: number | null): void {
+    const m = this.music;
+    if (!m) return;
+    const t = this.s.workoutSeconds;
+    const playing = m.playing;
+    const keep =
+      playing && position !== null && playing.tier === this.currentTier()
+        ? playing
+        : null;
+    if (keep) {
+      keep.offset = position ?? 0;
+      keep.anchorSecond = t;
+    } else if (playing) {
+      playing.cut = true;
+      playing.cutBy = "skip";
+    }
+    m.entries = buildSoundtrack({
+      segments: m.segments,
+      sources: m.sources,
+      exclude: m.played,
+      fromSecond: t,
+      continuing: keep
+        ? {
+            trackId: keep.trackId,
+            tier: keep.tier,
+            remainingSeconds: Math.round(keep.length - keep.offset),
+          }
+        : undefined,
+    });
+  }
+
+  nextSong(): ActionResult {
+    const m = this.music;
+    const playing = m?.playing;
+    const none = refuse("There is no other song for this part of the Workout.");
+    if (!m || !playing || this.s.phase !== "riding") return none;
+    const t = this.s.workoutSeconds;
+    const segment = m.segments.find(
+      (seg) => seg.startSecond <= t && t < seg.endSecond,
+    );
+    if (!segment || segment.tier !== playing.tier) return none;
+    const later = m.entries.filter((e) => e.startSecond >= segment.endSecond);
+    const taken = new Set([...m.played, ...later.map((e) => e.trackId)]);
+    const next = m.sources[segment.tier].find(
+      (track) => !taken.has(track.id) && track.durationSeconds > 0,
+    );
+    if (!next) return none;
+    const rest = buildSoundtrack({
+      segments: [segment],
+      sources: m.sources,
+      exclude: new Set([...taken, next.id]),
+      fromSecond: t,
+      continuing: {
+        trackId: next.id,
+        tier: segment.tier,
+        remainingSeconds: next.durationSeconds,
+      },
+    });
+    m.entries = [...rest, ...later];
+    this.stopTrack("next-song");
+    const first = rest[0];
+    if (first) this.startTrack(m, first);
+    return OK;
+  }
+
+  private currentTier(): EnergyTier | null {
+    return this.music
+      ? tierAt(this.music.segments, this.s.workoutSeconds)
+      : null;
+  }
+
+  private syncMusic(): void {
+    const m = this.music;
+    if (!m) return;
+    const { phase, workoutSeconds: t } = this.s;
+    const riding = phase === "riding";
+    if (!riding && phase !== "paused" && phase !== "waiting") {
+      this.stopTrack(phase === "finished" ? "ride-over" : "workout-over");
+      return;
+    }
+    if (phase === "waiting") return;
+    const playing = m.playing;
+    if (phase === "paused") {
+      if (playing && !playing.paused) {
+        m.provider.pause();
+        playing.paused = true;
+      }
+      return;
+    }
+    const entry = m.entries.find((e) => e.startSecond <= t && t < e.endSecond);
+    if (playing && entry && entry.trackId === playing.trackId) {
+      playing.endSecond = entry.endSecond;
+      playing.cut = entry.cut;
+      if (playing.paused) {
+        m.provider.resume();
+        playing.paused = false;
+      }
+      return;
+    }
+    if (playing) {
+      const ended = playing.endSecond <= t && !playing.cut;
+      this.stopTrack(ended ? "ended" : (playing.cutBy ?? "cut"), !ended);
+    }
+    if (entry) this.startTrack(m, entry);
+  }
+
+  private startTrack(m: Music, entry: SoundtrackEntry): void {
+    const length =
+      m.sources[entry.tier].find((track) => track.id === entry.trackId)
+        ?.durationSeconds ?? entry.endSecond - entry.startSecond;
+    m.played.add(entry.trackId);
+    m.playing = {
+      trackId: entry.trackId,
+      tier: entry.tier,
+      length,
+      offset: 0,
+      anchorSecond: entry.startSecond,
+      endSecond: entry.endSecond,
+      cut: entry.cut,
+      paused: false,
+    };
+    this.logMusic({
+      type: "track-start",
+      ts: this.now(),
+      trackId: entry.trackId,
+      tier: entry.tier,
+      workoutSecond: this.s.workoutSeconds,
+    });
+    m.provider.play(entry.trackId, 0);
+  }
+
+  private stopTrack(reason: TrackEnd, fade = reason !== "ended"): void {
+    const m = this.music;
+    const playing = m?.playing;
+    if (!m || !playing) return;
+    m.playing = null;
+    if (fade && !playing.paused) m.provider.fadeOut();
+    this.logMusic({
+      type: "track-end",
+      ts: this.now(),
+      trackId: playing.trackId,
+      reason,
+    });
+  }
+
+  private logMusic(event: RideEvent): void {
+    this.file.append(JSON.stringify(event));
+    apply(this.s, event);
+  }
+
+  private musicFailed(message: string): void {
+    const m = this.music;
+    if (!m) return;
+    this.stopTrack("failed", false);
+    m.unsubscribe();
+    this.music = null;
+    this.stopMusic("failed", message);
+  }
+
+  private stopMusic(reason: MusicStopReason, message?: string): void {
+    const workoutSecond = this.s.workoutSeconds;
+    const detail = message === undefined ? {} : { message };
+    this.silence = { status: "silent", reason, workoutSecond, ...detail };
+    this.logMusic({
+      type: "music-stopped",
+      ts: this.now(),
+      workoutSecond,
+      reason,
+      ...detail,
+    });
   }
 
   private applyTarget(): void {

@@ -1,0 +1,136 @@
+import { SpotifyError, type SpotifyPlayer } from "@turbo/core";
+
+interface SdkPlayer {
+  connect(): Promise<boolean>;
+  disconnect(): void;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  setVolume(volume: number): Promise<void>;
+  activateElement(): Promise<void>;
+  addListener(event: string, listener: (data: unknown) => void): void;
+}
+interface Sdk {
+  Player: new (options: {
+    name: string;
+    getOAuthToken: (give: (token: string) => void) => void;
+    volume: number;
+  }) => SdkPlayer;
+}
+
+const isSdk = (v: unknown): v is Sdk =>
+  typeof v === "object" &&
+  v !== null &&
+  "Player" in v &&
+  typeof v.Player === "function";
+
+const readyDeviceId = (data: unknown) =>
+  typeof data === "object" &&
+  data !== null &&
+  "device_id" in data &&
+  typeof data.device_id === "string"
+    ? data.device_id
+    : null;
+
+const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
+const SDK_WAIT_MS = 10_000;
+
+function loadSdk(): Promise<Sdk> {
+  const present: unknown = Reflect.get(window, "Spotify");
+  if (isSdk(present)) return Promise.resolve(present);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new SpotifyError("unavailable")),
+      SDK_WAIT_MS,
+    );
+    Reflect.set(window, "onSpotifyWebPlaybackSDKReady", () => {
+      clearTimeout(timer);
+      const loaded: unknown = Reflect.get(window, "Spotify");
+      if (isSdk(loaded)) resolve(loaded);
+      else reject(new SpotifyError("unavailable"));
+    });
+    const script = document.createElement("script");
+    script.src = SDK_URL;
+    script.async = true;
+    script.onerror = () => {
+      clearTimeout(timer);
+      reject(new SpotifyError("unavailable"));
+    };
+    document.head.append(script);
+  });
+}
+
+export function browserSpotifyPlayer(): SpotifyPlayer {
+  let token = "";
+  let ready: Promise<{ player: SdkPlayer; deviceId: string }> | null = null;
+  const start = () => {
+    ready ??= (async () => {
+      const sdk = await loadSdk();
+      const player = new sdk.Player({
+        name: "Turbo",
+        getOAuthToken: (give) => give(token),
+        volume: 1,
+      });
+      void player.activateElement();
+      return new Promise<{ player: SdkPlayer; deviceId: string }>(
+        (resolve, reject) => {
+          player.addListener("ready", (data) => {
+            const deviceId = readyDeviceId(data);
+            if (deviceId === null) reject(new SpotifyError("unavailable"));
+            else resolve({ player, deviceId });
+          });
+          for (const event of [
+            "initialization_error",
+            "authentication_error",
+            "account_error",
+            "playback_error",
+          ])
+            player.addListener(event, () =>
+              reject(
+                new SpotifyError(
+                  event === "authentication_error" ? "rejected" : "unavailable",
+                ),
+              ),
+            );
+          void player.connect().then((ok) => {
+            if (!ok) reject(new SpotifyError("unavailable"));
+          });
+        },
+      );
+    })();
+    return ready;
+  };
+  return {
+    async play(accessToken, trackId, offsetSeconds) {
+      token = accessToken;
+      const { deviceId } = await start();
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`,
+          {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${accessToken}` },
+            body: JSON.stringify({
+              uris: [`spotify:track:${trackId}`],
+              position_ms: Math.round(offsetSeconds * 1000),
+            }),
+          },
+        );
+      } catch {
+        throw new SpotifyError("unavailable");
+      }
+      if (res.status === 401 || res.status === 403)
+        throw new SpotifyError("rejected");
+      if (!res.ok) throw new SpotifyError("unavailable");
+    },
+    async pause() {
+      await (await start()).player.pause();
+    },
+    async resume() {
+      await (await start()).player.resume();
+    },
+    async setVolume(volume) {
+      await (await start()).player.setVolume(volume);
+    },
+  };
+}

@@ -13,6 +13,7 @@ import { type ReactNode, useMemo } from "react";
 import { Button, Card } from "./components.js";
 import { formatDuration } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
+import { PreRideMusic, type PreRideMusicProps } from "./PreRideMusic.js";
 import type { Simulation } from "./RideScreen.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import "./preRide.css";
@@ -33,6 +34,7 @@ export interface PreRideProps {
   readonly useSimulated: boolean;
   readonly deviceState: (kind: DeviceKind) => DeviceState;
   readonly adapterUnavailable?: boolean;
+  readonly music?: PreRideMusicProps | undefined;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;
   readonly onBack: () => void;
@@ -177,10 +179,12 @@ export function PreRide(p: PreRideProps) {
         )}
       </Card>
 
+      {p.music ? <PreRideMusic {...p.music} /> : null}
+
       <div className="preride-start">
         <Button
           variant="primary"
-          disabled={blocker !== null}
+          disabled={blocker !== null || p.music?.busy === true}
           aria-describedby="preride-note"
           onClick={p.onStart}
         >

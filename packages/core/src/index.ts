@@ -126,6 +126,15 @@ export {
 export { type LiveStats, liveStats } from "./liveStats.js";
 export * from "./mainZone.js";
 export {
+  type FakeMusicProvider,
+  fakeMusicProvider,
+  type MusicCommand,
+  type MusicProblem,
+  type MusicProvider,
+} from "./music.js";
+export * from "./musicSetup.js";
+export * from "./musicSourceSettings.js";
+export {
   manualOutdoorLoad,
   type OutdoorLoad,
   type OutdoorLoadMethod,
@@ -185,6 +194,8 @@ export {
   type Lap,
   LOW_DEFAULT_WATTS,
   MAX_INTENSITY_ADJUSTMENT,
+  type MusicState,
+  type MusicStopReason,
   memoryRideFile,
   type PauseReason,
   PEDAL_THRESHOLD_WATTS,
@@ -197,6 +208,7 @@ export {
   type RideSample,
   type RideState,
   type StartResult,
+  type TrackEnd,
   targetPower,
 } from "./ride.js";
 export {
@@ -218,8 +230,17 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export type {
+  EnergyTier,
+  MusicSources,
+  SoundtrackEntry,
+  Track,
+} from "./soundtrack.js";
+export * from "./spotify.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
+export * from "./suggestedPlaylists.js";
+export * from "./suggestedTracks.js";
 export * from "./textMode.js";
 export {
   DEFAULT_THEME_CHOICE,

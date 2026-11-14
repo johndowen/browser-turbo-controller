@@ -1,4 +1,4 @@
-import { stripComments } from "./comments.mjs";
+import { findComments } from "./comments.mjs";
 
 const RULES = [
   {
@@ -21,6 +21,17 @@ const RULES = [
   },
 ];
 
+function blankComments(file, source) {
+  let out = source;
+  for (const c of findComments(file, source).reverse()) {
+    out =
+      out.slice(0, c.start) +
+      out.slice(c.start, c.end).replace(/[^\n]/g, " ") +
+      out.slice(c.end);
+  }
+  return out;
+}
+
 function maskLiterals(code) {
   return code
     .replace(/\b(?:import|export)\b[^;]*?\bfrom\s*(["'])[^"']*\1/g, (m) =>
@@ -33,7 +44,7 @@ function maskLiterals(code) {
 }
 
 export function unsafeFindings(file, source) {
-  const code = maskLiterals(stripComments(file, source));
+  const code = maskLiterals(blankComments(file, source));
   const original = source.split("\n");
   const found = [];
   code.split("\n").forEach((line, index) => {

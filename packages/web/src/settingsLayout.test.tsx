@@ -87,6 +87,25 @@ describe("first-run setup layout", () => {
   });
 });
 
+describe("Settings Spotify entry", () => {
+  it("shows Spotify under Connections with status and Connect", () => {
+    expect(settings).toContain('aria-label="Spotify"');
+    expect(settings).toContain("Not connected");
+    expect(settings).toContain("Connect Spotify");
+    expect(settings).toContain("Needs Spotify Premium");
+  });
+
+  it("offers the suggested playlists plainly, never creating them unasked", () => {
+    const connection = readFileSync(
+      new URL("./SpotifyConnection.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(connection).toContain("Add suggested playlists");
+    expect(connection).toContain("private playlists in your account");
+    expect(connection).toContain("onClick={addPlaylists}");
+  });
+});
+
 describe("Settings primary action", () => {
   it("has Save as the only primary button", () => {
     expect(settings.match(/btn--primary/g)).toHaveLength(1);

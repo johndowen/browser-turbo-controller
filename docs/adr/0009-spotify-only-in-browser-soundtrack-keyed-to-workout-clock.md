@@ -12,3 +12,9 @@ Alternatives rejected:
 - **Querying Spotify by energy.** The audio-features and recommendations endpoints are restricted for new apps (not fully confirmed), so the energy of a track cannot be read. Tracks come from a Music Source per Genre and Energy Tier instead.
 
 Consequences: since February 2026 Spotify Development Mode needs a Premium developer account and caps the number of authorized users, which is acceptable at personal scale but means the app cannot be opened to the public without Spotify's extended-quota review. Whether a playlist's tracks can still be read under those rules is unconfirmed and is the first thing a ticket must check.
+
+## Suggested playlists live in the Rider's account
+
+The app ships suggested tracks for every Genre and Energy Tier. Spotify may refuse to read the tracks of playlists the Rider does not own, so the suggested tracks are added to the Rider's own Spotify as sixteen private playlists (one per Genre and Energy Tier), each recorded as that Genre and tier's Music Source. Creating them needs the playlist permission; sign-ins made before it was requested must sign in again. Setup is safe to repeat: playlists already made are reused and only what is missing is created or filled. A Rider's own pasted playlist replaces the suggested one for a Genre and tier, and Reset goes back to it.
+
+An outage is not a lost sign-in: the stored sign-in is kept and the failure reported. Only a rejected token or refresh token means the Rider signs in again. Storage that is unavailable (private browsing) is tolerated: the sign-in and the chosen playlists then last until reload.

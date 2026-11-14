@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Spotify</title>
+<script>
+  const p = new URLSearchParams(location.search);
+  opener?.postMessage(
+    { spotify: { code: p.get("code") ?? undefined, state: p.get("state") } },
+    location.origin,
+  );
+  close();
+</script>
