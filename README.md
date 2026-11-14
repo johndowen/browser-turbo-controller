@@ -28,7 +28,7 @@ pnpm lint:fix   # auto-fix formatting and safe lint problems
 
 ## Browser E2E tests
 
-Playwright runs the production app in Chromium at phone, tablet and desktop widths. Install the browser once with `pnpm exec playwright install chromium`, then run `pnpm test:e2e`. The Ride journeys use the existing simulated Turbo and Playwright virtual time to check a 60-minute Workout at 20 minutes, 50 minutes and completion in seconds. See [the E2E guide](e2e/README.md) for commands, coverage mapping and the rationale for retaining unit-only Vitest cases. CI runs these journeys alongside the existing PWA browser check and keeps failure artifacts.
+Playwright runs the production app in Chromium with the layout specs at phone (390) and desktop (1280) widths and every other spec once on desktop. Install the browser once with `pnpm exec playwright install chromium`, then run `pnpm test:e2e`. The Ride journeys use the existing simulated Turbo and Playwright virtual time to check a 60-minute Workout at 20 minutes, 50 minutes and completion in seconds. See [the E2E guide](e2e/README.md) for commands, coverage mapping and the rationale for retaining unit-only Vitest cases. CI runs these journeys alongside the existing PWA browser check and keeps failure artifacts.
 
 ## Deploy
 

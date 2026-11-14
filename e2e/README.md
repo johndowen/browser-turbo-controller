@@ -1,16 +1,18 @@
 # Browser coverage and Vitest audit
 
 `pnpm test:e2e` builds the production app, starts its own preview server on
-127.0.0.1:4174, and runs Playwright Test in Chromium at four widths: 390×800
-(phone), 768×720 (tablet), 900×720 (wide-tablet, where cards switch layout) and
-1280×720 (desktop). An occupied port fails rather than silently testing a stale server.
+127.0.0.1:4174, and runs Playwright Test in Chromium. The layout specs (`layout-sweep.spec.ts` and
+every `*-layout.spec.ts`) run at two widths: 390×800 (phone) and 1280×720
+(desktop). Every other spec runs once, on desktop. Widths between the two are not
+tested: the band of roughly 800 to 900 px, where cards switch layout, is untested.
+An occupied port fails rather than silently testing a stale server.
 Chromium matches the supported browser family; the phone project tests a narrow
 viewport, not Android hardware.
 
 ```sh
 pnpm exec playwright install chromium       # once; --with-deps on Linux CI
-pnpm test:e2e                              # every journey at four viewports
-pnpm test:e2e --project=desktop             # one viewport
+pnpm test:e2e                              # layout specs at two viewports, the rest once
+pnpm test:e2e --project=desktop             # one project
 pnpm test:e2e e2e/ride.spec.ts              # simulated Turbo and virtual time
 pnpm test:e2e e2e/bluetooth.spec.ts         # scripted browser Bluetooth fake
 pnpm typecheck:e2e                         # test/config TypeScript

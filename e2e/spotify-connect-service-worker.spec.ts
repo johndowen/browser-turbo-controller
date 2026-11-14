@@ -46,17 +46,29 @@ async function openSettingsWithWorkerActive(page: Page) {
     .click();
 }
 
+async function signInThroughPopup(page: Page) {
+  const popupOpened = page.waitForEvent("popup", { timeout: 5000 });
+  await page.getByRole("button", { name: "Connect Spotify" }).click();
+  const popup = await popupOpened.catch(() => {
+    throw new Error("The Spotify popup never opened");
+  });
+  await expect
+    .poll(() => popup.isClosed(), {
+      timeout: 5000,
+      message: "The Spotify popup never closed (callback page did not finish)",
+    })
+    .toBe(true);
+}
+
 test("Connect Spotify finishes while the service worker is active", async ({
   page,
 }) => {
   await fakeSpotify(page, "approve");
   await openSettingsWithWorkerActive(page);
-  const popup = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Connect Spotify" }).click();
-  await (await popup).waitForEvent("close");
+  await signInThroughPopup(page);
   await expect(
     page.getByRole("status").filter({ hasText: "Connected" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 5000 });
 });
 
 test("cancelling in the popup shows Not connected while the service worker is active", async ({
@@ -64,9 +76,7 @@ test("cancelling in the popup shows Not connected while the service worker is ac
 }) => {
   await fakeSpotify(page, "cancel");
   await openSettingsWithWorkerActive(page);
-  const popup = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Connect Spotify" }).click();
-  await (await popup).waitForEvent("close");
+  await signInThroughPopup(page);
   await expect(
     page.getByRole("status").filter({ hasText: "Not connected" }),
   ).toBeVisible();
