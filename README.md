@@ -31,6 +31,14 @@ node scripts/apple-music-token.mjs <team-id> <key-id> ~/.keys/AuthKey_XXXX.p8
 
 It prints the token and its expiry date, at most six months away. Set the token as `VITE_APPLE_MUSIC_TOKEN` in your local env and in Vercel, then rebuild. The token is not a secret (it ships in the app); the `.p8` file is, and never goes into the repo, a ticket or a chat. When the token expires, sign a new one.
 
+The suggested tracks carry an Apple Music catalog ID for the UK storefront. To find them again (for example after adding suggested tracks), run:
+
+```sh
+VITE_APPLE_MUSIC_TOKEN=<token> node scripts/apple-music-match.mjs
+```
+
+It writes the IDs it is sure of into `packages/core/src/suggestedTracks.ts` and prints the tracks it could not match, or matched doubtfully, for a person to review.
+
 ## Layout
 
 - `packages/core` — the headless, DOM-free core: all domain logic and the main test seam. Its TypeScript configuration leaves out the DOM library and confines imports to `packages/core/src`, so using a browser API or importing UI code is a compile error.

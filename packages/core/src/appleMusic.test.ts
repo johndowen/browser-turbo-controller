@@ -395,6 +395,16 @@ describe("edge cases", () => {
     );
     expect(ids).toEqual(expected);
   });
+
+  it("every shipped Apple Music ID is a catalog song ID, used once", () => {
+    const all = Object.values(SUGGESTED_TRACKS).flatMap((tiers) =>
+      Object.values(tiers).flatMap((tracks) =>
+        tracks.flatMap((t) => (t.appleMusicId ? [t.appleMusicId] : [])),
+      ),
+    );
+    for (const id of all) expect(id).toMatch(/^\d+$/);
+    expect(new Set(all).size).toBe(all.length);
+  });
 });
 
 describe("the Ride File names the Music Service", () => {
