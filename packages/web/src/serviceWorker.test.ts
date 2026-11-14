@@ -15,10 +15,23 @@ describe("service worker script", () => {
     expect(script).toContain("caches.match");
   });
 
-  it("never takes over a running app: no skipWaiting and no clients.claim", () => {
+  it("activates a new version at once, without clients.claim or a reload", () => {
     const script = buildServiceWorker(files);
-    expect(script).not.toContain("skipWaiting");
+    expect(script).toContain("skipWaiting");
     expect(script).not.toContain("clients.claim");
+    expect(script).not.toContain("navigate()");
+  });
+
+  it("keeps the previous version's cache so a Ride in progress still loads its files", () => {
+    expect(buildServiceWorker(files)).toContain("old.slice(0, -1)");
+  });
+
+  it("asks the network first for pages, so a new deploy shows on a normal reload", () => {
+    const script = buildServiceWorker(files);
+    const nav = script.slice(script.indexOf('request.mode === "navigate"'));
+    expect(nav.indexOf("fetch(request)")).toBeLessThan(
+      nav.indexOf('match("index.html")'),
+    );
   });
 
   it("names the cache after the files so a new version gets a fresh cache", () => {
