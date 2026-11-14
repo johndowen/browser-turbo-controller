@@ -61,13 +61,11 @@ Two jobs, each its own result on GitHub:
 
 `scripts/verify-pwa.mjs` loads the built app in Chromium, waits for the service worker, checks installability errors and the manifest, then reloads and opens a new tab with the network off. It exits non-zero if any of that fails. CI runs it as the **Browser check** job (`pnpm build`, then `pnpm verify:pwa`). Locally: `pnpm build && pnpm exec playwright-core install chromium && pnpm verify:pwa`. Not verifiable without hardware: a Bluetooth chooser in the installed window.
 
-## Release promotion (what is in production)
+## Production
 
-Per ADR 0007, Vercel's production branch is `release`, and nobody commits to it by hand. The **Promote to release** workflow (`.github/workflows/promote.yml`) runs after the CI workflow finishes on a push to `main`. Only if every CI job succeeded, including the Browser check, it fast-forwards `release` to that `main` commit. If any job is red, `release` stays put, nothing deploys, and GitHub's failure email is the alert. The push is never forced, so history is never rewritten; if `release` already contains the commit (a newer one was promoted first), the run does nothing.
+Production is `main` (ADR 0011). Vercel deploys it when a pull request merges, and the pull request, with green CI, is the gate. CI runs on pull requests only, not again after the merge, so two individually green pull requests could break `main` without an alert.
 
-To see which commit is in production: `git fetch && git rev-parse origin/release`, or open the `release` branch on GitHub. Its Vercel deployment is the production one.
-
-One-time setup: set the Vercel project's production branch to `release`. The workflow creates the branch on its first green run.
+To see which commit is in production, open the latest production deployment in Vercel.
 
 ## Checks and the pre-commit hook
 
