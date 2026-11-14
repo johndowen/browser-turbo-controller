@@ -280,6 +280,11 @@ export function browserSpotifyLink(
         });
       return id;
     },
+    async unfollowPlaylist(token, playlistId) {
+      await api(token, `/playlists/${playlistId}/followers`, {
+        method: "DELETE",
+      });
+    },
     async addTracks(token, playlistId, trackIds) {
       for (let i = 0; i < trackIds.length; i += 100)
         await api(token, `/playlists/${playlistId}/items`, {

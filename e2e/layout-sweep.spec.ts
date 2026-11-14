@@ -114,3 +114,36 @@ test("Settings fits the width with the Music section open", async ({
     [],
   );
 });
+
+test("Settings fits the width with the remove playlists control and its confirmation", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "spotify-sign-in",
+      JSON.stringify({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: Date.now() + 3_600_000,
+        scope:
+          "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
+      }),
+    );
+    localStorage.setItem(
+      "spotify-music-sources",
+      JSON.stringify({ "rock/easy": "p1" }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Remove suggested playlists" })
+    .click();
+  await expect(page.getByText("Recover playlists")).toBeVisible();
+  expect(await layoutFaults(page), "Remove playlists confirmation").toEqual([]);
+});

@@ -124,3 +124,60 @@ export async function addSuggestedPlaylists(
     };
   }
 }
+
+export type RemovePlaylistsResult =
+  | { readonly ok: true; readonly removed: number }
+  | {
+      readonly ok: false;
+      readonly reconnect: boolean;
+      readonly removed: number;
+      readonly message: string;
+    };
+
+export function appCreatedPlaylists(
+  store: MusicSourceStore,
+): { key: string; id: string }[] {
+  const map = store.load();
+  const made: { key: string; id: string }[] = [];
+  for (const genre of GENRES)
+    for (const tier of ENERGY_TIERS) {
+      const key = musicSourceKey(genre, tier);
+      const id = map[key];
+      if (id && map[`replaced/${key}`] === undefined) made.push({ key, id });
+    }
+  return made;
+}
+
+export async function removeSuggestedPlaylists(
+  account: SpotifyAccount,
+  store: MusicSourceStore,
+): Promise<RemovePlaylistsResult> {
+  let removed = 0;
+  let failure: unknown = null;
+  for (const { key, id } of appCreatedPlaylists(store)) {
+    try {
+      const token = await account.accessToken();
+      if (!token) throw new SpotifyError("rejected");
+      await account.spotifyLink.unfollowPlaylist(token, id);
+      const { [key]: _gone, ...rest } = store.load();
+      store.save(rest);
+      removed++;
+    } catch (e) {
+      failure = e;
+      if (
+        e instanceof SpotifyError &&
+        (e.kind === "rejected" || e.kind === "forbidden")
+      )
+        break;
+    }
+  }
+  if (failure === null) return { ok: true, removed };
+  return {
+    ok: false,
+    removed,
+    reconnect:
+      failure instanceof SpotifyError &&
+      (failure.kind === "rejected" || failure.kind === "forbidden"),
+    message: failureMessage(failure),
+  };
+}

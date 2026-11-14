@@ -1,12 +1,15 @@
 import {
   addSuggestedPlaylists,
+  appCreatedPlaylists,
   type MusicSourceStore,
+  removeSuggestedPlaylists,
   type SpotifyAccount,
   SUGGESTED_PLAYLIST_COUNT,
   shouldOfferSuggestedPlaylists,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
+import { askConfirm } from "./confirm.js";
 import { MusicSourcesSettings } from "./MusicSourcesSettings.js";
 
 export function SpotifyConnection({
@@ -22,6 +25,8 @@ export function SpotifyConnection({
   const [adding, setAdding] = useState(false);
   const [needsReconnect, setNeedsReconnect] = useState(false);
   const [added, setAdded] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removedNote, setRemovedNote] = useState<string | null>(null);
   const connected = account.status === "connected";
   const addPlaylists = async () => {
     setAdding(true);
@@ -44,6 +49,32 @@ export function SpotifyConnection({
       setNeedsReconnect(result.reconnect);
     }
     redraw((n) => n + 1);
+  };
+  const removable = appCreatedPlaylists(sources).length;
+  const removePlaylists = async () => {
+    const n = removable;
+    const plural = n === 1 ? "playlist" : "playlists";
+    if (
+      !(await askConfirm(
+        `Remove ${n} suggested ${plural} from your Spotify? They leave your library, and Spotify keeps them for a while on its "Recover playlists" page. Any playlist you chose yourself stays.`,
+      ))
+    )
+      return;
+    setRemoving(true);
+    setError(null);
+    setAdded(false);
+    setRemovedNote(null);
+    const result = await removeSuggestedPlaylists(account, sources);
+    setRemoving(false);
+    if (result.ok) setRemovedNote(`Removed ${result.removed} ${plural}.`);
+    else {
+      setError(
+        result.reconnect
+          ? result.message
+          : `Removed ${result.removed} of ${n} ${plural}. ${result.message} Try again to remove the rest.`,
+      );
+    }
+    redraw((c) => c + 1);
   };
   const offer = shouldOfferSuggestedPlaylists(account, sources);
   const connect = async () => {
@@ -100,6 +131,18 @@ export function SpotifyConnection({
             </Button>
           </div>
         </div>
+      ) : null}
+      {connected && removable > 0 ? (
+        <div className="form-actions">
+          <Button onClick={removePlaylists} disabled={removing}>
+            {removing ? "Removing playlists…" : "Remove suggested playlists"}
+          </Button>
+        </div>
+      ) : null}
+      {removedNote ? (
+        <p role="status" className="msg--ok">
+          {removedNote}
+        </p>
       ) : null}
       {added ? (
         <p role="status" className="msg--ok">
