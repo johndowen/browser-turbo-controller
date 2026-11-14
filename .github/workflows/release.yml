@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  promote:
+    name: Advance release and deploy
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fast-forward release to this commit
+        run: |
+          if git ls-remote --exit-code --heads origin release >/dev/null; then
+            git fetch origin release
+            if git merge-base --is-ancestor "$GITHUB_SHA" origin/release; then
+              echo "release already contains $GITHUB_SHA"; exit 0
+            fi
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/release"
+      - name: Deploy release to Vercel production
+        run: gh workflow run deploy.yml --ref release

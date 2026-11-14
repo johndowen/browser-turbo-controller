@@ -2,8 +2,8 @@
 
 The project now has more than one developer, so work no longer goes straight to `main`. Each contributor works on a branch and opens a pull request into `main`, and it merges once CI is green and the owner has reviewed it. Dependabot pull requests are unchanged. The Sandcastle factory still merges only into its clone's branch and never pushes; a pull request is opened from that branch.
 
-This replaces ADR 0007: production is `main`, deployed by Vercel when a green pull request merges. The pull request is the gate, and CI on `main` gates nothing but still emails the owner if a merge of two green pull requests goes red.
+ADR 0007 still decides how production moves: CI re-runs on `main` after a merge, and only a green commit reaches `release` and is deployed to Vercel production from CI. The pull request is the review gate; the post-merge CI run catches two individually green pull requests that break `main` together, and production does not move in that case.
 
-Merge other contributors' pull requests with a merge commit, never squash. Vercel is on the Hobby plan, which does not support collaborators on private repositories, so it blocks any deployment whose head commit is authored by someone who is not the owner. A squash commit takes the pull request author as its author and was blocked; a merge commit is authored by whoever clicks merge. This stops mattering if the plan moves to Pro and contributors join the Vercel team.
+Merge other contributors' pull requests with a merge commit rather than squash, as a convention that keeps authorship visible. It is no longer needed to get past Vercel: Vercel's Hobby plan blocks Git-integration deployments of commits by non-owners, but production now deploys from CI with a token, so the author does not matter.
 
 We chose this over keeping direct merges to `main` (fast, but it skips review of another person's work) and over required reviews for every change (no enforcement is available on this plan, so it would rest on habit).
