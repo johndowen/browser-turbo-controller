@@ -113,7 +113,9 @@ test("the Ride screen fits the width with the music notice showing", async ({
     .getByRole("button", { name: "Start pedalling", exact: true })
     .click();
   await expect(
-    page.getByText("Music stopped. The Ride carries on."),
+    page.getByText(
+      "Music stopped: Spotify could not be reached. The Ride carries on.",
+    ),
   ).toBeVisible({ timeout: 15_000 });
   await simulator(page).locator("summary").click();
   expect(await layoutFaults(page), "Ride with the notice").toEqual([]);

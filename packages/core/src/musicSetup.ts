@@ -15,9 +15,9 @@ export interface SpotifyPlayer {
     trackId: string,
     offsetSeconds: number,
   ): Promise<void>;
-  pause(): Promise<void>;
-  resume(): Promise<void>;
-  setVolume(volume: number): Promise<void>;
+  pause(accessToken: string): Promise<void>;
+  resume(accessToken: string): Promise<void>;
+  setVolume(accessToken: string, volume: number): Promise<void>;
 }
 
 export const FADE_MS = 600;
@@ -28,7 +28,6 @@ export class SpotifyMusicProvider implements MusicProvider {
   private chain: Promise<void> = Promise.resolve();
   private volume = 1;
   private muted = false;
-  private failed = false;
   private readonly listeners = new Set<(message: string) => void>();
 
   constructor(
@@ -38,43 +37,41 @@ export class SpotifyMusicProvider implements MusicProvider {
   ) {}
 
   play(trackId: string, offsetSeconds: number): void {
-    this.queue(async () => {
-      const token = await this.account.accessToken();
-      if (!token) throw new SpotifyError("rejected");
-      await this.player.setVolume(this.effectiveVolume());
+    this.queue(async (token) => {
+      await this.player.setVolume(token, this.effectiveVolume());
       await this.player.play(token, trackId, offsetSeconds);
     });
   }
 
   fadeOut(): void {
-    this.queue(async () => {
+    this.queue(async (token) => {
       const from = this.effectiveVolume();
       for (let i = FADE_STEPS - 1; i >= 0; i--) {
-        await this.player.setVolume((from * i) / FADE_STEPS);
+        await this.player.setVolume(token, (from * i) / FADE_STEPS);
         await this.wait(FADE_MS / FADE_STEPS);
       }
-      await this.player.pause();
+      await this.player.pause(token);
     });
   }
 
   pause(): void {
-    this.queue(() => this.player.pause());
+    this.queue((token) => this.player.pause(token));
   }
 
   resume(): void {
-    this.queue(() => this.player.resume());
+    this.queue((token) => this.player.resume(token));
   }
 
   setVolume(volume: number): void {
     this.volume = Math.min(1, Math.max(0, volume));
     const level = this.effectiveVolume();
-    this.queue(() => this.player.setVolume(level));
+    this.queue((token) => this.player.setVolume(token, level));
   }
 
   setMuted(muted: boolean): void {
     this.muted = muted;
     const level = this.effectiveVolume();
-    this.queue(() => this.player.setVolume(level));
+    this.queue((token) => this.player.setVolume(token, level));
   }
 
   onFailure(listener: (message: string) => void): () => void {
@@ -86,13 +83,13 @@ export class SpotifyMusicProvider implements MusicProvider {
     return this.muted ? 0 : this.volume;
   }
 
-  private queue(command: () => Promise<void>): void {
+  private queue(command: (token: string) => Promise<void>): void {
     this.chain = this.chain.then(async () => {
-      if (this.failed) return;
       try {
-        await command();
+        const token = await this.account.accessToken();
+        if (!token) throw new SpotifyError("rejected");
+        await command(token);
       } catch (e) {
-        this.failed = true;
         const message = failureMessage(e);
         for (const l of this.listeners) l(message);
       }
@@ -109,26 +106,37 @@ export type PlayerCall =
 export interface FakeSpotifyPlayer extends SpotifyPlayer {
   readonly calls: PlayerCall[];
   broken: SpotifyError | null;
+  startedWithoutToken: boolean;
 }
 
 export function fakeSpotifyPlayer(): FakeSpotifyPlayer {
   const calls: PlayerCall[] = [];
+  const check = (token: string) => {
+    if (token) return;
+    player.startedWithoutToken = true;
+    throw new SpotifyError("rejected");
+  };
   const player: FakeSpotifyPlayer = {
     calls,
     broken: null,
-    async play(_token, trackId, offset) {
+    startedWithoutToken: false,
+    async play(token, trackId, offset) {
+      check(token);
       if (player.broken) throw player.broken;
       calls.push({ type: "play", trackId, offset });
     },
-    async pause() {
+    async pause(token) {
+      check(token);
       if (player.broken) throw player.broken;
       calls.push({ type: "pause" });
     },
-    async resume() {
+    async resume(token) {
+      check(token);
       if (player.broken) throw player.broken;
       calls.push({ type: "resume" });
     },
-    async setVolume(volume) {
+    async setVolume(token, volume) {
+      check(token);
       if (player.broken) throw player.broken;
       calls.push({ type: "setVolume", volume });
     },

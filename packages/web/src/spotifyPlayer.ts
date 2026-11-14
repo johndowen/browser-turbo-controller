@@ -59,10 +59,20 @@ function loadSdk(): Promise<Sdk> {
   });
 }
 
+const failureKind = (event: string) =>
+  event === "authentication_error"
+    ? "rejected"
+    : event === "account_error"
+      ? "premium"
+      : event === "initialization_error"
+        ? "player"
+        : "unavailable";
+
 export function browserSpotifyPlayer(): SpotifyPlayer {
   let token = "";
   let ready: Promise<{ player: SdkPlayer; deviceId: string }> | null = null;
-  const start = () => {
+  const start = (accessToken: string) => {
+    token = accessToken;
     ready ??= (async () => {
       const sdk = await loadSdk();
       const player = new sdk.Player({
@@ -85,11 +95,7 @@ export function browserSpotifyPlayer(): SpotifyPlayer {
             "playback_error",
           ])
             player.addListener(event, () =>
-              reject(
-                new SpotifyError(
-                  event === "authentication_error" ? "rejected" : "unavailable",
-                ),
-              ),
+              reject(new SpotifyError(failureKind(event))),
             );
           void player.connect().then((ok) => {
             if (!ok) reject(new SpotifyError("unavailable"));
@@ -97,12 +103,15 @@ export function browserSpotifyPlayer(): SpotifyPlayer {
         },
       );
     })();
-    return ready;
+    const attempt = ready;
+    attempt.catch(() => {
+      if (ready === attempt) ready = null;
+    });
+    return attempt;
   };
   return {
     async play(accessToken, trackId, offsetSeconds) {
-      token = accessToken;
-      const { deviceId } = await start();
+      const { deviceId } = await start(accessToken);
       let res: Response;
       try {
         res = await fetch(
@@ -123,14 +132,14 @@ export function browserSpotifyPlayer(): SpotifyPlayer {
         throw new SpotifyError("rejected");
       if (!res.ok) throw new SpotifyError("unavailable");
     },
-    async pause() {
-      await (await start()).player.pause();
+    async pause(accessToken) {
+      await (await start(accessToken)).player.pause();
     },
-    async resume() {
-      await (await start()).player.resume();
+    async resume(accessToken) {
+      await (await start(accessToken)).player.resume();
     },
-    async setVolume(volume) {
-      await (await start()).player.setVolume(volume);
+    async setVolume(accessToken, volume) {
+      await (await start(accessToken)).player.setVolume(volume);
     },
   };
 }
