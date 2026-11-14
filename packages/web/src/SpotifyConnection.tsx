@@ -1,8 +1,13 @@
 import {
+  type AppleMusicAccount,
   addSuggestedPlaylists,
   appCreatedPlaylists,
+  connectOnly,
+  describeMusicSource,
   type MusicSourceStore,
   removeSuggestedPlaylists,
+  replaceMusicSource,
+  resetMusicSource,
   type SpotifyAccount,
   SUGGESTED_PLAYLIST_COUNT,
   shouldOfferSuggestedPlaylists,
@@ -10,14 +15,36 @@ import {
 import { useState } from "react";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
-import { MusicSourcesSettings } from "./MusicSourcesSettings.js";
+import {
+  type MusicSourceActions,
+  MusicSourcesSettings,
+} from "./MusicSourcesSettings.js";
+
+export function spotifySourceActions(
+  account: SpotifyAccount,
+  sources: MusicSourceStore,
+): MusicSourceActions {
+  return {
+    service: "Spotify",
+    placeholder: "https://open.spotify.com/playlist/…",
+    suggestedLabel: "Suggested playlist",
+    describe: (genre, tier) => describeMusicSource(sources, genre, tier),
+    replace: (genre, tier, link) =>
+      replaceMusicSource(account, sources, genre, tier, link),
+    reset: (genre, tier) => resetMusicSource(account, sources, genre, tier),
+  };
+}
 
 export function SpotifyConnection({
   account,
   sources,
+  appleMusic,
+  onChange,
 }: {
   account: SpotifyAccount;
   sources: MusicSourceStore;
+  appleMusic?: AppleMusicAccount;
+  onChange?: () => void;
 }) {
   const [, redraw] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -80,10 +107,11 @@ export function SpotifyConnection({
   const connect = async () => {
     setBusy(true);
     setError(null);
-    const result = await account.connect();
+    const result = await connectOnly(() => account.connect(), [appleMusic]);
     setBusy(false);
     if (!result.ok) setError(result.message);
     redraw((n) => n + 1);
+    onChange?.();
   };
   return (
     <section className="form-stack" aria-label="Spotify">
@@ -104,6 +132,7 @@ export function SpotifyConnection({
               account.disconnect();
               setError(null);
               redraw((n) => n + 1);
+              onChange?.();
             }}
           >
             Disconnect Spotify
@@ -155,7 +184,9 @@ export function SpotifyConnection({
         </p>
       ) : null}
       {connected && !offer ? (
-        <MusicSourcesSettings account={account} sources={sources} />
+        <MusicSourcesSettings
+          actions={spotifySourceActions(account, sources)}
+        />
       ) : null}
     </section>
   );

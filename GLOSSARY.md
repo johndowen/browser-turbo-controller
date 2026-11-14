@@ -148,8 +148,12 @@ _Avoid_: Style, mood
 One of four music intensity bands, each covering one or more Zones: Easy (Zones 1–2), Steady (Zone 3), Hard (Zones 4–5) and All-out (Zones 6–7). The music follows the Energy Tier of the Workout at each moment, and a tier change shorter than about a minute is absorbed into its neighbour. An Intensity Adjustment never changes it.
 _Avoid_: Music zone, music level
 
+**Music Service**:
+The music streaming account the Rider connects to hear a Soundtrack: Spotify or Apple Music. A Rider has at most one connected at a time.
+_Avoid_: Provider, streaming app, music app
+
 **Music Source**:
-The playlist assigned to a Genre and Energy Tier that tracks are drawn from. The app ships one for every Genre and Energy Tier, and the Rider can replace any of them with their own.
+The tracks assigned to a Genre and Energy Tier that the Soundtrack draws from: the app's suggested tracks, or a playlist the Rider chooses. The app ships one for every Genre and Energy Tier, and the Rider can replace any of them with their own.
 _Avoid_: Playlist (a Music Source is raw material, not what plays)
 
 **Soundtrack**:

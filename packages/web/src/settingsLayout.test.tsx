@@ -1,5 +1,15 @@
 import { readFileSync } from "node:fs";
-import { Library, memoryLibraryStore } from "@turbo/core";
+import {
+  AppleMusicAccount,
+  fakeAppleMusicLink,
+  fakeSpotifyLink,
+  Library,
+  memoryAppleMusicTokenStore,
+  memoryLibraryStore,
+  memoryMusicSourceStore,
+  memoryTokenStore,
+  SpotifyAccount,
+} from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SettingsScreen } from "./SettingsScreen.js";
@@ -110,5 +120,46 @@ describe("Settings primary action", () => {
   it("has Save as the only primary button", () => {
     expect(settings.match(/btn--primary/g)).toHaveLength(1);
     expect(settings).toMatch(/btn--primary[^>]*>\s*Save\s*</);
+  });
+});
+
+describe("Settings Apple Music entry", () => {
+  it("shows Apple Music beside Spotify, not connected, with Connect", () => {
+    expect(settings).toContain('aria-label="Apple Music"');
+    expect(settings).toContain("Connect Apple Music");
+    expect(settings).toContain("Needs an Apple Music subscription");
+    expect(settings).toContain("Connecting it disconnects Spotify");
+  });
+
+  it("when connected, offers Disconnect and the Music Sources, with no playlists to add", () => {
+    const connected = renderToStaticMarkup(
+      <SettingsScreen
+        library={library}
+        rideFiles={null}
+        onChange={() => undefined}
+        onBack={() => undefined}
+        onRunSetup={() => undefined}
+        onDataChanged={() => undefined}
+        onOpenHelp={() => undefined}
+        spotify={new SpotifyAccount(fakeSpotifyLink(), memoryTokenStore())}
+        musicSources={memoryMusicSourceStore()}
+        appleMusic={
+          new AppleMusicAccount(
+            fakeAppleMusicLink(),
+            memoryAppleMusicTokenStore("music-user"),
+          )
+        }
+        appleMusicSources={memoryMusicSourceStore()}
+      />,
+    );
+    const apple =
+      connected.match(/<section[^>]*aria-label="Apple Music"[\s\S]*$/)?.[0] ??
+      "";
+    expect(apple).toContain("Disconnect Apple Music");
+    expect(apple).toContain('aria-label="Music"');
+    expect(apple).toContain("Suggested tracks");
+    expect(apple).toContain("Apple Music playlist link");
+    expect(apple).not.toContain("Add suggested playlists");
+    expect(connected).toContain("Connect Spotify");
   });
 });

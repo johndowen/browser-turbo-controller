@@ -147,3 +147,37 @@ test("Settings fits the width with the remove playlists control and its confirma
   await expect(page.getByText("Recover playlists")).toBeVisible();
   expect(await layoutFaults(page), "Remove playlists confirmation").toEqual([]);
 });
+
+test("Settings fits the width with Apple Music connected and its Music section open", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("apple-music-sign-in", "music-user");
+    localStorage.setItem(
+      "apple-music-sources",
+      JSON.stringify({
+        "rock/easy": "library:p.mine",
+        "replaced/rock/easy": "A very long playlist name for my morning rides",
+      }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .first()
+    .click();
+  const apple = page.getByRole("region", { name: "Apple Music" });
+  await expect(
+    apple.getByRole("button", { name: "Disconnect Apple Music" }),
+  ).toBeVisible();
+  await apple.getByText("Rock", { exact: true }).click();
+  await expect(
+    apple.getByRole("button", { name: "Reset to suggested" }),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Settings with Apple Music and its Music section",
+  ).toEqual([]);
+});
