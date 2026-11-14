@@ -17,10 +17,15 @@ export function lapTarget(row: LapTableRow): string {
   const watts = same
     ? `${row.targetFromWatts} W`
     : `${row.targetFromWatts}–${row.targetToWatts} W`;
+  return watts;
+}
+
+export function lapDescription(row: LapTableRow): string {
+  const same = row.targetFromWatts === row.targetToWatts;
   const percent = same
     ? `${row.targetFromPercent}%`
     : `${row.targetFromPercent}–${row.targetToPercent}%`;
-  return `${watts} (${percent} FTP)`;
+  return `${same ? "" : "Ramp "}${lapTarget(row)} · ${percent} FTP`;
 }
 
 export interface LapsCardProps {
@@ -63,8 +68,8 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                 <th>Lap</th>
                 <th>Duration</th>
                 <th>Target</th>
-                <th>Avg W</th>
-                <th>Avg HR</th>
+                <th className="lap-num">Avg W</th>
+                <th className="lap-num">Avg HR</th>
               </tr>
             </thead>
             <tbody>
@@ -88,12 +93,12 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                     <td>{lapName(row)}</td>
                     <td>{formatClock(row.durationSeconds)}</td>
                     <td>{lapTarget(row)}</td>
-                    <td>
+                    <td className="lap-num">
                       {shown && row.averagePower !== null
                         ? Math.round(row.averagePower)
                         : dash}
                     </td>
-                    <td>
+                    <td className="lap-num">
                       {shown && row.averageHeartRate !== null
                         ? Math.round(row.averageHeartRate)
                         : dash}

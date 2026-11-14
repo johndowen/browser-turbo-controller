@@ -7,13 +7,19 @@ export function mainZone(text: string, ftp: number | null = null): Zone | null {
   const parsed = parseWorkout(text);
   if (!parsed.ok) return null;
   const plan = planWorkout(parsed.workout, ftp);
-  if (!plan.percent || plan.percent.length === 0) return null;
+  return mainZoneOfPercent(plan.percent);
+}
+
+export function mainZoneOfPercent(
+  percent: readonly number[] | null,
+): Zone | null {
+  if (!percent || percent.length === 0) return null;
   const seconds = ZONES.map(() => 0);
-  for (const p of plan.percent) {
+  for (const p of percent) {
     const zone = zoneOf(p);
     seconds[zone] = (seconds[zone] ?? 0) + 1;
   }
-  const needed = plan.percent.length * MAIN_ZONE_SHARE;
+  const needed = percent.length * MAIN_ZONE_SHARE;
   for (let i = ZONES.length - 1; i > 0; i--)
     if ((seconds[i] ?? 0) >= needed - 1e-9) return ZONES[i] ?? null;
   return ZONES[0] ?? null;

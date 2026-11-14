@@ -5,7 +5,9 @@ import {
   mainMenu,
   openBlankWorkout,
   openSimulatedRide,
+  rideStatus,
   saveWorkout,
+  simulator,
 } from "./helpers";
 
 const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
@@ -204,6 +206,24 @@ test("the Ride screen fits the width with the Laps card hidden", async ({
     page.getByRole("button", { name: /^Show \d+ laps$/ }),
   ).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, Laps hidden").toEqual([]);
+});
+
+test("the Ride screen fits the width with a dropped device", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  const sim = simulator(page);
+  await sim.locator("summary").click();
+  await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
+  await expect(rideStatus(page)).toContainText("Turbo dropped");
+  expect(await layoutFaults(page), "Ride screen, device dropped").toEqual([]);
+  await sim.locator("summary").click();
+  expect(
+    await layoutFaults(page),
+    "Ride screen, dropped, Simulator closed",
+  ).toEqual([]);
 });
 
 for (const dock of ["bottom", "top"]) {

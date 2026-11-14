@@ -18,6 +18,7 @@ import {
   type MusicService,
   type MusicSetup,
   type MusicSourceStore,
+  mainZoneOfPercent,
   prepareAppleMusic,
   prepareMusic,
   Ride,
@@ -32,16 +33,16 @@ import {
   ZONES,
   zoneOf,
 } from "@turbo/core";
-import { useEffect, useReducer, useRef, useState } from "react";
+import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
 import { ControlBar } from "./ControlBar.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
-import { formatClock, formatDuration } from "./format.js";
+import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip } from "./components.js";
 import { Icon } from "./icons.js";
-import { LapsCard, lapName, lapTarget } from "./LapTable.js";
+import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideMusicControls } from "./RideMusicControls.js";
@@ -82,8 +83,11 @@ export function createSimulation(start = Date.now()) {
 }
 
 export function rideSubtitle(state: RideState): string {
-  const type = state.plan.steps.length > 1 ? "Intervals" : "Steady";
-  return `${type} · ${formatDuration(state.plan.durationSeconds)} · FTP ${state.ftp} W`;
+  const zone = mainZoneOfPercent(state.plan.percent)?.name;
+  const minutes = Math.max(1, Math.round(state.plan.durationSeconds / 60));
+  return [zone, `${minutes} min`, `FTP ${state.ftp} W`]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function status(state: RideState): string {
@@ -555,19 +559,33 @@ export function RideScreen({
           state={state}
           discarded={discarded}
           onOpenDevices={onOpenDevices}
+          simulator={
+            realTurbo ? null : (
+              <Simulator
+                sim={sim}
+                speed={speed}
+                turboSimulated
+                onSpeed={changeSpeed}
+                onSkip={run}
+                onDevice={device}
+              />
+            )
+          }
         />
       ) : (
-        <p>Press Start Ride to pair the simulated Turbo and begin.</p>
-      )}
-      {realTurbo ? null : (
-        <Simulator
-          sim={sim}
-          speed={speed}
-          turboSimulated
-          onSpeed={changeSpeed}
-          onSkip={run}
-          onDevice={device}
-        />
+        <>
+          <p>Press Start Ride to pair the simulated Turbo and begin.</p>
+          {realTurbo ? null : (
+            <Simulator
+              sim={sim}
+              speed={speed}
+              turboSimulated
+              onSpeed={changeSpeed}
+              onSkip={run}
+              onDevice={device}
+            />
+          )}
+        </>
       )}
       {ride && dock === "bottom" ? controlBar : null}
     </section>
@@ -578,10 +596,12 @@ function RideStatus({
   state,
   discarded,
   onOpenDevices,
+  simulator,
 }: {
   state: RideState;
   discarded: boolean;
   onOpenDevices: () => void;
+  simulator: ReactNode;
 }) {
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
@@ -630,7 +650,7 @@ function RideStatus({
             finished={state.phase === "finished"}
             zone={zone}
           />
-          <div className="ride-pills">
+          <div className="ride-pills ride-tiles">
             <ReadoutTile
               label="Heart rate"
               value={number(last?.heartRate)}
@@ -661,7 +681,7 @@ function RideStatus({
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
             name={currentRow ? lapName(currentRow) : "Cool-down"}
-            target={currentRow ? lapTarget(currentRow) : null}
+            target={currentRow ? lapDescription(currentRow) : null}
             timeLeft={timeLeft}
             elapsed={formatClock(live.elapsedSeconds)}
             toGo={formatClock(live.remainingSeconds)}
@@ -675,6 +695,7 @@ function RideStatus({
                   samples: state.samples,
                   playhead: state.workoutSeconds + state.cooldownSeconds,
                 }}
+                compact
               />
             ) : null}
           </CurrentLapCard>
@@ -696,29 +717,32 @@ function RideStatus({
             : `of ${Math.round(live.plannedLoad)} planned`
         }
       />
-      <p className="ride-status" role="status">
-        {discarded ? (
-          <b>Discarded</b>
-        ) : showPhase ? (
-          <b>{status(state)}</b>
-        ) : null}
-        {showOpenDevices ? (
-          <button type="button" onClick={onOpenDevices}>
-            Open Devices
-          </button>
-        ) : null}
-        {lastGap ? (
-          <span>
-            Gaps: {state.pauses.length} ({describeGap(lastGap)})
-          </span>
-        ) : null}
-        {state.turbo === "dropped" ? (
-          <b className="ride-status-bad">Turbo dropped</b>
-        ) : null}
-        {state.heartRate === "dropped" ? (
-          <b className="ride-status-bad">Heart-rate strap dropped</b>
-        ) : null}
-      </p>
+      <div className="ride-statusbar">
+        <p className="ride-status" role="status">
+          {discarded ? (
+            <b>Discarded</b>
+          ) : showPhase ? (
+            <b>{status(state)}</b>
+          ) : null}
+          {showOpenDevices ? (
+            <button type="button" onClick={onOpenDevices}>
+              Open Devices
+            </button>
+          ) : null}
+          {lastGap ? (
+            <span>
+              Gaps: {state.pauses.length} ({describeGap(lastGap)})
+            </span>
+          ) : null}
+          {state.turbo === "dropped" ? (
+            <b className="ride-status-bad">Turbo dropped</b>
+          ) : null}
+          {state.heartRate === "dropped" ? (
+            <b className="ride-status-bad">Heart-rate strap dropped</b>
+          ) : null}
+        </p>
+        {simulator}
+      </div>
     </>
   );
 }

@@ -164,7 +164,7 @@ test("the Ride screen keeps the sidebar with every entry disabled, and no way ou
   await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
   await expect(page.locator(".bottom-menu")).toHaveCount(0);
   await expect(page.getByText("Ride session", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Intervals · 1h00m · FTP 200 W/)).toBeVisible();
+  await expect(page.getByText(/Tempo · 60 min · FTP 200 W/)).toBeVisible();
 
   const dialog = page.getByRole("dialog", { name: "Confirm" });
   const leave = [

@@ -198,7 +198,7 @@ export function Catalogue() {
         <CurrentLapCard
           position="2 of 3"
           name="Tempo"
-          target="225 W (90% FTP)"
+          target="225 W · 90% FTP"
           timeLeft="7:12"
           elapsed="12:48"
           toGo="17:12"

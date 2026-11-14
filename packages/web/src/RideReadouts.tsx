@@ -65,14 +65,20 @@ export function CurrentLapCard(p: CurrentLapCardProps) {
       aria-label="Lap and Workout profile"
     >
       <p className="ride-lap-label">Current Lap · {p.position}</p>
-      <h3 className="ride-lap-name">{p.name}</h3>
-      {p.target === null ? null : <p className="ride-lap-target">{p.target}</p>}
-      {p.timeLeft === null ? null : (
-        <p className="ride-lap-left">
-          <b>{p.timeLeft}</b>
-          <span className="ride-pill-label">Time left</span>
-        </p>
-      )}
+      <div className="ride-lap-head">
+        <div className="ride-lap-text">
+          <h3 className="ride-lap-name">{p.name}</h3>
+          {p.target === null ? null : (
+            <p className="ride-lap-target">{p.target}</p>
+          )}
+        </div>
+        {p.timeLeft === null ? null : (
+          <p className="ride-lap-left">
+            <b>{p.timeLeft}</b>
+            <span className="ride-pill-label">interval left</span>
+          </p>
+        )}
+      </div>
       {p.children}
       <div className="ride-times">
         <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
