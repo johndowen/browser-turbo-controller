@@ -112,7 +112,6 @@ export function App() {
     onDevices: false,
   });
   const riding = detour.workout;
-  // One Spotify sign-in and one set of Music Sources for Settings and the Ride.
   const [spotify] = useState(
     () => new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
   );

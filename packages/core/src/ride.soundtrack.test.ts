@@ -1,5 +1,3 @@
-// Behaviour tests for the Soundtrack, driven through a Ride with a fake music
-// provider, an injected clock, a simulated Turbo and an in-memory Ride File.
 import { describe, expect, it } from "vitest";
 import {
   fakeMusicProvider,
@@ -7,10 +5,10 @@ import {
   type MusicSources,
   memoryRideFile,
   Ride,
-  type RideEvent,
   simulatedTurbo,
   type Track,
 } from "./index.js";
+import { parseRideLines } from "./ride.js";
 
 const FTP = 200;
 const tracks = (tier: string, durations: number[]): Track[] =>
@@ -47,15 +45,12 @@ function ride(text: string, genre = "rock", sources = SOURCES) {
     }
   };
   run(1);
-  const lines = () => file.lines().map((l) => JSON.parse(l) as RideEvent);
+  const lines = () => parseRideLines(file.lines());
   const plays = () =>
-    provider.commands
-      .filter((c) => c.type === "play")
-      .map((c) => (c as { trackId: string }).trackId);
+    provider.commands.flatMap((c) => (c.type === "play" ? [c.trackId] : []));
   return { r, provider, run, lines, plays, file };
 }
 
-// 4 min easy (50%), 4 min steady (80%), 4 min hard (100%), 4 min all-out (130%)
 const FOUR_TIERS = "-4m 50%\n-4m 80%\n-4m 100%\n-4m 130%";
 
 describe("the Soundtrack follows the Workout", () => {
@@ -68,7 +63,6 @@ describe("the Soundtrack follows the Workout", () => {
       trackId: "e1",
       offset: 0,
     });
-    // e3 starts at 200s and is cut at 240s with a fade; the tier's first track follows.
     const cut = provider.commands.findIndex(
       (c) => c.type === "play" && c.trackId === "s1",
     );
@@ -342,7 +336,7 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
         }
       };
       run(30);
-      const lines = file.lines().map((l) => JSON.parse(l) as RideEvent);
+      const lines = parseRideLines(file.lines());
       return { ride: result.ride, provider, lines, run };
     };
 

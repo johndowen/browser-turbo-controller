@@ -1,10 +1,3 @@
-/**
- * Getting music ready for a Ride (ADR 0009): the Spotify adapter that plays the
- * Soundtrack through the Web Playback SDK, and the setup that runs when the
- * Rider leaves PreRide: read the Genre's Music Sources from Spotify and say
- * plainly why music cannot be set up. The player sits behind SpotifyPlayer so
- * the adapter is tested over a fake.
- */
 import type { MusicProvider } from "./music.js";
 import type { EnergyTier, MusicSources, Track } from "./soundtrack.js";
 import {
@@ -14,9 +7,8 @@ import {
   SpotifyError,
 } from "./spotify.js";
 import { type MusicSourceStore, musicSourceKey } from "./suggestedPlaylists.js";
-import { ENERGY_TIERS, type Genre } from "./suggestedTracks.js";
+import type { Genre } from "./suggestedTracks.js";
 
-/** The playing end of the adapter: the Web Playback SDK in the app. Each call may reject. */
 export interface SpotifyPlayer {
   play(
     accessToken: string,
@@ -25,15 +17,12 @@ export interface SpotifyPlayer {
   ): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
-  /** Volume from 0 to 1. */
   setVolume(volume: number): Promise<void>;
 }
 
-/** How long the outgoing track takes to fade, in milliseconds. */
 export const FADE_MS = 600;
 const FADE_STEPS = 6;
 
-/** Plays the Soundtrack on Spotify. Commands run in order; after a failure the rest are dropped. */
 export class SpotifyMusicProvider implements MusicProvider {
   readonly connected = true;
   private chain: Promise<void> = Promise.resolve();
@@ -45,7 +34,6 @@ export class SpotifyMusicProvider implements MusicProvider {
   constructor(
     private readonly account: SpotifyAccount,
     private readonly player: SpotifyPlayer,
-    /** Pauses between fade steps; the app passes a timer. */
     private readonly wait: (ms: number) => Promise<void>,
   ) {}
 
@@ -120,7 +108,6 @@ export type PlayerCall =
 
 export interface FakeSpotifyPlayer extends SpotifyPlayer {
   readonly calls: PlayerCall[];
-  /** Makes every later call fail. */
   broken: SpotifyError | null;
 }
 
@@ -150,26 +137,21 @@ export function fakeSpotifyPlayer(): FakeSpotifyPlayer {
 }
 
 export type MusicSetup =
-  /** Music is ready: the provider and the tracks of the Genre's Music Sources. */
   | {
       readonly kind: "ready";
       readonly provider: MusicProvider;
       readonly sources: MusicSources;
     }
-  /** No connection: ride as today, with no music message. */
   | { readonly kind: "offline" }
-  /** Music cannot be set up; say why and offer to ride without it. */
   | {
       readonly kind: "problem";
       readonly message: string;
-      /** The Rider can fix it by signing in to Spotify again. */
       readonly reconnect: boolean;
     };
 
 export const NO_SOURCE_MESSAGE =
   "A Music Source for this Genre could not be read. Choose Off, or check your playlists in Settings.";
 
-/** Reads the Genre's Music Sources from Spotify as the Rider leaves PreRide. */
 export async function prepareMusic(options: {
   readonly account: SpotifyAccount;
   readonly sources: MusicSourceStore;
@@ -194,23 +176,28 @@ export async function prepareMusic(options: {
     };
   }
   const map = options.sources.load();
-  const tiers = {} as Record<EnergyTier, readonly Track[]>;
+  const tracksFor = async (tier: EnergyTier): Promise<readonly Track[]> => {
+    const playlist = map[musicSourceKey(genre, tier)];
+    if (!playlist) return [];
+    const tracks = await account.spotifyLink.playlistTracks(token, playlist);
+    return tracks.filter((t) => t.durationSeconds > 0);
+  };
+  const noSource = {
+    kind: "problem",
+    message: NO_SOURCE_MESSAGE,
+    reconnect: false,
+  } as const;
+  let tiers: MusicSources;
   try {
-    for (const tier of ENERGY_TIERS) {
-      const playlist = map[musicSourceKey(genre, tier)];
-      const tracks = playlist
-        ? (await account.spotifyLink.playlistTracks(token, playlist)).filter(
-            (t) => t.durationSeconds > 0,
-          )
-        : [];
-      if (tracks.length === 0)
-        return {
-          kind: "problem",
-          message: NO_SOURCE_MESSAGE,
-          reconnect: false,
-        };
-      tiers[tier] = tracks;
-    }
+    const easy = await tracksFor("easy");
+    if (easy.length === 0) return noSource;
+    const steady = await tracksFor("steady");
+    if (steady.length === 0) return noSource;
+    const hard = await tracksFor("hard");
+    if (hard.length === 0) return noSource;
+    const allOut = await tracksFor("all-out");
+    if (allOut.length === 0) return noSource;
+    tiers = { easy, steady, hard, "all-out": allOut };
   } catch (e) {
     const rejected = e instanceof SpotifyError && e.kind === "rejected";
     return {

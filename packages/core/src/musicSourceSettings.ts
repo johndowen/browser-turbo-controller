@@ -1,9 +1,3 @@
-/**
- * Replacing and resetting a Music Source from Settings. The Rider pastes a link
- * to a playlist they own; it is checked, read, and then recorded as that Genre
- * and tier's Music Source. Reset goes back to the suggested playlist.
- */
-
 import type { EnergyTier } from "./soundtrack.js";
 import { failureMessage, type SpotifyAccount } from "./spotify.js";
 import {
@@ -28,24 +22,20 @@ const SIGNED_OUT_MESSAGE = "Connect Spotify first.";
 const replacedKey = (genre: Genre, tier: EnergyTier) =>
   `replaced/${musicSourceKey(genre, tier)}`;
 
-/** The playlist ID in a Spotify playlist link or URI, or null if it is not one. */
 export function parsePlaylistLink(text: string): string | null {
   const t = text.trim();
   const uri = /^spotify:playlist:([A-Za-z0-9]+)$/.exec(t);
-  if (uri) return uri[1] as string;
+  if (uri?.[1]) return uri[1];
   const url =
     /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/([A-Za-z0-9]+)(?:[/?#].*)?$/.exec(
       t,
     );
-  return url ? (url[1] as string) : null;
+  return url?.[1] ?? null;
 }
 
 export interface MusicSourceView {
-  /** True when a Music Source is recorded for this Genre and tier. */
   readonly set: boolean;
-  /** True when the Rider replaced the suggested playlist. */
   readonly replaced: boolean;
-  /** The name of the Rider's own playlist, when replaced. */
   readonly name: string | null;
 }
 

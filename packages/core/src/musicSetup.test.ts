@@ -20,7 +20,6 @@ async function setup() {
   const provider = new SpotifyMusicProvider(account, player, async () => {});
   return { link, account, player, sources, provider };
 }
-/** Lets every queued command run to its end. */
 async function settle() {
   for (let i = 0; i < 50; i++) await Promise.resolve();
 }

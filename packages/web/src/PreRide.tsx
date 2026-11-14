@@ -34,7 +34,6 @@ export interface PreRideProps {
   readonly useSimulated: boolean;
   readonly deviceState: (kind: DeviceKind) => DeviceState;
   readonly adapterUnavailable?: boolean;
-  /** The music section; absent where music is not offered. */
   readonly music?: PreRideMusicProps | undefined;
   readonly speed: Speed;
   readonly message: { text: string; bad: boolean } | null;

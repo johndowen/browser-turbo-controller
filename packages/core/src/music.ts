@@ -1,27 +1,14 @@
-/**
- * The music provider interface (ADR 0009): what a Ride may ask of whatever
- * plays the Soundtrack. A Spotify adapter implements it for the app; the fake
- * below implements it for tests. Adding another provider means a new adapter
- * only.
- */
-/** Why a provider cannot play: no Premium, sign-in expired, or no connection. */
 export type MusicProblem = "not-premium" | "signed-out" | "offline";
 
 export interface MusicProvider {
-  /** True while the provider can play (signed in, account able to play). */
   readonly connected: boolean;
-  /** Why it cannot play while not connected; absent when unknown. */
   readonly problem?: MusicProblem;
-  /** Starts a track from the given offset in seconds. */
   play(trackId: string, offsetSeconds: number): void;
-  /** Fades the playing track out briefly, then stops it. */
   fadeOut(): void;
   pause(): void;
-  /** Continues the paused track from where it stopped. */
   resume(): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
-  /** Reports a failure to play; returns an unsubscribe function. */
   onFailure(listener: (message: string) => void): () => void;
 }
 
@@ -34,13 +21,10 @@ export type MusicCommand =
   | { readonly type: "setMuted"; readonly muted: boolean };
 
 export interface FakeMusicProvider extends MusicProvider {
-  /** Every command the provider was given, oldest first. */
   readonly commands: readonly MusicCommand[];
   connected: boolean;
   problem?: MusicProblem;
-  /** Makes the next play() fail, as a non-Premium account or an outage would. */
   failNextPlay(message?: string): void;
-  /** Reports a failure now, as a mid-Ride error would. */
   fail(message: string): void;
 }
 

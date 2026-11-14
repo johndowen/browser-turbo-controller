@@ -1,8 +1,3 @@
-/**
- * The Soundtrack: a timeline of tracks on the Workout clock, built from the
- * Energy Tiers of the Workout and the Music Sources of the chosen Genre. Pure
- * logic; the Ride drives a music provider from it.
- */
 import { zoneOf } from "./zones.js";
 
 export type EnergyTier = "easy" | "steady" | "hard" | "all-out";
@@ -12,13 +7,10 @@ export interface Track {
   readonly durationSeconds: number;
 }
 
-/** The tracks of the Music Source for each Energy Tier of one Genre. */
 export type MusicSources = Readonly<Record<EnergyTier, readonly Track[]>>;
 
-/** A tier change shorter than this is absorbed into its neighbour. */
 export const MIN_TIER_SEGMENT_SECONDS = 60;
 
-/** The tier used when a Workout gives no usable Zone. */
 export const FALLBACK_TIER: EnergyTier = "steady";
 
 export interface TierSegment {
@@ -31,21 +23,13 @@ export interface SoundtrackEntry {
   readonly trackId: string;
   readonly tier: EnergyTier;
   readonly startSecond: number;
-  /** Where the track stops on the Workout clock: its end, or the tier boundary. */
   readonly endSecond: number;
-  /** True when the track is cut at the tier boundary before it ends. */
   readonly cut: boolean;
 }
 
 const tierOfZone = (zone: number): EnergyTier =>
   zone <= 1 ? "easy" : zone === 2 ? "steady" : zone <= 4 ? "hard" : "all-out";
 
-/**
- * The tier segments of a Workout from its planned percent of FTP per second
- * (the Intensity Adjustment is never part of it). A segment shorter than
- * MIN_TIER_SEGMENT_SECONDS joins the segment before it, or after it when it
- * is first; the shortest goes first, the earliest on a tie.
- */
 export function tierSegments(
   percent: readonly number[] | null,
   durationSeconds: number,
@@ -95,11 +79,8 @@ export function tierSegments(
 export interface BuildSoundtrackInput {
   readonly segments: readonly TierSegment[];
   readonly sources: MusicSources;
-  /** Tracks already played or planned, never used again. */
   readonly exclude: ReadonlySet<string>;
-  /** Build only from this Workout second on. */
   readonly fromSecond: number;
-  /** A track already playing that carries on when its tier still holds. */
   readonly continuing?:
     | undefined
     | {
@@ -109,11 +90,6 @@ export interface BuildSoundtrackInput {
       };
 }
 
-/**
- * Fills each tier segment in order from its Music Source. Tracks play to their
- * end; the last one in a segment is cut at the boundary. A tier whose source
- * runs out of unused tracks stays silent for the rest of its segment.
- */
 export function buildSoundtrack(
   input: BuildSoundtrackInput,
 ): SoundtrackEntry[] {
@@ -154,7 +130,6 @@ export function buildSoundtrack(
   return entries;
 }
 
-/** The tier the Workout is in at a second. */
 export function tierAt(
   segments: readonly TierSegment[],
   second: number,

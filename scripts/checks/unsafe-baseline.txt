@@ -238,7 +238,6 @@ packages/core/src/ride.test.ts | non-null | const gap = ride.state.pauses[0]!;
 packages/core/src/ride.test.ts | non-null | expect(gap.to! - gap.from).toBe(30_500);
 packages/core/src/ride.test.ts | non-null | strap!.drop();
 packages/core/src/ride.test.ts | non-null | strap!.reconnect();
-packages/core/src/ride.ts | cast | lines.filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as RideEvent);
 packages/core/src/ride.ts | non-null | const lap = () => s.laps[s.laps.length - 1]!;
 packages/core/src/ride.ts | non-null | s.plan.stepAt[Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
 packages/core/src/ride.ts | non-null | s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;

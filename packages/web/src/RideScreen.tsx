@@ -113,10 +113,8 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
-  /** The Rider's Spotify sign-in; with the Music Sources it decides what PreRide offers. */
   readonly spotify?: SpotifyAccount;
   readonly musicSources?: MusicSourceStore;
-  /** Opens Settings, for the "Connect Spotify to add music" link. */
   readonly onOpenSettings?: () => void;
   readonly onClose: () => void;
 }
@@ -244,7 +242,6 @@ export function RideScreen({
     });
   };
 
-  /** Leaving PreRide: build the Soundtrack for the chosen Genre, or ride in silence. */
   const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
     let music: RideOptions["music"];

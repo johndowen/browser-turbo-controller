@@ -1,8 +1,3 @@
-/**
- * The suggested tracks shipped with the app for every Genre and Energy Tier
- * (#256). They are added to the Rider's own Spotify as private playlists, which
- * then become the Rider's Music Sources.
- */
 import type { EnergyTier } from "./soundtrack.js";
 
 export type Genre = "rock" | "electronic" | "hip-hop" | "pop";

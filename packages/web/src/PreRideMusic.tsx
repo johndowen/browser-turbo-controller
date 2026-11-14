@@ -1,21 +1,13 @@
 import { GENRE_LABELS, GENRES, type Genre } from "@turbo/core";
 import { Button, Card, FilterBar } from "./components.js";
 
-export type PreRideMusicStatus =
-  /** Spotify is not connected: link to Settings. */
-  | "not-connected"
-  /** Connected with no Music Sources yet: offer the suggested playlists. */
-  | "needs-sources"
-  /** Connected with Music Sources: the Genre picker. */
-  | "ready";
+export type PreRideMusicStatus = "not-connected" | "needs-sources" | "ready";
 
 export interface PreRideMusicProps {
   readonly status: PreRideMusicStatus;
   readonly genre: Genre | "off";
   readonly onGenre: (genre: Genre | "off") => void;
-  /** Why music could not be set up when the Rider tried to start. */
   readonly problem: { message: string; reconnect: boolean } | null;
-  /** True while the Soundtrack is being built or the playlists are being added. */
   readonly busy: boolean;
   readonly addError: string | null;
   readonly onOpenSettings: () => void;
@@ -24,12 +16,11 @@ export interface PreRideMusicProps {
   readonly onRideWithoutMusic: () => void;
 }
 
-const OPTIONS = [
-  ...GENRES.map((g) => ({ value: g as Genre | "off", label: GENRE_LABELS[g] })),
-  { value: "off" as Genre | "off", label: "Off" },
+const OPTIONS: readonly { value: Genre | "off"; label: string }[] = [
+  ...GENRES.map((g) => ({ value: g, label: GENRE_LABELS[g] })),
+  { value: "off", label: "Off" },
 ];
 
-/** PreRide's music section: pick a Genre, add music, or say why there is none. */
 export function PreRideMusic(p: PreRideMusicProps) {
   return (
     <Card className="preride-music">

@@ -90,7 +90,6 @@ function TierRow({
   );
 }
 
-/** Settings Music section: each Genre's four Music Sources, replaceable by a pasted playlist link. */
 export function MusicSourcesSettings({
   account,
   sources,

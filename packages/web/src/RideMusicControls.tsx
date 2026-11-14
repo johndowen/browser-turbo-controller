@@ -10,7 +10,6 @@ export interface RideMusicControlsProps {
   readonly onNextSong: () => void;
 }
 
-/** Volume, mute and Next song: shown only while the Ride has music. */
 export function RideMusicControls(props: RideMusicControlsProps) {
   const { volume, muted, disabled } = props;
   return (

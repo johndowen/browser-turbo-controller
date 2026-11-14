@@ -1,10 +1,3 @@
-/**
- * Adds the suggested tracks to the Rider's own Spotify as sixteen private
- * playlists (one per Genre and Energy Tier) and records each as that Genre and
- * tier's Music Source. Safe to repeat: playlists already made are reused and
- * only what is missing is created or filled.
- */
-
 import type { EnergyTier } from "./soundtrack.js";
 import {
   failureMessage,
@@ -22,7 +15,6 @@ import {
   TIER_LABELS,
 } from "./suggestedTracks.js";
 
-/** The Spotify playlist behind each Genre and Energy Tier's Music Source, by key. */
 export type MusicSourceMap = Readonly<Record<string, string>>;
 
 export const musicSourceKey = (genre: Genre, tier: EnergyTier) =>
@@ -47,7 +39,6 @@ export function memoryMusicSourceStore(
 
 export const SUGGESTED_PLAYLIST_COUNT = GENRES.length * ENERGY_TIERS.length;
 
-/** The recognisable name of a suggested playlist in the Rider's Spotify. */
 export function suggestedPlaylistName(genre: Genre, tier: EnergyTier): string {
   return `Turbo · ${GENRE_LABELS[genre]} · ${TIER_LABELS[tier]}`;
 }
@@ -56,7 +47,6 @@ export type AddPlaylistsResult =
   | { readonly ok: true; readonly created: number }
   | {
       readonly ok: false;
-      /** The Rider must sign in again to grant playlist permission. */
       readonly reconnect: boolean;
       readonly message: string;
     };
@@ -64,7 +54,6 @@ export type AddPlaylistsResult =
 export const RECONNECT_MESSAGE =
   "Reconnect Spotify to let the app create private playlists.";
 
-/** True while the offer applies: connected and no Music Source recorded yet. */
 export function shouldOfferSuggestedPlaylists(
   account: SpotifyAccount,
   store: MusicSourceStore,
@@ -72,7 +61,6 @@ export function shouldOfferSuggestedPlaylists(
   return account.connected && Object.keys(store.load()).length === 0;
 }
 
-/** Finds or creates the suggested playlist for a Genre and tier and fills in any missing tracks. */
 export async function ensureSuggestedPlaylist(
   link: SpotifyLink,
   token: string,

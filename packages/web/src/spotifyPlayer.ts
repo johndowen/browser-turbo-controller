@@ -1,6 +1,5 @@
 import { SpotifyError, type SpotifyPlayer } from "@turbo/core";
 
-/** The parts of the Spotify Web Playback SDK this app uses. */
 interface SdkPlayer {
   connect(): Promise<boolean>;
   disconnect(): void;
@@ -8,7 +7,7 @@ interface SdkPlayer {
   resume(): Promise<void>;
   setVolume(volume: number): Promise<void>;
   activateElement(): Promise<void>;
-  addListener(event: string, listener: (data: never) => void): void;
+  addListener(event: string, listener: (data: unknown) => void): void;
 }
 interface Sdk {
   Player: new (options: {
@@ -17,27 +16,38 @@ interface Sdk {
     volume: number;
   }) => SdkPlayer;
 }
-type SdkWindow = {
-  Spotify?: Sdk;
-  onSpotifyWebPlaybackSDKReady?: () => void;
-};
+
+const isSdk = (v: unknown): v is Sdk =>
+  typeof v === "object" &&
+  v !== null &&
+  "Player" in v &&
+  typeof v.Player === "function";
+
+const readyDeviceId = (data: unknown) =>
+  typeof data === "object" &&
+  data !== null &&
+  "device_id" in data &&
+  typeof data.device_id === "string"
+    ? data.device_id
+    : null;
 
 const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
 const SDK_WAIT_MS = 10_000;
 
 function loadSdk(): Promise<Sdk> {
-  const w = window as unknown as SdkWindow;
-  if (w.Spotify) return Promise.resolve(w.Spotify);
+  const present: unknown = Reflect.get(window, "Spotify");
+  if (isSdk(present)) return Promise.resolve(present);
   return new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new SpotifyError("unavailable")),
       SDK_WAIT_MS,
     );
-    w.onSpotifyWebPlaybackSDKReady = () => {
+    Reflect.set(window, "onSpotifyWebPlaybackSDKReady", () => {
       clearTimeout(timer);
-      if (w.Spotify) resolve(w.Spotify);
+      const loaded: unknown = Reflect.get(window, "Spotify");
+      if (isSdk(loaded)) resolve(loaded);
       else reject(new SpotifyError("unavailable"));
-    };
+    });
     const script = document.createElement("script");
     script.src = SDK_URL;
     script.async = true;
@@ -49,7 +59,6 @@ function loadSdk(): Promise<Sdk> {
   });
 }
 
-/** Plays in this browser tab with the Spotify Web Playback SDK (ADR 0009). Created when the Rider starts the Ride, so the click lets the tab play. */
 export function browserSpotifyPlayer(): SpotifyPlayer {
   let token = "";
   let ready: Promise<{ player: SdkPlayer; deviceId: string }> | null = null;
@@ -64,20 +73,24 @@ export function browserSpotifyPlayer(): SpotifyPlayer {
       void player.activateElement();
       return new Promise<{ player: SdkPlayer; deviceId: string }>(
         (resolve, reject) => {
-          player.addListener("ready", ((d: { device_id: string }) =>
-            resolve({ player, deviceId: d.device_id })) as never);
+          player.addListener("ready", (data) => {
+            const deviceId = readyDeviceId(data);
+            if (deviceId === null) reject(new SpotifyError("unavailable"));
+            else resolve({ player, deviceId });
+          });
           for (const event of [
             "initialization_error",
             "authentication_error",
             "account_error",
             "playback_error",
           ])
-            player.addListener(event, (() =>
+            player.addListener(event, () =>
               reject(
                 new SpotifyError(
                   event === "authentication_error" ? "rejected" : "unavailable",
                 ),
-              )) as never);
+              ),
+            );
           void player.connect().then((ok) => {
             if (!ok) reject(new SpotifyError("unavailable"));
           });

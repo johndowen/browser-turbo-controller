@@ -59,9 +59,7 @@ export function SettingsScreen({
   onOpenHelp: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
-  /** The Spotify sign-in; defaults to the browser one. */
   spotify?: SpotifyAccount;
-  /** The Music Sources; defaults to the browser's. */
   musicSources?: MusicSourceStore;
 }) {
   useBack(onBack);

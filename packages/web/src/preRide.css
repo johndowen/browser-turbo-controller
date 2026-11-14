@@ -118,7 +118,6 @@
   overflow-y: auto;
 }
 
-/* Music section: the Genre picker, or the one action that leads to music. */
 .preride-music h2 {
   margin: 0 0 var(--space-3);
   font-size: var(--text-lg);

@@ -127,7 +127,6 @@ async function run(name, scenario, width, base, problems) {
         localStorage.setItem(k, JSON.stringify(v));
     }, scenario.localStorage);
   if (scenario.fakeSpotify) {
-    // A Web Playback SDK that always works and a playlist API with long tracks.
     await page.addInitScript(() => {
       window.Spotify = {
         Player: class {

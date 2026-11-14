@@ -1,28 +1,13 @@
-/**
- * The sign-in side of the Spotify adapter (ADR 0009). PKCE runs in the browser
- * with no client secret and no server. The browser end sits behind
- * SpotifyLink so the adapter is tested over a fake link. The sign-in is kept in
- * a SpotifyTokenStore that is separate from the Library, so it never reaches a
- * backup, Ride File or export.
- */
-
 export interface SpotifyTokens {
   readonly accessToken: string;
   readonly refreshToken: string;
-  /** Epoch milliseconds when the access token stops working. */
   readonly expiresAt: number;
-  /** Permissions Spotify granted, space separated. Absent on sign-ins made before playlists were added. */
   readonly scope?: string;
 }
 
-/** The permission to create the Rider's private playlists. */
 export const PLAYLIST_SCOPE = "playlist-modify-private";
 
-/** What went wrong when talking to Spotify. */
-export type SpotifyFailureKind =
-  | "denied" // the Rider declined the sign-in
-  | "rejected" // Spotify refuses the token or refresh token: sign in again
-  | "unavailable"; // network failure or outage
+export type SpotifyFailureKind = "denied" | "rejected" | "unavailable";
 
 export class SpotifyError extends Error {
   constructor(
@@ -34,24 +19,16 @@ export class SpotifyError extends Error {
 }
 
 export interface SpotifyLink {
-  /** Runs the PKCE sign-in. Throws SpotifyError. */
   signIn(): Promise<SpotifyTokens>;
-  /** Exchanges a refresh token for new tokens. Throws SpotifyError. */
   refresh(refreshToken: string): Promise<SpotifyTokens>;
-  /** The account's plan, as Spotify names it ("premium", "free", ...). */
   product(accessToken: string): Promise<string>;
-  /** The Rider's own playlists. Throws SpotifyError. */
   ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
-  /** Track IDs already in a playlist. Throws SpotifyError. */
   playlistTrackIds(accessToken: string, playlistId: string): Promise<string[]>;
-  /** The tracks of a playlist with their lengths. Throws SpotifyError. */
   playlistTracks(
     accessToken: string,
     playlistId: string,
   ): Promise<SpotifyTrackInfo[]>;
-  /** Creates a private playlist in the Rider's account and returns its ID. Throws SpotifyError. */
   createPlaylist(accessToken: string, name: string): Promise<string>;
-  /** Adds tracks to a playlist. Throws SpotifyError. */
   addTracks(
     accessToken: string,
     playlistId: string,
@@ -90,11 +67,7 @@ export function memoryTokenStore(
   };
 }
 
-export type SpotifyStatus =
-  | "connected"
-  | "not-connected"
-  /** Signed in, but the account is not Premium: music cannot play. */
-  | "needs-premium";
+export type SpotifyStatus = "connected" | "not-connected" | "needs-premium";
 
 export type ConnectResult =
   | { readonly ok: true; readonly status: SpotifyStatus }
@@ -104,7 +77,6 @@ export const PREMIUM_MESSAGE = "Music needs Spotify Premium.";
 
 const REFRESH_MARGIN_MS = 60_000;
 
-/** The Rider's Spotify sign-in: connect, refresh behind the scenes, disconnect. */
 export class SpotifyAccount {
   private status_: SpotifyStatus;
   private readonly failureListeners = new Set<(message: string) => void>();
@@ -117,14 +89,12 @@ export class SpotifyAccount {
     this.status_ = store.load() ? "connected" : "not-connected";
   }
 
-  /** True when the stored sign-in may create private playlists. Older sign-ins may not. */
   get canCreatePlaylists(): boolean {
     return (
       this.store.load()?.scope?.split(" ").includes(PLAYLIST_SCOPE) ?? false
     );
   }
 
-  /** The link, for the playlist calls that need an access token. */
   get spotifyLink(): SpotifyLink {
     return this.link;
   }
@@ -133,7 +103,6 @@ export class SpotifyAccount {
     return this.status_;
   }
 
-  /** True while Spotify can play (signed in with Premium). */
   get connected(): boolean {
     return this.status_ === "connected";
   }
@@ -160,7 +129,6 @@ export class SpotifyAccount {
     this.drop();
   }
 
-  /** A working access token, refreshed first if it is about to expire. Null once the sign-in is lost. */
   async accessToken(): Promise<string | null> {
     const tokens = this.store.load();
     if (!tokens) return null;
@@ -171,7 +139,6 @@ export class SpotifyAccount {
       this.store.save(fresh);
       return fresh.accessToken;
     } catch (e) {
-      // An outage is not a lost sign-in: keep it and report a failure.
       const outage = e instanceof SpotifyError && e.kind === "unavailable";
       if (!outage) this.drop();
       this.report(failureMessage(e));
@@ -179,7 +146,6 @@ export class SpotifyAccount {
     }
   }
 
-  /** Failures to play, as the music provider reports them; returns an unsubscribe function. */
   onFailure(listener: (message: string) => void): () => void {
     this.failureListeners.add(listener);
     return () => void this.failureListeners.delete(listener);
@@ -195,7 +161,6 @@ export class SpotifyAccount {
   }
 }
 
-/** Maps a Spotify failure to the words a Rider and the provider's failure reports use. */
 export function failureMessage(e: unknown): string {
   if (e instanceof SpotifyError) {
     switch (e.kind) {
@@ -210,22 +175,16 @@ export function failureMessage(e: unknown): string {
   return "Spotify could not be reached.";
 }
 
-/** A scripted link for tests. */
 export interface FakeSpotifyLink extends SpotifyLink {
   plan: string;
   signInError: SpotifyError | null;
   refreshError: SpotifyError | null;
   refreshes: string[];
   signIns: number;
-  /** Scope the fake grants at sign-in. */
   grantedScope: string;
-  /** Length in seconds of every track in the fake account. */
   trackSeconds: number;
-  /** Playlists in the fake account, by ID. */
   playlists: Map<string, { name: string; tracks: string[] }>;
-  /** Fails the next playlist calls with this error (cleared by the test). */
   playlistError: SpotifyError | null;
-  /** Makes addTracks fail after this many more successful calls (null: never). */
   failAddTracksAfter: number | null;
 }
 

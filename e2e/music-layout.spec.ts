@@ -128,19 +128,21 @@ test("the Ride screen fits the width with the music controls, which work by keyb
   });
   await page.addInitScript(() => {
     const ok = () => Promise.resolve();
-    (window as unknown as { Spotify: unknown }).Spotify = {
-      Player: class {
-        addListener(event: string, fn: (d: unknown) => void) {
-          if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
-        }
-        connect = () => Promise.resolve(true);
-        disconnect = () => {};
-        pause = ok;
-        resume = ok;
-        setVolume = ok;
-        activateElement = ok;
+    Object.assign(window, {
+      Spotify: {
+        Player: class {
+          addListener(event: string, fn: (d: unknown) => void) {
+            if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+          }
+          connect = () => Promise.resolve(true);
+          disconnect = () => {};
+          pause = ok;
+          resume = ok;
+          setVolume = ok;
+          activateElement = ok;
+        },
       },
-    };
+    });
   });
   await page.route("https://api.spotify.com/**", (r) =>
     r.request().url().includes("/playlists/")

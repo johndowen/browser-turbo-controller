@@ -1,7 +1,6 @@
 import {
   GENRES,
   type Genre,
-  type MusicSourceMap,
   type MusicSourceStore,
   PLAYLIST_SCOPE,
   SpotifyError,
@@ -10,25 +9,31 @@ import {
   type SpotifyTokens,
 } from "@turbo/core";
 
-/** Set at build time from the Spotify developer app. Empty until it is registered. */
-export const SPOTIFY_CLIENT_ID: string =
-  (import.meta as { env?: Record<string, string> }).env
-    ?.VITE_SPOTIFY_CLIENT_ID ?? "";
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+const asString = (v: unknown) => (typeof v === "string" ? v : undefined);
+const asNumber = (v: unknown) => (typeof v === "number" ? v : undefined);
+
+const configuredClientId: unknown = import.meta.env?.VITE_SPOTIFY_CLIENT_ID;
+export const SPOTIFY_CLIENT_ID: string = asString(configuredClientId) ?? "";
 
 const SCOPES = `streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state ${PLAYLIST_SCOPE}`;
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const KEY = "spotify-sign-in";
 const SOURCES_KEY = "spotify-music-sources";
 
-/** The playlists chosen as Music Sources: their own key, outside the Library, backups and exports. */
 export function localStorageMusicSourceStore(): MusicSourceStore {
   return {
     load() {
       try {
-        const v = JSON.parse(
+        const v: unknown = JSON.parse(
           localStorage.getItem(SOURCES_KEY) ?? "{}",
-        ) as MusicSourceMap;
-        return v && typeof v === "object" ? v : {};
+        );
+        if (!isRecord(v)) return {};
+        const map: Record<string, string> = {};
+        for (const [key, value] of Object.entries(v))
+          if (typeof value === "string") map[key] = value;
+        return map;
       } catch {
         return {};
       }
@@ -36,20 +41,18 @@ export function localStorageMusicSourceStore(): MusicSourceStore {
     save(map) {
       try {
         localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
-      } catch {
-        /* storage unavailable: lasts until reload */
-      }
+      } catch {}
     },
   };
 }
 
 const API = "https://api.spotify.com/v1";
 
-async function api<T>(
+async function api(
   token: string,
   path: string,
   init: RequestInit = {},
-): Promise<T> {
+): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(path.startsWith("http") ? path : `${API}${path}`, {
@@ -65,29 +68,45 @@ async function api<T>(
   if (res.status === 401 || res.status === 403)
     throw new SpotifyError("rejected");
   if (!res.ok) throw new SpotifyError("unavailable");
-  return (await res.json().catch(() => ({}))) as T;
+  return res.json().catch(() => ({}));
 }
 
-async function allPages<T>(token: string, first: string): Promise<T[]> {
+async function allPages<T>(
+  token: string,
+  first: string,
+  parse: (item: unknown) => T | null,
+): Promise<T[]> {
   const items: T[] = [];
   let next: string | null = first;
   while (next) {
-    const page: { items: T[]; next: string | null } = await api(token, next);
-    items.push(...page.items);
-    next = page.next;
+    const page = await api(token, next);
+    if (!isRecord(page)) break;
+    if (Array.isArray(page.items))
+      for (const raw of page.items) {
+        const item = parse(raw);
+        if (item !== null) items.push(item);
+      }
+    next = asString(page.next) ?? null;
   }
   return items;
 }
 
-/** The Spotify sign-in lives in its own local-storage key: never in the Library, a backup, Ride File or export. */
+function isSpotifyTokens(v: unknown): v is SpotifyTokens {
+  return (
+    isRecord(v) &&
+    typeof v.accessToken === "string" &&
+    typeof v.refreshToken === "string" &&
+    typeof v.expiresAt === "number" &&
+    (v.scope === undefined || typeof v.scope === "string")
+  );
+}
+
 export function localStorageTokenStore(): SpotifyTokenStore {
   return {
     load() {
       try {
-        const v = JSON.parse(
-          localStorage.getItem(KEY) ?? "null",
-        ) as SpotifyTokens | null;
-        return v && typeof v.accessToken === "string" ? v : null;
+        const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+        return isSpotifyTokens(v) ? v : null;
       } catch {
         return null;
       }
@@ -95,16 +114,12 @@ export function localStorageTokenStore(): SpotifyTokenStore {
     save(tokens) {
       try {
         localStorage.setItem(KEY, JSON.stringify(tokens));
-      } catch {
-        /* storage unavailable: sign-in lasts until reload */
-      }
+      } catch {}
     },
     clear() {
       try {
         localStorage.removeItem(KEY);
-      } catch {
-        /* nothing to clear */
-      }
+      } catch {}
     },
   };
 }
@@ -129,22 +144,20 @@ async function tokenRequest(
   }
   if (res.status >= 500) throw new SpotifyError("unavailable");
   if (!res.ok) throw new SpotifyError("rejected");
-  const j = (await res.json()) as {
-    access_token: string;
-    refresh_token?: string;
-    expires_in: number;
-    scope?: string;
-  };
-  const scope = j.scope ?? keepScope;
+  const j: unknown = await res.json().catch(() => null);
+  const accessToken = isRecord(j) ? asString(j.access_token) : undefined;
+  const expiresIn = isRecord(j) ? asNumber(j.expires_in) : undefined;
+  if (!isRecord(j) || accessToken === undefined || expiresIn === undefined)
+    throw new SpotifyError("rejected");
+  const scope = asString(j.scope) ?? keepScope;
   return {
-    accessToken: j.access_token,
-    refreshToken: j.refresh_token ?? keepRefresh ?? "",
-    expiresAt: now + j.expires_in * 1000,
+    accessToken,
+    refreshToken: asString(j.refresh_token) ?? keepRefresh ?? "",
+    expiresAt: now + expiresIn * 1000,
     ...(scope ? { scope } : {}),
   };
 }
 
-/** PKCE in a popup: no client secret, no server. */
 export function browserSpotifyLink(
   clientId = SPOTIFY_CLIENT_ID,
   redirectUriOverride?: string,
@@ -186,12 +199,12 @@ export function browserSpotifyLink(
         }, 500);
         const onMessage = (e: MessageEvent) => {
           if (e.origin !== location.origin) return;
-          const d = e.data as { spotify?: { code?: string; state?: string } };
-          if (!d?.spotify || d.spotify.state !== state) return;
+          const d: unknown = e.data;
+          if (!isRecord(d) || !isRecord(d.spotify)) return;
+          if (d.spotify.state !== state) return;
+          const received = asString(d.spotify.code);
           done(() =>
-            d.spotify?.code
-              ? resolve(d.spotify.code)
-              : reject(new SpotifyError("denied")),
+            received ? resolve(received) : reject(new SpotifyError("denied")),
           );
         };
         const done = (finish: () => void) => {
@@ -222,34 +235,39 @@ export function browserSpotifyLink(
         refreshToken,
       ),
     async ownPlaylists(token) {
-      const items = await allPages<{ id: string; name: string } | null>(
-        token,
-        "/me/playlists?limit=50",
-      );
-      return items.flatMap((p) => (p ? [{ id: p.id, name: p.name }] : []));
+      return allPages(token, "/me/playlists?limit=50", (p) => {
+        if (!isRecord(p)) return null;
+        const id = asString(p.id);
+        const name = asString(p.name);
+        return id === undefined || name === undefined ? null : { id, name };
+      });
     },
     async playlistTrackIds(token, playlistId) {
-      const items = await allPages<{ track?: { id?: string } | null } | null>(
+      return allPages(
         token,
         `/playlists/${playlistId}/items?limit=100&fields=items(track(id)),next`,
+        (i) =>
+          isRecord(i) && isRecord(i.track)
+            ? asString(i.track.id) || null
+            : null,
       );
-      return items.flatMap((i) => (i?.track?.id ? [i.track.id] : []));
     },
     async playlistTracks(token, playlistId) {
-      const items = await allPages<{
-        track?: { id?: string; duration_ms?: number } | null;
-      } | null>(
+      return allPages(
         token,
         `/playlists/${playlistId}/items?limit=100&fields=items(track(id,duration_ms)),next`,
-      );
-      return items.flatMap((i) =>
-        i?.track?.id && i.track.duration_ms
-          ? [{ id: i.track.id, durationSeconds: i.track.duration_ms / 1000 }]
-          : [],
+        (i) => {
+          if (!isRecord(i) || !isRecord(i.track)) return null;
+          const id = asString(i.track.id);
+          const durationMs = asNumber(i.track.duration_ms);
+          return id && durationMs
+            ? { id, durationSeconds: durationMs / 1000 }
+            : null;
+        },
       );
     },
     async createPlaylist(token, name) {
-      const j = await api<{ id: string }>(token, "/me/playlists", {
+      const j = await api(token, "/me/playlists", {
         method: "POST",
         body: JSON.stringify({
           name,
@@ -257,7 +275,9 @@ export function browserSpotifyLink(
           description: "Suggested tracks for Turbo Rides. Yours to change.",
         }),
       });
-      return j.id;
+      const id = isRecord(j) ? asString(j.id) : undefined;
+      if (!id) throw new SpotifyError("unavailable");
+      return id;
     },
     async addTracks(token, playlistId, trackIds) {
       for (let i = 0; i < trackIds.length; i += 100)
@@ -279,14 +299,14 @@ export function browserSpotifyLink(
       }
       if (!res.ok)
         throw new SpotifyError(res.status >= 500 ? "unavailable" : "rejected");
-      return ((await res.json()) as { product?: string }).product ?? "free";
+      const body: unknown = await res.json().catch(() => null);
+      return (isRecord(body) ? asString(body.product) : undefined) ?? "free";
     },
   };
 }
 
 const GENRE_KEY = "music-genre";
 
-/** The Rider's last Genre (or "off"), remembered in this browser. Off until they choose. */
 export function loadGenre(): Genre | "off" {
   try {
     const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
@@ -299,7 +319,5 @@ export function loadGenre(): Genre | "off" {
 export function saveGenre(genre: Genre | "off"): void {
   try {
     localStorage.setItem(GENRE_KEY, JSON.stringify(genre));
-  } catch {
-    /* storage unavailable: lasts until reload */
-  }
+  } catch {}
 }

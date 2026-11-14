@@ -9,7 +9,6 @@ import { useState } from "react";
 import { Button } from "./components.js";
 import { MusicSourcesSettings } from "./MusicSourcesSettings.js";
 
-/** Settings entry for Spotify: status, Connect and Disconnect. */
 export function SpotifyConnection({
   account,
   sources,

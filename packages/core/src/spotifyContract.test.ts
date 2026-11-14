@@ -125,7 +125,8 @@ describe("Spotify adapter contract (fake link)", () => {
   it("creates a playlist and adds tracks over the link", async () => {
     const { account, link } = setup();
     await account.connect();
-    const token = (await account.accessToken()) as string;
+    const token = await account.accessToken();
+    if (!token) throw new Error("expected an access token");
     const id = await link.createPlaylist(token, "Mine");
     await link.addTracks(token, id, ["a", "b"]);
     expect(await link.ownPlaylists(token)).toEqual([{ id, name: "Mine" }]);

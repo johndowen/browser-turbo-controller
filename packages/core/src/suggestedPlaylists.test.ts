@@ -45,7 +45,8 @@ describe("suggested playlists", () => {
     expect(r).toEqual({ ok: true, created: SUGGESTED_PLAYLIST_COUNT });
     expect(link.playlists.size).toBe(16);
     expect(Object.keys(store.load())).toHaveLength(16);
-    const id = store.load()["electronic/easy"] as string;
+    const id = store.load()["electronic/easy"];
+    if (!id) throw new Error("expected a playlist for electronic/easy");
     expect(link.playlists.get(id)?.name).toBe("Turbo · Electronic · Easy");
     expect(link.playlists.get(id)?.tracks).toHaveLength(14);
   });
@@ -53,7 +54,6 @@ describe("suggested playlists", () => {
   it("makes no duplicates when chosen again", async () => {
     const { account, store, link } = await setup();
     await addSuggestedPlaylists(account, store);
-    // as if the Rider's record was lost: the playlists in Spotify are reused
     const again = new SpotifyAccount(link, memoryTokenStore());
     await again.connect();
     const store2 = memoryMusicSourceStore();
