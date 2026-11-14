@@ -49,6 +49,7 @@ export function ControlBar(p: ControlBarProps) {
         onPointerDown={(e) => {
           start.current = e.clientY;
           dragged.current = false;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
         }}
         onPointerUp={(e) => {
           if (
@@ -66,6 +67,7 @@ export function ControlBar(p: ControlBarProps) {
         }}
       >
         <Icon name="grip" />
+        <span>Move controls</span>
       </Button>
       <Button
         variant="primary"

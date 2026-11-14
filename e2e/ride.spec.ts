@@ -238,6 +238,24 @@ test("the control bar docks at the bottom, moves to the top by keyboard, and sta
   await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
 });
 
+test("dragging the Move controls handle to the top docks the bar there, wherever it is released", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const bar = page.locator(".control-bar");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  const box = await page
+    .getByRole("button", { name: "Move controls" })
+    .boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, 5, { steps: 8 });
+  await page.mouse.up();
+  await expect(bar).toHaveClass(/control-bar--top/);
+});
+
 test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
   page,
 }) => {
