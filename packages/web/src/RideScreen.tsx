@@ -11,13 +11,13 @@ import {
   type Devices,
   focusWarning,
   type Gap,
+  lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
   MUSIC_SERVICE_LABELS,
   type MusicService,
   type MusicSetup,
   type MusicSourceStore,
-  type PlannedStep,
   prepareAppleMusic,
   prepareMusic,
   Ride,
@@ -32,37 +32,32 @@ import {
   ZONES,
   zoneOf,
 } from "@turbo/core";
-import {
-  useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { ControlBar } from "./ControlBar.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
-import {
-  arcFraction,
-  onZoneColour,
-  RING_SWEEP_DEGREES,
-  targetAngle,
-} from "./dial.js";
 import { formatClock, formatDuration } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip } from "./components.js";
 import { Icon } from "./icons.js";
-import { LapTable } from "./LapTable.js";
+import { LapsCard, lapName, lapTarget } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideMusicControls } from "./RideMusicControls.js";
+import {
+  CurrentLapCard,
+  PLACEHOLDER,
+  PowerDial,
+  ReadoutTile,
+  SummaryStrip,
+} from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
-import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
+import { WorkoutGraph } from "./WorkoutGraph.js";
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
@@ -555,30 +550,25 @@ export function RideScreen({
         </p>
       ) : null}
 
-      <div className="ride-grid">
-        <div className="ride-main">
-          {state ? (
-            <RideStatus
-              state={state}
-              discarded={discarded}
-              onOpenDevices={onOpenDevices}
-            />
-          ) : (
-            <p>Press Start Ride to pair the simulated Turbo and begin.</p>
-          )}
-          {state ? <LapTable state={state} /> : null}
-          {realTurbo ? null : (
-            <Simulator
-              sim={sim}
-              speed={speed}
-              turboSimulated
-              onSpeed={changeSpeed}
-              onSkip={run}
-              onDevice={device}
-            />
-          )}
-        </div>
-      </div>
+      {state ? (
+        <RideStatus
+          state={state}
+          discarded={discarded}
+          onOpenDevices={onOpenDevices}
+        />
+      ) : (
+        <p>Press Start Ride to pair the simulated Turbo and begin.</p>
+      )}
+      {realTurbo ? null : (
+        <Simulator
+          sim={sim}
+          speed={speed}
+          turboSimulated
+          onSpeed={changeSpeed}
+          onSkip={run}
+          onDevice={device}
+        />
+      )}
       {ride && dock === "bottom" ? controlBar : null}
     </section>
   );
@@ -593,14 +583,21 @@ function RideStatus({
   discarded: boolean;
   onOpenDevices: () => void;
 }) {
+  const [lapsOpen, setLapsOpen] = useState(true);
+  const live = liveStats(state);
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
+  const rows = lapTable(state);
+  const currentRow = inWorkout
+    ? (rows.find((r) => r.status === "current") ?? null)
+    : null;
   const step =
     state.plan.steps[
       state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
     ]!;
   const remaining =
     step.startSeconds + step.durationSeconds - state.workoutSeconds;
+  const timeLeft = inWorkout ? formatClock(remaining) : null;
   const last = state.samples[state.samples.length - 1];
   const lastGap = state.pauses[state.pauses.length - 1];
   const showPhase =
@@ -612,14 +609,92 @@ function RideStatus({
     state.phase === "paused" &&
     state.pauseReason === "crash-recovery" &&
     recoveredStatus(state).needsDevices;
+  const number = (v: number | null | undefined, digits = 0) =>
+    v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
+  const power = last?.power ?? null;
+  const zone =
+    power === null ? null : (ZONES[zoneOf((power / state.ftp) * 100)] ?? null);
+  const targetWatts =
+    inWorkout && state.plan.watts
+      ? targetPower({ ...state, phase: "riding" })
+      : null;
+  const speedKmh = last?.speed == null ? null : last.speed * 3.6;
 
   return (
     <>
-      <Readouts state={state} last={last} />
-      <ProfileCard
-        state={state}
-        step={inWorkout ? step : null}
-        remaining={remaining}
+      <div className="ride-grid">
+        <div aria-label="Ride readouts" className="ride-readouts">
+          <PowerDial
+            power={power}
+            target={targetWatts}
+            finished={state.phase === "finished"}
+            zone={zone}
+          />
+          <div className="ride-pills">
+            <ReadoutTile
+              label="Heart rate"
+              value={number(last?.heartRate)}
+              unit="bpm"
+            />
+            <ReadoutTile
+              label="Cadence"
+              value={number(last?.cadence)}
+              unit="rpm"
+            />
+            <ReadoutTile
+              label="Speed"
+              value={number(speedKmh, 1)}
+              unit="km/h"
+            />
+            <ReadoutTile
+              label="Distance"
+              value={
+                state.distance > 0 || last?.distance != null
+                  ? (state.distance / 1000).toFixed(2)
+                  : PLACEHOLDER
+              }
+              unit="km"
+            />
+          </div>
+        </div>
+        <div className="ride-side">
+          <CurrentLapCard
+            position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
+            name={currentRow ? lapName(currentRow) : "Cool-down"}
+            target={currentRow ? lapTarget(currentRow) : null}
+            timeLeft={timeLeft}
+            elapsed={formatClock(live.elapsedSeconds)}
+            toGo={formatClock(live.remainingSeconds)}
+          >
+            {state.plan.percent ? (
+              <WorkoutGraph
+                plan={state.plan}
+                percent={state.plan.percent}
+                ftp={state.ftp}
+                ride={{
+                  samples: state.samples,
+                  playhead: state.workoutSeconds + state.cooldownSeconds,
+                }}
+              />
+            ) : null}
+          </CurrentLapCard>
+          <LapsCard
+            rows={rows}
+            open={lapsOpen}
+            onToggle={() => setLapsOpen((o) => !o)}
+            timeLeft={timeLeft}
+          />
+        </div>
+      </div>
+      <SummaryStrip
+        averagePower={number(live.averagePower)}
+        work={live.averagePower === null ? PLACEHOLDER : number(live.workKj)}
+        load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
+        plannedLoad={
+          live.plannedLoad === null
+            ? ""
+            : `of ${Math.round(live.plannedLoad)} planned`
+        }
       />
       <p className="ride-status" role="status">
         {discarded ? (
@@ -648,204 +723,6 @@ function RideStatus({
   );
 }
 
-const PLACEHOLDER = "–";
-
-function Pill({
-  label,
-  value,
-  unit,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-}) {
-  return (
-    <div className="ride-pill">
-      <span className="ride-pill-label">{label}</span>
-      <b>{value}</b>
-      <span className="ride-pill-unit">
-        {value === PLACEHOLDER ? "" : unit}
-      </span>
-    </div>
-  );
-}
-
-function ProfileCard({
-  state,
-  step,
-  remaining,
-}: {
-  state: RideState;
-  step: PlannedStep | null;
-  remaining: number;
-}) {
-  const live = liveStats(state);
-  return (
-    <section
-      className="ride-card ride-profile"
-      aria-label="Lap and Workout profile"
-    >
-      <p className="ride-lap">
-        <span className="ride-pill-label">Current Lap</span>
-        <b>
-          {step
-            ? `${stepName(step)}, ${formatClock(remaining)} left`
-            : "Cool-down"}
-        </b>
-      </p>
-      {state.plan.percent ? (
-        <WorkoutGraph
-          plan={state.plan}
-          percent={state.plan.percent}
-          ftp={state.ftp}
-          ride={{
-            samples: state.samples,
-            playhead: state.workoutSeconds + state.cooldownSeconds,
-          }}
-        />
-      ) : null}
-      <div className="ride-times">
-        <Pill
-          label="Elapsed"
-          value={formatClock(live.elapsedSeconds)}
-          unit=""
-        />
-        <Pill
-          label="To go"
-          value={formatClock(live.remainingSeconds)}
-          unit=""
-        />
-      </div>
-    </section>
-  );
-}
-
-const RING_RADIUS = 90;
-const RING_SWEEP = RING_SWEEP_DEGREES / 360;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-const targetMarkerLine = {
-  x1: 110 + RING_RADIUS - 15,
-  x2: 110 + RING_RADIUS + 15,
-  y1: 110,
-  y2: 110,
-};
-
-function Readouts({
-  state,
-  last,
-}: {
-  state: RideState;
-  last: RideState["samples"][number] | undefined;
-}) {
-  const live = liveStats(state);
-  const power = last?.power ?? null;
-  const percent = power === null ? 0 : (power / state.ftp) * 100;
-  const zone = ZONES[zoneOf(percent)]!;
-  const number = (v: number | null | undefined, digits = 0) =>
-    v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
-  const pill = (label: string, value: string, unit: string) => (
-    <Pill key={label} label={label} value={value} unit={unit} />
-  );
-  const speedKmh = last?.speed == null ? null : last.speed * 3.6;
-  const filled = arcFraction(power, state.ftp) * RING_SWEEP * RING_LENGTH;
-  const inWorkout =
-    state.workoutSeconds < state.plan.durationSeconds &&
-    state.phase !== "finished";
-  const targetWatts =
-    inWorkout && state.plan.watts
-      ? targetPower({ ...state, phase: "riding" })
-      : null;
-  const angle = targetAngle(targetWatts, state.ftp);
-  const arc = (length: number) => `${length} ${RING_LENGTH}`;
-  return (
-    <div aria-label="Ride readouts" className="ride-readouts">
-      <div
-        className={
-          state.phase === "finished"
-            ? "ride-dial ride-dial-finished"
-            : "ride-dial"
-        }
-      >
-        <svg viewBox="0 0 220 220" aria-hidden="true">
-          <g
-            transform="rotate(135 110 110)"
-            fill="none"
-            strokeWidth="16"
-            strokeLinecap="round"
-          >
-            <circle
-              cx="110"
-              cy="110"
-              r={RING_RADIUS}
-              stroke="var(--color-track)"
-              strokeDasharray={arc(RING_SWEEP * RING_LENGTH)}
-            />
-            <circle
-              cx="110"
-              cy="110"
-              r={RING_RADIUS}
-              strokeOpacity={filled > 0 ? 1 : 0}
-              stroke={zone.colour}
-              strokeDasharray={arc(filled)}
-            />
-          </g>
-          {angle === null ? null : (
-            <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
-              <line
-                {...targetMarkerLine}
-                stroke="var(--color-bg)"
-                strokeWidth="9"
-              />
-              <line
-                {...targetMarkerLine}
-                stroke="var(--color-text)"
-                strokeWidth="4"
-              />
-            </g>
-          )}
-        </svg>
-        <div className="ride-dial-text">
-          <b aria-label="Power">{number(power)}</b>
-          <span className="ride-dial-unit">{power === null ? "" : "W"}</span>
-          {targetWatts === null ? null : (
-            <span className="ride-dial-target">Target {targetWatts} W</span>
-          )}
-          {power === null ? null : (
-            <ZonePill id={zone.id} name={zone.name} colour={zone.colour} />
-          )}
-        </div>
-      </div>
-      <div className="ride-pills">
-        {pill("Heart rate", number(last?.heartRate), "bpm")}
-        {pill("Cadence", number(last?.cadence), "rpm")}
-        {pill("Speed", number(speedKmh, 1), "km/h")}
-        {pill(
-          "Distance",
-          state.distance > 0 || last?.distance != null
-            ? (state.distance / 1000).toFixed(2)
-            : PLACEHOLDER,
-          "km",
-        )}
-      </div>
-      <div className="ride-pills">
-        {pill("Average power", number(live.averagePower), "W")}
-        {pill(
-          "Work",
-          live.averagePower === null ? PLACEHOLDER : number(live.workKj),
-          "kJ",
-        )}
-        {pill(
-          "Load",
-          live.load === null ? PLACEHOLDER : live.load.toFixed(0),
-          live.plannedLoad === null
-            ? ""
-            : `of ${Math.round(live.plannedLoad)} planned`,
-        )}
-      </div>
-    </div>
-  );
-}
-
 const GAP_REASONS: Record<Gap["reason"], string> = {
   rider: "Paused",
   "turbo-disconnected": "Turbo disconnected",
@@ -860,27 +737,6 @@ function describeGap(gap: Gap): string {
       ? ""
       : `, ${seconds(gap.recoveredAt)} until recovery`;
   return `${GAP_REASONS[gap.reason]} at ${formatClock(gap.workoutSecond)}: ${length}${crash}`;
-}
-
-function ZonePill({
-  id,
-  name,
-  colour,
-}: {
-  id: string;
-  name: string;
-  colour: string;
-}) {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    ref.current?.style.setProperty("--zone-bg", colour);
-    ref.current?.style.setProperty("--zone-fg", onZoneColour(colour));
-  }, [colour]);
-  return (
-    <em ref={ref} className="ride-zone">
-      {id} {name}
-    </em>
-  );
 }
 
 const STOP_REASONS = {

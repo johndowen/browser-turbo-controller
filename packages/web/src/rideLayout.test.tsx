@@ -54,7 +54,7 @@ const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 describe("Ride screen layout", () => {
   it("holds the current Lap, profile, Elapsed, To go and Load in one card", () => {
     expect(html.match(/ride-profile/g)).toHaveLength(1);
-    for (const text of ["Current Lap", "<svg", "Elapsed", "To go"])
+    for (const text of ["Current Lap · 1 of 2", "<svg", "Elapsed", "To go"])
       expect(card).toContain(text);
   });
 
@@ -138,7 +138,6 @@ describe("Ride screen layout", () => {
       css.match(new RegExp(`${sel.replace(/[.]/g, "\\.")} \\{[^}]*\\}`))?.[0] ??
       "";
     expect(rule(".ride-screen")).not.toMatch(/overflow|[^-]height/);
-    expect(rule(".ride-main")).not.toMatch(/overflow|[^-]height/);
     expect(rule(".ride-dial")).toMatch(/\d+dvh/);
     expect(rule(".lap-table")).toMatch(/max-height: max\(8rem, \d+dvh\)/);
     expect(rule(".lap-table")).toContain("overflow-y: auto");

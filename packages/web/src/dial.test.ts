@@ -9,28 +9,31 @@ import {
 } from "./dial.js";
 
 describe("dial", () => {
-  it("fills the arc up to 130 percent of FTP", () => {
-    expect(arcFraction(130, 100)).toBeCloseTo(1);
-    expect(arcFraction(65, 100)).toBeCloseTo(0.5);
-    expect(arcFraction(300, 100)).toBe(1);
+  it("fills the arc from 0 to 350 W whatever the FTP", () => {
+    expect(arcFraction(350)).toBeCloseTo(1);
+    expect(arcFraction(175)).toBeCloseTo(0.5);
+    expect(arcFraction(0)).toBe(0);
+  });
+
+  it("never draws past the end of the dial for a very high power", () => {
+    expect(arcFraction(900)).toBe(1);
+    expect(arcFraction(-20)).toBe(0);
   });
 
   it("shows an empty arc for missing power, never a made-up value", () => {
-    expect(arcFraction(null, 200)).toBe(0);
-    expect(arcFraction(150, 0)).toBe(0);
+    expect(arcFraction(null)).toBe(0);
   });
 
   it("places the target on the same scale as the arc, following Ramps", () => {
-    expect(targetAngle(0, 100)).toBe(135);
-    expect(targetAngle(65, 100)).toBeCloseTo(270);
-    expect(targetAngle(130, 100)).toBeCloseTo(405);
-    expect(targetAngle(300, 100)).toBeCloseTo(405);
-    expect(targetAngle(90, 200)).toBeLessThan(targetAngle(100, 200)!);
+    expect(targetAngle(0)).toBe(135);
+    expect(targetAngle(175)).toBeCloseTo(270);
+    expect(targetAngle(350)).toBeCloseTo(405);
+    expect(targetAngle(900)).toBeCloseTo(405);
+    expect(targetAngle(90) ?? 0).toBeLessThan(targetAngle(100) ?? 0);
   });
 
-  it("shows no target without a Workout or FTP", () => {
-    expect(targetAngle(null, 200)).toBeNull();
-    expect(targetAngle(150, 0)).toBeNull();
+  it("shows no target without a Workout", () => {
+    expect(targetAngle(null)).toBeNull();
   });
 
   it("keeps the Zone pill text readable on every Zone colour", () => {

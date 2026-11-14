@@ -28,6 +28,21 @@ describe("component catalogue", () => {
       expect(html).toContain(cls);
   });
 
+  it("shows the Ride readouts in every state", () => {
+    for (const text of [
+      "Power dial",
+      "Readout tile",
+      "Summary strip",
+      "Current Lap card",
+      "Laps card",
+      "Current Lap · 2 of 3",
+      "Hide",
+      "Show 3 laps",
+      "Target 225 W",
+    ])
+      expect(html).toContain(text);
+  });
+
   it("is reached at #catalogue", () => {
     expect(source("main.tsx")).toContain('"#catalogue"');
   });

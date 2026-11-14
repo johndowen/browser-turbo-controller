@@ -1,4 +1,4 @@
-import { parseWorkout, planWorkout } from "@turbo/core";
+import { type LapTableRow, parseWorkout, planWorkout } from "@turbo/core";
 import { type ReactNode, useState } from "react";
 import { ControlBar, type ControlBarProps } from "./ControlBar.js";
 import {
@@ -14,7 +14,14 @@ import {
   StatusPill,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { LapsCard } from "./LapTable.js";
 import { PowerProfile } from "./PowerProfile.js";
+import {
+  CurrentLapCard,
+  PowerDial,
+  ReadoutTile,
+  SummaryStrip,
+} from "./RideReadouts.js";
 import { AppMark, SidebarItem } from "./Sidebar.js";
 
 const BAR: ControlBarProps = {
@@ -33,6 +40,55 @@ const BAR: ControlBarProps = {
   onFinish: () => undefined,
   onDiscard: () => undefined,
 };
+
+const LAP_ROWS: LapTableRow[] = [
+  {
+    stepIndex: 0,
+    label: "Warmup",
+    repetition: null,
+    startSeconds: 0,
+    durationSeconds: 600,
+    targetFromWatts: 150,
+    targetToWatts: 150,
+    targetFromPercent: 60,
+    targetToPercent: 60,
+    status: "completed",
+    skipped: false,
+    averagePower: 148,
+    averageHeartRate: 121,
+  },
+  {
+    stepIndex: 1,
+    label: "Tempo",
+    repetition: null,
+    startSeconds: 600,
+    durationSeconds: 600,
+    targetFromWatts: 225,
+    targetToWatts: 225,
+    targetFromPercent: 90,
+    targetToPercent: 90,
+    status: "current",
+    skipped: false,
+    averagePower: null,
+    averageHeartRate: null,
+  },
+  {
+    stepIndex: 2,
+    label: "Cool down",
+    repetition: null,
+    startSeconds: 1200,
+    durationSeconds: 600,
+    targetFromWatts: 175,
+    targetToWatts: 125,
+    targetFromPercent: 70,
+    targetToPercent: 50,
+    status: "upcoming",
+    skipped: false,
+    averagePower: null,
+    averageHeartRate: null,
+  },
+];
+const ZONE_FOUR = { id: "Z4", name: "Tempo", colour: "#f0a020" };
 
 const SAMPLE = parseWorkout("Main\n-10m 60%\n-10m 90%\n-10m 70%");
 const CATALOGUE_PLAN = planWorkout(
@@ -117,6 +173,64 @@ export function Catalogue() {
           percent={CATALOGUE_PERCENT}
           ftp={250}
           colour="var(--color-accent)"
+        />
+      </Section>
+      <Section name="Power dial">
+        <PowerDial power={212} target={225} finished={false} zone={ZONE_FOUR} />
+        <PowerDial power={null} target={null} finished={false} zone={null} />
+        <PowerDial power={900} target={350} finished={false} zone={ZONE_FOUR} />
+        <PowerDial power={180} target={null} finished zone={ZONE_FOUR} />
+      </Section>
+      <Section name="Readout tile">
+        <ReadoutTile label="Heart rate" value="142" unit="bpm" />
+        <ReadoutTile label="Cadence" value="–" unit="rpm" />
+      </Section>
+      <Section name="Summary strip">
+        <SummaryStrip
+          averagePower="187"
+          work="112"
+          load="24"
+          plannedLoad="of 60 planned"
+        />
+        <SummaryStrip averagePower="–" work="–" load="–" plannedLoad="" />
+      </Section>
+      <Section name="Current Lap card">
+        <CurrentLapCard
+          position="2 of 3"
+          name="Tempo"
+          target="225 W (90% FTP)"
+          timeLeft="7:12"
+          elapsed="12:48"
+          toGo="17:12"
+        >
+          <PowerProfile
+            plan={CATALOGUE_PLAN}
+            percent={CATALOGUE_PERCENT}
+            ftp={250}
+            colour="var(--color-accent)"
+          />
+        </CurrentLapCard>
+        <CurrentLapCard
+          position="3 of 3"
+          name="Cool-down"
+          target={null}
+          timeLeft={null}
+          elapsed="30:00"
+          toGo="0:00"
+        />
+      </Section>
+      <Section name="Laps card">
+        <LapsCard
+          rows={LAP_ROWS}
+          open
+          onToggle={() => undefined}
+          timeLeft="7:12"
+        />
+        <LapsCard
+          rows={LAP_ROWS}
+          open={false}
+          onToggle={() => undefined}
+          timeLeft="7:12"
         />
       </Section>
       <Section name="App mark">

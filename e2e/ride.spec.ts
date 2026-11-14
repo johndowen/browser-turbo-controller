@@ -46,7 +46,10 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "To go").locator("b")).toHaveText("40:00");
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Main set: 180w, 30:00 left");
+  ).toContainText("Current Lap · 2 of 3");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("30:00");
   await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
   await expect(
@@ -58,7 +61,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "To go").locator("b")).toHaveText("10:00");
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Cooldown: 100w, 10:00 left");
+  ).toContainText("Current Lap · 3 of 3");
   await expect(page.getByText("Target 100 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
   await expect(
@@ -233,4 +236,34 @@ test("the control bar docks at the bottom, moves to the top by keyboard, and sta
     .click();
   await page.getByRole("button", { name: "Resume Ride" }).click();
   await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
+});
+
+test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const laps = page.getByRole("region", { name: "Laps", exact: true });
+  await expect(laps.getByText("3 intervals")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Warmup");
+  await expect(
+    page
+      .getByRole("table", { name: "Laps" })
+      .locator('[aria-current="step"] td')
+      .nth(4),
+  ).toHaveText("–");
+  await laps.getByRole("button", { name: "Hide" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("Warmup")).toBeVisible();
+  await expect(laps.getByText(/\d+:\d\d left/)).toBeVisible();
+  await startPedalling(page);
+  await page.clock.fastForward("20:00");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("Main set")).toBeVisible();
+  await laps.getByRole("button", { name: "Show 3 laps" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
 });

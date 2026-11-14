@@ -356,7 +356,6 @@ packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.l
 packages/web/src/RideHistory.tsx | non-null | <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
 packages/web/src/RideHistory.tsx | non-null | {g.laps[0]!.skipped ? " (skipped)" : ""}
 packages/web/src/RideScreen.tsx | non-null | ]!;
-packages/web/src/RideScreen.tsx | non-null | const zone = ZONES[zoneOf(percent)]!;
 packages/web/src/RideScreen.tsx | non-null | state.plan.stepAt[Math.min(state.workoutSeconds, total - 1)]!
 packages/web/src/RideScreen.tsx | non-null | {!over && state!.heartRate === "dropped" && sim.strap.connected ? (
 packages/web/src/RideScreen.tsx | non-null | {!over && state!.turbo === "dropped" && turbo.connected ? (
@@ -377,7 +376,6 @@ packages/web/src/devices.test.tsx | cast | ) as Devices;
 packages/web/src/devices.test.tsx | cast | ) as Devices;
 packages/web/src/devices.test.tsx | cast | const none = () => [] as KnownDevice[];
 packages/web/src/devices.test.tsx | cast | } as never);
-packages/web/src/dial.test.ts | non-null | expect(targetAngle(90, 200)).toBeLessThan(targetAngle(100, 200)!);
 packages/web/src/dial.ts | cast | const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [
 packages/web/src/dial.ts | cast | }) as [number, number, number];
 packages/web/src/identity.test.ts | cast | const manifest = JSON.parse(read("../public/manifest.webmanifest")) as {

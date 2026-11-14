@@ -193,6 +193,19 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
+test("the Ride screen fits the width with the Laps card hidden", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await page.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: /^Show \d+ laps$/ }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Laps hidden").toEqual([]);
+});
+
 for (const dock of ["bottom", "top"]) {
   test(`the Ride screen fits the width with the control bar docked at the ${dock}`, async ({
     page,
@@ -208,6 +221,12 @@ for (const dock of ["bottom", "top"]) {
     expect(await layoutFaults(page), `Ride ${dock}`).toEqual([]);
   });
 }
+
+test("the catalogue Ride readouts fit the width", async ({ page }) => {
+  await page.goto("/#catalogue");
+  await expect(page.getByLabel("Laps card")).toBeVisible();
+  expect(await layoutFaults(page), "Catalogue Ride readouts").toEqual([]);
+});
 
 test("the catalogue control bars fit the width", async ({ page }) => {
   await page.goto("/#catalogue");
