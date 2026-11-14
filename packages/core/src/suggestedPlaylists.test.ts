@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   addSuggestedPlaylists,
+  appCreatedPlaylists,
   fakeSpotifyLink,
   memoryMusicSourceStore,
   memoryTokenStore,
   RECONNECT_MESSAGE,
+  removeSuggestedPlaylists,
   SpotifyAccount,
   SpotifyError,
   SUGGESTED_PLAYLIST_COUNT,
@@ -104,5 +106,50 @@ describe("suggested playlists", () => {
       message: RECONNECT_MESSAGE,
     });
     expect(link.playlists.size).toBe(0);
+  });
+});
+
+describe("removing suggested playlists", () => {
+  it("unfollows what the app created, forgets it, and keeps the Rider's own", async () => {
+    const { link, account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    link.playlists.set("mine", { name: "Mine", tracks: ["t"] });
+    store.save({
+      ...store.load(),
+      "rock/easy": "mine",
+      "replaced/rock/easy": "Mine",
+    });
+    expect(appCreatedPlaylists(store)).toHaveLength(
+      SUGGESTED_PLAYLIST_COUNT - 1,
+    );
+    const result = await removeSuggestedPlaylists(account, store);
+    expect(result).toEqual({ ok: true, removed: SUGGESTED_PLAYLIST_COUNT - 1 });
+    expect(link.playlists.size).toBe(2);
+    expect(store.load()).toEqual({
+      "rock/easy": "mine",
+      "replaced/rock/easy": "Mine",
+    });
+  });
+
+  it("counts partial failures and keeps only playlists still in Spotify", async () => {
+    const { link, account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    link.failUnfollow.add(store.load()["rock/easy"] ?? "");
+    const result = await removeSuggestedPlaylists(account, store);
+    expect(result).toMatchObject({
+      ok: false,
+      removed: SUGGESTED_PLAYLIST_COUNT - 1,
+      reconnect: false,
+    });
+    expect(Object.keys(store.load())).toEqual(["rock/easy"]);
+  });
+
+  it("tells the Rider to reconnect when Spotify rejects the sign-in", async () => {
+    const { link, account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    link.playlistError = new SpotifyError("rejected");
+    const result = await removeSuggestedPlaylists(account, store);
+    expect(result).toMatchObject({ ok: false, removed: 0, reconnect: true });
+    expect(Object.keys(store.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
   });
 });

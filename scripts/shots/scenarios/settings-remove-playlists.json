@@ -1,0 +1,23 @@
+{
+  "localStorage": {
+    "spotify-sign-in": {
+      "accessToken": "a",
+      "refreshToken": "r",
+      "expiresAt": 4102444800000,
+      "scope": "streaming playlist-modify-private playlist-read-private"
+    },
+    "spotify-music-sources": {
+      "rock/easy": "p1",
+      "rock/steady": "p2",
+      "replaced/rock/steady": "My own mix"
+    }
+  },
+  "steps": [
+    { "click": "Settings" },
+    { "click": { "css": ".section:nth-of-type(3) summary" } },
+    { "shot": "settings-remove-playlists" },
+    { "click": "Remove suggested playlists" },
+    { "shot": "settings-remove-playlists-confirm" },
+    { "click": "Cancel" }
+  ]
+}

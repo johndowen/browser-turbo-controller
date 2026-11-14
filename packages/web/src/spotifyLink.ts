@@ -8,6 +8,7 @@ import {
   type SpotifyTokenStore,
   type SpotifyTokens,
 } from "@turbo/core";
+import { ITEM_FIELDS, parsePlaylistItem } from "./playlistItems";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -245,23 +246,18 @@ export function browserSpotifyLink(
     async playlistTrackIds(token, playlistId) {
       return allPages(
         token,
-        `/playlists/${playlistId}/items?limit=100&fields=items(track(id)),next`,
-        (i) =>
-          isRecord(i) && isRecord(i.track)
-            ? asString(i.track.id) || null
-            : null,
+        `/playlists/${playlistId}/items?limit=100&fields=${ITEM_FIELDS}`,
+        (i) => parsePlaylistItem(i)?.id ?? null,
       );
     },
     async playlistTracks(token, playlistId) {
       return allPages(
         token,
-        `/playlists/${playlistId}/items?limit=100&fields=items(track(id,duration_ms)),next`,
+        `/playlists/${playlistId}/items?limit=100&fields=${ITEM_FIELDS}`,
         (i) => {
-          if (!isRecord(i) || !isRecord(i.track)) return null;
-          const id = asString(i.track.id);
-          const durationMs = asNumber(i.track.duration_ms);
-          return id && durationMs
-            ? { id, durationSeconds: durationMs / 1000 }
+          const parsed = parsePlaylistItem(i);
+          return parsed?.durationMs
+            ? { id: parsed.id, durationSeconds: parsed.durationMs / 1000 }
             : null;
         },
       );
@@ -277,7 +273,17 @@ export function browserSpotifyLink(
       });
       const id = isRecord(j) ? asString(j.id) : undefined;
       if (!id) throw new SpotifyError("unavailable");
+      if (!isRecord(j) || j.public !== false)
+        await api(token, `/playlists/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({ public: false }),
+        });
       return id;
+    },
+    async unfollowPlaylist(token, playlistId) {
+      await api(token, `/playlists/${playlistId}/followers`, {
+        method: "DELETE",
+      });
     },
     async addTracks(token, playlistId, trackIds) {
       for (let i = 0; i < trackIds.length; i += 100)

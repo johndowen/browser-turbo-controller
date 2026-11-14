@@ -100,7 +100,7 @@ test("the Ride screen fits the width with the music notice showing", async ({
   await page.route("https://api.spotify.com/v1/playlists/**", (r) =>
     r.fulfill({
       json: {
-        items: [{ track: { id: "t1", duration_ms: 200_000 } }],
+        items: [{ item: { id: "t1", duration_ms: 200_000 } }],
         next: null,
       },
     }),
@@ -149,7 +149,7 @@ test("the Ride screen fits the width with the music controls, which work by keyb
     r.request().url().includes("/playlists/")
       ? r.fulfill({
           json: {
-            items: [{ track: { id: "t1", duration_ms: 600_000 } }],
+            items: [{ item: { id: "t1", duration_ms: 600_000 } }],
             next: null,
           },
         })

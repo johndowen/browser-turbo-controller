@@ -45,6 +45,7 @@ export interface SpotifyLink {
     playlistId: string,
   ): Promise<SpotifyTrackInfo[]>;
   createPlaylist(accessToken: string, name: string): Promise<string>;
+  unfollowPlaylist(accessToken: string, playlistId: string): Promise<void>;
   addTracks(
     accessToken: string,
     playlistId: string,
@@ -207,6 +208,7 @@ export interface FakeSpotifyLink extends SpotifyLink {
   playlists: Map<string, { name: string; tracks: string[] }>;
   playlistError: SpotifyError | null;
   failAddTracksAfter: number | null;
+  failUnfollow: Set<string>;
 }
 
 export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
@@ -229,6 +231,7 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     playlists: new Map(),
     playlistError: null,
     failAddTracksAfter: null,
+    failUnfollow: new Set(),
     async signIn() {
       link.signIns++;
       if (link.signInError) throw link.signInError;
@@ -262,6 +265,12 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
       const id = `playlist-${++ids}`;
       link.playlists.set(id, { name, tracks: [] });
       return id;
+    },
+    async unfollowPlaylist(_token, playlistId) {
+      if (link.playlistError) throw link.playlistError;
+      if (link.failUnfollow.has(playlistId))
+        throw new SpotifyError("unavailable");
+      link.playlists.delete(playlistId);
     },
     async addTracks(_token, playlistId, trackIds) {
       if (link.playlistError) throw link.playlistError;
