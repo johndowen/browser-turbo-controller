@@ -238,6 +238,14 @@ describe("unsafe typing", () => {
     ].join("\n");
     assert.equal(messages(src), "");
   });
+  it("reports the real line and text when comments precede a cast", () => {
+    const src = "// one\n// two\n/* three\nfour */\nconst a = b as Foo;";
+    const found = unsafeFindings("a.ts", src);
+    assert.equal(found.length, 1);
+    assert.match(found[0].message, /^a\.ts:5 .*"const a = b as Foo;"/);
+    assert.equal(found[0].key, "a.ts | cast | const a = b as Foo;");
+    assert.deepEqual(unsafeProblems(found, found[0].key), []);
+  });
   it("ignores comments", () => {
     assert.equal(messages("// x as Foo\nconst a = 1;"), "");
   });
