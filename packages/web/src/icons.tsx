@@ -26,7 +26,8 @@ export type IconName =
   | "search"
   | "arrow-up-right"
   | "bluetooth"
-  | "log";
+  | "log"
+  | "grip";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -86,6 +87,7 @@ const PATHS: Record<IconName, ReactNode> = {
     <path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z" />
   ),
   bluetooth: <path d="M7 7l10 10-5 4V3l5 4L7 17" />,
+  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
   log: (
     <>
       <rect x="4" y="3.5" width="16" height="17" rx="2" />

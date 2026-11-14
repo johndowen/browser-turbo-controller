@@ -97,7 +97,8 @@ export async function saveWorkout(page: Page, name: string, text: string) {
 
 export async function openSimulatedRide(page: Page) {
   await page.getByRole("button", { name: "Start ride", exact: true }).click();
-  await expect(mainMenu(page)).toHaveCount(0);
+  await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
+  await expect(page.locator(".bottom-menu")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Start Ride", exact: true }),
   ).toBeDisabled();

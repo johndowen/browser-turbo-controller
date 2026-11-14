@@ -1,0 +1,183 @@
+// biome-ignore-all lint/a11y/useAriaPropsSupportedByRole: aria-label names the readout for assistive tech and tests, matching the Ride screen
+import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import {
+  arcFraction,
+  DIAL_MAX_WATTS,
+  onZoneColour,
+  RING_SWEEP_DEGREES,
+  targetAngle,
+} from "./dial.js";
+
+export const PLACEHOLDER = "–";
+
+export function ReadoutTile({
+  label,
+  value,
+  unit,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+}) {
+  return (
+    <div className="ride-pill">
+      <span className="ride-pill-label">{label}</span>
+      <b>{value}</b>
+      <span className="ride-pill-unit">
+        {value === PLACEHOLDER ? "" : unit}
+      </span>
+    </div>
+  );
+}
+
+export interface SummaryStripProps {
+  readonly averagePower: string;
+  readonly work: string;
+  readonly load: string;
+  readonly plannedLoad: string;
+}
+
+export function SummaryStrip(p: SummaryStripProps) {
+  return (
+    <div className="ride-pills ride-summary" aria-label="Ride summary">
+      <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
+      <ReadoutTile label="Work" value={p.work} unit="kJ" />
+      <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
+    </div>
+  );
+}
+
+export interface CurrentLapCardProps {
+  readonly position: string;
+  readonly name: string;
+  readonly target: string | null;
+  readonly timeLeft: string | null;
+  readonly elapsed: string;
+  readonly toGo: string;
+  readonly children?: ReactNode;
+}
+
+export function CurrentLapCard(p: CurrentLapCardProps) {
+  return (
+    <section
+      className="ride-card ride-profile"
+      aria-label="Lap and Workout profile"
+    >
+      <p className="ride-lap-label">Current Lap · {p.position}</p>
+      <h3 className="ride-lap-name">{p.name}</h3>
+      {p.target === null ? null : <p className="ride-lap-target">{p.target}</p>}
+      {p.timeLeft === null ? null : (
+        <p className="ride-lap-left">
+          <b>{p.timeLeft}</b>
+          <span className="ride-pill-label">Time left</span>
+        </p>
+      )}
+      {p.children}
+      <div className="ride-times">
+        <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
+        <ReadoutTile label="To go" value={p.toGo} unit="" />
+      </div>
+    </section>
+  );
+}
+
+const RING_RADIUS = 90;
+const RING_SWEEP = RING_SWEEP_DEGREES / 360;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const targetMarkerLine = {
+  x1: 110 + RING_RADIUS - 15,
+  x2: 110 + RING_RADIUS + 15,
+  y1: 110,
+  y2: 110,
+};
+
+export interface PowerDialProps {
+  readonly power: number | null;
+  readonly target: number | null;
+  readonly finished: boolean;
+  readonly zone: { id: string; name: string; colour: string } | null;
+}
+
+export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
+  const filled = arcFraction(power) * RING_SWEEP * RING_LENGTH;
+  const angle = targetAngle(target);
+  const arc = (length: number) => `${length} ${RING_LENGTH}`;
+  return (
+    <div className={finished ? "ride-dial ride-dial-finished" : "ride-dial"}>
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <g
+          transform="rotate(135 110 110)"
+          fill="none"
+          strokeWidth="16"
+          strokeLinecap="round"
+        >
+          <circle
+            cx="110"
+            cy="110"
+            r={RING_RADIUS}
+            stroke="var(--color-track)"
+            strokeDasharray={arc(RING_SWEEP * RING_LENGTH)}
+          />
+          <circle
+            cx="110"
+            cy="110"
+            r={RING_RADIUS}
+            strokeOpacity={filled > 0 ? 1 : 0}
+            stroke={zone?.colour ?? "var(--color-track)"}
+            strokeDasharray={arc(filled)}
+          />
+        </g>
+        {angle === null ? null : (
+          <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
+            <line
+              {...targetMarkerLine}
+              stroke="var(--color-bg)"
+              strokeWidth="9"
+            />
+            <line
+              {...targetMarkerLine}
+              stroke="var(--color-text)"
+              strokeWidth="4"
+            />
+          </g>
+        )}
+      </svg>
+      <span className="ride-dial-scale ride-dial-scale--min">0</span>
+      <span className="ride-dial-scale ride-dial-scale--max">
+        {DIAL_MAX_WATTS}
+      </span>
+      <div className="ride-dial-text">
+        <b aria-label="Power">
+          {power === null ? PLACEHOLDER : Math.round(power)}
+        </b>
+        <span className="ride-dial-unit">WATTS</span>
+        {target === null ? null : (
+          <span className="ride-dial-target">Target {target} W</span>
+        )}
+        {zone === null ? null : <ZonePill {...zone} />}
+      </div>
+    </div>
+  );
+}
+
+function ZonePill({
+  id,
+  name,
+  colour,
+}: {
+  id: string;
+  name: string;
+  colour: string;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.style.setProperty("--zone-bg", colour);
+    ref.current?.style.setProperty("--zone-fg", onZoneColour(colour));
+  }, [colour]);
+  return (
+    <em ref={ref} className="ride-zone">
+      {id} {name}
+    </em>
+  );
+}

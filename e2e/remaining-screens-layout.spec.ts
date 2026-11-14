@@ -104,7 +104,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await page.clock.fastForward("10:00");
       await button(page, "Finish").click();
       await expect(rideStatus(page)).toHaveText("Finished");
-      await button(page, "Back to Library").click();
+      await button(page, "Back to library").click();
 
       await goTo(page, "Calendar");
       const planAhead = page.getByRole("button", { name: "Plan ahead" });

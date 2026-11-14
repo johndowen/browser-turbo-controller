@@ -3,7 +3,6 @@
 packages/web/src/PlanningCalendar.tsx | plan | Removed the plan for ${dayLabel(date)}
 packages/web/src/PlanningCalendar.tsx | plan | Workouts to plan
 packages/web/src/PreRide.tsx | Stopped | Stopped
-packages/web/src/RideScreen.tsx | plan | Intensity as percent of plan
 packages/web/src/RideScreen.tsx | Speed | Speed
 packages/web/src/SettingsScreen.tsx | Restore | Restore cancelled. Nothing was changed.
 packages/web/src/SettingsScreen.tsx | Restore | Restore failed: ${errorMessage(e)}
@@ -19,3 +18,4 @@ packages/web/src/SyncIntervals.tsx | Sync | Sync from intervals.icu
 packages/web/src/SyncIntervals.tsx | Sync | Sync from intervals.icu
 packages/web/src/SyncIntervals.tsx | Sync | Sync results
 packages/web/src/planStatus.tsx | plan | ${Math.round(day.percent)}% of plan
+packages/web/src/RideScreen.tsx | session | Ride session

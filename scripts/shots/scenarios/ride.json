@@ -7,6 +7,14 @@
     { "shot": "preride" },
     { "click": "Use simulated Turbo" },
     { "click": "Start Ride" },
-    { "shot": "ride" }
+    { "shot": "ride" },
+    { "click": "Hide" },
+    { "shot": "ride-laps-hidden" },
+    { "click": "Show 1 lap" },
+    { "click": "Move controls" },
+    { "shot": "ride-controls-top" },
+    { "click": "Back to library" },
+    { "shot": "ride-leave-confirm" },
+    { "click": "Cancel" }
   ]
 }

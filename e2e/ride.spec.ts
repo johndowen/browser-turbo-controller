@@ -46,7 +46,10 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "To go").locator("b")).toHaveText("40:00");
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Main set: 180w, 30:00 left");
+  ).toContainText("Current Lap · 2 of 3");
+  await expect(
+    page.getByRole("region", { name: "Lap and Workout profile" }),
+  ).toContainText("30:00");
   await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
   await expect(
@@ -58,7 +61,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "To go").locator("b")).toHaveText("10:00");
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Cooldown: 100w, 10:00 left");
+  ).toContainText("Current Lap · 3 of 3");
   await expect(page.getByText("Target 100 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
   await expect(
@@ -79,12 +82,12 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(rideStatus(page)).toHaveText("Finished");
-  for (const name of ["Pause", "Resume", "Skip Step", "Finish", "+1%", "-1%"]) {
+  for (const name of ["Pause", "Skip step", "Finish", "Lap", "+1%", "-1%"]) {
     await expect(
       page.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
   }
-  await page.getByRole("button", { name: "Back to Library" }).click();
+  await page.getByRole("button", { name: "Back to library" }).click();
   await expect(mainMenu(page)).toBeVisible();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
@@ -134,7 +137,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
 }) => {
   await prepareRide(page);
   const intensity = page.getByRole("group", { name: "Intensity", exact: true });
-  const value = page.getByLabel("Intensity as percent of plan");
+  const value = page.getByLabel("Intensity as percent of Target");
   const raise = intensity.getByRole("button", { name: "+1%", exact: true });
   const lower = intensity.getByRole("button", { name: "-1%", exact: true });
   await expect(value).toContainText("100%");
@@ -150,4 +153,117 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   await expect(value).toContainText("75%");
   await expect(lower).toBeDisabled();
   await expect(page.getByText("Target 90 W", { exact: true })).toBeVisible();
+});
+
+test("the Ride screen keeps the sidebar with every entry disabled, and no way out skips the confirmation", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  await expect(page.locator(".sidebar-item")).toHaveCount(6);
+  await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
+  await expect(page.locator(".bottom-menu")).toHaveCount(0);
+  await expect(page.getByText("Ride session", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Intervals · 1h00m · FTP 200 W/)).toBeVisible();
+
+  const dialog = page.getByRole("dialog", { name: "Confirm" });
+  const leave = [
+    () => page.getByRole("button", { name: "Back to library" }).click(),
+    () => page.goBack(),
+    () => page.keyboard.press("Escape"),
+  ];
+  for (const attempt of leave) {
+    await attempt();
+    await expect(dialog).toContainText("discard the Ride in progress");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("group", { name: "Ride controls", exact: true }),
+    ).toBeVisible();
+  }
+
+  await page.goBack();
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(page.locator(".sidebar-item:disabled")).toHaveCount(0);
+  await expect(
+    page.locator(".bottom-menu, .sidebar-item").first(),
+  ).toBeAttached();
+});
+
+test("one primary button toggles Pause and Resume, and the bar keeps its buttons", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  const bar = page.getByRole("group", { name: "Ride controls", exact: true });
+  const labels = () => bar.getByRole("button").allTextContents();
+  const riding = await labels();
+  await expect(bar.locator(".btn--primary")).toHaveText("Pause");
+  await expect(bar.locator(".btn--danger")).toHaveText("Discard…");
+  await bar.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(bar.locator(".btn--primary")).toHaveText("Resume");
+  await expect(
+    bar.getByRole("button", { name: "Pause", exact: true }),
+  ).toHaveCount(0);
+  const paused = await labels();
+  expect(paused.length).toBe(riding.length);
+  await bar.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(bar.locator(".btn--primary")).toHaveText("Pause");
+});
+
+test("the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const bar = page.locator(".control-bar");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  const handle = page.getByRole("button", { name: "Move controls" });
+  await handle.focus();
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--top/);
+  const barBox = await bar.boundingBox();
+  const gridBox = await page.locator(".ride-grid").boundingBox();
+  expect((barBox?.y ?? 1e9) < (gridBox?.y ?? 0)).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--top/);
+  await startPedalling(page);
+  await page.clock.fastForward("00:30");
+  await page.reload();
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Resume Ride" }).click();
+  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
+});
+
+test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const laps = page.getByRole("region", { name: "Laps", exact: true });
+  await expect(laps.getByText("3 intervals")).toBeVisible();
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Warmup");
+  await expect(
+    page
+      .getByRole("table", { name: "Laps" })
+      .locator('[aria-current="step"] td')
+      .nth(4),
+  ).toHaveText("–");
+  await laps.getByRole("button", { name: "Hide" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("Warmup")).toBeVisible();
+  await expect(laps.getByText(/\d+:\d\d left/)).toBeVisible();
+  await startPedalling(page);
+  await page.clock.fastForward("20:00");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("Main set")).toBeVisible();
+  await laps.getByRole("button", { name: "Show 3 laps" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
 });

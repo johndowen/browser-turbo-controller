@@ -14,11 +14,13 @@ export function SidebarItem({
   icon,
   label,
   current,
+  disabled,
   onClick,
 }: {
   icon: IconName;
   label: string;
   current?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -26,6 +28,7 @@ export function SidebarItem({
       type="button"
       className="sidebar-item"
       aria-current={current ? "page" : undefined}
+      disabled={disabled}
       onClick={onClick}
     >
       <Icon name={icon} />
@@ -38,8 +41,10 @@ export function Sidebar({
   current,
   onSelect,
   onHelp,
+  disabled = false,
 }: {
-  current: Screen | "help";
+  current: Screen | "help" | null;
+  disabled?: boolean;
   onSelect: (screen: Screen) => void;
   onHelp: () => void;
 }) {
@@ -57,6 +62,7 @@ export function Sidebar({
             icon={item.icon}
             label={item.label}
             current={item.screen === current}
+            disabled={disabled}
             onClick={() => onSelect(item.screen)}
           />
         ))}
@@ -66,6 +72,7 @@ export function Sidebar({
           icon="help"
           label="Help & support"
           current={current === "help"}
+          disabled={disabled}
           onClick={onHelp}
         />
         <p className="sidebar__note">Ready for your next ride.</p>

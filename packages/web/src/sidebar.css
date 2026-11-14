@@ -84,6 +84,10 @@
   border-radius: var(--radius-md);
   cursor: pointer;
 }
+.sidebar-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .sidebar-item[aria-current="page"] {
   background: var(--color-highlight);
   color: var(--color-accent);

@@ -25,7 +25,7 @@ import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
 import { HelpScreen } from "./HelpScreen.js";
 import { localStorageMemory } from "./knownDevices.js";
-import { type Screen, showsMenu } from "./menu.js";
+import { type Screen, showsMenu, sidebarDisabled } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { ResumeBanner } from "./ResumeBanner.js";
 import {
@@ -204,11 +204,13 @@ export function App() {
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
+  let sidebarCurrent: Screen | "help" | null = screen;
+  if (help) sidebarCurrent = "help";
+  if (riding) sidebarCurrent = null;
+
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main
-      className={`app-main${library && showsMenu({ riding: riding !== null }) ? " app-main--sidebar" : ""}`}
-    >
+    <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
       <ConfirmHost />
       {error ? (
         <p role="alert">Browser storage is unavailable: {error}</p>
@@ -340,9 +342,10 @@ export function App() {
           }}
         />
       ) : null}
-      {library && showsMenu({ riding: riding !== null }) ? (
+      {library ? (
         <Sidebar
-          current={help ? "help" : screen}
+          current={sidebarCurrent}
+          disabled={sidebarDisabled({ riding: riding !== null })}
           onSelect={(s) => {
             setHelp(false);
             setOpenConnections(false);

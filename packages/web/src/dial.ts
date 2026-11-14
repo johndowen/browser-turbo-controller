@@ -1,19 +1,19 @@
-export const DIAL_MAX_PERCENT = 130;
+export const DIAL_MAX_WATTS = 350;
 
 export const DARK = "#0b0d12";
 export const LIGHT = "#ffffff";
 
-export function arcFraction(power: number | null, ftp: number): number {
-  if (power === null || ftp <= 0) return 0;
-  return Math.min(1, Math.max(0, power / ftp / (DIAL_MAX_PERCENT / 100)));
+export function arcFraction(power: number | null): number {
+  if (power === null) return 0;
+  return Math.min(1, Math.max(0, power / DIAL_MAX_WATTS));
 }
 
 export const RING_START_DEGREES = 135;
 export const RING_SWEEP_DEGREES = 270;
 
-export function targetAngle(target: number | null, ftp: number): number | null {
-  if (target === null || ftp <= 0) return null;
-  return RING_START_DEGREES + arcFraction(target, ftp) * RING_SWEEP_DEGREES;
+export function targetAngle(target: number | null): number | null {
+  if (target === null) return null;
+  return RING_START_DEGREES + arcFraction(target) * RING_SWEEP_DEGREES;
 }
 
 export function onZoneColour(zoneHex: string): string {
