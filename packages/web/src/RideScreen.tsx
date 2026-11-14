@@ -445,21 +445,20 @@ export function RideScreen({
     );
   }
 
+  const paused = state?.phase === "paused";
   const controlBar = ride ? (
     <ControlBar
       dock={dock}
       refocus={dockMoved}
       onDock={moveDock}
-      paused={state?.phase === "paused"}
+      paused={paused}
       over={over}
       discardDisabled={discarded}
       intensity={100 + ride.state.adjustment}
       lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
       raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
       onToggle={() =>
-        state?.phase === "paused"
-          ? act("Resumed", ride.resume())
-          : act("Paused", ride.pause())
+        paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
       }
       onLower={() => act("Intensity lowered", ride.adjust(-1))}
       onRaise={() => act("Intensity raised", ride.adjust(1))}
