@@ -23,7 +23,7 @@
     "test:coverage": "pnpm -r --if-present test:coverage",
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm test:coverage",
-    "test:factory": "tsx --test .sandcastle/preflight.test.ts .sandcastle/usageLimit.test.ts scripts/checks/checks.test.mjs",
+    "test:factory": "tsx --test .sandcastle/preflight.test.ts .sandcastle/usageLimit.test.ts scripts/checks/checks.test.mjs scripts/apple-music-token.test.mjs",
     "check:repo": "node scripts/checks/run.mjs",
     "shots": "node scripts/shots.mjs",
     "verify:pwa": "node scripts/verify-pwa.mjs",
