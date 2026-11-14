@@ -2,6 +2,7 @@
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
 import type { Device, Reading, Turbo } from "./device.js";
 import type { MusicProblem, MusicProvider } from "./music.js";
+import type { MusicService } from "./musicService.js";
 import {
   buildSoundtrack,
   type EnergyTier,
@@ -49,6 +50,7 @@ export type RideEvent =
       readonly type: "soundtrack-plan";
       readonly ts: number;
       readonly genre: string;
+      readonly service?: MusicService;
       readonly entries: readonly SoundtrackEntry[];
     }
   | {
@@ -476,6 +478,7 @@ export interface RideOptions {
   readonly music?: {
     readonly provider: MusicProvider;
     readonly genre: string;
+    readonly service?: MusicService;
     readonly sources: MusicSources;
   };
 }
@@ -905,6 +908,7 @@ export class Ride {
         type: "soundtrack-plan",
         ts: this.now(),
         genre: options.genre,
+        ...(options.service ? { service: options.service } : {}),
         entries,
       } satisfies RideEvent),
     );

@@ -33,6 +33,7 @@ export interface SuggestedTrack {
   readonly title: string;
   readonly artist: string;
   readonly spotifyId: string;
+  readonly appleMusicId?: string;
 }
 
 export const SUGGESTED_TRACKS: Readonly<
