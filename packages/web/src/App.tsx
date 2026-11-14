@@ -12,6 +12,7 @@ import {
   SpotifyAccount,
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -25,7 +26,13 @@ import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
 import { HelpScreen } from "./HelpScreen.js";
 import { localStorageMemory } from "./knownDevices.js";
-import { type Screen, showsMenu, sidebarDisabled } from "./menu.js";
+import {
+  type Screen,
+  screenFromPath,
+  screenPath,
+  showsMenu,
+  sidebarDisabled,
+} from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { ResumeBanner } from "./ResumeBanner.js";
 import {
@@ -65,7 +72,10 @@ export function App() {
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
-  const [screen, setScreen] = useState<Screen>("workouts");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const screen = screenFromPath(location.pathname);
+  const setScreen = (next: Screen) => navigate(screenPath(next));
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);

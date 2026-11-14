@@ -21,6 +21,12 @@ export const MENU_ITEMS: readonly MenuItem[] = [
   { screen: "settings", icon: "settings", label: "Settings" },
 ];
 
+export const screenPath = (screen: Screen): string => `/${screen}`;
+
+export const screenFromPath = (pathname: string): Screen =>
+  MENU_ITEMS.find((item) => item.screen === pathname.split("/")[1])?.screen ??
+  "workouts";
+
 export const showsMenu = (state: { riding: boolean }) => !state.riding;
 
 export const sidebarDisabled = (state: { riding: boolean }) => state.riding;

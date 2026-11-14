@@ -29,7 +29,8 @@ const types = {
 function serve() {
   const server = http.createServer((request, response) => {
     let pathname = request.url.split("?")[0];
-    if (pathname.endsWith("/")) pathname += "index.html";
+    const isScreenUrl = pathname.endsWith("/") || path.extname(pathname) === "";
+    if (isScreenUrl) pathname = "/index.html";
     fs.readFile(path.join(dist, pathname), (error, data) => {
       if (error) {
         response.writeHead(404).end();
