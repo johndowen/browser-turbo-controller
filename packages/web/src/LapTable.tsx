@@ -66,7 +66,6 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                 <th>Lap</th>
                 <th>Duration</th>
                 <th>Target</th>
-                <th className="lap-num">Avg W</th>
                 <th className="lap-num">Avg HR</th>
               </tr>
             </thead>
@@ -91,11 +90,6 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                     <td>{lapName(row)}</td>
                     <td>{formatClock(row.durationSeconds)}</td>
                     <td>{lapTarget(row)}</td>
-                    <td className="lap-num">
-                      {shown && row.averagePower !== null
-                        ? Math.round(row.averagePower)
-                        : dash}
-                    </td>
                     <td className="lap-num">
                       {shown && row.averageHeartRate !== null
                         ? Math.round(row.averageHeartRate)

@@ -77,6 +77,16 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(
     page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
   ).toHaveCount(0);
+  const lapHeaders = page
+    .getByRole("table", { name: "Laps" })
+    .getByRole("columnheader");
+  await expect(lapHeaders).toHaveText([
+    "#",
+    "Lap",
+    "Duration",
+    "Target",
+    "Avg HR",
+  ]);
   await expect(page.getByTestId("dial-target")).toHaveCount(0);
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("100");
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
