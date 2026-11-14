@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "packages/core": {
+      "entry": ["src/index.ts", "src/recordedBytes.ts", "src/**/*.test.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/web": {
+      "entry": ["src/main.tsx", "pwa.ts", "src/**/*.test.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "pwa.ts"]
+    }
+  },
+  "ignoreIssues": {}
+}

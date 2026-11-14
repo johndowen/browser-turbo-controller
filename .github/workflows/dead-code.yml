@@ -1,0 +1,26 @@
+name: Dead code
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEAD_CODE_ASSIGNEE: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: gh label create dead-code --description "Found by the scheduled dead-code run" --force
+      - run: node scripts/dead-code/report.mjs --file-tickets
