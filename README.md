@@ -63,7 +63,7 @@ Two jobs, each its own result on GitHub:
 
 ## Production
 
-Production is `main` (ADR 0011). Vercel deploys it when a pull request merges, and the pull request, with green CI, is the gate. CI also runs on every push to `main`: it gates nothing, but if two individually green pull requests make `main` red together, GitHub's failure email is the alert.
+Production is `main` (ADR 0011). Vercel deploys it when a pull request merges, and the pull request, with green CI, is the gate. CI runs on pull requests only, not again after the merge, so two individually green pull requests could break `main` without an alert.
 
 To see which commit is in production, open the latest production deployment in Vercel.
 
