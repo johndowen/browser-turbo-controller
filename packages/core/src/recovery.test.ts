@@ -1,7 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for crash-safe Ride Files and Resume. A crash is simulated by
-// throwing away every in-memory object (the Ride, its devices, its file handle)
-// and rebuilding from what the Ride File store holds.
 import { describe, expect, it } from "vitest";
 import {
   findInterruptedRide,
@@ -58,7 +55,6 @@ function setup() {
   };
 }
 
-/** The parts of a Ride that must survive a crash unchanged. */
 const ridden = (s: RideState) => ({
   name: s.name,
   text: s.text,
@@ -106,7 +102,7 @@ describe("crash Resume", () => {
   it("comes back Paused, and the Turbo gets only the low default until the Rider Resumes", async () => {
     const { store, clock, turbo: oldTurbo, run, wait } = setup();
     oldTurbo.setPedalling(true);
-    run(125); // pedal, then 124 seconds: into the 100% Step
+    run(125);
     wait(60_000);
 
     const { ride } = await crashAndRecover(store, clock);

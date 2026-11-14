@@ -5,7 +5,6 @@ import {
   planWorkout,
 } from "@turbo/core";
 
-/** What the Rider chose to plan: a Starter Workout or the name and text of one of their own. */
 export type PlanSource =
   | { readonly kind: "starter"; readonly id: string }
   | { readonly kind: "saved"; readonly name: string; readonly text: string };
@@ -25,7 +24,6 @@ const replaceMessage = (library: Library, date: string) => {
   return `${date} already has "${existing?.name ?? "a Planned Workout"}". Replace it?`;
 };
 
-/** Runs an attempt, asking before it retries with replace over an occupied date. */
 async function attemptWithReplace(
   library: Library,
   date: string,
@@ -43,7 +41,6 @@ async function attemptWithReplace(
     : { ok: false, cancelled: false, message: result.message };
 }
 
-/** Plans a Workout on a date, asking before it replaces an existing plan. */
 export function planOnDate(
   library: Library,
   date: string,
@@ -57,7 +54,6 @@ export function planOnDate(
   );
 }
 
-/** Moves a plan to another date, asking before it replaces a plan there. */
 export function movePlanTo(
   library: Library,
   from: string,
@@ -69,13 +65,11 @@ export function movePlanTo(
   );
 }
 
-/** Duration of a Planned Workout's text, or null when the text no longer parses. */
 export function planDuration(plan: PlannedWorkout): number | null {
   const parsed = parseWorkout(plan.text);
   return parsed.ok ? planWorkout(parsed.workout, null).durationSeconds : null;
 }
 
-/** Plan ahead's rule, shared with the Calendar's current week: a day that has not passed, holds no plan and has no completed ride can be planned. */
 export const canPlanDay = (
   day: { date: string; plan: unknown; rides?: readonly unknown[] },
   today: string,

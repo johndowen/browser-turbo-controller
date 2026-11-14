@@ -1,7 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// Web Bluetooth glue for the FTMS adapter: the only place that touches
-// navigator.bluetooth. Chromium only (docs/adr/0002).
 import {
   type BluetoothPort,
   CONTROL_POINT,
@@ -22,7 +20,6 @@ import {
   type SensorLink,
 } from "@turbo/core";
 
-// Web Bluetooth is not in TypeScript's DOM lib; these are the parts used here.
 interface Characteristic extends EventTarget {
   readonly value?: DataView;
   startNotifications(): Promise<Characteristic>;
@@ -66,11 +63,9 @@ export const bluetoothUnsupported =
 
 export const bluetoothSupported = (): boolean => bluetooth() !== null;
 
-/** Reports the steps of a manual pairing to whoever is logging them (the Devices module). */
 type Trace = PairStep;
 const noTrace: Trace = () => {};
 
-/** A trace that goes quiet once the pairing is over, so later reconnects do not log as pairing steps. */
 function untilDone(trace: Trace): { trace: Trace; done: () => void } {
   let over = false;
   return {
@@ -88,7 +83,6 @@ const errorOf = (error: unknown) =>
     ? { name: error.name, message: error.message }
     : { name: "Error", message: String(error) };
 
-/** Runs a step and records its duration and any error; rethrows the same error. */
 async function traced<T>(
   trace: Trace,
   event: string,
@@ -203,11 +197,6 @@ function linkTo(device: BluetoothDevice, trace: Trace = noTrace): FtmsLink {
   };
 }
 
-/**
- * Runs a connect; if it fails after the connection opened, disconnects the
- * device on purpose (which also stops any reconnecting) so the browser does
- * not keep holding it and the next attempt starts clean.
- */
 async function closingOnFailure<T>(
   link: { disconnect(): void },
   connect: () => Promise<T>,
@@ -239,7 +228,6 @@ function connectTurboWithRetry(
   }, wait);
 }
 
-/** The Rider-facing words for a failed pairing; the raw browser error goes to the log only. */
 function pairingFailure(label: string, raw: string): string {
   if (/refused to be controlled/i.test(raw))
     return `Another app, such as Zwift, may be controlling the ${label}. Close it and try again.`;
@@ -251,7 +239,6 @@ type PairResult =
   | { ok: true; turbo: FtmsTurbo; id: string }
   | { ok: false; message: string };
 
-/** Opens the browser chooser (must be called from a click) and takes control of the chosen Turbo. */
 async function pairTurbo(
   onError: (message: string) => void,
   step?: PairStep,
@@ -390,7 +377,6 @@ async function pairSensor(
   }
 }
 
-/** Opens the browser chooser (from a click) for a heart-rate strap. */
 const pairHeartRateStrap = (
   step?: PairStep,
   chosen?: (device: BluetoothDevice) => void,
@@ -404,7 +390,6 @@ const pairHeartRateStrap = (
     chosen,
   );
 
-/** Opens the browser chooser (from a click) for a power meter. */
 const pairPowerMeter = (
   step?: PairStep,
   chosen?: (device: BluetoothDevice) => void,
@@ -418,10 +403,6 @@ const pairPowerMeter = (
     chosen,
   );
 
-/**
- * The Bluetooth port over Web Bluetooth: pairs by hand, lists permitted
- * devices and connects one. No policy. Reports the steps of each pairing to the caller.
- */
 export function webBluetoothPort(): BluetoothPort {
   const seen = new Map<string, BluetoothDevice>();
   const chosen = (device: BluetoothDevice) => void seen.set(device.id, device);

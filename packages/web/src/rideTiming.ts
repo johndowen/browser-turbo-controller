@@ -12,11 +12,6 @@ function browserWakeLock(): WakeLockPort | null {
   return { request: () => navigator.wakeLock.request("screen") };
 }
 
-/**
- * Keeps the screen awake while the Ride runs. The browser drops the lock when
- * the tab is hidden, so it is requested again when the tab returns. A failure
- * is passed to `onError` as a message and never stops the Ride.
- */
 export function useScreenWakeLock(
   phase: RidePhase | null,
   onError: (message: string) => void,
@@ -45,7 +40,6 @@ export function useScreenWakeLock(
 const inFront = () =>
   document.visibilityState === "visible" && document.hasFocus();
 
-/** Whether this tab is visible and focused, updated as the Rider switches away and back. */
 export function useTabInFront(): boolean {
   const [front, setFront] = useState(inFront);
   useEffect(() => {

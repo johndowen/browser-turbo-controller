@@ -37,7 +37,6 @@ const THEME_LABELS: Record<ThemeChoice, string> = {
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
-/** Settings: the Rider's Profile, their integrations, and (later) their data. Back returns to the previous screen. */
 export function SettingsScreen({
   library,
   rideFiles,
@@ -58,9 +57,7 @@ export function SettingsScreen({
   onRunSetup: () => void;
   onDataChanged: () => void;
   onOpenHelp: () => void;
-  /** Open the Connections section on arrival (from Help). */
   connectionsOpen?: boolean;
-  /** The running Devices search: Delete all data empties it too. */
   deviceSearch?: Pick<Devices, "forgetAll">;
   /** The Spotify sign-in; defaults to the browser one. */
   spotify?: SpotifyAccount;
@@ -95,7 +92,6 @@ export function SettingsScreen({
         readRide: (id) => rideFiles.read(id),
       })) {
         parts.push(chunk);
-        // Let the screen repaint between Rides.
         await new Promise<void>((resolve) => setTimeout(resolve));
       }
       const day = new Date().toISOString().slice(0, 10);

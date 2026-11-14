@@ -6,8 +6,6 @@ import {
   openBlankWorkout,
 } from "./helpers";
 
-// Add a screen here when you add one; a screen that is checked here never
-// needs a human ticket for its widths (see layoutFaults in helpers.ts).
 const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
 
 test("every main screen fits the width, with every control inside it", async ({

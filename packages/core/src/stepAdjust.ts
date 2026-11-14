@@ -1,9 +1,4 @@
 // biome-ignore-all lint/suspicious/useIterableCallbackReturn: callback return value intentionally unused; separate cleanup
-/**
- * Adjusting one Step by amounts, for the preview graph's drag handles and the
- * Step panel's buttons. Both use the same functions, so every drag has a button
- * equivalent. Pure and DOM-free; the result is a new Workout model.
- */
 import type { Target } from "./workout.js";
 import type {
   ModelRepeat,
@@ -18,14 +13,11 @@ export const MIN_STEP_SECONDS = 10;
 export const MAX_STEP_SECONDS = 4 * 3600;
 export const MIN_POWER_PERCENT = 10;
 export const MAX_POWER_PERCENT = 300;
-/** Percent of FTP at the middle of each Zone from Z1 to Z6, used by the Zone shortcuts. */
 export const ZONE_SHORTCUT_PERCENT: readonly number[] = [
   50, 65, 83, 98, 113, 135,
 ];
-/** Stands in for FTP when watts Steps are adjusted before an FTP is set. */
 const REFERENCE_FTP = 250;
 
-/** The place of every Step in playing order, repeat passes unrolled to the one group Step they come from. */
 export function stepPaths(model: WorkoutModel): BlockPath[] {
   const paths: BlockPath[] = [];
   model.items.forEach((item, i) => {
@@ -47,7 +39,6 @@ export function stepAt(
   return item.kind === "repeat" ? (item.steps[at.inner] ?? null) : null;
 }
 
-/** How many passes editing this Step changes: the repeat's count, or 1 outside a repeat. */
 export function passesAffected(model: WorkoutModel, at: BlockPath): number {
   const item = model.items[at.item];
   return at.inner !== undefined && item?.kind === "repeat"
@@ -77,7 +68,6 @@ function tidy(unit: Target["unit"], v: number): number {
   return unit === "w" ? Math.round(v) : Math.round(v * 10) / 10;
 }
 
-/** Moves the whole target (both ends of a Ramp) by an amount in its own unit, held within limits. */
 function shiftTarget(
   target: Target,
   delta: number,
@@ -92,15 +82,10 @@ function shiftTarget(
     : { ...target, value: move(a) };
 }
 
-/** The amount of the Step's own unit that one percent of FTP is worth. */
 function perPercent(unit: Target["unit"], ftp: number | null): number {
   return unit === "%" ? 1 : (ftp ?? REFERENCE_FTP) / 100;
 }
 
-/**
- * Changes a Step's time and power by amounts: seconds, and percent of FTP
- * (watts Steps move by the same share of FTP). Time and power stay within limits.
- */
 export function adjustStep(
   model: WorkoutModel,
   at: BlockPath,
@@ -124,7 +109,6 @@ export function adjustStep(
   return updateStep(model, at, { durationSeconds, target });
 }
 
-/** Zone shortcut: moves the Step (a Ramp keeps its shape) so its average sits in the middle of the Zone, Z1 to Z6. */
 export function setStepZone(
   model: WorkoutModel,
   at: BlockPath,

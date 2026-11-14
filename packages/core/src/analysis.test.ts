@@ -1,5 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-// Behaviour tests for Analysis: a finished Ride File in, numbers out.
 import { describe, expect, it } from "vitest";
 import {
   analyseRide,
@@ -89,7 +88,6 @@ describe("analyseRide", () => {
     const n = group!.laps.reduce((sum, l) => sum + l.sampleCount, 0);
     expect(group!.sampleCount).toBe(n);
     expect(group!.averagePower).toBeCloseTo(power / n, 9);
-    // Every Lap appears in exactly one group.
     expect(a.groups.flatMap((g) => g.laps)).toHaveLength(a.laps.length);
   });
 

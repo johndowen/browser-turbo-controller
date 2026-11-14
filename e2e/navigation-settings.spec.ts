@@ -39,13 +39,14 @@ test("menu buttons navigate with keyboard, mark the current screen and show a fo
 }) => {
   await completeSetup(page);
   const menu = mainMenu(page);
-  await expect(menu.getByRole("button")).toHaveText([
-    "Workouts",
-    "Calendar",
-    "Fitness",
-    "Devices",
-    "Settings",
-  ]);
+  const sidebar = (page.viewportSize()?.width ?? 0) >= 1024;
+  await expect(menu.getByRole("button")).toHaveText(
+    sidebar
+      ? ["Workouts", "Calendar", "Fitness", "Devices", "Settings"]
+      : ["Workouts", "Calendar", "Fitness", "Devices", "Settings"],
+  );
+  if (sidebar) await expect(page.locator(".sidebar")).toBeVisible();
+  else await expect(page.locator(".sidebar")).toBeHidden();
   await menu.getByRole("button", { name: "Workouts" }).focus();
   for (const [label, heading] of [
     ["Calendar", "Calendar"],
@@ -127,7 +128,7 @@ test("screen changes reset scroll and Settings controls clear the floating menu"
   const menuBox = await mainMenu(page).boundingBox();
   expect(lastBox).not.toBeNull();
   expect(menuBox).not.toBeNull();
-  if (lastBox && menuBox)
+  if (lastBox && menuBox && (page.viewportSize()?.width ?? 0) < 1024)
     expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(menuBox.y);
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await expect(
@@ -182,4 +183,18 @@ test("onboarding traps focus and closing an unfinished setup saves no profile va
   await expect(popup).toHaveCount(0);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue("");
+});
+
+test("Help & support in the sidebar opens Help on desktop", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1024,
+    "sidebar is desktop only",
+  );
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Help & support" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Help" }).first(),
+  ).toBeVisible();
 });

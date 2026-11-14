@@ -1,9 +1,3 @@
-// A fake of the browser's Web Bluetooth interface, for tests only. Nothing in
-// the app imports it, so it never reaches the production bundle.
-//
-// A test describes a Turbo, a heart-rate strap or a power meter, installs the
-// fake, and then plays recorded notification bytes, reads back the writes to
-// the Turbo's control point, and drops and restores the connection on demand.
 import {
   CONTROL_POINT,
   CYCLING_POWER_MEASUREMENT,
@@ -17,9 +11,7 @@ import { controlPointSuccess } from "@turbo/core/recordedBytes";
 
 export interface FakeDeviceSpec {
   name: string;
-  /** Service id to the characteristic ids it offers. */
   services: Record<number, number[]>;
-  /** Answers a write to a characteristic; the bytes are notified back on it. */
   answerWrite?: (
     characteristic: number,
     request: Uint8Array,
@@ -51,7 +43,6 @@ class FakeCharacteristic extends EventTarget {
     const answer = this.device.spec.answerWrite?.(this.id, request);
     if (answer) queueMicrotask(() => this.deliver(answer));
   }
-  /** Sets the value and tells listeners, if notifications were started and the link is up. */
   deliver(bytes: Uint8Array) {
     if (!this.notifying || !this.device.connected) return;
     this.value = new DataView(Uint8Array.from(bytes).buffer);
@@ -86,7 +77,6 @@ class FakeGatt {
 
 export class FakeDevice extends EventTarget {
   readonly gatt = new FakeGatt(this);
-  /** Every write to a characteristic with a response, in order. */
   readonly writes: Uint8Array[] = [];
   inRange = true;
   forgotten = false;
@@ -126,17 +116,14 @@ export class FakeDevice extends EventTarget {
     }
     return found;
   }
-  /** Plays recorded notification bytes on a characteristic. */
   notify(characteristic: number, bytes: Uint8Array) {
     for (const [key, found] of this.characteristics)
       if (key.endsWith(`/${characteristic}`)) found.deliver(bytes);
   }
-  /** The connection is lost (the Turbo goes out of range): the Rider's device reports the disconnect event. */
   drop() {
     this.inRange = false;
     this.lose();
   }
-  /** The device is back in range; the app must connect again, as with a real device. */
   restore() {
     this.inRange = true;
   }
@@ -148,7 +135,6 @@ export class FakeDevice extends EventTarget {
   }
 }
 
-/** A Turbo: Indoor Bike Data notifications, and a control point that answers every request with success. */
 export const turboSpec = (name = "Fake Turbo"): FakeDeviceSpec => ({
   name,
   services: { [FTMS_SERVICE]: [INDOOR_BIKE_DATA, CONTROL_POINT] },
@@ -171,16 +157,12 @@ export const powerMeterSpec = (name = "Fake Power Meter"): FakeDeviceSpec => ({
 });
 
 export interface FakeBluetoothOptions {
-  /** Models getDevices() and device.forget(), which are optional in Web Bluetooth. Default: on. */
   grantedDevices?: boolean;
 }
 
 export interface FakeBluetooth {
-  /** The object that stands in for navigator.bluetooth. */
   readonly api: object;
-  /** Adds a device in range and returns it, so the test can drive it. */
   add(spec: FakeDeviceSpec, options?: { granted?: boolean }): FakeDevice;
-  /** Devices the Rider has granted (paired before, or chosen in the chooser). */
   granted(): FakeDevice[];
 }
 
@@ -218,7 +200,6 @@ export function createFakeBluetooth(
   return { api, add, granted: () => [...granted] };
 }
 
-/** Lets a test run with this fake as navigator.bluetooth. Call the returned function to restore. */
 export function installFakeBluetooth(fake: FakeBluetooth | null): () => void {
   const original = Object.getOwnPropertyDescriptor(navigator, "bluetooth");
   Object.defineProperty(navigator, "bluetooth", {

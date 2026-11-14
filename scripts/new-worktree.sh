@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Creates the feature worktree at ../<project>-wt off origin/main and installs
-# dependencies, so the pre-commit check can run there straight away.
-# Usage: scripts/new-worktree.sh feature/<name>
 set -euo pipefail
 branch="${1:?usage: scripts/new-worktree.sh feature/<name>}"
 root="$(git rev-parse --show-toplevel)"

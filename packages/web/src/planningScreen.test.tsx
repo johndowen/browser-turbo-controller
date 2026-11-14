@@ -226,7 +226,6 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
         initialOpen
       />,
     );
-  /** The Calendar day cell for a date, as markup. */
   const cell = (html: string, key: string) =>
     html
       .split('<div class="plan-day')

@@ -1,9 +1,3 @@
-/**
- * Import of Outdoor Rides from intervals.icu. The service sits behind
- * `ActivitySource` so tests use a fake; the real client is a thin adapter at the
- * edge. Each downloaded original file goes through `importFitFiles`, so Import is
- * add-only: an existing Ride is never changed or deleted.
- */
 import { listRides } from "./analysis.js";
 import { localDay } from "./fitness.js";
 import type { Thresholds } from "./outdoorLoad.js";
@@ -17,18 +11,14 @@ import {
 import type { RideFileStore } from "./ridefile.js";
 import type { IntervalsCredentials } from "./upload.js";
 
-/** One activity in the Rider's intervals.icu history. */
 export interface RemoteActivity {
   readonly id: string;
   readonly name: string;
-  /** Start time, epoch milliseconds. */
   readonly startedAt: number;
-  /** True when intervals.icu says it was indoors (trainer or virtual ride); absent when unknown. */
   readonly indoor?: boolean;
 }
 
 export interface DateRange {
-  /** Inclusive start and end, as YYYY-MM-DD dates. */
   readonly from: string;
   readonly to: string;
 }
@@ -47,14 +37,12 @@ export interface ActivitySource {
     range: DateRange,
     credentials: IntervalsCredentials,
   ): Promise<SourceResult<readonly RemoteActivity[]>>;
-  /** The original file; reason "no-file" when there is none (for example a Strava-sourced activity). */
   download(
     activity: RemoteActivity,
     credentials: IntervalsCredentials,
   ): Promise<SourceResult<Uint8Array>>;
 }
 
-/** The Rider's way to stop a sync: set `cancelled` and no further downloads start. */
 export interface CancelToken {
   readonly cancelled: boolean;
 }
@@ -76,7 +64,6 @@ export type SyncResult =
     }
   | {
       readonly ok: true;
-      /** "stopped" after a rate limit or authentication error; "cancelled" when the Rider cancelled. */
       readonly end: "complete" | "cancelled" | "stopped";
       readonly stopped?: {
         readonly reason: "rate-limit" | "authentication";
@@ -90,17 +77,10 @@ export const DEFAULT_SYNC_WEEKS = 6;
 
 export type SyncRangeOption = "6-weeks" | "this-season" | "since-start";
 
-/** Since start reaches back to this day; there is no lookup of the Rider's earliest activity. */
 export const SINCE_START_DAY = "2000-01-01";
 
-/** Longer than this many days, the sync form tells the Rider the sync can be stopped and run again. */
 export const LARGE_SYNC_DAYS = 365;
 
-/**
- * The date range for a quick option, ending today. 6 weeks is the last 6 weeks, This season is
- * 1 January of the current year (a season is a calendar year), Since start is 1 January 2000.
- * `now` is epoch milliseconds.
- */
 export function syncRangeFor(option: SyncRangeOption, now: number): DateRange {
   const to = localDay(now);
   const d = new Date(now);
@@ -123,14 +103,12 @@ export function syncRangeFor(option: SyncRangeOption, now: number): DateRange {
   }
 }
 
-/** Whether a range is large enough (over a year) to warrant the stop-and-run-again note. */
 export function isLargeSyncRange(range: DateRange): boolean {
   const from = Date.parse(`${range.from}T00:00:00Z`);
   const to = Date.parse(`${range.to}T00:00:00Z`);
   return (to - from) / 86_400_000 > LARGE_SYNC_DAYS;
 }
 
-/** Progress of a running sync: activities listed, and how many have been dealt with. */
 export interface SyncProgress {
   readonly total: number;
   readonly done: number;
@@ -146,13 +124,6 @@ const STOP_MESSAGES = {
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
-/**
- * Lists activities in the range, downloads each original file a few at a time and
- * imports it. Activities starting within the window of a Ride in the app are
- * skipped without downloading. A rate limit or authentication error stops the
- * sync; a missing file or a network failure affects only that activity. Cancelling
- * starts no further downloads and saves nothing more.
- */
 export async function syncIntervalsIcu(
   range: DateRange,
   credentials: IntervalsCredentials | null,
@@ -193,7 +164,6 @@ export async function syncIntervalsIcu(
 
   const known = await listRides(store);
   const existing = known.map((r) => r.startedAt);
-  // Synced copies hidden behind an app ride are still the ones to correct.
   const synced: { id: string; startedAt: number }[] = [];
   for (const id of (await store.ids()).filter(isOutdoorRideId)) {
     const ride = readOutdoorRide(await store.read(id));
@@ -204,13 +174,11 @@ export async function syncIntervalsIcu(
   let stopped:
     | { reason: "rate-limit" | "authentication"; message: string }
     | undefined;
-  // Files are saved one at a time so duplicate checks never race.
   let saving: Promise<unknown> = Promise.resolve();
 
   const syncActivity = async (a: RemoteActivity): Promise<void> => {
     const base = { id: a.id, name: a.name };
     if (existing.some((t) => startsSameRide(t, a.startedAt))) {
-      // A copy synced earlier is corrected in place; an app-recorded ride is never changed.
       for (const { id, startedAt } of synced) {
         if (startsSameRide(startedAt, a.startedAt))
           await classifySyncedRide(store, id, {

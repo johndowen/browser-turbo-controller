@@ -1,8 +1,3 @@
-// pnpm shots [scenario ...]: builds and serves the app, seeds scripts/shots/fixture.json through
-// the app's own Settings restore, drives headless Chromium through scripts/shots/scenarios/*.json
-// and saves PNGs at 390px and 1280px wide into shots/ (not committed). See scripts/shots/README.md.
-// Exits non-zero on a console error, a missing click target or a failed restore.
-
 import { execFileSync, execSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -75,9 +70,7 @@ function target(page, click) {
     : page.locator(click.css).first();
 }
 
-/** Loads the fixture through Settings > Data > Backup, restore and delete > Restore. */
 async function seed(page) {
-  // Fresh storage opens the Welcome popup over Home; closing it marks Welcome as seen.
   const welcome = page.getByRole("dialog", { name: "Getting started" });
   await welcome.waitFor({ timeout: STEP_TIMEOUT });
   await page.keyboard.press("Escape");
@@ -115,7 +108,6 @@ async function run(name, scenario, width, base, problems) {
   page.on("pageerror", (e) =>
     problems.push(`${where}: page error: ${e.message}`),
   );
-  // Shift Date only (timers and animation frames stay real) so "today" is the same every run.
   await page.addInitScript((offset) => {
     const Real = Date;
     const shifted = () => Real.now() + offset;
@@ -222,7 +214,7 @@ async function run(name, scenario, width, base, problems) {
       } else if (step.wait !== undefined) {
         await page.waitForTimeout(step.wait);
       } else if (step.shot !== undefined) {
-        await page.waitForTimeout(SETTLE_MS); // let screen transitions finish
+        await page.waitForTimeout(SETTLE_MS);
         await page.screenshot({
           path: path.join(outDir, `${step.shot}-${width}.png`),
           fullPage: true,

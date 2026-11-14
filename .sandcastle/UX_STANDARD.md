@@ -21,6 +21,13 @@ Every screen must keep the Rider guided and the screen uncluttered. Each rule be
 - Every focused control shows a visible focus indicator. Never remove the outline without replacing it with an equally visible one.
 - Disclosures and collapsible sections toggle with Enter or Space.
 
+## Navigation
+
+- On a desktop (1024px and wider) every screen except Ride has a fixed left sidebar: the app mark and name, a TRAINING group of Workouts, Calendar, Fitness, History, Devices and Settings, and a footer with Help & support. The current entry is filled with an accent marker.
+- On a phone and tablet the floating bottom menu is the navigation instead (no sidebar, no History entry).
+- The Ride screen shows neither.
+- Entries are native buttons, reachable by keyboard and Remote in reading order, with a visible focus ring.
+
 ## Applying it
 
 - The plan, implement and review prompts require following this standard.

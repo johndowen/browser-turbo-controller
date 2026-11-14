@@ -1,0 +1,17 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Warm up\n-10m 58%\n-5m ramp 40-90%\n-10m 95%"
+      }
+    },
+    { "shot": "workout-editor-text" },
+    { "click": "Visual" },
+    { "shot": "workout-editor-visual" }
+  ]
+}

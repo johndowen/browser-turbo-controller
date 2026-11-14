@@ -1,4 +1,3 @@
-/** Character offset of the start of a 1-based line, clamped to the text. */
 export function lineStartOffset(text: string, line: number): number {
   let offset = 0;
   for (let i = 1; i < line; i++) {
@@ -9,7 +8,6 @@ export function lineStartOffset(text: string, line: number): number {
   return offset;
 }
 
-/** The power shown beside a Step's target: watts for a percent target, percent for watts; null without FTP. */
 export function otherUnit(
   value: number,
   unit: "%" | "w",

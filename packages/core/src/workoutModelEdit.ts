@@ -1,9 +1,4 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
-/**
- * Edits to a Workout model for Visual mode. Every function returns a new model;
- * the builder writes it back as notation with formatWorkoutModel, so the text
- * stays the single source of truth.
- */
 import type { Target } from "./workout.js";
 import type {
   ModelItem,
@@ -13,7 +8,6 @@ import type {
   WorkoutModel,
 } from "./workoutModel.js";
 
-/** A block's place: a top-level item, or a Step inside a repeat group. */
 export interface BlockPath {
   readonly item: number;
   readonly inner?: number;
@@ -27,7 +21,6 @@ export type StepPatch = Partial<{
 
 const DEFAULT_STEP: Target = { kind: "steady", value: 60, unit: "%" };
 
-/** The label a new item carries: the last item's, as the notation would read it. */
 function trailingLabel(model: WorkoutModel): string {
   return model.items[model.items.length - 1]?.label ?? "";
 }
@@ -150,7 +143,6 @@ export function updateRepeat(
   });
 }
 
-/** Turns a steady Step into a Ramp, or a Ramp back into a steady Step, keeping its unit. */
 export function toggleRamp(model: WorkoutModel, at: BlockPath): WorkoutModel {
   const item =
     at.inner === undefined
@@ -162,7 +154,6 @@ export function toggleRamp(model: WorkoutModel, at: BlockPath): WorkoutModel {
     return updateStep(model, at, {
       target: { kind: "steady", value: t.from, unit: t.unit },
     });
-  // A new Ramp climbs 25%, rounded to whole percent or to 5 W.
   const rounding = t.unit === "w" ? 5 : 1;
   const to = Math.round((t.value * 1.25) / rounding) * rounding;
   return updateStep(model, at, {
@@ -170,7 +161,6 @@ export function toggleRamp(model: WorkoutModel, at: BlockPath): WorkoutModel {
   });
 }
 
-/** Wraps a top-level Step in a repeat group (2 passes); the group takes the Step's label. */
 export function groupStep(model: WorkoutModel, index: number): WorkoutModel {
   return mapItems(model, (items) => {
     const item = items[index];
@@ -180,7 +170,6 @@ export function groupStep(model: WorkoutModel, index: number): WorkoutModel {
   });
 }
 
-/** Dissolves a repeat group into one pass of its Steps. */
 export function ungroup(model: WorkoutModel, index: number): WorkoutModel {
   return mapItems(model, (items) => {
     const item = items[index];
@@ -193,7 +182,6 @@ export function ungroup(model: WorkoutModel, index: number): WorkoutModel {
   });
 }
 
-/** Runs an in-place edit on the list holding the block at `at`: the top-level items or a repeat's Steps. */
 function editList(
   model: WorkoutModel,
   at: BlockPath,
@@ -231,7 +219,6 @@ export function duplicateBlock(
   });
 }
 
-/** Deletes a block; a repeat group left with no Steps goes with its last Step. */
 export function deleteBlock(model: WorkoutModel, at: BlockPath): WorkoutModel {
   const next = editList(model, at, (arr, i) => {
     arr.splice(i, 1);

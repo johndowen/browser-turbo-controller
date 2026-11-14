@@ -11,7 +11,6 @@ import {
 } from "./index.js";
 
 const FTP = 200;
-// 2 minutes at 100 W, 1 minute at 200 W.
 const WORKOUT = `-2m 50%\n-1m 100%`;
 
 function ride() {

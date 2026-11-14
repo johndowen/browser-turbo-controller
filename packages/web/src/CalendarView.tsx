@@ -33,7 +33,6 @@ const errorMessage = (e: unknown) =>
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
-/** Calendar: completed Rides by week, newest first; choosing a card opens its Analysis. */
 export function CalendarView({
   rideFiles,
   library,
@@ -61,6 +60,7 @@ export function CalendarView({
   const [listOpen, setListOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
+  const [weekIndex, setWeekIndex] = useState(0);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -109,12 +109,33 @@ export function CalendarView({
     today,
     start,
   });
+  const shownIndex = Math.min(weekIndex, Math.max(0, weeks.length - 1));
+  const shownWeeks = weeks.slice(shownIndex, shownIndex + 1);
+  const thisWeek = weeks[0];
+  const rideCount = thisWeek?.rideCount ?? 0;
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   return (
     <section className="calendar">
       {listOpen ? null : (
         <>
-          <ScreenHeader library={library} screen="calendar" title="Calendar" />
+          <ScreenHeader
+            library={library}
+            screen="calendar"
+            title="Calendar"
+            tagline="Your Rides and Planned Workouts, week by week."
+            action={
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setMode("weeks");
+                  setPlanDate(null);
+                  setPlanKey((k) => k + 1);
+                }}
+              >
+                Plan a Workout
+              </Button>
+            }
+          />
           <FilterBar
             label="Calendar view"
             value={mode}
@@ -162,7 +183,34 @@ export function CalendarView({
               }}
             />
           ) : null}
-          {weeks.map((w) => {
+          <section className="calendar-summary" aria-label="This week">
+            <h3>This week</h3>
+            <p className="calendar-summary__load">
+              Load <b>{Math.round(thisWeek?.load ?? 0)}</b>
+            </p>
+            <p className="calendar-summary__facts">
+              {rideCount} {rideCount === 1 ? "Ride" : "Rides"} ·{" "}
+              {formatDuration(thisWeek?.durationSeconds ?? 0)}
+            </p>
+          </section>
+          <nav className="calendar-weeknav" aria-label="Week navigation">
+            <Button
+              disabled={shownIndex >= weeks.length - 1}
+              onClick={() => setWeekIndex(shownIndex + 1)}
+            >
+              Previous week
+            </Button>
+            <Button disabled={shownIndex === 0} onClick={() => setWeekIndex(0)}>
+              This week
+            </Button>
+            <Button
+              disabled={shownIndex === 0}
+              onClick={() => setWeekIndex(shownIndex - 1)}
+            >
+              Next week
+            </Button>
+          </nav>
+          {shownWeeks.map((w) => {
             const weekPlan = projectionByWeek.get(w.weekStart);
             return (
               <div className="calendar-week" key={w.weekStart}>
@@ -267,7 +315,6 @@ export function CalendarView({
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
-/** End-of-week Fitness, Fatigue, Form and Ramp; nothing for a week without history. */
 export function WeekFitnessValues({
   fitness,
 }: {
@@ -284,7 +331,6 @@ export function WeekFitnessValues({
   );
 }
 
-/** Small bar graph of power, each bar coloured by its Zone. */
 function PowerGraph({ ride }: { ride: RideSummary }) {
   const slices = ride.powerGraph;
   if (slices.length === 0) return null;

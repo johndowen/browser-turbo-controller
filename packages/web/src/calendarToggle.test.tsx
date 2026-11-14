@@ -37,6 +37,15 @@ describe("Calendar screen", () => {
   });
 });
 
+describe("Calendar redesign", () => {
+  it("has Plan a Workout as the primary button, a This week summary and week navigation", () => {
+    expect(html).toMatch(/btn--primary[^>]*>Plan a Workout</);
+    expect(html).toContain('aria-label="This week"');
+    expect(html).toContain("Previous week");
+    expect(html).toContain("Next week");
+  });
+});
+
 describe("Calendar Weeks view tidy-up", () => {
   it("has no explainer or legend disclosure, keeps the help button", () => {
     expect(html).not.toContain("What the cards and totals mean");

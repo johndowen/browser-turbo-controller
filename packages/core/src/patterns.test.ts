@@ -11,7 +11,6 @@ import {
   resolvePatternValues,
 } from "./index.js";
 
-/** Min, default and max of every parameter on its own, plus all-min and all-max together. */
 function cases(def: PatternDefinition): PatternValues[] {
   const out: PatternValues[] = [{}];
   const all = (pick: "min" | "max") =>

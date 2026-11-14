@@ -1,5 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/** One rectangle on a screen, in CSS pixels from the top-left of the scrolled page. */
 export interface LayoutBox {
   readonly name: string;
   readonly left: number;
@@ -11,17 +10,13 @@ export interface LayoutBox {
 export interface LayoutScreen {
   readonly viewportWidth: number;
   readonly viewportHeight: number;
-  /** Controls in the scrolling content. The fixed bottom menu is not one of them. */
   readonly controls: readonly LayoutBox[];
-  /** The fixed bottom menu, in viewport coordinates, or null when the screen has none. */
   readonly menu: LayoutBox | null;
-  /** Space under the content that lets the last control scroll above the menu. */
   readonly bottomClearance: number;
 }
 
 const OVERLAP_TOLERANCE = 1;
 
-/** Plain-language problems; empty when the screen is fine. */
 export function checkLayout(screen: LayoutScreen): string[] {
   const problems: string[] = [];
   const { controls } = screen;
@@ -51,7 +46,6 @@ export function checkLayout(screen: LayoutScreen): string[] {
   }
 
   if (screen.menu && controls.length > 0) {
-    // Scrolled to the end, the content's bottom edge sits at the viewport bottom, minus the clearance.
     const last = controls.reduce((a, b) =>
       b.top + b.height > a.top + a.height ? b : a,
     );

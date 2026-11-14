@@ -3,19 +3,11 @@ import type { ConnectedDevices, DeviceKind } from "./connectedDevices.js";
 import type { Device } from "./device.js";
 import type { BluetoothPort, DeviceMemory } from "./deviceSearch.js";
 
-// Internal to Devices: deviceSearch records its own log with these.
-
-/** The name and message of a thrown value, for the log. */
 const describeError = (error: unknown) =>
   error instanceof Error
     ? { name: error.name, message: error.message }
     : { name: "Error", message: String(error) };
 
-/**
- * The Bluetooth port, with every call logged with its duration. A failed call
- * logs the real error and rethrows the same one. Optional capabilities are
- * offered only when the wrapped port has them.
- */
 export function loggedBluetooth(
   port: BluetoothPort,
   log: BluetoothLog,
@@ -80,7 +72,6 @@ export function loggedBluetooth(
   };
 }
 
-/** The device memory, with remember, forget and clear logged. Reads are not. */
 export function loggedMemory(
   memory: DeviceMemory,
   log: BluetoothLog,
@@ -106,10 +97,6 @@ export function loggedMemory(
   };
 }
 
-/**
- * Logs each change of a kind's state. A device that dropped without the Rider
- * asking is an unexpected disconnect. Returns an unsubscribe.
- */
 export function logConnectedDevices(
   devices: ConnectedDevices,
   log: BluetoothLog,

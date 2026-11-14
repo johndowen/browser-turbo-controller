@@ -1,6 +1,5 @@
 import { type BluetoothLog, bluetoothLog } from "@turbo/core";
 
-/** Development and test builds only; a production build drops everything behind this. */
 export const TRAIL_ENABLED: boolean =
   import.meta.env.DEV || import.meta.env.MODE === "test";
 
@@ -10,7 +9,6 @@ const pageContext = () => ({
   secureContext: window.isSecureContext,
 });
 
-/** The Bluetooth log, or null in a production build, which records nothing. */
 export const btLog: BluetoothLog | null = TRAIL_ENABLED
   ? bluetoothLog({
       now: () => Date.now(),
@@ -30,7 +28,6 @@ interface AdapterWatch {
   removeEventListener?(type: string, listener: (event: Event) => void): void;
 }
 
-/** Logs whether the browser has Web Bluetooth and an adapter, and each change of adapter availability. */
 export function logAdapter(log: BluetoothLog): () => void {
   const bt = (navigator as { bluetooth?: AdapterWatch }).bluetooth;
   log.record("adapter", "webBluetooth", { supported: bt !== undefined });
@@ -51,7 +48,6 @@ export function logAdapter(log: BluetoothLog): () => void {
   return () => bt.removeEventListener?.("availabilitychange", changed);
 }
 
-/** The export as a text file download with a timestamped name. */
 export function downloadLog(log: BluetoothLog): void {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const url = URL.createObjectURL(

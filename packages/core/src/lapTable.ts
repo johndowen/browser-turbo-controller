@@ -2,23 +2,19 @@
 import type { RideState } from "./ride.js";
 import type { PlannedStep } from "./workout.js";
 
-/** One row of the Ride screen's Lap table: a Step of the Workout with its target and what has been ridden. */
 export interface LapTableRow {
   readonly stepIndex: number;
   readonly label: string;
   readonly repetition: PlannedStep["repetition"];
   readonly startSeconds: number;
   readonly durationSeconds: number;
-  /** Planned target including any Intensity Adjustment; a Ramp has different ends. */
   readonly targetFromWatts: number;
   readonly targetToWatts: number;
   readonly targetFromPercent: number;
   readonly targetToPercent: number;
   readonly status: "completed" | "current" | "upcoming";
   readonly skipped: boolean;
-  /** Average over the samples recorded in the Step so far, or null if there are none. */
   readonly averagePower: number | null;
-  /** Average over the seconds with a heart-rate reading, or null if there are none. */
   readonly averageHeartRate: number | null;
 }
 
@@ -28,11 +24,6 @@ const mean = (values: readonly number[]) =>
     : values.reduce((a, b) => a + b, 0) / values.length;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/**
- * One row per Step in Workout order (repeat blocks unrolled, Ramps included).
- * Upcoming and current targets use the Intensity Adjustment in force now; a
- * completed row keeps the adjustment it was ridden at.
- */
 export function lapTable(state: RideState): LapTableRow[] {
   const total = state.plan.durationSeconds;
   const current =

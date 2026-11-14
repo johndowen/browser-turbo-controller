@@ -3,7 +3,6 @@ import { useBack } from "./confirm.js";
 import { HELP_ENTRIES, type HelpTarget } from "./helpEntries.js";
 import { Icon } from "./icons.js";
 
-/** Help: how-do-I answers, each linking to the screen that does the thing. */
 export function HelpScreen({
   onBack,
   onOpen,

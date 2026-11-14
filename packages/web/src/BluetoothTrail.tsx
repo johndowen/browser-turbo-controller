@@ -1,12 +1,12 @@
 import type { BluetoothLog, BluetoothLogEntry } from "@turbo/core";
 import { useEffect, useReducer, useRef } from "react";
 import { downloadLog } from "./btLog.js";
+import { StatusPill } from "./components.js";
+import { Icon } from "./icons.js";
 
-/** How many of the newest lines the trail shows. */
 export const TRAIL_LINES = 200;
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
-/** Local time to the millisecond. */
 export const clockTime = (at: number): string => {
   const d = new Date(at);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
@@ -22,7 +22,6 @@ export const trailLine = (e: BluetoothLogEntry): string =>
     .join(" ")
     .trimEnd();
 
-/** A live, collapsed trail of the Bluetooth log, with Download and Clear. */
 export function BluetoothTrail({ log }: { log: BluetoothLog }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => log.subscribe(refresh), [log]);
@@ -30,14 +29,23 @@ export function BluetoothTrail({ log }: { log: BluetoothLog }) {
   const shown = entries.slice(-TRAIL_LINES);
   const box = useRef<HTMLPreElement>(null);
   const following = useRef(true);
-  // Follow the newest line unless the Rider has scrolled up to read.
   useEffect(() => {
     const el = box.current;
     if (el && following.current) el.scrollTop = el.scrollHeight;
   });
   return (
     <details className="devices__trail">
-      <summary>Bluetooth log ({entries.length} events)</summary>
+      <summary className="devices__trail-summary">
+        <Icon name="log" />
+        <span className="devices__trail-text">
+          <b>Bluetooth log</b>
+          <small>Connection details for troubleshooting</small>
+        </span>
+        <StatusPill className="devices__trail-count">
+          {entries.length} events
+        </StatusPill>
+        <Icon name="down" />
+      </summary>
       <pre
         ref={box}
         className="devices__trail-lines"

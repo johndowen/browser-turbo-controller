@@ -37,23 +37,22 @@ const plan = (date: string, load: number | null): PlannedWorkout => ({
   load,
 });
 
-// 2026-11-02 is a Monday; today is Wednesday 2026-11-11.
 const today = "2026-11-11";
 const rides = [
   ride("a", at(2026, 10, 14), 60),
   ride("b", at(2026, 10, 14, 18), 20),
-  ride("c", at(2026, 10, 21), 80, true), // Outdoor Ride
-  ride("d", at(2026, 11, 3), 120), // replaces the plan on 3 Nov
-  ride("e", at(2026, 11, 9), null), // no Load
+  ride("c", at(2026, 10, 21), 80, true),
+  ride("d", at(2026, 11, 3), 120),
+  ride("e", at(2026, 11, 9), null),
 ];
 const plans = [
-  plan("2026-10-14", 100), // ridden, two Rides
-  plan("2026-10-28", 90), // not ridden
-  plan("2026-11-03", 60), // ridden above plan
-  plan("2026-11-09", null), // ridden, unknown planned Load
-  plan("2026-11-11", 70), // today, planned
-  plan("2026-11-13", 90), // future
-  plan("2026-11-24", 50), // a later week
+  plan("2026-10-14", 100),
+  plan("2026-10-28", 90),
+  plan("2026-11-03", 60),
+  plan("2026-11-09", null),
+  plan("2026-11-11", 70),
+  plan("2026-11-13", 90),
+  plan("2026-11-24", 50),
 ];
 const start = { date: "2026-10-01", fitness: 20, fatigue: 25 };
 

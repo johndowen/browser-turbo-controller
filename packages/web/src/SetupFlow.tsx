@@ -106,12 +106,6 @@ const STEPS: readonly SetupStep[] = [
   },
 ];
 
-/**
- * The first-run setup flow: one short step per Rider number, each with a hint,
- * validated by the same rules as Settings, and each skippable. Finishing (or
- * skipping every step) saves the Profile so the flow does not come back.
- * Back goes to the previous step, and leaving the first step skips setup.
- */
 export function SetupFlow({
   library,
   onDone,
@@ -119,11 +113,9 @@ export function SetupFlow({
 }: {
   library: Library;
   onDone: () => void;
-  /** Inside the onboarding popup, which owns Escape (it closes and saves nothing). */
   embedded?: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  // Running setup again starts from what is saved, so skipping a step keeps its value.
   const baseline = (): Required<RiderEntry> => {
     const saved = !library.needsSetup;
     return {

@@ -1,9 +1,4 @@
-// Deterministic repo checks run by `pnpm check` (see scripts/checks/run.mjs).
-// Each check takes plain data and returns a list of problems, so it can be tested.
-
-/** Terms the glossary says to avoid, from its `_Avoid_:` lines. Notes in brackets are dropped. */
 export function avoidTerms(glossary) {
-  // A term the glossary defines itself is never one to avoid, even if another entry lists it.
   const defined = new Set(
     [...glossary.matchAll(/^\*\*([^*]+)\*\*:?$/gm)].map((m) =>
       m[1].toLowerCase(),
@@ -21,7 +16,6 @@ export function avoidTerms(glossary) {
   return [...new Set(terms)];
 }
 
-/** Text a Rider reads in a component: string literals and JSX text, not imports or comments. */
 export function uiStrings(source) {
   const strings = [];
   source.split("\n").forEach((raw, index) => {
@@ -42,7 +36,6 @@ export function uiStrings(source) {
   return strings;
 }
 
-/** Problems not already accepted in the baseline (one `key` per line; `#` starts a comment). */
 export function newProblems(problems, baseline) {
   const accepted = new Set(
     baseline
@@ -53,11 +46,9 @@ export function newProblems(problems, baseline) {
   return problems.filter((p) => !accepted.has(p.key));
 }
 
-/** Glossary terms used where the glossary says to avoid them, in UI text. */
 export function glossaryProblems(file, source, terms) {
   const problems = [];
   for (const { line, text } of uiStrings(source)) {
-    // Identifiers, paths, CSS classes and the like are not words a Rider reads.
     if (!/\s/.test(text) && !/^[A-Z]/.test(text)) continue;
     for (const term of terms) {
       const pattern = new RegExp(
@@ -77,14 +68,12 @@ export function glossaryProblems(file, source, terms) {
 const SPACING_PROPERTY =
   /^(padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(-[a-z]+)?$/;
 
-/** Spacing token sizes in px, from `--space-N: Npx` lines. */
 export function spacingTokens(tokensCss) {
   return [...tokensCss.matchAll(/--space-\d+:\s*(\d+)px/g)].map((m) =>
     Number(m[1]),
   );
 }
 
-/** A raw px length in a spacing property that equals a spacing token. */
 export function spacingProblems(file, css, tokenSizes) {
   const problems = [];
   css.split("\n").forEach((line, index) => {
@@ -101,7 +90,6 @@ export function spacingProblems(file, css, tokenSizes) {
   return problems;
 }
 
-/** ADR files that share a number. `names` are file names in docs/adr. */
 export function adrProblems(names) {
   const byNumber = new Map();
   for (const name of names) {

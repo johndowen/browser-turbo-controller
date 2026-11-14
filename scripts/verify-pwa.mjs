@@ -1,8 +1,4 @@
 // biome-ignore-all lint/performance/useDomNodeTextContent: innerText is intended for rendered text in this script
-// Real-browser PWA check (issues #14, #103). Run by the "Browser check" CI job; exits non-zero on failure.
-// Needs Chromium: locally `pnpm exec playwright-core install chromium`, then
-//   pnpm build && pnpm verify:pwa
-// Optional argument: path to the built app (default packages/web/dist).
 
 import fs from "node:fs";
 import http from "node:http";
@@ -24,7 +20,6 @@ const contentTypes = {
 
 const server = http
   .createServer((request, response) => {
-    // Decide on the URL, not the joined path: on Windows the joined path uses backslashes.
     let pathname = request.url.split("?")[0];
     if (pathname.endsWith("/")) pathname += "index.html";
     const filePath = path.join(root, pathname);
@@ -67,8 +62,6 @@ try {
   await page.goto(URL);
   await page.waitForFunction(
     async () => {
-      // "activated" only happens after install finished filling the shell cache;
-      // "active" alone can be true while the cache is still empty.
       const registration = await navigator.serviceWorker.getRegistration();
       return registration?.active?.state === "activated";
     },
@@ -98,9 +91,6 @@ try {
     pageErrors.join("; "),
   );
 
-  // Visit again, online, until the worker controls the page (Chrome takes a few visits
-  // after activation to start routing navigations through it), then visit offline.
-  // Navigate with goto: Playwright's page.reload() skips the service worker.
   let controlled = false;
   for (let visit = 0; visit < 20 && !controlled; visit++) {
     await page.goto(URL);

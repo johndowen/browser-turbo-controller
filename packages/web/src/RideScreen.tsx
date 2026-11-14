@@ -56,13 +56,6 @@ import { stepName, WorkoutGraph } from "./WorkoutGraph.js";
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
-/**
- * The simulated devices and the clock that drives them, created once per Ride
- * screen. The clock follows real time scaled by the chosen speed, so a
- * throttled tab only delays ticks and the Ride catches up from timestamps. It
- * starts no earlier than `start`, so a recovered Ride that was ridden at
- * simulated speed never sees time run backwards.
- */
 export function createSimulation(start = Date.now()) {
   let base = Math.max(start, Date.now());
   let realBase = Date.now();
@@ -77,7 +70,6 @@ export function createSimulation(start = Date.now()) {
       realBase = Date.now();
       speed = next;
     },
-    /** Jumps simulated time forward. */
     skip: (ms: number) => void (base += ms),
     heartRate: 90,
     heartRateAt: now(),
@@ -104,7 +96,6 @@ function status(state: RideState): string {
 }
 
 export interface RideScreenProps {
-  /** The Workout to start, or a Ride recovered after a crash with the simulation that drives its clock. */
   readonly source:
     | {
         readonly kind: "new";
@@ -120,9 +111,7 @@ export interface RideScreenProps {
   readonly ftp: number | null;
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
-  /** The session-long owner of the paired devices. */
   readonly devices: Devices;
-  /** Opens the Devices tab from the pre-Ride screen. */
   readonly onOpenDevices: () => void;
   /** The Rider's Spotify sign-in; with the Music Sources it decides what PreRide offers. */
   readonly spotify?: SpotifyAccount;
@@ -132,12 +121,6 @@ export interface RideScreenProps {
   readonly onClose: () => void;
 }
 
-/**
- * Riding a Workout against the simulated Turbo. A time control drives the
- * simulated clock, and the simulated Rider can pedal, add noise, or have the
- * Turbo and heart-rate strap drop out. Every line of the Ride File is stored
- * as it is written, so a crash can be Resumed.
- */
 export function RideScreen({
   source,
   ftp,
@@ -344,7 +327,6 @@ export function RideScreen({
   };
 
   useBack(() => void close());
-  // A recovered Ride takes the Turbo that has connected; it stays Paused.
   if (ride && !discarded && source.kind === "recovered")
     adoptConnectedTurbo(ride, devices);
   const state = ride?.state;
@@ -651,7 +633,6 @@ function Pill({
   );
 }
 
-/** One card: the current Lap, the Workout profile with its progress marker, Elapsed, To go and Load. */
 function ProfileCard({
   state,
   step,
@@ -703,10 +684,8 @@ function ProfileCard({
 }
 
 const RING_RADIUS = 90;
-/** The fraction of the full circle the ring covers. */
 const RING_SWEEP = RING_SWEEP_DEGREES / 360;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-/** The target marker is a tick across the ring at 0 degrees, rotated into place. */
 const targetMarkerLine = {
   x1: 110 + RING_RADIUS - 15,
   x2: 110 + RING_RADIUS + 15,
@@ -846,7 +825,6 @@ function describeGap(gap: Gap): string {
   return `${GAP_REASONS[gap.reason]} at ${formatClock(gap.workoutSecond)}: ${length}${crash}`;
 }
 
-/** The Zone pill; its colours come from the Zone, so they are set as CSS custom properties from a ref. */
 function ZonePill({
   id,
   name,

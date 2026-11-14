@@ -1,3 +1,4 @@
+import { parseWorkout, planWorkout } from "@turbo/core";
 import { type ReactNode, useState } from "react";
 import {
   Button,
@@ -9,8 +10,18 @@ import {
   FilterBar,
   PageHeader,
   StatPill,
+  StatusPill,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { PowerProfile } from "./PowerProfile.js";
+import { AppMark, SidebarItem } from "./Sidebar.js";
+
+const SAMPLE = parseWorkout("Main\n-10m 60%\n-10m 90%\n-10m 70%");
+const CATALOGUE_PLAN = planWorkout(
+  SAMPLE.ok ? SAMPLE.workout : { steps: [] },
+  250,
+);
+const CATALOGUE_PERCENT = CATALOGUE_PLAN.percent ?? [];
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -21,7 +32,6 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-/** The living catalogue: every component in every state. Open the app at #catalogue. */
 export function Catalogue() {
   const [range, setRange] = useState<string>("6w");
   const [open, setOpen] = useState(false);
@@ -29,6 +39,7 @@ export function Catalogue() {
     <main className="catalogue">
       <PageHeader
         title="Component catalogue"
+        tagline="Every component in every state."
         trailing={<Chip>Header trailing</Chip>}
       />
       <Section name="Button">
@@ -69,6 +80,46 @@ export function Catalogue() {
           ]}
         />
       </Section>
+      <Section name="Labelled filter bar">
+        <FilterBar
+          label="Type"
+          heading="TYPE"
+          value="a"
+          onChange={() => undefined}
+          options={[
+            { value: "a", label: "Selected" },
+            { value: "b", label: "Not selected" },
+            { value: "c", label: "Disabled", disabled: true },
+          ]}
+        />
+      </Section>
+      <Section name="Power profile">
+        <PowerProfile
+          plan={CATALOGUE_PLAN}
+          percent={CATALOGUE_PERCENT}
+          ftp={250}
+          colour="var(--color-accent)"
+        />
+      </Section>
+      <Section name="App mark">
+        <AppMark />
+      </Section>
+      <Section name="Sidebar nav item">
+        <div className="sidebar-catalogue">
+          <SidebarItem
+            icon="workouts"
+            label="Default"
+            onClick={() => undefined}
+          />
+          <SidebarItem
+            icon="calendar"
+            label="Current screen"
+            current
+            onClick={() => undefined}
+          />
+        </div>
+        <p>Focus the item with Tab to see its focus ring.</p>
+      </Section>
       <Section name="Card">
         <Card>A card groups one thing.</Card>
         <Card onSelect={() => undefined}>A card that opens what it shows.</Card>
@@ -92,6 +143,13 @@ export function Catalogue() {
         <div className="stat-pill-row">
           <StatPill label="Duration" value="45:00" />
           <StatPill label="Load" value="52" />
+        </div>
+      </Section>
+      <Section name="Status pill">
+        <div className="stat-pill-row">
+          <StatusPill>Not set up</StatusPill>
+          <StatusPill tone="busy">Looking for it</StatusPill>
+          <StatusPill tone="ok">Connected: HRM-Pro</StatusPill>
         </div>
       </Section>
       <Section name="Empty state">

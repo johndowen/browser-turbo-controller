@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Prints, as JSON, the open "ready-for-agent" tickets that have no open blockers.
-# The spec issue (title starts with "Spec:") is a parent, not a ticket, so it is skipped.
 set -euo pipefail
 REPO="johndowen/browser-turbo-controller"
 tmp="$(mktemp)"

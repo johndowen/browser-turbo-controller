@@ -1,9 +1,4 @@
 // biome-ignore-all lint/complexity/useLiteralKeys: bracket access kept deliberately; separate cleanup
-/**
- * The real intervals.icu client behind `ActivitySource`. It only builds
- * requests and maps HTTP outcomes to the distinct results; the HTTP call itself
- * is an `IntervalsGet` supplied by the web adapter, so core stays DOM-free.
- */
 import type {
   ActivitySource,
   RemoteActivity,
@@ -11,7 +6,6 @@ import type {
   SourceResult,
 } from "./intervalsImport.js";
 
-/** A GET with basic authentication (user `API_KEY`); rejects on network failure. */
 export type IntervalsGet = (request: {
   readonly url: string;
   readonly apiKey: string;
@@ -52,7 +46,6 @@ const failureForStatus = (status: number): SourceResult<never> => {
   );
 };
 
-/** Indoor when intervals.icu says trainer or virtual ride; outdoor when it says otherwise; unknown if silent. */
 function indoorOf(r: Record<string, unknown>): { indoor?: boolean } {
   if (r["trainer"] === true || r["type"] === "VirtualRide")
     return { indoor: true };
@@ -61,7 +54,6 @@ function indoorOf(r: Record<string, unknown>): { indoor?: boolean } {
   return {};
 }
 
-/** Reads an activity from the list response; entries without an id or a start time are dropped. */
 function toActivity(raw: unknown): RemoteActivity | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const r = raw as Record<string, unknown>;

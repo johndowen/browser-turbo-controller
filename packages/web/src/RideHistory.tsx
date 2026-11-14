@@ -28,12 +28,10 @@ const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
 const fitName = (ride: RideSummary) =>
   `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
-/** uPlot paints on a canvas, so it needs the resolved colour of the current theme's token. */
 const chartColour = (token: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 const when = (ms: number) => new Date(ms).toLocaleString();
 
-/** Ride history: finished Rides by date, each openable for Analysis or deletable after confirming. */
 export function RideHistory({
   rideFiles,
   library,
@@ -45,7 +43,6 @@ export function RideHistory({
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
-  /** Told when an Analysis opens or closes, so a host can hide its own controls. */
   onOpenChange?: (open: boolean) => void;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
@@ -377,10 +374,8 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
   );
 }
 
-/** Power, heart rate and target against time; uPlot's cursor legend gives the hover readout. */
 function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
   const host = useRef<HTMLDivElement>(null);
-  // The chart is drawn on a canvas, so it is rebuilt when the theme attribute changes.
   const [themeKey, setThemeKey] = useState(0);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeKey((k) => k + 1));

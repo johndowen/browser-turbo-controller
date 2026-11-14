@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Runs check, build and the browser tests in a sandbox container, on a clean
-# export of a ref (default HEAD) so nothing uncommitted or left over can hide a
-# failure. Usage: verify.sh [ref]
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF/common.sh"
 

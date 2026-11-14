@@ -8,19 +8,12 @@ import {
   type SearchTimer,
 } from "./deviceSearch.js";
 
-/**
- * The Rider's Turbo, heart-rate strap and power meter in one place: pairing
- * (by hand or found by the app), remembering and forgetting Known devices,
- * disconnecting, retrying, the state of each kind and its own log.
- */
 export type Devices = ConnectedDevices & DeviceSearch;
 
-/** Builds Devices from its three ports and, optionally, a log it records itself. */
 export function devices(ports: {
   memory: DeviceMemory;
   bluetooth: BluetoothPort;
   timer: SearchTimer;
-  /** Records everything Devices does. Null or absent records nothing. */
   log?: BluetoothLog | null | undefined;
 }): Devices {
   const owner = connectedDevices();
@@ -34,7 +27,6 @@ export function devices(ports: {
       for (const stop of stops) stop();
     };
   };
-  // The owner has getters, so combine descriptors rather than spreading values.
   return Object.defineProperties(
     {},
     {

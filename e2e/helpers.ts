@@ -1,7 +1,5 @@
 import { expect, type Page } from "@playwright/test";
 
-// Layout faults a person would otherwise look for by eye: sideways page scroll,
-// controls outside the screen, cut-off control text.
 export async function layoutFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const faults: string[] = [];
@@ -50,8 +48,6 @@ export async function layoutFaults(page: Page): Promise<string[]> {
 export const mainMenu = (page: Page) =>
   page.getByRole("navigation", { name: "Main", exact: true });
 
-// Every test starts with a fresh BrowserContext. Set up through the UI so these
-// journeys exercise the real IndexedDB Library, rather than a seeded fake.
 export async function completeSetup(page: Page, ftp: string | null = "200") {
   await page.goto("/");
   await page.getByRole("button", { name: "Set me up", exact: true }).click();

@@ -1,13 +1,3 @@
-// Builds the text of the service worker that caches the app shell. Pure so it
-// can be tested; the Vite plugin in pwa.ts writes it into the build output.
-//
-// Update rule: a new version installs in the background and then waits. It
-// never calls skipWaiting or clients.claim, so it only takes over on the next
-// launch (once every window of the old version is closed). A Ride in progress
-// is therefore never replaced mid-Ride. The worker only touches its own
-// "app-shell-" caches; Library, Ride File and profile data live in IndexedDB
-// and local storage, which it never reads or writes.
-
 const hash = (text: string): string => {
   let h = 5381;
   for (let i = 0; i < text.length; i++)

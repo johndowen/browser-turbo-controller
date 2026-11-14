@@ -17,7 +17,6 @@ const noSidewaysScroll = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-// Controls inside `root` stay inside the screen and do not cut off their text.
 async function controlFaults(page: Page, selector: string) {
   const width = page.viewportSize()?.width ?? 0;
   return page
@@ -54,7 +53,7 @@ for (const theme of ["Dark", "Light"] as const) {
       });
       const controls = [
         search,
-        ...["Zone", "Duration", "Source"].map((g) =>
+        ...["Type", "Duration", "Source"].map((g) =>
           page.getByRole("group", { name: g, exact: true }),
         ),
       ];
@@ -65,11 +64,10 @@ for (const theme of ["Dark", "Light"] as const) {
       expect(await controlFaults(page, ".wk-controls")).toEqual([]);
       expect(
         await page
-          .locator(".wk-controls--filters")
+          .locator(".wk-filters")
           .evaluate((el) => el.scrollWidth > el.clientWidth + 1),
       ).toBe(false);
-      // Every chip and the search take a click.
-      for (const g of ["Zone", "Duration", "Source"]) {
+      for (const g of ["Type", "Duration", "Source"]) {
         const buttons = page
           .getByRole("group", { name: g, exact: true })
           .getByRole("button");
@@ -93,7 +91,7 @@ for (const theme of ["Dark", "Light"] as const) {
         lis.map((li) => {
           const card = (li.firstElementChild ?? li) as HTMLElement;
           const cr = card.getBoundingClientRect();
-          const g = li.querySelector(".wk-graph")?.getBoundingClientRect();
+          const g = li.querySelector(".power-profile")?.getBoundingClientRect();
           const t = li.querySelector("strong")?.getBoundingClientRect();
           const cs = getComputedStyle(card);
           const innerL = cr.left + Number.parseFloat(cs.paddingLeft);
@@ -130,7 +128,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await expect(names.first()).toBeVisible();
       const full = await names.count();
       await page
-        .getByRole("group", { name: "Zone", exact: true })
+        .getByRole("group", { name: "Type", exact: true })
         .getByRole("button", { name: "Tempo", exact: true })
         .click();
       await page
@@ -187,7 +185,6 @@ test("at 900px the Library buttons are unclipped and a Workout opens and returns
   await library
     .getByRole("button", { name: "Back to Workouts", exact: true })
     .click();
-  // The blank draft counts as unsaved, so the app asks before leaving it.
   await page.getByRole("button", { name: "OK", exact: true }).click();
   await page.locator(".wk-grid").getByRole("button").first().click();
   const detail = page.getByRole("region", { name: "Workout detail" });

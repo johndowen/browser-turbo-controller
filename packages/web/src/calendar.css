@@ -38,7 +38,6 @@
   height: 36px;
   margin: var(--space-1) 0;
 }
-/* Phone widths: one day per row. */
 @media (max-width: 800px) {
   .calendar-days {
     grid-template-columns: 1fr;
@@ -105,9 +104,34 @@
   overflow-wrap: anywhere;
 }
 
-/* A ride card keeps a gap above the bottom of its row and rounds all four corners. */
 .calendar-day .card--select {
   height: auto;
   margin-bottom: var(--space-1);
   border-radius: var(--radius-sm);
+}
+.calendar-summary {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.calendar-summary h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.calendar-summary p {
+  margin: 0;
+}
+.calendar-summary__load b {
+  font-size: var(--text-xl, 1.5rem);
+}
+.calendar-summary__facts {
+  color: var(--color-muted);
+}
+.calendar-weeknav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }

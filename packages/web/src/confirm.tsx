@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "./components.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 
-// Back handlers, innermost (most recently mounted) last.
 const backHandlers: Array<() => void> = [];
 
-/** Register what Back does while this component is mounted: close a dialog or return to the previous screen. */
 export function useBack(handler: () => void, enabled = true) {
   const latest = useRef(handler);
   latest.current = handler;
@@ -20,15 +18,10 @@ export function useBack(handler: () => void, enabled = true) {
   }, [enabled]);
 }
 
-/** Run the innermost Back handler, if any. */
 export function goBack() {
   backHandlers[backHandlers.length - 1]?.();
 }
 
-/**
- * Starts keyboard handling: Escape is Back, and left/right on a focused chart
- * marked `data-steps-days` step its day. Returns a function to stop it.
- */
 export function startKeyboard(): () => void {
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -58,7 +51,6 @@ export function startKeyboard(): () => void {
 type Ask = { message: string; resolve: (ok: boolean) => void };
 let showAsk: ((ask: Ask | null) => void) | null = null;
 
-/** In-app replacement for window.confirm. Resolves false if dismissed with Back. */
 export function askConfirm(message: string): Promise<boolean> {
   return new Promise((resolve) => {
     if (showAsk) showAsk({ message, resolve });

@@ -1,4 +1,3 @@
-/* Workout Library, editor and graph, on design tokens. */
 .wk-layout {
   display: flex;
   gap: var(--space-4);
@@ -6,7 +5,6 @@
   flex-wrap: wrap;
 }
 .wk-list {
-  /* Grows only when wrapped onto its own row; beside the editor, .wk-main takes the spare width. */
   flex: 1 1 220px;
 }
 .wk-main {
@@ -218,7 +216,6 @@
   box-shadow: var(--shadow-raised);
 }
 
-/* Builder: Visual / Text toggle and Visual mode blocks. */
 .wk-toggle {
   display: flex;
   flex-wrap: wrap;
@@ -256,7 +253,6 @@
 .vb-actions {
   margin-top: var(--space-2);
 }
-/* A Step is one row: Select, name, time, power, then its actions; it wraps on a phone. */
 .vb-block--step {
   display: flex;
   flex-wrap: wrap;
@@ -284,7 +280,6 @@
   width: 5.5em;
 }
 
-/* Text mode: a highlighted mirror under a transparent textarea, errors listed beneath. */
 .wk-quick,
 .wk-chips {
   display: flex;
@@ -375,7 +370,6 @@
   color: var(--color-muted);
 }
 
-/* Preview graph: selected Step and its drag handles. */
 .wk-graph__selected {
   fill: none;
   stroke: var(--color-text);
@@ -433,7 +427,6 @@
   min-height: 40px;
 }
 
-/* Phone: the builder stacks with the preview on top, and nothing runs off the screen. */
 @media (max-width: 48rem) {
   .wk-editor {
     flex-direction: column;
@@ -445,8 +438,6 @@
     width: 100%;
     box-sizing: border-box;
   }
-  /* The preview's parts join the editor's column so the graph can stay pinned
-     at the top while the Rider types in the notation below it. */
   .wk-editor__preview {
     display: contents;
   }
@@ -469,7 +460,6 @@
   }
 }
 
-/* Library grid: one column on a phone, two from about 900px. */
 .wk-controls {
   display: flex;
   flex-wrap: wrap;
@@ -494,4 +484,124 @@
   .wk-grid {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.wk-searchbox {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+}
+.wk-searchbox svg {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.wk-searchbox .wk-search {
+  border: 0;
+  background: transparent;
+  min-height: 2.75rem;
+  outline-offset: 4px;
+}
+.wk-filters {
+  margin-bottom: var(--space-3);
+}
+.wk-divider {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: var(--space-3) 0;
+}
+.wk-library-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.wk-library-heading h3 {
+  margin: 0;
+}
+.wk-footnote {
+  margin-top: var(--space-4);
+}
+.wk-workout {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  height: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+.wk-workout__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.wk-workout__name {
+  font-size: var(--text-lg, 1.25rem);
+  overflow-wrap: anywhere;
+}
+.wk-workout__head svg {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.wk-zone-pill {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--zone);
+  border: 1px solid var(--zone);
+}
+.power-profile__plot {
+  position: relative;
+}
+.power-profile__svg {
+  display: block;
+  width: 100%;
+  height: 5rem;
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+}
+.power-profile__ftp {
+  stroke: var(--color-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+.power-profile__ftp-label {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-muted);
+}
+.power-profile__times {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--color-muted);
+  margin-top: var(--space-1);
+}
+@media (min-width: 1100px) {
+  .wk-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.wk-stats--inline {
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+  margin: var(--space-2) 0;
+}
+.wk-graph ~ .section {
+  margin-top: var(--space-3);
 }

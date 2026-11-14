@@ -13,10 +13,6 @@ const UNIT_SUFFIX: Record<PatternParameter["unit"], string> = {
   s: " s",
 };
 
-/**
- * Sliders for the numbers of the Pattern a Workout was generated from. They
- * regenerate live until the Rider edits by hand; after that Regenerate asks first.
- */
 export function PatternPanel({
   session,
   text,

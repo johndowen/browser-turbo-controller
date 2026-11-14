@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** The one icon set: simple 24px line icons drawn inline, so nothing loads from a font or CDN. */
 export type IconName =
   | "workouts"
   | "calendar"
@@ -21,7 +20,13 @@ export type IconName =
   | "right"
   | "turbo"
   | "heart"
-  | "powerMeter";
+  | "powerMeter"
+  | "help"
+  | "pulse"
+  | "search"
+  | "arrow-up-right"
+  | "bluetooth"
+  | "log";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -44,6 +49,20 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
     </>
   ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.5" />
+    </>
+  ),
+  pulse: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  "arrow-up-right": <path d="M7 17L17 7M9 7h8v8" />,
   play: <path d="M8 5.5v13l10-6.5z" />,
   pause: <path d="M9 5.5v13M15 5.5v13" />,
   minus: <path d="M5 12h14" />,
@@ -66,6 +85,13 @@ const PATHS: Record<IconName, ReactNode> = {
   heart: (
     <path d="M12 20s-8-4.9-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.1 12 20 12 20z" />
   ),
+  bluetooth: <path d="M7 7l10 10-5 4V3l5 4L7 17" />,
+  log: (
+    <>
+      <rect x="4" y="3.5" width="16" height="17" rx="2" />
+      <path d="M8 9h8M8 13h8M8 17h5" />
+    </>
+  ),
   powerMeter: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -74,7 +100,6 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
 };
 
-/** Decorative: the button or heading beside it carries the name. */
 export function Icon({ name }: { name: IconName }) {
   return (
     <svg

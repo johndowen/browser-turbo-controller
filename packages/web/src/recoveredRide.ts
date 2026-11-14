@@ -1,10 +1,5 @@
 import type { Devices, Ride, RideState } from "@turbo/core";
 
-/**
- * A Ride recovered after a crash takes the Turbo that has connected on its own.
- * The Ride stays Paused: only the Rider choosing Resume continues it.
- * Does nothing when no Turbo is connected or the Ride already has one.
- */
 export function adoptConnectedTurbo(
   ride: Ride,
   devices: Pick<Devices, "turbo">,
@@ -19,7 +14,6 @@ export function adoptConnectedTurbo(
   ride.pairTurbo(turbo);
 }
 
-/** What the status line says about a Ride recovered after a crash. */
 export function recoveredStatus(state: RideState): {
   readonly text: string;
   readonly needsDevices: boolean;

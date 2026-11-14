@@ -23,7 +23,6 @@ const importResultText = (r: FileImport) => {
   }
 };
 
-/** Import FIT files as Outdoor Rides, with a per-file result list. Used by the Calendar and Settings. */
 export function ImportFit({
   rideFiles,
   library,

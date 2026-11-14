@@ -11,12 +11,10 @@ const isKnown = (value: unknown): value is KnownDevice =>
   typeof (value as KnownDevice).name === "string" &&
   typeof (value as KnownDevice).lastUsed === "number";
 
-/** Reads a kind's entry: a list, or the single device earlier versions stored. */
 export function readKnown(entry: unknown): KnownDevice[] {
   return (Array.isArray(entry) ? entry : [entry]).filter(isKnown);
 }
 
-/** The Known devices in browser local storage. Every read and write tolerates storage being unavailable. */
 export function localStorageMemory(): DeviceMemory {
   const read = (): Stored => {
     try {
@@ -40,9 +38,7 @@ export function localStorageMemory(): DeviceMemory {
           KEY,
           JSON.stringify({ ...all, [kind]: [...others, device] }),
         );
-      } catch {
-        // Storage is unavailable: nothing is remembered.
-      }
+      } catch {}
     },
     forget(kind, id) {
       try {
@@ -54,16 +50,12 @@ export function localStorageMemory(): DeviceMemory {
             [kind]: readKnown(all[kind]).filter((d) => d.id !== id),
           }),
         );
-      } catch {
-        // Storage is unavailable: nothing is remembered.
-      }
+      } catch {}
     },
     clear() {
       try {
         localStorage.removeItem(KEY);
-      } catch {
-        // Storage is unavailable: there is nothing to clear.
-      }
+      } catch {}
     },
   };
 }

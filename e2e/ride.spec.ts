@@ -9,14 +9,9 @@ import {
   simulator,
 } from "./helpers";
 
-// Different targets make the time checkpoints prove that the screen follows
-// Workout Steps, not just that a wall-clock label increases.
 const hourWorkout =
   "Warmup\n-20m 60%\n\nMain set\n-30m 90%\n\nCooldown\n-10m 50%";
 
-// Install BEFORE navigation/timers, then freeze after the app has loaded. The
-// production simulation uses Date.now(), and Ride.tick catches up from timestamps.
-// fastForward fires due timers once; no real waiting or test-only app hooks.
 async function prepareRide(page: Page) {
   await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
   await completeSetup(page);
@@ -30,7 +25,7 @@ async function startPedalling(page: Page) {
   await simulator(page)
     .getByRole("button", { name: "Start pedalling", exact: true })
     .click();
-  await page.clock.runFor(250); // First tick detects pedalling; no Workout seconds yet.
+  await page.clock.runFor(250);
   await expect(rideStatus(page)).not.toContainText("Paused");
 }
 

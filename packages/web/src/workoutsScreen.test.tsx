@@ -40,7 +40,7 @@ describe("Workouts screen", () => {
     expect(html).toContain("My Tempo");
     expect(html).toContain("<svg");
     expect(html).toMatch(/\d+ min · Load \d+/);
-    expect(html).toContain('class="chip"');
+    expect(html).toContain("wk-zone-pill");
     expect(html).toContain("wk-grid");
   });
 
@@ -132,7 +132,7 @@ describe("Workout detail", () => {
   });
 });
 
-describe("Workouts Zone and Duration filters", () => {
+describe("Workouts Type and Duration filters", () => {
   const renderF = (
     lib: Library,
     zone: string | null,
@@ -245,5 +245,32 @@ describe("Clear filters", () => {
     );
     expect(cleared).toContain("Zed Tempo");
     for (const w of STARTER_WORKOUTS) expect(cleared).toContain(w.name);
+  });
+});
+
+describe("Workouts redesign", () => {
+  it("has the tagline, one primary New Workout, labelled filter rows, library heading and FTP footnote", async () => {
+    const html = render(await Library.open(memoryLibraryStore(), () => "w1"));
+    expect(html).toContain("Find your next session.");
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
+    expect(html).toMatch(/btn--primary[^>]*>New Workout</);
+    expect(html).toContain(">TYPE<");
+    expect(html).toContain(">DURATION<");
+    expect(html).toContain(">Any duration<");
+    expect(html).toContain("Workout library");
+    expect(html).toContain("Ready-made sessions · select a workout to explore");
+    expect(html).toContain("Power profiles are relative to your FTP of 200 W.");
+  });
+
+  it("each card has a power profile with the FTP line, time labels and a Zone pill", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("My Tempo", "Main\n-10m 80%");
+    const html = render(lib, "mine");
+    expect(html).toContain("power-profile");
+    expect(html).toContain("FTP 200 W");
+    expect(html).toContain(">0:00<");
+    expect(html).toContain(">10:00<");
+    expect(html).toContain('<span class="wk-zone-pill"');
+    expect(html).toContain("Endurance");
   });
 });

@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "shot": "sidebar-workouts" },
+    { "click": "Calendar" },
+    { "shot": "sidebar-calendar" },
+    { "click": "Settings" },
+    { "shot": "sidebar-settings" }
+  ]
+}

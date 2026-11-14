@@ -1,7 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-// One contract suite, run against the simulated Turbo and the FTMS adapter.
-// The FTMS adapter is driven by recorded byte fixtures over a fake link.
 import { describe, expect, it } from "vitest";
 import {
   connectFtmsTurbo,
@@ -16,11 +14,9 @@ import { bikeDataFixture, controlPointSuccess } from "./recordedBytes.js";
 
 interface Harness {
   turbo: Turbo;
-  /** The Rider pedals at this power and cadence (power 0 means not pedalling). */
   rider(watts: number, cadence: number): Promise<void>;
   drop(): Promise<void>;
   reconnect(): Promise<void>;
-  /** Target powers the Turbo has received, in order. */
   commands(): number[];
 }
 
@@ -86,7 +82,6 @@ async function ftmsHarness(): Promise<Harness> {
       release();
       await flush();
     },
-    // Set Target Power requests (opcode 0x05, watts as little-endian s16).
     commands: () =>
       written
         .filter((w) => w[0] === 0x05)
@@ -242,9 +237,9 @@ describe("FTMS protocol", () => {
       disconnect: () => {},
     };
     const turbo = await connectFtmsTurbo(link, { wait: async () => {} });
-    notify(Uint8Array.from([0x41, 0x00, 0xfa, 0x00])); // flags 0x0041: no speed, power only (250 W)
+    notify(Uint8Array.from([0x41, 0x00, 0xfa, 0x00]));
     expect(turbo.reading().power).toBe(250);
-    notify(Uint8Array.from([0x44, 0x00, 0x01])); // truncated
+    notify(Uint8Array.from([0x44, 0x00, 0x01]));
     expect(turbo.reading().power).toBe(250);
   });
 });

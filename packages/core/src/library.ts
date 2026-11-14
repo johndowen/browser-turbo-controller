@@ -1,10 +1,4 @@
 // biome-ignore-all lint/suspicious/noAssignInExpressions: existing compact style; rewriting risks behaviour change, separate cleanup
-/**
- * The Workout Library and the Rider's profile. Both live behind a storage port
- * so the browser can keep them in IndexedDB while tests use memory. Every
- * change is written through to the store before it is visible, so a reload
- * sees exactly what the Rider saw. An invalid Workout is never stored.
- */
 
 import { localDay } from "./fitness.js";
 import {
@@ -30,22 +24,17 @@ import { parseWorkout, type WorkoutError } from "./workout.js";
 export interface StoredWorkout {
   readonly id: string;
   readonly name: string;
-  /** The Workout notation exactly as the Rider wrote it. */
   readonly text: string;
 }
 
-/** The single profile per browser. */
-/** Fitness and Fatigue the Rider started with, and the date they apply to. */
 export type StartingForm = {
   readonly fitness: number;
   readonly fatigue: number;
   readonly asOf: string;
 };
 
-/** Which way the Rider edits a Workout in the builder. */
 export type BuilderMode = "visual" | "text";
 
-/** The screens that show a first-use hint. */
 export const HINT_SCREENS = [
   "workouts",
   "calendar",
@@ -56,26 +45,17 @@ export type HintScreen = (typeof HINT_SCREENS)[number];
 
 export interface Profile {
   readonly ftp: number | null;
-  /** Rider weight in kilograms, for Virtual Speed. Absent in profiles saved before it existed. */
   readonly riderWeight?: number;
-  /** Threshold Heart Rate in bpm, for Outdoor Rides without power. Absent in profiles saved before it existed. */
   readonly thresholdHeartRate?: number;
   readonly startingForm?: StartingForm;
-  /** Appearance. Absent in profiles saved before it existed, which means System. */
   readonly theme?: ThemeChoice;
-  /** The builder's last-used mode. Absent in profiles saved before it existed, which means Text. */
   readonly builderMode?: BuilderMode;
-  /** True once the Rider has chosen on the Welcome screen. Absent in older profiles. */
   readonly welcomed?: boolean;
-  /** Screens whose first-use hint the Rider dismissed. Absent in older profiles, which means every hint shows. */
   readonly hintsDismissed?: readonly HintScreen[];
-  /** intervals.icu athlete ID and API key. Stored only in this browser, never exported (ADR 0005). */
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
-  /** Ride File ids already uploaded to intervals.icu. */
   readonly uploadedRides?: readonly string[];
 }
 
-/** A Profile holding nothing but the Welcome choice is not a saved Profile. */
 const isWelcomeOnly = (p: Profile): boolean =>
   p.welcomed === true &&
   Object.keys(p).every(
@@ -91,7 +71,6 @@ export interface LibraryStore {
   deleteWorkout(id: string): Promise<void>;
   getProfile(): Promise<Profile | null>;
   putProfile(profile: Profile): Promise<void>;
-  /** Removes the Profile entirely, so the Library reads as never set up. */
   clearProfile(): Promise<void>;
   listPlans(): Promise<PlannedWorkout[]>;
   putPlan(plan: PlannedWorkout): Promise<void>;
@@ -115,7 +94,6 @@ export interface WorkoutFile {
   readonly text: string;
 }
 
-/** Date handed to validation when no date is involved. */
 const ANY_DATE = "9999-12-31";
 const FILE_EXTENSION = ".txt";
 
@@ -164,15 +142,10 @@ export class Library {
     );
   }
 
-  /** The Planned Workouts, oldest date first. */
   get plans(): readonly PlannedWorkout[] {
     return this.plansList;
   }
 
-  /**
-   * Plans a copy of a Workout's name and text on a date. An occupied date is
-   * only replaced when `replace` is true (the Rider has confirmed).
-   */
   async planWorkout(
     date: string,
     name: string,
@@ -195,7 +168,6 @@ export class Library {
     return { ok: true, plan };
   }
 
-  /** Plans a Starter Workout the same way as any other Workout. */
   planStarterWorkout(
     date: string,
     starterId: string,
@@ -209,7 +181,6 @@ export class Library {
     return this.planWorkout(date, starter.name, starter.text, options);
   }
 
-  /** Moves a plan to another date. An occupied target needs `replace`. */
   async movePlan(
     from: string,
     to: string,
@@ -240,7 +211,6 @@ export class Library {
     ].sort(byPlanDate);
   }
 
-  /** Re-estimates the Load of plans not yet past; a past plan keeps its last estimate. */
   private async reestimatePlans(): Promise<void> {
     const today = this.today();
     for (const plan of this.plansList) {
@@ -250,41 +220,28 @@ export class Library {
     }
   }
 
-  /** The saved Workouts, ordered by name. */
   get workouts(): readonly StoredWorkout[] {
     return this.list;
   }
 
-  /** True on first run, until the Rider has chosen on the Welcome screen. Riders with a saved Profile never see it. */
   get needsWelcome(): boolean {
     return !this.profile.welcomed && !this.profileSaved;
   }
 
-  /**
-   * Records the Welcome choice so it never shows again. This is not a saved
-   * Profile: needsSetup stays true.
-   */
   async markWelcomed(): Promise<void> {
     const profile = { ...this.profile, welcomed: true };
     await this.store.putProfile(profile);
     this.profile = profile;
   }
 
-  /** True until a Profile has been saved: the first-run setup flow shows only then. */
   get needsSetup(): boolean {
     return !this.profileSaved;
   }
 
-  /**
-   * Finishes first-run setup with whatever the Rider entered. An empty entry
-   * (everything skipped) still saves the Profile so the flow does not reappear.
-   * Invalid fields store nothing and setup stays needed.
-   */
   completeSetup(entry: RiderEntry, today: string): Promise<RiderSaveResult> {
     return this.setRider(entry, today);
   }
 
-  /** The whole Profile, for backing up. Callers must not export its credentials. */
   get profileData(): Profile {
     return this.profile;
   }
@@ -293,12 +250,10 @@ export class Library {
     return this.profile.ftp;
   }
 
-  /** The Rider's weight in kilograms, defaulting until the Rider sets it. */
   get riderWeight(): number {
     return this.profile.riderWeight ?? DEFAULT_RIDER_WEIGHT;
   }
 
-  /** The intervals.icu credentials, or null until the Rider has saved both. */
   get intervalsCredentials(): {
     readonly athleteId: string;
     readonly apiKey: string;
@@ -321,7 +276,6 @@ export class Library {
     this.profileSaved = true;
   }
 
-  /** Saves the credentials; both empty clears them. */
   async setIntervalsCredentials(
     athleteId: string,
     apiKey: string,
@@ -374,10 +328,6 @@ export class Library {
     return result.ok ? result.workout : null;
   }
 
-  /**
-   * Saves a copy of a Starter Workout as an ordinary Workout with its own id.
-   * The Starter Workout itself is never changed. Null for an unknown id.
-   */
   async saveStarterWorkout(starterId: string): Promise<StoredWorkout | null> {
     const starter = findStarterWorkout(starterId);
     if (!starter) return null;
@@ -390,7 +340,6 @@ export class Library {
     this.list = this.list.filter((w) => w.id !== id);
   }
 
-  /** A Workout as a plain text file: the notation as written, named after the Workout. */
   static exportWorkout(workout: StoredWorkout): WorkoutFile {
     return {
       filename: `${workout.name.replace(/[/\\:*?"<>|]/g, "-")}${FILE_EXTENSION}`,
@@ -398,7 +347,6 @@ export class Library {
     };
   }
 
-  /** Adds a Workout from a plain text file, taking its name from the file name. */
   importWorkout(filename: string, text: string): Promise<SaveResult> {
     const name = filename.toLowerCase().endsWith(FILE_EXTENSION)
       ? filename.slice(0, -FILE_EXTENSION.length)
@@ -406,7 +354,6 @@ export class Library {
     return this.create(name, text);
   }
 
-  /** The Appearance choice, System until the Rider picks one. */
   get theme(): ThemeChoice {
     return this.profile.theme ?? DEFAULT_THEME_CHOICE;
   }
@@ -415,7 +362,6 @@ export class Library {
     await this.patch({ theme });
   }
 
-  /** The builder's last-used mode, Text until the Rider picks Visual. */
   get builderMode(): BuilderMode {
     return this.profile.builderMode ?? "text";
   }
@@ -424,7 +370,6 @@ export class Library {
     await this.patch({ builderMode });
   }
 
-  /** Whether a screen's first-use hint shows: until dismissed, and again after the "?" button. */
   isHintShown(screen: HintScreen): boolean {
     return !(this.profile.hintsDismissed ?? []).includes(screen);
   }
@@ -436,7 +381,6 @@ export class Library {
     });
   }
 
-  /** The "?" button: brings a dismissed hint back. */
   async showHint(screen: HintScreen): Promise<void> {
     if (this.isHintShown(screen)) return;
     await this.patch({
@@ -450,7 +394,6 @@ export class Library {
     return this.profile.thresholdHeartRate ?? null;
   }
 
-  /** The starting Fitness and Fatigue with their date, or null when the Rider has not entered them. */
   get startingForm(): StartingForm | null {
     return this.profile.startingForm ?? null;
   }
@@ -476,10 +419,6 @@ export class Library {
     );
   }
 
-  /**
-   * Replaces the whole Profile and every Workout, as a restore does. The
-   * intervals.icu credentials are dropped: a backup never carries them.
-   */
   async replaceAll(
     profile: Profile,
     workouts: readonly StoredWorkout[],
@@ -495,7 +434,6 @@ export class Library {
     await this.replaceProfile(profile);
   }
 
-  /** Removes the Profile and every Workout. The Library then needs setup again. */
   async clearAll(): Promise<void> {
     for (const w of this.list) await this.store.deleteWorkout(w.id);
     this.list = [];
@@ -520,11 +458,6 @@ export class Library {
     return { ok: true };
   }
 
-  /**
-   * Saves the whole Rider section at once. Blank fields are cleared. If any
-   * field is invalid nothing is stored. FTP and Threshold Heart Rate changes
-   * affect future Loads only: a stored Load is never recalculated.
-   */
   async setRider(entry: RiderEntry, today: string): Promise<RiderSaveResult> {
     const result = validateRider(entry, today);
     if (!result.ok) return result;
@@ -559,7 +492,6 @@ export class Library {
   }
 }
 
-/** A LibraryStore held in memory, for tests and as a reference for adapters. */
 export function memoryLibraryStore(): LibraryStore {
   const workouts = new Map<string, StoredWorkout>();
   const plans = new Map<string, PlannedWorkout>();

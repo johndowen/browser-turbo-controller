@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Starts the loop detached, so a closed shell does not orphan its containers.
-# The loop stops with a plain "preflight:" line when something is wrong.
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF/common.sh"
 

@@ -24,3 +24,16 @@ describe("bottom menu", () => {
     expect(showsMenu({ riding: true })).toBe(false);
   });
 });
+
+describe("desktop sidebar", () => {
+  it("has no History item (Calendar's List view covers it)", async () => {
+    const { SIDEBAR_ITEMS } = await import("./menu.js");
+    expect(SIDEBAR_ITEMS.map((i) => i.label)).toEqual([
+      "Workouts",
+      "Calendar",
+      "Fitness",
+      "Devices",
+      "Settings",
+    ]);
+  });
+});

@@ -1,7 +1,6 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/suspicious/noDuplicateTestHooks: existing test structure; separate cleanup
-// Behaviour tests for importing several FIT files into the Ride File store.
 import { describe, expect, it } from "vitest";
 import {
   analyseRide,
@@ -42,7 +41,6 @@ function crc16(bytes: number[]): number {
 const le = (v: number, n: number) =>
   Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 0xff);
 
-/** A FIT file of `seconds` records at constant power and heart rate. */
 function fit(
   serial: number,
   seconds: number,

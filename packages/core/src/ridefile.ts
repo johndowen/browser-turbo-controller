@@ -1,21 +1,9 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-/**
- * The Ride File store: where every Ride File lives, one entry per line (ADR
- * 0003 keeps each line as its own IndexedDB record in the browser). Lines are
- * written through as they are appended, and Ride Files are only deleted when
- * the Rider discards the Ride, never automatically.
- */
 import { foldRideFile, type RideFile, type RideState } from "./ride.js";
 
 export interface RideFileStore {
-  /** The ids of every stored Ride File. */
   ids(): Promise<string[]>;
-  /** A stored Ride File's lines, oldest first. */
   read(id: string): Promise<string[]>;
-  /**
-   * A Ride File whose appends are written through to the store. Pass the lines
-   * already stored when reopening one, so new lines follow them.
-   */
   file(id: string, lines?: readonly string[]): RideFile;
 }
 
@@ -47,10 +35,6 @@ export interface InterruptedRide {
   readonly state: RideState;
 }
 
-/**
- * The most recently started Ride that never reached Finish, to offer for
- * Resume after a crash. Unreadable Ride Files are skipped, not deleted.
- */
 export async function findInterruptedRide(
   store: RideFileStore,
 ): Promise<InterruptedRide | null> {

@@ -23,7 +23,7 @@ import {
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { Button, EmptyState, FilterBar } from "./components.js";
+import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { Icon } from "./icons.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -32,7 +32,6 @@ import "./fitness.css";
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
-/** Class suffix per Form zone; the colours live in fitness.css so they are themed. */
 const ZONE_CLASS: Record<FormZone["name"], string> = {
   "Very fresh": "very-fresh",
   Fresh: "fresh",
@@ -41,7 +40,6 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
   "High risk": "high-risk",
 };
 
-/** Fitness screen: Fitness and Fatigue, Form with zones and daily Load, over a chosen range, from Indoor Rides. */
 export function FitnessView({
   library,
   rideFiles,
@@ -60,7 +58,6 @@ export function FitnessView({
 
   useEffect(() => {
     listRides(rideFiles).then(
-      // The series runs from the first Load to today so the lines are warmed up.
       (rides) =>
         setSeries(
           trainingCalendar({
@@ -82,13 +79,17 @@ export function FitnessView({
 
   return (
     <section className="fitness">
-      <ScreenHeader library={library} screen="fitness" title="Fitness" />
+      <ScreenHeader
+        library={library}
+        screen="fitness"
+        title="Fitness"
+        tagline="See how your training is building, and when to rest."
+      />
       <FitnessBody series={series} error={error} onStartRide={onStartRide} />
     </section>
   );
 }
 
-/** The Fitness screen below its header, from the Training Calendar's series (null while loading). */
 export function FitnessBody({
   series,
   error,
@@ -101,6 +102,7 @@ export function FitnessBody({
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const days = series ? fitnessWindow(series, range) : [];
+  const todayZone = today ? formZone(today.form) : null;
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}
@@ -117,23 +119,28 @@ export function FitnessBody({
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
       ) : null}
-      {today && series ? (
+      {today && todayZone && series ? (
         <>
           <dl className="fitness-today">
-            <div>
+            <Card>
               <dt>Fitness</dt>
               <dd>{today.fitness.toFixed(1)}</dd>
-            </div>
-            <div>
+            </Card>
+            <Card>
               <dt>Fatigue</dt>
               <dd>{today.fatigue.toFixed(1)}</dd>
-            </div>
-            <div>
+            </Card>
+            <Card>
               <dt>Form</dt>
               <dd>
-                {signed(today.form)} <small>{formZone(today.form).name}</small>
+                {signed(today.form)}{" "}
+                <small
+                  className={`fitness-zone-pill ${ZONE_CLASS[todayZone.name]}`}
+                >
+                  {todayZone.name}
+                </small>
               </dd>
-            </div>
+            </Card>
           </dl>
           {series.length < MIN_FITNESS_DAYS ? (
             <p>
@@ -159,7 +166,6 @@ export function FitnessBody({
   );
 }
 
-/** Position of a day's centre as a percentage of the width, shared by every panel so days line up. */
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
 function FitnessChart({ days }: { days: readonly FitnessDay[] }) {

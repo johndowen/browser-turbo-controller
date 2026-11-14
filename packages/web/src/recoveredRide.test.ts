@@ -19,7 +19,6 @@ function recovered() {
     file,
   });
   if (!started.ok) throw new Error(started.message);
-  // Crash: all in-memory state is discarded and rebuilt from the Ride File.
   const result = Ride.recover({
     file: memoryRideFile(file.lines()),
     clock: sim.clock,
