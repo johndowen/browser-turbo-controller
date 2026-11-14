@@ -324,6 +324,25 @@
   border-radius: var(--radius-lg);
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
+.control-bar__row,
+.control-bar__pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .control-bar__row {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .control-bar__row button {
+    padding-inline: var(--space-2);
+    white-space: nowrap;
+  }
+}
 .control-bar--top {
   top: var(--space-2);
 }

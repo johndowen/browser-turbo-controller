@@ -70,7 +70,7 @@ describe("Ride screen layout", () => {
 
   it("shows Intensity as 100% unadjusted beside the lower and raise buttons", () => {
     const group = intensityGroup(html);
-    expect(group).toContain("-1%");
+    expect(group).toContain("−1%");
     expect(group).toContain("100%");
     expect(group).toContain("+1%");
     expect(group).not.toContain("disabled");
@@ -85,7 +85,7 @@ describe("Ride screen layout", () => {
       intensityGroup(atTop).match(/<button[^>]*disabled[^>]*>[\s\S]*?\+1%/),
     ).not.toBeNull();
     expect(
-      intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?-1%/),
+      intensityGroup(atBottom).match(/<button[^>]*disabled[^>]*>[\s\S]*?−1%/),
     ).not.toBeNull();
   });
 

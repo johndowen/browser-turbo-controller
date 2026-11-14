@@ -82,7 +82,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(rideStatus(page)).toHaveText("Finished");
-  for (const name of ["Pause", "Skip step", "Finish", "Lap", "+1%", "-1%"]) {
+  for (const name of ["Pause", "Skip step", "Finish", "Lap", "+1%", "−1%"]) {
     await expect(
       page.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
@@ -139,7 +139,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   const intensity = page.getByRole("group", { name: "Intensity", exact: true });
   const value = page.getByLabel("Intensity as percent of Target");
   const raise = intensity.getByRole("button", { name: "+1%", exact: true });
-  const lower = intensity.getByRole("button", { name: "-1%", exact: true });
+  const lower = intensity.getByRole("button", { name: "−1%", exact: true });
   await expect(value).toContainText("100%");
   await raise.click();
   await raise.click();

@@ -233,3 +233,30 @@ test("the catalogue control bars fit the width", async ({ page }) => {
   await expect(page.locator(".control-bar").first()).toBeVisible();
   expect(await layoutFaults(page), "Catalogue control bars").toEqual([]);
 });
+
+test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Discard in the main row", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  const ride = page.getByRole("group", { name: "Ride controls", exact: true });
+  await expect(ride.locator(".btn--primary")).toHaveText("Resume");
+  const intensity = ride.getByRole("group", { name: "Intensity" });
+  await expect(intensity.getByRole("button").first()).toHaveText("−1%");
+  await expect(intensity.getByRole("button").last()).toHaveText("+1%");
+  const row = ride.locator(".control-bar__row");
+  await expect(row.getByRole("button", { name: "Discard…" })).toBeVisible();
+  const viewport = page.viewportSize();
+  if (viewport && viewport.width >= 1024) {
+    const centres = await row.getByRole("button").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.round(r.top + r.height / 2);
+      }),
+    );
+    expect(Math.max(...centres) - Math.min(...centres), "one row").toBeLessThan(
+      4,
+    );
+  }
+});

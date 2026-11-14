@@ -440,7 +440,7 @@ export function RideScreen({
     );
   }
 
-  const paused = state?.phase === "paused";
+  const paused = state?.phase === "paused" || state?.phase === "waiting";
   const controlBar = ride ? (
     <ControlBar
       dock={dock}
