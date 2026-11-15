@@ -50,7 +50,7 @@ Playwright runs the production app in Chromium with the layout specs at phone (3
 
 ## Deploy
 
-The `web` package deploys to Vercel as a static single-page app using `vercel.json` at the repository root. Once the repository is imported into a Vercel project, every push and pull request gets an HTTPS preview URL.
+The `web` package deploys to Vercel as a static single-page app using `vercel.json` at the repository root. Vercel's Git integration builds previews for pull requests and other branches only; `vercel.json` turns it off for `main` and `release`, so production comes only from CI.
 
 ## Coverage floor
 
@@ -81,7 +81,9 @@ Two jobs, each its own result on GitHub:
 
 ## Production
 
-Production is `main` (ADR 0011). Vercel deploys it when a pull request merges, and the pull request, with green CI, is the gate. CI runs on pull requests only, not again after the merge, so two individually green pull requests could break `main` without an alert.
+Production is the `release` branch (ADR 0007). After a merge to `main`, `.github/workflows/release.yml` re-runs CI on that commit; only if it is green does it fast-forward `release` and dispatch `.github/workflows/deploy.yml`, which builds with the Vercel CLI and deploys to production. A red `main` never reaches production, and the commit's author does not matter.
+
+Setup: the `production` GitHub environment (restricted to `release`) holds the secret `VERCEL_TOKEN` (scoped to this team) and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Build variables such as `VITE_SPOTIFY_CLIENT_ID` are read from the Vercel project's Production environment by `vercel pull`.
 
 To see which commit is in production, open the latest production deployment in Vercel.
 
