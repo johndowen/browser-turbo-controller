@@ -41,6 +41,8 @@ import {
   RideScreen,
   type RideScreenProps,
 } from "./RideScreen.js";
+import { createRemoteHost } from "./remoteHost.js";
+import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRideSync } from "./rideSync.js";
 import { SettingsScreen } from "./SettingsScreen.js";
@@ -63,6 +65,7 @@ import {
 import { applyTheme } from "./theme.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
+import { handshakeClient, webrtcLink } from "./webrtcLink.js";
 import {
   chooseWelcome,
   closeOnboarding,
@@ -99,6 +102,21 @@ export function App() {
       return [];
     }
   };
+  const remote = useRef(
+    createRemoteHost({
+      makeLink: (secret) =>
+        webrtcLink("host", handshakeClient(handshakeKey(secret))),
+    }),
+  ).current;
+  useEffect(() => {
+    remote.start();
+    const leave = () => remote.stop();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      remote.stop();
+    };
+  }, [remote]);
   const devices = useRef<Devices>(
     buildDevices({
       memory,
@@ -281,6 +299,7 @@ export function App() {
       {library && riding && detour.onDevices ? (
         <DevicesScreen
           devices={devices}
+          remote={remote}
           known={known}
           onBack={() => setDetour(backFromDevices)}
         />
@@ -326,6 +345,7 @@ export function App() {
         <SettingsScreen
           connectionsOpen={openConnections}
           deviceSearch={devices}
+          onForgetRemote={remote.forget}
           spotify={spotify}
           musicSources={musicSources}
           appleMusic={appleMusic}
@@ -346,7 +366,7 @@ export function App() {
       ) : library ? (
         <div className="screen" key={screen}>
           {screen === "devices" && (
-            <DevicesScreen devices={devices} known={known} />
+            <DevicesScreen devices={devices} remote={remote} known={known} />
           )}
           {screen === "workouts" && interrupted ? (
             <ResumeBanner

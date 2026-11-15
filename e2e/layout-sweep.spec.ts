@@ -428,3 +428,37 @@ test("Account, signed in, and its delete dialog open, deleting and failed, fit t
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test("the Devices screen fits the width with the Remote QR showing", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await page.goto("/devices");
+  await page
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  await expect(page.getByRole("img", { name: /Pairing QR/ })).toBeVisible();
+  expect(await layoutFaults(page), "Devices with the QR").toEqual([]);
+});
+
+for (const theme of ["dark", "light"]) {
+  test(`the Remote page fits the width in ${theme}, paired and not`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await context.newPage();
+    await page.addInitScript((choice) => {
+      localStorage.setItem("turbo-theme", choice);
+    }, theme);
+    await page.goto("/remote.html");
+    await expect(page.getByText("Not paired")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    expect(await layoutFaults(page), "Remote page, not paired").toEqual([]);
+    await page.goto(`/remote.html#${"a".repeat(32)}`);
+    await expect(page.getByText("Waiting for the computer")).toBeVisible();
+    expect(await layoutFaults(page), "Remote page, waiting").toEqual([]);
+    await context.close();
+  });
+}

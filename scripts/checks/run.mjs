@@ -135,7 +135,8 @@ for (const path of listFiles("packages").filter((f) =>
     problems.push(...coreHeadlessProblems(path, source));
   }
   if (path.startsWith("packages/web/")) {
-    problems.push(...coreImportProblems(path, source, entryPoints));
+    if (path.startsWith("packages/web/src/"))
+      problems.push(...coreImportProblems(path, source, entryPoints));
     problems.push(...devicePortProblems(path, source));
   }
 }

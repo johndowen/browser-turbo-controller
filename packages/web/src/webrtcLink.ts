@@ -1,0 +1,286 @@
+import {
+  type ConnectionDetails,
+  type HandshakeSlot,
+  type Link,
+  type LinkState,
+  parseConnectionDetails,
+} from "@turbo/core";
+
+export const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
+const POLL_MS = 2000;
+const OFFER_LIFETIME_MS = 25_000;
+const CONNECT_TIMEOUT_MS = 15_000;
+const GATHER_TIMEOUT_MS = 3000;
+
+export interface Handshake {
+  get(slot: HandshakeSlot): Promise<ConnectionDetails | null>;
+  put(slot: HandshakeSlot, details: ConnectionDetails): Promise<boolean>;
+  remove(slot: HandshakeSlot): Promise<void>;
+}
+
+export function handshakeClient(
+  key: string | Promise<string>,
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+  base = "/api/handshake",
+): Handshake {
+  const address = async (slot: HandshakeSlot) =>
+    `${base}?key=${encodeURIComponent(await key)}&slot=${slot}`;
+  return {
+    async get(slot) {
+      try {
+        const response = await fetchFn(await address(slot), {
+          cache: "no-store",
+        });
+        if (!response.ok) return null;
+        return parseConnectionDetails(await response.text(), slot);
+      } catch {
+        return null;
+      }
+    },
+    async put(slot, details) {
+      try {
+        const response = await fetchFn(await address(slot), {
+          method: "PUT",
+          body: JSON.stringify(details),
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
+    async remove(slot) {
+      try {
+        await fetchFn(await address(slot), {
+          method: "DELETE",
+          keepalive: true,
+        });
+      } catch {}
+    },
+  };
+}
+
+export type Role = "host" | "remote";
+
+interface Environment {
+  readonly createPeer: () => RTCPeerConnection;
+  readonly newId: () => string;
+  readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+}
+
+export const browserEnvironment: Environment = {
+  createPeer: () =>
+    new RTCPeerConnection({ iceServers: [{ urls: STUN_SERVERS }] }),
+  newId: () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join(""),
+  sleep: (ms, signal) =>
+    new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      signal.addEventListener("abort", done);
+    }),
+};
+
+function gathered(peer: RTCPeerConnection, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (peer.iceGatheringState === "complete") return resolve();
+    const finish = () => {
+      clearTimeout(timer);
+      peer.removeEventListener("icegatheringstatechange", check);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const check = () => {
+      if (peer.iceGatheringState === "complete") finish();
+    };
+    const timer = setTimeout(finish, GATHER_TIMEOUT_MS);
+    peer.addEventListener("icegatheringstatechange", check);
+    signal.addEventListener("abort", finish);
+  });
+}
+
+function opened(
+  channel: RTCDataChannel,
+  signal: AbortSignal,
+  timeoutMs: number,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (channel.readyState === "open") return resolve(true);
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      channel.removeEventListener("open", onOpen);
+      channel.removeEventListener("close", onClose);
+      signal.removeEventListener("abort", onClose);
+      resolve(ok);
+    };
+    const onOpen = () => finish(true);
+    const onClose = () => finish(false);
+    const timer = setTimeout(onClose, timeoutMs);
+    channel.addEventListener("open", onOpen);
+    channel.addEventListener("close", onClose);
+    signal.addEventListener("abort", onClose);
+  });
+}
+
+function closed(channel: RTCDataChannel, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (channel.readyState !== "open") return resolve();
+    const finish = () => {
+      channel.removeEventListener("close", finish);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    channel.addEventListener("close", finish);
+    signal.addEventListener("abort", finish);
+  });
+}
+
+export function webrtcLink(
+  role: Role,
+  handshake: Handshake,
+  env: Environment = browserEnvironment,
+): Link {
+  const messages = new Set<(message: string) => void>();
+  const states = new Set<(state: LinkState) => void>();
+  let state: LinkState = "idle";
+  let channel: RTCDataChannel | null = null;
+  let running: AbortController | null = null;
+
+  const set = (next: LinkState) => {
+    if (state === next) return;
+    state = next;
+    for (const listener of [...states]) listener(next);
+  };
+
+  const attach = (found: RTCDataChannel) => {
+    found.addEventListener("message", (event) => {
+      if (typeof event.data !== "string") return;
+      for (const listener of [...messages]) listener(event.data);
+    });
+  };
+
+  const hostRound = async (signal: AbortSignal) => {
+    const peer = env.createPeer();
+    const id = env.newId();
+    try {
+      const made = peer.createDataChannel("remote");
+      attach(made);
+      await peer.setLocalDescription(await peer.createOffer());
+      await gathered(peer, signal);
+      const local = peer.localDescription;
+      if (signal.aborted || !local) return;
+      set("waiting");
+      const posted = await handshake.put("offer", {
+        id,
+        description: { type: "offer", sdp: local.sdp },
+      });
+      const until = Date.now() + OFFER_LIFETIME_MS;
+      while (posted && !signal.aborted && Date.now() < until) {
+        await env.sleep(POLL_MS, signal);
+        const answer = await handshake.get("answer");
+        if (!answer || answer.id !== id) continue;
+        await peer.setRemoteDescription(answer.description);
+        void handshake.remove("answer");
+        void handshake.remove("offer");
+        set("connecting");
+        if (await opened(made, signal, CONNECT_TIMEOUT_MS)) {
+          channel = made;
+          set("connected");
+          await closed(made, signal);
+        }
+        return;
+      }
+      if (!signal.aborted) await handshake.remove("offer");
+    } finally {
+      channel = null;
+      peer.close();
+    }
+  };
+
+  const remoteRound = async (signal: AbortSignal, lastId: { v: string }) => {
+    set("waiting");
+    const offer = await handshake.get("offer");
+    if (!offer || offer.id === lastId.v) {
+      await env.sleep(POLL_MS, signal);
+      return;
+    }
+    lastId.v = offer.id;
+    set("connecting");
+    const peer = env.createPeer();
+    try {
+      const incoming = new Promise<RTCDataChannel>((resolve) => {
+        peer.addEventListener("datachannel", (event) => {
+          attach(event.channel);
+          resolve(event.channel);
+        });
+      });
+      await peer.setRemoteDescription(offer.description);
+      await peer.setLocalDescription(await peer.createAnswer());
+      await gathered(peer, signal);
+      const local = peer.localDescription;
+      if (signal.aborted || !local) return;
+      const posted = await handshake.put("answer", {
+        id: offer.id,
+        description: { type: "answer", sdp: local.sdp },
+      });
+      if (!posted) return;
+      const found = await Promise.race([
+        incoming,
+        env.sleep(CONNECT_TIMEOUT_MS, signal).then(() => null),
+      ]);
+      if (found && (await opened(found, signal, CONNECT_TIMEOUT_MS))) {
+        channel = found;
+        set("connected");
+        await closed(found, signal);
+      }
+    } finally {
+      channel = null;
+      peer.close();
+    }
+  };
+
+  const run = async (signal: AbortSignal) => {
+    const lastId = { v: "" };
+    while (!signal.aborted) {
+      try {
+        if (role === "host") await hostRound(signal);
+        else await remoteRound(signal, lastId);
+      } catch {
+        await env.sleep(POLL_MS, signal);
+      }
+      if (!signal.aborted && role === "host") set("waiting");
+    }
+  };
+
+  return {
+    connect() {
+      if (running) return;
+      running = new AbortController();
+      set("waiting");
+      void run(running.signal);
+    },
+    close() {
+      running?.abort();
+      running = null;
+      if (role === "host") void handshake.remove("offer");
+      set("idle");
+    },
+    send(message) {
+      if (channel?.readyState === "open") channel.send(message);
+    },
+    onMessage(listener) {
+      messages.add(listener);
+      return () => messages.delete(listener);
+    },
+    onState(listener) {
+      states.add(listener);
+      return () => states.delete(listener);
+    },
+    state: () => state,
+  };
+}

@@ -15,6 +15,8 @@ import {
   kindStatus,
 } from "./devicesModel.js";
 import { Icon, type IconName } from "./icons.js";
+import { RemoteCard } from "./RemoteCard.js";
+import type { RemoteHost } from "./remoteHost.js";
 import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./devices.css";
 
@@ -49,9 +51,11 @@ export function DevicesScreen({
   devices,
   known,
   onBack,
+  remote,
   trail = btLog,
 }: {
   devices: Devices;
+  remote?: RemoteHost;
   known: (kind: DeviceKind) => readonly KnownDevice[];
   onBack?: () => void;
   trail?: BluetoothLog | null;
@@ -225,6 +229,11 @@ export function DevicesScreen({
                 </li>
               );
             })}
+            {remote ? (
+              <li className="devices__remote">
+                <RemoteCard remote={remote} />
+              </li>
+            ) : null}
           </ul>
           <Card
             as="section"

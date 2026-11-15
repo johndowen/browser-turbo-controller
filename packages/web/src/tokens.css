@@ -1,4 +1,6 @@
 :root {
+  --color-qr-light: #ffffff;
+  --color-qr-dark: #000000;
   --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
