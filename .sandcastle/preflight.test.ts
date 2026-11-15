@@ -137,6 +137,14 @@ describe("problemsFor", () => {
     assert.match(line ?? "", /seatbelt sandbox cannot start/);
   });
 
+  it("stops with a line saying what to change when the temp path is too long", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      tmpProblem: "The temp path /x is too long. Set TMPDIR to a short folder.",
+    });
+    assert.match(line ?? "", /Set TMPDIR/);
+  });
+
   it("names the host tools a native sandbox is missing", () => {
     const [line] = problems({
       ...healthySeatbelt,

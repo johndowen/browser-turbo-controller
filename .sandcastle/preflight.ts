@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
   configuredSandboxKind,
+  nativeTmpProblem,
   playwrightBrowsersPath,
   type SandboxKind,
   sandboxFor,
@@ -28,6 +29,7 @@ export interface Facts {
   docker?: boolean;
   image?: boolean;
   nativeSandbox?: string | null;
+  tmpProblem?: string | null;
   missingTools?: string[];
   pnpm?: { found: string; pinned: string } | null;
   playwrightBrowsers?: string | null;
@@ -55,6 +57,7 @@ function sandboxProblems(facts: Facts, image: string): string[] {
   }
   const problems: string[] = [];
   if (facts.nativeSandbox) problems.push(facts.nativeSandbox);
+  if (facts.tmpProblem) problems.push(facts.tmpProblem);
   if (facts.missingTools && facts.missingTools.length > 0) {
     problems.push(
       `The ${sandbox} sandbox runs your own tools, and these are not on PATH: ${facts.missingTools.join(", ")}. Install them on this machine.`,
@@ -228,6 +231,7 @@ function sandboxFacts(
   );
   return {
     nativeSandbox: nativeSandboxProblem(sandbox, image),
+    tmpProblem: nativeTmpProblem(sandbox),
     missingTools: HOST_TOOLS.filter((tool) => !onPath(tool)),
     pnpm: pnpmMismatch(),
     playwrightBrowsers: existsSync(browsers) ? null : browsers,

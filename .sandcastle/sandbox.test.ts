@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { settingFrom } from "./factorySetting.ts";
-import { freePort, playwrightBrowsersPath, sandboxKindFor } from "./sandbox.ts";
+import {
+  freePort,
+  MAX_SOCKET_PATH,
+  nativeTmpBase,
+  playwrightBrowsersPath,
+  sandboxKindFor,
+  socketPathLength,
+} from "./sandbox.ts";
 
 describe("freePort", () => {
   it("returns a port the OS assigned", async () => {
@@ -59,5 +66,32 @@ describe("settingFrom", () => {
     assert.equal(settingFrom(text, "FACTORY_SANDBOX"), "bwrap");
     assert.equal(settingFrom(text, "FACTORY_FILTER"), "assignee:@me");
     assert.equal(settingFrom(text, "MISSING"), undefined);
+  });
+});
+
+describe("nativeTmpBase", () => {
+  const long = "/private/var/folders/yt/0123456789abcdef0123456789abcdef/T";
+
+  it("keeps a macOS temp path that leaves room for the socket", () => {
+    assert.deepEqual(nativeTmpBase("darwin", "/private/tmp"), {
+      base: "/private/tmp",
+    });
+  });
+
+  it("moves a long macOS temp path to one that leaves room for the socket", () => {
+    assert.ok(socketPathLength(long) > MAX_SOCKET_PATH);
+    const result = nativeTmpBase("darwin", long);
+    assert.ok("base" in result);
+    assert.ok(socketPathLength(result.base) <= MAX_SOCKET_PATH);
+  });
+
+  it("leaves other platforms alone", () => {
+    assert.deepEqual(nativeTmpBase("linux", long), { base: long });
+  });
+
+  it("reports what to change when no short path fits", () => {
+    const result = nativeTmpBase("darwin", long, long);
+    assert.ok("error" in result);
+    assert.match(result.error, /TMPDIR/);
   });
 });
