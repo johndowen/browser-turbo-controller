@@ -115,20 +115,25 @@ export const httpWorkoutServer = (
 export const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
   httpServer("/api/plans", "plans", isRemotePlan, token, fetcher);
 
-interface SyncOptions {
-  store: LibraryStore;
+export interface RunnerOptions {
   onApplied: () => void;
   now?: () => number;
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;
   enabled?: () => boolean;
 }
+interface SyncOptions extends RunnerOptions {
+  store: LibraryStore;
+}
 
-function runner<T extends SyncedWorkout>(
-  options: SyncOptions,
+export function runner<S>(
+  options: RunnerOptions,
   parts: {
-    sync: WorkoutSync<T>;
-    server: (token: string) => WorkoutServer<T>;
+    sync: {
+      sync(userId: string, server: S): Promise<boolean>;
+      readonly retryInMs: number;
+    };
+    server: (token: string) => S;
     snapshot: () => Promise<string>;
   },
 ) {

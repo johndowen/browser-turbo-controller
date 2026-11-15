@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { PlansDb } from "./plans.js";
+import type { RidesDb } from "./rides.js";
 import type { SettingsDb } from "./settings.js";
 import type { WorkoutsDb } from "./workouts.js";
 export interface Db {
@@ -142,6 +143,60 @@ export const neonPlansDb = (url: string): PlansDb => {
         delete from rider_plans where deleted and at < ${before}
         returning id`;
       return rows.length;
+    },
+  };
+};
+
+export const neonRidesDb = (url: string): RidesDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_rides (
+    user_id text not null,
+    id text not null,
+    started_at double precision not null,
+    duration_seconds double precision not null,
+    load double precision,
+    source text not null,
+    name text not null,
+    pointer text not null,
+    primary key (user_id, id)
+  )`;
+  const toRow = (r: Record<string, unknown>) => ({
+    id: String(r.id),
+    startedAt: Number(r.started_at),
+    durationSeconds: Number(r.duration_seconds),
+    load: r.load === null ? null : Number(r.load),
+    source: String(r.source),
+    name: String(r.name),
+    pointer: String(r.pointer),
+  });
+  return {
+    async listRides(userId) {
+      await ready;
+      const rows = await sql`
+        select id, started_at, duration_seconds, load, source, name, pointer
+        from rider_rides where user_id = ${userId}`;
+      return rows.map(toRow);
+    },
+    async getRide(userId, id) {
+      await ready;
+      const rows = await sql`
+        select id, started_at, duration_seconds, load, source, name, pointer
+        from rider_rides where user_id = ${userId} and id = ${id}`;
+      return rows[0] ? toRow(rows[0]) : null;
+    },
+    async insertRide(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_rides
+          (user_id, id, started_at, duration_seconds, load, source, name, pointer)
+        values (${userId}, ${row.id}, ${row.startedAt}, ${row.durationSeconds},
+          ${row.load}, ${row.source}, ${row.name}, ${row.pointer})
+        on conflict (user_id, id) do nothing`;
+    },
+    async allPointers() {
+      await ready;
+      const rows = await sql`select pointer from rider_rides`;
+      return rows.map((r) => String(r.pointer));
     },
   };
 };

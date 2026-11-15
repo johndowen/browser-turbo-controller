@@ -220,6 +220,7 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
+export * from "./rideSync.js";
 export {
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,

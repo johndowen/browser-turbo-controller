@@ -17,6 +17,10 @@
     {
       "path": "/api/purge-workouts",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/purge-ride-files",
+      "schedule": "47 3 * * *"
     }
   ]
 }

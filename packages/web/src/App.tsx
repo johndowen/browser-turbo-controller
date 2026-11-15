@@ -42,6 +42,7 @@ import {
   type RideScreenProps,
 } from "./RideScreen.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
+import { startRideSync } from "./rideSync.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -154,6 +155,7 @@ export function App() {
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
   const sync = useRef<SettingsSyncController | null>(null);
+  const rideSync = useRef<{ trigger(fresh?: boolean): void } | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -179,6 +181,7 @@ export function App() {
         sync.current = {
           store: plans.store,
           trigger: (fresh) => {
+            rideSync.current?.trigger(fresh);
             settings.trigger(fresh);
             workouts.trigger(fresh);
             plans.trigger(fresh);
@@ -191,6 +194,10 @@ export function App() {
     indexedDbRideFileStore((e) => setWriteError(message(e)))
       .then(async (store) => {
         setRideFiles(store);
+        rideSync.current = startRideSync({
+          store,
+          onApplied: () => setDataVersion((v) => v + 1),
+        });
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
@@ -245,6 +252,7 @@ export function App() {
 
   const close = () => {
     setRiding(null);
+    rideSync.current?.trigger();
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
