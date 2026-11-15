@@ -47,8 +47,6 @@ export const memoryWorkoutSyncState = (): WorkoutSyncStateStore => {
     },
   };
 };
-export const MARKER_DAYS = 30;
-export const MARKER_MS = MARKER_DAYS * 24 * 60 * 60 * 1000;
 
 export class WorkoutSync {
   private running: Promise<boolean> | null = null;
