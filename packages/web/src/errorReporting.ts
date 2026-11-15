@@ -78,6 +78,23 @@ const DENY_URLS = [
 
 let active = false;
 
+export const CRASH_REPORTS_KEY = "turbo.crashReports";
+
+export function crashReportsEnabled(): boolean {
+  try {
+    return localStorage.getItem(CRASH_REPORTS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setCrashReportsEnabled(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(CRASH_REPORTS_KEY);
+    else localStorage.setItem(CRASH_REPORTS_KEY, "off");
+  } catch {}
+}
+
 export function initErrorReporting(opts: {
   dsn: string | undefined;
   release: string;
@@ -103,7 +120,7 @@ export function initErrorReporting(opts: {
       maxBreadcrumbs: 0,
       ignoreErrors: NOISE,
       denyUrls: DENY_URLS,
-      beforeSend: (event) => scrubEvent(event),
+      beforeSend: (event) => (crashReportsEnabled() ? scrubEvent(event) : null),
       beforeBreadcrumb: () => null,
     });
     active = true;
@@ -113,7 +130,7 @@ export function initErrorReporting(opts: {
 }
 
 export function reportCrash(error: unknown): void {
-  if (!active) return;
+  if (!active || !crashReportsEnabled()) return;
   try {
     Sentry.captureException(error);
   } catch {}

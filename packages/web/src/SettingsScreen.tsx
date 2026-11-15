@@ -21,6 +21,10 @@ import {
 } from "./appleMusicLink.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
+import {
+  crashReportsEnabled,
+  setCrashReportsEnabled,
+} from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
@@ -93,6 +97,7 @@ export function SettingsScreen({
   const [appleSources] = useState(
     () => appleMusicSources ?? localStorageAppleMusicSourceStore(),
   );
+  const [crashReports, setCrashReports] = useState(crashReportsEnabled);
   const [, redrawMusic] = useState(0);
   const [backup, setBackup] = useState<{
     text: string;
@@ -313,6 +318,24 @@ export function SettingsScreen({
               {backup.text}
             </p>
           ) : null}
+        </Section>
+        <Section title="Privacy" defaultOpen>
+          <label className="settings__choice">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={crashReports}
+              checked={crashReports}
+              onChange={(e) => {
+                setCrashReportsEnabled(e.target.checked);
+                setCrashReports(e.target.checked);
+              }}
+            />{" "}
+            Crash reports
+          </label>
+          <p className="muted">
+            Anonymous crash reports are sent to help fix bugs
+          </p>
         </Section>
       </div>
     </section>

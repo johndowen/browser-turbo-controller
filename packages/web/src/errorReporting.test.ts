@@ -1,10 +1,12 @@
 import * as Sentry from "@sentry/browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  crashReportsEnabled,
   initErrorReporting,
   reportCrash,
   scrubEvent,
   scrubText,
+  setCrashReportsEnabled,
   urlToPath,
 } from "./errorReporting.js";
 
@@ -107,5 +109,27 @@ describe("reporting", () => {
       throw new Error("blocked");
     });
     expect(() => reportCrash(err)).not.toThrow();
+  });
+
+  it("stops sending at once when crash reports are switched off", () => {
+    initErrorReporting({
+      dsn: "https://k@o.ingest.sentry.io/1",
+      release: "abc",
+    });
+    const data = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
+    expect(crashReportsEnabled()).toBe(true);
+    setCrashReportsEnabled(false);
+    vi.mocked(Sentry.captureException).mockClear();
+    reportCrash(new Error("after off"));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    setCrashReportsEnabled(true);
+    reportCrash(new Error("after on"));
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });
