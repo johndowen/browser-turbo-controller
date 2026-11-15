@@ -67,6 +67,7 @@ The floor is the `thresholds` block in `packages/core/vitest.config.ts` and `pac
 Two jobs, each its own result on GitHub:
 
 - **Dependency audit** runs `pnpm audit --audit-level high` and fails on high or critical vulnerabilities. It reads only the lockfile, so it needs no install. Fix it by upgrading the dependency (Dependabot usually opens that PR), or add a `pnpm.overrides` entry to force a patched version of a transitive dependency. If nothing is patched yet, add the advisory ID to `pnpm.auditConfig.ignoreGhsas` in `package.json` with a note on why it is safe.
+- **Where security tickets come from:** the scheduled gardener run files tickets for vulnerable dependencies, and any ticket labelled `security` goes to the one security owner named in `factory.settings.json`, who works them in the security lane (`security/<name>` branches, ADR 0016).
 - **Secret scan** runs gitleaks over the full git history and fails on any detected secret. Output is redacted. If it is real: revoke and rotate the secret first (removing it from history does not make it safe again), then remove it. If it is a false positive: add an `[allowlist]` entry (path, regex or commit) in a `.gitleaks.toml` at the repo root, or put the finding's fingerprint on its own line in `.gitleaksignore`. Run it locally with `gitleaks git --redact .`.
 
 ## Domain docs

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { configuredFilter, filterProblem } from "./readyFilter.ts";
+import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
   configuredSandboxKind,
   playwrightBrowsersPath,
@@ -32,6 +32,7 @@ export interface Facts {
   pnpm?: { found: string; pinned: string } | null;
   playwrightBrowsers?: string | null;
   filterProblem?: string | null;
+  laneProblem?: string | null;
 }
 
 const PROTECTED_BRANCHES = ["main", "release"];
@@ -115,6 +116,7 @@ export function problemsFor(facts: Facts, image: string): string[] {
   }
   problems.push(...sandboxProblems(facts, image));
   if (facts.filterProblem) problems.push(facts.filterProblem);
+  if (facts.laneProblem) problems.push(facts.laneProblem);
   return problems;
 }
 
@@ -240,8 +242,9 @@ export async function preflight(image: string): Promise<string[]> {
   const chosen = configuredSandboxKind();
   const sandbox = "error" in chosen ? chosen : chosen.kind;
   const repo = repoSlug(run("git", ["remote", "get-url", "origin"]).stdout);
+  const branch = run("git", ["branch", "--show-current"]).stdout.trim();
   const facts: Facts = {
-    branch: run("git", ["branch", "--show-current"]).stdout.trim(),
+    branch,
     dirty: run("git", ["status", "--porcelain"]).stdout.trim() !== "",
     containsOriginMain: containsOriginMain(),
     githubToken: await tokenState(env.GH_TOKEN, repo),
@@ -249,6 +252,7 @@ export async function preflight(image: string): Promise<string[]> {
     claudeAuth: Boolean(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY),
     sandbox,
     filterProblem: filterProblem(configuredFilter()),
+    laneProblem: laneProblem(branch, configuredFilter()),
     ...sandboxFacts(sandbox, image),
   };
   return problemsFor(facts, image);

@@ -49,6 +49,13 @@ describe("problemsFor", () => {
     );
   });
 
+  it("reports a filter that disagrees with the branch", () => {
+    assert.match(
+      problems({ laneProblem: "could match security tickets" })[0] ?? "",
+      /security/,
+    );
+  });
+
   it("reports uncommitted changes", () => {
     assert.match(problems({ dirty: true })[0] ?? "", /uncommitted/);
   });
