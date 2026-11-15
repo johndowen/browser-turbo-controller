@@ -20,3 +20,7 @@ Reports are built by allow-listing fields, not by removing known bad ones: user,
 Only in production builds with a Sentry address (`VITE_SENTRY_DSN`) set, which is set for the Vercel production environment only. Development, tests and preview deployments have none, so reporting does nothing and the app starts normally. If Sentry is blocked or unreachable the app behaves as before: reporting never throws and never shows the Rider anything.
 
 The SDK lives in the web package only; the core package stays free of it.
+
+## Source maps
+
+Builds generate hidden source maps (no `sourceMappingURL` comment). The production deploy workflow uploads them to Sentry under the commit SHA release, then deletes every `.map` file before `vercel deploy`, so they are never served. The upload skips with a log line when `SENTRY_AUTH_TOKEN` (a secret on the `production` environment), `SENTRY_ORG` or `SENTRY_PROJECT` (variables) is missing. The service worker never lists `.map` files. Sentry keeps each release's maps, so reports from old builds still resolve.

@@ -16,6 +16,7 @@ function commitSha(): string {
 export default defineConfig({
   define: { __COMMIT_SHA__: JSON.stringify(commitSha()) },
   base: "./",
+  build: { sourcemap: "hidden" },
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
   plugins: [react(), serviceWorkerPlugin()],
   test: {
