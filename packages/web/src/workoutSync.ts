@@ -15,7 +15,7 @@ import {
 } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 
-const isBase = (r: unknown): r is RemoteWorkout =>
+const isRemote = (r: unknown): r is RemoteWorkout =>
   typeof r === "object" &&
   r !== null &&
   "id" in r &&
@@ -28,9 +28,8 @@ const isBase = (r: unknown): r is RemoteWorkout =>
   typeof r.text === "string" &&
   "at" in r &&
   typeof r.at === "number";
-const isRemote = isBase;
 const isRemotePlan = (r: unknown): r is RemoteWorkout<SyncedPlan> =>
-  isBase(r) && "load" in r && (r.load === null || typeof r.load === "number");
+  isRemote(r) && "load" in r && (r.load === null || typeof r.load === "number");
 
 const numberMap = (v: object): Record<string, number> =>
   Object.fromEntries(
