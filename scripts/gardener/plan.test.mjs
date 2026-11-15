@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   checkViolations,
   deadCodeViolations,
+  humanLimit,
   planTickets,
   summary,
 } from "./plan.mjs";
@@ -42,11 +44,11 @@ test("the same violation twice in one run opens one ticket", () => {
   assert.equal(planTickets([agent("x"), agent("x")], [], 0).create.length, 1);
 });
 
-test("no ready-for-human ticket is created while 8 are open", () => {
-  const full = planTickets([human("h")], [], 8);
+test("no ready-for-human ticket is created while the limit is reached", () => {
+  const full = planTickets([human("h")], [], humanLimit);
   assert.equal(full.create.length, 0);
   assert.equal(full.held.length, 1);
-  const room = planTickets([human("h1"), human("h2")], [], 7);
+  const room = planTickets([human("h1"), human("h2")], [], humanLimit - 1);
   assert.equal(room.create.length, 1);
   assert.ok(room.create[0].labels.includes("ready-for-human"));
   assert.equal(room.held.length, 1);
@@ -55,4 +57,11 @@ test("no ready-for-human ticket is created while 8 are open", () => {
 test("a run with no violations says so", () => {
   const plan = planTickets([], [], 0);
   assert.match(summary([], plan), /No violations found; nothing opened/);
+});
+
+test("CLAUDE.md states the same human ticket limit as humanLimit", () => {
+  const doc = readFileSync(new URL("../../CLAUDE.md", import.meta.url), "utf8");
+  const stated = doc.match(/at most (\d+) open `ready-for-human`/);
+  assert.ok(stated, "CLAUDE.md must state the human ticket limit");
+  assert.equal(Number(stated[1]), humanLimit);
 });
