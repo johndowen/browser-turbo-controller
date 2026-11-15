@@ -1,9 +1,35 @@
 import { Clerk } from "@clerk/clerk-js";
 import type { AuthClient, AuthUser } from "./auth.js";
 
-export async function loadClerkAuth(key: string): Promise<AuthClient> {
-  const clerk = new Clerk(key);
+export const ACCOUNT_URL = "/settings?account=1";
+export const RETURN_PARAM = "sso";
+const FAILED = "Google sign-in did not finish. Try again.";
+
+export async function loadClerkAuth(
+  key: string,
+  make: (key: string) => Clerk = (k) => new Clerk(k),
+): Promise<AuthClient> {
+  const clerk = make(key);
   await clerk.load();
+  let notice: string | null = null;
+  const here = new URL(window.location.href);
+  if (here.searchParams.get(RETURN_PARAM) === "return") {
+    window.history.replaceState(null, "", ACCOUNT_URL);
+    try {
+      await clerk.handleRedirectCallback(
+        {
+          signInFallbackRedirectUrl: ACCOUNT_URL,
+          signUpFallbackRedirectUrl: ACCOUNT_URL,
+          signInForceRedirectUrl: ACCOUNT_URL,
+          signUpForceRedirectUrl: ACCOUNT_URL,
+        },
+        async () => {},
+      );
+    } catch {
+      notice = FAILED;
+    }
+    if (!clerk.user) notice = FAILED;
+  }
   let attempt: Awaited<
     ReturnType<NonNullable<typeof clerk.client>["signIn"]["create"]>
   > | null = null;
@@ -12,6 +38,7 @@ export async function loadClerkAuth(key: string): Promise<AuthClient> {
     return value;
   };
   return {
+    notice: () => notice,
     user(): AuthUser | null {
       const u = clerk.user;
       if (!u) return null;
@@ -22,11 +49,11 @@ export async function loadClerkAuth(key: string): Promise<AuthClient> {
       };
     },
     async signInWithGoogle() {
-      const url = `${window.location.origin}/settings?account=1`;
+      const origin = window.location.origin;
       await clerk.client?.signIn.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: url,
-        redirectUrlComplete: url,
+        redirectUrl: `${origin}${ACCOUNT_URL}&${RETURN_PARAM}=return`,
+        redirectUrlComplete: `${origin}${ACCOUNT_URL}`,
       });
     },
     async sendEmailCode(email) {
