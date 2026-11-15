@@ -15,6 +15,10 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
 
 RUN npm install -g pnpm@10.7.0
 
+ARG GITLEAKS_VERSION=8.28.0
+RUN curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+  | tar -xz -C /usr/local/bin gitleaks
+
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 ARG PLAYWRIGHT_VERSION=1.65.0
 RUN npx -y playwright-core@${PLAYWRIGHT_VERSION} install --with-deps chromium   && chmod -R a+rX /opt/ms-playwright   && rm -rf /var/lib/apt/lists/*

@@ -3,14 +3,20 @@ name: CI
 on:
   pull_request:
   workflow_call:
+    inputs:
+      skip-tree-checks:
+        description: "Release only: an identical tree already passed the checks that depend on the tree alone (ADR 0007)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   typecheck:
     name: Type check
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,6 +30,7 @@ jobs:
 
   test:
     name: Tests
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +55,7 @@ jobs:
 
   build:
     name: Build
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,9 +66,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          VITE_SPOTIFY_CLIENT_ID: "e2e-client"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: packages/web/dist
+          retention-days: 1
 
   biome:
     name: Biome
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -72,8 +88,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
 
-  browser:
-    name: Browser check
+  pwa:
+    name: Installable-app check
+    needs: build
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -83,24 +101,88 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        env:
-          VITE_SPOTIFY_CLIENT_ID: e2e-client
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: packages/web/dist
+      - name: Cache Playwright's Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm verify:pwa
+
+  e2e:
+    name: End-to-end suite
+    needs: build
+    if: ${{ !inputs.skip-tree-checks }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: packages/web/dist
+      - name: Cache Playwright's Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm test:e2e
         env:
           E2E_REUSE_BUILD: "1"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-failures
+          path: |
+            playwright-report/
+            test-results/
+            shots/
+          retention-days: 7
+
+  shots:
+    name: Screenshot suite
+    needs: build
+    if: ${{ !inputs.skip-tree-checks }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-dist
+          path: packages/web/dist
+      - name: Cache Playwright's Chromium
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm shots
         env:
           SHOTS_REUSE_BUILD: "1"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-failures
+          name: shots-failures
           path: |
             playwright-report/
             test-results/
+            shots/
           retention-days: 7
 
   audit:
@@ -123,4 +205,22 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
-      - run: ./gitleaks git --redact --verbose .
+      - run: node scripts/ci/secret-scan.mjs
+
+  gate:
+    name: All checks passed
+    needs: [typecheck, test, build, biome, pwa, e2e, shots, audit, secrets]
+    if: ${{ !inputs.skip-tree-checks }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name the tree
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          mkdir proof && echo "$tree" > proof/tree
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-passed-${{ env.TREE }}
+          path: proof/tree
+          retention-days: 14

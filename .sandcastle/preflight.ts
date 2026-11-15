@@ -27,6 +27,7 @@ export interface Facts {
   sandbox: SandboxKind | { error: string };
   docker?: boolean;
   image?: boolean;
+  imageHasGitleaks?: boolean;
   nativeSandbox?: string | null;
   missingTools?: string[];
   pnpm?: { found: string; pinned: string } | null;
@@ -36,7 +37,15 @@ export interface Facts {
 
 const PROTECTED_BRANCHES = ["main", "release"];
 
-export const HOST_TOOLS = ["git", "node", "pnpm", "claude", "gh", "jq"];
+export const HOST_TOOLS = [
+  "git",
+  "node",
+  "pnpm",
+  "claude",
+  "gh",
+  "jq",
+  "gitleaks",
+];
 
 function sandboxProblems(facts: Facts, image: string): string[] {
   const { sandbox } = facts;
@@ -45,6 +54,10 @@ function sandboxProblems(facts: Facts, image: string): string[] {
     if (!facts.docker)
       return [
         "Docker is not reachable. Start Docker Desktop (on Windows, with its WSL integration on).",
+      ];
+    if (facts.image && facts.imageHasGitleaks === false)
+      return [
+        `Image ${image} has no gitleaks, which the secret scan (a check CI gates on) needs. Rebuild it from .sandcastle/Dockerfile (pnpm exec sandcastle docker build-image --image-name ${image}).`,
       ];
     return facts.image
       ? []
@@ -214,9 +227,21 @@ function sandboxFacts(
   if (typeof sandbox !== "string") return {};
   if (sandbox === "docker") {
     const docker = run("docker", ["info"]).status === 0;
+    const hasImage =
+      docker && run("docker", ["image", "inspect", image]).status === 0;
     return {
       docker,
-      image: docker && run("docker", ["image", "inspect", image]).status === 0,
+      image: hasImage,
+      imageHasGitleaks:
+        hasImage &&
+        run("docker", [
+          "run",
+          "--rm",
+          "--entrypoint",
+          "gitleaks",
+          image,
+          "version",
+        ]).status === 0,
     };
   }
   const browsers = playwrightBrowsersPath(

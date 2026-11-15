@@ -1,0 +1,24 @@
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+
+const local = existsSync("./gitleaks") ? "./gitleaks" : "gitleaks";
+const found = spawnSync(local, ["--version"], { stdio: "ignore" });
+if (found.error) {
+  console.error(
+    "Secret scan: gitleaks is not installed. In CI it is downloaded by the job; in the sandbox it comes from .sandcastle/Dockerfile (or install it on the host).",
+  );
+  process.exit(2);
+}
+const shallow = spawnSync("git", ["rev-parse", "--is-shallow-repository"], {
+  encoding: "utf8",
+}).stdout.trim();
+if (shallow === "true") {
+  console.error(
+    "Secret scan: this clone is shallow, so the full history cannot be scanned. Run: git fetch --unshallow",
+  );
+  process.exit(2);
+}
+const scan = spawnSync(local, ["git", "--redact", "--verbose", "."], {
+  stdio: "inherit",
+});
+process.exit(scan.status ?? 1);

@@ -13,10 +13,11 @@ steps='
     pnpm check > "$LOGS/check.log" 2>&1; c=$?
     grep -E "Test Files|Tests |Found [0-9]+ warning|rror" "$LOGS/check.log" | tail -8
     echo "check exit=$c"; [ "$c" = 0 ] || exit 1
-    pnpm build >/dev/null 2>&1 && echo "build ok" || { echo "build FAILED"; exit 1; }
-    pnpm test:e2e > "$LOGS/e2e.log" 2>&1; e=$?
-    tail -3 "$LOGS/e2e.log"; echo "e2e exit=$e"; exit $e
+    pnpm ci:all --skip secrets > "$LOGS/ci.log" 2>&1; e=$?
+    sed -n "/^CI checks:/,\$p" "$LOGS/ci.log"; echo "ci:all exit=$e"; exit $e
   '
+echo "secret scan over the full history"
+node scripts/ci/secret-scan.mjs || exit 1
 if [ "$kind" = "docker" ]; then
   echo "verifying $(git rev-parse --short "$ref") in a container"
   docker run --rm -v "$dir":/home/agent/workspace -w /home/agent/workspace \
