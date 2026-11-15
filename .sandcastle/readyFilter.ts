@@ -14,7 +14,7 @@ export type Term =
   | { kind: "no"; field: "assignee" | "label" }
   | { kind: "has"; field: "assignee" | "label" };
 
-export const DEFAULT_FILTER = "assignee:@me";
+export const DEFAULT_FILTER = "assignee:@me -label:security";
 
 export function parseFilter(
   text: string,
@@ -126,6 +126,25 @@ export function selectReady(
 
 export function configuredFilter(): string {
   return factorySetting("FACTORY_FILTER") ?? DEFAULT_FILTER;
+}
+
+export function laneProblem(branch: string, filter: string): string | null {
+  const parsed = parseFilter(filter);
+  if ("error" in parsed) return null;
+  const labelled = (negate: boolean) =>
+    parsed.terms.some(
+      (t) =>
+        t.kind === "label" &&
+        t.name.toLowerCase() === "security" &&
+        t.negate === negate,
+    );
+  if (branch.startsWith("feature/") && !labelled(true)) {
+    return `The filter "${filter}" could match security tickets, but this is a feature branch. Add -label:security to FACTORY_FILTER (ADR 0016).`;
+  }
+  if (branch.startsWith("security/") && !labelled(false)) {
+    return `The filter "${filter}" could match tickets that are not security tickets, but this is a security branch. Set FACTORY_FILTER=assignee:@me label:security (ADR 0016).`;
+  }
+  return null;
 }
 
 export function filterProblem(filter: string): string | null {

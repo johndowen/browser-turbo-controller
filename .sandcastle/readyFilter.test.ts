@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   DEFAULT_FILTER,
+  laneProblem,
   mergedTicketNumbers,
   parseFilter,
   selectReady,
@@ -31,6 +32,58 @@ const tickets = [
 ];
 const numbers = (list: Ticket[]) => list.map((x) => x.number);
 const developer = terms(DEFAULT_FILTER);
+
+describe("security lane", () => {
+  const security = t(20, {
+    assignees: ["ann"],
+    labels: ["ready-for-agent", "security"],
+  });
+  const picked = (filter: string) =>
+    selectReady(
+      [tickets[0] as Ticket, security],
+      terms(filter),
+      "ann",
+    ).picked.map((x) => x.number);
+
+  it("never lists a security ticket with the default filter", () => {
+    assert.deepEqual(picked(DEFAULT_FILTER), [1]);
+  });
+
+  it("lists only security tickets with the security filter", () => {
+    assert.deepEqual(picked("assignee:@me label:security"), [20]);
+  });
+
+  it("refuses a filter that could match security tickets on a feature branch", () => {
+    assert.match(
+      laneProblem("feature/x", "assignee:@me") ?? "",
+      /^The filter.*-label:security/,
+    );
+    assert.match(
+      laneProblem("feature/x", "assignee:@me label:security") ?? "",
+      /feature branch/,
+    );
+    assert.equal(laneProblem("feature/x", DEFAULT_FILTER), null);
+  });
+
+  it("refuses a filter that could match other tickets on a security branch", () => {
+    assert.match(
+      laneProblem("security/deps", DEFAULT_FILTER) ?? "",
+      /label:security/,
+    );
+    assert.match(
+      laneProblem("security/deps", "assignee:@me") ?? "",
+      /security branch/,
+    );
+    assert.equal(
+      laneProblem("security/deps", "assignee:@me label:security"),
+      null,
+    );
+  });
+
+  it("leaves other branches alone", () => {
+    assert.equal(laneProblem("sandcastle/issue-1", "assignee:@me"), null);
+  });
+});
 const bugAgent = terms("label:bug label:P1 no:assignee");
 
 describe("selectReady", () => {

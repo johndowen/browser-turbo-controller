@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { securityOwnerProblem } from "../factory/settings.mjs";
 import {
   coreEntryPoints,
   coreHeadlessProblems,
@@ -81,6 +82,11 @@ for (const name of files.filter(
 }
 
 problems.push(...adrProblems(readdirSync("docs/adr")));
+
+const ownerProblem = existsSync("factory.settings.json")
+  ? securityOwnerProblem(readFileSync("factory.settings.json", "utf8"))
+  : "factory.settings.json is missing. It names the security owner (ADR 0016).";
+if (ownerProblem) problems.push(ownerProblem);
 
 for (const path of listFiles(".")) {
   if (path && path !== "pnpm-lock.yaml") {
