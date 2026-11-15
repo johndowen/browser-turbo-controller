@@ -204,7 +204,7 @@ export class SettingsSync {
     userId: string,
     remote: Partial<Record<SettingKey, RemoteSetting>>,
   ): Promise<void> {
-    let state = this.deps.state.load();
+    const state = this.deps.state.load();
     const first = state.merged !== userId;
     const local = first ? await this.deps.local.read() : {};
     const incoming: SettingValues = {};
@@ -223,8 +223,7 @@ export class SettingsSync {
       }
     }
     if (Object.keys(incoming).length > 0) await this.deps.local.apply(incoming);
-    state = { stamps, outbox, merged: userId };
-    this.deps.state.save(state);
+    this.deps.state.save({ stamps, outbox, merged: userId });
   }
 
   private async flush(server: SettingsServer): Promise<boolean> {
