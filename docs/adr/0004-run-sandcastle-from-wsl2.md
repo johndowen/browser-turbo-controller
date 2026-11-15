@@ -5,3 +5,5 @@ Sandcastle's Docker provider bind-mounts a host worktree into a Linux container.
 We first worked around this on Windows (a path alias in place of the workspace dependency, line-ending normalisation, a hoisted linker) and then moved to WSL2. The path alias was removed again: `packages/web` depends on `@turbo/core` as a normal workspace package.
 
 Consequences: run `pnpm run sandcastle` from `~/projects/browser-turbo-controller` inside WSL, never from `C:\dev`. `.gitattributes` and the hoisted `.npmrc` stay as harmless safeguards.
+
+Extended by ADR 0015: each developer runs their own factory, and macOS uses the Seatbelt sandbox from the checkout itself. On Windows this ADR still applies.

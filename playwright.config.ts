@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 const reuseBuild =
   Boolean(process.env.E2E_REUSE_BUILD) &&
   existsSync("packages/web/dist/index.html");
+const port = Number(process.env.E2E_PORT ?? 4174);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -16,7 +17,7 @@ export default defineConfig({
       ? [["dot"], ["html", { open: "never" }]]
       : [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: "http://127.0.0.1:4174",
+    baseURL: `http://127.0.0.1:${port}`,
     browserName: "chromium",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -31,8 +32,8 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
-    command: `${reuseBuild ? "" : "VITE_SPOTIFY_CLIENT_ID=e2e-client pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port 4174 --strictPort`,
-    url: "http://127.0.0.1:4174",
+    command: `${reuseBuild ? "" : "VITE_SPOTIFY_CLIENT_ID=e2e-client pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port ${port} --strictPort`,
+    url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
   },

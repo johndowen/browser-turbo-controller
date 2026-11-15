@@ -65,3 +65,18 @@ test("CLAUDE.md states the same human ticket limit as humanLimit", () => {
   assert.ok(stated, "CLAUDE.md must state the human ticket limit");
   assert.equal(Number(stated[1]), humanLimit);
 });
+
+test("the merge and review prompts state the same human ticket limit as humanLimit", () => {
+  for (const name of ["merge-prompt.md", "review-prompt.md"]) {
+    const doc = readFileSync(
+      new URL(`../../.sandcastle/${name}`, import.meta.url),
+      "utf8",
+    );
+    const stated = [
+      ...doc.matchAll(/(?:fewer than|at) (\d+)(?: open| or more)/gi),
+    ];
+    assert.ok(stated.length > 0, `${name} must state the human ticket limit`);
+    for (const match of stated)
+      assert.equal(Number(match[1]), humanLimit, name);
+  }
+});

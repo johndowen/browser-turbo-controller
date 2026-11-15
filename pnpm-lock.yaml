@@ -4,13 +4,18 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@ai-hero/sandcastle@0.14.0':
+    hash: a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a
+    path: patches/@ai-hero__sandcastle@0.14.0.patch
+
 importers:
 
   .:
     devDependencies:
       '@ai-hero/sandcastle':
         specifier: ^0.14.0
-        version: 0.14.0
+        version: 0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)
       '@biomejs/biome':
         specifier: 2.6.6
         version: 2.6.6
@@ -1392,7 +1397,7 @@ packages:
 
 snapshots:
 
-  '@ai-hero/sandcastle@0.14.0':
+  '@ai-hero/sandcastle@0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)':
     dependencies:
       '@clack/prompts': 1.8.1
 

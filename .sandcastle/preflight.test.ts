@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { type Facts, parseEnv, problemsFor } from "./preflight.ts";
+import {
+  type Facts,
+  parseEnv,
+  pinnedPnpm,
+  problemsFor,
+  repoSlug,
+} from "./preflight.ts";
 
 const IMAGE = "sandcastle:example";
 const healthy: Facts = {
@@ -9,11 +15,20 @@ const healthy: Facts = {
   containsOriginMain: true,
   githubToken: "ok",
   claudeAuth: true,
+  sandbox: "docker",
   docker: true,
   image: true,
 };
 const problems = (change: Partial<Facts>) =>
   problemsFor({ ...healthy, ...change }, IMAGE);
+const healthySeatbelt: Partial<Facts> = {
+  sandbox: "seatbelt",
+  docker: undefined,
+  image: undefined,
+  nativeSandbox: null,
+  missingTools: [],
+  playwrightBrowsers: null,
+};
 
 describe("problemsFor", () => {
   it("reports nothing when everything is in place", () => {
@@ -85,6 +100,83 @@ describe("problemsFor", () => {
       problems({ dirty: true, branch: "main", claudeAuth: false }).length,
       3,
     );
+  });
+
+  it("explains a token that cannot read this repo's issues", () => {
+    const [line] = problems({
+      githubToken: "no-repo-access",
+      repo: "owner/repo",
+    });
+    assert.match(line ?? "", /owner\/repo/);
+    assert.match(line ?? "", /classic token with the repo scope/);
+  });
+
+  it("reports an invalid sandbox choice", () => {
+    const [line] = problems({
+      sandbox: { error: 'Invalid FACTORY_SANDBOX "x".' },
+    });
+    assert.match(line ?? "", /FACTORY_SANDBOX/);
+  });
+
+  it("asks nothing of Docker when the sandbox is seatbelt", () => {
+    assert.deepEqual(problems(healthySeatbelt), []);
+  });
+
+  it("passes on a native sandbox that cannot start, with its fix", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      nativeSandbox: "The seatbelt sandbox cannot start: nested. Fix: x",
+    });
+    assert.match(line ?? "", /seatbelt sandbox cannot start/);
+  });
+
+  it("names the host tools a native sandbox is missing", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      missingTools: ["claude", "jq"],
+    });
+    assert.match(line ?? "", /claude, jq/);
+  });
+
+  it("asks for corepack when the pnpm on PATH is not the pinned one", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      pnpm: { found: "12.18.0", pinned: "10.7.0" },
+    });
+    assert.match(line ?? "", /12\.18\.0/);
+    assert.match(line ?? "", /corepack enable pnpm/);
+  });
+
+  it("reports missing Playwright browsers on a native sandbox", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      playwrightBrowsers: "/home/x/.cache/ms-playwright",
+    });
+    assert.match(line ?? "", /playwright install chromium/);
+  });
+});
+
+describe("pinnedPnpm", () => {
+  it("reads the pnpm version from packageManager, without a hash", () => {
+    assert.equal(pinnedPnpm('{"packageManager":"pnpm@10.7.0"}'), "10.7.0");
+    assert.equal(
+      pinnedPnpm('{"packageManager":"pnpm@10.7.0+sha512.abc"}'),
+      "10.7.0",
+    );
+    assert.equal(pinnedPnpm('{"packageManager":"npm@10.0.0"}'), undefined);
+    assert.equal(pinnedPnpm("{}"), undefined);
+  });
+});
+
+describe("repoSlug", () => {
+  it("reads owner/repo from HTTPS and SSH remotes", () => {
+    assert.equal(repoSlug("https://github.com/owner/repo.git\n"), "owner/repo");
+    assert.equal(repoSlug("git@github.com:owner/repo.git"), "owner/repo");
+    assert.equal(repoSlug("https://github.com/owner/repo"), "owner/repo");
+  });
+
+  it("returns nothing for a non-GitHub remote", () => {
+    assert.equal(repoSlug("https://example.com/owner/repo.git"), undefined);
   });
 });
 

@@ -1,0 +1,16 @@
+diff --git a/dist/sandboxes/seatbelt.js b/dist/sandboxes/seatbelt.js
+index d1cf27767ecb0bf43e2082578de4a29a46badc9b..9014efa962aab3c8d4853797b73ce09b64bb306d 100644
+--- a/dist/sandboxes/seatbelt.js
++++ b/dist/sandboxes/seatbelt.js
+@@ -125,6 +125,11 @@ var BASE = String.raw`(version 1)
+   (global-name "com.apple.SystemConfiguration.configd")
+   (global-name "com.apple.PowerManagement.control"))
+ 
++; Chromium on macOS registers a per-process Mach service at startup
++; (MachPortRendezvousServer) and its child processes look it up.
++(allow mach-register (global-name-prefix "org.chromium."))
++(allow mach-lookup (global-name-prefix "org.chromium."))
++
+ ; Path lookups: any path's metadata, never its contents.
+ (allow file-read-metadata)
+ (allow file-read* (literal "/"))
