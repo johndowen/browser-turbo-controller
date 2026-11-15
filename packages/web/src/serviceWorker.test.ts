@@ -15,6 +15,17 @@ describe("service worker script", () => {
     expect(script).toContain("caches.match");
   });
 
+  it("never lists a source map, so Riders do not cache them and install cannot fail on deleted ones", () => {
+    const script = buildServiceWorker([
+      ...files,
+      "assets/index-abc.js.map",
+      "assets/x.css.map",
+    ]);
+    expect(script).not.toContain(".js.map");
+    expect(script).not.toContain(".css.map");
+    expect(script).toContain("assets/index-abc.js");
+  });
+
   it("activates a new version at once, without clients.claim or a reload", () => {
     const script = buildServiceWorker(files);
     expect(script).toContain("skipWaiting");

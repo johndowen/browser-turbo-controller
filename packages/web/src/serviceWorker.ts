@@ -6,7 +6,7 @@ const hash = (text: string): string => {
 };
 
 export function buildServiceWorker(files: readonly string[]): string {
-  const sorted = [...files].sort();
+  const sorted = files.filter((f) => !f.endsWith(".map")).sort();
   const cacheName = `app-shell-${hash(sorted.join("\n"))}`;
   return `const CACHE = ${JSON.stringify(cacheName)};
 const FILES = ${JSON.stringify(sorted)};
