@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { Button, EmptyState } from "./components.js";
 
 export function CrashScreen() {
@@ -28,8 +28,6 @@ export class CrashBoundary extends Component<{ children: ReactNode }, State> {
   static getDerivedStateFromError(): State {
     return { crashed: true };
   }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {}
 
   render() {
     return this.state.crashed ? <CrashScreen /> : this.props.children;
