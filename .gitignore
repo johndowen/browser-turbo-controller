@@ -13,3 +13,6 @@ playwright-report/
 .env.local
 *.env.local
 e2e/.state/
+
+# Self-signed dev certificate (pnpm dev:lan)
+.dev-cert/

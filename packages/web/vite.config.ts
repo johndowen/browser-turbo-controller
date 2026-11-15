@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
@@ -13,6 +14,18 @@ function commitSha(): string {
   } catch {
     return "unknown";
   }
+}
+
+function devServer() {
+  const cert = process.env.DEV_HTTPS_CERT;
+  const key = process.env.DEV_HTTPS_KEY;
+  if (!cert || !key) return { host: "127.0.0.1", port: 5173, strictPort: true };
+  return {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    https: { cert: readFileSync(cert), key: readFileSync(key) },
+  };
 }
 
 export default defineConfig({
@@ -30,7 +43,7 @@ export default defineConfig({
       },
     },
   },
-  server: { host: "127.0.0.1", port: 5173, strictPort: true },
+  server: devServer(),
   plugins: [react(), serviceWorkerPlugin(), handshakePlugin()],
   test: {
     coverage: {

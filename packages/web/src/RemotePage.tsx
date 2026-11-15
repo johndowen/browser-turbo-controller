@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
+import { keepAwake } from "./wakeLock.js";
 import "./remote.css";
 
 export type RemoteView = "not-paired" | LinkState;
@@ -99,6 +100,10 @@ export function RemotePage({
       link.close();
     };
   }, [secret, makeLink]);
+  useEffect(() => {
+    if (state !== "connected" || secret === null) return;
+    return keepAwake(navigator, document).stop;
+  }, [state, secret]);
   const send = useCallback((command: RemoteCommand) => {
     linkRef.current?.send(encodeRemoteCommand(command));
   }, []);
