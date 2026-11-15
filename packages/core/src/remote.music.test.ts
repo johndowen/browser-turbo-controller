@@ -73,7 +73,6 @@ describe("the Remote's music controls", () => {
     const { ride } = riding();
     const { acts, act } = recorder();
     expect(applyRemoteCommand(ride, "volume", act, undefined, 0.4)).toBe(true);
-    applyRemoteCommand(ride, "volume", act, undefined, 0.4);
     expect(ride.musicLevel.volume).toBe(0.4);
     applyRemoteCommand(ride, "volume", act, undefined, 7);
     expect(ride.musicLevel.volume).toBe(1);
