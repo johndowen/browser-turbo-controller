@@ -41,6 +41,35 @@ export interface SettingsResponse {
 
 const refused = { status: 401, body: { error: "Sign in required." } };
 
+async function readSettings(
+  userId: string,
+  db: SettingsDb,
+  crypto: TokenCrypto | undefined,
+): Promise<Record<string, StoredSetting>> {
+  const settings: Record<string, StoredSetting> = {};
+  for (const [key, row] of Object.entries(await db.allSettings(userId))) {
+    const isEmpty = row.value === null || row.value === undefined;
+    if (!SECRET_KEYS.includes(key) || isEmpty) {
+      settings[key] = row;
+      continue;
+    }
+    if (!crypto || typeof row.value !== "string") continue;
+    let value: unknown;
+    try {
+      value = JSON.parse(crypto.decrypt(row.value));
+    } catch {
+      continue;
+    }
+    settings[key] = { value, at: row.at };
+    if (crypto.versionOf(row.value) !== crypto.currentVersion)
+      await db.putSetting(userId, key, {
+        value: crypto.encrypt(JSON.stringify(value)),
+        at: row.at,
+      });
+  }
+  return settings;
+}
+
 export async function handleSettings(
   request: {
     method: string;
@@ -55,36 +84,13 @@ export async function handleSettings(
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
   try {
-    if (request.method === "GET") {
-      const rows = await deps.db.allSettings(identity.userId);
-      const settings: Record<string, StoredSetting> = {};
-      for (const [key, row] of Object.entries(rows)) {
-        if (!SECRET_KEYS.includes(key)) {
-          settings[key] = row;
-          continue;
-        }
-        if (row.value === null || row.value === undefined) {
-          settings[key] = row;
-          continue;
-        }
-        const crypto = deps.crypto;
-        if (!crypto || typeof row.value !== "string") continue;
-        try {
-          settings[key] = {
-            value: JSON.parse(crypto.decrypt(row.value)),
-            at: row.at,
-          };
-        } catch {
-          continue;
-        }
-        if (crypto.versionOf(row.value) !== crypto.currentVersion)
-          await deps.db.putSetting(identity.userId, key, {
-            value: crypto.encrypt(JSON.stringify(settings[key]?.value)),
-            at: row.at,
-          });
-      }
-      return { status: 200, body: { settings } };
-    }
+    if (request.method === "GET")
+      return {
+        status: 200,
+        body: {
+          settings: await readSettings(identity.userId, deps.db, deps.crypto),
+        },
+      };
     if (request.method !== "PUT")
       return { status: 405, body: { error: "Not allowed." } };
     const change = request.body;
