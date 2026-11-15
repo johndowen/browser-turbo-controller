@@ -14,6 +14,13 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
   const connected = remote.connected();
   const waiting = remote.waiting() && !connected;
   const link = secret ? pairingLink(window.location.href, secret) : null;
+  const forget = () => {
+    remote.forget();
+    setShowing(false);
+  };
+  let stateLabel = "Remote paired, not connected";
+  if (connected) stateLabel = "Remote connected";
+  else if (waiting) stateLabel = "Waiting for your phone to scan the QR";
 
   return (
     <Card className="devices__kind">
@@ -30,11 +37,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
             className="devices__state"
             tone={connected ? "ok" : "busy"}
           >
-            {connected
-              ? "Remote connected"
-              : waiting
-                ? "Waiting for your phone to scan the QR"
-                : "Remote paired, not connected"}
+            {stateLabel}
           </StatusPill>
         ) : (
           <StatusPill className="devices__state" tone="idle">
@@ -44,14 +47,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
       </div>
       <div className="devices__actions">
         {waiting ? (
-          <Button
-            onClick={() => {
-              remote.forget();
-              setShowing(false);
-            }}
-          >
-            Cancel
-          </Button>
+          <Button onClick={forget}>Cancel</Button>
         ) : (
           <>
             <Button
@@ -67,16 +63,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
                 {showing ? "Hide QR" : "Show QR"}
               </Button>
             ) : null}
-            {secret ? (
-              <Button
-                onClick={() => {
-                  remote.forget();
-                  setShowing(false);
-                }}
-              >
-                Forget Remote
-              </Button>
-            ) : null}
+            {secret ? <Button onClick={forget}>Forget Remote</Button> : null}
           </>
         )}
       </div>
