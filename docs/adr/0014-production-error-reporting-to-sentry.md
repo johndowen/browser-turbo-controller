@@ -1,0 +1,26 @@
+# Production errors are reported to Sentry, with nothing about the Rider
+
+The Owner learns about failures Riders never report by sending unhandled errors, unhandled promise rejections and crashes caught by the crash screen to Sentry from production builds. Handled failures (a Bluetooth connect that fails, a sync that fails) are not reported. Session replay and performance tracing are off, and volume is limited by sampling and by ignoring browser noise such as extension errors.
+
+## What is collected
+
+Only: the error type, its message (scrubbed), the stack frames (function, line, column, file path without query), the page path, the release and the time. The release is the commit SHA, compiled into the bundle at build time.
+
+## What must never be sent
+
+- Spotify or intervals.icu data of any kind, and any token or sign-in code.
+- Ride content: heart rate, power, cadence, workouts, ride history, names.
+- Bluetooth device details: names, addresses, identifiers, and the Bluetooth log.
+- Any URL with a query string or fragment. Every URL is reduced to its path.
+
+Reports are built by allow-listing fields, not by removing known bad ones: user, request headers, cookies, breadcrumbs, contexts, tags and extra data are dropped, and message text has URLs reduced to paths and token-like values redacted. **Adding any such field needs a new ADR.**
+
+## Where it runs
+
+Only in production builds with a Sentry address (`VITE_SENTRY_DSN`) set, which is set for the Vercel production environment only. Development, tests and preview deployments have none, so reporting does nothing and the app starts normally. If Sentry is blocked or unreachable the app behaves as before: reporting never throws and never shows the Rider anything.
+
+The SDK lives in the web package only; the core package stays free of it.
+
+## Source maps
+
+Builds generate hidden source maps (no `sourceMappingURL` comment). The production deploy workflow uploads them to Sentry under the commit SHA release, then deletes every `.map` file before `vercel deploy`, so they are never served. The upload skips with a log line when `SENTRY_AUTH_TOKEN` (a secret on the `production` environment), `SENTRY_ORG` or `SENTRY_PROJECT` (variables) is missing. The service worker never lists `.map` files. Sentry keeps each release's maps, so reports from old builds still resolve.

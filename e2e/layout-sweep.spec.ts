@@ -301,3 +301,11 @@ test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Di
     );
   }
 });
+
+test("the crash screen fits the width, with every control inside it", async ({
+  page,
+}) => {
+  await page.goto("/#crash-test");
+  await expect(page.getByText("Something went wrong")).toBeVisible();
+  expect(await layoutFaults(page), "crash screen").toEqual([]);
+});

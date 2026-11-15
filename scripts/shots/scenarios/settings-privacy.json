@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "click": "Settings" },
+    { "click": { "css": "summary:has(h3:text-is('Privacy'))" } },
+    { "click": { "css": "input[role=switch]" } },
+    { "shot": "settings-privacy" }
+  ]
+}

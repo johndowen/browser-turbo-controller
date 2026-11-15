@@ -29,4 +29,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
       - run: pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - name: Upload source maps to Sentry, then remove them from the deploy
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          out=.vercel/output/static
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "Sentry source map upload skipped: SENTRY_AUTH_TOKEN (production secret), SENTRY_ORG or SENTRY_PROJECT (production variables) is not set."
+          else
+            pnpm dlx @sentry/cli@2 sourcemaps inject "$out"
+            pnpm dlx @sentry/cli@2 sourcemaps upload --release "$GITHUB_SHA" "$out"
+          fi
+          find "$out" -name '*.map' -delete
+          if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
