@@ -1,37 +1,41 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, FRESH_STATE, mainMenu } from "./helpers";
 
-test("setup persists the Rider profile and only runs on first use", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await expect(mainMenu(page)).toBeVisible();
-  await page.getByRole("button", { name: "Set me up", exact: true }).click();
-  const setup = page.getByRole("region", { name: "First-run setup" });
-  await expect(setup).toContainText("Step 1 of 4");
-  await expect(setup.getByRole("spinbutton", { name: "FTP" })).toBeFocused();
-  await setup.getByRole("spinbutton", { name: "FTP" }).fill("250");
-  await setup.getByRole("button", { name: "Next", exact: true }).click();
-  await setup.getByRole("spinbutton", { name: "Weight" }).fill("75");
-  await setup.getByRole("button", { name: "Next", exact: true }).click();
-  await setup.getByRole("button", { name: "Skip", exact: true }).click();
-  await expect(setup).toContainText("Step 4 of 4");
-  await setup.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(setup).toHaveCount(0);
-  await expect(mainMenu(page)).toBeVisible();
-  await page.reload();
-  await expect(mainMenu(page)).toBeVisible();
-  await expect(setup).toHaveCount(0);
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue(
-    "250",
-  );
-  await expect(page.getByRole("spinbutton", { name: "Weight" })).toHaveValue(
-    "75",
-  );
-  for (const name of ["Profile", "Appearance", "Connections", "Data"]) {
-    await expect(page.locator("summary", { hasText: name })).toBeVisible();
-  }
+test.describe("first-run setup", () => {
+  test.use({ storageState: FRESH_STATE });
+
+  test("setup persists the Rider profile and only runs on first use", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(mainMenu(page)).toBeVisible();
+    await page.getByRole("button", { name: "Set me up", exact: true }).click();
+    const setup = page.getByRole("region", { name: "First-run setup" });
+    await expect(setup).toContainText("Step 1 of 4");
+    await expect(setup.getByRole("spinbutton", { name: "FTP" })).toBeFocused();
+    await setup.getByRole("spinbutton", { name: "FTP" }).fill("250");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await setup.getByRole("spinbutton", { name: "Weight" }).fill("75");
+    await setup.getByRole("button", { name: "Next", exact: true }).click();
+    await setup.getByRole("button", { name: "Skip", exact: true }).click();
+    await expect(setup).toContainText("Step 4 of 4");
+    await setup.getByRole("button", { name: "Finish", exact: true }).click();
+    await expect(setup).toHaveCount(0);
+    await expect(mainMenu(page)).toBeVisible();
+    await page.reload();
+    await expect(mainMenu(page)).toBeVisible();
+    await expect(setup).toHaveCount(0);
+    await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue(
+      "250",
+    );
+    await expect(page.getByRole("spinbutton", { name: "Weight" })).toHaveValue(
+      "75",
+    );
+    for (const name of ["Profile", "Appearance", "Connections", "Data"]) {
+      await expect(page.locator("summary", { hasText: name })).toBeVisible();
+    }
+  });
 });
 
 test("menu buttons navigate with keyboard, mark the current screen and show a focus ring", async ({
@@ -159,30 +163,34 @@ test("reduced motion disables rendered transitions and animations", async ({
   ).toHaveCSS("animation-name", "none");
 });
 
-test("onboarding traps focus and closing an unfinished setup saves no profile values", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const popup = page.getByRole("dialog", { name: "Getting started" });
-  await expect(popup).toBeVisible();
-  await popup.getByRole("button", { name: "Look around first" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(
-    popup.getByRole("button", { name: "Close", exact: true }),
-  ).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(
-    popup.getByRole("button", { name: "Look around first" }),
-  ).toBeFocused();
-  await popup.getByRole("button", { name: "Set me up", exact: true }).click();
-  await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");
-  await page.keyboard.press("Escape");
-  await expect(popup).toHaveCount(0);
-  await page.reload();
-  await expect(mainMenu(page)).toBeVisible();
-  await expect(popup).toHaveCount(0);
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue("");
+test.describe("first-run setup", () => {
+  test.use({ storageState: FRESH_STATE });
+
+  test("onboarding traps focus and closing an unfinished setup saves no profile values", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const popup = page.getByRole("dialog", { name: "Getting started" });
+    await expect(popup).toBeVisible();
+    await popup.getByRole("button", { name: "Look around first" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      popup.getByRole("button", { name: "Close", exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      popup.getByRole("button", { name: "Look around first" }),
+    ).toBeFocused();
+    await popup.getByRole("button", { name: "Set me up", exact: true }).click();
+    await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await page.reload();
+    await expect(mainMenu(page)).toBeVisible();
+    await expect(popup).toHaveCount(0);
+    await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue("");
+  });
 });
 
 test("Help & support in the sidebar opens Help on desktop", async ({
