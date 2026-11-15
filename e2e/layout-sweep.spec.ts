@@ -87,6 +87,7 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
   await page
     .locator(".section", { hasText: "Connections" })
     .locator("summary")
+    .first()
     .click();
   await expect(
     page.getByRole("button", { name: "Add suggested playlists" }),
