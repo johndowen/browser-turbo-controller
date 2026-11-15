@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import type { AccountDb } from "./account.js";
 import type { PlansDb } from "./plans.js";
 import type { RidesDb } from "./rides.js";
 import type { SettingsDb } from "./settings.js";
@@ -197,6 +198,27 @@ export const neonRidesDb = (url: string): RidesDb => {
       await ready;
       const rows = await sql`select pointer from rider_rides`;
       return rows.map((r) => String(r.pointer));
+    },
+  };
+};
+
+const RIDER_TABLES = [
+  "rider_settings",
+  "rider_workouts",
+  "rider_plans",
+  "rider_rides",
+  "riders",
+] as const;
+
+export const neonAccountDb = (url: string): AccountDb => {
+  const sql = neon(url);
+  return {
+    async deleteRider(userId) {
+      for (const table of RIDER_TABLES) {
+        const found = await sql`select to_regclass(${table}) as t`;
+        if (found[0]?.t === null) continue;
+        await sql.query(`delete from ${table} where user_id = $1`, [userId]);
+      }
     },
   };
 };

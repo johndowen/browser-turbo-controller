@@ -57,6 +57,16 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   expect(await layoutFaults(page), "Account").toEqual([]);
 });
 
+test("Settings fits the width with the privacy statement open", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("What is stored about you", { exact: true }).click();
+  await expect(page.getByText("Nothing is sold or shared")).toBeVisible();
+  expect(await layoutFaults(page), "Settings privacy statement").toEqual([]);
+});
+
 test("Settings fits the width with the Spotify playlist offer showing", async ({
   page,
 }) => {

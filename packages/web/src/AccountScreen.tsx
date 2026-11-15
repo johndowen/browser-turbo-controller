@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import {
   type AuthClient,
   type AuthUser,
+  deleteAccountData,
   fetchWhoAmI,
   loadAuth,
   type WhoAmI,
 } from "./auth.js";
-import { Button, PageHeader } from "./components.js";
+import { Button, Dialog, PageHeader } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
 
@@ -91,7 +92,10 @@ function AccountBody({
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const signedIn = user !== null;
+  useBack(() => setConfirming(false), confirming);
   useEffect(() => {
     if (!signedIn) {
       setWho(null);
@@ -139,13 +143,61 @@ function AccountBody({
           >
             Sign out
           </Button>
+          <Button disabled={busy} onClick={() => setConfirming(true)}>
+            Delete my account and data
+          </Button>
         </div>
         {error ? <p role="alert">{error}</p> : null}
+        {confirming ? (
+          <Dialog
+            label="Delete my account and data"
+            onBackdropClick={() => setConfirming(false)}
+          >
+            <h3>Delete my account and data?</h3>
+            <p>
+              This removes your sign-in account and everything stored in the
+              cloud for you: profile and preferences, music and intervals.icu
+              connections, Workouts, planned Workouts, calendar and finished
+              Rides. It cannot be undone.
+            </p>
+            <p>
+              Data on this device stays, and the app keeps working here without
+              signing in.
+            </p>
+            <div className="form-actions">
+              <Button autoFocus onClick={() => setConfirming(false)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await deleteAccountData(auth, fetcher);
+                    setConfirming(false);
+                    setDeleted(true);
+                    try {
+                      await auth.signOut();
+                    } catch {}
+                    setUser(null);
+                  }).then(() => setConfirming(false))
+                }
+              >
+                Delete everything
+              </Button>
+            </div>
+          </Dialog>
+        ) : null}
       </>
     );
   }
   return (
     <>
+      {deleted ? (
+        <p role="status">
+          Your account and cloud data are deleted. Data on this device is
+          untouched.
+        </p>
+      ) : null}
       <div className="form-actions">
         <Button
           disabled={busy}

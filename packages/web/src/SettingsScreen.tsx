@@ -30,6 +30,7 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
+import { PrivacyStatement } from "./PrivacyStatement.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
@@ -342,6 +343,9 @@ export function SettingsScreen({
           <p className="muted">
             Anonymous crash reports are sent to help fix bugs
           </p>
+        </Section>
+        <Section title="What is stored about you">
+          <PrivacyStatement />
         </Section>
       </div>
     </section>

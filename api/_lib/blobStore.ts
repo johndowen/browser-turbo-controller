@@ -1,4 +1,5 @@
 import { del, get, list, put } from "@vercel/blob";
+import { type AccountBlobs, ridePrefixFor } from "./account.js";
 import type { RideBlobs } from "./rides.js";
 
 export const vercelRideBlobs = (token: string): RideBlobs => ({
@@ -29,5 +30,24 @@ export const vercelRideBlobs = (token: string): RideBlobs => ({
   },
   async remove(pathnames) {
     await del(pathnames, { token });
+  },
+});
+
+export const vercelAccountBlobs = (token: string): AccountBlobs => ({
+  async removeAllFor(userId) {
+    let cursor: string | undefined;
+    do {
+      const page = await list({
+        prefix: ridePrefixFor(userId),
+        cursor,
+        token,
+      });
+      if (page.blobs.length > 0)
+        await del(
+          page.blobs.map((b) => b.pathname),
+          { token },
+        );
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
   },
 });

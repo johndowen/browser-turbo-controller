@@ -49,3 +49,22 @@ export const fetchWhoAmI = async (
     return null;
   }
 };
+
+export const deleteAccountData = async (
+  auth: AuthClient,
+  fetcher: typeof fetch = fetch,
+): Promise<void> => {
+  const token = await auth.token();
+  if (!token) throw new Error("Sign in again to delete your account.");
+  let response: Response;
+  try {
+    response = await fetcher("/api/account", {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    throw new Error("Your data could not be deleted. Check your connection.");
+  }
+  if (!response.ok)
+    throw new Error("Your data could not be deleted. Try again.");
+};
