@@ -5,6 +5,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { BLUETOOTH_ARGS, simulateHeartRateStrap } from "./shots/bluetooth.mjs";
 import { installFakeBluetooth } from "./shots/fakeBluetooth.mjs";
+import { pickShard } from "./shots/shard.mjs";
 
 const WIDTHS = [390, 1280];
 const HEIGHT = 844;
@@ -231,14 +232,19 @@ async function run(name, scenario, width, base, problems) {
   }
 }
 
-const wanted = process.argv.slice(2);
-const files = fs
-  .readdirSync(scenarioDir)
-  .filter((f) => f.endsWith(".json"))
-  .filter(
-    (f) => wanted.length === 0 || wanted.includes(f.replace(/\.json$/, "")),
-  )
-  .sort();
+const args = process.argv.slice(2);
+const shardArg = args.find((a) => a.startsWith("--shard="));
+const wanted = args.filter((a) => !a.startsWith("--shard="));
+const files = pickShard(
+  fs
+    .readdirSync(scenarioDir)
+    .filter((f) => f.endsWith(".json"))
+    .filter(
+      (f) => wanted.length === 0 || wanted.includes(f.replace(/\.json$/, "")),
+    )
+    .sort(),
+  shardArg?.slice("--shard=".length),
+);
 if (files.length === 0) {
   console.error("No scenarios found.");
   process.exit(1);
@@ -251,6 +257,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const server = await serve();
 const base = `http://127.0.0.1:${server.address().port}/`;
 const problems = [];
+const startedAt = Date.now();
 for (const file of files) {
   const name = file.replace(/\.json$/, "");
   const scenario = JSON.parse(
@@ -260,6 +267,9 @@ for (const file of files) {
 }
 server.close();
 console.log(`Screenshots saved in ${outDir}`);
+console.log(
+  `shots wall time: ${((Date.now() - startedAt) / 1000).toFixed(1)}s (${files.length} scenarios)`,
+);
 if (problems.length > 0) {
   console.error(`\n${problems.length} problem(s):\n${problems.join("\n")}`);
   process.exit(1);
