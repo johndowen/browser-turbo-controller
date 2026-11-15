@@ -48,8 +48,25 @@ export async function layoutFaults(page: Page): Promise<string[]> {
 export const mainMenu = (page: Page) =>
   page.getByRole("navigation", { name: "Main", exact: true });
 
-export async function completeSetup(page: Page, ftp: string | null = "200") {
+export const SETUP_DONE_STATE = "e2e/.state/setup-done.json";
+
+export const FRESH_STATE = { cookies: [], origins: [] };
+
+export async function completeSetup(
+  page: Page,
+  ftp: string | null = "200",
+  options: { fresh?: boolean } = {},
+) {
   await page.goto("/");
+  if (!options.fresh && ftp === "200") {
+    const setUp = await mainMenu(page)
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (setUp) return;
+  }
   await page.getByRole("button", { name: "Set me up", exact: true }).click();
   const setup = page.getByRole("region", { name: "First-run setup" });
   await expect(setup).toBeVisible();
