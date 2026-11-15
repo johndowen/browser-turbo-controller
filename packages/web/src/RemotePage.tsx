@@ -126,12 +126,9 @@ export function RemotePage({
   const send = useCallback((command: RemoteCommand, lap?: number) => {
     linkRef.current?.send(encodeRemoteCommand(command, lap));
   }, []);
-  const view: RemoteView =
-    secret === null
-      ? "not-paired"
-      : cantReach && state !== "connected"
-        ? "unreachable"
-        : state;
+  let view: RemoteView = state;
+  if (secret === null) view = "not-paired";
+  else if (cantReach && state !== "connected") view = "unreachable";
   const copy = COPY[view];
   const reconnecting = ride !== null && state !== "connected";
   if (view === "connected" && outOfDate)
