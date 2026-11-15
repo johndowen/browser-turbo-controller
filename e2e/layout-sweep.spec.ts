@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   completeSetup,
   layoutFaults,
@@ -332,7 +332,7 @@ test("the crash screen fits the width, with every control inside it", async ({
 const PRIMARY = ".btn--primary";
 const LINE_FACTOR = 2.2;
 
-const uxFaults = async (page: import("@playwright/test").Page, scope: string) =>
+const uxFaults = async (page: Page, scope: string) =>
   page.evaluate(
     ({ scope, primary, factor }) => {
       const root = document.querySelector(scope);
@@ -363,10 +363,7 @@ const uxFaults = async (page: import("@playwright/test").Page, scope: string) =>
     { scope, primary: PRIMARY, factor: LINE_FACTOR },
   );
 
-const withFakeAuth = async (
-  page: import("@playwright/test").Page,
-  signedIn: boolean,
-) => {
+const withFakeAuth = async (page: Page, signedIn: boolean) => {
   await page.addInitScript(
     (value) => {
       localStorage.setItem("fake-auth", value);
@@ -378,7 +375,7 @@ const withFakeAuth = async (
   );
 };
 
-const openAccountScreen = async (page: import("@playwright/test").Page) => {
+const openAccountScreen = async (page: Page) => {
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Account", exact: true }).click();
