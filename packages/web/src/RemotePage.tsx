@@ -41,6 +41,11 @@ const COPY: Record<
     text: "Finding your computer on the Wi-Fi.",
     tone: "busy",
   },
+  unreachable: {
+    title: "Can't reach your computer",
+    text: "Your phone and computer must be on the same Wi-Fi.",
+    tone: "idle",
+  },
   connected: {
     title: "No Ride in progress",
     text: "Start a Ride on your computer and it shows here.",
@@ -80,6 +85,7 @@ export function RemotePage({
   const [ride, setRide] = useState<RemoteRideStatus | null>(null);
   const [outOfDate, setOutOfDate] = useState(false);
   const [stale, setStale] = useState(false);
+  const [cantReach, setCantReach] = useState(false);
   const staleTimer = useRef<number | undefined>(undefined);
   const linkRef = useRef<Link | null>(null);
   useEffect(() => {
@@ -88,7 +94,8 @@ export function RemotePage({
     linkRef.current = link;
     const stop = link.onState((next) => {
       setState(next);
-      if (next !== "connected") setRide(null);
+      if (next === "unreachable") setCantReach(true);
+      else if (next === "connected") setCantReach(false);
     });
     const stopMessages = link.onMessage((text) => {
       const message = parseRemoteMessage(text);
@@ -119,8 +126,14 @@ export function RemotePage({
   const send = useCallback((command: RemoteCommand, lap?: number) => {
     linkRef.current?.send(encodeRemoteCommand(command, lap));
   }, []);
-  const view: RemoteView = secret === null ? "not-paired" : state;
+  const view: RemoteView =
+    secret === null
+      ? "not-paired"
+      : cantReach && state !== "connected"
+        ? "unreachable"
+        : state;
   const copy = COPY[view];
+  const reconnecting = ride !== null && state !== "connected";
   if (view === "connected" && outOfDate)
     return (
       <main className="remote-page" aria-label="Remote">
@@ -131,14 +144,16 @@ export function RemotePage({
         </Card>
       </main>
     );
-  if (view === "connected" && ride)
+  if (ride && !cantReach)
     return (
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
-        <RemoteReadouts readings={stale ? null : ride.readings} />
+        <RemoteReadouts
+          readings={stale || reconnecting ? null : ride.readings}
+        />
         <Card className="remote-page__status">
-          <StatusPill tone={rideStatusPill(ride).tone}>
-            {rideStatusPill(ride).title}
+          <StatusPill tone={reconnecting ? "busy" : rideStatusPill(ride).tone}>
+            {reconnecting ? "Reconnecting…" : rideStatusPill(ride).title}
           </StatusPill>
         </Card>
         <Card className="remote-page__step">
@@ -151,7 +166,7 @@ export function RemotePage({
           variant="primary"
           block
           className="remote-page__action"
-          disabled={ride.over}
+          disabled={reconnecting || ride.over}
           onClick={() => send(ride.paused ? "resume" : "pause")}
         >
           {ride.paused ? "Resume" : "Pause"}
@@ -159,7 +174,11 @@ export function RemotePage({
         <section className="remote-page__row" aria-label="Intensity">
           <Button
             block
-            disabled={ride.over || ride.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
+            disabled={
+              reconnecting ||
+              ride.over ||
+              ride.adjustment <= -MAX_INTENSITY_ADJUSTMENT
+            }
             onClick={() => send("lower")}
           >
             −1%
@@ -170,7 +189,11 @@ export function RemotePage({
           </output>
           <Button
             block
-            disabled={ride.over || ride.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+            disabled={
+              reconnecting ||
+              ride.over ||
+              ride.adjustment >= MAX_INTENSITY_ADJUSTMENT
+            }
             onClick={() => send("raise")}
           >
             +1%
@@ -179,14 +202,14 @@ export function RemotePage({
         <section className="remote-page__row">
           <Button
             block
-            disabled={ride.over || ride.paused}
+            disabled={reconnecting || ride.over || ride.paused}
             onClick={() => send("skip", ride.lap)}
           >
             Skip step
           </Button>
           <Button
             block
-            disabled={ride.over || ride.paused}
+            disabled={reconnecting || ride.over || ride.paused}
             onClick={() => send("lap", ride.lap)}
           >
             Lap

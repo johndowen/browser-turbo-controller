@@ -244,6 +244,11 @@ export function RideScreen({
 
   const [, refreshRemote] = useReducer((n: number) => n + 1, 0);
   useEffect(() => remote?.subscribe(refreshRemote), [remote]);
+  const remoteWasConnected = useRef(false);
+  const remoteConnected = remote?.connected() ?? false;
+  useEffect(() => {
+    if (remoteConnected) remoteWasConnected.current = true;
+  }, [remoteConnected]);
   const liveRide = ride && !discarded ? ride : null;
   const statusMessage = encodeRemoteStatus(remoteStatus(liveRide));
   useEffect(() => {
@@ -593,6 +598,10 @@ export function RideScreen({
         {remote?.connected() ? (
           <StatusPill tone="ok" className="ride-remote">
             Remote connected
+          </StatusPill>
+        ) : remote?.secret() && remoteWasConnected.current ? (
+          <StatusPill tone="idle" className="ride-remote">
+            Remote disconnected
           </StatusPill>
         ) : remote && !remote.secret() ? (
           <Button compact className="ride-remote" onClick={onOpenDevices}>

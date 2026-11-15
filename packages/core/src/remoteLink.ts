@@ -1,4 +1,9 @@
-export type LinkState = "idle" | "waiting" | "connecting" | "connected";
+export type LinkState =
+  | "idle"
+  | "waiting"
+  | "connecting"
+  | "unreachable"
+  | "connected";
 
 export interface Link {
   connect(): void;

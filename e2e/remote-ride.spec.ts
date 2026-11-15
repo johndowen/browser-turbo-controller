@@ -153,6 +153,53 @@ test("the Remote page is installable with its own manifest that starts on the Re
   expect(manifest.name).toBe("Lactic Lair Remote");
 });
 
+test("a lost Remote never affects the Ride, and the Remote reconnects", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await page.goto("/devices");
+  await remoteCard(page)
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  const link = await page.locator(".remote-pairing__link").getAttribute("href");
+  if (!link) throw new Error("No pairing link shown");
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await expect(phone.getByText("No Ride in progress")).toBeVisible(CONNECT);
+  await page.goto("/");
+  await reopenWorkout(page, "Short");
+  await openSimulatedRide(page);
+  await expect(page.getByText("Remote connected")).toBeVisible(CONNECT);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(
+    phone.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible(CONNECT);
+
+  await phone.close();
+  await expect(page.getByText("Remote disconnected")).toBeVisible(CONNECT);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.locator(".ride-toast")).toHaveText("Paused");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(page.locator(".ride-toast")).toHaveText("Resumed");
+
+  const again = await context.newPage();
+  await again.goto(link);
+  await expect(page.getByText("Remote connected")).toBeVisible(CONNECT);
+  await expect(
+    again.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible(CONNECT);
+  await context.close();
+});
+
 test("the Ride screen offers Pair a Remote when none is paired", async ({
   page,
 }) => {

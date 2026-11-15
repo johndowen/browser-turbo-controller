@@ -127,10 +127,23 @@ function opened(
   });
 }
 
-function closed(channel: RTCDataChannel, signal: AbortSignal): Promise<void> {
+const PING = "\u0001";
+const PING_MS = 1000;
+const SILENCE_MS = 6000;
+
+function closed(
+  channel: RTCDataChannel,
+  signal: AbortSignal,
+  heardAt: () => number,
+): Promise<void> {
   return new Promise((resolve) => {
     if (channel.readyState !== "open") return resolve();
+    const timer = setInterval(() => {
+      if (Date.now() - heardAt() > SILENCE_MS) return finish();
+      if (channel.readyState === "open") channel.send(PING);
+    }, PING_MS);
     const finish = () => {
+      clearInterval(timer);
       channel.removeEventListener("close", finish);
       signal.removeEventListener("abort", finish);
       resolve();
@@ -150,6 +163,7 @@ export function webrtcLink(
   let state: LinkState = "idle";
   let channel: RTCDataChannel | null = null;
   let running: AbortController | null = null;
+  let heardAt = Date.now();
 
   const set = (next: LinkState) => {
     if (state === next) return;
@@ -160,6 +174,8 @@ export function webrtcLink(
   const attach = (found: RTCDataChannel) => {
     found.addEventListener("message", (event) => {
       if (typeof event.data !== "string") return;
+      heardAt = Date.now();
+      if (event.data === PING) return;
       for (const listener of [...messages]) listener(event.data);
     });
   };
@@ -190,8 +206,9 @@ export function webrtcLink(
         set("connecting");
         if (await opened(made, signal, CONNECT_TIMEOUT_MS)) {
           channel = made;
+          heardAt = Date.now();
           set("connected");
-          await closed(made, signal);
+          await closed(made, signal, () => heardAt);
         }
         return;
       }
@@ -203,7 +220,7 @@ export function webrtcLink(
   };
 
   const remoteRound = async (signal: AbortSignal, lastId: { v: string }) => {
-    set("waiting");
+    if (state !== "unreachable") set("waiting");
     const offer = await handshake.get("offer");
     if (!offer || offer.id === lastId.v) {
       await env.sleep(POLL_MS, signal);
@@ -235,9 +252,10 @@ export function webrtcLink(
       ]);
       if (found && (await opened(found, signal, CONNECT_TIMEOUT_MS))) {
         channel = found;
+        heardAt = Date.now();
         set("connected");
-        await closed(found, signal);
-      }
+        await closed(found, signal, () => heardAt);
+      } else if (!signal.aborted) set("unreachable");
     } finally {
       channel = null;
       peer.close();
