@@ -17,42 +17,47 @@ const types: Record<string, string> = {
 
 const screens = ["workouts", "calendar", "fitness", "devices", "settings"];
 
+async function serveApp(): Promise<{ server: Server; origin: string }> {
+  const root = mkdtempSync(join(tmpdir(), "offline-"));
+  cpSync("packages/web/dist", root, { recursive: true });
+  const server = createServer((req, res) => {
+    const path = (req.url ?? "/").split("?")[0] ?? "/";
+    const file =
+      path.endsWith("/") || !extname(path)
+        ? join(root, "index.html")
+        : join(root, path);
+    try {
+      const body = readFileSync(file);
+      res.writeHead(200, {
+        "content-type": types[extname(file)] ?? "application/octet-stream",
+        "cache-control": "no-cache",
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  return { server, origin: `http://127.0.0.1:${port}` };
+}
+
 for (const screen of screens) {
   test(`/${screen} opened by its address works offline once the app has loaded`, async ({
     page,
     context,
   }) => {
-    const root = mkdtempSync(join(tmpdir(), "offline-"));
-    cpSync("packages/web/dist", root, { recursive: true });
-    const server: Server = createServer((req, res) => {
-      const path = (req.url ?? "/").split("?")[0] ?? "/";
-      const file =
-        path.endsWith("/") || !extname(path)
-          ? join(root, "index.html")
-          : join(root, path);
-      try {
-        const body = readFileSync(file);
-        res.writeHead(200, {
-          "content-type": types[extname(file)] ?? "application/octet-stream",
-          "cache-control": "no-cache",
-        });
-        res.end(body);
-      } catch {
-        res.writeHead(404).end();
-      }
-    });
-    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
-    const address = server.address();
-    const port = typeof address === "object" && address ? address.port : 0;
+    const { server, origin } = await serveApp();
     try {
-      await page.goto(`http://127.0.0.1:${port}/${screen}`);
+      await page.goto(`${origin}/${screen}`);
       await page.evaluate(() => navigator.serviceWorker.ready);
       await expect
         .poll(() => page.evaluate(async () => (await caches.keys()).length > 0))
         .toBe(true);
       await page.reload();
       await context.setOffline(true);
-      await page.goto(`http://127.0.0.1:${port}/${screen}`);
+      await page.goto(`${origin}/${screen}`);
       await expect(page).toHaveURL(new RegExp(`/${screen}$`));
       await expect(page.locator("#root")).not.toBeEmpty();
     } finally {
