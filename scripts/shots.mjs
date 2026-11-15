@@ -95,22 +95,54 @@ async function seed(page) {
   await page.reload();
 }
 
+async function routeHandshake(context, store) {
+  await context.route("**/api/handshake?**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const key = `${url.searchParams.get("key")}:${url.searchParams.get("slot")}`;
+    if (request.method() === "PUT") {
+      store.set(key, request.postData() ?? "");
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (request.method() === "DELETE") {
+      store.delete(key);
+      return route.fulfill({ status: 204, body: "" });
+    }
+    return store.has(key)
+      ? route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: store.get(key),
+        })
+      : route.fulfill({ status: 404, body: "" });
+  });
+}
+
 async function run(name, scenario, width, base, problems) {
   const browser = await launch(scenario.bluetooth ? BLUETOOTH_ARGS : []);
   const context = await browser.newContext({
     viewport: { width, height: HEIGHT },
     serviceWorkers: "block",
   });
-  const page = await context.newPage();
+  const main = await context.newPage();
+  let page = main;
+  let remote = null;
+  let frozen = null;
+  const handshakes = new Map();
+  await routeHandshake(context, handshakes);
   const where = `${name} @${width}`;
   const expected = scenario.expectCrash === true;
-  page.on("console", (m) => {
-    if (m.type() === "error" && !expected)
-      problems.push(`${where}: console error: ${m.text()}`);
-  });
-  page.on("pageerror", (e) => {
-    if (!expected) problems.push(`${where}: page error: ${e.message}`);
-  });
+  const watch = (watched) => {
+    watched.on("console", (m) => {
+      if (m.location().url.includes("/api/handshake")) return;
+      if (m.type() === "error" && !expected)
+        problems.push(`${where}: console error: ${m.text()}`);
+    });
+    watched.on("pageerror", (e) => {
+      if (!expected) problems.push(`${where}: page error: ${e.message}`);
+    });
+  };
+  watch(main);
   await page.addInitScript((offset) => {
     const Real = Date;
     const shifted = () => Real.now() + offset;
@@ -213,6 +245,27 @@ async function run(name, scenario, width, base, problems) {
           (up) => window.__fakeBluetoothAdapter(up),
           step.adapter,
         );
+      } else if (step.openRemote !== undefined) {
+        const link = await main
+          .locator(".remote-pairing__link")
+          .getAttribute("href", { timeout: STEP_TIMEOUT });
+        const phone = await browser.newContext({
+          viewport: { width, height: HEIGHT },
+          serviceWorkers: "block",
+        });
+        await routeHandshake(phone, handshakes);
+        remote = await phone.newPage();
+        watch(remote);
+        await remote.goto(new URL(link, base).href);
+      } else if (step.use !== undefined) {
+        page = step.use === "remote" ? remote : main;
+      } else if (step.freeze !== undefined) {
+        frozen = main.evaluate((ms) => {
+          const end = performance.now() + ms;
+          while (performance.now() < end);
+        }, step.freeze);
+      } else if (step.thaw !== undefined) {
+        await frozen;
       } else if (step.wait !== undefined) {
         await page.waitForTimeout(step.wait);
       } else if (step.shot !== undefined) {

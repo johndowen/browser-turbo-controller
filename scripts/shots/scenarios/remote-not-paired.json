@@ -1,0 +1,5 @@
+{
+  "seed": false,
+  "start": "remote.html",
+  "steps": [{ "shot": "remote-not-paired" }]
+}

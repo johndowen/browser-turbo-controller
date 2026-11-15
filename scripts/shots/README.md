@@ -30,6 +30,25 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 
 Exit code is non-zero when a screen logs a console error or a click target is missing.
 
+## Remote scenarios
+
+A scenario can pair a second page as the Remote and capture both pages. No Vercel or outside service
+is involved: the runner answers `/api/handshake` from memory, and the two pages connect over WebRTC
+on this machine.
+
+- `{ "openRemote": true }`: read the pairing link from the Devices screen (click Pair a Remote first)
+  and open it in a second page, in its own browser profile, as the phone.
+- `{ "use": "remote" }` / `{ "use": "main" }`: send later `click`, `type` and `shot` steps to the
+  Remote page or back to the computer's page. Both pages stay open and connected while you switch.
+- `{ "freeze": 12000 }`: block the computer's page for that many milliseconds so the Remote loses the
+  connection (it shows Reconnecting after about 6 s). `{ "wait": 8000 }` on the Remote, then shot, then
+  `{ "thaw": true }` waits for the computer's page to come back.
+- `"start": "remote.html"` with `"seed": false` shows the Remote page not paired.
+
+See `scenarios/remote-ride.json` (No Ride in progress, Paused, Riding with readings, Reconnecting) and
+`scenarios/remote-not-paired.json`. Give the Remote a few seconds (`wait`) after a state change.
+The layout sweep covers the same states in `e2e/layout-sweep.spec.ts`.
+
 ## Scripted fake Bluetooth (`fakeBluetooth`)
 
 `"fakeBluetooth": { "devices": [...] }` installs a fake `navigator.bluetooth` before the page loads
