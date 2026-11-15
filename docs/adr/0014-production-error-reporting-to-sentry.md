@@ -15,6 +15,12 @@ Only: the error type, its message (scrubbed), the stack frames (function, line, 
 
 Reports are built by allow-listing fields, not by removing known bad ones: user, request headers, cookies, breadcrumbs, contexts, tags and extra data are dropped, and message text has URLs reduced to paths and token-like values redacted. **Adding any such field needs a new ADR.**
 
+## IP address and location
+
+A report carries no IP address and no location. The app never sends an address; Sentry infers one (and a town and country from it) on its own side from the request, and creates a `user` tag from it. So every report is sent with an explicit "no address" user (`0.0.0.0`) and no other user field, which stops that inference. This rule holds even if the Sentry project setting "Prevent Storing of IP Addresses" is off; that setting is a second layer, not the guarantee.
+
+Review of the other default fields: user, request headers, cookies, query string, breadcrumbs, tags, contexts (browser, OS, device), extra data, SDK info and modules are all dropped by the allow-list, and the integrations that would add them are not enabled. The page URL is reduced to its path.
+
 ## Where it runs
 
 Only in production builds with a Sentry address (`VITE_SENTRY_DSN`) set, which is set for the Vercel production environment only. Development, tests and preview deployments have none, so reporting does nothing and the app starts normally. If Sentry is blocked or unreachable the app behaves as before: reporting never throws and never shows the Rider anything.
