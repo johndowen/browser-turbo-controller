@@ -46,6 +46,10 @@ import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
+  type SettingsSyncController,
+  startSettingsSync,
+} from "./settingsSync.js";
+import {
   browserSpotifyLink,
   localStorageMusicSourceStore,
   localStorageTokenStore,
@@ -148,12 +152,25 @@ export function App() {
   );
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
+  const sync = useRef<SettingsSyncController | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
     void requestPersistentStorage();
     indexedDbLibraryStore()
-      .then((store) => Library.open(store, () => crypto.randomUUID()))
+      .then((raw) => {
+        const open = () =>
+          Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
+        sync.current = startSettingsSync({
+          store: raw,
+          onApplied: () =>
+            void open().then((lib) => {
+              setLibrary(lib);
+              setDataVersion((v) => v + 1);
+            }),
+        });
+        return open();
+      })
       .then(setLibrary)
       .catch((e: unknown) => setError(message(e)));
     indexedDbRideFileStore((e) => setWriteError(message(e)))
@@ -267,7 +284,12 @@ export function App() {
           onClose={close}
         />
       ) : library && screen === "settings" && account ? (
-        <AccountScreen onBack={() => setAccount(false)} />
+        <AccountScreen
+          onBack={() => {
+            setAccount(false);
+            sync.current?.trigger(true);
+          }}
+        />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
           onBack={() => setHelp(false)}

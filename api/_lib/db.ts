@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import type { SettingsDb } from "./settings.js";
 export interface Db {
   touchRider(userId: string): Promise<{ createdAt: string }>;
 }
@@ -17,6 +18,36 @@ export const neonDb = (url: string): Db => {
         returning created_at`;
       const first = rows[0];
       return { createdAt: new Date(first?.created_at).toISOString() };
+    },
+  };
+};
+
+export const neonSettingsDb = (url: string): SettingsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_settings (
+    user_id text not null,
+    key text not null,
+    value jsonb,
+    at double precision not null,
+    primary key (user_id, key)
+  )`;
+  return {
+    async allSettings(userId) {
+      await ready;
+      const rows = await sql`
+        select key, value, at from rider_settings where user_id = ${userId}`;
+      return Object.fromEntries(
+        rows.map((r) => [r.key, { value: r.value, at: Number(r.at) }]),
+      );
+    },
+    async putSetting(userId, key, setting) {
+      await ready;
+      await sql`
+        insert into rider_settings (user_id, key, value, at)
+        values (${userId}, ${key}, ${JSON.stringify(setting.value)}::jsonb, ${setting.at})
+        on conflict (user_id, key) do update
+          set value = excluded.value, at = excluded.at
+          where rider_settings.at < excluded.at`;
     },
   };
 };

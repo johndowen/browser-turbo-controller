@@ -323,8 +323,23 @@ export function loadGenre(): Genre | "off" {
   }
 }
 
-export function saveGenre(genre: Genre | "off"): void {
+export function storedGenre(): Genre | "off" | undefined {
+  try {
+    const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
+    return GENRES.find((g) => g === v) ?? (v === "off" ? "off" : undefined);
+  } catch {
+    return undefined;
+  }
+}
+
+let genreListener: (genre: Genre | "off") => void = () => {};
+export function onGenreSaved(listener: (genre: Genre | "off") => void): void {
+  genreListener = listener;
+}
+
+export function saveGenre(genre: Genre | "off", quiet = false): void {
   try {
     localStorage.setItem(GENRE_KEY, JSON.stringify(genre));
   } catch {}
+  if (!quiet) genreListener(genre);
 }

@@ -233,6 +233,7 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export * from "./settingsSync.js";
 export type {
   EnergyTier,
   MusicSources,
