@@ -1,6 +1,6 @@
 # Lactic Lair
 
-A client-only browser app for writing structured Workouts, riding them on a Bluetooth Turbo and reviewing the Ride afterwards. Chromium desktop and Android only (see ADR 0002).
+A browser app for writing structured Workouts, riding them on a Bluetooth Turbo and reviewing the Ride afterwards. Chromium desktop and Android only (see ADR 0002).
 
 ## Run
 
