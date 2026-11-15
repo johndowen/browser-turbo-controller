@@ -19,7 +19,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `start` (default none): a URL hash to open first, e.g. `"#catalogue"` for the component catalogue.
 - `{ "click": "Name" }`: press the button or link with that name. Settings
   section summaries are not buttons to Playwright: open one with
-  `{ "css": "summary:has(h3:text-is('Privacy'))" }`. `{ "click": { "css": "..." } }` uses a CSS selector.
+  `{ "click": { "css": "summary:has(h3:text-is('Privacy'))" } }`. `{ "click": { "css": "..." } }` uses a CSS selector.
 - `{ "type": { "css": "...", "text": "..." } }`: fill the first matching field with text.
 - `fakeSpotify` (default false): a Web Playback SDK that always works and a playlist API with long tracks, so a Ride with music can be shown.
 - `bluetooth` (default none): `"heart-rate-strap"` launches Chromium with Web Bluetooth and a simulated
