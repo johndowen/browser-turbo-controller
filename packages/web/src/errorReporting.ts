@@ -83,6 +83,19 @@ const DENY_URLS = [
 
 let active = false;
 
+export const MAX_REPORTS_PER_SESSION = 20;
+let sent = 0;
+
+export function resetReportCount(): void {
+  sent = 0;
+}
+
+function allowSend(): boolean {
+  if (!crashReportsEnabled() || sent >= MAX_REPORTS_PER_SESSION) return false;
+  sent += 1;
+  return true;
+}
+
 export const CRASH_REPORTS_KEY = "turbo.crashReports";
 
 export function crashReportsEnabled(): boolean {
@@ -118,14 +131,14 @@ export function initErrorReporting(opts: {
         Sentry.dedupeIntegration(),
         Sentry.eventFiltersIntegration(),
       ],
-      sampleRate: 0.5,
+      sampleRate: 1,
       tracesSampleRate: 0,
       replaysSessionSampleRate: 0,
       replaysOnErrorSampleRate: 0,
       maxBreadcrumbs: 0,
       ignoreErrors: NOISE,
       denyUrls: DENY_URLS,
-      beforeSend: (event) => (crashReportsEnabled() ? scrubEvent(event) : null),
+      beforeSend: (event) => (allowSend() ? scrubEvent(event) : null),
       beforeBreadcrumb: () => null,
     });
     active = true;
