@@ -12,7 +12,7 @@ their time clicking through first-run setup before testing anything.
 ## Decision
 
 - `e2e/global-setup.ts` runs first-run setup once (FTP 200) and saves the
-  browser storage, including IndexedDB, to `e2e/.state/setup-done.json`
+  browser storage, including IndexedDB, to the `setup-done.json` file in the `.state` folder under `e2e`
   (git-ignored). Every test starts from it (`use.storageState`).
 - Tests of setup itself, or that need no FTP, opt out with
   `test.use({ storageState: FRESH_STATE })` and call `completeSetup` with
