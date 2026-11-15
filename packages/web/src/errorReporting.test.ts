@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   crashReportsEnabled,
   initErrorReporting,
+  MAX_REPORTS_PER_SESSION,
   NO_IP,
   reportCrash,
+  resetReportCount,
   scrubEvent,
   scrubText,
   setCrashReportsEnabled,
@@ -18,6 +20,7 @@ vi.mock("@sentry/browser", async (orig) => {
     init: vi.fn(),
     captureException: vi.fn(),
     globalHandlersIntegration: vi.fn((o) => ({ name: "GlobalHandlers", o })),
+    dedupeIntegration: vi.fn(() => ({ name: "Dedupe" })),
   };
 });
 
@@ -105,11 +108,39 @@ describe("reporting", () => {
     expect(opts?.release).toBe("abc");
     expect(opts?.tracesSampleRate).toBe(0);
     expect(opts?.replaysSessionSampleRate).toBe(0);
-    expect(opts?.sampleRate).toBeLessThan(1);
+    expect(opts?.sampleRate ?? 1).toBe(1);
     expect(Sentry.globalHandlersIntegration).toHaveBeenCalledWith({
       onerror: true,
       onunhandledrejection: true,
     });
+  });
+
+  it("caps reports per session so a crash loop cannot flood", () => {
+    initErrorReporting({
+      dsn: "https://k@o.ingest.sentry.io/1",
+      release: "abc",
+    });
+    const beforeSend = vi.mocked(Sentry.init).mock.calls[0]?.[0]?.beforeSend;
+    resetReportCount();
+    const ev: Sentry.ErrorEvent = {
+      type: undefined,
+      exception: { values: [{ type: "Error", value: "x" }] },
+    };
+    const results = Array.from({ length: MAX_REPORTS_PER_SESSION + 5 }, () =>
+      beforeSend?.(ev, {}),
+    );
+    expect(results.filter(Boolean)).toHaveLength(MAX_REPORTS_PER_SESSION);
+    expect(MAX_REPORTS_PER_SESSION).toBe(20);
+    resetReportCount();
+    expect(beforeSend?.(ev, {})).toBeTruthy();
+  });
+
+  it("uses duplicate suppression", () => {
+    initErrorReporting({
+      dsn: "https://k@o.ingest.sentry.io/1",
+      release: "abc",
+    });
+    expect(Sentry.dedupeIntegration).toHaveBeenCalled();
   });
 
   it("sends crash screen errors, and never throws when Sentry fails", () => {
