@@ -77,3 +77,57 @@
   justify-content: center;
   text-align: center;
 }
+.remote-readouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.remote-readouts__power {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  text-align: center;
+}
+.remote-readouts__watts {
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--zone-colour, var(--color-text));
+}
+.remote-readouts__unit {
+  font-size: var(--text-xl);
+  color: var(--color-muted);
+}
+.remote-readouts__target {
+  grid-column: 1 / -1;
+  font-size: var(--text-xl);
+  color: var(--color-muted);
+}
+.remote-readouts__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.remote-readouts__tiles .ride-pill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label label" "value unit";
+  align-items: end;
+  gap: 0 var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+.remote-readouts__tiles .ride-pill-label {
+  grid-area: label;
+}
+.remote-readouts__tiles .ride-pill b {
+  grid-area: value;
+  font-size: var(--text-xl);
+}
+.remote-readouts__tiles .ride-pill-unit {
+  grid-area: unit;
+}

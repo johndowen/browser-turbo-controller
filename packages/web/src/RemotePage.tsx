@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
 import { formatClock } from "./format.js";
+import { RemoteReadouts, STALE_AFTER_MS } from "./RemoteReadouts.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import { keepAwake } from "./wakeLock.js";
 import "./remote.css";
@@ -78,6 +79,8 @@ export function RemotePage({
   const [state, setState] = useState<LinkState>("waiting");
   const [ride, setRide] = useState<RemoteRideStatus | null>(null);
   const [outOfDate, setOutOfDate] = useState(false);
+  const [stale, setStale] = useState(false);
+  const staleTimer = useRef<number | undefined>(undefined);
   const linkRef = useRef<Link | null>(null);
   useEffect(() => {
     if (secret === null) return;
@@ -92,10 +95,17 @@ export function RemotePage({
       if (message.kind === "status") {
         setOutOfDate(false);
         setRide(message.status.ride);
+        setStale(false);
+        window.clearTimeout(staleTimer.current);
+        staleTimer.current = window.setTimeout(
+          () => setStale(true),
+          STALE_AFTER_MS,
+        );
       } else if (message.kind === "update-needed") setOutOfDate(true);
     });
     link.connect();
     return () => {
+      window.clearTimeout(staleTimer.current);
       stop();
       stopMessages();
       linkRef.current = null;
@@ -125,6 +135,7 @@ export function RemotePage({
     return (
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
+        <RemoteReadouts readings={stale ? null : ride.readings} />
         <Card className="remote-page__status">
           <StatusPill tone={rideStatusPill(ride).tone}>
             {rideStatusPill(ride).title}

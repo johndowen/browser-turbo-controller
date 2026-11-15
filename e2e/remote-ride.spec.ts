@@ -56,8 +56,22 @@ test("Pauses and Resumes a Ride from the Remote and the Ride screen follows", as
 
   await expect(phone.locator(".remote-page__step")).toContainText("Main set");
   await expect(phone.locator(".remote-page__step")).toContainText("left");
+  const target = phone.locator(".remote-readouts__target");
+  await expect(target).toHaveText(/^Target \d+ W$/);
+  await expect(phone.getByLabel("Power")).toHaveText(/^\d+$/, CONNECT);
+  await expect(
+    phone.locator(".ride-pill").filter({ hasText: "Heart rate" }),
+  ).toContainText("bpm");
+  const before = Number(
+    ((await target.textContent()) ?? "").replace(/\D/g, ""),
+  );
   await phone.getByRole("button", { name: "+1%", exact: true }).click();
   await expect(page.locator(".ride-toast")).toHaveText("Intensity raised");
+  await expect
+    .poll(async () =>
+      Number(((await target.textContent()) ?? "").replace(/\D/g, "")),
+    )
+    .toBeGreaterThan(before);
   await expect(
     phone.getByLabel("Intensity as percent of Target"),
   ).toContainText("101%");

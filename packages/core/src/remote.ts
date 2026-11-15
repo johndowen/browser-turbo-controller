@@ -1,5 +1,6 @@
 import { lapTable } from "./lapTable.js";
-import type { ActionResult, Ride } from "./ride.js";
+import { type ActionResult, type Ride, targetPower } from "./ride.js";
+import { ZONES, zoneOf } from "./zones.js";
 
 export const REMOTE_VERSION = 1;
 
@@ -28,7 +29,16 @@ export interface RemoteStep {
   readonly secondsLeft: number | null;
 }
 
+export interface RemoteReadings {
+  readonly power: number | null;
+  readonly target: number | null;
+  readonly heartRate: number | null;
+  readonly cadence: number | null;
+  readonly zone: string | null;
+}
+
 export interface RemoteRideStatus {
+  readonly readings: RemoteReadings;
   readonly paused: boolean;
   readonly over: boolean;
   readonly adjustment: number;
@@ -58,6 +68,32 @@ function currentStep(ride: Ride): RemoteStep | null {
   };
 }
 
+const numberOrNull = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+function liveReadings(ride: Ride): RemoteReadings {
+  const state = ride.state;
+  if (state.phase === "finished")
+    return {
+      power: null,
+      target: null,
+      heartRate: null,
+      cadence: null,
+      zone: null,
+    };
+  const last = state.samples[state.samples.length - 1];
+  const inWorkout =
+    state.workoutSeconds < state.plan.durationSeconds && !!state.plan.watts;
+  const planned = inWorkout ? state.plan.percent?.[state.workoutSeconds] : null;
+  return {
+    power: last?.power ?? null,
+    target: inWorkout ? targetPower({ ...state, phase: "riding" }) : null,
+    heartRate: last?.heartRate ?? null,
+    cadence: last?.cadence ?? null,
+    zone: planned == null ? null : (ZONES[zoneOf(planned)]?.id ?? null),
+  };
+}
+
 export function remoteStatus(ride: Ride | null): RemoteStatus {
   if (!ride) return { v: REMOTE_VERSION, type: "status", ride: null };
   const phase = ride.state.phase;
@@ -65,6 +101,7 @@ export function remoteStatus(ride: Ride | null): RemoteStatus {
     v: REMOTE_VERSION,
     type: "status",
     ride: {
+      readings: liveReadings(ride),
       paused: phase === "paused" || phase === "waiting",
       over: phase === "finished",
       adjustment: ride.state.adjustment,
@@ -98,6 +135,17 @@ export type RemoteMessage =
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+function parseReadings(value: unknown): RemoteReadings {
+  const r = isRecord(value) ? value : {};
+  return {
+    power: numberOrNull(r.power),
+    target: numberOrNull(r.target),
+    heartRate: numberOrNull(r.heartRate),
+    cadence: numberOrNull(r.cadence),
+    zone: typeof r.zone === "string" ? r.zone : null,
+  };
+}
 
 function parseStep(step: unknown): RemoteStep | null {
   if (
@@ -147,6 +195,7 @@ export function parseRemoteMessage(text: string): RemoteMessage {
           v: REMOTE_VERSION,
           type: "status",
           ride: {
+            readings: parseReadings(ride.readings),
             paused: ride.paused,
             over: ride.over,
             adjustment: ride.adjustment,

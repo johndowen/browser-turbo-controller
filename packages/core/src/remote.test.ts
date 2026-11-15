@@ -83,6 +83,71 @@ describe("the Remote's status", () => {
   });
 });
 
+describe("the Remote's readings", () => {
+  it("carry the latest sample, the Target and the Step's Zone", () => {
+    const { ride } = riding();
+    const last = ride.state.samples[ride.state.samples.length - 1];
+    const readings = remoteStatus(ride).ride?.readings;
+    expect(readings?.power).toBe(last?.power ?? null);
+    expect(readings?.heartRate).toBe(last?.heartRate ?? null);
+    expect(readings?.cadence).toBe(last?.cadence ?? null);
+    expect(readings?.target).toBe(100);
+    expect(readings?.zone).toBe("Z1");
+  });
+
+  it("raise the Target with the Intensity Adjustment", () => {
+    const { ride } = riding();
+    ride.adjust(1);
+    expect(remoteStatus(ride).ride?.readings.target).toBe(101);
+  });
+
+  it("are dashes when the Ride is over", () => {
+    const { ride } = riding();
+    ride.finish();
+    expect(remoteStatus(ride).ride?.readings).toEqual({
+      power: null,
+      target: null,
+      heartRate: null,
+      cadence: null,
+      zone: null,
+    });
+  });
+
+  it("survive the wire and treat bad values as missing", () => {
+    const { ride } = riding();
+    const message = parseRemoteMessage(encodeRemoteStatus(remoteStatus(ride)));
+    expect(message).toEqual({ kind: "status", status: remoteStatus(ride) });
+    const bad = parseRemoteMessage(
+      JSON.stringify({
+        v: REMOTE_VERSION,
+        type: "status",
+        ride: {
+          paused: false,
+          over: false,
+          adjustment: 0,
+          lap: 0,
+          step: null,
+          readings: { power: "x", target: null, zone: 3 },
+        },
+      }),
+    );
+    expect(bad).toMatchObject({
+      kind: "status",
+      status: {
+        ride: {
+          readings: {
+            power: null,
+            target: null,
+            heartRate: null,
+            cadence: null,
+            zone: null,
+          },
+        },
+      },
+    });
+  });
+});
+
 describe("applying a Remote command", () => {
   it("Pause and Resume write the same Ride File lines as the on-screen actions", () => {
     const remote = riding();
