@@ -102,13 +102,14 @@ async function run(name, scenario, width, base, problems) {
   });
   const page = await context.newPage();
   const where = `${name} @${width}`;
+  const expected = scenario.expectCrash === true;
   page.on("console", (m) => {
-    if (m.type() === "error")
+    if (m.type() === "error" && !expected)
       problems.push(`${where}: console error: ${m.text()}`);
   });
-  page.on("pageerror", (e) =>
-    problems.push(`${where}: page error: ${e.message}`),
-  );
+  page.on("pageerror", (e) => {
+    if (!expected) problems.push(`${where}: page error: ${e.message}`);
+  });
   await page.addInitScript((offset) => {
     const Real = Date;
     const shifted = () => Real.now() + offset;

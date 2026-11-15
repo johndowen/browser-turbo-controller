@@ -14,7 +14,10 @@ function commitSha(): string {
 }
 
 export default defineConfig({
-  define: { __COMMIT_SHA__: JSON.stringify(commitSha()) },
+  define: {
+    __COMMIT_SHA__: JSON.stringify(commitSha()),
+    __CRASH_TEST__: JSON.stringify(!process.env.VERCEL),
+  },
   base: "./",
   build: { sourcemap: "hidden" },
   server: { host: "127.0.0.1", port: 5173, strictPort: true },

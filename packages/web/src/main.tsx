@@ -23,7 +23,7 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
 const showCatalogue = window.location.hash === "#catalogue";
-const showCrashTest = window.location.hash === "#crash-test";
+const showCrashTest = __CRASH_TEST__ && window.location.hash === "#crash-test";
 if (!showCatalogue) startKeyboard();
 
 createRoot(root).render(

@@ -1,1 +1,6 @@
-{ "seed": false, "start": "#crash-test", "steps": [{ "shot": "crash" }] }
+{
+  "seed": false,
+  "start": "#crash-test",
+  "expectCrash": true,
+  "steps": [{ "shot": "crash" }]
+}

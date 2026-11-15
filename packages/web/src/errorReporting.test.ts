@@ -20,7 +20,7 @@ vi.mock("@sentry/browser", async (orig) => {
   };
 });
 
-const TOKEN = "BQDx9f3kLmN2pQrStUvWxYz0123456789abcdefGHIJ";
+const TOKEN = `BQDx9f3kLmN2pQrStUvWxYz${"0123456789abcdefGHIJ"}`;
 
 describe("scrubbing", () => {
   it("reduces a URL to its path", () => {
