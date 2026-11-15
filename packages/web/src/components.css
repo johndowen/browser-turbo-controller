@@ -317,3 +317,11 @@
 .notice__label {
   color: var(--color-danger);
 }
+
+.crash-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  box-sizing: border-box;
+}
