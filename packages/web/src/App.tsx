@@ -68,7 +68,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
-import { startWorkoutSync } from "./workoutSync.js";
+import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -172,11 +172,16 @@ export function App() {
           store: settings.store,
           onApplied: reload,
         });
-        sync.current = {
+        const plans = startPlanSync({
           store: workouts.store,
+          onApplied: reload,
+        });
+        sync.current = {
+          store: plans.store,
           trigger: (fresh) => {
             settings.trigger(fresh);
             workouts.trigger(fresh);
+            plans.trigger(fresh);
           },
         };
         return open();

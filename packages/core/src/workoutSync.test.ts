@@ -1,9 +1,13 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
+  asSyncedPlan,
   fakeWorkoutServer,
   type LocalWorkouts,
   memoryWorkoutSyncState,
+  planShape,
+  type SyncedPlan,
   WorkoutSync,
+  workoutShape,
 } from "./workoutSync.js";
 
 type W = { id: string; name: string; text: string };
@@ -16,7 +20,12 @@ function device(start: W[] = [], clock = { t: 1_000 }) {
     remove: async (id) => void items.delete(id),
   };
   const state = memoryWorkoutSyncState();
-  const sync = new WorkoutSync({ state, local, now: () => clock.t });
+  const sync = new WorkoutSync({
+    state,
+    local,
+    now: () => clock.t,
+    shape: workoutShape,
+  });
   return {
     sync,
     clock,
@@ -173,8 +182,98 @@ test("an outbox reloaded from storage is still cleared after sending", async () 
       remove: async () => {},
     },
     now: () => 1_000,
+    shape: workoutShape,
   });
   sync.saved(w("x"));
   expect(await sync.sync("u1", server)).toBe(true);
   expect(sync.pending).toBe(0);
+});
+
+describe("planned Workouts follow the Rider", () => {
+  type P = SyncedPlan;
+  const plan = (date: string, name = "Sweet", load: number | null = 50): P => ({
+    id: date,
+    name,
+    text: "5m 100%",
+    load,
+  });
+  function planDevice(start: P[] = []) {
+    const clock = { t: 1_000 };
+    const items = new Map(start.map((p) => [p.id, p]));
+    const local: LocalWorkouts<P> = {
+      list: async () => [...items.values()],
+      put: async (p) => void items.set(p.id, { ...p }),
+      remove: async (id) => void items.delete(id),
+    };
+    const sync = new WorkoutSync<P>({
+      state: memoryWorkoutSyncState<P>(),
+      local,
+      now: () => clock.t,
+      shape: planShape,
+    });
+    return { sync, items, clock };
+  }
+
+  test("a plan keeps its copy, load and date on another browser", async () => {
+    const server = fakeWorkoutServer<P>(() => 9_000);
+    const a = planDevice();
+    a.items.set("2026-12-01", plan("2026-12-01", "Copy", 72));
+    a.sync.saved(plan("2026-12-01", "Copy", 72));
+    await a.sync.sync("u1", server);
+    const b = planDevice();
+    await b.sync.sync("u1", server);
+    expect(b.items.get("2026-12-01")).toEqual(plan("2026-12-01", "Copy", 72));
+  });
+
+  test("two browsers planning the same date settle on the later edit", async () => {
+    const server = fakeWorkoutServer<P>(() => 9_000);
+    const a = planDevice();
+    const b = planDevice();
+    a.sync.saved(plan("2026-12-01", "Early"));
+    b.clock.t = 2_000;
+    b.sync.saved(plan("2026-12-01", "Late"));
+    await b.sync.sync("u1", server);
+    await a.sync.sync("u1", server);
+    expect(a.items.get("2026-12-01")?.name).toBe("Late");
+  });
+
+  test("a removed plan stays removed on a browser that was offline", async () => {
+    const server = fakeWorkoutServer<P>(() => 9_000);
+    const a = planDevice();
+    const b = planDevice();
+    a.items.set("2026-12-01", plan("2026-12-01"));
+    a.sync.saved(plan("2026-12-01"));
+    await a.sync.sync("u1", server);
+    await b.sync.sync("u1", server);
+    a.clock.t = 2_000;
+    a.items.delete("2026-12-01");
+    a.sync.deleted("2026-12-01");
+    await a.sync.sync("u1", server);
+    await b.sync.sync("u1", server);
+    expect(b.items.has("2026-12-01")).toBe(false);
+    expect(server.rows["2026-12-01"]?.load).toBeNull();
+  });
+
+  test("first sign-in merges local and account plans, deleting nothing", async () => {
+    const server = fakeWorkoutServer<P>(() => 9_000);
+    const a = planDevice();
+    a.items.set("2026-12-01", plan("2026-12-01", "Account"));
+    a.sync.saved(plan("2026-12-01", "Account"));
+    await a.sync.sync("u1", server);
+    const b = planDevice([plan("2026-12-02", "Local")]);
+    await b.sync.sync("u1", server);
+    expect([...b.items.keys()].sort()).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(server.rows["2026-12-02"]?.name).toBe("Local");
+  });
+});
+
+test("a plan is identified by its date and a failed sync backs off", async () => {
+  expect(
+    asSyncedPlan({ date: "2026-12-01", name: "N", text: "t", load: 3 }),
+  ).toEqual({ id: "2026-12-01", name: "N", text: "t", load: 3 });
+  const server = fakeWorkoutServer(() => 1_000);
+  server.down = true;
+  const a = device();
+  expect(await a.sync.sync("u1", server)).toBe(false);
+  expect(a.sync.retryInMs).toBeGreaterThan(0);
 });

@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import type { PlansDb } from "./plans.js";
 import type { SettingsDb } from "./settings.js";
 import type { WorkoutsDb } from "./workouts.js";
 export interface Db {
@@ -92,6 +93,53 @@ export const neonWorkoutsDb = (url: string): WorkoutsDb => {
       await ready;
       const rows = await sql`
         delete from rider_workouts where deleted and at < ${before}
+        returning id`;
+      return rows.length;
+    },
+  };
+};
+
+export const neonPlansDb = (url: string): PlansDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_plans (
+    user_id text not null,
+    id text not null,
+    deleted boolean not null default false,
+    name text not null default '',
+    body text not null default '',
+    load double precision,
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+  return {
+    async allPlans(userId) {
+      await ready;
+      const rows = await sql`
+        select id, deleted, name, body, load, at from rider_plans
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        deleted: Boolean(r.deleted),
+        name: String(r.name),
+        text: String(r.body),
+        load: r.load === null ? null : Number(r.load),
+        at: Number(r.at),
+      }));
+    },
+    async putPlan(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_plans (user_id, id, deleted, name, body, load, at)
+        values (${userId}, ${row.id}, ${row.deleted}, ${row.name}, ${row.text}, ${row.load}, ${row.at})
+        on conflict (user_id, id) do update
+          set deleted = excluded.deleted, name = excluded.name,
+              body = excluded.body, load = excluded.load, at = excluded.at
+          where rider_plans.at < excluded.at`;
+    },
+    async purgePlanMarkers(before) {
+      await ready;
+      const rows = await sql`
+        delete from rider_plans where deleted and at < ${before}
         returning id`;
       return rows.length;
     },

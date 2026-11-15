@@ -1,18 +1,21 @@
 import {
+  asSyncedPlan,
   type LibraryStore,
-  type LocalWorkouts,
   memoryWorkoutSyncState,
+  type PlannedWorkout,
+  planShape,
   type RemoteWorkout,
+  type SyncedPlan,
+  type SyncedWorkout,
   type WorkoutServer,
   WorkoutSync,
   type WorkoutSyncState,
   type WorkoutSyncStateStore,
+  workoutShape,
 } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 
-const STATE_KEY = "workout-sync";
-
-const isRemote = (r: unknown): r is RemoteWorkout =>
+const isBase = (r: unknown): r is RemoteWorkout =>
   typeof r === "object" &&
   r !== null &&
   "id" in r &&
@@ -25,6 +28,9 @@ const isRemote = (r: unknown): r is RemoteWorkout =>
   typeof r.text === "string" &&
   "at" in r &&
   typeof r.at === "number";
+const isRemote = isBase;
+const isRemotePlan = (r: unknown): r is RemoteWorkout<SyncedPlan> =>
+  isBase(r) && "load" in r && (r.load === null || typeof r.load === "number");
 
 const numberMap = (v: object): Record<string, number> =>
   Object.fromEntries(
@@ -33,14 +39,15 @@ const numberMap = (v: object): Record<string, number> =>
     ),
   );
 
-export const localStorageWorkoutState = (): WorkoutSyncStateStore => {
-  const fallback = memoryWorkoutSyncState().load();
+const stateStore = <T extends SyncedWorkout>(
+  key: string,
+  isRecord: (r: unknown) => r is RemoteWorkout<T>,
+): WorkoutSyncStateStore<T> => {
+  const fallback = memoryWorkoutSyncState<T>().load();
   return {
-    load(): WorkoutSyncState {
+    load(): WorkoutSyncState<T> {
       try {
-        const v: unknown = JSON.parse(
-          localStorage.getItem(STATE_KEY) ?? "null",
-        );
+        const v: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
         if (typeof v === "object" && v !== null)
           return {
             stamps:
@@ -49,7 +56,7 @@ export const localStorageWorkoutState = (): WorkoutSyncStateStore => {
                 : fallback.stamps,
             outbox:
               "outbox" in v && Array.isArray(v.outbox)
-                ? v.outbox.filter(isRemote)
+                ? v.outbox.filter(isRecord)
                 : fallback.outbox,
             merged:
               "merged" in v && typeof v.merged === "string" ? v.merged : null,
@@ -59,8 +66,45 @@ export const localStorageWorkoutState = (): WorkoutSyncStateStore => {
     },
     save(state) {
       try {
-        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        localStorage.setItem(key, JSON.stringify(state));
       } catch {}
+    },
+  };
+};
+
+export const localStorageWorkoutState = () =>
+  stateStore<SyncedWorkout>("workout-sync", isRemote);
+export const localStoragePlanState = () =>
+  stateStore<SyncedPlan>("plan-sync", isRemotePlan);
+
+const httpServer = <T extends SyncedWorkout>(
+  endpoint: string,
+  listKey: string,
+  isRecord: (r: unknown) => r is RemoteWorkout<T>,
+  token: string,
+  fetcher: typeof fetch,
+): WorkoutServer<T> => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    async push(change) {
+      const response = await fetcher(endpoint, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(change),
+      });
+      if (response.status === 422 || response.status === 400) return "rejected";
+      if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
+      return "accepted";
+    },
+    async pull() {
+      const response = await fetcher(endpoint, { headers });
+      if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
+      const body: unknown = await response.json();
+      const list =
+        typeof body === "object" && body !== null
+          ? Object.entries(body).find(([k]) => k === listKey)?.[1]
+          : null;
+      return Array.isArray(list) ? list.filter(isRecord) : [];
     },
   };
 };
@@ -68,53 +112,29 @@ export const localStorageWorkoutState = (): WorkoutSyncStateStore => {
 export const httpWorkoutServer = (
   token: string,
   fetcher: typeof fetch = fetch,
-): WorkoutServer => {
-  const headers = { Authorization: `Bearer ${token}` };
-  return {
-    async push(change) {
-      const response = await fetcher("/api/workouts", {
-        method: "PUT",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(change),
-      });
-      if (response.status === 422 || response.status === 400) return "rejected";
-      if (!response.ok) throw new Error(`workouts ${response.status}`);
-      return "accepted";
-    },
-    async pull() {
-      const response = await fetcher("/api/workouts", { headers });
-      if (!response.ok) throw new Error(`workouts ${response.status}`);
-      const body: unknown = await response.json();
-      const list =
-        typeof body === "object" && body !== null && "workouts" in body
-          ? body.workouts
-          : null;
-      return Array.isArray(list) ? list.filter(isRemote) : [];
-    },
-  };
-};
+) => httpServer("/api/workouts", "workouts", isRemote, token, fetcher);
+export const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
+  httpServer("/api/plans", "plans", isRemotePlan, token, fetcher);
 
-export function startWorkoutSync(options: {
+interface SyncOptions {
   store: LibraryStore;
   onApplied: () => void;
   now?: () => number;
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;
   enabled?: () => boolean;
-}): { readonly store: LibraryStore; trigger(fresh?: boolean): void } {
-  const raw = options.store;
+}
+
+function runner<T extends SyncedWorkout>(
+  options: SyncOptions,
+  parts: {
+    sync: WorkoutSync<T>;
+    server: (token: string) => WorkoutServer<T>;
+    snapshot: () => Promise<string>;
+  },
+) {
   const load = options.load ?? loadAuth;
   const enabled = options.enabled ?? accountEnabled;
-  const local: LocalWorkouts = {
-    list: () => raw.listWorkouts(),
-    put: (w) => raw.putWorkout(w),
-    remove: (id) => raw.deleteWorkout(id),
-  };
-  const sync = new WorkoutSync({
-    state: localStorageWorkoutState(),
-    local,
-    now: options.now ?? Date.now,
-  });
   let auth: Promise<AuthClient | null> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -134,16 +154,12 @@ export function startWorkoutSync(options: {
       const userId = client?.user()?.id;
       const token = userId ? await client?.token() : null;
       if (!userId || !token) return;
-      const before = JSON.stringify(await raw.listWorkouts());
-      const ok = await sync.sync(
-        userId,
-        httpWorkoutServer(token, options.fetcher),
-      );
-      if (JSON.stringify(await raw.listWorkouts()) !== before)
-        options.onApplied();
-      if (!ok) timer = setTimeout(() => trigger(), sync.retryInMs);
+      const before = await parts.snapshot();
+      const ok = await parts.sync.sync(userId, parts.server(token));
+      if ((await parts.snapshot()) !== before) options.onApplied();
+      if (!ok) timer = setTimeout(() => trigger(), parts.sync.retryInMs);
     } catch {
-      timer = setTimeout(() => trigger(), sync.retryInMs);
+      timer = setTimeout(() => trigger(), parts.sync.retryInMs);
     }
   };
   const regain = () => {
@@ -152,7 +168,30 @@ export function startWorkoutSync(options: {
   document.addEventListener("visibilitychange", regain);
   window.addEventListener("focus", regain);
   window.addEventListener("online", regain);
+  trigger();
+  return trigger;
+}
 
+export function startWorkoutSync(options: SyncOptions): {
+  readonly store: LibraryStore;
+  trigger(fresh?: boolean): void;
+} {
+  const raw = options.store;
+  const sync = new WorkoutSync({
+    state: localStorageWorkoutState(),
+    local: {
+      list: () => raw.listWorkouts(),
+      put: (w) => raw.putWorkout(w),
+      remove: (id) => raw.deleteWorkout(id),
+    },
+    now: options.now ?? Date.now,
+    shape: workoutShape,
+  });
+  const trigger = runner(options, {
+    sync,
+    server: (token) => httpWorkoutServer(token, options.fetcher),
+    snapshot: async () => JSON.stringify(await raw.listWorkouts()),
+  });
   const store: LibraryStore = {
     ...raw,
     async putWorkout(workout) {
@@ -166,6 +205,47 @@ export function startWorkoutSync(options: {
       trigger();
     },
   };
-  trigger();
+  return { store, trigger };
+}
+
+export function startPlanSync(options: SyncOptions): {
+  readonly store: LibraryStore;
+  trigger(fresh?: boolean): void;
+} {
+  const raw = options.store;
+  const fromPlan = (p: SyncedPlan): PlannedWorkout => ({
+    date: p.id,
+    name: p.name,
+    text: p.text,
+    load: p.load,
+  });
+  const sync = new WorkoutSync<SyncedPlan>({
+    state: localStoragePlanState(),
+    local: {
+      list: async () => (await raw.listPlans()).map(asSyncedPlan),
+      put: (p) => raw.putPlan(fromPlan(p)),
+      remove: (date) => raw.deletePlan(date),
+    },
+    now: options.now ?? Date.now,
+    shape: planShape,
+  });
+  const trigger = runner(options, {
+    sync,
+    server: (token) => httpPlanServer(token, options.fetcher),
+    snapshot: async () => JSON.stringify(await raw.listPlans()),
+  });
+  const store: LibraryStore = {
+    ...raw,
+    async putPlan(plan) {
+      await raw.putPlan(plan);
+      sync.saved(asSyncedPlan(plan));
+      trigger();
+    },
+    async deletePlan(date) {
+      await raw.deletePlan(date);
+      sync.deleted(date);
+      trigger();
+    },
+  };
   return { store, trigger };
 }
