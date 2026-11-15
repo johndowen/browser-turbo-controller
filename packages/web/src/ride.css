@@ -13,6 +13,7 @@
 .ride-back {
   grid-area: back;
   justify-self: start;
+  margin-top: var(--space-2);
 }
 .ride-header__text {
   grid-area: text;
@@ -557,4 +558,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+.ride-remote {
+  justify-self: start;
+  margin-top: var(--space-2);
 }

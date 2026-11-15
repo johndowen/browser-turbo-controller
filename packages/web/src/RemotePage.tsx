@@ -1,6 +1,13 @@
-import type { Link, LinkState } from "@turbo/core";
-import { useEffect, useState } from "react";
-import { Card, StatusPill } from "./components.js";
+import {
+  encodeRemoteCommand,
+  type Link,
+  type LinkState,
+  parseRemoteMessage,
+  type RemoteCommand,
+  type RemoteRideStatus,
+} from "@turbo/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Card, StatusPill } from "./components.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import "./remote.css";
 
@@ -57,18 +64,67 @@ export function RemotePage({
   makeLink: (secret: string) => Link;
 }) {
   const [state, setState] = useState<LinkState>("waiting");
+  const [ride, setRide] = useState<RemoteRideStatus | null>(null);
+  const [outOfDate, setOutOfDate] = useState(false);
+  const linkRef = useRef<Link | null>(null);
   useEffect(() => {
     if (secret === null) return;
     const link = makeLink(secret);
-    const stop = link.onState(setState);
+    linkRef.current = link;
+    const stop = link.onState((next) => {
+      setState(next);
+      if (next !== "connected") setRide(null);
+    });
+    const stopMessages = link.onMessage((text) => {
+      const message = parseRemoteMessage(text);
+      if (message.kind === "status") {
+        setOutOfDate(false);
+        setRide(message.status.ride);
+      } else if (message.kind === "update-needed") setOutOfDate(true);
+    });
     link.connect();
     return () => {
       stop();
+      stopMessages();
+      linkRef.current = null;
       link.close();
     };
   }, [secret, makeLink]);
+  const send = useCallback((command: RemoteCommand) => {
+    linkRef.current?.send(encodeRemoteCommand(command));
+  }, []);
   const view: RemoteView = secret === null ? "not-paired" : state;
   const copy = COPY[view];
+  if (view === "connected" && outOfDate)
+    return (
+      <main className="remote-page" aria-label="Remote">
+        <h1>Remote</h1>
+        <Card className="remote-page__status">
+          <StatusPill tone="busy">Update the page</StatusPill>
+          <p>This page is out of date. Close it and open it again to update.</p>
+        </Card>
+      </main>
+    );
+  if (view === "connected" && ride)
+    return (
+      <main className="remote-page" aria-label="Remote">
+        <h1>Remote</h1>
+        <Card className="remote-page__status">
+          <StatusPill tone={ride.over ? "idle" : ride.paused ? "busy" : "ok"}>
+            {ride.over ? "Ride over" : ride.paused ? "Paused" : "Riding"}
+          </StatusPill>
+        </Card>
+        <Button
+          variant="primary"
+          block
+          className="remote-page__action"
+          disabled={ride.over}
+          onClick={() => send(ride.paused ? "resume" : "pause")}
+        >
+          {ride.paused ? "Resume" : "Pause"}
+        </Button>
+      </main>
+    );
   return (
     <main className="remote-page" aria-label="Remote">
       <h1>Remote</h1>

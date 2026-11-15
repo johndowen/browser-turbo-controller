@@ -46,3 +46,7 @@
 .remote-page__note {
   color: var(--color-muted);
 }
+.remote-page__action {
+  min-height: 8rem;
+  font-size: var(--text-xl);
+}

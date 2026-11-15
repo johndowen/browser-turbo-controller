@@ -189,6 +189,7 @@ export {
   type RiderValues,
   validateRider,
 } from "./profile.js";
+export * from "./remote.js";
 export * from "./remoteLink.js";
 export {
   type ActionResult,
