@@ -14,6 +14,15 @@ The app is no longer local-only. A Rider signs in and reaches their Workout libr
 
 **Consequences:** hosting now holds Rider data, so the project takes on privacy duties (what is stored, for how long, and how a Rider deletes their account and data) and a database and secrets to manage. The static-only `app-template-spa` no longer describes this app, a divergence accepted here.
 
+## Facts confirmed in research
+
+Checked in [the findings note](../findings/accounts-design-facts.md) (#353). Two refinements:
+
+- **Tokens are deleted at once, never marked.** Spotify's terms require deleting a Rider's data within five days of disconnecting, so a disconnect and an account deletion remove stored tokens immediately. The 30-day delete marker applies only to records that sync between browsers, not to tokens.
+- **The token-encryption key is versioned.** Each stored token carries the version of the key that encrypted it, so a key can be rotated by adding a new version, re-encrypting, then retiring the old one. Replacing a single key value would lose every stored token.
+
+Unresolved, to be settled before any Rider besides the Owner is invited: Clerk's offline session refresh (proved by browser test in slice 1), whether Apple's terms restrict keeping the Music User Token on a server, and Vercel Hobby's terms for this use.
+
 ## Not decided yet
 
 These are being settled in the grilling on #266 and are recorded here as open, not as decisions:
