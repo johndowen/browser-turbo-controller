@@ -10,7 +10,7 @@ export const CHECKS = [
   },
   {
     id: "lint",
-    job: "biome",
+    job: "lint",
     name: "Lint",
     command: "pnpm lint",
     treeOnly: true,

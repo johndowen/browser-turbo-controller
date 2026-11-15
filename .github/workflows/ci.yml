@@ -69,8 +69,8 @@ jobs:
         env:
           VITE_SPOTIFY_CLIENT_ID: "e2e-client"
 
-  biome:
-    name: Biome
+  lint:
+    name: Lint
     if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
@@ -164,7 +164,7 @@ jobs:
   gate:
     name: All checks passed
     needs:
-      [typecheck, test, build, biome, browser, browser-shard, audit, secrets]
+      [typecheck, test, build, lint, browser, browser-shard, audit, secrets]
     if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
