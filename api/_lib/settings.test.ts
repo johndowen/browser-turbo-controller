@@ -73,6 +73,6 @@ test("a time in the future is rejected", async () => {
 
 test("only the synced settings are accepted", async () => {
   const db = fakeDb();
-  for (const key of ["theme", "dock", "pairedDevices", "intervals"])
+  for (const key of ["theme", "dock", "pairedDevices", "uploadedRides"])
     assert.equal((await put("a", { key, value: 1, at: 1 }, db)).status, 400);
 });

@@ -17,8 +17,20 @@ import {
   type SyncStateStore,
   settingsOfProfile,
 } from "@turbo/core";
+import {
+  SOURCES_KEY as APPLE_SOURCES_KEY,
+  USER_KEY as APPLE_USER_KEY,
+} from "./appleMusicLink.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
-import { onGenreSaved, saveGenre, storedGenre } from "./spotifyLink.js";
+import { type ConnectionKey, onConnectionChanged } from "./connectionEvents.js";
+import {
+  isSpotifyTokens,
+  onGenreSaved,
+  SOURCES_KEY as SPOTIFY_SOURCES_KEY,
+  KEY as SPOTIFY_TOKENS_KEY,
+  saveGenre,
+  storedGenre,
+} from "./spotifyLink.js";
 
 const STATE_KEY = "settings-sync";
 
@@ -92,6 +104,55 @@ export const httpSettingsServer = (
 const validGenre = (v: unknown): Genre | "off" | null =>
   v === "off" ? "off" : (GENRES.find((g) => g === v) ?? null);
 
+const connectionStorage: Record<ConnectionKey, string> = {
+  spotifyTokens: SPOTIFY_TOKENS_KEY,
+  appleMusicToken: APPLE_USER_KEY,
+  spotifySources: SPOTIFY_SOURCES_KEY,
+  appleMusicSources: APPLE_SOURCES_KEY,
+};
+const CONNECTION_KEYS: readonly ConnectionKey[] = [
+  "spotifyTokens",
+  "appleMusicToken",
+  "spotifySources",
+  "appleMusicSources",
+];
+
+const isStringMap = (v: unknown): v is Record<string, string> =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.values(v).every((x) => typeof x === "string");
+
+function readConnection(key: ConnectionKey): unknown {
+  try {
+    const raw = localStorage.getItem(connectionStorage[key]);
+    if (raw === null) return undefined;
+    if (key === "appleMusicToken") return raw;
+    const v: unknown = JSON.parse(raw);
+    if (key === "spotifyTokens") return isSpotifyTokens(v) ? v : undefined;
+    return isStringMap(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeConnection(key: ConnectionKey, value: unknown): void {
+  try {
+    const at = connectionStorage[key];
+    if (value === null || value === undefined) {
+      if (key === "spotifyTokens" || key === "appleMusicToken")
+        localStorage.removeItem(at);
+      else localStorage.setItem(at, "{}");
+    } else if (key === "appleMusicToken") {
+      if (typeof value === "string") localStorage.setItem(at, value);
+    } else if (key === "spotifyTokens") {
+      if (isSpotifyTokens(value))
+        localStorage.setItem(at, JSON.stringify(value));
+    } else if (isStringMap(value))
+      localStorage.setItem(at, JSON.stringify(value));
+  } catch {}
+}
+
 export interface SettingsSyncController {
   readonly store: LibraryStore;
   trigger(fresh?: boolean): void;
@@ -109,11 +170,16 @@ export function startSettingsSync(options: {
   const load = options.load ?? loadAuth;
   const enabled = options.enabled ?? accountEnabled;
   const raw = options.store;
+  let applying = false;
   const local: LocalSettings = {
     async read() {
       const values: SettingValues = settingsOfProfile(await raw.getProfile());
       const genre = storedGenre();
       if (genre !== undefined) values.genre = genre;
+      for (const key of CONNECTION_KEYS) {
+        const v = readConnection(key);
+        if (v !== undefined) values[key] = v;
+      }
       return values;
     },
     async apply(values) {
@@ -121,7 +187,14 @@ export function startSettingsSync(options: {
         const genre = validGenre(values.genre);
         if (genre) saveGenre(genre, true);
       }
-      if (Object.keys(values).some((k) => k !== "genre"))
+      applying = true;
+      for (const key of CONNECTION_KEYS)
+        if (key in values) writeConnection(key, values[key]);
+      applying = false;
+      const profileKeys = Object.keys(values).filter(
+        (k) => k !== "genre" && !CONNECTION_KEYS.some((c) => c === k),
+      );
+      if (profileKeys.length > 0)
         await raw.putProfile(
           applySettingsToProfile(await raw.getProfile(), values),
         );
@@ -166,6 +239,10 @@ export function startSettingsSync(options: {
     trigger();
   };
   onGenreSaved((genre) => edited({ genre }));
+  onConnectionChanged((key) => {
+    if (applying) return;
+    edited({ [key]: readConnection(key) ?? null });
+  });
   const regain = () => {
     if (document.visibilityState === "visible") trigger();
   };

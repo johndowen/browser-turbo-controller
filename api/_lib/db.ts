@@ -47,7 +47,7 @@ export const neonSettingsDb = (url: string): SettingsDb => {
         values (${userId}, ${key}, ${JSON.stringify(setting.value)}::jsonb, ${setting.at})
         on conflict (user_id, key) do update
           set value = excluded.value, at = excluded.at
-          where rider_settings.at < excluded.at`;
+          where rider_settings.at <= excluded.at`;
     },
   };
 };

@@ -2,7 +2,7 @@ import { memoryLibraryStore } from "@turbo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startSettingsSync } from "./settingsSync.js";
-import { saveGenre } from "./spotifyLink.js";
+import { localStorageTokenStore, saveGenre } from "./spotifyLink.js";
 
 const memoryStore = () => memoryLibraryStore();
 const browser = () => {
@@ -31,7 +31,7 @@ const signedIn = () => authOf("u1");
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
 describe("web settings sync", () => {
-  it("sends profile and genre changes but never the theme or connections", async () => {
+  it("sends profile, genre and intervals changes but never the theme", async () => {
     browser();
     const sent: { key: string }[] = [];
     const fetcher: typeof fetch = async (_url, init) => {
@@ -56,7 +56,11 @@ describe("web settings sync", () => {
     });
     saveGenre("rock");
     await settle();
-    expect(sent.map((c) => c.key).sort()).toEqual(["ftp", "genre"]);
+    expect(sent.map((c) => c.key).sort()).toEqual([
+      "ftp",
+      "genre",
+      "intervals",
+    ]);
   });
 
   it("pulls an account value onto this browser", async () => {
@@ -108,5 +112,63 @@ describe("web settings sync", () => {
     await settle();
     expect(calls).toEqual([]);
     expect((await store.getProfile())?.ftp).toBe(210);
+  });
+
+  it("sends a Spotify connection made here and takes one made elsewhere", async () => {
+    browser();
+    const sent: { key: string }[] = [];
+    const tokens = {
+      accessToken: "a",
+      refreshToken: "r",
+      expiresAt: 1,
+    };
+    const fetcher: typeof fetch = async (_url, init) => {
+      if (init?.method === "PUT") {
+        sent.push(JSON.parse(String(init.body)));
+        return new Response("{}");
+      }
+      return new Response(
+        JSON.stringify({
+          settings: {
+            appleMusicToken: { value: "MUT", at: 5 },
+            spotifySources: { value: { "rock/high": "p1" }, at: 5 },
+          },
+        }),
+      );
+    };
+    startSettingsSync({
+      store: memoryStore(),
+      onApplied: () => {},
+      load: async () => signedIn(),
+      fetcher,
+      enabled: () => true,
+    });
+    await settle();
+    expect(localStorage.getItem("apple-music-sign-in")).toBe("MUT");
+    expect(localStorage.getItem("spotify-music-sources")).toBe(
+      JSON.stringify({ "rock/high": "p1" }),
+    );
+    expect(sent.map((c) => c.key)).not.toContain("appleMusicToken");
+    localStorageTokenStore().save(tokens);
+    await settle();
+    expect(sent.map((c) => c.key)).toContain("spotifyTokens");
+  });
+
+  it("a connection that cannot be loaded changes nothing and throws nothing", async () => {
+    browser();
+    localStorageTokenStore().save({
+      accessToken: "old",
+      refreshToken: "r",
+      expiresAt: 1,
+    });
+    startSettingsSync({
+      store: memoryStore(),
+      onApplied: () => {},
+      load: async () => signedIn(),
+      fetcher: async () => new Response("nope", { status: 500 }),
+      enabled: () => true,
+    });
+    await settle();
+    expect(localStorageTokenStore().load()?.accessToken).toBe("old");
   });
 });

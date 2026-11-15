@@ -7,6 +7,17 @@ export const SYNCED_SETTINGS = [
   "startingForm",
   "builderMode",
   "genre",
+  "intervals",
+  "spotifyTokens",
+  "appleMusicToken",
+  "spotifySources",
+  "appleMusicSources",
+] as const;
+
+export const SECRET_SETTINGS = [
+  "intervals",
+  "spotifyTokens",
+  "appleMusicToken",
 ] as const;
 export type SettingKey = (typeof SYNCED_SETTINGS)[number];
 export type SettingValues = Partial<Record<SettingKey, unknown>>;
@@ -77,6 +88,7 @@ export function settingsOfProfile(profile: Profile | null): SettingValues {
     values.startingForm = profile.startingForm;
   if (profile.builderMode !== undefined)
     values.builderMode = profile.builderMode;
+  if (profile.intervals !== undefined) values.intervals = profile.intervals;
   return values;
 }
 
@@ -91,6 +103,13 @@ const isStartingForm = (v: unknown): v is StartingForm =>
   isNumber(v.fatigue) &&
   "asOf" in v &&
   typeof v.asOf === "string";
+const isIntervals = (v: unknown): v is { athleteId: string; apiKey: string } =>
+  typeof v === "object" &&
+  v !== null &&
+  "athleteId" in v &&
+  typeof v.athleteId === "string" &&
+  "apiKey" in v &&
+  typeof v.apiKey === "string";
 const isBuilderMode = (v: unknown): v is BuilderMode =>
   v === "visual" || v === "text";
 
@@ -104,6 +123,7 @@ export function applySettingsToProfile(
     thresholdHeartRate,
     startingForm,
     builderMode,
+    intervals,
     ...rest
   } = profile ?? { ftp: null };
   const pick = <T>(
@@ -117,6 +137,7 @@ export function applySettingsToProfile(
   const heartRate = pick("thresholdHeartRate", thresholdHeartRate, isNumber);
   const form = pick("startingForm", startingForm, isStartingForm);
   const mode = pick("builderMode", builderMode, isBuilderMode);
+  const connection = pick("intervals", intervals, isIntervals);
   return {
     ...rest,
     ftp: nextFtp ?? null,
@@ -124,6 +145,9 @@ export function applySettingsToProfile(
     ...(heartRate !== undefined && { thresholdHeartRate: heartRate }),
     ...(form !== undefined && { startingForm: form }),
     ...(mode !== undefined && { builderMode: mode }),
+    ...(connection !== undefined && {
+      intervals: { athleteId: connection.athleteId, apiKey: connection.apiKey },
+    }),
   };
 }
 

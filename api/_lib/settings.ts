@@ -1,4 +1,5 @@
 import type { Auth } from "./auth.js";
+import type { TokenCrypto } from "./tokenCrypto.js";
 
 export const SETTING_KEYS = [
   "ftp",
@@ -7,9 +8,19 @@ export const SETTING_KEYS = [
   "startingForm",
   "builderMode",
   "genre",
+  "intervals",
+  "spotifyTokens",
+  "appleMusicToken",
+  "spotifySources",
+  "appleMusicSources",
 ] as const;
+export const SECRET_KEYS: readonly string[] = [
+  "intervals",
+  "spotifyTokens",
+  "appleMusicToken",
+];
 export const MAX_FUTURE_MS = 60_000;
-export const MAX_VALUE_BYTES = 2_000;
+export const MAX_VALUE_BYTES = 8_000;
 
 export interface StoredSetting {
   readonly value: unknown;
@@ -37,18 +48,43 @@ export async function handleSettings(
     body: unknown;
     now: number;
   },
-  deps: { auth: Auth; db: SettingsDb },
+  deps: { auth: Auth; db: SettingsDb; crypto?: TokenCrypto },
 ): Promise<SettingsResponse> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
   if (!token) return refused;
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
   try {
-    if (request.method === "GET")
-      return {
-        status: 200,
-        body: { settings: await deps.db.allSettings(identity.userId) },
-      };
+    if (request.method === "GET") {
+      const rows = await deps.db.allSettings(identity.userId);
+      const settings: Record<string, StoredSetting> = {};
+      for (const [key, row] of Object.entries(rows)) {
+        if (!SECRET_KEYS.includes(key)) {
+          settings[key] = row;
+          continue;
+        }
+        if (row.value === null || row.value === undefined) {
+          settings[key] = row;
+          continue;
+        }
+        const crypto = deps.crypto;
+        if (!crypto || typeof row.value !== "string") continue;
+        try {
+          settings[key] = {
+            value: JSON.parse(crypto.decrypt(row.value)),
+            at: row.at,
+          };
+        } catch {
+          continue;
+        }
+        if (crypto.versionOf(row.value) !== crypto.currentVersion)
+          await deps.db.putSetting(identity.userId, key, {
+            value: crypto.encrypt(JSON.stringify(settings[key]?.value)),
+            at: row.at,
+          });
+      }
+      return { status: 200, body: { settings } };
+    }
     if (request.method !== "PUT")
       return { status: 405, body: { error: "Not allowed." } };
     const change = request.body;
@@ -65,12 +101,18 @@ export async function handleSettings(
       return { status: 400, body: { error: "Bad change." } };
     if (at > request.now + MAX_FUTURE_MS)
       return { status: 422, body: { error: "That time is in the future." } };
+    let stored: unknown = value ?? null;
+    if (SECRET_KEYS.includes(key) && stored !== null) {
+      if (!deps.crypto)
+        return {
+          status: 503,
+          body: { error: "Connections are not set up." },
+        };
+      stored = deps.crypto.encrypt(JSON.stringify(stored));
+    }
     const have = (await deps.db.allSettings(identity.userId))[key];
     if (!have || at > have.at)
-      await deps.db.putSetting(identity.userId, key, {
-        value: value ?? null,
-        at,
-      });
+      await deps.db.putSetting(identity.userId, key, { value: stored, at });
     return { status: 200, body: { ok: true } };
   } catch {
     return { status: 503, body: { error: "The database is unavailable." } };

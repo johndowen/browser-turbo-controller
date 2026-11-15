@@ -128,7 +128,11 @@ test("profile mapping covers only synced fields", () => {
     intervals: { athleteId: "i1", apiKey: "secret" },
     riderWeight: 70,
   };
-  assert.deepEqual(settingsOfProfile(profile), { ftp: 250, riderWeight: 70 });
+  assert.deepEqual(settingsOfProfile(profile), {
+    ftp: 250,
+    riderWeight: 70,
+    intervals: { athleteId: "i1", apiKey: "secret" },
+  });
   assert.deepEqual(
     changedSettings({ ftp: 250 }, { ftp: 260, riderWeight: 70 }),
     { ftp: 260, riderWeight: 70 },
@@ -142,6 +146,21 @@ test("profile mapping covers only synced fields", () => {
   assert.equal(merged.riderWeight, undefined);
   assert.equal(merged.theme, "dark");
   assert.equal(merged.intervals?.apiKey, "secret");
+});
+
+test("the intervals.icu connection maps both ways and a bad one is ignored", () => {
+  const set = applySettingsToProfile(null, {
+    intervals: { athleteId: "i2", apiKey: "k2" },
+  });
+  assert.deepEqual(set.intervals, { athleteId: "i2", apiKey: "k2" });
+  assert.equal(
+    applySettingsToProfile(set, { intervals: null }).intervals,
+    undefined,
+  );
+  assert.equal(
+    applySettingsToProfile(set, { intervals: "x" }).intervals,
+    undefined,
+  );
 });
 
 test("starting form and builder mode map both ways and bad values are ignored", () => {

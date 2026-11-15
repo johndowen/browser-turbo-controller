@@ -8,6 +8,7 @@ import {
   type SpotifyTokenStore,
   type SpotifyTokens,
 } from "@turbo/core";
+import { announceConnection } from "./connectionEvents.js";
 import { ITEM_FIELDS, parsePlaylistItem } from "./playlistItems";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -20,8 +21,8 @@ export const SPOTIFY_CLIENT_ID: string = asString(configuredClientId) ?? "";
 
 const SCOPES = REQUIRED_SCOPES.join(" ");
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
-const KEY = "spotify-sign-in";
-const SOURCES_KEY = "spotify-music-sources";
+export const KEY = "spotify-sign-in";
+export const SOURCES_KEY = "spotify-music-sources";
 
 export function localStorageMusicSourceStore(): MusicSourceStore {
   return {
@@ -43,6 +44,7 @@ export function localStorageMusicSourceStore(): MusicSourceStore {
       try {
         localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
       } catch {}
+      announceConnection("spotifySources");
     },
   };
 }
@@ -92,7 +94,7 @@ async function allPages<T>(
   return items;
 }
 
-function isSpotifyTokens(v: unknown): v is SpotifyTokens {
+export function isSpotifyTokens(v: unknown): v is SpotifyTokens {
   return (
     isRecord(v) &&
     typeof v.accessToken === "string" &&
@@ -116,11 +118,13 @@ export function localStorageTokenStore(): SpotifyTokenStore {
       try {
         localStorage.setItem(KEY, JSON.stringify(tokens));
       } catch {}
+      announceConnection("spotifyTokens");
     },
     clear() {
       try {
         localStorage.removeItem(KEY);
       } catch {}
+      announceConnection("spotifyTokens");
     },
   };
 }

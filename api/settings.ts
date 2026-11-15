@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { clerkAuth } from "./_lib/auth.js";
 import { neonSettingsDb } from "./_lib/db.js";
 import { handleSettings } from "./_lib/settings.js";
+import { tokenCrypto } from "./_lib/tokenCrypto.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -17,7 +18,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       body: req.body,
       now: Date.now(),
     },
-    { auth: clerkAuth(secretKey), db: neonSettingsDb(databaseUrl) },
+    {
+      auth: clerkAuth(secretKey),
+      db: neonSettingsDb(databaseUrl),
+      ...(process.env.TOKEN_KEYS && {
+        crypto: tokenCrypto(process.env.TOKEN_KEYS),
+      }),
+    },
   );
   res.status(status).json(body);
 }

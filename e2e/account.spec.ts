@@ -39,12 +39,32 @@ test("Account says the sign-in service is unreachable, keeps a way out and fits 
   await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
 });
 
-for (const condition of ["no network", "the sign-in service blocked"]) {
+for (const condition of [
+  "no network",
+  "the sign-in service blocked",
+  "expired connections and the connections service failing",
+]) {
   test(`a Ride can be started, recorded and finished with ${condition}`, async ({
     page,
     context,
   }) => {
     await blockClerk(page);
+    if (condition.startsWith("expired")) {
+      await page.route(/\/api\//, (route) =>
+        route.fulfill({ status: 500, body: "down" }),
+      );
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "spotify-sign-in",
+          JSON.stringify({
+            accessToken: "old",
+            refreshToken: "gone",
+            expiresAt: 1,
+          }),
+        );
+        localStorage.setItem("apple-music-sign-in", "expired");
+      });
+    }
     await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
     await completeSetup(page);
     await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
