@@ -19,6 +19,7 @@ import {
   localStorageAppleMusicSourceStore,
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
+import { accountEnabled } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
@@ -29,6 +30,7 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
+import { PrivacyStatement } from "./PrivacyStatement.js";
 import { RiderForm } from "./RiderForm.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
@@ -56,6 +58,7 @@ export function SettingsScreen({
   onRunSetup,
   onDataChanged,
   onOpenHelp,
+  onOpenAccount,
   connectionsOpen = false,
   deviceSearch,
   spotify,
@@ -70,6 +73,7 @@ export function SettingsScreen({
   onRunSetup: () => void;
   onDataChanged: () => void;
   onOpenHelp: () => void;
+  onOpenAccount?: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
   spotify?: SpotifyAccount;
@@ -201,6 +205,9 @@ export function SettingsScreen({
       <div className="settings__column">
         <div className="form-actions">
           <Button onClick={onOpenHelp}>Help</Button>
+          {onOpenAccount && accountEnabled() ? (
+            <Button onClick={onOpenAccount}>Account</Button>
+          ) : null}
         </div>
         <Section title="Profile" defaultOpen>
           <RiderForm library={library} onChange={onChange} />
@@ -336,6 +343,9 @@ export function SettingsScreen({
           <p className="muted">
             Anonymous crash reports are sent to help fix bugs
           </p>
+        </Section>
+        <Section title="What is stored about you">
+          <PrivacyStatement />
         </Section>
       </div>
     </section>

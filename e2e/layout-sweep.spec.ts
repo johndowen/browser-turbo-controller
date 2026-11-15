@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   completeSetup,
   layoutFaults,
@@ -51,6 +51,24 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Help", exact: true }).click();
   expect(await layoutFaults(page), "Help").toEqual([]);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
+  expect(await layoutFaults(page), "Account").toEqual([]);
+});
+
+test("Settings fits the width with the privacy statement open", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("What is stored about you", { exact: true }).click();
+  await expect(page.getByText("Nothing is sold or shared")).toBeVisible();
+  expect(await layoutFaults(page), "Settings privacy statement").toEqual([]);
+  const paragraphFaults = (await uxFaults(page, ".privacy-statement")).filter(
+    (f) => f.startsWith("rule 2"),
+  );
+  expect(paragraphFaults).toEqual([]);
 });
 
 test("Settings fits the width with the Spotify playlist offer showing", async ({
@@ -73,6 +91,7 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
   await page
     .locator(".section", { hasText: "Connections" })
     .locator("summary")
+    .first()
     .click();
   await expect(
     page.getByRole("button", { name: "Add suggested playlists" }),
@@ -308,4 +327,104 @@ test("the crash screen fits the width, with every control inside it", async ({
   await page.goto("/#crash-test");
   await expect(page.getByText("Something went wrong")).toBeVisible();
   expect(await layoutFaults(page), "crash screen").toEqual([]);
+});
+
+const PRIMARY = ".btn--primary";
+const LINE_FACTOR = 2.2;
+
+const uxFaults = async (page: Page, scope: string) =>
+  page.evaluate(
+    ({ scope, primary, factor }) => {
+      const root = document.querySelector(scope);
+      if (!root) return [`${scope} is missing`];
+      const faults: string[] = [];
+      const count = root.querySelectorAll(primary).length;
+      if (count !== 1)
+        faults.push(`rule 1: ${count} primary buttons in ${scope}`);
+      for (const p of root.querySelectorAll("p")) {
+        if (p.closest("details")) continue;
+        const style = getComputedStyle(p);
+        const line =
+          Number.parseFloat(style.lineHeight) ||
+          1.5 * Number.parseFloat(style.fontSize);
+        if (p.getBoundingClientRect().height > line * factor)
+          faults.push(
+            `rule 2: paragraph over two lines: "${(p.textContent ?? "").slice(0, 30)}"`,
+          );
+      }
+      for (const b of root.querySelectorAll("button:not(.btn):not(.chip)")) {
+        if (!b.closest("summary, .sidebar, .bottom-menu, nav"))
+          faults.push(
+            `rule 7: button outside the catalogue: "${(b.textContent ?? "").slice(0, 20)}"`,
+          );
+      }
+      return faults;
+    },
+    { scope, primary: PRIMARY, factor: LINE_FACTOR },
+  );
+
+const withFakeAuth = async (page: Page, signedIn: boolean) => {
+  await page.addInitScript(
+    (value) => {
+      localStorage.setItem("fake-auth", value);
+    },
+    signedIn ? JSON.stringify({ email: "rider@example.com" }) : "null",
+  );
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { userId: "fake-user" } }),
+  );
+};
+
+const openAccountScreen = async (page: Page) => {
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+};
+
+test("Account, signed out, offers one primary action and fits the width", async ({
+  page,
+}) => {
+  await withFakeAuth(page, false);
+  await openAccountScreen(page);
+  await expect(
+    page.getByRole("button", { name: "Sign in with Google" }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Account, sign-in prompt").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Account']")).toEqual([]);
+});
+
+test("Account, signed in, and its delete dialog open, deleting and failed, fit the width", async ({
+  page,
+}) => {
+  await withFakeAuth(page, true);
+  let release: () => void = () => {};
+  await page.route("**/api/account", async (route) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return route.fulfill({ status: 500, body: "no" });
+  });
+  await openAccountScreen(page);
+  await expect(page.getByText("rider@example.com")).toBeVisible();
+  expect(await layoutFaults(page), "Account, signed in").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Account']")).toEqual([]);
+
+  const open = () =>
+    page.getByRole("button", { name: "Delete my account and data" }).click();
+  await open();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  expect(await layoutFaults(page), "delete dialog, open").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
+
+  await dialog.getByRole("button", { name: "Delete everything" }).click();
+  await expect(dialog.getByText("Deleting…")).toBeVisible();
+  expect(await layoutFaults(page), "delete dialog, deleting").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
+  release();
+  await expect(dialog.getByRole("alert")).toContainText("could not be deleted");
+  expect(await layoutFaults(page), "delete dialog, failed").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
 });

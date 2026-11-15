@@ -7,13 +7,14 @@ import {
   type TokenPlayer,
   type Track,
 } from "@turbo/core";
+import { announceConnection } from "./connectionEvents.js";
 
 const configuredToken: unknown = import.meta.env?.VITE_APPLE_MUSIC_TOKEN;
 export const APPLE_MUSIC_DEVELOPER_TOKEN: string =
   typeof configuredToken === "string" ? configuredToken : "";
 
-const USER_KEY = "apple-music-sign-in";
-const SOURCES_KEY = "apple-music-sources";
+export const USER_KEY = "apple-music-sign-in";
+export const SOURCES_KEY = "apple-music-sources";
 const SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js";
 const LOAD_WAIT_MS = 10_000;
 const PAGE_LIMIT = 100;
@@ -264,12 +265,14 @@ export function localStorageAppleMusicTokenStore(): AppleMusicTokenStore {
       try {
         localStorage.setItem(USER_KEY, token);
       } catch {}
+      announceConnection("appleMusicToken");
     },
     clear() {
       fallback = null;
       try {
         localStorage.removeItem(USER_KEY);
       } catch {}
+      announceConnection("appleMusicToken");
     },
   };
 }
@@ -296,6 +299,7 @@ export function localStorageAppleMusicSourceStore(): MusicSourceStore {
       try {
         localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
       } catch {}
+      announceConnection("appleMusicSources");
     },
   };
 }

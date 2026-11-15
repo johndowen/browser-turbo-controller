@@ -1,0 +1,10 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "steps": [
+    { "click": "Settings" },
+    { "click": "Account" },
+    { "shot": "account-signed-in" },
+    { "click": "Delete my account and data" },
+    { "shot": "account-delete-dialog" }
+  ]
+}

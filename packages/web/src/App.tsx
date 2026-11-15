@@ -13,6 +13,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { AccountScreen } from "./AccountScreen.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -41,9 +42,14 @@ import {
   type RideScreenProps,
 } from "./RideScreen.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
+import { startRideSync } from "./rideSync.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
+import {
+  type SettingsSyncController,
+  startSettingsSync,
+} from "./settingsSync.js";
 import {
   browserSpotifyLink,
   localStorageMusicSourceStore,
@@ -63,6 +69,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
+import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -79,6 +86,9 @@ export function App() {
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);
+  const [account, setAccount] = useState(() =>
+    new URLSearchParams(window.location.search).has("account"),
+  );
   const [openConnections, setOpenConnections] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   const memory = useRef(localStorageMemory()).current;
@@ -144,17 +154,50 @@ export function App() {
   );
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
+  const sync = useRef<SettingsSyncController | null>(null);
+  const rideSync = useRef<{ trigger(fresh?: boolean): void } | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
     void requestPersistentStorage();
     indexedDbLibraryStore()
-      .then((store) => Library.open(store, () => crypto.randomUUID()))
+      .then((raw) => {
+        const open = () =>
+          Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
+        const reload = () =>
+          void open().then((lib) => {
+            setLibrary(lib);
+            setDataVersion((v) => v + 1);
+          });
+        const settings = startSettingsSync({ store: raw, onApplied: reload });
+        const workouts = startWorkoutSync({
+          store: settings.store,
+          onApplied: reload,
+        });
+        const plans = startPlanSync({
+          store: workouts.store,
+          onApplied: reload,
+        });
+        sync.current = {
+          store: plans.store,
+          trigger: (fresh) => {
+            rideSync.current?.trigger(fresh);
+            settings.trigger(fresh);
+            workouts.trigger(fresh);
+            plans.trigger(fresh);
+          },
+        };
+        return open();
+      })
       .then(setLibrary)
       .catch((e: unknown) => setError(message(e)));
     indexedDbRideFileStore((e) => setWriteError(message(e)))
       .then(async (store) => {
         setRideFiles(store);
+        rideSync.current = startRideSync({
+          store,
+          onApplied: () => setDataVersion((v) => v + 1),
+        });
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
@@ -209,8 +252,13 @@ export function App() {
 
   const close = () => {
     setRiding(null);
+    rideSync.current?.trigger();
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
+
+  useEffect(() => {
+    if (screen !== "settings") setAccount(false);
+  }, [screen]);
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
@@ -258,6 +306,13 @@ export function App() {
           }}
           onClose={close}
         />
+      ) : library && screen === "settings" && account ? (
+        <AccountScreen
+          onBack={() => {
+            setAccount(false);
+            sync.current?.trigger(true);
+          }}
+        />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
           onBack={() => setHelp(false)}
@@ -276,6 +331,7 @@ export function App() {
           appleMusic={appleMusic}
           appleMusicSources={appleMusicSources}
           onOpenHelp={() => setHelp(true)}
+          onOpenAccount={() => setAccount(true)}
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}

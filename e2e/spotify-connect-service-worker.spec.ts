@@ -49,6 +49,7 @@ async function openSettingsWithWorkerActive(page: Page) {
   await page
     .locator(".section", { hasText: "Connections" })
     .locator("summary")
+    .first()
     .click();
 }
 

@@ -251,7 +251,10 @@ if (files.length === 0) {
 }
 
 if (!process.env.SHOTS_REUSE_BUILD)
-  execSync("pnpm build", { stdio: "inherit" });
+  execSync("pnpm build", {
+    stdio: "inherit",
+    env: { ...process.env, VITE_CLERK_PUBLISHABLE_KEY: "pk_test_shots" },
+  });
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const server = await serve();

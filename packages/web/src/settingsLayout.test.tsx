@@ -32,6 +32,24 @@ const setup = renderToStaticMarkup(
   <SetupFlow library={library} onDone={() => undefined} />,
 );
 
+describe("Settings privacy statement", () => {
+  it("says what is stored, who sees it, that nothing is sold, and how long it is kept", () => {
+    const text = settings.replace(/<[^>]+>/g, " ");
+    for (const part of [
+      "What is stored",
+      "sign-in service",
+      "database host",
+      "file host",
+      "Owner",
+      "Nothing is sold or shared",
+      "30 days",
+      "backups age out",
+      "Delete my account and data",
+    ])
+      expect(text).toContain(part);
+  });
+});
+
 describe("Settings layout", () => {
   it("has Profile, Appearance, Connections and Data as collapsible sections in one centred column", () => {
     for (const name of ["Profile", "Appearance", "Connections", "Data"])

@@ -1,0 +1,224 @@
+import { neon } from "@neondatabase/serverless";
+import type { AccountDb } from "./account.js";
+import type { PlansDb } from "./plans.js";
+import type { RidesDb } from "./rides.js";
+import type { SettingsDb } from "./settings.js";
+import type { WorkoutsDb } from "./workouts.js";
+export interface Db {
+  touchRider(userId: string): Promise<{ createdAt: string }>;
+}
+
+export const neonDb = (url: string): Db => {
+  const sql = neon(url);
+  return {
+    async touchRider(userId) {
+      await sql`create table if not exists riders (
+        user_id text primary key,
+        created_at timestamptz not null default now()
+      )`;
+      const rows = await sql`
+        insert into riders (user_id) values (${userId})
+        on conflict (user_id) do update set user_id = excluded.user_id
+        returning created_at`;
+      const first = rows[0];
+      return { createdAt: new Date(first?.created_at).toISOString() };
+    },
+  };
+};
+
+export const neonSettingsDb = (url: string): SettingsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_settings (
+    user_id text not null,
+    key text not null,
+    value jsonb,
+    at double precision not null,
+    primary key (user_id, key)
+  )`;
+  return {
+    async allSettings(userId) {
+      await ready;
+      const rows = await sql`
+        select key, value, at from rider_settings where user_id = ${userId}`;
+      return Object.fromEntries(
+        rows.map((r) => [r.key, { value: r.value, at: Number(r.at) }]),
+      );
+    },
+    async putSetting(userId, key, setting) {
+      await ready;
+      await sql`
+        insert into rider_settings (user_id, key, value, at)
+        values (${userId}, ${key}, ${JSON.stringify(setting.value)}::jsonb, ${setting.at})
+        on conflict (user_id, key) do update
+          set value = excluded.value, at = excluded.at
+          where rider_settings.at <= excluded.at`;
+    },
+  };
+};
+
+export const neonWorkoutsDb = (url: string): WorkoutsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_workouts (
+    user_id text not null,
+    id text not null,
+    deleted boolean not null default false,
+    name text not null default '',
+    body text not null default '',
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+  return {
+    async allWorkouts(userId) {
+      await ready;
+      const rows = await sql`
+        select id, deleted, name, body, at from rider_workouts
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        deleted: Boolean(r.deleted),
+        name: String(r.name),
+        text: String(r.body),
+        at: Number(r.at),
+      }));
+    },
+    async putWorkout(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_workouts (user_id, id, deleted, name, body, at)
+        values (${userId}, ${row.id}, ${row.deleted}, ${row.name}, ${row.text}, ${row.at})
+        on conflict (user_id, id) do update
+          set deleted = excluded.deleted, name = excluded.name,
+              body = excluded.body, at = excluded.at
+          where rider_workouts.at < excluded.at`;
+    },
+    async purgeMarkers(before) {
+      await ready;
+      const rows = await sql`
+        delete from rider_workouts where deleted and at < ${before}
+        returning id`;
+      return rows.length;
+    },
+  };
+};
+
+export const neonPlansDb = (url: string): PlansDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_plans (
+    user_id text not null,
+    id text not null,
+    deleted boolean not null default false,
+    name text not null default '',
+    body text not null default '',
+    load double precision,
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+  return {
+    async allPlans(userId) {
+      await ready;
+      const rows = await sql`
+        select id, deleted, name, body, load, at from rider_plans
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        deleted: Boolean(r.deleted),
+        name: String(r.name),
+        text: String(r.body),
+        load: r.load === null ? null : Number(r.load),
+        at: Number(r.at),
+      }));
+    },
+    async putPlan(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_plans (user_id, id, deleted, name, body, load, at)
+        values (${userId}, ${row.id}, ${row.deleted}, ${row.name}, ${row.text}, ${row.load}, ${row.at})
+        on conflict (user_id, id) do update
+          set deleted = excluded.deleted, name = excluded.name,
+              body = excluded.body, load = excluded.load, at = excluded.at
+          where rider_plans.at < excluded.at`;
+    },
+    async purgePlanMarkers(before) {
+      await ready;
+      const rows = await sql`
+        delete from rider_plans where deleted and at < ${before}
+        returning id`;
+      return rows.length;
+    },
+  };
+};
+
+export const neonRidesDb = (url: string): RidesDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_rides (
+    user_id text not null,
+    id text not null,
+    started_at double precision not null,
+    duration_seconds double precision not null,
+    load double precision,
+    source text not null,
+    name text not null,
+    pointer text not null,
+    primary key (user_id, id)
+  )`;
+  const toRow = (r: Record<string, unknown>) => ({
+    id: String(r.id),
+    startedAt: Number(r.started_at),
+    durationSeconds: Number(r.duration_seconds),
+    load: r.load === null ? null : Number(r.load),
+    source: String(r.source),
+    name: String(r.name),
+    pointer: String(r.pointer),
+  });
+  return {
+    async listRides(userId) {
+      await ready;
+      const rows = await sql`
+        select id, started_at, duration_seconds, load, source, name, pointer
+        from rider_rides where user_id = ${userId}`;
+      return rows.map(toRow);
+    },
+    async getRide(userId, id) {
+      await ready;
+      const rows = await sql`
+        select id, started_at, duration_seconds, load, source, name, pointer
+        from rider_rides where user_id = ${userId} and id = ${id}`;
+      return rows[0] ? toRow(rows[0]) : null;
+    },
+    async insertRide(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_rides
+          (user_id, id, started_at, duration_seconds, load, source, name, pointer)
+        values (${userId}, ${row.id}, ${row.startedAt}, ${row.durationSeconds},
+          ${row.load}, ${row.source}, ${row.name}, ${row.pointer})
+        on conflict (user_id, id) do nothing`;
+    },
+    async allPointers() {
+      await ready;
+      const rows = await sql`select pointer from rider_rides`;
+      return rows.map((r) => String(r.pointer));
+    },
+  };
+};
+
+const RIDER_TABLES = [
+  "rider_settings",
+  "rider_workouts",
+  "rider_plans",
+  "rider_rides",
+  "riders",
+] as const;
+
+export const neonAccountDb = (url: string): AccountDb => {
+  const sql = neon(url);
+  return {
+    async deleteRider(userId) {
+      for (const table of RIDER_TABLES) {
+        const found = await sql`select to_regclass(${table}) as t`;
+        if (found[0]?.t === null) continue;
+        await sql.query(`delete from ${table} where user_id = $1`, [userId]);
+      }
+    },
+  };
+};

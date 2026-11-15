@@ -2,3 +2,6 @@ packages:
   - packages/*
 patchedDependencies:
   "@ai-hero/sandcastle@0.14.0": patches/@ai-hero__sandcastle@0.14.0.patch
+overrides:
+  undici: ">=6.29.1"
+  zod@<4.6.6: ">=4.6.6"

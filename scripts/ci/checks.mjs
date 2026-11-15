@@ -1,4 +1,7 @@
-export const BUILD_ENV = { VITE_SPOTIFY_CLIENT_ID: "e2e-client" };
+export const BUILD_ENV = {
+  VITE_SPOTIFY_CLIENT_ID: "e2e-client",
+  VITE_CLERK_PUBLISHABLE_KEY: "pk_test_e2e",
+};
 
 export const CHECKS = [
   {

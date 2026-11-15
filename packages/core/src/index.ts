@@ -220,6 +220,7 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
+export * from "./rideSync.js";
 export {
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,
@@ -233,6 +234,7 @@ export {
   type SensorLink,
   type SensorOptions,
 } from "./sensors.js";
+export * from "./settingsSync.js";
 export type {
   EnergyTier,
   MusicSources,
@@ -311,4 +313,5 @@ export {
   type WorkoutModel,
 } from "./workoutModel.js";
 export * from "./workoutModelEdit.js";
+export * from "./workoutSync.js";
 export { ZONES, type Zone, zoneOf } from "./zones.js";

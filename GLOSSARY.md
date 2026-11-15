@@ -133,8 +133,12 @@ The highest heart rate, in beats per minute, the Rider can hold for about an hou
 _Avoid_: LTHR, max heart rate (a different number)
 
 **Profile**:
-The Rider's own numbers: FTP, weight, Threshold Heart Rate, and the starting Fitness and Fatigue they entered with the date they apply to. Stored in this browser; there are no accounts.
-_Avoid_: Account, user, preferences
+The Rider's own numbers: FTP, weight, Threshold Heart Rate, and the starting Fitness and Fatigue they entered with the date they apply to. Stored in this browser until syncing is built (see ADR 0013).
+_Avoid_: user, preferences
+
+**Account**:
+The Rider's optional sign-in (Google or an emailed code), shown on the Account screen reached from Settings. Signing in is never needed to ride, and the app works signed out exactly as before. It is separate from the Profile, which holds the Rider's numbers.
+_Avoid_: login, user
 
 **Settings**:
 The screen where the Rider manages their Profile, their integrations with outside services, and their data (back up, restore, delete). A first-run setup flow asks for the Profile numbers the first time the app opens.

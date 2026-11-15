@@ -35,7 +35,7 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
-    command: `${reuseBuild ? "" : "VITE_SPOTIFY_CLIENT_ID=e2e-client pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `${reuseBuild ? "" : "VITE_SPOTIFY_CLIENT_ID=e2e-client VITE_CLERK_PUBLISHABLE_KEY=pk_test_e2e pnpm build && "}pnpm --filter web preview --host 127.0.0.1 --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
