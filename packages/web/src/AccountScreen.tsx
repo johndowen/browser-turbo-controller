@@ -173,7 +173,6 @@ function AccountBody({
                 onClick={() =>
                   void run(async () => {
                     await deleteAccountData(auth, fetcher);
-                    setConfirming(false);
                     setDeleted(true);
                     try {
                       await auth.signOut();

@@ -5,6 +5,9 @@ import { clerkAuth } from "./_lib/auth.js";
 import { vercelAccountBlobs } from "./_lib/blobStore.js";
 import { neonAccountDb } from "./_lib/db.js";
 
+const isNotFound = (e: unknown) =>
+  typeof e === "object" && e !== null && "status" in e && e.status === 404;
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secretKey = process.env.CLERK_SECRET_KEY;
   const databaseUrl = process.env.DATABASE_URL;
@@ -25,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           try {
             await clerk.users.deleteUser(userId);
           } catch (e) {
-            if ((e as { status?: number }).status !== 404) throw e;
+            if (!isNotFound(e)) throw e;
           }
         },
       },
