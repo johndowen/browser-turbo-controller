@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
 import { formatClock } from "./format.js";
+import { Icon } from "./icons.js";
 import { RemoteMusic } from "./RemoteMusic.js";
 import { RemoteReadouts, STALE_AFTER_MS } from "./RemoteReadouts.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
@@ -173,16 +174,15 @@ export function RemotePage({
         </Card>
         <Button
           variant="primary"
-          block
           className="remote-page__action"
           disabled={reconnecting || ride.over}
           onClick={() => send(ride.paused ? "resume" : "pause")}
         >
+          <Icon name={ride.paused ? "play" : "pause"} />
           {ride.paused ? "Resume" : "Pause"}
         </Button>
         <section className="remote-page__row" aria-label="Intensity">
           <Button
-            block
             disabled={
               reconnecting ||
               ride.over ||
@@ -197,7 +197,6 @@ export function RemotePage({
             <b>{100 + ride.adjustment}%</b>
           </output>
           <Button
-            block
             disabled={
               reconnecting ||
               ride.over ||
@@ -210,17 +209,17 @@ export function RemotePage({
         </section>
         <section className="remote-page__row">
           <Button
-            block
             disabled={reconnecting || ride.over || ride.paused}
             onClick={() => send("skip", ride.lap)}
           >
+            <Icon name="skip" />
             Skip step
           </Button>
           <Button
-            block
             disabled={reconnecting || ride.over || ride.paused}
             onClick={() => send("lap", ride.lap)}
           >
+            <Icon name="lap" />
             Lap
           </Button>
         </section>

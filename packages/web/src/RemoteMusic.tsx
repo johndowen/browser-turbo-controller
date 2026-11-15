@@ -29,14 +29,13 @@ export function RemoteMusic(props: RemoteMusicProps) {
       </label>
       <div className="remote-page__row">
         <Button
-          block
           aria-pressed={music.muted}
           disabled={disabled}
           onClick={() => props.onMuted(!music.muted)}
         >
           {music.muted ? "Unmute" : "Mute"}
         </Button>
-        <Button block disabled={disabled} onClick={props.onNextSong}>
+        <Button disabled={disabled} onClick={props.onNextSong}>
           <Icon name="skip" />
           Next song
         </Button>

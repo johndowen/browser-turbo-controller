@@ -12,6 +12,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
   useEffect(() => remote.subscribe(refresh), [remote]);
   const secret = remote.secret();
   const connected = remote.connected();
+  const waiting = remote.waiting() && !connected;
   const link = secret ? pairingLink(window.location.href, secret) : null;
 
   return (
@@ -29,7 +30,11 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
             className="devices__state"
             tone={connected ? "ok" : "busy"}
           >
-            {connected ? "Remote connected" : "Remote paired, not connected"}
+            {connected
+              ? "Remote connected"
+              : waiting
+                ? "Waiting for your phone to scan the QR"
+                : "Remote paired, not connected"}
           </StatusPill>
         ) : (
           <StatusPill className="devices__state" tone="idle">
@@ -38,31 +43,44 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
         )}
       </div>
       <div className="devices__actions">
-        <Button
-          onClick={() => {
-            remote.pair();
-            setShowing(true);
-          }}
-        >
-          {secret ? "Pair a different Remote" : "Pair a Remote"}
-        </Button>
-        {secret ? (
-          <Button onClick={() => setShowing((open) => !open)}>
-            {showing ? "Hide QR" : "Show QR"}
-          </Button>
-        ) : null}
-        {secret ? (
+        {waiting ? (
           <Button
             onClick={() => {
               remote.forget();
               setShowing(false);
             }}
           >
-            Forget Remote
+            Cancel
           </Button>
-        ) : null}
+        ) : (
+          <>
+            <Button
+              onClick={() => {
+                remote.pair();
+                setShowing(true);
+              }}
+            >
+              {secret ? "Pair a different Remote" : "Pair a Remote"}
+            </Button>
+            {secret ? (
+              <Button onClick={() => setShowing((open) => !open)}>
+                {showing ? "Hide QR" : "Show QR"}
+              </Button>
+            ) : null}
+            {secret ? (
+              <Button
+                onClick={() => {
+                  remote.forget();
+                  setShowing(false);
+                }}
+              >
+                Forget Remote
+              </Button>
+            ) : null}
+          </>
+        )}
       </div>
-      {link && showing ? (
+      {link && (showing || waiting) ? (
         <div className="remote-pairing">
           <QrCode text={link} label="Pairing QR that opens the Remote" />
           <p>Scan this with your phone, or open this link on it:</p>

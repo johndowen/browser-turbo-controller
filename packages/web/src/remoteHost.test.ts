@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createRemoteHost } from "./remoteHost.js";
 import {
   handshakeKey,
+  hostConfirmed,
   hostPairing,
   type PairingStorage,
   pairingLink,
@@ -31,6 +32,7 @@ function setup(storage: PairingStorage | null = memoryStorage()) {
   const made: { secret: string; link: Link; remoteEnd: Link }[] = [];
   const host = createRemoteHost({
     pairing: hostPairing(() => storage),
+    confirmed: hostConfirmed(() => storage),
     makeLink(secret) {
       const [link, remoteEnd] = linkedPair();
       made.push({ secret, link, remoteEnd });
@@ -61,6 +63,26 @@ describe("the Remote on the host", () => {
       makeLink: () => linkedPair()[0],
     });
     expect(again.secret()).toBe(host.secret());
+  });
+
+  it("waits for the phone until one has connected, and remembers that it did", () => {
+    const { host, made, storage } = setup();
+    host.start();
+    expect(host.waiting()).toBe(false);
+    host.pair();
+    expect(host.waiting()).toBe(true);
+    made[0]?.remoteEnd.connect();
+    expect(host.waiting()).toBe(false);
+    const again = createRemoteHost({
+      pairing: hostPairing(() => storage),
+      confirmed: hostConfirmed(() => storage),
+      makeLink: () => linkedPair()[0],
+    });
+    expect(again.waiting()).toBe(false);
+    host.pair();
+    expect(host.waiting()).toBe(true);
+    host.forget();
+    expect(host.waiting()).toBe(false);
   });
 
   it("pairing another Remote replaces the first and closes its link", () => {

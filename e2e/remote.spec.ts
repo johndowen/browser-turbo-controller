@@ -28,6 +28,13 @@ test("pairs a Remote by link, connects over WebRTC, reconnects after reloads, fo
   await remoteCard(page)
     .getByRole("button", { name: "Pair a Remote", exact: true })
     .click();
+  await expect(remoteCard(page)).toContainText("Waiting for your phone");
+  await expect(
+    remoteCard(page).getByRole("button", { name: "Cancel", exact: true }),
+  ).toBeVisible();
+  await expect(
+    remoteCard(page).getByRole("button", { name: "Pair a different Remote" }),
+  ).toHaveCount(0);
 
   const link = await pairedLink(page);
   const secret = new URL(link).hash.slice(1);
@@ -58,7 +65,7 @@ test("pairs a Remote by link, connects over WebRTC, reconnects after reloads, fo
   const stored = await page.evaluate(() =>
     Object.keys(localStorage).filter((k) => k.startsWith("remote")),
   );
-  expect(stored).toEqual(["remote-pairing"]);
+  expect(stored).toEqual(["remote-pairing", "remote-pairing-confirmed"]);
 
   await remoteCard(page)
     .getByRole("button", { name: "Forget Remote", exact: true })
@@ -106,7 +113,7 @@ test("Delete all data removes the Remote pairing", async ({ page }) => {
   await remoteCard(page)
     .getByRole("button", { name: "Pair a Remote", exact: true })
     .click();
-  await expect(remoteCard(page)).toContainText("Remote paired");
+  await expect(remoteCard(page)).toContainText("Waiting for your phone");
   await page.goto("/settings");
   await page.locator("summary", { hasText: /^Data$/ }).click();
   await page

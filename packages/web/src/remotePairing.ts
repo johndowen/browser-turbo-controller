@@ -1,4 +1,5 @@
 const HOST_KEY = "remote-pairing";
+const CONFIRMED_KEY = "remote-pairing-confirmed";
 const REMOTE_KEY = "remote-paired-host";
 const SECRET_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -69,6 +70,9 @@ function pairingStore(key: string, storage: () => PairingStorage | null) {
 
 export const hostPairing = (storage = browserStorage) =>
   pairingStore(HOST_KEY, storage);
+
+export const hostConfirmed = (storage = browserStorage) =>
+  pairingStore(CONFIRMED_KEY, storage);
 
 export const remotePairing = (storage = browserStorage) =>
   pairingStore(REMOTE_KEY, storage);

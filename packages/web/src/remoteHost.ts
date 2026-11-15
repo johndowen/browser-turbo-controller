@@ -1,9 +1,10 @@
 import type { Link } from "@turbo/core";
-import { hostPairing, newSecret } from "./remotePairing.js";
+import { hostConfirmed, hostPairing, newSecret } from "./remotePairing.js";
 
 export interface RemoteHost {
   secret(): string | null;
   connected(): boolean;
+  waiting(): boolean;
   pair(): void;
   forget(): void;
   start(): void;
@@ -16,9 +17,11 @@ export interface RemoteHost {
 
 export function createRemoteHost(deps: {
   pairing?: ReturnType<typeof hostPairing>;
+  confirmed?: ReturnType<typeof hostConfirmed>;
   makeLink: (secret: string) => Link;
 }): RemoteHost {
   const pairing = deps.pairing ?? hostPairing();
+  const confirmed = deps.confirmed ?? hostConfirmed();
   const listeners = new Set<() => void>();
   let secret: string | null = pairing.read();
   let link: Link | null = null;
@@ -44,9 +47,11 @@ export function createRemoteHost(deps: {
   const connect = () => {
     disconnect();
     if (!started || secret === null) return;
+    const pairedSecret = secret;
     const mine = deps.makeLink(secret);
     link = mine;
     unwatch = mine.onState((state) => {
+      if (state === "connected") confirmed.write(pairedSecret);
       if (state === "connected" && latest !== null) mine.send(latest);
       changed();
     });
@@ -59,15 +64,18 @@ export function createRemoteHost(deps: {
   return {
     secret: () => secret,
     connected: () => link?.state() === "connected",
+    waiting: () => secret !== null && confirmed.read() !== secret,
     pair() {
       secret = newSecret();
       pairing.write(secret);
+      confirmed.clear();
       connect();
       changed();
     },
     forget() {
       secret = null;
       pairing.clear();
+      confirmed.clear();
       disconnect();
       changed();
     },
