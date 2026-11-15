@@ -63,6 +63,33 @@ describe("service worker script", () => {
     expect(buildServiceWorker(files)).toContain('request.mode === "navigate"');
   });
 
+  it("never answers or caches the Remote handshake", () => {
+    const listeners: Record<string, (event: unknown) => void> = {};
+    const fake = {
+      location: { origin: "https://app.test" },
+      addEventListener: (name: string, fn: (event: unknown) => void) => {
+        listeners[name] = fn;
+      },
+    };
+    new Function("self", "caches", "fetch", buildServiceWorker(files))(
+      fake,
+      { match: async () => undefined },
+      async () => undefined,
+    );
+    const answered: string[] = [];
+    for (const path of ["/api/handshake?key=k&slot=offer", "/index.html"]) {
+      listeners.fetch?.({
+        request: {
+          method: "GET",
+          url: `https://app.test${path}`,
+          mode: "cors",
+        },
+        respondWith: () => answered.push(path),
+      });
+    }
+    expect(answered).toEqual(["/index.html"]);
+  });
+
   it("leaves the Spotify sign-in callback page to the network", () => {
     const script = buildServiceWorker(files);
     expect(script).toContain("/spotify-callback.html");

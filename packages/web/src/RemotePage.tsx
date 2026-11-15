@@ -1,0 +1,249 @@
+import {
+  encodeRemoteCommand,
+  type Link,
+  type LinkState,
+  MAX_INTENSITY_ADJUSTMENT,
+  parseRemoteMessage,
+  type RemoteCommand,
+  type RemoteRideStatus,
+} from "@turbo/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Card, StatusPill } from "./components.js";
+import { formatClock } from "./format.js";
+import { Icon } from "./icons.js";
+import { RemoteMusic } from "./RemoteMusic.js";
+import { RemoteReadouts, STALE_AFTER_MS } from "./RemoteReadouts.js";
+import { remotePairing, secretFromFragment } from "./remotePairing.js";
+import { keepAwake } from "./wakeLock.js";
+import "./remote.css";
+
+export type RemoteView = "not-paired" | LinkState;
+
+const COPY: Record<
+  RemoteView,
+  { title: string; text: string; tone: "idle" | "busy" | "ok" }
+> = {
+  "not-paired": {
+    title: "Not paired",
+    text: "On your computer, open Devices, choose Pair a Remote and scan the QR.",
+    tone: "idle",
+  },
+  idle: {
+    title: "Waiting for the computer",
+    text: "Open Lactic Lair on your computer. This connects by itself.",
+    tone: "busy",
+  },
+  waiting: {
+    title: "Waiting for the computer",
+    text: "Open Lactic Lair on your computer. This connects by itself.",
+    tone: "busy",
+  },
+  connecting: {
+    title: "Connecting",
+    text: "Finding your computer on the Wi-Fi.",
+    tone: "busy",
+  },
+  unreachable: {
+    title: "Can't reach your computer",
+    text: "Your phone and computer must be on the same Wi-Fi.",
+    tone: "idle",
+  },
+  connected: {
+    title: "No Ride in progress",
+    text: "Start a Ride on your computer and it shows here.",
+    tone: "ok",
+  },
+};
+
+export function pairedSecret(
+  hash: string,
+  pairing = remotePairing(),
+): { secret: string | null; fromLink: boolean } {
+  const fromLink = secretFromFragment(hash);
+  if (fromLink) {
+    pairing.write(fromLink);
+    return { secret: fromLink, fromLink: true };
+  }
+  return { secret: pairing.read(), fromLink: false };
+}
+
+function rideStatusPill(ride: RemoteRideStatus): {
+  tone: "idle" | "busy" | "ok";
+  title: string;
+} {
+  if (ride.over) return { tone: "idle", title: "Ride over" };
+  if (ride.paused) return { tone: "busy", title: "Paused" };
+  return { tone: "ok", title: "Riding" };
+}
+
+export function RemotePage({
+  secret,
+  makeLink,
+}: {
+  secret: string | null;
+  makeLink: (secret: string) => Link;
+}) {
+  const [state, setState] = useState<LinkState>("waiting");
+  const [ride, setRide] = useState<RemoteRideStatus | null>(null);
+  const [outOfDate, setOutOfDate] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [cantReach, setCantReach] = useState(false);
+  const staleTimer = useRef<number | undefined>(undefined);
+  const linkRef = useRef<Link | null>(null);
+  useEffect(() => {
+    if (secret === null) return;
+    const link = makeLink(secret);
+    linkRef.current = link;
+    const stop = link.onState((next) => {
+      setState(next);
+      if (next === "unreachable") setCantReach(true);
+      else if (next === "connected") setCantReach(false);
+    });
+    const stopMessages = link.onMessage((text) => {
+      const message = parseRemoteMessage(text);
+      if (message.kind === "status") {
+        setOutOfDate(false);
+        setRide(message.status.ride);
+        setStale(false);
+        window.clearTimeout(staleTimer.current);
+        staleTimer.current = window.setTimeout(
+          () => setStale(true),
+          STALE_AFTER_MS,
+        );
+      } else if (message.kind === "update-needed") setOutOfDate(true);
+    });
+    link.connect();
+    const leaving = () => link.close();
+    const returning = (event: PageTransitionEvent) => {
+      if (event.persisted) link.connect();
+    };
+    window.addEventListener("pagehide", leaving);
+    window.addEventListener("pageshow", returning);
+    return () => {
+      window.removeEventListener("pagehide", leaving);
+      window.removeEventListener("pageshow", returning);
+      window.clearTimeout(staleTimer.current);
+      stop();
+      stopMessages();
+      linkRef.current = null;
+      link.close();
+    };
+  }, [secret, makeLink]);
+  useEffect(() => {
+    if (state !== "connected" || secret === null) return;
+    return keepAwake(navigator, document).stop;
+  }, [state, secret]);
+  const send = useCallback(
+    (command: RemoteCommand, lap?: number, value?: number) => {
+      linkRef.current?.send(encodeRemoteCommand(command, lap, value));
+    },
+    [],
+  );
+  let view: RemoteView = state;
+  if (secret === null) view = "not-paired";
+  else if (cantReach && state !== "connected") view = "unreachable";
+  const copy = COPY[view];
+  const reconnecting = ride !== null && state !== "connected";
+  if (view === "connected" && outOfDate)
+    return (
+      <main className="remote-page" aria-label="Remote">
+        <h1>Remote</h1>
+        <Card className="remote-page__status">
+          <StatusPill tone="busy">Update the page</StatusPill>
+          <p>This page is out of date. Close it and open it again to update.</p>
+        </Card>
+      </main>
+    );
+  if (ride && !cantReach)
+    return (
+      <main className="remote-page" aria-label="Remote">
+        <h1>Remote</h1>
+        <RemoteReadouts
+          readings={stale || reconnecting ? null : ride.readings}
+        />
+        <Card className="remote-page__status">
+          <StatusPill tone={reconnecting ? "busy" : rideStatusPill(ride).tone}>
+            {reconnecting ? "Reconnecting…" : rideStatusPill(ride).title}
+          </StatusPill>
+        </Card>
+        <Card className="remote-page__step">
+          <b>{ride.step?.name ?? "Ride over"}</b>
+          {ride.step?.secondsLeft == null ? null : (
+            <span>{formatClock(ride.step.secondsLeft)} left</span>
+          )}
+        </Card>
+        <Button
+          variant="primary"
+          className="remote-page__action"
+          disabled={reconnecting || ride.over}
+          onClick={() => send(ride.paused ? "resume" : "pause")}
+        >
+          <Icon name={ride.paused ? "play" : "pause"} />
+          {ride.paused ? "Resume" : "Pause"}
+        </Button>
+        <section className="remote-page__row" aria-label="Intensity">
+          <Button
+            disabled={
+              reconnecting ||
+              ride.over ||
+              ride.adjustment <= -MAX_INTENSITY_ADJUSTMENT
+            }
+            onClick={() => send("lower")}
+          >
+            −1%
+          </Button>
+          <output aria-label="Intensity as percent of Target">
+            <span>Intensity</span>
+            <b>{100 + ride.adjustment}%</b>
+          </output>
+          <Button
+            disabled={
+              reconnecting ||
+              ride.over ||
+              ride.adjustment >= MAX_INTENSITY_ADJUSTMENT
+            }
+            onClick={() => send("raise")}
+          >
+            +1%
+          </Button>
+        </section>
+        <section className="remote-page__row">
+          <Button
+            disabled={reconnecting || ride.over || ride.paused}
+            onClick={() => send("skip", ride.lap)}
+          >
+            <Icon name="skip" />
+            Skip step
+          </Button>
+          <Button
+            disabled={reconnecting || ride.over || ride.paused}
+            onClick={() => send("lap", ride.lap)}
+          >
+            <Icon name="lap" />
+            Lap
+          </Button>
+        </section>
+        <RemoteMusic
+          music={ride.music}
+          disabled={reconnecting || ride.over}
+          onVolume={(v) => send("volume", undefined, v)}
+          onMuted={(m) => send(m ? "mute" : "unmute")}
+          onNextSong={() => send("next-song")}
+        />
+      </main>
+    );
+  return (
+    <main className="remote-page" aria-label="Remote">
+      <h1>Remote</h1>
+      <Card className="remote-page__status">
+        <StatusPill tone={copy.tone}>{copy.title}</StatusPill>
+        <p>{copy.text}</p>
+        {view === "not-paired" ? null : (
+          <p className="remote-page__note">
+            Keep your phone on your computer's Wi-Fi.
+          </p>
+        )}
+      </Card>
+    </main>
+  );
+}

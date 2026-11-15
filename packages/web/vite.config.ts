@@ -1,6 +1,9 @@
 import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { handshakePlugin } from "./handshakePlugin.js";
 import { serviceWorkerPlugin } from "./pwa.js";
 
 function commitSha(): string {
@@ -13,15 +16,35 @@ function commitSha(): string {
   }
 }
 
+function devServer() {
+  const cert = process.env.DEV_HTTPS_CERT;
+  const key = process.env.DEV_HTTPS_KEY;
+  if (!cert || !key) return { host: "127.0.0.1", port: 5173, strictPort: true };
+  return {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    https: { cert: readFileSync(cert), key: readFileSync(key) },
+  };
+}
+
 export default defineConfig({
   define: {
     __COMMIT_SHA__: JSON.stringify(commitSha()),
     __CRASH_TEST__: JSON.stringify(!process.env.VERCEL),
   },
   base: "./",
-  build: { sourcemap: "hidden" },
-  server: { host: "127.0.0.1", port: 5173, strictPort: true },
-  plugins: [react(), serviceWorkerPlugin()],
+  build: {
+    sourcemap: "hidden",
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("index.html", import.meta.url)),
+        remote: fileURLToPath(new URL("remote.html", import.meta.url)),
+      },
+    },
+  },
+  server: devServer(),
+  plugins: [react(), serviceWorkerPlugin(), handshakePlugin()],
   test: {
     coverage: {
       provider: "v8",

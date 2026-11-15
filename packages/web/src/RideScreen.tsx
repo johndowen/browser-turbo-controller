@@ -2,9 +2,12 @@ import {
   type ActionResult,
   type AppleMusicAccount,
   addSuggestedPlaylists,
+  applyRemoteCommand,
   connectedMusicService,
   connectOnly,
   type Devices,
+  encodeRemoteStatus,
+  encodeUpdateNeeded,
   focusWarning,
   type Gap,
   lapTable,
@@ -15,12 +18,14 @@ import {
   type MusicSetup,
   type MusicSourceStore,
   mainZoneOfPercent,
+  parseRemoteMessage,
   prepareAppleMusic,
   prepareMusic,
   Ride,
   type RideFileStore,
   type RideOptions,
   type RideState,
+  remoteStatus,
   type SpotifyAccount,
   simulatedHeartRateStrap,
   simulatedTurbo,
@@ -29,14 +34,21 @@ import {
   ZONES,
   zoneOf,
 } from "@turbo/core";
-import { type ReactNode, useEffect, useReducer, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { ControlBar } from "./ControlBar.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
-import { Button, Chip, Notice } from "./components.js";
+import { Button, Chip, Notice, StatusPill } from "./components.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -51,6 +63,7 @@ import {
   SummaryStrip,
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
+import type { RemoteHost } from "./remoteHost.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre } from "./spotifyLink.js";
@@ -130,6 +143,7 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
+  readonly remote?: RemoteHost;
   readonly spotify?: SpotifyAccount;
   readonly musicSources?: MusicSourceStore;
   readonly appleMusic?: AppleMusicAccount;
@@ -146,6 +160,7 @@ export function RideScreen({
   rideFiles,
   devices,
   onOpenDevices,
+  remote,
   spotify,
   musicSources,
   appleMusic,
@@ -218,14 +233,50 @@ export function RideScreen({
     refresh();
   };
 
-  const act = (label: string, result: ActionResult) => {
+  const act = useCallback((label: string, result: ActionResult) => {
     setMessage(
       result.ok
         ? { text: label, bad: false }
         : { text: result.message, bad: true },
     );
     refresh();
-  };
+  }, []);
+
+  const [, refreshRemote] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => remote?.subscribe(refreshRemote), [remote]);
+  const remoteWasConnected = useRef(false);
+  const remoteConnected = remote?.connected() ?? false;
+  useEffect(() => {
+    if (remoteConnected) remoteWasConnected.current = true;
+  }, [remoteConnected]);
+  const liveRide = ride && !discarded ? ride : null;
+  const statusMessage = encodeRemoteStatus(remoteStatus(liveRide));
+  useEffect(() => {
+    if (!remote) return;
+    remote.publish(statusMessage);
+    const id = window.setInterval(() => remote.publish(statusMessage), 1000);
+    return () => window.clearInterval(id);
+  }, [remote, statusMessage]);
+  useEffect(
+    () => () => remote?.publish(encodeRemoteStatus(remoteStatus(null))),
+    [remote],
+  );
+  useEffect(
+    () =>
+      remote?.onMessage((text) => {
+        const message = parseRemoteMessage(text);
+        if (message.kind === "update-needed") remote.send(encodeUpdateNeeded());
+        else if (message.kind === "command" && liveRide)
+          applyRemoteCommand(
+            liveRide,
+            message.command,
+            act,
+            message.lap,
+            message.value,
+          );
+      }),
+    [remote, liveRide, act],
+  );
 
   const device = (label: string, change: () => void) => {
     change();
@@ -550,6 +601,19 @@ export function RideScreen({
       </header>
 
       <div className="ride-messages">
+        {remote?.connected() ? (
+          <StatusPill tone="ok" className="ride-remote">
+            Remote connected
+          </StatusPill>
+        ) : remote?.secret() && remoteWasConnected.current ? (
+          <StatusPill tone="idle" className="ride-remote">
+            Remote disconnected
+          </StatusPill>
+        ) : remote && !remote.secret() ? (
+          <Button compact className="ride-remote" onClick={onOpenDevices}>
+            Pair a Remote
+          </Button>
+        ) : null}
         {background ? (
           <Notice>
             This tab is in the background. Bring it to the front.

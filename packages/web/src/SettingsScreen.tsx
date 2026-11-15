@@ -61,6 +61,7 @@ export function SettingsScreen({
   onOpenAccount,
   connectionsOpen = false,
   deviceSearch,
+  onForgetRemote,
   spotify,
   musicSources,
   appleMusic,
@@ -76,6 +77,7 @@ export function SettingsScreen({
   onOpenAccount?: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
+  onForgetRemote?: () => void;
   spotify?: SpotifyAccount;
   musicSources?: MusicSourceStore;
   appleMusic?: AppleMusicAccount;
@@ -179,9 +181,13 @@ export function SettingsScreen({
       await deleteAllData({
         library,
         rides: rideFiles,
-        devices: deviceSearch
-          ? { clear: () => deviceSearch.forgetAll() }
-          : localStorageMemory(),
+        devices: {
+          clear: () => {
+            if (deviceSearch) deviceSearch.forgetAll();
+            else localStorageMemory().clear();
+            onForgetRemote?.();
+          },
+        },
       });
       onDataChanged();
       setBackup({ text: "All data deleted.", failed: false });

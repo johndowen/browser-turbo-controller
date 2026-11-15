@@ -29,7 +29,8 @@ export type IconName =
   | "log"
   | "grip"
   | "info"
-  | "warning";
+  | "warning"
+  | "remote";
 
 const PATHS: Record<IconName, ReactNode> = {
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
@@ -101,6 +102,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="4" y="3.5" width="16" height="17" rx="2" />
       <path d="M8 9h8M8 13h8M8 17h5" />
+    </>
+  ),
+  remote: (
+    <>
+      <rect x="7" y="3" width="10" height="18" rx="2" />
+      <path d="M11 18h2" />
     </>
   ),
   powerMeter: (

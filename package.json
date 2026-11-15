@@ -23,6 +23,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "dev:lan": "node scripts/dev-lan.mjs",
     "build": "pnpm --filter web build",
     "test": "pnpm -r --if-present test",
     "test:coverage": "pnpm -r --if-present test:coverage",
@@ -42,5 +43,8 @@
     "test:e2e": "playwright test",
     "typecheck:api": "tsc -p api/tsconfig.json",
     "typecheck:e2e": "pnpm --filter web exec tsc -p ../../e2e/tsconfig.json"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.11.3"
   }
 }

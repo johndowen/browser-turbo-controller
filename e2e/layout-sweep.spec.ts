@@ -5,6 +5,7 @@ import {
   mainMenu,
   openBlankWorkout,
   openSimulatedRide,
+  reopenWorkout,
   saveWorkout,
   simulator,
 } from "./helpers";
@@ -427,4 +428,81 @@ test("Account, signed in, and its delete dialog open, deleting and failed, fit t
   expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
+});
+
+test("the Devices screen fits the width with the Remote QR showing", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await page.goto("/devices");
+  await page
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  await expect(page.getByRole("img", { name: /Pairing QR/ })).toBeVisible();
+  expect(await layoutFaults(page), "Devices with the QR").toEqual([]);
+});
+
+for (const theme of ["dark", "light"]) {
+  test(`the Remote page fits the width in ${theme}, paired and not`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await context.newPage();
+    await page.addInitScript((choice) => {
+      localStorage.setItem("turbo-theme", choice);
+    }, theme);
+    await page.goto("/remote.html");
+    await expect(page.getByText("Not paired")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    expect(await layoutFaults(page), "Remote page, not paired").toEqual([]);
+    await page.goto(`/remote.html#${"a".repeat(32)}`);
+    await expect(page.getByText("Waiting for the computer")).toBeVisible();
+    expect(await layoutFaults(page), "Remote page, waiting").toEqual([]);
+    await context.close();
+  });
+}
+
+test("the Remote page fits the width paired to a Ride, paused and riding with readings", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const connect = { timeout: 45_000 };
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await page.goto("/devices");
+  await page
+    .locator(".devices__kind", { hasText: "Remote" })
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  const link = await page.locator(".remote-pairing__link").getAttribute("href");
+  if (!link) throw new Error("No pairing link shown");
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await expect(phone.getByText("No Ride in progress")).toBeVisible(connect);
+  expect(await layoutFaults(phone), "Remote, no Ride").toEqual([]);
+
+  await page.goto("/");
+  await reopenWorkout(page, "Short");
+  await openSimulatedRide(page);
+  await expect(phone.getByText("Paused", { exact: true })).toBeVisible(connect);
+  expect(await layoutFaults(phone), "Remote, paused").toEqual([]);
+
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(
+    phone.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible(connect);
+  await expect(phone.locator(".remote-readouts__target")).toHaveText(
+    /^Target \d+ W$/,
+  );
+  expect(await layoutFaults(phone), "Remote, riding").toEqual([]);
+  await context.close();
 });

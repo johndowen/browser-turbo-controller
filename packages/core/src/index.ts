@@ -86,6 +86,7 @@ export {
   INDOOR_BIKE_DATA,
   parseIndoorBikeData,
 } from "./ftms.js";
+export * from "./handshake.js";
 export {
   type IntervalsGet,
   intervalsIcuActivitySource,
@@ -188,6 +189,8 @@ export {
   type RiderValues,
   validateRider,
 } from "./profile.js";
+export * from "./remote.js";
+export * from "./remoteLink.js";
 export {
   type ActionResult,
   type Clock,

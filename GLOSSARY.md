@@ -80,6 +80,10 @@ _Avoid_: Restore, recover
 The state in which the Workout clock is stopped and no resistance is applied to the Turbo. A Resumed Ride starts Paused, and the Workout only continues when the Rider chooses to, so a crash mid-interval never restarts at high resistance.
 _Avoid_: Stopped, idle
 
+**Remote**:
+A phone or tablet paired to an Indoor Ride running on another device, which still drives the Turbo. From the bike it can Pause and Resume, apply an Intensity Adjustment, Skip a Step, mark a Lap, and change the Soundtrack's volume, mute or Next song, and it shows the live power against its Target, heart rate and cadence, whether the Ride is Paused, the Intensity Adjustment, and the current Step with its time left. It is not a second Ride screen: no dial, Lap table, Workout profile or summary. It cannot Finish or Discard a Ride, and the Ride never depends on it. A Rider pairs it once by scanning a QR code, needs no sign-in, and it is remembered by that browser until they Forget it; a browser has at most one.
+_Avoid_: Companion app, controller, second screen, mirror
+
 **Analysis**:
 The post-Ride review of a Ride File showing metrics such as intervals, in the style of intervals.icu.
 _Avoid_: Report, stats
@@ -133,7 +137,7 @@ The highest heart rate, in beats per minute, the Rider can hold for about an hou
 _Avoid_: LTHR, max heart rate (a different number)
 
 **Profile**:
-The Rider's own numbers: FTP, weight, Threshold Heart Rate, and the starting Fitness and Fatigue they entered with the date they apply to. Stored in this browser until syncing is built (see ADR 0013).
+The Rider's own numbers: FTP, weight, Threshold Heart Rate, and the starting Fitness and Fatigue they entered with the date they apply to. A signed-in Rider finds it on every browser; a signed-out Rider keeps it in this browser.
 _Avoid_: user, preferences
 
 **Account**:

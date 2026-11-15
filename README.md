@@ -17,6 +17,21 @@ pnpm lint       # Biome format + lint check (what CI runs)
 pnpm lint:fix   # auto-fix formatting and safe lint problems
 ```
 
+## Remote on a real phone locally
+
+iOS restricts insecure pages, so a plain `http://` Wi-Fi address won't do for the Remote. Run:
+
+```sh
+pnpm dev:lan
+```
+
+It needs `openssl`, makes a self-signed certificate once (in `.dev-cert/`, git-ignored) and serves the app over HTTPS on this machine's Wi-Fi address. It prints the address, like `https://192.168.1.20:5173/`.
+
+1. Put the phone on the same Wi-Fi as the computer.
+2. On the computer, open the printed address, go to Devices and choose Pair a Remote. The QR code opens the Remote page on the phone.
+3. The phone warns that the certificate is not trusted. Accept it once (Safari: Show Details, then visit this website). The warning comes back if the computer's Wi-Fi address changes.
+4. To open the Remote like an app, use Share, then Add to Home Screen. It opens on the Remote page and keeps the screen awake while connected.
+
 ## Spotify sign-in locally
 
 `pnpm dev` serves the app at `http://127.0.0.1:5173` (fixed port). Spotify refuses `localhost` as a redirect URI, so open that address and register `http://127.0.0.1:5173/spotify-callback.html` as a redirect URI in your Spotify app, next to the production one. Set `VITE_SPOTIFY_CLIENT_ID` to its client ID.

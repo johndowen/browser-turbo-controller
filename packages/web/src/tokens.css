@@ -1,4 +1,6 @@
 :root {
+  --color-qr-light: #ffffff;
+  --color-qr-dark: #000000;
   --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
@@ -16,6 +18,7 @@
   --text-md: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.75rem;
+  --text-display: clamp(5rem, 28vw, 9rem);
 
   --radius-sm: 6px;
   --radius-md: 12px;
