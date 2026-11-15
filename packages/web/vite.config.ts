@@ -1,8 +1,20 @@
+import { execSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { serviceWorkerPlugin } from "./pwa.js";
 
+function commitSha(): string {
+  const env = process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
+  if (env) return env;
+  try {
+    return execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+  } catch {
+    return "unknown";
+  }
+}
+
 export default defineConfig({
+  define: { __COMMIT_SHA__: JSON.stringify(commitSha()) },
   base: "./",
   server: { host: "127.0.0.1", port: 5173, strictPort: true },
   plugins: [react(), serviceWorkerPlugin()],

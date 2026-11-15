@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { Button, EmptyState } from "./components.js";
+import { reportCrash } from "./errorReporting.js";
 
 export function CrashScreen() {
   return (
@@ -27,6 +28,10 @@ export class CrashBoundary extends Component<{ children: ReactNode }, State> {
 
   static getDerivedStateFromError(): State {
     return { crashed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    reportCrash(error);
   }
 
   render() {
