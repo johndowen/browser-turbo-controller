@@ -74,7 +74,19 @@ jobs:
 
   browser:
     name: Browser check
+    needs: browser-shard
+    if: always()
     runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.browser-shard.result }}" = success
+
+  browser-shard:
+    name: Browser tests (shard ${{ matrix.shard }} of 8)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -88,16 +100,18 @@ jobs:
           VITE_SPOTIFY_CLIENT_ID: e2e-client
       - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm verify:pwa
-      - run: pnpm test:e2e
+        if: matrix.shard == 1
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/8
         env:
           E2E_REUSE_BUILD: "1"
       - run: pnpm shots
+        if: matrix.shard == 1
         env:
           SHOTS_REUSE_BUILD: "1"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-failures
+          name: playwright-failures-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
