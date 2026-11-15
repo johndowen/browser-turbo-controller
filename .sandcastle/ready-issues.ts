@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   configuredFilter,
   filterProblem,
+  mergedTicketNumbers,
   parseFilter,
   selectReady,
   type Ticket,
@@ -66,7 +67,13 @@ const tickets: Ticket[] = raw.map((r) => ({
         ).trim(),
       ),
 }));
-const { picked, skipped } = selectReady(tickets, parsed.terms, me);
+const merged = mergedTicketNumbers(
+  execFileSync("git", ["log", "--format=%s", "HEAD"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }).split("\n"),
+);
+const { picked, skipped } = selectReady(tickets, parsed.terms, me, merged);
 
 if (status) {
   console.log(`filter: ${filterText}  (you are ${me})`);
