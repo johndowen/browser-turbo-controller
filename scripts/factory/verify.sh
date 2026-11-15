@@ -17,6 +17,12 @@ steps='
     sed -n "/^CI checks:/,\$p" "$LOGS/ci.log"; echo "ci:all exit=$e"; exit $e
   '
 echo "secret scan over the full history"
+if [ "$kind" = "docker" ] && ! command -v gitleaks >/dev/null 2>&1 && [ ! -x ./gitleaks ]; then
+  tools="$(mktemp -d "${TMPDIR:-/tmp}/verify-tools-XXXXXX")"
+  trap 'rm -rf "$dir" "$tools"' EXIT
+  docker run --rm --entrypoint cat sandcastle:browser-turbo-controller /usr/local/bin/gitleaks > "$tools/gitleaks" \
+    && chmod +x "$tools/gitleaks" && export PATH="$tools:$PATH"
+fi
 node scripts/ci/secret-scan.mjs || exit 1
 if [ "$kind" = "docker" ]; then
   echo "verifying $(git rev-parse --short "$ref") in a container"

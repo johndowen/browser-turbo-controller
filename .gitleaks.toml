@@ -1,0 +1,14 @@
+title = "browser-turbo-controller"
+
+# Keep gitleaks' built-in rules; add the ones below.
+[extend]
+useDefault = true
+
+# The connection-token encryption key (ADR 0013): TOKEN_KEYS=<version>:<base64 of 32 bytes>.
+# A placeholder such as `TOKEN_KEYS=1:<base64>` and reads of process.env.TOKEN_KEYS do not match,
+# because the value must be 43 base64 characters plus one `=` of padding (44 in all).
+[[rules]]
+id = "token-keys"
+description = "Connection-token encryption key (TOKEN_KEYS) committed to the repository"
+regex = '''TOKEN_KEYS["']?\s*[:=]\s*["']?(?:\d+:[A-Za-z0-9+/]{43}=)'''
+keywords = ["token_keys"]

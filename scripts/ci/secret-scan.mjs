@@ -1,5 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const config = fileURLToPath(new URL("../../.gitleaks.toml", import.meta.url));
 
 const local = existsSync("./gitleaks") ? "./gitleaks" : "gitleaks";
 const found = spawnSync(local, ["--version"], { stdio: "ignore" });
@@ -18,7 +21,11 @@ if (shallow === "true") {
   );
   process.exit(2);
 }
-const scan = spawnSync(local, ["git", "--redact", "--verbose", "."], {
-  stdio: "inherit",
-});
+const scan = spawnSync(
+  local,
+  ["git", "--config", config, "--redact", "--verbose", "."],
+  {
+    stdio: "inherit",
+  },
+);
 process.exit(scan.status ?? 1);
