@@ -53,6 +53,19 @@ test("Pauses and Resumes a Ride from the Remote and the Ride screen follows", as
   await resume.click();
   await expect(page.locator(".ride-toast")).toHaveText("Resumed");
   await expect(pause).toBeVisible(CONNECT);
+
+  await expect(phone.locator(".remote-page__step")).toContainText("Main set");
+  await expect(phone.locator(".remote-page__step")).toContainText("left");
+  await phone.getByRole("button", { name: "+1%", exact: true }).click();
+  await expect(page.locator(".ride-toast")).toHaveText("Intensity raised");
+  await expect(
+    phone.getByLabel("Intensity as percent of Target"),
+  ).toContainText("101%");
+  await phone.getByRole("button", { name: "Lap", exact: true }).click();
+  await expect(page.locator(".ride-toast")).toHaveText("Lap added");
+  await phone.getByRole("button", { name: "Skip step", exact: true }).click();
+  await expect(page.locator(".ride-toast")).toHaveText("Step skipped");
+  await phone.screenshot({ path: "shots/remote-ride-phone.png" });
   await context.close();
 });
 

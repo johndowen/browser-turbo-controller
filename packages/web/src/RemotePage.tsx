@@ -2,12 +2,14 @@ import {
   encodeRemoteCommand,
   type Link,
   type LinkState,
+  MAX_INTENSITY_ADJUSTMENT,
   parseRemoteMessage,
   type RemoteCommand,
   type RemoteRideStatus,
 } from "@turbo/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
+import { formatClock } from "./format.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import { keepAwake } from "./wakeLock.js";
 import "./remote.css";
@@ -104,8 +106,8 @@ export function RemotePage({
     if (state !== "connected" || secret === null) return;
     return keepAwake(navigator, document).stop;
   }, [state, secret]);
-  const send = useCallback((command: RemoteCommand) => {
-    linkRef.current?.send(encodeRemoteCommand(command));
+  const send = useCallback((command: RemoteCommand, lap?: number) => {
+    linkRef.current?.send(encodeRemoteCommand(command, lap));
   }, []);
   const view: RemoteView = secret === null ? "not-paired" : state;
   const copy = COPY[view];
@@ -128,6 +130,12 @@ export function RemotePage({
             {rideStatusPill(ride).title}
           </StatusPill>
         </Card>
+        <Card className="remote-page__step">
+          <b>{ride.step?.name ?? "Ride over"}</b>
+          {ride.step?.secondsLeft == null ? null : (
+            <span>{formatClock(ride.step.secondsLeft)} left</span>
+          )}
+        </Card>
         <Button
           variant="primary"
           block
@@ -137,6 +145,42 @@ export function RemotePage({
         >
           {ride.paused ? "Resume" : "Pause"}
         </Button>
+        <section className="remote-page__row" aria-label="Intensity">
+          <Button
+            block
+            disabled={ride.over || ride.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
+            onClick={() => send("lower")}
+          >
+            −1%
+          </Button>
+          <output aria-label="Intensity as percent of Target">
+            <span>Intensity</span>
+            <b>{100 + ride.adjustment}%</b>
+          </output>
+          <Button
+            block
+            disabled={ride.over || ride.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+            onClick={() => send("raise")}
+          >
+            +1%
+          </Button>
+        </section>
+        <section className="remote-page__row">
+          <Button
+            block
+            disabled={ride.over || ride.paused}
+            onClick={() => send("skip", ride.lap)}
+          >
+            Skip step
+          </Button>
+          <Button
+            block
+            disabled={ride.over || ride.paused}
+            onClick={() => send("lap", ride.lap)}
+          >
+            Lap
+          </Button>
+        </section>
       </main>
     );
   return (

@@ -47,6 +47,33 @@
   color: var(--color-muted);
 }
 .remote-page__action {
-  min-height: 8rem;
+  min-height: 6rem;
   font-size: var(--text-xl);
+}
+.remote-page__step {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.remote-page__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.remote-page__row > * {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 4.5rem;
+}
+.remote-page__row output {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.remote-page button {
+  justify-content: center;
+  text-align: center;
 }

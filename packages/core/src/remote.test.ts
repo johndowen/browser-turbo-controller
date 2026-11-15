@@ -58,12 +58,21 @@ describe("the Remote's status", () => {
 
   it("says riding, then Paused, then over", () => {
     const { ride } = riding();
-    expect(remoteStatus(ride).ride).toEqual({ paused: false, over: false });
+    expect(remoteStatus(ride).ride).toMatchObject({
+      paused: false,
+      over: false,
+    });
     ride.pause();
-    expect(remoteStatus(ride).ride).toEqual({ paused: true, over: false });
+    expect(remoteStatus(ride).ride).toMatchObject({
+      paused: true,
+      over: false,
+    });
     ride.resume();
     ride.finish();
-    expect(remoteStatus(ride).ride).toEqual({ paused: false, over: true });
+    expect(remoteStatus(ride).ride).toMatchObject({
+      paused: false,
+      over: true,
+    });
   });
 
   it("shows a Resumed Ride as Paused", () => {
@@ -137,11 +146,105 @@ describe("applying a Remote command", () => {
   });
 });
 
+describe("Intensity, Skip and Lap from the Remote", () => {
+  it("raises and lowers like the on-screen buttons, with the same Ride File lines", () => {
+    const remote = riding();
+    const screen = riding();
+    const { acts, act } = recorder();
+    const before = remote.file.lines().length;
+    applyRemoteCommand(remote.ride, "raise", act);
+    applyRemoteCommand(remote.ride, "lower", act);
+    applyRemoteCommand(remote.ride, "lower", act);
+    screen.ride.adjust(1);
+    screen.ride.adjust(-1);
+    screen.ride.adjust(-1);
+    expect(acts.map((a) => a.label)).toEqual([
+      "Intensity raised",
+      "Intensity lowered",
+      "Intensity lowered",
+    ]);
+    expect(remote.file.lines().slice(before)).toEqual(
+      screen.file.lines().slice(before),
+    );
+    expect(remoteStatus(remote.ride).ride?.adjustment).toBe(-1);
+  });
+
+  it("is refused at the limit, as on screen", () => {
+    const { ride } = riding();
+    const { acts, act } = recorder();
+    for (let i = 0; i < 26; i++) applyRemoteCommand(ride, "raise", act);
+    expect(remoteStatus(ride).ride?.adjustment).toBe(25);
+    expect(acts.filter((a) => !a.result.ok)).toHaveLength(1);
+  });
+
+  it("Skip and Lap act once; a repeat aimed at an earlier Lap is ignored", () => {
+    const { ride, file, run } = riding();
+    run(5);
+    const { acts, act } = recorder();
+    const lap = remoteStatus(ride).ride?.lap;
+    expect(applyRemoteCommand(ride, "skip", act, lap)).toBe(true);
+    const lines = file.lines().length;
+    expect(applyRemoteCommand(ride, "skip", act, lap)).toBe(false);
+    expect(applyRemoteCommand(ride, "lap", act, lap)).toBe(false);
+    expect(applyRemoteCommand(ride, "lap", act)).toBe(false);
+    expect(file.lines()).toHaveLength(lines);
+    const next = remoteStatus(ride).ride?.lap;
+    expect(next).toBeGreaterThan(lap ?? 0);
+    expect(applyRemoteCommand(ride, "lap", act, next)).toBe(true);
+    expect(acts.map((a) => a.label)).toEqual(["Step skipped", "Lap added"]);
+  });
+
+  it("names the current Step with its time left", () => {
+    const { ride, run } = riding();
+    run(30);
+    expect(remoteStatus(ride).ride?.step).toEqual({
+      name: "Warmup",
+      secondsLeft: 569,
+    });
+  });
+
+  it("names repeats and the cool-down", () => {
+    const turbo = simulatedTurbo();
+    let now = 1_700_000_000_000;
+    const result = Ride.start({
+      name: "R",
+      text: "Hard\n2x\n-1m 100%\n-1m 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: simulatedHeartRateStrap(130),
+      clock: { now: () => now },
+      file: memoryRideFile(),
+    });
+    if (!result.ok) throw new Error(result.message);
+    turbo.setPedalling(true);
+    const tick = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        now += 1000;
+        result.ride.tick();
+      }
+    };
+    tick(10);
+    const step = remoteStatus(result.ride).ride?.step;
+    expect(step?.secondsLeft).toBe(51);
+    expect(step?.name).toMatch(/1\/2/);
+    tick(4 * 60);
+    expect(remoteStatus(result.ride).ride?.step).toEqual({
+      name: "Cool-down",
+      secondsLeft: null,
+    });
+  });
+});
+
 describe("Remote messages", () => {
   it("round-trips commands and status", () => {
     expect(parseRemoteMessage(encodeRemoteCommand("pause"))).toEqual({
       kind: "command",
       command: "pause",
+    });
+    expect(parseRemoteMessage(encodeRemoteCommand("skip", 3))).toEqual({
+      kind: "command",
+      command: "skip",
+      lap: 3,
     });
     const status = remoteStatus(riding().ride);
     expect(parseRemoteMessage(encodeRemoteStatus(status))).toEqual({
