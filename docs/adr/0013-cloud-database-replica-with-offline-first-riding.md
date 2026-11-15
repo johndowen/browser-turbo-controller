@@ -1,6 +1,6 @@
 # A cloud database holds the Rider's data, and riding stays offline-first
 
-The app is no longer local-only. A Rider signs in and reaches their Workout library, planned Workouts, calendar, profile and preferences, and finished Rides from any browser, so a new browser no longer means starting again. This supersedes the "local-only storage, no backend or accounts" statement in [ADR 0002](0002-chromium-desktop-only-web-bluetooth.md) and the "no database, no accounts" statement in [ADR 0006](0006-stateless-backend-for-strava-upload.md). The local-only model is deprecated.
+The app is no longer local-only. A Rider signs in and reaches their Workout library, planned Workouts, calendar, profile and preferences, and finished Rides from any browser, so a new browser no longer means starting again. This supersedes the "local-only storage, no backend or accounts" statement in [ADR 0002](0002-chromium-desktop-only-web-bluetooth.md). The local-only model is deprecated.
 
 **Riding never depends on the cloud.** Starting, riding, recording and finishing a Ride need no sign-in, no network and no server. The browser's local store ([ADR 0003](0003-indexeddb-rows-for-ride-file.md)) remains the place a Ride is written, and the cloud database is a replica that is brought up to date afterwards and retries on its own. A Rider who is signed out, offline, or whose session cannot be verified can still do everything they could before. Sync is never a reason to block, delay or lose a Ride.
 
@@ -12,7 +12,7 @@ The app is no longer local-only. A Rider signs in and reaches their Workout libr
 
 **Health data is encrypted in transit and at rest** on the server. The server's functions are the only way to the database; the browser never talks to it directly.
 
-**Consequences:** hosting now holds Rider data, so the project takes on privacy duties (what is stored, for how long, and how a Rider deletes their account and data) and a database and secrets to manage. The static-only `app-template-spa` no longer describes this app, a divergence already accepted in ADR 0006.
+**Consequences:** hosting now holds Rider data, so the project takes on privacy duties (what is stored, for how long, and how a Rider deletes their account and data) and a database and secrets to manage. The static-only `app-template-spa` no longer describes this app, a divergence accepted here.
 
 ## Not decided yet
 

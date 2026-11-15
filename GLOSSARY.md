@@ -57,7 +57,7 @@ One attempt by a Rider to perform a Workout on a Turbo in this app, during which
 _Avoid_: Session, workout (that is the plan)
 
 **Outdoor Ride**:
-A Ride the Rider did elsewhere, such as on the road, brought in from Strava. It has no Workout, Turbo, Ride File or Laps, and it may or may not have power data. Its Load comes from power when present, otherwise from heart rate against the Rider's Threshold Heart Rate.
+A Ride the Rider did elsewhere, such as on the road, brought in from intervals.icu or a FIT file. It has no Workout, Turbo, Ride File or Laps, and it may or may not have power data. Its Load comes from power when present, otherwise from heart rate against the Rider's Threshold Heart Rate.
 _Avoid_: Imported Ride, activity
 
 **Ride File**:
@@ -97,7 +97,7 @@ A Workout the Rider has put on a date in the Calendar, to be ridden later. It ke
 _Avoid_: Scheduled Workout, session, booking
 
 **Upload**:
-Sending a finished Ride to an outside service (intervals.icu, or Strava) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from Strava.
+Sending a finished Ride to an outside service (intervals.icu) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from that service.
 _Avoid_: Sync, share, send
 
 **Import**:
