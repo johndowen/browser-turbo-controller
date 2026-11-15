@@ -3,9 +3,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import * as sandcastle from "@ai-hero/sandcastle";
-import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { z } from "zod";
 import { preflight } from "./preflight.ts";
+import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
@@ -154,10 +154,13 @@ function commitsAhead(branch: string): number {
 }
 
 const blockers = await preflight(IMAGE);
-if (blockers.length > 0) {
+const chosen = configuredSandboxKind();
+if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
   process.exit(1);
 }
+const provider = () => newSandbox(chosen.kind, IMAGE);
+console.log(`Sandbox: ${chosen.kind}`);
 
 try {
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
@@ -165,7 +168,7 @@ try {
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
     const plan = await sandcastle.run({
-      sandbox: docker({ imageName: IMAGE }),
+      sandbox: await provider(),
       name: "planner",
       maxIterations: 1,
       agent: sandcastle.claudeCode(PLANNER_MODEL),
@@ -192,7 +195,7 @@ try {
       issues.map(async (issue) => {
         const sandbox = await sandcastle.createSandbox({
           branch: issue.branch,
-          sandbox: docker({ imageName: IMAGE }),
+          sandbox: await provider(),
           hooks,
           copyToWorktree,
         });
@@ -276,7 +279,7 @@ try {
     const merge = await sandcastle.run({
       hooks,
       branchStrategy: { type: "merge-to-head" },
-      sandbox: docker({ imageName: IMAGE }),
+      sandbox: await provider(),
       name: "merger",
       maxIterations: 1,
       agent: sandcastle.claudeCode(WORKER_MODEL),

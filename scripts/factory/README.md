@@ -1,15 +1,35 @@
 # Factory commands
 
-Four commands for the Sandcastle factory. They run inside WSL2 against the clone at `~/projects/browser-turbo-controller` (set `FACTORY_CLONE` to use another). From Windows, run them through the wrapper: `scripts/factory/wsl.sh <command>`.
+Every developer runs their own factory, on their own machine, for the tickets assigned to them (ADR 0015). Four commands drive it:
 
-| Command            | What it does                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `status`           | The clone's branch, whether the loop is running, its latest log, and the tickets it would pick up next.                    |
-| `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree, Docker or image is wrong.  |
-| `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` in a sandbox container, on a clean export of the ref (default `HEAD`). |
-| `ship [--dry-run]` | Pushes the clone's feature branch to origin and opens (or updates) its pull request into `main`. Never pushes to `main`.   |
+| Command            | What it does                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`           | The checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets it would pick up next.          |
+| `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do.      |
+| `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise. |
+| `ship [--dry-run]` | Pushes the feature branch to origin and opens (or updates) its pull request into `main`. Never pushes to `main`.                                  |
 
-`.sandcastle/.env` is per clone: the loop reads the WSL clone's copy, not the Windows checkout's.
+Where they run:
+
+- **macOS:** from the checkout the scripts are in, usually a feature worktree made with `scripts/new-worktree.sh feature/<name>`: `scripts/factory/launch.sh`. Launch from a normal terminal (or `! scripts/factory/launch.sh` in Claude Code), not from a shell that is already sandboxed, because macOS cannot nest Seatbelt sandboxes. `launch` keeps the Mac awake (`caffeinate -i`) while the loop runs. Closing the lid still sleeps it unless it is on power with an external display.
+- **Windows:** inside WSL2, against the clone at `~/projects/browser-turbo-controller` (ADR 0004). From Windows, run them through the wrapper: `scripts/factory/wsl.sh <command>`.
+- Set `FACTORY_CLONE` to point any of them at another checkout.
+
+`.sandcastle/.env` is per checkout: the loop reads the copy next to it (on Windows, the WSL clone's, not the Windows checkout's).
+
+## Sandboxes
+
+Agents run in the sandbox the [Sandcastle docs](https://github.com/mattpocock/sandcastle/blob/main/docs/guide/sandbox-providers.md) describe. The default depends on the OS, and `FACTORY_SANDBOX` in `.sandcastle/factory.env` overrides it:
+
+| Sandbox    | Default on | What it needs on the host                                                                                                                                                                                                                  |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `seatbelt` | macOS      | macOS 14+, and the tools the agents use: Node 22, pnpm via corepack (`corepack enable pnpm`), `claude`, `gh`, `jq`, `git`, and Playwright's Chromium (`pnpm exec playwright install chromium`).                                            |
+| `bwrap`    | (opt in)   | Bubblewrap (`sudo apt install bubblewrap`; on Ubuntu 24.04+ the AppArmor fix preflight prints) and the same tools as `seatbelt`.                                                                                                           |
+| `docker`   | elsewhere  | Docker Desktop (with WSL integration on Windows) and the image `sandcastle:browser-turbo-controller`, built from `.sandcastle/Dockerfile` with `pnpm exec sandcastle docker build-image --image-name sandcastle:browser-turbo-controller`. |
+
+A native sandbox (`seatbelt`, `bwrap`) runs your own tools with a fresh, private home, so the agents cannot see your `claude` or `gh` logins: they use the tokens in `.sandcastle/.env`. Each agent gets its own pnpm store and its own browser-test port. The Playwright browsers are shared read-only. Two Seatbelt fixes live in the repo: a pnpm patch to Sandcastle lets Chromium register its own Mach services (ADR 0015), and each sandbox gets a writable temp dir for Claude Code (`CLAUDE_CODE_TMPDIR`). Docker on a Mac does not work (the planner sees the Mac's `node_modules`), so keep `seatbelt` there. Homebrew's pnpm cannot switch to the pinned version inside the sandbox, so corepack's pnpm must come first on `PATH`; `launch` runs `corepack enable`, and preflight says so if it is wrong.
+
+A collaborator on a repo in someone else's personal account cannot use a fine-grained token there: use a classic token with the `repo` scope (see `.sandcastle/.env.example`). Preflight checks that the token can read this repo's issues.
 
 ## Which tickets a factory picks up
 
@@ -19,9 +39,11 @@ The filter is GitHub issue search terms: `assignee:<login>` (or `assignee:@me`),
 
 Agent filters should include `no:assignee`, so a ticket assigned to a person always belongs to that person's factory and two filters never match the same ticket. Example bug agent: `FACTORY_FILTER=label:bug label:P1 no:assignee`.
 
+Every ticket a factory files (a follow-up for an unmet criterion, a defect found in review, a human check) is assigned to the developer the factory runs for, so it stays in their queue. Each developer has their own human queue: at most 8 open `ready-for-human` tickets assigned to them (`humanLimit` in `scripts/gardener/plan.mjs`).
+
 ## Gardener
 
-A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core` and `packages/web`), and files one `ready-for-agent` ticket per violation, labelled `gardener` (dead-code findings also `dead-code`). A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 5 are open, and otherwise holds it back and says so.
+A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core` and `packages/web`), and files one `ready-for-agent` ticket per violation, labelled `gardener` (dead-code findings also `dead-code`). A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 8 are open, and otherwise holds it back and says so.
 
 `pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings.
 

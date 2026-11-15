@@ -1,5 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { factorySetting } from "./factorySetting.ts";
 
 export interface Ticket {
   number: number;
@@ -106,21 +105,7 @@ export function selectReady(
 }
 
 export function configuredFilter(): string {
-  if (process.env.FACTORY_FILTER !== undefined)
-    return process.env.FACTORY_FILTER;
-  const file = fileURLToPath(new URL("factory.env", import.meta.url));
-  if (existsSync(file)) {
-    const line = readFileSync(file, "utf8")
-      .split(/\r?\n/)
-      .find((l) => l.trim().startsWith("FACTORY_FILTER="));
-    if (line)
-      return line
-        .trim()
-        .slice("FACTORY_FILTER=".length)
-        .trim()
-        .replace(/^(["'])(.*)\1$/, "$2");
-  }
-  return DEFAULT_FILTER;
+  return factorySetting("FACTORY_FILTER") ?? DEFAULT_FILTER;
 }
 
 export function filterProblem(filter: string): string | null {
