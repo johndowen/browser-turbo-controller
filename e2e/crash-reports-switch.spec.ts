@@ -6,6 +6,7 @@ test("the crash reports switch is on by default, works by keyboard and survives 
 }) => {
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("Privacy", { exact: true }).click();
   await expect(
     page.getByText("Anonymous crash reports are sent to help fix bugs"),
   ).toBeVisible();
@@ -17,6 +18,7 @@ test("the crash reports switch is on by default, works by keyboard and survives 
   await expect(sw).not.toBeChecked();
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("Privacy", { exact: true }).click();
   await expect(
     page.getByRole("switch", { name: "Crash reports" }),
   ).not.toBeChecked();

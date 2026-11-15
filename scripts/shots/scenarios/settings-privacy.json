@@ -1,6 +1,7 @@
 {
   "steps": [
     { "click": "Settings" },
+    { "click": "Privacy" },
     { "click": { "css": "input[role=switch]" } },
     { "shot": "settings-privacy" }
   ]

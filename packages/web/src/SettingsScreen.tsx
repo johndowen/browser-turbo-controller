@@ -319,7 +319,7 @@ export function SettingsScreen({
             </p>
           ) : null}
         </Section>
-        <Section title="Privacy" defaultOpen>
+        <Section title="Privacy">
           <label className="settings__choice">
             <input
               type="checkbox"
