@@ -13,7 +13,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 4,
+  workers: process.env.CI ? 2 : 4,
   reporter:
     process.env.CI || !process.stdout.isTTY
       ? [["dot"], ["html", { open: "never" }], [wallTimeReporter]]

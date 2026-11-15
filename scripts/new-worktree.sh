@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-branch="${1:?usage: scripts/new-worktree.sh feature/<name>}"
+branch="${1:?usage: scripts/new-worktree.sh feature/<name> | security/<name>}"
+case "$branch" in
+  feature/?* | security/?*) ;;
+  *) echo "usage: scripts/new-worktree.sh feature/<name> | security/<name>" >&2; exit 1 ;;
+esac
 root="$(git rev-parse --show-toplevel)"
 dir="$root-wt"
 git fetch -q origin

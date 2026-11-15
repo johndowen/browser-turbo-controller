@@ -57,6 +57,38 @@ export function freePort(): Promise<number> {
   });
 }
 
+export const MAX_SOCKET_PATH = 103;
+const SANDCASTLE_DIR_BYTES = "/sandcastle-seatbelt-XXXXXX/tmp".length;
+const SOCKET_NAME_BYTES = "/tsx-4294967295/4294967295.pipe".length;
+const SHORT_TMP_BASE = "/private/tmp";
+
+export function socketPathLength(base: string): number {
+  return Buffer.byteLength(base) + SANDCASTLE_DIR_BYTES + SOCKET_NAME_BYTES;
+}
+
+export function nativeTmpBase(
+  platform: NodeJS.Platform,
+  tmp: string,
+  short: string = SHORT_TMP_BASE,
+): { base: string } | { error: string } {
+  if (platform !== "darwin" || socketPathLength(tmp) <= MAX_SOCKET_PATH)
+    return { base: tmp };
+  if (socketPathLength(short) <= MAX_SOCKET_PATH) return { base: short };
+  return {
+    error: `The temp path ${tmp} is too long for the sandbox's sockets on macOS, and ${short} cannot be used. Set TMPDIR to a short writable folder (under 40 characters), then launch again.`,
+  };
+}
+
+export function nativeTmpProblem(
+  kind: SandboxKind,
+  tmp: string = tmpdir(),
+  short?: string,
+): string | null {
+  if (kind === "docker") return null;
+  const result = nativeTmpBase(process.platform, tmp, short);
+  return "error" in result ? result.error : null;
+}
+
 export interface NativeExtras {
   e2ePort: number;
   claudeTmp?: string;
@@ -100,8 +132,11 @@ process.once("exit", () => {
 
 export async function newSandbox(kind: SandboxKind, image: string) {
   if (kind === "docker") return sandboxFor(kind, image);
+  const tmp = nativeTmpBase(process.platform, tmpdir());
+  if ("error" in tmp) throw new Error(tmp.error);
+  process.env.TMPDIR = tmp.base;
   const claudeTmp = realpathSync(
-    mkdtempSync(join(tmpdir(), "sandcastle-claude-")),
+    mkdtempSync(join(tmp.base, "sandcastle-claude-")),
   );
   claudeTmps.add(claudeTmp);
   return sandboxFor(kind, image, { e2ePort: await freePort(), claudeTmp });

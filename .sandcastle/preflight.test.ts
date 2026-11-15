@@ -49,6 +49,13 @@ describe("problemsFor", () => {
     );
   });
 
+  it("reports a filter that disagrees with the branch", () => {
+    assert.match(
+      problems({ laneProblem: "could match security tickets" })[0] ?? "",
+      /security/,
+    );
+  });
+
   it("reports uncommitted changes", () => {
     assert.match(problems({ dirty: true })[0] ?? "", /uncommitted/);
   });
@@ -135,6 +142,14 @@ describe("problemsFor", () => {
       nativeSandbox: "The seatbelt sandbox cannot start: nested. Fix: x",
     });
     assert.match(line ?? "", /seatbelt sandbox cannot start/);
+  });
+
+  it("stops with a line saying what to change when the temp path is too long", () => {
+    const [line] = problems({
+      ...healthySeatbelt,
+      tmpProblem: "The temp path /x is too long. Set TMPDIR to a short folder.",
+    });
+    assert.match(line ?? "", /Set TMPDIR/);
   });
 
   it("names the host tools a native sandbox is missing", () => {

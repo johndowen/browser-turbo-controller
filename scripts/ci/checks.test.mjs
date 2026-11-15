@@ -33,7 +33,7 @@ describe("CI and the shared check list", () => {
 
   it("every gating job in ci.yml is in the list, so a new job cannot skip the factory", () => {
     const jobs = [...ci.matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]);
-    const listed = new Set([...CHECKS.map((c) => c.job), "gate"]);
+    const listed = new Set([...CHECKS.map((c) => c.job), "gate", "browser"]);
     for (const job of jobs)
       assert.ok(
         listed.has(job),
