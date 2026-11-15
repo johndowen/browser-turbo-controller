@@ -8,4 +8,4 @@ Strava is upload-only: the app never downloads Rides or any other Strava data. S
 
 The Strava client sits behind an interface in core and is tested with a fake. Consequence: hosting now has a server component and a secret to manage, and the real end-to-end check needs the Rider's own Strava developer app.
 
-Amended by [ADR 0013](0013-cloud-database-replica-with-offline-first-riding.md): "no database, no accounts" no longer holds. Rider data now lives in a cloud database, behind server functions that verify the sign-in. Strava remains upload-only. Its tokens are now stored with the Rider's settings in the database, encrypted by the app.
+Amended by [ADR 0013](0013-cloud-database-replica-with-offline-first-riding.md): "no database, no accounts" no longer holds. Rider data now lives in a cloud database, behind server functions that verify the sign-in.
