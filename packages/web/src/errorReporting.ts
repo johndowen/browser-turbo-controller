@@ -24,6 +24,8 @@ export function scrubText(text: string): string {
     .replace(TOKEN_PATTERN, (m) => (m.startsWith("/") ? m : "[redacted]"));
 }
 
+export const NO_IP = "0.0.0.0";
+
 const KEPT_FIELDS = [
   "event_id",
   "timestamp",
@@ -42,7 +44,10 @@ export function scrubEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
     if (f.filename) kept.filename = urlToPath(f.filename);
     return kept;
   };
-  const out: Sentry.ErrorEvent = { type: undefined };
+  const out: Sentry.ErrorEvent = {
+    type: undefined,
+    user: { ip_address: NO_IP },
+  };
   for (const field of KEPT_FIELDS) {
     if (field in event)
       Object.assign(out, { [field]: Reflect.get(event, field) });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   crashReportsEnabled,
   initErrorReporting,
+  NO_IP,
   reportCrash,
   scrubEvent,
   scrubText,
@@ -68,6 +69,20 @@ describe("scrubbing", () => {
     );
     expect(event.release).toBe("sha1");
     expect(event.request).toEqual({ url: "/a" });
+  });
+  it("carries no IP address, location or user identity", () => {
+    const event = scrubEvent({
+      type: undefined,
+      message: "boom",
+      user: {
+        id: "r",
+        ip_address: "203.0.113.9",
+        geo: { city: "Leeds", country_code: "GB" },
+      },
+      contexts: { geo: { city: "Leeds" } },
+    });
+    expect(event.user).toEqual({ ip_address: NO_IP });
+    expect(JSON.stringify(event)).not.toMatch(/203\.113|Leeds|GB|"id"|geo/);
   });
 });
 
