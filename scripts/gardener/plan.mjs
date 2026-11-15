@@ -1,6 +1,6 @@
 import { findingBody, findingTitle } from "../dead-code/findings.mjs";
 
-export const humanLimit = 5;
+export const humanLimit = 8;
 
 const checkPrefix = "Repo check: ";
 
