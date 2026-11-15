@@ -9,3 +9,15 @@ Instead, `.github/workflows/release.yml` runs on every push to `main`. It runs t
 Deploying through the CLI also means the commit's author does not decide whether production deploys: Vercel's Hobby plan blocks Git-integration deployments of commits by non-owners, but a token deploy from CI is allowed on Hobby (confirmed by the owner in #292).
 
 Consequences: a red `main` stops production from moving, and GitHub's failure email is the alert. The real-browser PWA check gates every deploy. The `release` branch is never committed to by hand. `VITE_SPOTIFY_CLIENT_ID` and other build variables come from the Vercel project's production environment via `vercel pull`.
+
+## Release may reuse a pass for an identical tree (ticket #369)
+
+Release used to run the whole CI again on every merge, which cost about seven minutes. It now skips the checks whose result depends only on the contents of the tree (type check, lint, unit tests, build, installable-app check, end-to-end suite, screenshot suite) when it can prove that exactly this tree already passed them. The checks are defined once in `scripts/ci/checks.mjs`; the factory's final check (`pnpm ci:all`) runs the same list.
+
+**The proof.** The last job of a CI run, `gate` in `ci.yml`, needs every other job. Only when all of them passed does it upload an artifact named `ci-passed-<git tree hash>`, where the tree hash is `git rev-parse HEAD^{tree}` of the commit CI checked out (for a pull request, GitHub's merge of the head into the base). On a push to `main`, the Release job `prior` computes the tree hash of the pushed commit and asks the GitHub API for a non-expired artifact of that name. A git tree hash names the exact content of every file, so an equal hash means the same code, lockfile, workflow files and tests. When the base branch moved after the pull request's CI ran, the trees differ, no artifact is found, and Release runs every check, as before. Artifacts expire after 14 days, after which Release also runs everything.
+
+**What always runs again.** The dependency audit (it reads the advisory database, which changes without any commit) and the secret scan (it covers the whole history, which now includes the merge commit) are never skipped. A tree-only check is never skipped for a tree without the artifact, and `ci.yml` has no way to skip it for particular authors.
+
+**What this trusts.** Anyone who can run a CI job in this repo can create an artifact of that name, but only after every check passed on that tree, and a tree with a weakened `ci.yml` is a different tree from the reviewed one. The `production` environment boundary is unchanged: only `release` reads it, and `deploy.yml` still builds with the production variables, so it is not shared with CI's build.
+
+Pull requests now build once and share that build between the installable-app check, the end-to-end suite and the screenshot suite, which run in parallel. Chromium is cached by lockfile hash.

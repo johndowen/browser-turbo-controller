@@ -9,8 +9,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prior:
+    name: Find an identical tree that passed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      passed: ${{ steps.proof.outputs.passed }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: proof
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          found="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ci-passed-$tree&per_page=20" \
+            --jq '[.artifacts[] | select(.expired == false)] | length')"
+          if [ "${found:-0}" -gt 0 ]; then
+            echo "Tree $tree already passed every check; Release repeats only the audit and the secret scan."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No passing record for tree $tree; Release runs every check."
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
+    needs: prior
     uses: ./.github/workflows/ci.yml
+    with:
+      skip-tree-checks: ${{ needs.prior.outputs.passed == 'true' }}
 
   promote:
     name: Advance release and deploy

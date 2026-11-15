@@ -102,6 +102,13 @@ describe("problemsFor", () => {
     );
   });
 
+  it("says the image needs rebuilding when it has no gitleaks", () => {
+    assert.match(
+      problems({ imageHasGitleaks: false })[0] ?? "",
+      /no gitleaks.*Rebuild it/,
+    );
+  });
+
   it("reports every problem at once, one line each", () => {
     assert.equal(
       problems({ dirty: true, branch: "main", claudeAuth: false }).length,

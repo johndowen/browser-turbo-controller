@@ -3,14 +3,20 @@ name: CI
 on:
   pull_request:
   workflow_call:
+    inputs:
+      skip-tree-checks:
+        description: "Release only: an identical tree already passed the checks that depend on the tree alone (ADR 0007)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   typecheck:
     name: Type check
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,6 +30,7 @@ jobs:
 
   test:
     name: Tests
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -48,6 +55,7 @@ jobs:
 
   build:
     name: Build
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,9 +66,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          VITE_SPOTIFY_CLIENT_ID: "e2e-client"
 
   biome:
     name: Biome
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -75,13 +86,14 @@ jobs:
   browser:
     name: Browser check
     needs: browser-shard
-    if: always()
+    if: ${{ always() && !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:
       - run: test "${{ needs.browser-shard.result }}" = success
 
   browser-shard:
     name: Browser tests (shard ${{ matrix.shard }} of 4)
+    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -124,6 +136,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            shots/
           retention-days: 7
 
   audit:
@@ -146,4 +159,23 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
-      - run: ./gitleaks git --redact --verbose .
+      - run: node scripts/ci/secret-scan.mjs
+
+  gate:
+    name: All checks passed
+    needs:
+      [typecheck, test, build, biome, browser, browser-shard, audit, secrets]
+    if: ${{ !inputs.skip-tree-checks }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name the tree
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          mkdir proof && echo "$tree" > proof/tree
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-passed-${{ env.TREE }}
+          path: proof/tree
+          retention-days: 14

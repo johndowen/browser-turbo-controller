@@ -50,3 +50,7 @@ A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) r
 `pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings.
 
 To declare an export intentionally public or an entry point once, add it to `knip.json`: a file under `entry`, or `"ignoreIssues": {"<file>": ["exports"]}`. It is then never reported.
+
+## The final check is the CI check
+
+`pnpm ci:all` (`scripts/ci/run.mjs`) runs every check that gates production, from the one list in `scripts/ci/checks.mjs`: type check, lint, unit tests with coverage, build, installable-app check, the whole end-to-end suite, the whole screenshot suite, dependency audit and the secret scan over the full history. The merge step and `verify` run it, and CI's jobs run the same commands (`scripts/ci/checks.test.mjs` fails if the two differ). The secret scan needs `gitleaks` on `PATH` (the Docker image has it; rebuild the image after pulling this change; on the host, `brew install gitleaks`) and a full, not shallow, clone. Preflight reports a missing gitleaks.
