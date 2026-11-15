@@ -17,8 +17,9 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `localStorage` (default none): an object of keys to JSON values set before the app loads, e.g. a Spotify sign-in.
 - `expectCrash` (default false): the scenario crashes on purpose, so its console and page errors do not fail the run. Any other scenario still fails on them.
 - `start` (default none): a URL hash to open first, e.g. `"#catalogue"` for the component catalogue.
-- `{ "click": "Name" }`: press the button or link with that name (the Settings
-  section summaries count). `{ "click": { "css": "..." } }` uses a CSS selector.
+- `{ "click": "Name" }`: press the button or link with that name. Settings
+  section summaries are not buttons to Playwright: open one with
+  `{ "css": "summary:has(h3:text-is('Privacy'))" }`. `{ "click": { "css": "..." } }` uses a CSS selector.
 - `{ "type": { "css": "...", "text": "..." } }`: fill the first matching field with text.
 - `fakeSpotify` (default false): a Web Playback SDK that always works and a playlist API with long tracks, so a Ride with music can be shown.
 - `bluetooth` (default none): `"heart-rate-strap"` launches Chromium with Web Bluetooth and a simulated
