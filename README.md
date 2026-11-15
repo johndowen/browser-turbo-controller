@@ -86,6 +86,8 @@ Production is the `release` branch (ADR 0007). After a merge to `main`, `.github
 
 Setup: the `production` GitHub environment (restricted to `release`) holds the secret `VERCEL_TOKEN` (scoped to this team) and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Build variables such as `VITE_SPOTIFY_CLIENT_ID` are read from the Vercel project's Production environment by `vercel pull`.
 
+Accounts (ADR 0013) stay off until the Owner sets them up: create a Clerk project (Google and email code) and a Neon database on the Vercel Marketplace, set `VITE_CLERK_PUBLISHABLE_KEY` as a build variable, and `CLERK_SECRET_KEY` and `DATABASE_URL` as function secrets. Until `VITE_CLERK_PUBLISHABLE_KEY` is set the Account button is hidden and the app behaves as before. Redirect Google sign-in back to `/settings?account=1`.
+
 To see which commit is in production, open the latest production deployment in Vercel.
 
 ## Checks and the pre-commit hook

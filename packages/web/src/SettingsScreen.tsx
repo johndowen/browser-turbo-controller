@@ -19,6 +19,7 @@ import {
   localStorageAppleMusicSourceStore,
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
+import { accountEnabled } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
@@ -56,6 +57,7 @@ export function SettingsScreen({
   onRunSetup,
   onDataChanged,
   onOpenHelp,
+  onOpenAccount,
   connectionsOpen = false,
   deviceSearch,
   spotify,
@@ -70,6 +72,7 @@ export function SettingsScreen({
   onRunSetup: () => void;
   onDataChanged: () => void;
   onOpenHelp: () => void;
+  onOpenAccount?: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
   spotify?: SpotifyAccount;
@@ -201,6 +204,9 @@ export function SettingsScreen({
       <div className="settings__column">
         <div className="form-actions">
           <Button onClick={onOpenHelp}>Help</Button>
+          {onOpenAccount && accountEnabled() ? (
+            <Button onClick={onOpenAccount}>Account</Button>
+          ) : null}
         </div>
         <Section title="Profile" defaultOpen>
           <RiderForm library={library} onChange={onChange} />

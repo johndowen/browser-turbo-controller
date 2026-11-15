@@ -13,6 +13,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { AccountScreen } from "./AccountScreen.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -79,6 +80,9 @@ export function App() {
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [help, setHelp] = useState(false);
+  const [account, setAccount] = useState(() =>
+    new URLSearchParams(window.location.search).has("account"),
+  );
   const [openConnections, setOpenConnections] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
   const memory = useRef(localStorageMemory()).current;
@@ -212,6 +216,10 @@ export function App() {
     if (rideFiles) void findInterruptedRide(rideFiles).then(setInterrupted);
   };
 
+  useEffect(() => {
+    if (screen !== "settings") setAccount(false);
+  }, [screen]);
+
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
   let sidebarCurrent: Screen | "help" | null = screen;
@@ -258,6 +266,8 @@ export function App() {
           }}
           onClose={close}
         />
+      ) : library && screen === "settings" && account ? (
+        <AccountScreen onBack={() => setAccount(false)} />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
           onBack={() => setHelp(false)}
@@ -276,6 +286,7 @@ export function App() {
           appleMusic={appleMusic}
           appleMusicSources={appleMusicSources}
           onOpenHelp={() => setHelp(true)}
+          onOpenAccount={() => setAccount(true)}
           library={library}
           rideFiles={rideFiles}
           onChange={refresh}

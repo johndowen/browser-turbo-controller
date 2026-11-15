@@ -51,6 +51,10 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Help", exact: true }).click();
   expect(await layoutFaults(page), "Help").toEqual([]);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
+  expect(await layoutFaults(page), "Account").toEqual([]);
 });
 
 test("Settings fits the width with the Spotify playlist offer showing", async ({

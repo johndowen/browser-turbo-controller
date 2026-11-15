@@ -1,0 +1,51 @@
+export interface AuthUser {
+  readonly id: string;
+  readonly name: string | null;
+  readonly email: string | null;
+}
+export interface AuthClient {
+  user(): AuthUser | null;
+  signInWithGoogle(): Promise<void>;
+  sendEmailCode(email: string): Promise<void>;
+  verifyEmailCode(code: string): Promise<void>;
+  signOut(): Promise<void>;
+  token(): Promise<string | null>;
+}
+
+export const publishableKey = (): string => {
+  const key: unknown = import.meta.env?.VITE_CLERK_PUBLISHABLE_KEY;
+  return typeof key === "string" ? key : "";
+};
+export const accountEnabled = (): boolean => publishableKey() !== "";
+export const loadAuth = async (): Promise<AuthClient> => {
+  const { loadClerkAuth } = await import("./clerkAuth.js");
+  return loadClerkAuth(publishableKey());
+};
+
+export interface WhoAmI {
+  readonly userId: string;
+}
+export const fetchWhoAmI = async (
+  auth: AuthClient,
+  fetcher: typeof fetch = fetch,
+): Promise<WhoAmI | null> => {
+  try {
+    const token = await auth.token();
+    if (!token) return null;
+    const response = await fetcher("/api/me", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (
+      typeof body === "object" &&
+      body !== null &&
+      "userId" in body &&
+      typeof body.userId === "string"
+    )
+      return { userId: body.userId };
+    return null;
+  } catch {
+    return null;
+  }
+};
