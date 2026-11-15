@@ -1,5 +1,3 @@
-// Splits a sorted list into `total` shares and returns share `index` (1-based).
-// Round-robin, so every item lands in exactly one share.
 export function parseShard(text) {
   const match = /^(\d+)\/(\d+)$/.exec(text);
   if (!match) throw new Error(`Bad shard "${text}": expected i/n, e.g. 1/4`);
