@@ -50,7 +50,7 @@ Playwright runs the production app in Chromium with the layout specs at phone (3
 
 ## Deploy
 
-The `web` package deploys to Vercel as a static single-page app using `vercel.json` at the repository root. Vercel's Git integration builds previews for pull requests and other branches only; `vercel.json` turns it off for `main` and `release`, so production comes only from CI.
+The `web` package deploys to Vercel as a static single-page app using `vercel.json` at the repository root. `vercel.json` turns Vercel's Git integration off for every branch, so production comes only from CI and pull requests get no Vercel check or preview. Hobby blocks Git-integration deployments of commits by anyone but the owner, which left a red Vercel check on every collaborator's pull request.
 
 ## Coverage floor
 
