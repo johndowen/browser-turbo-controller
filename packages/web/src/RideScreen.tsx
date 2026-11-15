@@ -267,7 +267,13 @@ export function RideScreen({
         const message = parseRemoteMessage(text);
         if (message.kind === "update-needed") remote.send(encodeUpdateNeeded());
         else if (message.kind === "command" && liveRide)
-          applyRemoteCommand(liveRide, message.command, act, message.lap);
+          applyRemoteCommand(
+            liveRide,
+            message.command,
+            act,
+            message.lap,
+            message.value,
+          );
       }),
     [remote, liveRide, act],
   );

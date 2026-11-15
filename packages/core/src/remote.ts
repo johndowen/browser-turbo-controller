@@ -10,7 +10,11 @@ export type RemoteCommand =
   | "lower"
   | "raise"
   | "skip"
-  | "lap";
+  | "lap"
+  | "volume"
+  | "mute"
+  | "unmute"
+  | "next-song";
 
 const COMMANDS: readonly RemoteCommand[] = [
   "pause",
@@ -19,6 +23,10 @@ const COMMANDS: readonly RemoteCommand[] = [
   "raise",
   "skip",
   "lap",
+  "volume",
+  "mute",
+  "unmute",
+  "next-song",
 ];
 
 const asCommand = (value: unknown): RemoteCommand | undefined =>
@@ -37,6 +45,11 @@ export interface RemoteReadings {
   readonly zone: string | null;
 }
 
+export interface RemoteMusic {
+  readonly volume: number;
+  readonly muted: boolean;
+}
+
 export interface RemoteRideStatus {
   readonly readings: RemoteReadings;
   readonly paused: boolean;
@@ -44,6 +57,7 @@ export interface RemoteRideStatus {
   readonly adjustment: number;
   readonly lap: number;
   readonly step: RemoteStep | null;
+  readonly music: RemoteMusic | null;
 }
 
 export interface RemoteStatus {
@@ -107,6 +121,10 @@ export function remoteStatus(ride: Ride | null): RemoteStatus {
       adjustment: ride.state.adjustment,
       lap: ride.state.laps.length,
       step: currentStep(ride),
+      music:
+        ride.musicState.status === "on"
+          ? { volume: ride.musicLevel.volume, muted: ride.musicLevel.muted }
+          : null,
     },
   };
 }
@@ -117,8 +135,9 @@ export const encodeRemoteStatus = (status: RemoteStatus): string =>
 export const encodeRemoteCommand = (
   command: RemoteCommand,
   lap?: number,
+  value?: number,
 ): string =>
-  JSON.stringify({ v: REMOTE_VERSION, type: "command", command, lap });
+  JSON.stringify({ v: REMOTE_VERSION, type: "command", command, lap, value });
 
 export const encodeUpdateNeeded = (): string =>
   JSON.stringify({ v: REMOTE_VERSION, type: "update" });
@@ -129,6 +148,7 @@ export type RemoteMessage =
       readonly kind: "command";
       readonly command: RemoteCommand;
       readonly lap?: number;
+      readonly value?: number;
     }
   | { readonly kind: "update-needed" }
   | { readonly kind: "ignored" };
@@ -145,6 +165,16 @@ function parseReadings(value: unknown): RemoteReadings {
     cadence: numberOrNull(r.cadence),
     zone: typeof r.zone === "string" ? r.zone : null,
   };
+}
+
+function parseMusic(music: unknown): RemoteMusic | null {
+  if (
+    isRecord(music) &&
+    typeof music.volume === "number" &&
+    typeof music.muted === "boolean"
+  )
+    return { volume: music.volume, muted: music.muted };
+  return null;
 }
 
 function parseStep(step: unknown): RemoteStep | null {
@@ -171,9 +201,14 @@ export function parseRemoteMessage(text: string): RemoteMessage {
   if (value.type === "command") {
     const command = asCommand(value.command);
     if (!command) return { kind: "ignored" };
-    return typeof value.lap === "number"
-      ? { kind: "command", command, lap: value.lap }
-      : { kind: "command", command };
+    const lap = numberOrNull(value.lap);
+    const amount = numberOrNull(value.value);
+    return {
+      kind: "command",
+      command,
+      ...(lap === null ? {} : { lap }),
+      ...(amount === null ? {} : { value: amount }),
+    };
   }
   if (value.type === "status") {
     if (value.ride === null)
@@ -201,6 +236,7 @@ export function parseRemoteMessage(text: string): RemoteMessage {
             adjustment: ride.adjustment,
             lap: ride.lap,
             step: parseStep(ride.step),
+            music: parseMusic(ride.music),
           },
         },
       };
@@ -213,6 +249,7 @@ export function applyRemoteCommand(
   command: RemoteCommand,
   act: (label: string, result: ActionResult) => void,
   lap?: number,
+  value?: number,
 ): boolean {
   const status = remoteStatus(ride).ride;
   if (!status || status.over) return false;
@@ -239,5 +276,30 @@ export function applyRemoteCommand(
       if (lap !== status.lap) return false;
       act("Lap added", ride.lap());
       return true;
+    case "volume":
+      if (!status.music || value === undefined) return false;
+      return music(act, "Volume", () => ride.setMusicVolume(value));
+    case "mute":
+    case "unmute":
+      if (!status.music) return false;
+      return music(act, command === "mute" ? "Muted" : "Unmuted", () =>
+        ride.setMusicMuted(command === "mute"),
+      );
+    case "next-song":
+      if (!status.music) return false;
+      return music(act, "Next song", () => ride.nextSong());
   }
+}
+
+function music(
+  act: (label: string, result: ActionResult) => void,
+  label: string,
+  run: () => ActionResult,
+): boolean {
+  try {
+    act(label, run());
+  } catch {
+    act(label, { ok: false, message: "The music did not respond." });
+  }
+  return true;
 }

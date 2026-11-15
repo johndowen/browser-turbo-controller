@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
 import { formatClock } from "./format.js";
+import { RemoteMusic } from "./RemoteMusic.js";
 import { RemoteReadouts, STALE_AFTER_MS } from "./RemoteReadouts.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import { keepAwake } from "./wakeLock.js";
@@ -123,9 +124,12 @@ export function RemotePage({
     if (state !== "connected" || secret === null) return;
     return keepAwake(navigator, document).stop;
   }, [state, secret]);
-  const send = useCallback((command: RemoteCommand, lap?: number) => {
-    linkRef.current?.send(encodeRemoteCommand(command, lap));
-  }, []);
+  const send = useCallback(
+    (command: RemoteCommand, lap?: number, value?: number) => {
+      linkRef.current?.send(encodeRemoteCommand(command, lap, value));
+    },
+    [],
+  );
   let view: RemoteView = state;
   if (secret === null) view = "not-paired";
   else if (cantReach && state !== "connected") view = "unreachable";
@@ -212,6 +216,13 @@ export function RemotePage({
             Lap
           </Button>
         </section>
+        <RemoteMusic
+          music={ride.music}
+          disabled={reconnecting || ride.over}
+          onVolume={(v) => send("volume", undefined, v)}
+          onMuted={(m) => send(m ? "mute" : "unmute")}
+          onNextSong={() => send("next-song")}
+        />
       </main>
     );
   return (
