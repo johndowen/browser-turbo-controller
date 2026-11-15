@@ -6,6 +6,7 @@ PNGs at 390px and 1280px wide into `shots/` (git-ignored). The clock is fixed at
 2026-06-15 so runs are comparable. The simulated Turbo is used; Bluetooth is only simulated in scenarios that ask for it (below).
 
 `pnpm shots workouts calendar` runs only the named scenarios.
+`pnpm shots --shard=2/4` runs the second quarter of the (sorted) scenarios; CI runs one per job.
 
 A scenario is a JSON file; add a file to add a scenario, no code change:
 
