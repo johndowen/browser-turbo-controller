@@ -4,24 +4,27 @@ import { defineConfig } from "@playwright/test";
 const reuseBuild =
   Boolean(process.env.E2E_REUSE_BUILD) &&
   existsSync("packages/web/dist/index.html");
+const wallTimeReporter = "./e2e/wall-time-reporter.ts";
 const port = Number(process.env.E2E_PORT ?? 4174);
 
 export default defineConfig({
+  globalSetup: "./e2e/global-setup.ts",
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: process.env.CI ? 2 : 4,
+  workers: 4,
   reporter:
     process.env.CI || !process.stdout.isTTY
-      ? [["dot"], ["html", { open: "never" }]]
-      : [["list"], ["html", { open: "never" }]],
+      ? [["dot"], ["html", { open: "never" }], [wallTimeReporter]]
+      : [["list"], ["html", { open: "never" }], [wallTimeReporter]],
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: "chromium",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     serviceWorkers: "block",
+    storageState: "e2e/.state/setup-done.json",
   },
   projects: [
     {

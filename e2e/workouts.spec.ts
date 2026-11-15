@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   completeSetup,
+  FRESH_STATE,
   mainMenu,
   openBlankWorkout,
   reopenWorkout,
@@ -50,24 +51,30 @@ test("unsaved toolbar validates Name, then exposes saved actions in keyboard ord
   ).toHaveValue(notation);
 });
 
-test("saved Workout without FTP links to Settings and becomes rideable after saving FTP", async ({
-  page,
-}) => {
-  await completeSetup(page, null);
-  await saveWorkout(page, "Percent only", "-5m 60%");
-  await expect(
-    page.getByRole("button", { name: "Start ride", exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole("button", { name: "Set your FTP in Settings" }).click();
-  const profile = page.getByRole("form", { name: "Rider profile" });
-  await profile.getByRole("spinbutton", { name: "FTP" }).fill("200");
-  await profile.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(profile.getByRole("status")).toHaveText("Saved");
-  await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
-  await reopenWorkout(page, "Percent only");
-  await expect(
-    page.getByRole("button", { name: "Start ride", exact: true }),
-  ).toBeEnabled();
+test.describe("without an FTP", () => {
+  test.use({ storageState: FRESH_STATE });
+
+  test("saved Workout without FTP links to Settings and becomes rideable after saving FTP", async ({
+    page,
+  }) => {
+    await completeSetup(page, null);
+    await saveWorkout(page, "Percent only", "-5m 60%");
+    await expect(
+      page.getByRole("button", { name: "Start ride", exact: true }),
+    ).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "Set your FTP in Settings" })
+      .click();
+    const profile = page.getByRole("form", { name: "Rider profile" });
+    await profile.getByRole("spinbutton", { name: "FTP" }).fill("200");
+    await profile.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(profile.getByRole("status")).toHaveText("Saved");
+    await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
+    await reopenWorkout(page, "Percent only");
+    await expect(
+      page.getByRole("button", { name: "Start ride", exact: true }),
+    ).toBeEnabled();
+  });
 });
 
 test("Visual and Text modes share edits, remember the choice and focus invalid lines for repair", async ({

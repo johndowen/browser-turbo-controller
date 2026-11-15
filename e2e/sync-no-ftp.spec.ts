@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, layoutFaults, mainMenu } from "./helpers";
+import { completeSetup, FRESH_STATE, layoutFaults, mainMenu } from "./helpers";
+
+test.use({ storageState: FRESH_STATE });
 
 async function openCalendar(
   page: Page,
@@ -15,7 +17,7 @@ async function openCalendar(
       headers: { "access-control-allow-origin": "*" },
     });
   });
-  await completeSetup(page, ftp);
+  await completeSetup(page, ftp, { fresh: true });
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.locator("summary", { hasText: "Connections" }).click();
   await page.getByRole("textbox", { name: /athlete ID/ }).fill("i12345");
