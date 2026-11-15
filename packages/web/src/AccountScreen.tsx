@@ -3,9 +3,7 @@ import {
   type AuthClient,
   type AuthUser,
   deleteAccountData,
-  fetchWhoAmI,
   loadAuth,
-  type WhoAmI,
 } from "./auth.js";
 import { Button, Dialog, PageHeader } from "./components.js";
 import { useBack } from "./confirm.js";
@@ -86,7 +84,6 @@ function AccountBody({
   fetcher: typeof fetch;
 }) {
   const [user, setUser] = useState<AuthUser | null>(() => auth.user());
-  const [who, setWho] = useState<WhoAmI | null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -94,26 +91,16 @@ function AccountBody({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
-  const signedIn = user !== null;
   useBack(() => setConfirming(false), confirming);
-  useEffect(() => {
-    if (!signedIn) {
-      setWho(null);
-      return;
-    }
-    let live = true;
-    void fetchWhoAmI(auth, fetcher).then((w) => live && setWho(w));
-    return () => {
-      live = false;
-    };
-  }, [auth, fetcher, signedIn]);
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      return true;
     } catch (e) {
       setError(message(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -124,13 +111,9 @@ function AccountBody({
         <p>
           Signed in as <strong>{user.email ?? user.name ?? "you"}</strong>.
         </p>
-        <p className="muted">
-          {who
-            ? "The server recognises your sign-in."
-            : "The server could not be reached; your sign-in is kept."}
-        </p>
         <div className="form-actions">
           <Button
+            variant="primary"
             disabled={busy}
             onClick={() =>
               void run(async () => {
@@ -147,7 +130,7 @@ function AccountBody({
             Delete my account and data
           </Button>
         </div>
-        {error ? <p role="alert">{error}</p> : null}
+        {error && !confirming ? <p role="alert">{error}</p> : null}
         {confirming ? (
           <Dialog
             label="Delete my account and data"
@@ -155,20 +138,23 @@ function AccountBody({
           >
             <h3>Delete my account and data?</h3>
             <p>
-              This removes your sign-in account and everything stored in the
-              cloud for you: profile and preferences, music and intervals.icu
-              connections, Workouts, planned Workouts, calendar and finished
-              Rides. It cannot be undone.
+              This removes your account and all your cloud data. It cannot be
+              undone.
             </p>
-            <p>
-              Data on this device stays, and the app keeps working here without
-              signing in.
-            </p>
+            <p className="muted">Data on this device stays.</p>
+            {busy ? <p role="status">Deleting…</p> : null}
+            {error ? <p role="alert">{error}</p> : null}
             <div className="form-actions">
-              <Button autoFocus onClick={() => setConfirming(false)}>
+              <Button
+                variant="primary"
+                autoFocus
+                disabled={busy}
+                onClick={() => setConfirming(false)}
+              >
                 Cancel
               </Button>
               <Button
+                variant="danger"
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
@@ -178,7 +164,7 @@ function AccountBody({
                       await auth.signOut();
                     } catch {}
                     setUser(null);
-                  }).then(() => setConfirming(false))
+                  }).then((ok) => ok && setConfirming(false))
                 }
               >
                 Delete everything
@@ -199,6 +185,7 @@ function AccountBody({
       ) : null}
       <div className="form-actions">
         <Button
+          variant="primary"
           disabled={busy}
           onClick={() => void run(() => auth.signInWithGoogle())}
         >

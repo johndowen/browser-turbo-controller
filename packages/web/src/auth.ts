@@ -17,7 +17,15 @@ export const publishableKey = (): string => {
   return typeof key === "string" ? key : "";
 };
 export const accountEnabled = (): boolean => publishableKey() !== "";
+const TEST_KEYS = ["pk_test_e2e", "pk_test_shots"];
 export const loadAuth = async (): Promise<AuthClient> => {
+  if (
+    TEST_KEYS.includes(publishableKey()) &&
+    localStorage.getItem("fake-auth") !== null
+  ) {
+    const { fakeAuth } = await import("./fakeAuth.js");
+    return fakeAuth();
+  }
   const { loadClerkAuth } = await import("./clerkAuth.js");
   return loadClerkAuth(publishableKey());
 };
