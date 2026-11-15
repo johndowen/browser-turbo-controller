@@ -56,6 +56,15 @@ export function pairedSecret(
   return { secret: pairing.read(), fromLink: false };
 }
 
+function rideStatusPill(ride: RemoteRideStatus): {
+  tone: "idle" | "busy" | "ok";
+  title: string;
+} {
+  if (ride.over) return { tone: "idle", title: "Ride over" };
+  if (ride.paused) return { tone: "busy", title: "Paused" };
+  return { tone: "ok", title: "Riding" };
+}
+
 export function RemotePage({
   secret,
   makeLink,
@@ -110,8 +119,8 @@ export function RemotePage({
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <Card className="remote-page__status">
-          <StatusPill tone={ride.over ? "idle" : ride.paused ? "busy" : "ok"}>
-            {ride.over ? "Ride over" : ride.paused ? "Paused" : "Riding"}
+          <StatusPill tone={rideStatusPill(ride).tone}>
+            {rideStatusPill(ride).title}
           </StatusPill>
         </Card>
         <Button
