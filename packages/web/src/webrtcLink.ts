@@ -128,28 +128,50 @@ function opened(
 }
 
 const PING = "\u0001";
+const BYE = "\u0002";
 const PING_MS = 1000;
 const SILENCE_MS = 6000;
 
 function closed(
   channel: RTCDataChannel,
+  peer: RTCPeerConnection,
   signal: AbortSignal,
   heardAt: () => number,
+  said: () => boolean,
 ): Promise<void> {
   return new Promise((resolve) => {
     if (channel.readyState !== "open") return resolve();
+    const check = () => {
+      if (
+        said() ||
+        channel.readyState !== "open" ||
+        Date.now() - heardAt() > SILENCE_MS
+      )
+        finish();
+    };
+    const lost = () => {
+      const now = peer.connectionState;
+      if (now === "disconnected" || now === "failed" || now === "closed")
+        finish();
+    };
     const timer = setInterval(() => {
-      if (Date.now() - heardAt() > SILENCE_MS) return finish();
-      if (channel.readyState === "open") channel.send(PING);
+      check();
+      try {
+        if (channel.readyState === "open") channel.send(PING);
+      } catch {}
     }, PING_MS);
     const finish = () => {
       clearInterval(timer);
       channel.removeEventListener("close", finish);
+      peer.removeEventListener("connectionstatechange", lost);
       signal.removeEventListener("abort", finish);
+      document.removeEventListener("visibilitychange", check);
       resolve();
     };
     channel.addEventListener("close", finish);
+    peer.addEventListener("connectionstatechange", lost);
     signal.addEventListener("abort", finish);
+    document.addEventListener("visibilitychange", check);
   });
 }
 
@@ -164,6 +186,7 @@ export function webrtcLink(
   let channel: RTCDataChannel | null = null;
   let running: AbortController | null = null;
   let heardAt = Date.now();
+  let said = false;
 
   const set = (next: LinkState) => {
     if (state === next) return;
@@ -176,6 +199,10 @@ export function webrtcLink(
       if (typeof event.data !== "string") return;
       heardAt = Date.now();
       if (event.data === PING) return;
+      if (event.data === BYE) {
+        said = true;
+        return;
+      }
       for (const listener of [...messages]) listener(event.data);
     });
   };
@@ -207,8 +234,15 @@ export function webrtcLink(
         if (await opened(made, signal, CONNECT_TIMEOUT_MS)) {
           channel = made;
           heardAt = Date.now();
+          said = false;
           set("connected");
-          await closed(made, signal, () => heardAt);
+          await closed(
+            made,
+            peer,
+            signal,
+            () => heardAt,
+            () => said,
+          );
         }
         return;
       }
@@ -253,8 +287,15 @@ export function webrtcLink(
       if (found && (await opened(found, signal, CONNECT_TIMEOUT_MS))) {
         channel = found;
         heardAt = Date.now();
+        said = false;
         set("connected");
-        await closed(found, signal, () => heardAt);
+        await closed(
+          found,
+          peer,
+          signal,
+          () => heardAt,
+          () => said,
+        );
       } else if (!signal.aborted) set("unreachable");
     } finally {
       channel = null;
@@ -283,6 +324,9 @@ export function webrtcLink(
       void run(running.signal);
     },
     close() {
+      try {
+        if (channel?.readyState === "open") channel.send(BYE);
+      } catch {}
       running?.abort();
       running = null;
       if (role === "host") void handshake.remove("offer");

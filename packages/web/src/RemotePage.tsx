@@ -112,7 +112,15 @@ export function RemotePage({
       } else if (message.kind === "update-needed") setOutOfDate(true);
     });
     link.connect();
+    const leaving = () => link.close();
+    const returning = (event: PageTransitionEvent) => {
+      if (event.persisted) link.connect();
+    };
+    window.addEventListener("pagehide", leaving);
+    window.addEventListener("pageshow", returning);
     return () => {
+      window.removeEventListener("pagehide", leaving);
+      window.removeEventListener("pageshow", returning);
       window.clearTimeout(staleTimer.current);
       stop();
       stopMessages();
