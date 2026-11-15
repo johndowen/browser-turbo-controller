@@ -2,9 +2,8 @@ export function PrivacyStatement() {
   return (
     <div className="privacy-statement">
       <p>
-        Without an account, everything stays on this device and nothing is sent
-        anywhere. If you sign in, the following is also kept in the cloud so it
-        follows you to other browsers.
+        Without an account, everything stays on this device. If you sign in, the
+        following is also kept in the cloud.
       </p>
       <h4>What is stored</h4>
       <ul>
