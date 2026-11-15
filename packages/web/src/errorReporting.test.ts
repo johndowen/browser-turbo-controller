@@ -82,7 +82,7 @@ describe("scrubbing", () => {
       contexts: { geo: { city: "Leeds" } },
     });
     expect(event.user).toEqual({ ip_address: NO_IP });
-    expect(JSON.stringify(event)).not.toMatch(/203\.113|Leeds|GB|"id"|geo/);
+    expect(JSON.stringify(event)).not.toMatch(/203\.0\.113|Leeds|GB|"id"|geo/);
   });
 });
 
