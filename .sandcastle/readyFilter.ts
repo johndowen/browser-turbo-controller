@@ -81,6 +81,18 @@ function failure(term: Term, t: Ticket, me: string): string | null {
   }
 }
 
+export function mergedTicketNumbers(subjects: string[]): Set<number> {
+  const merged = new Set<number>();
+  for (const subject of subjects) {
+    const ralph = /^RALPH:.*?\(#(\d+)[,)]/.exec(subject);
+    if (ralph?.[1]) merged.add(Number(ralph[1]));
+    const branch = /sandcastle\/issue-(\d+)\b/.exec(subject);
+    if (branch?.[1] && subject.startsWith("Merge"))
+      merged.add(Number(branch[1]));
+  }
+  return merged;
+}
+
 export interface Selection {
   picked: Ticket[];
   skipped: { ticket: Ticket; reason: string }[];
@@ -90,11 +102,19 @@ export function selectReady(
   tickets: Ticket[],
   terms: Term[],
   me: string,
+  merged: ReadonlySet<number> = new Set(),
 ): Selection {
   const picked: Ticket[] = [];
   const skipped: Selection["skipped"] = [];
   for (const t of tickets) {
     if (t.title.startsWith("Spec:") || t.openBlockers > 0) continue;
+    if (merged.has(t.number)) {
+      skipped.push({
+        ticket: t,
+        reason: "work already merged into this branch",
+      });
+      continue;
+    }
     const reasons = terms
       .map((term) => failure(term, t, me))
       .filter((r): r is string => r !== null);

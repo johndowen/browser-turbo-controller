@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   DEFAULT_FILTER,
+  mergedTicketNumbers,
   parseFilter,
   selectReady,
   type Ticket,
@@ -100,5 +101,31 @@ describe("parseFilter", () => {
     ]) {
       assert.ok("error" in parseFilter(bad), JSON.stringify(bad));
     }
+  });
+});
+
+describe("a ticket whose work is already merged (#346 in the Sentry run)", () => {
+  const log = [
+    "RALPH: Production error reporting to Sentry with privacy rules and ADR 0014 (#346, spec #343)",
+    "Merge branch 'sandcastle/issue-239' into sandcastle/merger/x",
+    "RALPH: Something else (#400)",
+    "Fix IP pattern in no-IP scrubbing test",
+  ];
+
+  it("reads ticket numbers from RALPH commits and merged issue branches", () => {
+    assert.deepEqual([...mergedTicketNumbers(log)].sort(), [239, 346, 400]);
+  });
+
+  it("is never picked, even while labelled ready-for-agent and open", () => {
+    const merged = mergedTicketNumbers(log);
+    const { picked, skipped } = selectReady(
+      [t(346, { assignees: ["ann"] }), t(347, { assignees: ["ann"] })],
+      developer,
+      "ann",
+      merged,
+    );
+    assert.deepEqual(numbers(picked), [347]);
+    assert.equal(skipped[0]?.ticket.number, 346);
+    assert.match(skipped[0]?.reason ?? "", /already merged/);
   });
 });
