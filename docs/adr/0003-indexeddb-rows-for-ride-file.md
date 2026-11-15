@@ -6,3 +6,5 @@ The Ride File is logically an append-only JSONL log (ADR 0001), but in the brows
 
 - OPFS file with a synchronous access handle in a worker: rejected as unnecessary complexity.
 - OPFS written from the main thread: rejected, not crash-safe.
+
+Amended by [ADR 0013](0013-cloud-database-replica-with-offline-first-riding.md): this local store stays the source for riding. A cloud database now replicates finished Rides and other Rider data after the fact, so a Ride never waits on the network.

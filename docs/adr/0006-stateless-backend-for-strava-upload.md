@@ -7,3 +7,5 @@ This supersedes the "no backend" part of ADR 0002 and the Strava OAuth rejection
 Strava is upload-only: the app never downloads Rides or any other Strava data. Strava's API Policy (cache limit of seven days, no persistent storage, no analytics on Strava Data, no competing with or replicating Strava functionality) makes pulling Strava Data into Fitness, Fatigue and Form risky and probably against the rules. Outdoor Rides come from the Rider's own files and intervals.icu instead (a separate spec). Strava sync is optional and nothing else in the app depends on it.
 
 The Strava client sits behind an interface in core and is tested with a fake. Consequence: hosting now has a server component and a secret to manage, and the real end-to-end check needs the Rider's own Strava developer app.
+
+Amended by [ADR 0013](0013-cloud-database-replica-with-offline-first-riding.md): "no database, no accounts" no longer holds. Rider data now lives in a cloud database, behind server functions that verify the sign-in. Strava remains upload-only and its tokens stay in the browser.
