@@ -24,7 +24,7 @@
     "test:coverage": "pnpm -r --if-present test:coverage",
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm test:coverage",
-    "test:factory": "tsx --test .sandcastle/preflight.test.ts .sandcastle/sandbox.test.ts .sandcastle/usageLimit.test.ts .sandcastle/readyFilter.test.ts scripts/checks/checks.test.mjs scripts/factory/settings.test.mjs scripts/dead-code/findings.test.mjs scripts/gardener/plan.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs",
+    "test:factory": "tsx --test .sandcastle/preflight.test.ts .sandcastle/sandbox.test.ts .sandcastle/usageLimit.test.ts .sandcastle/readyFilter.test.ts scripts/checks/checks.test.mjs scripts/factory/settings.test.mjs scripts/shots/shard.test.mjs scripts/dead-code/findings.test.mjs scripts/gardener/plan.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs",
     "dead-code": "node scripts/dead-code/report.mjs",
     "gardener": "node scripts/gardener/run.mjs",
     "check:repo": "node scripts/checks/run.mjs",
