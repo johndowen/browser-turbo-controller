@@ -20,6 +20,7 @@ their time clicking through first-run setup before testing anything.
 - Four workers locally, two on CI (the standard runner has 2 vCPUs). CI splits
   the suite into 8 shards (`--shard=i/8`, one job each, standard runners only)
   so each finishes in 60 seconds or less (ticket #381). The `Browser check` job
-  waits for all shards. Shard 1 also runs `verify:pwa` and `pnpm shots`. Every width of the layout sweep is kept.
+  waits for all shards. Shard 1 also runs `verify:pwa` and `pnpm shots`.
+  Every width of the layout sweep is kept.
 - `e2e/wall-time-reporter.ts` prints the wall time, the slowest tests and the
   busy time per spec file at the end of every run.
