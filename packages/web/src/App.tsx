@@ -68,6 +68,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
+import { startWorkoutSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -161,14 +162,23 @@ export function App() {
       .then((raw) => {
         const open = () =>
           Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
-        sync.current = startSettingsSync({
-          store: raw,
-          onApplied: () =>
-            void open().then((lib) => {
-              setLibrary(lib);
-              setDataVersion((v) => v + 1);
-            }),
+        const reload = () =>
+          void open().then((lib) => {
+            setLibrary(lib);
+            setDataVersion((v) => v + 1);
+          });
+        const settings = startSettingsSync({ store: raw, onApplied: reload });
+        const workouts = startWorkoutSync({
+          store: settings.store,
+          onApplied: reload,
         });
+        sync.current = {
+          store: workouts.store,
+          trigger: (fresh) => {
+            settings.trigger(fresh);
+            workouts.trigger(fresh);
+          },
+        };
         return open();
       })
       .then(setLibrary)

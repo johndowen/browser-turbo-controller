@@ -12,5 +12,11 @@
   ],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/purge-workouts",
+      "schedule": "17 3 * * *"
+    }
+  ]
 }

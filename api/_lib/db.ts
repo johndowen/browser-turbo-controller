@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { SettingsDb } from "./settings.js";
+import type { WorkoutsDb } from "./workouts.js";
 export interface Db {
   touchRider(userId: string): Promise<{ createdAt: string }>;
 }
@@ -48,6 +49,51 @@ export const neonSettingsDb = (url: string): SettingsDb => {
         on conflict (user_id, key) do update
           set value = excluded.value, at = excluded.at
           where rider_settings.at <= excluded.at`;
+    },
+  };
+};
+
+export const neonWorkoutsDb = (url: string): WorkoutsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_workouts (
+    user_id text not null,
+    id text not null,
+    deleted boolean not null default false,
+    name text not null default '',
+    body text not null default '',
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+  return {
+    async allWorkouts(userId) {
+      await ready;
+      const rows = await sql`
+        select id, deleted, name, body, at from rider_workouts
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        deleted: Boolean(r.deleted),
+        name: String(r.name),
+        text: String(r.body),
+        at: Number(r.at),
+      }));
+    },
+    async putWorkout(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_workouts (user_id, id, deleted, name, body, at)
+        values (${userId}, ${row.id}, ${row.deleted}, ${row.name}, ${row.text}, ${row.at})
+        on conflict (user_id, id) do update
+          set deleted = excluded.deleted, name = excluded.name,
+              body = excluded.body, at = excluded.at
+          where rider_workouts.at < excluded.at`;
+    },
+    async purgeMarkers(before) {
+      await ready;
+      const rows = await sql`
+        delete from rider_workouts where deleted and at < ${before}
+        returning id`;
+      return rows.length;
     },
   };
 };
