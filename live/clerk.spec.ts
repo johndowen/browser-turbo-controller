@@ -142,7 +142,8 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
     await expect(
       page
         .getByRole("button", { name: "Set me up", exact: true })
-        .or(mainMenu(page)),
+        .or(mainMenu(page))
+        .first(),
     ).toBeVisible({ timeout: 25_000 });
   });
 
