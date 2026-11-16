@@ -212,6 +212,25 @@ describe("a server that fails or hangs on the first request", () => {
     },
   );
 
+  it("tells the screen to redraw once Rides have arrived", async () => {
+    let redraws = 0;
+    const rides = memoryRideFileStore();
+    startRideSync({
+      store: rides,
+      load: async () => signedIn(),
+      fetcher: await account("none"),
+      onApplied: () => {
+        redraws++;
+      },
+      enabled: () => true,
+      signInWaitMs: () => 1000,
+      timeoutMs: 10_000,
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await rides.ids()).toEqual(["r1"]);
+    expect(redraws).toBeGreaterThan(0);
+  });
+
   it("says why in plain words, without a token or data", async () => {
     devices({ load: async () => signedIn(), fetcher: await account("error") });
     await vi.advanceTimersByTimeAsync(100);
