@@ -18,6 +18,32 @@ export const knownChecks = [
   "secret-scan",
 ];
 
+function entryProblems(entry, label, checks) {
+  const problems = [];
+  if (!entry?.name) problems.push(`${label}: has no name.`);
+  if (!entry?.incident) {
+    problems.push(`${label}: names no incident or ticket that caused it.`);
+  }
+  if (entry?.kind === "mechanical") {
+    if (!entry.check) {
+      problems.push(`${label}: is mechanical but names no check.`);
+    } else if (!checks.includes(entry.check)) {
+      problems.push(
+        `${label}: names check "${entry.check}", which does not exist.`,
+      );
+    }
+  } else if (entry?.kind === "prose") {
+    if (!entry.reason) {
+      problems.push(
+        `${label}: is prose but gives no reason it cannot be automated.`,
+      );
+    }
+  } else {
+    problems.push(`${label}: kind must be "mechanical" or "prose".`);
+  }
+  return problems;
+}
+
 export function guardrailProblems(ledgerText, checks) {
   let ledger;
   try {
@@ -26,32 +52,12 @@ export function guardrailProblems(ledgerText, checks) {
     return ["guardrails.json is not valid JSON."];
   }
   if (!Array.isArray(ledger)) return ["guardrails.json must be a list."];
-  const problems = [];
-  const recorded = new Set();
-  ledger.forEach((entry, i) => {
-    const label = `guardrail ${entry?.name || `#${i + 1}`}`;
-    if (!entry?.name) problems.push(`${label}: has no name.`);
-    if (!entry?.incident) {
-      problems.push(`${label}: names no incident or ticket that caused it.`);
-    }
-    if (entry?.kind === "mechanical") {
-      if (!entry.check)
-        problems.push(`${label}: is mechanical but names no check.`);
-      else if (!checks.includes(entry.check)) {
-        problems.push(
-          `${label}: names check "${entry.check}", which does not exist.`,
-        );
-      } else recorded.add(entry.check);
-    } else if (entry?.kind === "prose") {
-      if (!entry.reason) {
-        problems.push(
-          `${label}: is prose but gives no reason it cannot be automated.`,
-        );
-      }
-    } else {
-      problems.push(`${label}: kind must be "mechanical" or "prose".`);
-    }
-  });
+  const problems = ledger.flatMap((entry, i) =>
+    entryProblems(entry, `guardrail ${entry?.name || `#${i + 1}`}`, checks),
+  );
+  const recorded = new Set(
+    ledger.filter((entry) => entry?.kind === "mechanical").map((e) => e.check),
+  );
   for (const check of checks) {
     if (!recorded.has(check)) {
       problems.push(`check "${check}" is missing from the guardrail ledger.`);
