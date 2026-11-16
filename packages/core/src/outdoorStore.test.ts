@@ -168,8 +168,8 @@ describe("importFitFiles", () => {
     };
     const results = await importFitFiles(
       [
-        { name: "b.fit", bytes: fit(2, 600, 200, 3600) },
-        { name: "c.fit", bytes: fit(3, 600, 200, 7200) },
+        { name: "b.fit", bytes: fit(2, 700, 200, 3600) },
+        { name: "c.fit", bytes: fit(3, 800, 200, 7200) },
       ],
       THRESHOLDS,
       failing,
@@ -181,7 +181,7 @@ describe("importFitFiles", () => {
 
 describe("importing a Ride already in the app", () => {
   const WINDOW = 120;
-  const after = async (offset: number) => {
+  const after = async (offset: number, seconds = 600) => {
     const store = memoryRideFileStore();
     await importFitFiles(
       [{ name: "first.fit", bytes: fit(1, 600) }],
@@ -189,7 +189,7 @@ describe("importing a Ride already in the app", () => {
       store,
     );
     const [result] = await importFitFiles(
-      [{ name: "other.fit", bytes: fit(2, 600, 200, offset) }],
+      [{ name: "other.fit", bytes: fit(2, seconds, 200, offset) }],
       THRESHOLDS,
       store,
     );
@@ -249,10 +249,27 @@ describe("importing a Ride already in the app", () => {
 
   it("imports a file starting just outside the window, either side", async () => {
     for (const offset of [WINDOW + 1, -(WINDOW + 1), 3600]) {
-      const { result, count } = await after(offset);
+      const { result, count } = await after(offset, 900);
       expect(result.status).toBe("imported");
       expect(count).toBe(2);
     }
+  });
+
+  it("import: a same-day file with matching duration and load is the same Ride, however far apart the starts", async () => {
+    const { result, count } = await after(3600, 600);
+    expect(result.status).toBe("recorded");
+    expect(count).toBe(1);
+  });
+
+  it("import: the same Ride on a different day is a new Ride", async () => {
+    const { result, count } = await after(86_400 + 3600, 600);
+    expect(result.status).toBe("imported");
+    expect(count).toBe(2);
+  });
+
+  it("import: durations a second or two apart are still the same Ride", async () => {
+    const { result } = await after(3600, 601);
+    expect(result.status).toBe("recorded");
   });
 
   it("matches a file earlier in the same batch", async () => {

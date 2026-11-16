@@ -1,9 +1,11 @@
 import { listRides } from "./analysis.js";
 import {
   isOutdoorRideId,
+  isSameRide,
+  loadSourceOf,
   outdoorRideId,
+  type RideFingerprint,
   readOutdoorRide,
-  startsSameRide,
 } from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
 import type { RideInfo, RideServer } from "./rideSync.js";
@@ -58,7 +60,7 @@ export class ImportedRideSync {
   private async run(server: RideServer): Promise<boolean> {
     const listed = await server.list();
     const remote = new Set(listed.map((r) => r.id).filter(isImportedServerId));
-    const starts = (await listRides(this.store)).map((r) => r.startedAt);
+    const seen: RideFingerprint[] = await listRides(this.store);
     const localIds = (await this.store.ids()).filter(isOutdoorRideId);
     const stored = new Set(localIds);
     const known = new Set<string>();
@@ -73,7 +75,17 @@ export class ImportedRideSync {
       if (
         listed.some(
           (r) =>
-            r.id !== serverId && startsSameRide(r.startedAt, ride.startedAt),
+            r.id !== serverId &&
+            isSameRide(
+              { ...r, loadSource: r.source },
+              {
+                startedAt: ride.startedAt,
+                durationSeconds: ride.summary.durationSeconds,
+                load: ride.load.load,
+                loadSource: loadSourceOf(ride),
+                laps: null,
+              },
+            ),
         )
       )
         continue;
@@ -92,9 +104,11 @@ export class ImportedRideSync {
         ok = false;
       }
     }
-    for (const { id: serverId, startedAt } of listed) {
+    for (const info of listed) {
+      const serverId = info.id;
       if (!remote.has(serverId) || known.has(serverId)) continue;
-      if (starts.some((t) => startsSameRide(t, startedAt))) continue;
+      const incoming = { ...info, loadSource: info.source };
+      if (seen.some((t) => isSameRide(t, incoming))) continue;
       try {
         const lines = await server.download(serverId);
         const ride = lines && readOutdoorRide(lines);
@@ -104,7 +118,7 @@ export class ImportedRideSync {
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
         stored.add(id);
-        starts.push(startedAt);
+        seen.push(incoming);
       } catch {
         ok = false;
       }

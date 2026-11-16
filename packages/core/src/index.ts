@@ -154,6 +154,7 @@ export {
   type FitFile,
   importFitFiles,
   isOutdoorRideId,
+  isSameRide,
   type LoadSource,
   MAX_ENTERED_LOAD,
   type OutdoorAction,

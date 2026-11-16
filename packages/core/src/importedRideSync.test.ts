@@ -116,6 +116,10 @@ describe("imported Rides follow the Rider", () => {
       ...ride,
       identity: "1700003600000:later ride",
       startedAt: ride.startedAt + 3_600_000,
+      summary: {
+        ...ride.summary,
+        durationSeconds: ride.summary.durationSeconds + 300,
+      },
     };
     const holding = (...rides: OutdoorRide[]) => {
       const store = memoryRideFileStore();

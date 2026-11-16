@@ -12,6 +12,7 @@ function finishedRide(
   store: ReturnType<typeof memoryRideFileStore>,
   id: string,
   startMs = 1_700_000_000_000,
+  ticks = 30,
 ) {
   let now = startMs;
   const turbo = simulatedTurbo();
@@ -26,7 +27,7 @@ function finishedRide(
   });
   if (!result.ok) throw new Error(result.message);
   turbo.setPedalling(true);
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < ticks; i++) {
     now += 1000;
     result.ride.tick();
   }
@@ -110,10 +111,10 @@ describe("Rides follow the Rider", () => {
     const b = memoryRideFileStore();
     const server = fakeRideServer();
     finishedRide(a, "shared", 1_700_000_000_000);
-    finishedRide(a, "only-a", 1_700_001_000_000);
+    finishedRide(a, "only-a", 1_700_001_000_000, 45);
     await new RideSync(a).sync(server);
     finishedRide(b, "shared", 1_700_000_000_000);
-    finishedRide(b, "only-b", 1_700_002_000_000);
+    finishedRide(b, "only-b", 1_700_002_000_000, 60);
     await new RideSync(b).sync(server);
     expect([...server.rows.keys()].sort()).toEqual([
       "only-a",

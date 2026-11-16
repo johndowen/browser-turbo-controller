@@ -1,6 +1,10 @@
 import { listRides } from "./analysis.js";
 import { isImportedServerId } from "./importedRideSync.js";
-import { isOutdoorRideId, startsSameRide } from "./outdoorStore.js";
+import {
+  isOutdoorRideId,
+  isSameRide,
+  type RideFingerprint,
+} from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 import { backoffMs } from "./settingsSync.js";
@@ -97,16 +101,20 @@ export class RideSync {
       listed.map((r) => r.id).filter((id) => !isImportedServerId(id)),
     );
     const everyLocal = await listRides(this.store);
+    const seen: RideFingerprint[] = [...everyLocal];
     const local = everyLocal.filter((r) => !isOutdoorRideId(r.id));
     const localIds = new Set(await this.store.ids());
-    const starts = everyLocal.map((r) => r.startedAt);
     let ok = true;
     for (const ride of local) {
       if (remote.has(ride.id) || this.refused.has(ride.id)) continue;
       if (
         listed.some(
           (r) =>
-            r.id !== ride.id && startsSameRide(r.startedAt, ride.startedAt),
+            r.id !== ride.id &&
+            isSameRide(
+              { ...r, loadSource: r.source },
+              { ...ride, loadSource: ride.loadSource },
+            ),
         )
       )
         continue;
@@ -130,13 +138,14 @@ export class RideSync {
     for (const info of listed) {
       const id = info.id;
       if (!remote.has(id) || localIds.has(id)) continue;
-      if (starts.some((t) => startsSameRide(t, info.startedAt))) continue;
+      const incoming = { ...info, loadSource: info.source };
+      if (seen.some((r) => isSameRide(r, incoming))) continue;
       try {
         const lines = await server.download(id);
         if (!lines || !isFinished(lines)) continue;
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
-        starts.push(info.startedAt);
+        seen.push(incoming);
       } catch {
         ok = false;
       }

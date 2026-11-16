@@ -3,6 +3,7 @@ import { calculate, type PowerStats } from "./calc.js";
 import {
   analyseOutdoorRide,
   isOutdoorRideId,
+  isSameRide,
   type LoadSource,
   loadSourceOf,
   outdoorName,
@@ -303,6 +304,8 @@ export interface RideSummary {
   readonly averageHeartRate: number | null;
   readonly distanceMeters: number | null;
   readonly powerGraph: readonly PowerSlice[];
+  readonly laps?: readonly number[] | null;
+  readonly possibleDuplicateOf?: readonly string[];
 }
 
 export interface PowerSlice {
@@ -370,6 +373,7 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
         averagePower: a.ridden?.averagePower ?? null,
         averageHeartRate: a.averageHeartRate,
         distanceMeters: a.distanceMeters,
+        laps: a.laps.map((l) => l.sampleCount),
         powerGraph: powerGraph(
           a.chart.power.flatMap((p) => (p === null ? [] : [p])),
           a.ftp,
@@ -378,11 +382,22 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
     } catch {}
   }
   const own = rides.filter((r) => !isOutdoorRideId(r.id));
-  return rides
-    .filter(
-      (r) =>
-        !isOutdoorRideId(r.id) ||
-        !own.some((o) => startsSameRide(o.startedAt, r.startedAt)),
-    )
+  const shown = rides.filter(
+    (r) =>
+      !isOutdoorRideId(r.id) ||
+      !own.some((o) => startsSameRide(o.startedAt, r.startedAt)),
+  );
+  return shown
+    .map((r) => {
+      const twins = shown.filter(
+        (o) =>
+          o.id !== r.id &&
+          !startsSameRide(o.startedAt, r.startedAt) &&
+          isSameRide(o, r),
+      );
+      return twins.length
+        ? { ...r, possibleDuplicateOf: twins.map((t) => t.id) }
+        : r;
+    })
     .sort((x, y) => y.startedAt - x.startedAt);
 }
