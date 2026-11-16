@@ -8,15 +8,40 @@ export function uniqueTestEmail(runId, now = Date.now()) {
   return `live-${tag}-${now}+clerk_test@example.com`;
 }
 
-export function summarise(steps, cleanup) {
-  const failed = steps.find((s) => !s.ok);
-  const lines = steps.map(
+export const STEP_LIMIT_MS = 90_000;
+export const STEP_COUNT = 4;
+export const RUN_LIMIT_MS = STEP_COUNT * STEP_LIMIT_MS + 60_000;
+
+export function describeStopped(page) {
+  const bits = [];
+  if (page.screen) bits.push(`screen: ${page.screen}`);
+  if (page.alert) bits.push(`alert: ${page.alert}`);
+  if (page.lastClerk) bits.push(`last Clerk response: ${page.lastClerk}`);
+  return bits.join("; ");
+}
+
+export function summarise(steps, cleanup, running = null) {
+  const all = running
+    ? [
+        ...steps,
+        {
+          name: running.name,
+          ok: false,
+          detail: running.detail || "the step never completed (timed out)",
+        },
+      ]
+    : steps;
+  const failed = all.find((s) => !s.ok);
+  const lines = all.map(
     (s) =>
       `- ${s.ok ? "passed" : "FAILED"}: ${s.name}${s.ok ? "" : ` (Clerk returned: ${s.detail || "nothing visible"})`}`,
   );
-  const head = failed
-    ? `Live Clerk check FAILED at step "${failed.name}".`
-    : "Live Clerk check passed.";
+  let head;
+  if (failed) head = `Live Clerk check FAILED at step "${failed.name}".`;
+  else if (all.length === 0)
+    head =
+      "Live Clerk check FAILED: it recorded no steps, so nothing was proven.";
+  else head = "Live Clerk check passed.";
   return [head, ...lines, cleanup, GOOGLE_LINE].join("\n");
 }
 
