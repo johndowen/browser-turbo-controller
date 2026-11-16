@@ -86,8 +86,7 @@ describe("imported Rides follow the Rider", () => {
 
   it("a late sign-in sends Rides imported while signed out", async () => {
     const server = fakeRideServer();
-    const a = device();
-    for (const l of lines(ride)) a.file(id).append(l);
+    const a = device(lines(ride));
     expect(server.uploads).toBe(0);
     await new ImportedRideSync(a).sync(server);
     expect([...server.rows.keys()]).toEqual([importedServerId(id)]);
@@ -102,7 +101,7 @@ describe("imported Rides follow the Rider", () => {
     expect(await b.ids()).toEqual([]);
   });
 
-  it("sends only a plain id and no raw time or file identity", async () => {
+  it("sends only a plain id and no raw time or file identity", () => {
     expect(importedServerId(id)).toMatch(/^imp_[0-9a-f]{24}$/);
   });
 });

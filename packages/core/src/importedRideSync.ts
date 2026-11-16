@@ -58,6 +58,7 @@ export class ImportedRideSync {
       (await server.list()).map((r) => r.id).filter(isImportedServerId),
     );
     const localIds = (await this.store.ids()).filter(isOutdoorRideId);
+    const stored = new Set(localIds);
     const known = new Set<string>();
     let ok = true;
     for (const id of localIds) {
@@ -89,9 +90,10 @@ export class ImportedRideSync {
         const ride = lines && readOutdoorRide(lines);
         if (!lines || !ride) continue;
         const id = outdoorRideId(ride);
-        if ((await this.store.ids()).includes(id)) continue;
+        if (stored.has(id)) continue;
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
+        stored.add(id);
       } catch {
         ok = false;
       }
