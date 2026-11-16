@@ -18,8 +18,6 @@ log="$(ls -t "$HOME"/sandcastle-run-*.log 2>/dev/null | head -1 || true)"
 if [ -n "$log" ]; then
   echo "latest log: $log"
   grep -vE '^\s+at ' "$log" | cut -c1-200 | tail -12
-fi
-if [ -n "$log" ]; then
   echo "verdicts:"
   grep -E '^verdict #' "$log" | cut -c1-200 | tail -10
 fi
