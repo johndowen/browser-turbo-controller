@@ -186,8 +186,7 @@ describe("a second device whose sign-in is late", () => {
       fetcher: await account("none"),
     });
     await vi.advanceTimersByTimeAsync(60_000);
-    const at = vi.getTimerCount();
-    expect(at).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
     expect(getSyncStatuses().workouts.error).toBe(
       "You are not signed in on this device.",
     );
