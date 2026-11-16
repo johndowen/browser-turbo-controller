@@ -49,7 +49,7 @@ function issueComments(issueId: string): string[] {
       ],
       { encoding: "utf8" },
     );
-    return JSON.parse(out) as string[];
+    return z.array(z.string()).parse(JSON.parse(out));
   } catch {
     return [];
   }

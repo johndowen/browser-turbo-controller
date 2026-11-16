@@ -105,11 +105,15 @@ export const assumptionsLedgerGate: Gate = {
 
 export const gates: Gate[] = [screensSeenGate, assumptionsLedgerGate];
 
-export function latestLedger(commentBodies: string[]): string {
+function latestStartingWith(commentBodies: string[], prefix: string): string {
   const matching = commentBodies.filter((body) =>
-    body.trimStart().startsWith("Assumptions ledger:"),
+    body.trimStart().startsWith(prefix),
   );
   return matching[matching.length - 1] ?? "";
+}
+
+export function latestLedger(commentBodies: string[]): string {
+  return latestStartingWith(commentBodies, "Assumptions ledger:");
 }
 
 export function runGates(
@@ -131,10 +135,7 @@ export function formatVerdict(issueId: string, verdict: Verdict): string {
 }
 
 export function latestScreensSeen(commentBodies: string[]): string {
-  const matching = commentBodies.filter((body) =>
-    body.trimStart().startsWith("Screens seen:"),
-  );
-  return matching[matching.length - 1] ?? "";
+  return latestStartingWith(commentBodies, "Screens seen:");
 }
 
 export function failureNotes(verdicts: Verdict[]): string {
