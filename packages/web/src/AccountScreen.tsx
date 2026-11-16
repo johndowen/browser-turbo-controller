@@ -135,6 +135,114 @@ export function AccountScreen({
   );
 }
 
+export function SignInOptions({
+  auth,
+  onSignedIn,
+  onStart,
+}: {
+  auth: AuthClient;
+  onSignedIn?: (() => void) | undefined;
+  onStart?: (() => void) | undefined;
+}) {
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(
+    () => auth.notice?.() ?? null,
+  );
+  const [busy, setBusy] = useState(false);
+  const run = async (action: () => Promise<void>): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="form-actions">
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              onStart?.();
+              await auth.signInWithGoogle();
+            })
+          }
+        >
+          Sign in with Google
+        </Button>
+      </div>
+      {sent ? (
+        <form
+          className="form-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              onStart?.();
+              await auth.verifyEmailCode(code.trim());
+              onSignedIn?.();
+            });
+          }}
+        >
+          <div className="field">
+            <label className="field__label">
+              Code from your email
+              <span className="field__control">
+                <input
+                  className="input--wide"
+                  value={code}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  onChange={(e) => setCode(e.target.value)}
+                />
+              </span>
+            </label>
+          </div>
+          <Button type="submit" disabled={busy || code.trim() === ""}>
+            Sign in
+          </Button>
+        </form>
+      ) : (
+        <form
+          className="form-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              await auth.sendEmailCode(email.trim());
+              setSent(true);
+            });
+          }}
+        >
+          <div className="field">
+            <label className="field__label">
+              Email address
+              <span className="field__control">
+                <input
+                  className="input--wide"
+                  type="email"
+                  value={email}
+                  autoComplete="email"
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </span>
+            </label>
+          </div>
+          <Button type="submit" disabled={busy || email.trim() === ""}>
+            Email me a code
+          </Button>
+        </form>
+      )}
+      {error ? <p role="alert">{error}</p> : null}
+    </>
+  );
+}
+
 function AccountBody({
   auth,
   fetcher,
@@ -145,12 +253,7 @@ function AccountBody({
   onSignedIn?: (() => void) | undefined;
 }) {
   const [user, setUser] = useState<AuthUser | null>(() => auth.user());
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(
-    () => auth.notice?.() ?? null,
-  );
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -182,8 +285,6 @@ function AccountBody({
               void run(async () => {
                 await auth.signOut();
                 setUser(null);
-                setSent(false);
-                setCode("");
               })
             }
           >
@@ -247,76 +348,13 @@ function AccountBody({
           untouched.
         </p>
       ) : null}
-      <div className="form-actions">
-        <Button
-          variant="primary"
-          disabled={busy}
-          onClick={() => void run(() => auth.signInWithGoogle())}
-        >
-          Sign in with Google
-        </Button>
-      </div>
-      {sent ? (
-        <form
-          className="form-stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              await auth.verifyEmailCode(code.trim());
-              setUser(auth.user());
-              onSignedIn?.();
-            });
-          }}
-        >
-          <div className="field">
-            <label className="field__label">
-              Code from your email
-              <span className="field__control">
-                <input
-                  className="input--wide"
-                  value={code}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  onChange={(e) => setCode(e.target.value)}
-                />
-              </span>
-            </label>
-          </div>
-          <Button type="submit" disabled={busy || code.trim() === ""}>
-            Sign in
-          </Button>
-        </form>
-      ) : (
-        <form
-          className="form-stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(async () => {
-              await auth.sendEmailCode(email.trim());
-              setSent(true);
-            });
-          }}
-        >
-          <div className="field">
-            <label className="field__label">
-              Email address
-              <span className="field__control">
-                <input
-                  className="input--wide"
-                  type="email"
-                  value={email}
-                  autoComplete="email"
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </span>
-            </label>
-          </div>
-          <Button type="submit" disabled={busy || email.trim() === ""}>
-            Email me a code
-          </Button>
-        </form>
-      )}
-      {error ? <p role="alert">{error}</p> : null}
+      <SignInOptions
+        auth={auth}
+        onSignedIn={() => {
+          setUser(auth.user());
+          onSignedIn?.();
+        }}
+      />
     </>
   );
 }

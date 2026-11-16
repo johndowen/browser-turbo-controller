@@ -172,14 +172,14 @@ test.describe("first-run setup", () => {
     await page.goto("/");
     const popup = page.getByRole("dialog", { name: "Getting started" });
     await expect(popup).toBeVisible();
-    await popup.getByRole("button", { name: "Look around first" }).focus();
+    await popup.getByRole("button", { name: "Sign in", exact: true }).focus();
     await page.keyboard.press("Tab");
     await expect(
       popup.getByRole("button", { name: "Close", exact: true }),
     ).toBeFocused();
     await page.keyboard.press("Shift+Tab");
     await expect(
-      popup.getByRole("button", { name: "Look around first" }),
+      popup.getByRole("button", { name: "Sign in", exact: true }),
     ).toBeFocused();
     await popup.getByRole("button", { name: "Set me up", exact: true }).click();
     await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");

@@ -11,7 +11,13 @@ import {
   type RideFileStore,
   SpotifyAccount,
 } from "@turbo/core";
-import { useEffect, useReducer, useRef, useState } from "react";
+import {
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 import { AccountScreen } from "./AccountScreen.js";
 import {
@@ -19,6 +25,7 @@ import {
   localStorageAppleMusicSourceStore,
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
+import { accountEnabled, loadAuth } from "./auth.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
@@ -62,6 +69,7 @@ import {
   indexedDbRideFileStore,
   requestPersistentStorage,
 } from "./storage.js";
+import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
@@ -94,6 +102,7 @@ export function App() {
   );
   const [openConnections, setOpenConnections] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingStep | null>(null);
+  const [setupOffer, setSetupOffer] = useState(false);
   const memory = useRef(localStorageMemory()).current;
   const known = (kind: DeviceKind): readonly KnownDevice[] => {
     try {
@@ -224,8 +233,54 @@ export function App() {
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
   useEffect(() => {
-    if (library) setOnboarding(initialOnboarding(library));
+    if (!library) return;
+    const first = initialOnboarding(library);
+    if (first === null) return;
+    if (!accountEnabled()) return setOnboarding(first);
+    let live = true;
+    loadAuth()
+      .then((auth) => auth.user() !== null)
+      .catch(() => false)
+      .then((signedIn) => {
+        if (!live) return;
+        if (signedIn) setSetupOffer(true);
+        else setOnboarding(first);
+      });
+    return () => {
+      live = false;
+    };
   }, [libraryLoaded]);
+
+  const settingsSyncedAt = useSyncExternalStore(
+    subscribeSyncStatus,
+    () => getSyncStatuses().settings.lastSyncedAt,
+    () => null,
+  );
+  useEffect(() => {
+    if (!setupOffer || settingsSyncedAt === null || !sync.current) return;
+    let live = true;
+    Library.open(sync.current.store, () => crypto.randomUUID()).then((lib) => {
+      if (!live) return;
+      setSetupOffer(false);
+      if (lib.needsSetup) setOnboarding("setup");
+    });
+    return () => {
+      live = false;
+    };
+  }, [setupOffer, settingsSyncedAt]);
+
+  const startSignIn = async (lib: Library) => {
+    await chooseWelcome(lib, "sign-in");
+    setOnboarding("signin");
+    refresh();
+  };
+
+  const signedInFromWelcome = () => {
+    setOnboarding(null);
+    setSetupOffer(true);
+    setScreen("settings");
+    sync.current?.trigger(true);
+  };
 
   const theme = library?.theme;
   useEffect(() => {
@@ -426,6 +481,9 @@ export function App() {
           library={library}
           step={onboarding}
           onSetUp={() => void startSetup(library)}
+          onSignIn={() => void startSignIn(library)}
+          onBackToWelcome={() => setOnboarding("welcome")}
+          onSignedIn={signedInFromWelcome}
           onClose={() => void closePopup(library)}
           onDone={() => {
             setOnboarding(null);

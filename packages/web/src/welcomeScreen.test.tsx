@@ -16,7 +16,7 @@ const noop = () => undefined;
 describe("Welcome screen", () => {
   it("says what the app does and offers one primary choice plus one secondary", () => {
     const html = renderToStaticMarkup(
-      <WelcomeScreen onSetUp={noop} onLookAround={noop} />,
+      <WelcomeScreen onSetUp={noop} onLookAround={noop} onSignIn={noop} />,
     );
     expect(html).toContain("Build a Workout");
     expect(html).toContain("Set me up");
@@ -26,12 +26,15 @@ describe("Welcome screen", () => {
 });
 
 const newRider = () => Library.open(memoryLibraryStore(), () => "id");
-const dialog = (library: Library, step: "welcome" | "setup") =>
+const dialog = (library: Library, step: "welcome" | "signin" | "setup") =>
   renderToStaticMarkup(
     <OnboardingDialog
       library={library}
       step={step}
       onSetUp={noop}
+      onSignIn={noop}
+      onBackToWelcome={noop}
+      onSignedIn={noop}
       onClose={noop}
       onDone={noop}
     />,
@@ -113,5 +116,32 @@ describe("Popup focus", () => {
   });
   it("does nothing with no focusable controls", () => {
     expect(trapTab([], null, false)).toBeNull();
+  });
+});
+
+describe("Welcome sign-in choice", () => {
+  it("offers Sign in for a returning Rider, optional, with one primary action still", () => {
+    const html = renderToStaticMarkup(
+      <WelcomeScreen onSetUp={noop} onLookAround={noop} onSignIn={noop} />,
+    );
+    expect(html).toContain("Already have an account");
+    expect(html).toContain("Sign in");
+    expect(html).toContain("optional");
+    expect(html.match(/btn--primary/g)).toHaveLength(1);
+  });
+
+  it("choosing Sign in marks Welcome done so it never comes back, without set-up", async () => {
+    const library = await newRider();
+    const { runSetup } = await chooseWelcome(library, "sign-in");
+    expect(runSetup).toBe(false);
+    expect(initialOnboarding(library)).toBeNull();
+    expect(library.needsSetup).toBe(true);
+  });
+
+  it("the sign-in step shows a way back and a way out", async () => {
+    const html = dialog(await newRider(), "signin");
+    expect(html).toContain("Sign in");
+    expect(html).toContain("Back");
+    expect(html).toContain("Close");
   });
 });
