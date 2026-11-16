@@ -60,13 +60,14 @@ export async function layoutFaults(page: Page): Promise<string[]> {
           faults.push(`bar label "${text}" is wider than its own item`);
         }
       }
-      for (let i = 1; i < labels.length; i++) {
-        if ((labels[i]?.box.left ?? 0) - (labels[i - 1]?.box.right ?? 0) < 2) {
+      labels.forEach((label, i) => {
+        const previous = labels[i - 1];
+        if (previous && label.box.left - previous.box.right < 2) {
           faults.push(
-            `bar labels "${labels[i - 1]?.text}" and "${labels[i]?.text}" touch`,
+            `bar labels "${previous.text}" and "${label.text}" touch`,
           );
         }
-      }
+      });
       const scroller = document.scrollingElement ?? root;
       const before = scroller.scrollTop;
       scroller.scrollTop = scroller.scrollHeight;
