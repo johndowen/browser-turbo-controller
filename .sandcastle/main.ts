@@ -4,6 +4,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
+import {
+  failureNotes,
+  formatVerdict,
+  latestScreensSeen,
+  runGates,
+} from "./gates.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
@@ -24,6 +30,29 @@ const WORKER_MODEL = "claude-sonnet-5-5";
 const TOKEN_BUDGET_OUTPUT = Number(process.env.TOKEN_BUDGET_OUTPUT ?? 150_000);
 
 const IMPLEMENTER_MAX_ITERATIONS = 40;
+
+const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
+
+function reviewComment(issueId: string): string {
+  try {
+    const out = execFileSync(
+      "gh",
+      [
+        "issue",
+        "view",
+        issueId,
+        "--json",
+        "comments",
+        "--jq",
+        "[.comments[].body]",
+      ],
+      { encoding: "utf8" },
+    );
+    return latestScreensSeen(JSON.parse(out));
+  } catch {
+    return "";
+  }
+}
 
 const hooks = {
   sandbox: {
@@ -201,21 +230,26 @@ try {
         });
 
         try {
-          const implement = await sandbox.run({
-            name: "implementer",
-            maxIterations: IMPLEMENTER_MAX_ITERATIONS,
-            agent: sandcastle.claudeCode(WORKER_MODEL),
-            promptFile: "./.sandcastle/implement-prompt.md",
-            promptArgs: {
-              TASK_ID: issue.id,
-              ISSUE_TITLE: issue.title,
-              BRANCH: issue.branch,
-            },
-          });
+          let notes = "";
+          let commits: Array<unknown> = [];
+          for (let attempt = 0; attempt <= GATE_RETRIES; attempt++) {
+            const implement = await sandbox.run({
+              name: "implementer",
+              maxIterations: IMPLEMENTER_MAX_ITERATIONS,
+              agent: sandcastle.claudeCode(WORKER_MODEL),
+              promptFile: "./.sandcastle/implement-prompt.md",
+              promptArgs: {
+                TASK_ID: issue.id,
+                ISSUE_TITLE: issue.title,
+                BRANCH: issue.branch,
+                RETRY_NOTES: notes,
+              },
+            });
 
-          logUsage(`implementer #${issue.id}`, implement);
+            logUsage(`implementer #${issue.id}`, implement);
+            commits = [...commits, ...implement.commits];
+            if (implement.commits.length === 0 && attempt === 0) break;
 
-          if (implement.commits.length > 0) {
             const review = await sandbox.run({
               name: "reviewer",
               maxIterations: 1,
@@ -227,14 +261,24 @@ try {
             });
 
             logUsage(`reviewer #${issue.id}`, review);
+            commits = [...commits, ...review.commits];
 
-            return {
-              ...review,
-              commits: [...implement.commits, ...review.commits],
-            };
+            const verdicts = runGates({
+              issueId: issue.id,
+              reviewComment: reviewComment(issue.id),
+            });
+            for (const verdict of verdicts) {
+              console.log(formatVerdict(issue.id, verdict));
+            }
+            if (verdicts.every((v) => v.pass)) return { commits };
+            if (attempt === GATE_RETRIES) {
+              throw new Error(
+                `verdict #${issue.id} FAILED after ${GATE_RETRIES} retries: ${failureNotes(verdicts)}`,
+              );
+            }
+            notes = `A previous attempt failed its stage gate. Fix this, then finish again:\n${failureNotes(verdicts)}`;
           }
-
-          return implement;
+          return { commits };
         } finally {
           await sandbox.close();
         }

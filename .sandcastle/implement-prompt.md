@@ -16,6 +16,8 @@ Only work on the issue specified.
 
 Work on branch {{BRANCH}}. Make commits and run tests.
 
+{{RETRY_NOTES}}
+
 # CONTEXT
 
 Here are the last 10 commits:
