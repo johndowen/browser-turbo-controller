@@ -1,5 +1,11 @@
 import { memoryLibraryStore } from "@turbo/core";
 import { describe, expect, it, vi } from "vitest";
+import {
+  handleSettings,
+  type SettingsDb,
+  type StoredSetting,
+} from "../../../api/_lib/settings.js";
+import { tokenCrypto } from "../../../api/_lib/tokenCrypto.js";
 import type { AuthClient } from "./auth.js";
 import { startSettingsSync } from "./settingsSync.js";
 import { localStorageTokenStore, saveGenre } from "./spotifyLink.js";
@@ -170,5 +176,105 @@ describe("web settings sync", () => {
     });
     await settle();
     expect(localStorageTokenStore().load()?.accessToken).toBe("old");
+  });
+});
+
+describe("two browsers on one account, against a server that encrypts secrets", () => {
+  const crypto = tokenCrypto(`1:${Buffer.alloc(32, 7).toString("base64")}`);
+  const tokens = { accessToken: "a", refreshToken: "r", expiresAt: 1 };
+  const sources = { "rock/high": "p1" };
+  const serverFetch = () => {
+    const rows = new Map<string, StoredSetting>();
+    const db: SettingsDb = {
+      allSettings: async () => Object.fromEntries(rows),
+      putSetting: async (_u, key, s) => void rows.set(key, s),
+    };
+    const fetcher: typeof fetch = async (_url, init) => {
+      const { status, body } = await handleSettings(
+        {
+          method: init?.method ?? "GET",
+          authorization: "Bearer a",
+          body: init?.body ? JSON.parse(String(init.body)) : null,
+          now: Date.now(),
+        },
+        { auth: { verify: async () => ({ userId: "u1" }) }, db, crypto },
+      );
+      return new Response(JSON.stringify(body), { status });
+    };
+    return { rows, fetcher };
+  };
+  const open = (data: Map<string, string>) => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
+    vi.stubGlobal("document", {
+      visibilityState: "visible",
+      addEventListener: () => {},
+    });
+    vi.stubGlobal("window", { addEventListener: () => {} });
+  };
+  const launch = async (
+    data: Map<string, string>,
+    fetcher: typeof fetch,
+    store = memoryStore(),
+  ) => {
+    open(data);
+    startSettingsSync({
+      store,
+      onApplied: () => {},
+      load: async () => signedIn(),
+      fetcher,
+      enabled: () => true,
+    });
+    await settle();
+  };
+
+  it("a second device signing in gets Spotify and its Music Sources", async () => {
+    const { rows, fetcher } = serverFetch();
+    const laptop = new Map<string, string>();
+    await launch(laptop, fetcher);
+    laptop.set("spotify-sign-in", JSON.stringify(tokens));
+    laptop.set("spotify-music-sources", JSON.stringify(sources));
+    await launch(laptop, fetcher);
+    expect(String(rows.get("spotifyTokens")?.value)).not.toContain(
+      "refreshToken",
+    );
+    const phone = new Map<string, string>();
+    await launch(phone, fetcher);
+    expect(JSON.parse(phone.get("spotify-sign-in") ?? "null")).toEqual(tokens);
+    expect(JSON.parse(phone.get("spotify-music-sources") ?? "null")).toEqual(
+      sources,
+    );
+  });
+
+  it("a connection made after both are signed in arrives on the next load, and a disconnect too", async () => {
+    const { fetcher } = serverFetch();
+    const laptop = new Map<string, string>();
+    const phone = new Map<string, string>();
+    await launch(laptop, fetcher);
+    await launch(phone, fetcher);
+    laptop.set("spotify-sign-in", JSON.stringify(tokens));
+    await launch(laptop, fetcher);
+    await launch(phone, fetcher);
+    expect(JSON.parse(phone.get("spotify-sign-in") ?? "null")).toEqual(tokens);
+    laptop.delete("spotify-sign-in");
+    await launch(laptop, fetcher);
+    await launch(phone, fetcher);
+    expect(phone.has("spotify-sign-in")).toBe(false);
+  });
+
+  it("a new device with nothing set up leaves the connection alone", async () => {
+    const { fetcher } = serverFetch();
+    const laptop = new Map<string, string>();
+    await launch(laptop, fetcher);
+    laptop.set("spotify-sign-in", JSON.stringify(tokens));
+    await launch(laptop, fetcher);
+    const phone = new Map<string, string>();
+    await launch(phone, fetcher);
+    await launch(phone, fetcher);
+    await launch(laptop, fetcher);
+    expect(JSON.parse(laptop.get("spotify-sign-in") ?? "null")).toEqual(tokens);
   });
 });

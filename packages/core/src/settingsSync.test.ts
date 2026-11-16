@@ -34,7 +34,12 @@ function device(start: SettingValues = {}, clock = { t: 1_000 }) {
     values = { ...values, ...changes };
     sync.edited(changes);
   };
-  return { sync, state, edit, values: () => values, clock };
+  const silently = (changes: SettingValues) => {
+    values = { ...values, ...changes };
+    for (const [k, x] of Object.entries(changes))
+      if (x === null) delete values[k];
+  };
+  return { sync, state, edit, silently, values: () => values, clock };
 }
 
 test("a setting changed on one browser appears on another after sign-in", async () => {
@@ -190,4 +195,70 @@ test("the retry delay grows after each failure", async () => {
   await a.sync.sync("u1", server);
   await a.sync.sync("u1", server);
   assert.equal(a.sync.retryInMs, 10_000);
+});
+
+const tokens = { accessToken: "a", refreshToken: "r", expiresAt: 1 };
+
+test("a connection saved without being announced still reaches a second device", async () => {
+  const server = fakeSettingsServer(() => 9_000);
+  const a = device();
+  await a.sync.sync("u1", server);
+  a.clock.t = 2_000;
+  a.silently({ spotifyTokens: tokens, spotifySources: { "rock/high": "p1" } });
+  await a.sync.sync("u1", server);
+  const b = device();
+  await b.sync.sync("u1", server);
+  assert.deepEqual(b.values(), {
+    spotifyTokens: tokens,
+    spotifySources: { "rock/high": "p1" },
+  });
+});
+
+test("a second device already signed in takes a later connection on its next sync", async () => {
+  const server = fakeSettingsServer(() => 9_000);
+  const a = device();
+  const b = device();
+  await a.sync.sync("u1", server);
+  await b.sync.sync("u1", server);
+  a.clock.t = 2_000;
+  a.edit({ spotifyTokens: tokens });
+  await a.sync.sync("u1", server);
+  await b.sync.sync("u1", server);
+  assert.deepEqual(b.values(), { spotifyTokens: tokens });
+});
+
+test("a disconnect on one device disconnects the other on its next sync", async () => {
+  const server = fakeSettingsServer(() => 9_000);
+  const a = device();
+  const b = device();
+  a.edit({ spotifyTokens: tokens });
+  await a.sync.sync("u1", server);
+  await b.sync.sync("u1", server);
+  a.clock.t = 3_000;
+  a.silently({ spotifyTokens: null });
+  await a.sync.sync("u1", server);
+  await b.sync.sync("u1", server);
+  assert.deepEqual(b.values(), {});
+});
+
+test("a new device with nothing set up never overwrites another device's connection", async () => {
+  const server = fakeSettingsServer(() => 9_000);
+  const a = device();
+  a.edit({ spotifyTokens: tokens });
+  await a.sync.sync("u1", server);
+  const b = device();
+  b.clock.t = 5_000;
+  await b.sync.sync("u1", server);
+  await b.sync.sync("u1", server);
+  await a.sync.sync("u1", server);
+  assert.deepEqual(server.rows.spotifyTokens?.value, tokens);
+  assert.deepEqual(a.values(), { spotifyTokens: tokens });
+});
+
+test("a device synced before sync tracked values still sends a connection the server lacks", async () => {
+  const server = fakeSettingsServer(() => 9_000);
+  const a = device({ spotifyTokens: tokens });
+  a.state.save({ stamps: {}, outbox: [], merged: "u1" });
+  await a.sync.sync("u1", server);
+  assert.deepEqual(server.rows.spotifyTokens?.value, tokens);
 });

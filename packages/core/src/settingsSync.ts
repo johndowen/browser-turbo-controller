@@ -43,6 +43,7 @@ export interface SyncState {
   readonly stamps: Partial<Record<SettingKey, number>>;
   readonly outbox: readonly SettingChange[];
   readonly merged: string | null;
+  readonly known?: Partial<Record<SettingKey, string>>;
 }
 export interface SyncStateStore {
   load(): SyncState;
@@ -219,9 +220,23 @@ export class SettingsSync {
   }
 
   private async run(userId: string, server: SettingsServer): Promise<boolean> {
+    await this.noticeLocalChanges(userId);
     const remote = await server.pull();
     await this.merge(userId, remote);
     return this.flush(server);
+  }
+
+  private async noticeLocalChanges(userId: string): Promise<void> {
+    const state = this.deps.state.load();
+    if (state.merged !== userId || !state.known) return;
+    const local = await this.deps.local.read();
+    const changes: SettingValues = {};
+    for (const key of SYNCED_SETTINGS) {
+      if (state.outbox.some((c) => c.key === key)) continue;
+      if (JSON.stringify(local[key] ?? null) !== (state.known[key] ?? "null"))
+        changes[key] = local[key] ?? null;
+    }
+    this.edited(changes);
   }
 
   private async merge(
@@ -230,7 +245,8 @@ export class SettingsSync {
   ): Promise<void> {
     const state = this.deps.state.load();
     const first = state.merged !== userId;
-    const local = first ? await this.deps.local.read() : {};
+    const seed = first || !state.known;
+    const local = seed ? await this.deps.local.read() : {};
     const incoming: SettingValues = {};
     const stamps = { ...state.stamps };
     let outbox = [...state.outbox];
@@ -240,14 +256,18 @@ export class SettingsSync {
         incoming[key] = theirs.value;
         stamps[key] = theirs.at;
         outbox = outbox.filter((c) => c.key !== key);
-      } else if (first && !theirs && local[key] !== undefined) {
+      } else if (seed && !theirs && local[key] !== undefined) {
         const at = stamps[key] ?? this.deps.now();
         stamps[key] = at;
         outbox.push({ key, value: local[key], at });
       }
     }
     if (Object.keys(incoming).length > 0) await this.deps.local.apply(incoming);
-    this.deps.state.save({ stamps, outbox, merged: userId });
+    const held = await this.deps.local.read();
+    const known: Partial<Record<SettingKey, string>> = {};
+    for (const key of SYNCED_SETTINGS)
+      known[key] = JSON.stringify(held[key] ?? null);
+    this.deps.state.save({ stamps, outbox, merged: userId, known });
   }
 
   private async flush(server: SettingsServer): Promise<boolean> {

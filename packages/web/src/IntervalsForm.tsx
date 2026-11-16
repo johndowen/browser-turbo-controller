@@ -55,8 +55,8 @@ export function IntervalsForm({
           </span>
         </label>
         <p className="note">
-          Stored only in this browser. Never included in any export or Ride
-          File.
+          Signed in, it follows you to your other devices. Never included in any
+          export or Ride File.
         </p>
       </div>
       <div className="form-actions">
