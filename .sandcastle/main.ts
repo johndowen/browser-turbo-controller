@@ -230,7 +230,7 @@ try {
         });
 
         try {
-          let notes = "";
+          let notes = "This is the first attempt.";
           let commits: Array<unknown> = [];
           for (let attempt = 0; attempt <= GATE_RETRIES; attempt++) {
             const implement = await sandbox.run({
