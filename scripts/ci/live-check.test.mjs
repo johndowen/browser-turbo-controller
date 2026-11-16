@@ -4,14 +4,17 @@ import { test } from "node:test";
 import {
   cleanupNote,
   deleteTestUser,
+  describeSignUp,
   describeStopped,
   EVIDENCE_DIR,
   GOOGLE_LINE,
+  getTestingToken,
   RUN_LIMIT_MS,
   STEP_LIMIT_MS,
   setupNote,
   summarise,
   uniqueTestEmail,
+  withTestingToken,
 } from "./live-check.mjs";
 
 test("each run gets a unique Clerk test-mode email", () => {
@@ -140,4 +143,65 @@ test("the deploy workflow starts the live check after a successful deploy", () =
     deploy.indexOf("vercel@latest deploy") <
       deploy.indexOf("gh workflow run live-check.yml"),
   );
+});
+
+test("a testing token is obtained from the secret key and appended to Clerk Frontend API requests", async () => {
+  const seen = [];
+  const token = await getTestingToken("sk_test_abc", async (url, init) => {
+    seen.push({ url, init });
+    return { ok: true, json: async () => ({ token: "tok_123" }) };
+  });
+  assert.equal(token, "tok_123");
+  assert.equal(seen[0].url, "https://api.clerk.com/v1/testing_tokens");
+  assert.equal(seen[0].init.method, "POST");
+  assert.equal(seen[0].init.headers.Authorization, "Bearer sk_test_abc");
+  assert.equal(
+    withTestingToken("https://x.clerk.accounts.dev/v1/client?a=1", "tok_123"),
+    "https://x.clerk.accounts.dev/v1/client?a=1&__clerk_testing_token=tok_123",
+  );
+  assert.equal(
+    withTestingToken("https://x.clerk.accounts.dev/v1/client", "tok_123"),
+    "https://x.clerk.accounts.dev/v1/client?__clerk_testing_token=tok_123",
+  );
+});
+
+test("without the secret the check says a testing token needs CLERK_SECRET_KEY and that it is not a product result", async () => {
+  await assert.rejects(
+    getTestingToken("", async () => assert.fail("no request")),
+    (e) =>
+      /CLERK_SECRET_KEY/.test(e.message) &&
+      /not a product result/.test(e.message),
+  );
+});
+
+test("a production key is refused without being printed or sent", async () => {
+  await assert.rejects(
+    getTestingToken("sk_live_SECRETVALUE", async () =>
+      assert.fail("no request"),
+    ),
+    (e) =>
+      /sk_test_/.test(e.message) &&
+      /not a product result/.test(e.message) &&
+      !e.message.includes("SECRETVALUE"),
+  );
+});
+
+test("a failed token request does not leak the key", async () => {
+  await assert.rejects(
+    getTestingToken("sk_test_SECRETVALUE", async () => ({
+      ok: false,
+      status: 401,
+    })),
+    (e) => /401/.test(e.message) && !e.message.includes("SECRETVALUE"),
+  );
+});
+
+test("a sign-up that stops on a challenge reports its status", () => {
+  const text = describeSignUp({
+    status: "missing_requirements",
+    lastBody: '{"errors":[{"code":"protect.sign_up.challenged"}]}',
+  });
+  assert.match(text, /sign-up status: missing_requirements/);
+  assert.match(text, /bot-protection challenge/);
+  assert.equal(describeSignUp(null), "");
 });
