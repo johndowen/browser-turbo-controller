@@ -15,7 +15,7 @@ const fakeClerk = (approved: boolean) => {
       return state.user;
     },
     client: {
-      signIn: {
+      signUp: {
         authenticateWithRedirect: async (p: { redirectUrl: string }) => {
           state.started = p.redirectUrl;
         },
@@ -99,7 +99,17 @@ const world = (opts: { exists: boolean; session?: Session }) => {
     s.session = { status: "active" };
   };
   const noSession = (): string | null => null;
+  const existsError = (): { code: string } | null =>
+    opts.exists ? { code: "external_account_exists" } : null;
   const signUpObj = {
+    verifications: {
+      externalAccount: {
+        error: existsError(),
+      },
+    },
+    authenticateWithRedirect: vi.fn(async () => {
+      s.sent = "google-signup";
+    }),
     status: "missing_requirements",
     createdSessionId: noSession(),
     create: vi.fn(async (p: { transfer?: boolean; emailAddress?: string }) => {
@@ -124,8 +134,17 @@ const world = (opts: { exists: boolean; session?: Session }) => {
       status: opts.exists ? "verified" : "transferable",
     },
     supportedFirstFactors: [{ strategy: "email_code", emailAddressId: "e1" }],
-    authenticateWithRedirect: async () => {},
-    create: vi.fn(async () => {
+    status: "needs_first_factor",
+    createdSessionId: noSession(),
+    authenticateWithRedirect: async () => {
+      throw new Error("sign-in flow must not start Google");
+    },
+    create: vi.fn(async (p: { transfer?: boolean }) => {
+      if (p.transfer) {
+        signInObj.status = "complete";
+        signInObj.createdSessionId = "sess";
+        return signInObj;
+      }
       if (!opts.exists)
         throw { errors: [{ code: "form_identifier_not_found" }] };
       return signInObj;
@@ -149,7 +168,11 @@ const world = (opts: { exists: boolean; session?: Session }) => {
     client: { signIn: signInObj, signUp: signUpObj },
     setActive: vi.fn(async () => activate()),
     handleRedirectCallback: vi.fn(async () => {
-      if (opts.exists) activate();
+      if (!opts.exists) {
+        signUpObj.status = "complete";
+        signUpObj.createdSessionId = "sess";
+        activate();
+      }
     }),
   };
   return { clerk, s };
@@ -157,6 +180,13 @@ const world = (opts: { exists: boolean; session?: Session }) => {
 
 describe("account creation", () => {
   afterEach(() => at("/"));
+
+  it("Google starts through the sign-up flow, never the sign-in flow", async () => {
+    const { clerk, s } = world({ exists: false });
+    const auth = await loadClerkAuth("pk", () => asClerk(clerk));
+    await auth.signInWithGoogle();
+    expect(s.sent).toBe("google-signup");
+  });
 
   it("new Rider with Google gets an account and lands signed in", async () => {
     const { clerk } = world({ exists: false });
@@ -166,7 +196,7 @@ describe("account creation", () => {
     expect(auth.notice?.()).toBeNull();
   });
 
-  it("returning Rider with Google lands signed in", async () => {
+  it("returning Rider with Google is handed to sign-in and lands signed in", async () => {
     const { clerk } = world({ exists: true });
     at("/settings?account=1&sso=return");
     const auth = await loadClerkAuth("pk", () => asClerk(clerk));
@@ -207,6 +237,7 @@ describe("account creation", () => {
 
   it("a failed new-Rider Google attempt shows the plain message", async () => {
     const { clerk } = world({ exists: false });
+    clerk.handleRedirectCallback.mockRejectedValue(new Error("no"));
     clerk.client.signUp.create.mockRejectedValue(new Error("no"));
     at("/settings?account=1&sso=return");
     const auth = await loadClerkAuth("pk", () => asClerk(clerk));
