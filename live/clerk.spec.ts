@@ -147,13 +147,13 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
   });
 
   await step(page, "first-run setup", async () => {
-    const needed = await page
-      .getByRole("button", { name: "Set me up", exact: true })
-      .isVisible();
+    const setMeUp = page.getByRole("button", {
+      name: "Set me up",
+      exact: true,
+    });
+    const needed = await setMeUp.isVisible();
     if (needed) {
-      await page
-        .getByRole("button", { name: "Set me up", exact: true })
-        .click();
+      await setMeUp.click();
       const setup = page.getByRole("region", { name: "First-run setup" });
       await expect(setup).toBeVisible();
       await setup.getByRole("button", { name: "Skip everything" }).click();
