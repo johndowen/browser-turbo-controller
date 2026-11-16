@@ -1,0 +1,104 @@
+[
+  {
+    "name": "Copy uses the glossary's words",
+    "kind": "mechanical",
+    "check": "glossary-terms",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Spacing uses design tokens",
+    "kind": "mechanical",
+    "check": "spacing-tokens",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "ADR files are numbered in order",
+    "kind": "mechanical",
+    "check": "adr-numbering",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "The security owner is named",
+    "kind": "mechanical",
+    "check": "security-owner",
+    "incident": "ADR 0016"
+  },
+  {
+    "name": "Comments follow the standard",
+    "kind": "mechanical",
+    "check": "comments",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Docs reference only things that exist",
+    "kind": "mechanical",
+    "check": "doc-references",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Core stays headless",
+    "kind": "mechanical",
+    "check": "core-headless",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Web imports core only through entry points",
+    "kind": "mechanical",
+    "check": "core-imports",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Devices are reached only through ports",
+    "kind": "mechanical",
+    "check": "device-ports",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "No new unsafe typing",
+    "kind": "mechanical",
+    "check": "unsafe-typing",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "The ledger matches the checks",
+    "kind": "mechanical",
+    "check": "guardrail-ledger",
+    "incident": "#431"
+  },
+  {
+    "name": "Lint is clean",
+    "kind": "mechanical",
+    "check": "lint",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Playwright versions agree",
+    "kind": "mechanical",
+    "check": "playwright-version",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Types check",
+    "kind": "mechanical",
+    "check": "typecheck",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "Tests pass",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "No overflow or clipping at phone and desktop widths",
+    "kind": "mechanical",
+    "check": "layout-sweep",
+    "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "No secrets in the repository or its history",
+    "kind": "mechanical",
+    "check": "secret-scan",
+    "incident": "#416 (existing check, recorded as it is)"
+  }
+]
