@@ -21,7 +21,7 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL }}
+      LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || 'https://browser-turbo-controller.vercel.app' }}
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
