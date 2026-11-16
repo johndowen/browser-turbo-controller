@@ -156,6 +156,20 @@ describe("imported Rides follow the Rider", () => {
       expect((await listRides(b)).length).toBe(2);
     });
 
+    it("a Ride whose start differs by more than the window is still the same Ride", async () => {
+      const server = fakeRideServer();
+      const later: OutdoorRide = {
+        ...ride,
+        identity: "1700000600000:renamed file",
+        startedAt: ride.startedAt + 600_000,
+      };
+      await new ImportedRideSync(holding(ride)).sync(server);
+      const second = holding(later);
+      await sync(second, server);
+      expect((await listRides(second)).length).toBe(1);
+      expect(server.rows.size).toBe(1);
+    });
+
     it("Rides that already exist twice are left as they are by a sync", async () => {
       const server = fakeRideServer();
       const twice = holding(ride, near);

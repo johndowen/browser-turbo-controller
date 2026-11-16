@@ -125,6 +125,18 @@ describe("Rides follow the Rider", () => {
     expect(server.uploads).toBe(3);
   });
 
+  it("recognises the same Ride when the devices' start times are further apart than the window", async () => {
+    const a = memoryRideFileStore();
+    const b = memoryRideFileStore();
+    const server = fakeRideServer();
+    finishedRide(a, "from-a", 1_700_000_000_000);
+    await new RideSync(a).sync(server);
+    finishedRide(b, "from-b", 1_700_000_600_000);
+    await new RideSync(b).sync(server);
+    expect([...server.rows.keys()]).toEqual(["from-a"]);
+    expect(server.uploads).toBe(1);
+  });
+
   it("does not upload a Ride that is not finished", async () => {
     const a = memoryRideFileStore();
     const server = fakeRideServer();
