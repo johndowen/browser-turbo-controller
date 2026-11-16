@@ -513,6 +513,41 @@ test("Settings shows who is signed in and the account's values as they arrive, i
   expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
 });
 
+test("whole path with a fake account: sign in, land on Settings, see the email, see the account's values appear", async ({
+  page,
+}) => {
+  await withFakeAuth(page, false);
+  const releases: (() => void)[] = [];
+  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
+    await new Promise<void>((resolve) => {
+      releases.push(resolve);
+    });
+    return route.fulfill({
+      json: {
+        settings: { ftp: { value: 287, at: 5 } },
+        workouts: [],
+        plans: [],
+        rides: [],
+      },
+    });
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
+  await page.getByLabel("Email address").fill("you@example.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Code from your email").fill("123456");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const settings = page.getByRole("region", { name: "Settings" });
+  await expect(settings).toBeVisible();
+  await expect(page.getByRole("region", { name: "Account" })).toHaveCount(0);
+  await expect(settings.getByText("you@example.com")).toBeVisible();
+  await expect(settings.getByText("Loading your settings…")).toBeVisible();
+  for (const release of releases) release();
+  await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
+  await expect(settings.getByText("you@example.com")).toBeVisible();
+});
+
 test("Settings, signed out, invites the Rider to sign in and fits the width", async ({
   page,
 }) => {
