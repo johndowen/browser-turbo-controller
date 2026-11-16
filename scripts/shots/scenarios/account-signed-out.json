@@ -2,7 +2,7 @@
   "localStorage": { "fake-auth": null },
   "steps": [
     { "click": "Settings" },
-    { "click": "Account" },
+    { "click": "Sign in" },
     { "shot": "account-signed-out" }
   ]
 }
