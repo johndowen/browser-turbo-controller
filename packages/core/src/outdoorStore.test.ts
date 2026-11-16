@@ -196,7 +196,7 @@ describe("importing a Ride already in the app", () => {
     return { result: result!, count: (await store.ids()).length };
   };
 
-  it("skips a file that starts with a Ride that arrived by sync", async () => {
+  it("a Ride already imported here is not doubled when the same Ride arrives by sync", async () => {
     const server = fakeRideServer();
     const first = memoryRideFileStore();
     await importFitFiles(
@@ -206,13 +206,12 @@ describe("importing a Ride already in the app", () => {
     );
     await new ImportedRideSync(first).sync(server);
     const second = memoryRideFileStore();
-    await new ImportedRideSync(second).sync(server);
-    const [result] = await importFitFiles(
+    await importFitFiles(
       [{ name: "b.fit", bytes: fit(9, 600, 200, 45) }],
       THRESHOLDS,
       second,
     );
-    expect(result?.status).toBe("recorded");
+    await new ImportedRideSync(second).sync(server);
     expect((await listRides(second)).length).toBe(1);
   });
 
