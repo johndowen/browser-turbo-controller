@@ -21,10 +21,20 @@ const isNotFound = (error: unknown): boolean => {
   );
 };
 
+const reportsExisting = (clerk: Clerk): boolean =>
+  clerk.client?.signUp.verifications?.externalAccount?.error?.code ===
+  "external_account_exists";
+
 const finishTransfer = async (clerk: Clerk): Promise<void> => {
   try {
     const client = clerk.client;
     if (!client) return;
+    if (reportsExisting(clerk)) {
+      const done = await client.signIn.create({ transfer: true });
+      if (done.status === "complete" && done.createdSessionId)
+        await clerk.setActive({ session: done.createdSessionId });
+      return;
+    }
     if (client.signIn.firstFactorVerification?.status === "transferable") {
       await client.signUp.create({ transfer: true });
     }
@@ -85,7 +95,7 @@ export async function loadClerkAuth(
     },
     async signInWithGoogle() {
       const origin = window.location.origin;
-      await clerk.client?.signIn.authenticateWithRedirect({
+      await clerk.client?.signUp.authenticateWithRedirect({
         strategy: "oauth_google",
         redirectUrl: `${origin}${ACCOUNT_URL}&${RETURN_PARAM}=return`,
         redirectUrlComplete: `${origin}${ACCOUNT_URL}`,
