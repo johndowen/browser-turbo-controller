@@ -50,6 +50,9 @@ export const localStorageSyncState = (): SyncStateStore => ({
               : emptySyncState.outbox,
           merged:
             "merged" in v && typeof v.merged === "string" ? v.merged : null,
+          ...("known" in v && typeof v.known === "object" && v.known
+            ? { known: v.known }
+            : {}),
         };
     } catch {}
     return emptySyncState;

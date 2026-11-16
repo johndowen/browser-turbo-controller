@@ -69,8 +69,8 @@ export function AppleMusicConnection({
       </p>
       <p className="note">
         Plays music while you ride. Needs an Apple Music subscription.
-        Connecting it disconnects Spotify. The sign-in stays in this browser and
-        is never included in any backup, Ride File or export.
+        Connecting it disconnects Spotify. Signed in, it follows you to your
+        other devices. It is never included in any backup, Ride File or export.
       </p>
       <div className="form-actions">
         {connected ? (
