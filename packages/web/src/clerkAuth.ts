@@ -5,6 +5,35 @@ export const ACCOUNT_URL = "/settings?account=1";
 export const RETURN_PARAM = "sso";
 const FAILED = "Google sign-in did not finish. Try again.";
 
+const isNotFound = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null || !("errors" in error))
+    return false;
+  const list: unknown = error.errors;
+  return (
+    Array.isArray(list) &&
+    list.some(
+      (e: unknown) =>
+        typeof e === "object" &&
+        e !== null &&
+        "code" in e &&
+        e.code === "form_identifier_not_found",
+    )
+  );
+};
+
+const finishTransfer = async (clerk: Clerk): Promise<void> => {
+  try {
+    const client = clerk.client;
+    if (!client) return;
+    if (client.signIn.firstFactorVerification?.status === "transferable") {
+      await client.signUp.create({ transfer: true });
+    }
+    const up = client.signUp;
+    if (up.status === "complete" && up.createdSessionId)
+      await clerk.setActive({ session: up.createdSessionId });
+  } catch {}
+};
+
 export async function loadClerkAuth(
   key: string,
   make: (key: string) => Clerk = (k) => new Clerk(k),
@@ -28,10 +57,14 @@ export async function loadClerkAuth(
     } catch {
       notice = FAILED;
     }
+    if (!clerk.user) await finishTransfer(clerk);
     if (!clerk.user) notice = FAILED;
   }
   let attempt: Awaited<
     ReturnType<NonNullable<typeof clerk.client>["signIn"]["create"]>
+  > | null = null;
+  let signUpAttempt: Awaited<
+    ReturnType<NonNullable<typeof clerk.client>["signUp"]["create"]>
   > | null = null;
   const need = <T>(value: T | null | undefined, what: string): T => {
     if (value == null) throw new Error(what);
@@ -42,6 +75,8 @@ export async function loadClerkAuth(
     user(): AuthUser | null {
       const u = clerk.user;
       if (!u) return null;
+      const status = clerk.session?.status;
+      if (status && status !== "active") return null;
       return {
         id: u.id,
         name: u.fullName,
@@ -58,7 +93,19 @@ export async function loadClerkAuth(
     },
     async sendEmailCode(email) {
       const signIn = need(clerk.client, "Sign-in is unavailable.").signIn;
-      attempt = await signIn.create({ identifier: email });
+      attempt = null;
+      signUpAttempt = null;
+      try {
+        attempt = await signIn.create({ identifier: email });
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+        const signUp = need(clerk.client, "Sign-in is unavailable.").signUp;
+        signUpAttempt = await signUp.create({ emailAddress: email });
+        await signUpAttempt.prepareEmailAddressVerification({
+          strategy: "email_code",
+        });
+        return;
+      }
       const factor = attempt.supportedFirstFactors?.find(
         (f) => f.strategy === "email_code",
       );
@@ -70,6 +117,15 @@ export async function loadClerkAuth(
       });
     },
     async verifyEmailCode(code) {
+      if (signUpAttempt) {
+        const made = await signUpAttempt.attemptEmailAddressVerification({
+          code,
+        });
+        if (made.status !== "complete")
+          throw new Error("That code did not work.");
+        await clerk.setActive({ session: made.createdSessionId });
+        return;
+      }
       const result = await need(
         attempt,
         "Ask for a code first.",
