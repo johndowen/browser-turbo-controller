@@ -21,7 +21,6 @@ import {
   SOURCES_KEY as APPLE_SOURCES_KEY,
   USER_KEY as APPLE_USER_KEY,
 } from "./appleMusicLink.js";
-import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { type ConnectionKey, onConnectionChanged } from "./connectionEvents.js";
 import {
   isSpotifyTokens,
@@ -31,6 +30,7 @@ import {
   saveGenre,
   storedGenre,
 } from "./spotifyLink.js";
+import { type RunnerOptions, runner } from "./workoutSync.js";
 
 const STATE_KEY = "settings-sync";
 
@@ -161,17 +161,10 @@ export interface SettingsSyncController {
   trigger(fresh?: boolean): void;
 }
 
-export function startSettingsSync(options: {
-  store: LibraryStore;
-  onApplied: () => void;
-  now?: () => number;
-  load?: () => Promise<AuthClient>;
-  fetcher?: typeof fetch;
-  enabled?: () => boolean;
-}): SettingsSyncController {
+export function startSettingsSync(
+  options: RunnerOptions & { store: LibraryStore },
+): SettingsSyncController {
   const now = options.now ?? Date.now;
-  const load = options.load ?? loadAuth;
-  const enabled = options.enabled ?? accountEnabled;
   const raw = options.store;
   let applying = false;
   const local: LocalSettings = {
@@ -209,34 +202,16 @@ export function startSettingsSync(options: {
     local,
     now,
   });
-  let auth: Promise<AuthClient | null> | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const trigger = (fresh = false) => {
-    if (!enabled()) return;
-    if (fresh) auth = null;
-    auth ??= load().then(
-      (a) => a,
-      () => null,
-    );
-    clearTimeout(timer);
-    void run();
-  };
-  const run = async () => {
-    try {
-      const client = await auth;
-      const userId = client?.user()?.id;
-      const token = userId ? await client?.token() : null;
-      if (!userId || !token) return;
-      const ok = await sync.sync(
-        userId,
-        httpSettingsServer(token, options.fetcher),
-      );
-      if (!ok) timer = setTimeout(() => trigger(), sync.retryInMs);
-    } catch {
-      timer = setTimeout(() => trigger(), sync.retryInMs);
-    }
-  };
+  const trigger = runner<SettingsServer>(options, {
+    kind: "settings",
+    sync: {
+      sync: (userId, server) => sync.sync(userId, server),
+      get retryInMs() {
+        return sync.retryInMs;
+      },
+    },
+    server: (token, fetcher) => httpSettingsServer(token, fetcher),
+  });
   const edited = (changes: SettingValues) => {
     sync.edited(changes);
     trigger();
@@ -246,13 +221,6 @@ export function startSettingsSync(options: {
     if (applying) return;
     edited({ [key]: readConnection(key) ?? null });
   });
-  const regain = () => {
-    if (document.visibilityState === "visible") trigger();
-  };
-  document.addEventListener("visibilitychange", regain);
-  window.addEventListener("focus", regain);
-  window.addEventListener("online", regain);
-
   const store: LibraryStore = {
     ...raw,
     async putProfile(profile) {

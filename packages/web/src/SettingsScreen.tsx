@@ -12,7 +12,7 @@ import {
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
 import {
   browserAppleMusicLink,
@@ -105,6 +105,11 @@ export function SettingsScreen({
   );
   const [crashReports, setCrashReports] = useState(crashReportsEnabled);
   const [, redrawMusic] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the Library is replaced
+  useEffect(() => {
+    account.refresh();
+    redrawMusic((n) => n + 1);
+  }, [library]);
   const [backup, setBackup] = useState<{
     text: string;
     failed: boolean;

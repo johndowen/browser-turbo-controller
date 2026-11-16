@@ -430,6 +430,39 @@ test("Account, signed in, and its delete dialog open, deleting and failed, fit t
   await expect(dialog).toHaveCount(0);
 });
 
+test("Account sync panel fits the width while syncing, failed and synced", async ({
+  page,
+}) => {
+  await withFakeAuth(page, true);
+  const releases: (() => void)[] = [];
+  let mode: "hang" | "fail" | "ok" = "hang";
+  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
+    if (mode === "hang")
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+    if (mode === "ok")
+      return route.fulfill({
+        json: { settings: {}, workouts: [], plans: [], rides: [] },
+      });
+    return route.fulfill({ status: 500, body: "no" });
+  });
+  await openAccountScreen(page);
+  const panel = page.getByRole("region", { name: "Your data on this device" });
+  await expect(panel.getByText("Syncing…").first()).toBeVisible();
+  expect(await layoutFaults(page), "Account sync, syncing").toEqual([]);
+  mode = "fail";
+  for (const release of releases) release();
+  await expect(panel.getByText("Failed").first()).toBeVisible();
+  await expect(panel.getByText(/error 500/).first()).toBeVisible();
+  expect(await layoutFaults(page), "Account sync, failed").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Account']")).toEqual([]);
+  mode = "ok";
+  await panel.getByRole("button", { name: "Sync now" }).click();
+  await expect(panel.getByText(/^Synced /).first()).toBeVisible();
+  expect(await layoutFaults(page), "Account sync, synced").toEqual([]);
+});
+
 test("the Devices screen fits the width with the Remote QR showing", async ({
   page,
 }) => {

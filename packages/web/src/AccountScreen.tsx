@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   type AuthClient,
   type AuthUser,
@@ -8,6 +8,59 @@ import {
 import { Button, Dialog, PageHeader } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
+import {
+  getSyncStatuses,
+  SYNC_KINDS,
+  type SyncKind,
+  type SyncStatus,
+  subscribeSyncStatus,
+  syncNow,
+} from "./syncStatus.js";
+
+const KIND_LABEL: Record<SyncKind, string> = {
+  settings: "Settings",
+  workouts: "Workouts",
+  plans: "Plans",
+  rides: "Rides",
+};
+
+const statusText = (s: SyncStatus): string => {
+  if (s.phase === "syncing") return "Syncing…";
+  if (s.phase === "failed") return "Failed";
+  if (s.phase === "synced" && s.lastSyncedAt !== null)
+    return `Synced ${new Date(s.lastSyncedAt).toLocaleString()}`;
+  return "Not synced yet";
+};
+
+export function SyncPanel() {
+  const statuses = useSyncExternalStore(
+    subscribeSyncStatus,
+    getSyncStatuses,
+    getSyncStatuses,
+  );
+  const syncing = SYNC_KINDS.some((k) => statuses[k].phase === "syncing");
+  return (
+    <section aria-label="Your data on this device" className="sync-status">
+      <h3>Your data on this device</h3>
+      <ul className="sync-status__list">
+        {SYNC_KINDS.map((kind) => (
+          <li key={kind} className="sync-status__row">
+            <strong>{KIND_LABEL[kind]}</strong>
+            <span role="status">{statusText(statuses[kind])}</span>
+            {statuses[kind].error ? (
+              <span className="sync-status__error">{statuses[kind].error}</span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div className="form-actions">
+        <Button disabled={syncing} onClick={syncNow}>
+          Sync now
+        </Button>
+      </div>
+    </section>
+  );
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -132,6 +185,7 @@ function AccountBody({
             Delete my account and data
           </Button>
         </div>
+        <SyncPanel />
         {error && !confirming ? <p role="alert">{error}</p> : null}
         {confirming ? (
           <Dialog

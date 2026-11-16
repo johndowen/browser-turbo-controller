@@ -1,0 +1,9 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "steps": [
+    { "click": "Settings" },
+    { "click": "Account" },
+    { "wait": 1500 },
+    { "shot": "account-sync-status" }
+  ]
+}

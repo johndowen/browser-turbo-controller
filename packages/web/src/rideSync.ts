@@ -72,13 +72,14 @@ export function startRideSync(
 ): { trigger(fresh?: boolean): void } {
   const sync = new RideSync(options.store);
   const trigger = runner<RideServer>(options, {
+    kind: "rides",
     sync: {
       sync: (_userId, server) => sync.sync(server),
       get retryInMs() {
         return sync.retryInMs;
       },
     },
-    server: (token) => httpRideServer(token, options.fetcher),
+    server: (token, fetcher) => httpRideServer(token, fetcher),
     snapshot: async () => JSON.stringify(await options.store.ids()),
   });
   return { trigger };
