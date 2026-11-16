@@ -1,12 +1,14 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "../e2e/helpers";
+import { mainMenu } from "../e2e/helpers";
 import {
   cleanupNote,
   deleteTestUser,
   describeStopped,
+  EVIDENCE_DIR,
   RUN_LIMIT_MS,
   STEP_LIMIT_MS,
+  setupNote,
   summarise,
   TEST_CODE,
   uniqueTestEmail,
@@ -19,6 +21,7 @@ const email = uniqueTestEmail(process.env.GITHUB_RUN_ID);
 const steps: Step[] = [];
 let running: { name: string; detail?: string } | null = null;
 let lastClerk = "";
+const consoleLines: string[] = [];
 
 test.setTimeout(RUN_LIMIT_MS);
 
@@ -55,11 +58,33 @@ const stoppedDetail = async (page: Page, fallback: string) => {
   );
 };
 
-const step = async (page: Page, name: string, action: () => Promise<void>) => {
+const saveEvidence = async (page: Page, name: string) => {
+  try {
+    mkdirSync(EVIDENCE_DIR, { recursive: true });
+    await page.screenshot({
+      path: `${EVIDENCE_DIR}/screen.png`,
+      timeout: 5000,
+    });
+    const text = await page.locator("body").textContent({ timeout: 2000 });
+    writeFileSync(`${EVIDENCE_DIR}/page-text.txt`, text);
+  } catch {}
+  try {
+    writeFileSync(
+      `${EVIDENCE_DIR}/console.txt`,
+      `Stopped at step: ${name}\n${consoleLines.join("\n")}\n`,
+    );
+  } catch {}
+};
+
+const step = async (
+  page: Page,
+  name: string,
+  action: () => Promise<string | undefined>,
+) => {
   running = { name };
   let timer: NodeJS.Timeout | undefined;
   try {
-    await Promise.race([
+    const detail = await Promise.race([
       action(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
@@ -69,11 +94,12 @@ const step = async (page: Page, name: string, action: () => Promise<void>) => {
         );
       }),
     ]);
-    steps.push({ name, ok: true });
+    steps.push({ name, ok: true, detail: detail || undefined });
     running = null;
   } catch (e) {
     const msg = e instanceof Error ? e.message.split("\n")[0] : "";
     const detail = await stoppedDetail(page, msg);
+    await saveEvidence(page, name);
     running = null;
     steps.push({ name, ok: false, detail: `${msg}. ${detail}` });
     throw e;
@@ -108,8 +134,39 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
   page.on("response", (r) => {
     if (/clerk/i.test(r.url())) lastClerk = `${r.status()} ${r.url()}`;
   });
-  await completeSetup(page);
-  await openAccount(page);
+  page.on("console", (m) => consoleLines.push(`[${m.type()}] ${m.text()}`));
+  page.on("pageerror", (e) => consoleLines.push(`[pageerror] ${e.message}`));
+
+  await step(page, "the site loads", async () => {
+    await page.goto("/", { timeout: 25_000 });
+    await expect(
+      page
+        .getByRole("button", { name: "Set me up", exact: true })
+        .or(mainMenu(page)),
+    ).toBeVisible({ timeout: 25_000 });
+  });
+
+  await step(page, "first-run setup", async () => {
+    const needed = await page
+      .getByRole("button", { name: "Set me up", exact: true })
+      .isVisible();
+    if (needed) {
+      await page
+        .getByRole("button", { name: "Set me up", exact: true })
+        .click();
+      const setup = page.getByRole("region", { name: "First-run setup" });
+      await expect(setup).toBeVisible();
+      await setup.getByRole("button", { name: "Skip everything" }).click();
+      await expect(setup).toHaveCount(0);
+    }
+    await expect(mainMenu(page)).toBeVisible();
+    return setupNote(needed);
+  });
+
+  await step(page, "the Account screen opens", async () => {
+    await openAccount(page);
+    await expect(page.getByLabel("Email address")).toBeVisible();
+  });
 
   await step(page, "new Rider is created and signed in", async () => {
     await requestCode(page);

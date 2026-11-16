@@ -8,9 +8,9 @@ export function uniqueTestEmail(runId, now = Date.now()) {
   return `live-${tag}-${now}+clerk_test@example.com`;
 }
 
-export const STEP_LIMIT_MS = 90_000;
-export const STEP_COUNT = 4;
-export const RUN_LIMIT_MS = STEP_COUNT * STEP_LIMIT_MS + 60_000;
+export const STEP_LIMIT_MS = 30_000;
+export const RUN_LIMIT_MS = 180_000;
+export const EVIDENCE_DIR = "live/evidence";
 
 export function describeStopped(page) {
   const bits = [];
@@ -34,7 +34,7 @@ export function summarise(steps, cleanup, running = null) {
   const failed = all.find((s) => !s.ok);
   const lines = all.map(
     (s) =>
-      `- ${s.ok ? "passed" : "FAILED"}: ${s.name}${s.ok ? "" : ` (Clerk returned: ${s.detail || "nothing visible"})`}`,
+      `- ${s.ok ? "passed" : "FAILED"}: ${s.name}${s.ok ? (s.detail ? ` (${s.detail})` : "") : ` (stopped: ${s.detail || "nothing visible"})`}`,
   );
   let head;
   if (failed) head = `Live Clerk check FAILED at step "${failed.name}".`;
@@ -43,6 +43,12 @@ export function summarise(steps, cleanup, running = null) {
       "Live Clerk check FAILED: it recorded no steps, so nothing was proven.";
   else head = "Live Clerk check passed.";
   return [head, ...lines, cleanup, GOOGLE_LINE].join("\n");
+}
+
+export function setupNote(needed) {
+  return needed
+    ? "first-run setup was needed on the live site and was completed"
+    : "first-run setup was not needed on the live site";
 }
 
 export function cleanupNote(secret, deleted) {

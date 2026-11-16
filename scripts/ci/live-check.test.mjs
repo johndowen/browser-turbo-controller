@@ -5,10 +5,11 @@ import {
   cleanupNote,
   deleteTestUser,
   describeStopped,
+  EVIDENCE_DIR,
   GOOGLE_LINE,
   RUN_LIMIT_MS,
-  STEP_COUNT,
   STEP_LIMIT_MS,
+  setupNote,
   summarise,
   uniqueTestEmail,
 } from "./live-check.mjs";
@@ -28,7 +29,7 @@ test("a failed step is named with what Clerk returned, and the Google path is de
     cleanupNote("", false),
   );
   assert.match(text, /FAILED at step "returning Rider"/);
-  assert.match(text, /Clerk returned: signed out/);
+  assert.match(text, /stopped: signed out/);
   assert.match(text, /left in place/);
   assert.ok(text.includes(GOOGLE_LINE));
 });
@@ -90,8 +91,46 @@ test("the stopped step reports the screen, alert and last Clerk response", () =>
   assert.match(d, /429/);
 });
 
-test("the run limit is longer than the sum of the step limits", () => {
-  assert.ok(RUN_LIMIT_MS > STEP_COUNT * STEP_LIMIT_MS);
+test("the run limit is 3 minutes or less and each step 30 seconds or less", () => {
+  assert.ok(RUN_LIMIT_MS <= 180_000);
+  assert.ok(STEP_LIMIT_MS <= 30_000);
+});
+
+test("a fixture where the first step never completes names that step", () => {
+  const text = summarise([], cleanupNote("", false), {
+    name: "the site loads",
+  });
+  assert.match(text, /FAILED at step "the site loads"/);
+});
+
+test("a fixture where every step passes still passes, and says whether setup was needed", () => {
+  const text = summarise(
+    [
+      { name: "the site loads", ok: true },
+      { name: "first-run setup", ok: true, detail: setupNote(false) },
+    ],
+    cleanupNote("", false),
+  );
+  assert.match(text, /^Live Clerk check passed\./);
+  assert.match(text, /setup was not needed/);
+  assert.match(setupNote(true), /was needed/);
+});
+
+test("the spec makes loading, setup and Account steps and saves evidence; the workflow attaches it", () => {
+  const spec = readFileSync("live/clerk.spec.ts", "utf8");
+  for (const n of [
+    "the site loads",
+    "first-run setup",
+    "the Account screen opens",
+  ])
+    assert.ok(spec.includes(`"${n}"`), n);
+  assert.match(spec, /screenshot/);
+  assert.match(spec, /textContent/);
+  assert.match(spec, /console/);
+  const wf = readFileSync(".github/workflows/live-check.yml", "utf8");
+  assert.match(wf, /upload-artifact/);
+  assert.ok(wf.includes(EVIDENCE_DIR));
+  assert.match(wf, /timeout-minutes: 4/);
 });
 
 test("the deploy workflow starts the live check after a successful deploy", () => {
