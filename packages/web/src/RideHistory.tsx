@@ -46,8 +46,7 @@ export function DuplicateNote({
   });
   return (
     <p className="history-duplicate" role="status">
-      Possible duplicate of {twins.join(", ")}. Open both to check, then delete
-      the one you do not want. Both are kept until you do.
+      Possible duplicate of {twins.join(", ")}. Both are kept.
     </p>
   );
 }
