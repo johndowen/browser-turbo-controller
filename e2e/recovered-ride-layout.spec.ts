@@ -65,6 +65,10 @@ async function interruptRide(page: Page, withTurbo: boolean) {
   if (withTurbo) {
     await page.getByRole("button", { name: "Start ride", exact: true }).click();
     await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Ride without music" })
+      .click({ timeout: 2000 })
+      .catch(() => undefined);
     await expect(
       page.getByRole("region", { name: "Ride controls", exact: true }),
     ).toBeVisible();

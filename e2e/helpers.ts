@@ -170,6 +170,13 @@ export async function openSimulatedRide(page: Page) {
     page.getByRole("button", { name: "Use simulated Turbo" }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+  const controls = page.getByRole("region", {
+    name: "Ride controls",
+    exact: true,
+  });
+  const withoutMusic = page.getByRole("button", { name: "Ride without music" });
+  await expect(controls.or(withoutMusic)).toBeVisible();
+  if (await withoutMusic.isVisible()) await withoutMusic.click();
   await expect(
     page.getByRole("region", { name: "Ride controls", exact: true }),
   ).toBeVisible();

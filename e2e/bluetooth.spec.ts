@@ -41,6 +41,10 @@ test("scripted Bluetooth Turbo and strap pair, send readings and pause the Ride 
     page.getByRole("button", { name: "Use simulated Turbo" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ride without music" })
+    .click({ timeout: 2000 })
+    .catch(() => undefined);
   await page.clock.runFor(1500);
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
   await expect(rideTile(page, "Heart rate").locator("b")).toHaveText("142");
