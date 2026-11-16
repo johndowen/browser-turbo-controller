@@ -563,3 +563,35 @@
   justify-self: start;
   margin-top: var(--space-2);
 }
+
+.ride-music-panel {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+  min-width: 0;
+}
+.ride-music-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ride-music-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.ride-music-badge--off {
+  color: var(--color-muted);
+}
+.ride-music-why {
+  margin: 0;
+  color: var(--color-muted);
+}
+.ride-music-stopped__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -10,6 +10,7 @@ import {
   encodeUpdateNeeded,
   focusWarning,
   type Gap,
+  type Genre,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -54,6 +55,7 @@ import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideMusicControls } from "./RideMusicControls.js";
+import { RideMusicPanel } from "./RideMusicPanel.js";
 import {
   CurrentLapCard,
   PLACEHOLDER,
@@ -66,7 +68,7 @@ import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
-import { loadGenre, saveGenre } from "./spotifyLink.js";
+import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
@@ -344,7 +346,7 @@ export function RideScreen({
     });
   };
 
-  const prepare = (): Promise<MusicSetup> | null => {
+  const prepare = (genre: Genre | "off"): Promise<MusicSetup> | null => {
     if (genre === "off") return null;
     const wait = (ms: number) =>
       new Promise<void>((r) => window.setTimeout(r, ms));
@@ -369,10 +371,33 @@ export function RideScreen({
     return null;
   };
 
+  const silentAtStart = (): string | null => {
+    if (status === "not-connected")
+      return "No music service is connected, so this Ride would have no music.";
+    if (status === "needs-sources")
+      return "Suggested playlists are not set up, so this Ride would have no music.";
+    if (status === "ready" && genre === "off" && storedGenre() === undefined)
+      return "Music is off because no genre is chosen, so this Ride would have no music.";
+    return null;
+  };
+
   const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
     let music: RideOptions["music"];
-    const preparing = withMusic && status === "ready" ? prepare() : null;
+    const unheard = withMusic && status ? silentAtStart() : null;
+    if (unheard) {
+      setSetup({
+        busy: false,
+        problem: {
+          message: unheard,
+          reconnect: false,
+          service: service ?? "spotify",
+        },
+        addError: null,
+      });
+      return;
+    }
+    const preparing = withMusic && status === "ready" ? prepare(genre) : null;
     if (preparing && service) {
       setSetup({ busy: true, problem: null, addError: null });
       const prepared = await preparing;
@@ -418,6 +443,41 @@ export function RideScreen({
     } else {
       setMessage({ text: result.message, bad: true });
     }
+  };
+
+  const [rideMusicBusy, setRideMusicBusy] = useState(false);
+  const chooseMusic = async (g: Genre | "off") => {
+    if (!ride) return;
+    setGenre(g);
+    saveGenre(g);
+    if (g === "off") {
+      ride.turnMusicOff();
+      refresh();
+      return;
+    }
+    const preparing = status === "ready" && service ? prepare(g) : null;
+    if (!preparing || !service) {
+      refresh();
+      return;
+    }
+    setRideMusicBusy(true);
+    const prepared = await preparing;
+    setRideMusicBusy(false);
+    if (prepared.kind === "ready")
+      ride.setMusic({
+        provider: prepared.provider,
+        genre: g,
+        service,
+        sources: prepared.sources,
+      });
+    else if (prepared.kind === "problem")
+      setMessage({ text: prepared.message, bad: true });
+    else
+      setMessage({
+        text: "Music could not start: you are offline. The Ride carries on.",
+        bad: true,
+      });
+    refresh();
   };
 
   const discard = async () => {
@@ -643,12 +703,6 @@ export function RideScreen({
             {message.text}
           </Notice>
         ) : null}
-        {ride?.musicState.status === "silent" ? (
-          <Notice>
-            Music stopped: {musicStopReason(ride.musicState)} The Ride carries
-            on.
-          </Notice>
-        ) : null}
       </div>
       <div
         className={`ride-toast ride-toast--${dock === "top" ? "bottom" : "top"}`}
@@ -674,6 +728,23 @@ export function RideScreen({
       ) : null}
 
       {ride && dock === "top" ? controlBar : null}
+
+      {ride && !over ? (
+        <RideMusicPanel
+          key={JSON.stringify(ride.musicState)}
+          mode={
+            ride.musicState.status === "silent"
+              ? { kind: "stopped", reason: musicStopReason(ride.musicState) }
+              : { kind: ride.musicState.status }
+          }
+          genre={genre}
+          connection={status ?? "none"}
+          busy={rideMusicBusy}
+          onChoose={(g) => void chooseMusic(g)}
+          onRetry={() => void chooseMusic(genre)}
+          onOpenSettings={() => onOpenSettings?.()}
+        />
+      ) : null}
 
       {ride && ride.musicState.status === "on" ? (
         <RideMusicControls

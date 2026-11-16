@@ -28,7 +28,7 @@ export function PreRideMusic(p: PreRideMusicProps) {
       <h2>Music</h2>
       {p.problem ? (
         <>
-          <p role="alert" className="ride-message-bad">
+          <p role="alert" className="preride-warning ride-message-bad">
             {p.problem.message}
           </p>
           <div className="preride-actions">
@@ -37,11 +37,19 @@ export function PreRideMusic(p: PreRideMusicProps) {
                 Reconnect {p.service}
               </Button>
             ) : null}
+            {p.status === "not-connected" ? (
+              <Button onClick={p.onOpenSettings}>
+                Connect a Music Service
+              </Button>
+            ) : null}
             <Button onClick={p.onRideWithoutMusic}>Ride without music</Button>
           </div>
         </>
-      ) : p.status === "not-connected" ? (
-        <Button onClick={p.onOpenSettings}>Connect a Music Service</Button>
+      ) : null}
+      {p.status === "not-connected" ? (
+        p.problem ? null : (
+          <Button onClick={p.onOpenSettings}>Connect a Music Service</Button>
+        )
       ) : p.status === "needs-sources" ? (
         <>
           <p className="preride-hint">

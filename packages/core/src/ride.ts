@@ -121,6 +121,7 @@ export type TrackEnd =
   | "failed"
   | "skip"
   | "next-song"
+  | "genre-change"
   | "crash";
 
 export type RidePhase =
@@ -629,6 +630,38 @@ export class Ride {
   get musicState(): MusicState {
     if (this.silence) return this.silence;
     return this.music ? { status: "on" } : { status: "off" };
+  }
+
+  setMusic(options: NonNullable<RideOptions["music"]>): ActionResult {
+    if (this.closed || this.s.phase === "finished")
+      return refuse("The Ride is over, so music cannot change.");
+    const played = this.music?.played ?? new Set<string>();
+    this.endMusic();
+    this.startMusic(options, played);
+    this.syncMusic();
+    return OK;
+  }
+
+  turnMusicOff(): ActionResult {
+    if (this.closed || this.s.phase === "finished")
+      return refuse("The Ride is over, so music cannot change.");
+    this.endMusic();
+    this.file.append(
+      JSON.stringify({
+        type: "soundtrack-plan",
+        ts: this.now(),
+        genre: "off",
+        entries: [],
+      } satisfies RideEvent),
+    );
+    return OK;
+  }
+
+  private endMusic(): void {
+    this.stopTrack("genre-change");
+    this.music?.unsubscribe();
+    this.music = null;
+    this.silence = null;
   }
 
   get musicLevel(): { readonly volume: number; readonly muted: boolean } {

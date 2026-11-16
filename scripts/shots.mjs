@@ -197,8 +197,8 @@ async function run(name, scenario, width, base, problems) {
         ? route.fulfill({
             json: {
               items: [
-                { track: { id: "t1", duration_ms: 240000 } },
-                { track: { id: "t2", duration_ms: 240000 } },
+                { item: { id: "t1", duration_ms: 240000 } },
+                { item: { id: "t2", duration_ms: 240000 } },
               ],
               next: null,
             },

@@ -1,0 +1,55 @@
+{
+  "localStorage": {
+    "spotify-sign-in": {
+      "accessToken": "a",
+      "refreshToken": "r",
+      "expiresAt": 4102444800000,
+      "scope": "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private"
+    },
+    "spotify-music-sources": {
+      "rock/easy": "p1",
+      "rock/steady": "p2",
+      "rock/hard": "p3",
+      "rock/all-out": "p4"
+    },
+    "music-genre": "off"
+  },
+  "steps": [
+    {
+      "click": "Workouts"
+    },
+    {
+      "click": "Mine"
+    },
+    {
+      "click": {
+        "css": ".card--select"
+      }
+    },
+    {
+      "click": "Ride"
+    },
+    {
+      "click": "Use simulated Turbo"
+    },
+    {
+      "click": "Start Ride"
+    },
+    {
+      "shot": "ride-music-off"
+    },
+    {
+      "click": "Start music"
+    },
+    {
+      "shot": "ride-music-choosing"
+    },
+    {
+      "click": "Rock"
+    },
+    {
+      "shot": "ride-music-playing"
+    }
+  ],
+  "fakeSpotify": true
+}
