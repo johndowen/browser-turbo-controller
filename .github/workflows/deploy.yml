@@ -48,4 +48,4 @@ jobs:
           if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
       - name: Start the live check on what was just deployed
-        run: gh workflow run live-check.yml --ref main -f sha="$GITHUB_SHA"
+        run: gh workflow run live-check.yml --ref release -f sha="$GITHUB_SHA"
