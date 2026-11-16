@@ -4,8 +4,10 @@ import { mainMenu } from "../e2e/helpers";
 import {
   cleanupNote,
   deleteTestUser,
+  describeSignUp,
   describeStopped,
   EVIDENCE_DIR,
+  getTestingToken,
   RUN_LIMIT_MS,
   STEP_LIMIT_MS,
   setupNote,
@@ -13,6 +15,7 @@ import {
   TEST_CODE,
   uniqueTestEmail,
   WRONG_CODE,
+  withTestingToken,
 } from "../scripts/ci/live-check.mjs";
 
 type Step = { name: string; ok: boolean; detail?: string };
@@ -21,6 +24,7 @@ const email = uniqueTestEmail(process.env.GITHUB_RUN_ID);
 const steps: Step[] = [];
 let running: { name: string; detail?: string } | null = null;
 let lastClerk = "";
+let signUp: { status?: string; lastBody?: string } | null = null;
 const consoleLines: string[] = [];
 
 test.setTimeout(RUN_LIMIT_MS);
@@ -49,13 +53,14 @@ const stoppedDetail = async (page: Page, fallback: string) => {
     .first()
     .textContent({ timeout: 1000 })
     .catch(() => null);
-  return (
+  const base =
     describeStopped({
       screen: screen ? `${screen.trim()} at ${page.url()}` : page.url(),
       alert: alert?.trim(),
       lastClerk,
-    }) || fallback
-  );
+    }) || fallback;
+  const signUpNote = describeSignUp(signUp);
+  return signUpNote ? `${base}; ${signUpNote}` : base;
 };
 
 const saveEvidence = async (page: Page, name: string) => {
@@ -131,11 +136,29 @@ test.afterAll(async () => {
 test("a test Rider signs up, signs out, signs in again and is refused a wrong code", async ({
   page,
 }) => {
-  page.on("response", (r) => {
-    if (/clerk/i.test(r.url())) lastClerk = `${r.status()} ${r.url()}`;
+  page.on("response", async (r) => {
+    if (!/clerk/i.test(r.url())) return;
+    lastClerk = `${r.status()} ${r.url().split("?")[0]}`;
+    if (/\/sign_ups/.test(r.url())) {
+      const text = await r.text().catch(() => "");
+      let status: string | undefined;
+      try {
+        const j = JSON.parse(text);
+        status = j?.response?.status ?? j?.client?.sign_up?.status;
+      } catch {}
+      signUp = { status: status ?? `HTTP ${r.status()}`, lastBody: text };
+    }
   });
   page.on("console", (m) => consoleLines.push(`[${m.type()}] ${m.text()}`));
   page.on("pageerror", (e) => consoleLines.push(`[pageerror] ${e.message}`));
+
+  await step(page, "a Clerk testing token is obtained", async () => {
+    const token = await getTestingToken(process.env.CLERK_SECRET_KEY ?? "");
+    await page.route(/clerk\.(accounts\.dev|com)\/v1\//, (route) =>
+      route.continue({ url: withTestingToken(route.request().url(), token) }),
+    );
+    return "bot protection is passed with a testing token";
+  });
 
   await step(page, "the site loads", async () => {
     await page.goto("/", { timeout: 25_000 });

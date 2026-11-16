@@ -3,3 +3,6 @@
 
 # Fake token used to prove error reports are scrubbed (packages/web/src/errorReporting.test.ts). Not a real secret.
 6cf5585a6c163372f625e93cc3fa8ddaf9402dff:packages/web/src/errorReporting.test.ts:generic-api-key:21
+
+96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:179
+96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:191

@@ -77,3 +77,44 @@ export async function deleteTestUser(email, secret, fetcher = fetch) {
   );
   return gone.every((r) => r.ok);
 }
+
+const NOT_A_PRODUCT_RESULT = "This is not a product result.";
+
+export async function getTestingToken(secret, fetcher = fetch) {
+  if (!secret)
+    throw new Error(
+      `Live Clerk check could not start: a Clerk testing token needs CLERK_SECRET_KEY, and it is not set. ${NOT_A_PRODUCT_RESULT}`,
+    );
+  if (!secret.startsWith("sk_test_"))
+    throw new Error(
+      `Live Clerk check refused CLERK_SECRET_KEY: only a development key (starting sk_test_) may be used. ${NOT_A_PRODUCT_RESULT}`,
+    );
+  const res = await fetcher("https://api.clerk.com/v1/testing_tokens", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+  if (!res.ok)
+    throw new Error(
+      `Clerk refused to issue a testing token (HTTP ${res.status}). ${NOT_A_PRODUCT_RESULT}`,
+    );
+  const body = await res.json();
+  if (!body?.token)
+    throw new Error(
+      `Clerk's testing token response had no token. ${NOT_A_PRODUCT_RESULT}`,
+    );
+  return body.token;
+}
+
+export function withTestingToken(url, token) {
+  const u = new URL(url);
+  u.searchParams.set("__clerk_testing_token", token);
+  return u.toString();
+}
+
+export function describeSignUp(info) {
+  if (!info?.status) return "";
+  const challenged = /protect[._]\w*challenged|challenged/i.test(
+    info.lastBody ?? "",
+  );
+  return `sign-up status: ${info.status}${challenged ? " (a bot-protection challenge)" : ""}`;
+}
