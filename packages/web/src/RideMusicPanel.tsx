@@ -36,15 +36,22 @@ function offReason(
     : "Choose a genre to start music.";
 }
 
+function statusLabel(mode: RideMusicMode, genre: Genre | "off"): string {
+  if (mode.kind !== "on") return "Music off";
+  return `Music on: ${genre === "off" ? "playing" : GENRE_LABELS[genre]}`;
+}
+
+function chooseButtonLabel(p: RideMusicPanelProps): string {
+  if (p.busy) return "Starting music…";
+  return p.mode.kind === "on" ? "Change genre" : "Start music";
+}
+
 export function RideMusicPanel(p: RideMusicPanelProps) {
   const [choosing, setChoosing] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const canChoose = p.connection === "ready";
   const stopped = p.mode.kind === "stopped" && !dismissed;
-  const label =
-    p.mode.kind === "on"
-      ? `Music on: ${p.genre === "off" ? "playing" : GENRE_LABELS[p.genre]}`
-      : "Music off";
+  const label = statusLabel(p.mode, p.genre);
   return (
     <section className="ride-music-panel" aria-label="Music status">
       <div className="ride-music-status">
@@ -60,11 +67,7 @@ export function RideMusicPanel(p: RideMusicPanelProps) {
             disabled={p.busy}
             onClick={() => setChoosing(!choosing)}
           >
-            {p.busy
-              ? "Starting music…"
-              : p.mode.kind === "on"
-                ? "Change genre"
-                : "Start music"}
+            {chooseButtonLabel(p)}
           </Button>
         ) : (
           <Button onClick={p.onOpenSettings}>
