@@ -22,7 +22,45 @@ const OPTIONS: readonly { value: Genre | "off"; label: string }[] = [
   { value: "off", label: "Off" },
 ];
 
+function sourcesPrompt(p: PreRideMusicProps) {
+  return (
+    <>
+      <p className="preride-hint">
+        Add suggested playlists to your Spotify to ride with music.
+      </p>
+      <div className="preride-actions">
+        <Button onClick={p.onAddPlaylists} disabled={p.busy}>
+          {p.busy ? "Adding playlists…" : "Add suggested playlists"}
+        </Button>
+      </div>
+      {p.addError ? (
+        <p role="alert" className="ride-message-bad">
+          {p.addError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function musicBody(p: PreRideMusicProps) {
+  if (p.status === "not-connected") {
+    return p.problem ? null : (
+      <Button onClick={p.onOpenSettings}>Connect a Music Service</Button>
+    );
+  }
+  if (p.status === "needs-sources") return sourcesPrompt(p);
+  return (
+    <FilterBar
+      label="Genre"
+      options={OPTIONS}
+      value={p.genre}
+      onChange={p.onGenre}
+    />
+  );
+}
+
 export function PreRideMusic(p: PreRideMusicProps) {
+  const body = musicBody(p);
   return (
     <Card className="preride-music">
       <h2>Music</h2>
@@ -46,34 +84,7 @@ export function PreRideMusic(p: PreRideMusicProps) {
           </div>
         </>
       ) : null}
-      {p.status === "not-connected" ? (
-        p.problem ? null : (
-          <Button onClick={p.onOpenSettings}>Connect a Music Service</Button>
-        )
-      ) : p.status === "needs-sources" ? (
-        <>
-          <p className="preride-hint">
-            Add suggested playlists to your Spotify to ride with music.
-          </p>
-          <div className="preride-actions">
-            <Button onClick={p.onAddPlaylists} disabled={p.busy}>
-              {p.busy ? "Adding playlists…" : "Add suggested playlists"}
-            </Button>
-          </div>
-          {p.addError ? (
-            <p role="alert" className="ride-message-bad">
-              {p.addError}
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <FilterBar
-          label="Genre"
-          options={OPTIONS}
-          value={p.genre}
-          onChange={p.onGenre}
-        />
-      )}
+      {body}
     </Card>
   );
 }
