@@ -15,7 +15,9 @@ jobs:
     environment: production
     permissions:
       contents: read
+      actions: write
     env:
+      GH_TOKEN: ${{ github.token }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
@@ -45,3 +47,5 @@ jobs:
           find "$out" -name '*.map' -delete
           if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+      - name: Start the live check on what was just deployed
+        run: gh workflow run live-check.yml --ref main -f sha="$GITHUB_SHA"

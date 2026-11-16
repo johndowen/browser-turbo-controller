@@ -1,10 +1,11 @@
 name: Live check
 
 on:
-  workflow_run:
-    workflows: [Deploy]
-    types: [completed]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit that was deployed (set by the Deploy workflow)
+        required: false
 
 concurrency:
   group: live-check
@@ -13,7 +14,6 @@ concurrency:
 jobs:
   clerk:
     name: Clerk sign-up and sign-in
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -23,7 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || 'https://browser-turbo-controller.vercel.app' }}
       CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      SHA: ${{ inputs.sha || github.sha }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -35,14 +35,21 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run the live check
         id: run
+        timeout-minutes: 12
         run: |
           if [ -z "$LIVE_SITE_URL" ]; then echo "Set the repository variable LIVE_SITE_URL to the deployed site." > live/result.md; exit 1; fi
           pnpm exec playwright test -c live/playwright.config.ts
       - name: Record the result
         if: always()
+        env:
+          RUN_OUTCOME: ${{ steps.run.outcome }}
         run: |
-          [ -f live/result.md ] || echo "Live Clerk check did not run to a result. See the workflow run." > live/result.md
+          [ -f live/result.md ] || echo "Live Clerk check FAILED: it did not run to a result. See the workflow run." > live/result.md
+          if [ "$RUN_OUTCOME" != "success" ] && ! head -1 live/result.md | grep -q FAILED; then
+            { echo "Live Clerk check FAILED: the run ended with outcome $RUN_OUTCOME."; cat live/result.md; } > live/result.tmp && mv live/result.tmp live/result.md
+          fi
           body="$(printf '%s\n\n%s/%s/actions/runs/%s' "$(cat live/result.md)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           pr="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '.[0].number' 2>/dev/null || true)"
           if [ -n "$pr" ]; then gh pr comment "$pr" --body "$body"; else echo "No pull request found for $SHA; result is in the job summary."; fi
+          [ "$RUN_OUTCOME" = "success" ]

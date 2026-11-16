@@ -4,6 +4,9 @@ import { completeSetup, mainMenu } from "../e2e/helpers";
 import {
   cleanupNote,
   deleteTestUser,
+  describeStopped,
+  RUN_LIMIT_MS,
+  STEP_LIMIT_MS,
   summarise,
   TEST_CODE,
   uniqueTestEmail,
@@ -14,6 +17,10 @@ type Step = { name: string; ok: boolean; detail?: string };
 
 const email = uniqueTestEmail(process.env.GITHUB_RUN_ID);
 const steps: Step[] = [];
+let running: { name: string; detail?: string } | null = null;
+let lastClerk = "";
+
+test.setTimeout(RUN_LIMIT_MS);
 
 const openAccount = async (page: Page) => {
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
@@ -28,19 +35,50 @@ const requestCode = async (page: Page) => {
   });
 };
 
+const stoppedDetail = async (page: Page, fallback: string) => {
+  const alert = await page
+    .getByRole("alert")
+    .first()
+    .textContent({ timeout: 1000 })
+    .catch(() => null);
+  const screen = await page
+    .locator("h1, h2")
+    .first()
+    .textContent({ timeout: 1000 })
+    .catch(() => null);
+  return (
+    describeStopped({
+      screen: screen ? `${screen.trim()} at ${page.url()}` : page.url(),
+      alert: alert?.trim(),
+      lastClerk,
+    }) || fallback
+  );
+};
+
 const step = async (page: Page, name: string, action: () => Promise<void>) => {
+  running = { name };
+  let timer: NodeJS.Timeout | undefined;
   try {
-    await action();
+    await Promise.race([
+      action(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(new Error(`step timed out after ${STEP_LIMIT_MS / 1000}s`)),
+          STEP_LIMIT_MS,
+        );
+      }),
+    ]);
     steps.push({ name, ok: true });
+    running = null;
   } catch (e) {
-    const alert = await page
-      .getByRole("alert")
-      .first()
-      .textContent({ timeout: 1000 })
-      .catch(() => null);
-    const text = alert ?? (e instanceof Error ? e.message.split("\n")[0] : "");
-    steps.push({ name, ok: false, detail: text });
+    const msg = e instanceof Error ? e.message.split("\n")[0] : "";
+    const detail = await stoppedDetail(page, msg);
+    running = null;
+    steps.push({ name, ok: false, detail: `${msg}. ${detail}` });
     throw e;
+  } finally {
+    clearTimeout(timer);
   }
 };
 
@@ -60,13 +98,16 @@ test.afterAll(async () => {
   } catch {}
   writeFileSync(
     "live/result.md",
-    summarise(steps, cleanupNote(secret, deleted)),
+    summarise(steps, cleanupNote(secret, deleted), running),
   );
 });
 
 test("a test Rider signs up, signs out, signs in again and is refused a wrong code", async ({
   page,
 }) => {
+  page.on("response", (r) => {
+    if (/clerk/i.test(r.url())) lastClerk = `${r.status()} ${r.url()}`;
+  });
   await completeSetup(page);
   await openAccount(page);
 
