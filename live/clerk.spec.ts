@@ -18,7 +18,7 @@ type Step = { name: string; ok: boolean; detail?: string };
 const email = uniqueTestEmail(process.env.GITHUB_RUN_ID);
 const steps: Step[] = [];
 let running: { name: string; detail?: string } | null = null;
-const seen: { lastClerk: string } = { lastClerk: "" };
+let lastClerk = "";
 
 test.setTimeout(RUN_LIMIT_MS);
 
@@ -50,7 +50,7 @@ const stoppedDetail = async (page: Page, fallback: string) => {
     describeStopped({
       screen: screen ? `${screen.trim()} at ${page.url()}` : page.url(),
       alert: alert?.trim(),
-      lastClerk: seen.lastClerk,
+      lastClerk,
     }) || fallback
   );
 };
@@ -106,7 +106,7 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
   page,
 }) => {
   page.on("response", (r) => {
-    if (/clerk/i.test(r.url())) seen.lastClerk = `${r.status()} ${r.url()}`;
+    if (/clerk/i.test(r.url())) lastClerk = `${r.status()} ${r.url()}`;
   });
   await completeSetup(page);
   await openAccount(page);
