@@ -1,9 +1,10 @@
-export type SyncKind = "settings" | "workouts" | "plans" | "rides";
+export type SyncKind = "settings" | "workouts" | "plans" | "rides" | "imported";
 export const SYNC_KINDS: readonly SyncKind[] = [
   "settings",
   "workouts",
   "plans",
   "rides",
+  "imported",
 ];
 export type SyncPhase = "never" | "syncing" | "synced" | "failed";
 export interface SyncStatus {
@@ -19,6 +20,7 @@ let statuses: SyncStatuses = {
   workouts: initial,
   plans: initial,
   rides: initial,
+  imported: initial,
 };
 const listeners = new Set<() => void>();
 const triggers = new Map<SyncKind, (fresh?: boolean) => void>();

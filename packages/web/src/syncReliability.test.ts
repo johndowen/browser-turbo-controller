@@ -6,7 +6,7 @@ import {
 } from "@turbo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
-import { startRideSync } from "./rideSync.js";
+import { startImportedRideSync, startRideSync } from "./rideSync.js";
 import { startSettingsSync } from "./settingsSync.js";
 import { getSyncStatuses, plainError } from "./syncStatus.js";
 import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
@@ -73,6 +73,47 @@ const finishedLines = async () => {
   };
 };
 
+const importedRide = {
+  identity: "1700000500000:file one",
+  startedAt: 1_700_000_500_000,
+  samples: [],
+  summary: {
+    durationSeconds: 600,
+    elapsedSeconds: 600,
+    averagePower: null,
+    averageHeartRate: null,
+    averageCadence: null,
+    maxPower: null,
+    maxHeartRate: null,
+    averageSpeed: null,
+    distanceMeters: null,
+  },
+  load: {
+    load: 30,
+    method: "heart rate" as const,
+    ftp: null,
+    thresholdHeartRate: 170,
+  },
+  indoor: true,
+};
+const imported = {
+  lines: [
+    JSON.stringify({
+      type: "outdoor-ride",
+      ts: importedRide.startedAt,
+      ride: importedRide,
+    }),
+  ],
+  info: {
+    id: "imp_0123456789abcdef0123456789abcdef0123456789abcdef",
+    startedAt: importedRide.startedAt,
+    durationSeconds: 600,
+    load: 30,
+    source: "imported",
+    name: "",
+  },
+};
+
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status });
 
@@ -81,7 +122,11 @@ const account = async (failFirst: "none" | "error" | "hang") => {
   const seen = new Set<string>();
   const fetcher: typeof fetch = async (url, init) => {
     const u = String(url);
-    const key = u.split("?")[0] ?? u;
+    const path = u.split("?")[0] ?? u;
+    const key =
+      path === "/api/rides" && !u.includes("id=")
+        ? `${path}${seen.has(path) ? "2" : ""}`
+        : path;
     if (init?.method !== "PUT" && !seen.has(key)) {
       seen.add(key);
       if (failFirst === "error") return json({}, 500);
@@ -114,8 +159,10 @@ const account = async (failFirst: "none" | "error" | "hang") => {
           },
         ],
       });
+    if (u.includes(`id=${imported.info.id}`))
+      return json({ lines: imported.lines });
     if (u.includes("id=")) return json({ lines: ride.lines });
-    return json({ rides: [ride.info] });
+    return json({ rides: [ride.info, imported.info] });
   };
   return fetcher;
 };
@@ -137,6 +184,7 @@ const devices = (opts: {
   const workouts = startWorkoutSync({ store: lib, ...common });
   const plans = startPlanSync({ store: lib, ...common });
   startRideSync({ store: rides, ...common });
+  startImportedRideSync({ store: rides, ...common });
   return { lib, rides, settings, workouts, plans };
 };
 
@@ -144,13 +192,13 @@ const arrived = async (d: ReturnType<typeof devices>) => ({
   ftp: (await d.lib.getProfile())?.ftp,
   workouts: (await d.lib.listWorkouts()).map((w) => w.name),
   plans: (await d.lib.listPlans()).map((p) => p.name),
-  rides: await d.rides.ids(),
+  rides: (await d.rides.ids()).sort(),
 });
 const everything = {
   ftp: 310,
   workouts: ["Remote W"],
   plans: ["Remote P"],
-  rides: ["r1"],
+  rides: ["outdoor:1700000500000:file one", "r1"],
 };
 
 beforeEach(() => {
@@ -209,6 +257,8 @@ describe("a server that fails or hangs on the first request", () => {
       expect(await arrived(d)).toEqual(everything);
       expect(getSyncStatuses().workouts.phase).toBe("synced");
       expect(getSyncStatuses().rides.lastSyncedAt).not.toBeNull();
+      expect(getSyncStatuses().imported.phase).toBe("synced");
+      expect(getSyncStatuses().imported.lastSyncedAt).not.toBeNull();
     },
   );
 

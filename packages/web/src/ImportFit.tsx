@@ -7,6 +7,7 @@ import {
 } from "@turbo/core";
 import { useRef, useState } from "react";
 import { Button } from "./components.js";
+import { syncNow } from "./syncStatus.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -56,6 +57,7 @@ export function ImportFit({
         ),
       );
       onImported();
+      syncNow();
     } catch (e) {
       onError(errorMessage(e));
     } finally {

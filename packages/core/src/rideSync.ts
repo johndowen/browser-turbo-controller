@@ -1,4 +1,5 @@
 import { listRides } from "./analysis.js";
+import { isImportedServerId } from "./importedRideSync.js";
 import { isOutdoorRideId } from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
@@ -32,6 +33,12 @@ export function fakeRideServer(): RideServer & {
     failNext: false,
     async upload({ lines, ...info }: RideUpload) {
       server.uploads++;
+      if (
+        !/^[A-Za-z0-9_-]{1,100}$/.test(info.id) ||
+        info.source.length > 40 ||
+        info.name.length > 200
+      )
+        return "rejected" as const;
       if (server.failNext) {
         server.failNext = false;
         server.files.set(info.id, lines);
@@ -85,7 +92,11 @@ export class RideSync {
   }
 
   private async run(server: RideServer): Promise<boolean> {
-    const remote = new Set((await server.list()).map((r) => r.id));
+    const remote = new Set(
+      (await server.list())
+        .map((r) => r.id)
+        .filter((id) => !isImportedServerId(id)),
+    );
     const local = (await listRides(this.store)).filter(
       (r) => !isOutdoorRideId(r.id),
     );

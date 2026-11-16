@@ -51,7 +51,7 @@ import {
 import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
-import { startRideSync } from "./rideSync.js";
+import { startImportedRideSync, startRideSync } from "./rideSync.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -221,10 +221,15 @@ export function App() {
     indexedDbRideFileStore((e) => setWriteError(message(e)))
       .then(async (store) => {
         setRideFiles(store);
-        rideSync.current = startRideSync({
-          store,
-          onApplied: () => setDataVersion((v) => v + 1),
-        });
+        const applied = () => setDataVersion((v) => v + 1);
+        const recorded = startRideSync({ store, onApplied: applied });
+        const imported = startImportedRideSync({ store, onApplied: applied });
+        rideSync.current = {
+          trigger: (fresh) => {
+            recorded.trigger(fresh);
+            imported.trigger(fresh);
+          },
+        };
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));

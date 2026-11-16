@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
 import { getFromIntervals } from "./storage.js";
+import { syncNow } from "./syncStatus.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
 const errorMessage = (e: unknown) =>
@@ -138,6 +139,7 @@ export function SyncIntervals({
         ),
       );
       onSynced();
+      syncNow();
     } catch (e) {
       setResult({ ok: false, reason: "network", message: errorMessage(e) });
     } finally {

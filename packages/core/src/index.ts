@@ -87,6 +87,7 @@ export {
   parseIndoorBikeData,
 } from "./ftms.js";
 export * from "./handshake.js";
+export * from "./importedRideSync.js";
 export {
   type IntervalsGet,
   intervalsIcuActivitySource,

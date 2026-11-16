@@ -1,4 +1,5 @@
 import {
+  ImportedRideSync,
   type RideFileStore,
   type RideInfo,
   type RideServer,
@@ -73,6 +74,24 @@ export function startRideSync(
   const sync = new RideSync(options.store);
   const trigger = runner<RideServer>(options, {
     kind: "rides",
+    sync: {
+      sync: (_userId, server) => sync.sync(server),
+      get retryInMs() {
+        return sync.retryInMs;
+      },
+    },
+    server: (token, fetcher) => httpRideServer(token, fetcher),
+    snapshot: async () => JSON.stringify(await options.store.ids()),
+  });
+  return { trigger };
+}
+
+export function startImportedRideSync(
+  options: RunnerOptions & { store: RideFileStore },
+): { trigger(fresh?: boolean): void } {
+  const sync = new ImportedRideSync(options.store);
+  const trigger = runner<RideServer>(options, {
+    kind: "imported",
     sync: {
       sync: (_userId, server) => sync.sync(server),
       get retryInMs() {
