@@ -86,10 +86,13 @@ export const traceabilityGate: Gate = {
     }
     const rows = parseTraceRows(traceComment);
     const missing = criteria.filter((criterion) => {
+      const wanted = norm(criterion);
       const row = rows.find((r) => {
-        const a = norm(r.criterion);
-        const b = norm(criterion);
-        return a === b || (a.length > 0 && (b.includes(a) || a.includes(b)));
+        const listed = norm(r.criterion);
+        return (
+          listed.length > 0 &&
+          (wanted.includes(listed) || listed.includes(wanted))
+        );
       });
       return !row || NO_TEST.test(row.test.trim());
     });
