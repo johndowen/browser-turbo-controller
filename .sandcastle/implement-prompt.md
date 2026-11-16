@@ -81,6 +81,8 @@ Keep it concise. Do not commit line-ending-only changes.
 
 # THE ISSUE
 
+If the ticket touches an outside system (identity, storage, payments, any vendor), leave a comment starting with `Assumptions ledger:` listing `Touches: <systems>` and one bullet per assumption about it, each ending `| test: <named test>` or `| live check: <what a person runs>`; an entry marked `unproven` fails the gate. For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state. If no outside system is touched, comment `Assumptions ledger: none, <why>`.
+
 If the task is not complete, leave a comment on the issue with what was done.
 
 Do not close the issue - this will be done later. If a criterion cannot be built yet because it needs something a later ticket provides, say so in an issue comment and still finish everything else; the merge step moves it into a follow-up ticket.
