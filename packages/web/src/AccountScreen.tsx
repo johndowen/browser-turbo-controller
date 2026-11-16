@@ -22,6 +22,7 @@ const KIND_LABEL: Record<SyncKind, string> = {
   workouts: "Workouts",
   plans: "Plans",
   rides: "Rides",
+  imported: "Outdoor Rides",
 };
 
 const statusText = (s: SyncStatus): string => {

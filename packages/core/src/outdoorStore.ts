@@ -222,6 +222,52 @@ export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
 export const startsSameRide = (a: number, b: number): boolean =>
   Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
 
+export const SAME_RIDE_ROUNDING_SECONDS = 2;
+
+export interface RideFingerprint {
+  readonly startedAt: number;
+  readonly durationSeconds: number;
+  readonly load: number | null;
+  readonly loadSource?: string;
+  readonly laps?: readonly number[] | null;
+}
+
+const dayOf = (ms: number): string => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+const closeEnough = (a: number, b: number): boolean =>
+  Math.abs(a - b) <= SAME_RIDE_ROUNDING_SECONDS;
+
+export const isSameRide = (a: RideFingerprint, b: RideFingerprint): boolean => {
+  if (startsSameRide(a.startedAt, b.startedAt)) return true;
+  if (dayOf(a.startedAt) !== dayOf(b.startedAt)) return false;
+  if (!closeEnough(a.durationSeconds, b.durationSeconds)) return false;
+  if (
+    a.load !== null &&
+    b.load !== null &&
+    a.loadSource !== undefined &&
+    a.loadSource === b.loadSource &&
+    Math.abs(a.load - b.load) > 1
+  )
+    return false;
+  if (a.laps && b.laps) {
+    if (a.laps.length !== b.laps.length) return false;
+    if (!a.laps.every((l, i) => closeEnough(l, b.laps?.[i] ?? Number.NaN)))
+      return false;
+  }
+  return true;
+};
+
+export const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
+  startedAt: ride.startedAt,
+  durationSeconds: ride.summary.durationSeconds,
+  load: ride.load.load,
+  loadSource: loadSourceOf(ride),
+  laps: null,
+});
+
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
@@ -253,8 +299,8 @@ export async function importFitFiles(
         });
         continue;
       }
-      const starts = (await listRides(store)).map((r) => r.startedAt);
-      if (starts.some((t) => startsSameRide(t, ride.startedAt))) {
+      const incoming = outdoorRideFingerprint(ride);
+      if ((await listRides(store)).some((r) => isSameRide(r, incoming))) {
         results.push({
           name,
           status: "recorded",

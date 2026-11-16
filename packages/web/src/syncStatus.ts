@@ -1,9 +1,10 @@
-export type SyncKind = "settings" | "workouts" | "plans" | "rides";
+export type SyncKind = "settings" | "workouts" | "plans" | "rides" | "imported";
 export const SYNC_KINDS: readonly SyncKind[] = [
   "settings",
   "workouts",
   "plans",
   "rides",
+  "imported",
 ];
 export type SyncPhase = "never" | "syncing" | "synced" | "failed";
 export interface SyncStatus {
@@ -19,9 +20,12 @@ let statuses: SyncStatuses = {
   workouts: initial,
   plans: initial,
   rides: initial,
+  imported: initial,
 };
 const listeners = new Set<() => void>();
 const triggers = new Map<SyncKind, (fresh?: boolean) => void>();
+const settled = new Map<SyncKind, number>();
+const settledCount = (kind: SyncKind) => settled.get(kind) ?? 0;
 
 export const getSyncStatuses = (): SyncStatuses => statuses;
 export const subscribeSyncStatus = (l: () => void): (() => void) => {
@@ -33,6 +37,8 @@ export function setSyncStatus(
   change: Partial<SyncStatus>,
 ): void {
   statuses = { ...statuses, [kind]: { ...statuses[kind], ...change } };
+  if (change.phase && change.phase !== "syncing")
+    settled.set(kind, settledCount(kind) + 1);
   for (const l of [...listeners]) l();
 }
 export function registerSyncTrigger(
@@ -41,6 +47,27 @@ export function registerSyncTrigger(
 ): void {
   triggers.set(kind, trigger);
 }
+
+export function syncRidesNow(timeoutMs = 30_000): Promise<boolean> {
+  const kinds: SyncKind[] = ["rides", "imported"];
+  const before = new Map(kinds.map((k) => [k, settledCount(k)]));
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      if (kinds.some((k) => settledCount(k) === before.get(k))) return;
+      done(kinds.every((k) => statuses[k].phase === "synced"));
+    };
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      listeners.delete(check);
+      resolve(ok);
+    };
+    listeners.add(check);
+    timer = setTimeout(() => done(false), timeoutMs);
+    for (const k of kinds) triggers.get(k)?.(true);
+  });
+}
+
 export function syncNow(): void {
   for (const t of triggers.values()) t(true);
 }

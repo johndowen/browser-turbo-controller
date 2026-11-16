@@ -7,8 +7,10 @@ import {
   dailyLoads,
   deleteOutdoorRide,
   enterOutdoorLoad,
+  fakeRideServer,
   findInterruptedRide,
   fitnessSeries,
+  ImportedRideSync,
   importFitFiles,
   Library,
   listRides,
@@ -166,8 +168,8 @@ describe("importFitFiles", () => {
     };
     const results = await importFitFiles(
       [
-        { name: "b.fit", bytes: fit(2, 600, 200, 3600) },
-        { name: "c.fit", bytes: fit(3, 600, 200, 7200) },
+        { name: "b.fit", bytes: fit(2, 700, 200, 3600) },
+        { name: "c.fit", bytes: fit(3, 800, 200, 7200) },
       ],
       THRESHOLDS,
       failing,
@@ -179,7 +181,7 @@ describe("importFitFiles", () => {
 
 describe("importing a Ride already in the app", () => {
   const WINDOW = 120;
-  const after = async (offset: number) => {
+  const after = async (offset: number, seconds = 600) => {
     const store = memoryRideFileStore();
     await importFitFiles(
       [{ name: "first.fit", bytes: fit(1, 600) }],
@@ -187,12 +189,51 @@ describe("importing a Ride already in the app", () => {
       store,
     );
     const [result] = await importFitFiles(
-      [{ name: "other.fit", bytes: fit(2, 600, 200, offset) }],
+      [{ name: "other.fit", bytes: fit(2, seconds, 200, offset) }],
       THRESHOLDS,
       store,
     );
     return { result: result!, count: (await store.ids()).length };
   };
+
+  it("a Ride already imported here is not doubled when the same Ride arrives by sync", async () => {
+    const server = fakeRideServer();
+    const first = memoryRideFileStore();
+    await importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, 600) }],
+      THRESHOLDS,
+      first,
+    );
+    await new ImportedRideSync(first).sync(server);
+    const second = memoryRideFileStore();
+    await importFitFiles(
+      [{ name: "b.fit", bytes: fit(9, 600, 200, 45) }],
+      THRESHOLDS,
+      second,
+    );
+    await new ImportedRideSync(second).sync(server);
+    expect((await listRides(second)).length).toBe(1);
+  });
+
+  it("sync then import: a file for a Ride that already arrived by sync is not added again", async () => {
+    const server = fakeRideServer();
+    const first = memoryRideFileStore();
+    await importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, 600) }],
+      THRESHOLDS,
+      first,
+    );
+    await new ImportedRideSync(first).sync(server);
+    const second = memoryRideFileStore();
+    await new ImportedRideSync(second).sync(server);
+    const [result] = await importFitFiles(
+      [{ name: "b.fit", bytes: fit(9, 600, 200, 45) }],
+      THRESHOLDS,
+      second,
+    );
+    expect(result?.status).toBe("recorded");
+    expect((await listRides(second)).length).toBe(1);
+  });
 
   it("skips a file starting exactly at the edge of the window, either side", async () => {
     for (const offset of [WINDOW, -WINDOW, 30]) {
@@ -208,10 +249,27 @@ describe("importing a Ride already in the app", () => {
 
   it("imports a file starting just outside the window, either side", async () => {
     for (const offset of [WINDOW + 1, -(WINDOW + 1), 3600]) {
-      const { result, count } = await after(offset);
+      const { result, count } = await after(offset, 900);
       expect(result.status).toBe("imported");
       expect(count).toBe(2);
     }
+  });
+
+  it("import: a same-day file with matching duration and load is the same Ride, however far apart the starts", async () => {
+    const { result, count } = await after(3600, 600);
+    expect(result.status).toBe("recorded");
+    expect(count).toBe(1);
+  });
+
+  it("import: the same Ride on a different day is a new Ride", async () => {
+    const { result, count } = await after(86_400 + 3600, 600);
+    expect(result.status).toBe("imported");
+    expect(count).toBe(2);
+  });
+
+  it("import: durations a second or two apart are still the same Ride", async () => {
+    const { result } = await after(3600, 601);
+    expect(result.status).toBe("recorded");
   });
 
   it("matches a file earlier in the same batch", async () => {

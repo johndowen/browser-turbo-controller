@@ -32,6 +32,25 @@ const chartColour = (token: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 const when = (ms: number) => new Date(ms).toLocaleString();
 
+export function DuplicateNote({
+  ride,
+  rides,
+}: {
+  ride: RideSummary;
+  rides: readonly RideSummary[];
+}) {
+  if (!ride.possibleDuplicateOf?.length) return null;
+  const twins = ride.possibleDuplicateOf.flatMap((id) => {
+    const o = rides.find((x) => x.id === id);
+    return o ? [when(o.startedAt)] : [];
+  });
+  return (
+    <p className="history-duplicate" role="status">
+      Possible duplicate of {twins.join(", ")}. Both are kept.
+    </p>
+  );
+}
+
 export function RideHistory({
   rideFiles,
   library,
@@ -158,7 +177,10 @@ export function RideHistory({
               return (
                 <tr key={r.id}>
                   <td>{when(r.startedAt)}</td>
-                  <td>{r.name}</td>
+                  <td>
+                    {r.name}
+                    <DuplicateNote ride={r} rides={rides} />
+                  </td>
                   <td align="right">{formatDuration(r.durationSeconds)}</td>
                   <td align="right">{num(r.load)}</td>
                   <td align="right">{num(r.plannedLoad)}</td>

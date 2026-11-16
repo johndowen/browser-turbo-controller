@@ -1,5 +1,10 @@
 import { listRides } from "./analysis.js";
-import { isOutdoorRideId } from "./outdoorStore.js";
+import { isImportedServerId } from "./importedRideSync.js";
+import {
+  isOutdoorRideId,
+  isSameRide,
+  type RideFingerprint,
+} from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 import { backoffMs } from "./settingsSync.js";
@@ -12,6 +17,10 @@ export interface RideInfo {
   readonly source: string;
   readonly name: string;
 }
+export const rideInfoFingerprint = (info: RideInfo): RideFingerprint => ({
+  ...info,
+  loadSource: info.source,
+});
 export type RideUpload = RideInfo & { readonly lines: readonly string[] };
 export interface RideServer {
   upload(ride: RideUpload): Promise<"accepted" | "rejected">;
@@ -32,6 +41,12 @@ export function fakeRideServer(): RideServer & {
     failNext: false,
     async upload({ lines, ...info }: RideUpload) {
       server.uploads++;
+      if (
+        !/^[A-Za-z0-9_-]{1,100}$/.test(info.id) ||
+        info.source.length > 40 ||
+        info.name.length > 200
+      )
+        return "rejected" as const;
       if (server.failNext) {
         server.failNext = false;
         server.files.set(info.id, lines);
@@ -85,14 +100,23 @@ export class RideSync {
   }
 
   private async run(server: RideServer): Promise<boolean> {
-    const remote = new Set((await server.list()).map((r) => r.id));
-    const local = (await listRides(this.store)).filter(
-      (r) => !isOutdoorRideId(r.id),
+    const listed = await server.list();
+    const remote = new Set(
+      listed.map((r) => r.id).filter((id) => !isImportedServerId(id)),
     );
+    const everyLocal = await listRides(this.store);
+    const seen: RideFingerprint[] = [...everyLocal];
+    const local = everyLocal.filter((r) => !isOutdoorRideId(r.id));
     const localIds = new Set(await this.store.ids());
     let ok = true;
     for (const ride of local) {
       if (remote.has(ride.id) || this.refused.has(ride.id)) continue;
+      if (
+        listed.some(
+          (r) => r.id !== ride.id && isSameRide(rideInfoFingerprint(r), ride),
+        )
+      )
+        continue;
       const lines = await this.store.read(ride.id);
       if (!isFinished(lines)) continue;
       try {
@@ -110,13 +134,17 @@ export class RideSync {
         ok = false;
       }
     }
-    for (const id of remote) {
-      if (localIds.has(id)) continue;
+    for (const info of listed) {
+      const id = info.id;
+      if (!remote.has(id) || localIds.has(id)) continue;
+      const incoming = rideInfoFingerprint(info);
+      if (seen.some((r) => isSameRide(r, incoming))) continue;
       try {
         const lines = await server.download(id);
         if (!lines || !isFinished(lines)) continue;
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
+        seen.push(incoming);
       } catch {
         ok = false;
       }

@@ -112,3 +112,16 @@ test("a user id cannot reach another Rider's file prefix", () => {
   assert.notEqual(ridePrefixFor("u1"), ridePrefixFor("u1/../u2"));
   assert.ok(!ridePrefixFor("u1/x").startsWith(ridePrefixFor("u1")));
 });
+
+test("deleting removes every imported Ride file of the Rider, none remains", async () => {
+  const w = world();
+  w.files.add(`${ridePrefixFor("u1")}imp_abc123.json.gz`);
+  w.files.add(`${ridePrefixFor("u1")}imp_def456.json.gz`);
+  const r = await handleDeleteAccount(del("a"), w.deps);
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    [...w.files].filter((f) => f.startsWith(ridePrefixFor("u1"))),
+    [],
+  );
+  assert.ok(w.files.has(`${ridePrefixFor("u2")}r2.json.gz`));
+});

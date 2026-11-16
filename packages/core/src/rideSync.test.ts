@@ -12,6 +12,7 @@ function finishedRide(
   store: ReturnType<typeof memoryRideFileStore>,
   id: string,
   startMs = 1_700_000_000_000,
+  ticks = 30,
 ) {
   let now = startMs;
   const turbo = simulatedTurbo();
@@ -26,7 +27,7 @@ function finishedRide(
   });
   if (!result.ok) throw new Error(result.message);
   turbo.setPedalling(true);
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < ticks; i++) {
     now += 1000;
     result.ride.tick();
   }
@@ -110,10 +111,10 @@ describe("Rides follow the Rider", () => {
     const b = memoryRideFileStore();
     const server = fakeRideServer();
     finishedRide(a, "shared", 1_700_000_000_000);
-    finishedRide(a, "only-a", 1_700_001_000_000);
+    finishedRide(a, "only-a", 1_700_001_000_000, 45);
     await new RideSync(a).sync(server);
     finishedRide(b, "shared", 1_700_000_000_000);
-    finishedRide(b, "only-b", 1_700_002_000_000);
+    finishedRide(b, "only-b", 1_700_002_000_000, 60);
     await new RideSync(b).sync(server);
     expect([...server.rows.keys()].sort()).toEqual([
       "only-a",
@@ -122,6 +123,18 @@ describe("Rides follow the Rider", () => {
     ]);
     expect((await b.ids()).sort()).toEqual(["only-a", "only-b", "shared"]);
     expect(server.uploads).toBe(3);
+  });
+
+  it("recognises the same Ride when the devices' start times are further apart than the window", async () => {
+    const a = memoryRideFileStore();
+    const b = memoryRideFileStore();
+    const server = fakeRideServer();
+    finishedRide(a, "from-a", 1_700_000_000_000);
+    await new RideSync(a).sync(server);
+    finishedRide(b, "from-b", 1_700_000_600_000);
+    await new RideSync(b).sync(server);
+    expect([...server.rows.keys()]).toEqual(["from-a"]);
+    expect(server.uploads).toBe(1);
   });
 
   it("does not upload a Ride that is not finished", async () => {
