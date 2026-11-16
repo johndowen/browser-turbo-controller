@@ -152,6 +152,13 @@ describe("imported Rides follow the Rider", () => {
       expect((await listRides(b)).length).toBe(2);
     });
 
+    it("Rides that already exist twice are left as they are by a sync", async () => {
+      const server = fakeRideServer();
+      const twice = holding(ride, near);
+      await sync(twice, server);
+      expect((await listRides(twice)).length).toBe(2);
+    });
+
     it("Rides further apart than the window stay two Rides", async () => {
       const server = fakeRideServer();
       await new ImportedRideSync(holding(ride)).sync(server);

@@ -215,6 +215,26 @@ describe("importing a Ride already in the app", () => {
     expect((await listRides(second)).length).toBe(1);
   });
 
+  it("sync then import: a file for a Ride that already arrived by sync is not added again", async () => {
+    const server = fakeRideServer();
+    const first = memoryRideFileStore();
+    await importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, 600) }],
+      THRESHOLDS,
+      first,
+    );
+    await new ImportedRideSync(first).sync(server);
+    const second = memoryRideFileStore();
+    await new ImportedRideSync(second).sync(server);
+    const [result] = await importFitFiles(
+      [{ name: "b.fit", bytes: fit(9, 600, 200, 45) }],
+      THRESHOLDS,
+      second,
+    );
+    expect(result?.status).toBe("recorded");
+    expect((await listRides(second)).length).toBe(1);
+  });
+
   it("skips a file starting exactly at the edge of the window, either side", async () => {
     for (const offset of [WINDOW, -WINDOW, 30]) {
       const { result, count } = await after(offset);
