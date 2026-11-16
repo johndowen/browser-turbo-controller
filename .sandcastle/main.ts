@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   failureNotes,
   formatVerdict,
+  latestLedger,
   latestScreensSeen,
   runGates,
 } from "./gates.ts";
@@ -33,7 +34,7 @@ const IMPLEMENTER_MAX_ITERATIONS = 40;
 
 const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
 
-function reviewComment(issueId: string): string {
+function issueComments(issueId: string): string[] {
   try {
     const out = execFileSync(
       "gh",
@@ -48,9 +49,9 @@ function reviewComment(issueId: string): string {
       ],
       { encoding: "utf8" },
     );
-    return latestScreensSeen(JSON.parse(out));
+    return z.array(z.string()).parse(JSON.parse(out));
   } catch {
-    return "";
+    return [];
   }
 }
 
@@ -263,9 +264,11 @@ try {
             logUsage(`reviewer #${issue.id}`, review);
             commits = [...commits, ...review.commits];
 
+            const comments = issueComments(issue.id);
             const verdicts = runGates({
               issueId: issue.id,
-              reviewComment: reviewComment(issue.id),
+              reviewComment: latestScreensSeen(comments),
+              ledgerComment: latestLedger(comments),
             });
             for (const verdict of verdicts) {
               console.log(formatVerdict(issue.id, verdict));
