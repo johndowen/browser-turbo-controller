@@ -71,11 +71,11 @@ function redRunsFor(branch: string): RedRun[] {
     });
     execFileSync("git", ["checkout", branch, "--", ...files], { cwd: dir });
     return files.map((file) => {
-      const cmd = file.startsWith("packages/")
-        ? ["pnpm", "exec", "vitest", "run", file]
-        : ["pnpm", "exec", "tsx", "--test", file];
+      const runner = file.startsWith("packages/")
+        ? ["vitest", "run", file]
+        : ["tsx", "--test", file];
       try {
-        execFileSync(cmd[0] as string, cmd.slice(1), {
+        execFileSync("pnpm", ["exec", ...runner], {
           cwd: dir,
           stdio: "ignore",
         });
