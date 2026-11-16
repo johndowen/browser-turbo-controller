@@ -28,6 +28,8 @@ Tickets that each add their own new spec file under `e2e/` do not clash, so choo
 
 Plan with the UX standard in mind: a ticket that adds or changes a screen must be built under `.sandcastle/UX_STANDARD.md`, and two tickets that change the same screen clash.
 
+A ticket raised from a correction (something an agent got wrong and was told to fix) asks for a mechanical check in `pnpm check:repo`, the lint, a test or the secret scan, recorded in `scripts/checks/guardrails.json`, or a `prose` ledger entry with a reason a machine cannot enforce it. It never asks for a prompt edit. Such tickets carry the `guardrail` label; treat two of them as clashing when both edit the ledger.
+
 # OUTPUT
 
 Output your plan as a JSON object wrapped in `<plan>` tags:

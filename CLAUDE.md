@@ -27,6 +27,8 @@ GitHub Issues through `gh`. Do not write tickets as local markdown files. State 
 
 Assign every ticket you create to the person you are working for: pass `--assignee @me` to `gh issue create` (`@me` is whoever is logged in to `gh`). This applies to tickets and specs made through `/to-tickets` and `/to-spec`. Several developers can run a factory, so the owner of a ticket must be visible.
 
+A correction to an agent becomes a mechanical check (in `pnpm check:repo`, the lint, a test or the secret scan) recorded in `scripts/checks/guardrails.json`, or, only when a machine cannot enforce it, a `prose` ledger entry with a reason. A ticket raised from a correction asks for that check or entry, never for a prompt edit, and is labelled `guardrail`.
+
 ## Windows shell notes
 
 - Inline `wsl.exe -- bash -c '...'` mangles quoting from Git Bash. Use `scripts/factory/wsl.sh`, or write a script file and run `MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash /mnt/c/...`.

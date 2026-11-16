@@ -16,6 +16,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
+import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
@@ -155,6 +156,13 @@ problems.push(
   ...unsafeProblems(
     unsafeFound,
     readFileSync("scripts/checks/unsafe-baseline.txt", "utf8"),
+  ),
+);
+
+problems.push(
+  ...guardrailProblems(
+    readFileSync("scripts/checks/guardrails.json", "utf8"),
+    knownChecks,
   ),
 );
 
