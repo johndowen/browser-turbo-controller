@@ -379,7 +379,7 @@ const withFakeAuth = async (page: Page, signedIn: boolean) => {
 const openAccountScreen = async (page: Page) => {
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
 };
 
 test("Account, signed out, offers one primary action and fits the width", async ({
@@ -461,6 +461,73 @@ test("Account sync panel fits the width while syncing, failed and synced", async
   await panel.getByRole("button", { name: "Sync now" }).click();
   await expect(panel.getByText(/^Synced /).first()).toBeVisible();
   expect(await layoutFaults(page), "Account sync, synced").toEqual([]);
+});
+
+test("Settings shows who is signed in and the account's values as they arrive, in every state", async ({
+  page,
+}) => {
+  await withFakeAuth(page, true);
+  const releases: (() => void)[] = [];
+  let mode: "hang" | "fail" | "ok" = "hang";
+  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
+    if (mode === "hang")
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+    if (mode === "ok")
+      return route.fulfill({
+        json: {
+          settings: { ftp: { value: 287, at: 5 } },
+          workouts: [],
+          plans: [],
+          rides: [],
+        },
+      });
+    return route.fulfill({ status: 500, body: "no" });
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("region", { name: "Settings" });
+  await expect(settings.getByText("rider@example.com")).toBeVisible();
+  await expect(settings.getByText("Loading your settings…")).toBeVisible();
+  await expect(
+    settings.getByRole("heading", { name: "Profile", exact: true }),
+  ).toHaveCount(0);
+  expect(await layoutFaults(page), "Settings, loading").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
+  mode = "fail";
+  for (const release of releases) release();
+  await expect(settings.getByRole("alert")).toContainText(
+    "could not be loaded",
+  );
+  expect(await layoutFaults(page), "Settings, sync failed").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
+  mode = "ok";
+  await settings.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    settings.getByRole("heading", { name: "Profile", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
+  await expect(settings.getByText("rider@example.com")).toBeVisible();
+  expect(await layoutFaults(page), "Settings, loaded").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
+});
+
+test("Settings, signed out, invites the Rider to sign in and fits the width", async ({
+  page,
+}) => {
+  await withFakeAuth(page, false);
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("region", { name: "Settings" });
+  await expect(
+    settings.getByText(/Sign in to keep your settings/),
+  ).toBeVisible();
+  await expect(
+    settings.getByRole("heading", { name: "Profile", exact: true }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Settings, signed out").toEqual([]);
+  expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
 });
 
 test("the Devices screen fits the width with the Remote QR showing", async ({

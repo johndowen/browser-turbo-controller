@@ -328,6 +328,10 @@ export function App() {
         />
       ) : library && screen === "settings" && account ? (
         <AccountScreen
+          onSignedIn={() => {
+            setAccount(false);
+            sync.current?.trigger(true);
+          }}
           onBack={() => {
             setAccount(false);
             sync.current?.trigger(true);

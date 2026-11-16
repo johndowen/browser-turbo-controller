@@ -12,14 +12,14 @@ import {
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
-import { accountEnabled } from "./auth.js";
+import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
@@ -40,6 +40,8 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import { downloadFile } from "./storage.js";
+import type { SyncStatus } from "./syncStatus.js";
+import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -49,6 +51,88 @@ const THEME_LABELS: Record<ThemeChoice, string> = {
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
+
+export type WhoState =
+  | { state: "loading" }
+  | { state: "unavailable" }
+  | { state: "ready"; auth: AuthClient };
+
+function useWho(load: () => Promise<AuthClient>): WhoState {
+  const [who, setWho] = useState<WhoState>({ state: "loading" });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load once per screen
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (auth) => live && setWho({ state: "ready", auth }),
+      () => live && setWho({ state: "unavailable" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return who;
+}
+
+export function settingsArrival(
+  who: WhoState,
+  status: SyncStatus,
+): "loaded" | "loading" | "failed" {
+  const signedIn = who.state === "ready" && who.auth.user() !== null;
+  if (!signedIn || status.lastSyncedAt !== null) return "loaded";
+  return status.phase === "failed" ? "failed" : "loading";
+}
+
+export function Identity({
+  who,
+  onOpenAccount,
+  primary = false,
+}: {
+  who: WhoState;
+  primary?: boolean;
+  onOpenAccount?: (() => void) | undefined;
+}) {
+  if (who.state === "loading")
+    return (
+      <p role="status" className="muted">
+        Checking sign-in…
+      </p>
+    );
+  if (who.state === "unavailable")
+    return (
+      <div className="settings__identity">
+        <p className="muted">Sign-in is not available right now.</p>
+        {onOpenAccount ? (
+          <div className="form-actions">
+            <Button onClick={onOpenAccount}>Account</Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  const user = who.auth.user();
+  const notice = who.auth.notice?.() ?? null;
+  return (
+    <div className="settings__identity">
+      {user ? (
+        <p>
+          Signed in as <strong>{user.email ?? user.name ?? "you"}</strong>
+        </p>
+      ) : (
+        <p>Sign in to keep your settings on every device.</p>
+      )}
+      {notice && !user ? <p role="alert">{notice}</p> : null}
+      {onOpenAccount ? (
+        <div className="form-actions">
+          <Button
+            variant={primary ? "primary" : "secondary"}
+            onClick={onOpenAccount}
+          >
+            {user ? "Account" : "Sign in"}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function SettingsScreen({
   library,
@@ -66,6 +150,7 @@ export function SettingsScreen({
   musicSources,
   appleMusic,
   appleMusicSources,
+  loadAccount = loadAuth,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -82,8 +167,20 @@ export function SettingsScreen({
   musicSources?: MusicSourceStore;
   appleMusic?: AppleMusicAccount;
   appleMusicSources?: MusicSourceStore;
+  loadAccount?: () => Promise<AuthClient>;
 }) {
   useBack(onBack);
+  const showAccount = accountEnabled();
+  const who = useWho(loadAccount);
+  const syncStatus = useSyncExternalStore(
+    subscribeSyncStatus,
+    getSyncStatuses,
+    getSyncStatuses,
+  ).settings;
+  const signedIn = who.state === "ready" && who.auth.user() !== null;
+  const arrived = syncStatus.lastSyncedAt !== null;
+  const settingsLoading = signedIn && !arrived && syncStatus.phase !== "failed";
+  const settingsFailed = signedIn && !arrived && syncStatus.phase === "failed";
   const [account] = useState(
     () =>
       spotify ??
@@ -216,65 +313,93 @@ export function SettingsScreen({
       <div className="settings__column">
         <div className="form-actions">
           <Button onClick={onOpenHelp}>Help</Button>
-          {onOpenAccount && accountEnabled() ? (
-            <Button onClick={onOpenAccount}>Account</Button>
-          ) : null}
         </div>
-        <Section title="Profile" defaultOpen>
-          <RiderForm library={library} onChange={onChange} />
-          <div className="form-actions">
-            <Button onClick={onRunSetup}>Run setup again</Button>
-          </div>
-        </Section>
-        <Section title="Appearance">
-          <fieldset className="settings__choices">
-            <legend>Theme</legend>
-            {THEME_CHOICES.map((choice) => (
-              <label key={choice} className="settings__choice">
-                <input
-                  type="radio"
-                  name="theme"
-                  checked={library.theme === choice}
-                  onChange={() => void library.setTheme(choice).then(onChange)}
-                />{" "}
-                {THEME_LABELS[choice]}
-              </label>
-            ))}
-          </fieldset>
-        </Section>
-        <Section title="Connections" open={connectionsOpen}>
-          <p className="muted">
-            intervals.icu keeps your training history. Upload sends Rides you
-            finish to it; Import brings Outdoor Rides in from it.
+        {showAccount ? (
+          <Identity
+            who={who}
+            onOpenAccount={onOpenAccount}
+            primary={settingsLoading}
+          />
+        ) : null}
+        {settingsLoading ? (
+          <p role="status" className="muted">
+            Loading your settings…
           </p>
-          <p className="muted">
-            Strava: Upload sends a finished Ride to Strava, one way. Nothing is
-            pulled back from Strava.
-          </p>
-          <IntervalsForm
-            credentials={library.intervalsCredentials}
-            onSave={async (athleteId, apiKey) => {
-              const result = await library.setIntervalsCredentials(
-                athleteId,
-                apiKey,
-              );
-              onChange();
-              return result;
-            }}
-          />
-          <SpotifyConnection
-            account={account}
-            sources={sources}
-            appleMusic={apple}
-            onChange={() => redrawMusic((n) => n + 1)}
-          />
-          <AppleMusicConnection
-            account={apple}
-            sources={appleSources}
-            spotify={account}
-            onChange={() => redrawMusic((n) => n + 1)}
-          />
-        </Section>
+        ) : null}
+        {settingsFailed ? (
+          <>
+            <p role="alert">
+              Your settings could not be loaded
+              {syncStatus.error ? `: ${syncStatus.error}` : "."}
+            </p>
+            <div className="form-actions">
+              <Button variant="primary" onClick={syncNow}>
+                Try again
+              </Button>
+            </div>
+          </>
+        ) : null}
+        {settingsLoading || settingsFailed ? null : (
+          <>
+            <Section title="Profile" defaultOpen>
+              <RiderForm library={library} onChange={onChange} />
+              <div className="form-actions">
+                <Button onClick={onRunSetup}>Run setup again</Button>
+              </div>
+            </Section>
+            <Section title="Appearance">
+              <fieldset className="settings__choices">
+                <legend>Theme</legend>
+                {THEME_CHOICES.map((choice) => (
+                  <label key={choice} className="settings__choice">
+                    <input
+                      type="radio"
+                      name="theme"
+                      checked={library.theme === choice}
+                      onChange={() =>
+                        void library.setTheme(choice).then(onChange)
+                      }
+                    />{" "}
+                    {THEME_LABELS[choice]}
+                  </label>
+                ))}
+              </fieldset>
+            </Section>
+            <Section title="Connections" open={connectionsOpen}>
+              <p className="muted">
+                intervals.icu keeps your training history. Upload sends Rides
+                you finish to it; Import brings Outdoor Rides in from it.
+              </p>
+              <p className="muted">
+                Strava: Upload sends a finished Ride to Strava, one way. Nothing
+                is pulled back from Strava.
+              </p>
+              <IntervalsForm
+                credentials={library.intervalsCredentials}
+                onSave={async (athleteId, apiKey) => {
+                  const result = await library.setIntervalsCredentials(
+                    athleteId,
+                    apiKey,
+                  );
+                  onChange();
+                  return result;
+                }}
+              />
+              <SpotifyConnection
+                account={account}
+                sources={sources}
+                appleMusic={apple}
+                onChange={() => redrawMusic((n) => n + 1)}
+              />
+              <AppleMusicConnection
+                account={apple}
+                sources={appleSources}
+                spotify={account}
+                onChange={() => redrawMusic((n) => n + 1)}
+              />
+            </Section>
+          </>
+        )}
         <Section title="Data">
           {rideFiles ? (
             <ImportFit
