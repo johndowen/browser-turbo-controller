@@ -1,6 +1,6 @@
 import type { Library } from "@turbo/core";
 
-export type OnboardingStep = "welcome" | "setup";
+export type OnboardingStep = "welcome" | "signin" | "setup";
 
 export function initialOnboarding(
   library: Pick<Library, "needsWelcome">,
@@ -10,7 +10,7 @@ export function initialOnboarding(
 
 export async function chooseWelcome(
   library: Pick<Library, "markWelcomed">,
-  choice: "set-up" | "look-around",
+  choice: "set-up" | "look-around" | "sign-in",
 ): Promise<{ runSetup: boolean }> {
   await library.markWelcomed();
   return { runSetup: choice === "set-up" };

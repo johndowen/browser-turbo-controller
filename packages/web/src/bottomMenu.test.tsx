@@ -41,6 +41,20 @@ describe("rendered bottom menu", () => {
       /\.app-main\s*\{[^}]*var\(--menu-clearance\)/,
     );
   });
+
+  it("keeps labels from shrinking under their text and does not change weight when active", () => {
+    const bar = css("./bottomMenu.css");
+    expect(bar).toMatch(
+      /\.bottom-menu__item\s*\{[^}]*min-width:\s*min-content/,
+    );
+    expect(bar).not.toMatch(/\[aria-current="page"\]\s*\{[^}]*font-weight/);
+  });
+
+  it("measures its own height into the menu clearance", () => {
+    expect(
+      readFileSync(new URL("./BottomMenu.tsx", import.meta.url), "utf8"),
+    ).toContain('"--menu-clearance"');
+  });
 });
 
 describe("menu items", () => {

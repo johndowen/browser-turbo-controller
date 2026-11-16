@@ -74,9 +74,14 @@ function target(page, click) {
 
 async function seed(page) {
   const welcome = page.getByRole("dialog", { name: "Getting started" });
-  await welcome.waitFor({ timeout: STEP_TIMEOUT });
-  await page.keyboard.press("Escape");
-  await welcome.waitFor({ state: "hidden", timeout: STEP_TIMEOUT });
+  const shown = await welcome
+    .waitFor({ timeout: STEP_TIMEOUT })
+    .then(() => true)
+    .catch(() => false);
+  if (shown) {
+    await page.keyboard.press("Escape");
+    await welcome.waitFor({ state: "hidden", timeout: STEP_TIMEOUT });
+  }
   await target(page, "Settings").click({ timeout: STEP_TIMEOUT });
   await page
     .getByText("Data", { exact: true })

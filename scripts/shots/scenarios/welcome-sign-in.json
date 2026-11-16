@@ -1,0 +1,17 @@
+{
+  "seed": false,
+  "localStorage": {
+    "fake-auth": null
+  },
+  "steps": [
+    {
+      "shot": "welcome-first-visit"
+    },
+    {
+      "click": "Sign in"
+    },
+    {
+      "shot": "welcome-sign-in"
+    }
+  ]
+}

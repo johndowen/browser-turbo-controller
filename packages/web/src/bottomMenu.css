@@ -16,11 +16,12 @@
   box-shadow: var(--shadow-raised);
 }
 .bottom-menu__item {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-3) var(--space-2);
+  flex: 1 1 0;
+  min-width: min-content;
+  padding: var(--space-3) var(--space-1);
   font: inherit;
-  font-size: var(--text-md);
+  font-size: min(var(--text-sm), 3vw);
+  font-weight: 600;
   color: var(--color-text);
   background: transparent;
   border: 0;
@@ -30,7 +31,6 @@
 .bottom-menu__item[aria-current="page"] {
   background: var(--color-highlight);
   color: var(--color-accent);
-  font-weight: 700;
 }
 
 .bottom-menu__item {
