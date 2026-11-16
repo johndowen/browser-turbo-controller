@@ -111,10 +111,7 @@ export class RideSync {
         listed.some(
           (r) =>
             r.id !== ride.id &&
-            isSameRide(
-              { ...r, loadSource: r.source },
-              { ...ride, loadSource: ride.loadSource },
-            ),
+            isSameRide({ ...r, loadSource: r.source }, ride),
         )
       )
         continue;
