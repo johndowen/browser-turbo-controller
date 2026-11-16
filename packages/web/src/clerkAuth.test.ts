@@ -68,12 +68,13 @@ describe("Google sign-in return", () => {
     expect(clerk.handleRedirectCallback).toHaveBeenCalledOnce();
     expect(back.user()?.id).toBe("u1");
     expect(back.notice?.()).toBeNull();
-    expect(current.search).toBe("?account=1");
+    expect(current.pathname).toBe("/settings");
+    expect(current.search).toBe("");
   });
 
   it("returns a short message when sign-in fails or is cancelled", async () => {
     const { clerk } = fakeClerk(false);
-    at("/settings?account=1&sso=return");
+    at("/settings?sso=return");
     const back = await loadClerkAuth("pk", () => asClerk(clerk));
     expect(back.user()).toBeNull();
     expect(back.notice?.()).toMatch(/did not finish/);
@@ -190,7 +191,7 @@ describe("account creation", () => {
 
   it("new Rider with Google gets an account and lands signed in", async () => {
     const { clerk } = world({ exists: false });
-    at("/settings?account=1&sso=return");
+    at("/settings?sso=return");
     const auth = await loadClerkAuth("pk", () => asClerk(clerk));
     expect(auth.user()?.id).toBe("u1");
     expect(auth.notice?.()).toBeNull();
@@ -198,7 +199,7 @@ describe("account creation", () => {
 
   it("returning Rider with Google is handed to sign-in and lands signed in", async () => {
     const { clerk } = world({ exists: true });
-    at("/settings?account=1&sso=return");
+    at("/settings?sso=return");
     const auth = await loadClerkAuth("pk", () => asClerk(clerk));
     expect(auth.user()?.id).toBe("u1");
   });
@@ -239,7 +240,7 @@ describe("account creation", () => {
     const { clerk } = world({ exists: false });
     clerk.handleRedirectCallback.mockRejectedValue(new Error("no"));
     clerk.client.signUp.create.mockRejectedValue(new Error("no"));
-    at("/settings?account=1&sso=return");
+    at("/settings?sso=return");
     const auth = await loadClerkAuth("pk", () => asClerk(clerk));
     expect(auth.user()).toBeNull();
     expect(auth.notice?.()).toMatch(/did not finish/);

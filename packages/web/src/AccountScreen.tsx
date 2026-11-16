@@ -71,10 +71,12 @@ type Loaded =
 
 export function AccountScreen({
   onBack,
+  onSignedIn,
   load = loadAuth,
   fetcher = fetch,
 }: {
   onBack: () => void;
+  onSignedIn?: (() => void) | undefined;
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;
 }) {
@@ -122,7 +124,11 @@ export function AccountScreen({
           </>
         ) : null}
         {loaded.state === "ready" ? (
-          <AccountBody auth={loaded.auth} fetcher={fetcher} />
+          <AccountBody
+            auth={loaded.auth}
+            fetcher={fetcher}
+            onSignedIn={onSignedIn}
+          />
         ) : null}
       </div>
     </section>
@@ -132,9 +138,11 @@ export function AccountScreen({
 function AccountBody({
   auth,
   fetcher,
+  onSignedIn,
 }: {
   auth: AuthClient;
   fetcher: typeof fetch;
+  onSignedIn?: (() => void) | undefined;
 }) {
   const [user, setUser] = useState<AuthUser | null>(() => auth.user());
   const [email, setEmail] = useState("");
@@ -256,6 +264,7 @@ function AccountBody({
             void run(async () => {
               await auth.verifyEmailCode(code.trim());
               setUser(auth.user());
+              onSignedIn?.();
             });
           }}
         >
