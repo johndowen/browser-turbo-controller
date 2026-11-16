@@ -138,11 +138,9 @@ export function AccountScreen({
 export function SignInOptions({
   auth,
   onSignedIn,
-  onStart,
 }: {
   auth: AuthClient;
   onSignedIn?: (() => void) | undefined;
-  onStart?: (() => void) | undefined;
 }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -168,12 +166,7 @@ export function SignInOptions({
         <Button
           variant="primary"
           disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              onStart?.();
-              await auth.signInWithGoogle();
-            })
-          }
+          onClick={() => void run(() => auth.signInWithGoogle())}
         >
           Sign in with Google
         </Button>
@@ -184,7 +177,6 @@ export function SignInOptions({
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              onStart?.();
               await auth.verifyEmailCode(code.trim());
               onSignedIn?.();
             });
