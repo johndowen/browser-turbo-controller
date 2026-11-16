@@ -35,10 +35,17 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run the live check
         id: run
-        timeout-minutes: 12
+        timeout-minutes: 4
         run: |
           if [ -z "$LIVE_SITE_URL" ]; then echo "Set the repository variable LIVE_SITE_URL to the deployed site." > live/result.md; exit 1; fi
           pnpm exec playwright test -c live/playwright.config.ts
+      - name: Attach what was on screen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-check-evidence
+          path: live/evidence
+          if-no-files-found: ignore
       - name: Record the result
         if: always()
         env:
