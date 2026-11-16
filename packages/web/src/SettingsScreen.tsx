@@ -40,8 +40,12 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import { downloadFile } from "./storage.js";
-import type { SyncStatus } from "./syncStatus.js";
-import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
+import {
+  getSyncStatuses,
+  type SyncStatus,
+  subscribeSyncStatus,
+  syncNow,
+} from "./syncStatus.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -177,10 +181,9 @@ export function SettingsScreen({
     getSyncStatuses,
     getSyncStatuses,
   ).settings;
-  const signedIn = who.state === "ready" && who.auth.user() !== null;
-  const arrived = syncStatus.lastSyncedAt !== null;
-  const settingsLoading = signedIn && !arrived && syncStatus.phase !== "failed";
-  const settingsFailed = signedIn && !arrived && syncStatus.phase === "failed";
+  const arrival = settingsArrival(who, syncStatus);
+  const settingsLoading = arrival === "loading";
+  const settingsFailed = arrival === "failed";
   const [account] = useState(
     () =>
       spotify ??
