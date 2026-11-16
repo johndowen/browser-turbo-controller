@@ -100,5 +100,11 @@
     "kind": "mechanical",
     "check": "secret-scan",
     "incident": "#416 (existing check, recorded as it is)"
+  },
+  {
+    "name": "A pull request body follows the pr template",
+    "kind": "mechanical",
+    "check": "pr-body",
+    "incident": "#469"
   }
 ]

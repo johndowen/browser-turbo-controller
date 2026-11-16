@@ -15,4 +15,4 @@ echo "would push $count commit(s) from $branch ($(git rev-parse --short HEAD)) t
 [ "${1:-}" = "--dry-run" ] && exit 0
 git push origin "HEAD:refs/heads/$branch"
 [ -n "$existing" ] && { echo "$existing"; exit 0; }
-gh pr create --base main --head "$branch" --fill
+gh pr create --base main --head "$branch" --title "$(git log -1 --format=%s origin/main..HEAD | sed 's/^RALPH: //')" --body "$(node "$SELF/../ci/pr-body.mjs" --build origin/main)"
