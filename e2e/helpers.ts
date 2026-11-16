@@ -41,6 +41,43 @@ export async function layoutFaults(page: Page): Promise<string[]> {
         faults.push(`${name(el)} cuts its text off`);
       }
     }
+    const bar = document.querySelector(".bottom-menu");
+    if (bar && getComputedStyle(bar).display !== "none") {
+      const items = [...bar.querySelectorAll(".bottom-menu__item")];
+      const labels = items.map((item) => {
+        const span = item.querySelector("span");
+        const range = document.createRange();
+        if (span) range.selectNodeContents(span);
+        return {
+          item,
+          text: span?.textContent ?? "",
+          box: range.getBoundingClientRect(),
+        };
+      });
+      for (const { item, text, box } of labels) {
+        const ib = item.getBoundingClientRect();
+        if (box.left < ib.left - 0.5 || box.right > ib.right + 0.5) {
+          faults.push(`bar label "${text}" is wider than its own item`);
+        }
+      }
+      for (let i = 1; i < labels.length; i++) {
+        if ((labels[i]?.box.left ?? 0) - (labels[i - 1]?.box.right ?? 0) < 2) {
+          faults.push(
+            `bar labels "${labels[i - 1]?.text}" and "${labels[i]?.text}" touch`,
+          );
+        }
+      }
+      const scroller = document.scrollingElement ?? root;
+      const before = scroller.scrollTop;
+      scroller.scrollTop = scroller.scrollHeight;
+      const barTop = bar.getBoundingClientRect().top;
+      const main = document.querySelector(".app-main");
+      const last = main?.lastElementChild;
+      if (last && last.getBoundingClientRect().bottom > barTop + 0.5) {
+        faults.push("the bar covers the last content when scrolled to the end");
+      }
+      scroller.scrollTop = before;
+    }
     return faults;
   });
 }
