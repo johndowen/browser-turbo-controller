@@ -24,6 +24,8 @@ let statuses: SyncStatuses = {
 };
 const listeners = new Set<() => void>();
 const triggers = new Map<SyncKind, (fresh?: boolean) => void>();
+const settled = new Map<SyncKind, number>();
+const settledCount = (kind: SyncKind) => settled.get(kind) ?? 0;
 
 export const getSyncStatuses = (): SyncStatuses => statuses;
 export const subscribeSyncStatus = (l: () => void): (() => void) => {
@@ -45,8 +47,6 @@ export function registerSyncTrigger(
 ): void {
   triggers.set(kind, trigger);
 }
-const settled = new Map<SyncKind, number>();
-const settledCount = (kind: SyncKind) => settled.get(kind) ?? 0;
 
 export function syncRidesNow(timeoutMs = 30_000): Promise<boolean> {
   const kinds: SyncKind[] = ["rides", "imported"];
