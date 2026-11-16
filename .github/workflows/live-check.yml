@@ -15,6 +15,7 @@ jobs:
   clerk:
     name: Clerk sign-up and sign-in
     runs-on: ubuntu-latest
+    environment: production
     permissions:
       contents: read
       pull-requests: write
