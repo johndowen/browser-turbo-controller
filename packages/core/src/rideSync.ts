@@ -1,6 +1,6 @@
 import { listRides } from "./analysis.js";
 import { isImportedServerId } from "./importedRideSync.js";
-import { isOutdoorRideId } from "./outdoorStore.js";
+import { isOutdoorRideId, startsSameRide } from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 import { backoffMs } from "./settingsSync.js";
@@ -92,18 +92,24 @@ export class RideSync {
   }
 
   private async run(server: RideServer): Promise<boolean> {
+    const listed = await server.list();
     const remote = new Set(
-      (await server.list())
-        .map((r) => r.id)
-        .filter((id) => !isImportedServerId(id)),
+      listed.map((r) => r.id).filter((id) => !isImportedServerId(id)),
     );
-    const local = (await listRides(this.store)).filter(
-      (r) => !isOutdoorRideId(r.id),
-    );
+    const everyLocal = await listRides(this.store);
+    const local = everyLocal.filter((r) => !isOutdoorRideId(r.id));
     const localIds = new Set(await this.store.ids());
+    const starts = everyLocal.map((r) => r.startedAt);
     let ok = true;
     for (const ride of local) {
       if (remote.has(ride.id) || this.refused.has(ride.id)) continue;
+      if (
+        listed.some(
+          (r) =>
+            r.id !== ride.id && startsSameRide(r.startedAt, ride.startedAt),
+        )
+      )
+        continue;
       const lines = await this.store.read(ride.id);
       if (!isFinished(lines)) continue;
       try {
@@ -121,13 +127,16 @@ export class RideSync {
         ok = false;
       }
     }
-    for (const id of remote) {
-      if (localIds.has(id)) continue;
+    for (const info of listed) {
+      const id = info.id;
+      if (!remote.has(id) || localIds.has(id)) continue;
+      if (starts.some((t) => startsSameRide(t, info.startedAt))) continue;
       try {
         const lines = await server.download(id);
         if (!lines || !isFinished(lines)) continue;
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
+        starts.push(info.startedAt);
       } catch {
         ok = false;
       }

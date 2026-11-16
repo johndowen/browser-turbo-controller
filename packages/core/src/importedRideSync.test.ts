@@ -7,6 +7,7 @@ import {
   listRides,
   memoryRideFileStore,
   outdoorRideId,
+  type RideServer,
   RideSync,
   readOutdoorRide,
 } from "./index.js";
@@ -103,5 +104,61 @@ describe("imported Rides follow the Rider", () => {
 
   it("sends only a plain id and no raw time or file identity", () => {
     expect(importedServerId(id)).toMatch(/^imp_[0-9a-f]{24}$/);
+  });
+
+  describe("one same-Ride rule, whatever the order", () => {
+    const near: OutdoorRide = {
+      ...ride,
+      identity: "1700000060000:other file",
+      startedAt: ride.startedAt + 60_000,
+    };
+    const apart: OutdoorRide = {
+      ...ride,
+      identity: "1700003600000:later ride",
+      startedAt: ride.startedAt + 3_600_000,
+    };
+    const holding = (...rides: OutdoorRide[]) => {
+      const store = memoryRideFileStore();
+      for (const r of rides)
+        for (const l of lines(r)) store.file(outdoorRideId(r)).append(l);
+      return store;
+    };
+    const sync = async (
+      store: ReturnType<typeof holding>,
+      server: RideServer,
+    ) => {
+      await new ImportedRideSync(store).sync(server);
+      await new RideSync(store).sync(server);
+    };
+
+    it("import then sync: a Ride imported before the sync is not brought in again", async () => {
+      const server = fakeRideServer();
+      await new ImportedRideSync(holding(ride)).sync(server);
+      const second = holding(near);
+      await sync(second, server);
+      expect(await second.ids()).toEqual([outdoorRideId(near)]);
+      expect(server.rows.size).toBe(1);
+    });
+
+    it("two devices importing the same history end with one copy of each Ride", async () => {
+      const server = fakeRideServer();
+      const a = holding(ride, apart);
+      const b = holding(near, apart);
+      await sync(a, server);
+      await sync(b, server);
+      await sync(a, server);
+      expect(server.rows.size).toBe(2);
+      expect((await listRides(a)).length).toBe(2);
+      expect((await listRides(b)).length).toBe(2);
+    });
+
+    it("Rides further apart than the window stay two Rides", async () => {
+      const server = fakeRideServer();
+      await new ImportedRideSync(holding(ride)).sync(server);
+      const second = holding(apart);
+      await sync(second, server);
+      expect((await listRides(second)).length).toBe(2);
+      expect(server.rows.size).toBe(2);
+    });
   });
 });

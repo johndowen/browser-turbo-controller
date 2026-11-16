@@ -35,6 +35,8 @@ export function setSyncStatus(
   change: Partial<SyncStatus>,
 ): void {
   statuses = { ...statuses, [kind]: { ...statuses[kind], ...change } };
+  if (change.phase && change.phase !== "syncing")
+    settled.set(kind, settledCount(kind) + 1);
   for (const l of [...listeners]) l();
 }
 export function registerSyncTrigger(
@@ -43,6 +45,29 @@ export function registerSyncTrigger(
 ): void {
   triggers.set(kind, trigger);
 }
+const settled = new Map<SyncKind, number>();
+const settledCount = (kind: SyncKind) => settled.get(kind) ?? 0;
+
+export function syncRidesNow(timeoutMs = 30_000): Promise<boolean> {
+  const kinds: SyncKind[] = ["rides", "imported"];
+  const before = new Map(kinds.map((k) => [k, settledCount(k)]));
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      if (kinds.some((k) => settledCount(k) === before.get(k))) return;
+      done(kinds.every((k) => statuses[k].phase === "synced"));
+    };
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      listeners.delete(check);
+      resolve(ok);
+    };
+    listeners.add(check);
+    timer = setTimeout(() => done(false), timeoutMs);
+    for (const k of kinds) triggers.get(k)?.(true);
+  });
+}
+
 export function syncNow(): void {
   for (const t of triggers.values()) t(true);
 }

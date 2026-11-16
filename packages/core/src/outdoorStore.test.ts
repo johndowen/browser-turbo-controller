@@ -7,8 +7,10 @@ import {
   dailyLoads,
   deleteOutdoorRide,
   enterOutdoorLoad,
+  fakeRideServer,
   findInterruptedRide,
   fitnessSeries,
+  ImportedRideSync,
   importFitFiles,
   Library,
   listRides,
@@ -193,6 +195,26 @@ describe("importing a Ride already in the app", () => {
     );
     return { result: result!, count: (await store.ids()).length };
   };
+
+  it("skips a file that starts with a Ride that arrived by sync", async () => {
+    const server = fakeRideServer();
+    const first = memoryRideFileStore();
+    await importFitFiles(
+      [{ name: "a.fit", bytes: fit(1, 600) }],
+      THRESHOLDS,
+      first,
+    );
+    await new ImportedRideSync(first).sync(server);
+    const second = memoryRideFileStore();
+    await new ImportedRideSync(second).sync(server);
+    const [result] = await importFitFiles(
+      [{ name: "b.fit", bytes: fit(9, 600, 200, 45) }],
+      THRESHOLDS,
+      second,
+    );
+    expect(result?.status).toBe("recorded");
+    expect((await listRides(second)).length).toBe(1);
+  });
 
   it("skips a file starting exactly at the edge of the window, either side", async () => {
     for (const offset of [WINDOW, -WINDOW, 30]) {

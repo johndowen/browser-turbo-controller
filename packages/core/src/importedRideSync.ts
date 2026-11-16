@@ -1,7 +1,9 @@
+import { listRides } from "./analysis.js";
 import {
   isOutdoorRideId,
   outdoorRideId,
   readOutdoorRide,
+  startsSameRide,
 } from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
 import type { RideInfo, RideServer } from "./rideSync.js";
@@ -54,9 +56,9 @@ export class ImportedRideSync {
   }
 
   private async run(server: RideServer): Promise<boolean> {
-    const remote = new Set(
-      (await server.list()).map((r) => r.id).filter(isImportedServerId),
-    );
+    const listed = await server.list();
+    const remote = new Set(listed.map((r) => r.id).filter(isImportedServerId));
+    const starts = (await listRides(this.store)).map((r) => r.startedAt);
     const localIds = (await this.store.ids()).filter(isOutdoorRideId);
     const stored = new Set(localIds);
     const known = new Set<string>();
@@ -68,6 +70,13 @@ export class ImportedRideSync {
       const lines = await this.store.read(id);
       const ride = readOutdoorRide(lines);
       if (!ride) continue;
+      if (
+        listed.some(
+          (r) =>
+            r.id !== serverId && startsSameRide(r.startedAt, ride.startedAt),
+        )
+      )
+        continue;
       const info: RideInfo = {
         id: serverId,
         startedAt: ride.startedAt,
@@ -83,8 +92,9 @@ export class ImportedRideSync {
         ok = false;
       }
     }
-    for (const serverId of remote) {
-      if (known.has(serverId)) continue;
+    for (const { id: serverId, startedAt } of listed) {
+      if (!remote.has(serverId) || known.has(serverId)) continue;
+      if (starts.some((t) => startsSameRide(t, startedAt))) continue;
       try {
         const lines = await server.download(serverId);
         const ride = lines && readOutdoorRide(lines);
@@ -94,6 +104,7 @@ export class ImportedRideSync {
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
         stored.add(id);
+        starts.push(startedAt);
       } catch {
         ok = false;
       }
