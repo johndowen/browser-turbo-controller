@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { Identity, settingsArrival, type WhoState } from "./SettingsScreen.js";
 import type { SyncStatus } from "./syncStatus.js";
@@ -34,6 +34,19 @@ describe("Settings identity", () => {
     );
     expect(html).toContain("Sign in to keep your settings");
     expect(html).toContain("Sign in</button>");
+  });
+});
+
+describe("Settings email privacy", () => {
+  it("never writes the Rider's email to the console or any log", () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (m) => vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    renderToStaticMarkup(<Identity who={ready("secret@b.co")} />);
+    for (const s of spies) {
+      expect(JSON.stringify(s.mock.calls)).not.toContain("secret@b.co");
+      s.mockRestore();
+    }
   });
 });
 
