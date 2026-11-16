@@ -788,3 +788,26 @@ test("the bottom bar keeps labels apart and clear of content with larger text si
     }
   }
 });
+
+test("new Rider: after first set-up the bar keeps labels apart and clear of content", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ storageState: FRESH_STATE });
+  const page = await context.newPage();
+  await completeSetup(page);
+  await expect(mainMenu(page)).toBeVisible();
+  expect(await layoutFaults(page), "new Rider").toEqual([]);
+  await context.close();
+});
+
+test("returning Rider: on a later visit the bar keeps labels apart and clear of content", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  for (const screen of SCREENS) {
+    await mainMenu(page)
+      .getByRole("button", { name: screen, exact: true })
+      .click();
+    expect(await layoutFaults(page), `returning Rider, ${screen}`).toEqual([]);
+  }
+});
