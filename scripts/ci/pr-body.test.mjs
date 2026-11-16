@@ -34,20 +34,20 @@ describe("pull request body check", () => {
     ]);
   });
   it("fails a missing Summary", () => {
-    assert.deepEqual(
-      prBodyProblems(good.replace("## Summary", "## Notes")),
-      ["Missing the Summary section."],
-    );
+    assert.deepEqual(prBodyProblems(good.replace("## Summary", "## Notes")), [
+      "Missing the Summary section.",
+    ]);
   });
   it("fails a missing Evidence", () => {
-    assert.deepEqual(
-      prBodyProblems(good.replace("## Evidence", "## Proof")),
-      ["Missing the Evidence section."],
-    );
+    assert.deepEqual(prBodyProblems(good.replace("## Evidence", "## Proof")), [
+      "Missing the Evidence section.",
+    ]);
   });
   it("fails a missing Merge Danger", () => {
     const body = good.slice(0, good.indexOf("## Merge Danger"));
-    assert.deepEqual(prBodyProblems(body), ["Missing the Merge Danger section."]);
+    assert.deepEqual(prBodyProblems(body), [
+      "Missing the Merge Danger section.",
+    ]);
   });
   it("fails a Door that is not exactly one-way or two-way", () => {
     for (const door of ["maybe", "two way", "one-way or two-way"]) {

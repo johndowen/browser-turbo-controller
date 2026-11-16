@@ -2,12 +2,12 @@
 
 Every developer runs their own factory, on their own machine, for the tickets assigned to them (ADR 0015). Four commands drive it:
 
-| Command            | What it does                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`           | The checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets it would pick up next.          |
-| `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do.      |
-| `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise. |
-| `ship [--dry-run]` | Pushes the feature branch to origin and opens (or updates) its pull request into `main`, with a body in the pr template (`scripts/ci/pr-body.mjs`, checked by the "Pull request body" workflow). Never pushes to `main`.                                  |
+| Command            | What it does                                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`           | The checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets it would pick up next.                                                                                 |
+| `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do.                                                                             |
+| `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise.                                                                        |
+| `ship [--dry-run]` | Pushes the feature branch to origin and opens (or updates) its pull request into `main`, with a body in the pr template (`scripts/ci/pr-body.mjs`, checked by the "Pull request body" workflow). Never pushes to `main`. |
 
 Where they run:
 
