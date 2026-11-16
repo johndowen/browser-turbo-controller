@@ -136,13 +136,9 @@ test("the spec makes loading, setup and Account steps and saves evidence; the wo
   assert.match(wf, /timeout-minutes: 4/);
 });
 
-test("the deploy workflow starts the live check after a successful deploy", () => {
+test("the deploy workflow does not start the live check, which stays a manual run", () => {
   const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
-  assert.match(deploy, /gh workflow run live-check\.yml/);
-  assert.ok(
-    deploy.indexOf("vercel@latest deploy") <
-      deploy.indexOf("gh workflow run live-check.yml"),
-  );
+  assert.doesNotMatch(deploy, /live-check.yml/);
 });
 
 test("a testing token is obtained from the secret key and appended to Clerk Frontend API requests", async () => {
