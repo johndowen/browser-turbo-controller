@@ -63,6 +63,10 @@ A fixed-position menu overlaps tall pages in the full-page PNGs. That is a captu
 
 If `pnpm shots` itself fails for a reason that is not your change, say so in the issue comment. Do not skip this step silently.
 
+# TRACEABILITY
+
+Before finishing, leave a comment on the issue starting with `Traceability:`, one line per acceptance criterion: `- <criterion> | test: <named test>`. A criterion with no named test fails the gate. For a feature Riders see, add `Rider-facing: yes` and include a test for a new Rider and one for a returning Rider (say "new Rider" / "returning Rider" in those lines). Every new or changed test file is run against the code before your change and must fail there.
+
 # FEEDBACK LOOPS
 
 Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`. Then run the browser tests for what you added or changed, against that build: `E2E_REUSE_BUILD=1 pnpm exec playwright test <the spec files you added or changed> e2e/layout-sweep.spec.ts`. While iterating, add `--project=phone` to run one width, and run every width once before you commit. Leave the full browser suite to the merge step, which runs it on every merge, and to CI. Run `pnpm check` again before pushing.
