@@ -260,6 +260,14 @@ export const isSameRide = (a: RideFingerprint, b: RideFingerprint): boolean => {
   return true;
 };
 
+export const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
+  startedAt: ride.startedAt,
+  durationSeconds: ride.summary.durationSeconds,
+  load: ride.load.load,
+  loadSource: loadSourceOf(ride),
+  laps: null,
+});
+
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
@@ -291,13 +299,7 @@ export async function importFitFiles(
         });
         continue;
       }
-      const incoming: RideFingerprint = {
-        startedAt: ride.startedAt,
-        durationSeconds: ride.summary.durationSeconds,
-        load: ride.load.load,
-        loadSource: loadSourceOf(ride),
-        laps: null,
-      };
+      const incoming = outdoorRideFingerprint(ride);
       if ((await listRides(store)).some((r) => isSameRide(r, incoming))) {
         results.push({
           name,

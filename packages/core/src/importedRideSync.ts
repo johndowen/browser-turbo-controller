@@ -2,13 +2,17 @@ import { listRides } from "./analysis.js";
 import {
   isOutdoorRideId,
   isSameRide,
-  loadSourceOf,
+  outdoorRideFingerprint,
   outdoorRideId,
   type RideFingerprint,
   readOutdoorRide,
 } from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
-import type { RideInfo, RideServer } from "./rideSync.js";
+import {
+  type RideInfo,
+  type RideServer,
+  rideInfoFingerprint,
+} from "./rideSync.js";
 import { backoffMs } from "./settingsSync.js";
 
 export const IMPORTED_PREFIX = "imp_";
@@ -76,16 +80,7 @@ export class ImportedRideSync {
         listed.some(
           (r) =>
             r.id !== serverId &&
-            isSameRide(
-              { ...r, loadSource: r.source },
-              {
-                startedAt: ride.startedAt,
-                durationSeconds: ride.summary.durationSeconds,
-                load: ride.load.load,
-                loadSource: loadSourceOf(ride),
-                laps: null,
-              },
-            ),
+            isSameRide(rideInfoFingerprint(r), outdoorRideFingerprint(ride)),
         )
       )
         continue;
@@ -107,7 +102,7 @@ export class ImportedRideSync {
     for (const info of listed) {
       const serverId = info.id;
       if (!remote.has(serverId) || known.has(serverId)) continue;
-      const incoming = { ...info, loadSource: info.source };
+      const incoming = rideInfoFingerprint(info);
       if (seen.some((t) => isSameRide(t, incoming))) continue;
       try {
         const lines = await server.download(serverId);

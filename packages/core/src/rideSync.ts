@@ -17,6 +17,10 @@ export interface RideInfo {
   readonly source: string;
   readonly name: string;
 }
+export const rideInfoFingerprint = (info: RideInfo): RideFingerprint => ({
+  ...info,
+  loadSource: info.source,
+});
 export type RideUpload = RideInfo & { readonly lines: readonly string[] };
 export interface RideServer {
   upload(ride: RideUpload): Promise<"accepted" | "rejected">;
@@ -109,9 +113,7 @@ export class RideSync {
       if (remote.has(ride.id) || this.refused.has(ride.id)) continue;
       if (
         listed.some(
-          (r) =>
-            r.id !== ride.id &&
-            isSameRide({ ...r, loadSource: r.source }, ride),
+          (r) => r.id !== ride.id && isSameRide(rideInfoFingerprint(r), ride),
         )
       )
         continue;
@@ -135,7 +137,7 @@ export class RideSync {
     for (const info of listed) {
       const id = info.id;
       if (!remote.has(id) || localIds.has(id)) continue;
-      const incoming = { ...info, loadSource: info.source };
+      const incoming = rideInfoFingerprint(info);
       if (seen.some((r) => isSameRide(r, incoming))) continue;
       try {
         const lines = await server.download(id);
