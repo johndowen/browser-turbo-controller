@@ -1,13 +1,17 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import {
   failureNotes,
   formatVerdict,
   latestScreensSeen,
+  latestTraceability,
+  type RedRun,
   runGates,
 } from "./gates.ts";
 import { preflight } from "./preflight.ts";
@@ -32,6 +36,60 @@ const TOKEN_BUDGET_OUTPUT = Number(process.env.TOKEN_BUDGET_OUTPUT ?? 150_000);
 const IMPLEMENTER_MAX_ITERATIONS = 40;
 
 const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
+
+function issueData(issueId: string): { bodies: string[]; body: string } {
+  try {
+    const out = execFileSync(
+      "gh",
+      ["issue", "view", issueId, "--json", "body,comments"],
+      { encoding: "utf8" },
+    );
+    const data = JSON.parse(out) as {
+      body: string;
+      comments: Array<{ body: string }>;
+    };
+    return { body: data.body, bodies: data.comments.map((c) => c.body) };
+  } catch {
+    return { body: "", bodies: [] };
+  }
+}
+
+function redRunsFor(branch: string): RedRun[] {
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { encoding: "utf8" }).trim();
+  const base = git("merge-base", "HEAD", branch);
+  const files = git("diff", "--name-only", "--diff-filter=AM", base, branch)
+    .split("\n")
+    .filter((f) => /\.test\.(ts|tsx|mjs)$/.test(f));
+  if (files.length === 0) return [];
+  const dir = mkdtempSync(join(tmpdir(), "red-"));
+  try {
+    git("worktree", "add", "--detach", dir, base);
+    execFileSync("pnpm", ["install", "--frozen-lockfile"], {
+      cwd: dir,
+      stdio: "ignore",
+    });
+    execFileSync("git", ["checkout", branch, "--", ...files], { cwd: dir });
+    return files.map((file) => {
+      const cmd = file.startsWith("packages/")
+        ? ["pnpm", "exec", "vitest", "run", file]
+        : ["pnpm", "exec", "tsx", "--test", file];
+      try {
+        execFileSync(cmd[0] as string, cmd.slice(1), {
+          cwd: dir,
+          stdio: "ignore",
+        });
+        return { file, failedWithoutChange: false };
+      } catch {
+        return { file, failedWithoutChange: true };
+      }
+    });
+  } finally {
+    try {
+      git("worktree", "remove", "--force", dir);
+    } catch {}
+  }
+}
 
 function reviewComment(issueId: string): string {
   try {
@@ -263,9 +321,13 @@ try {
             logUsage(`reviewer #${issue.id}`, review);
             commits = [...commits, ...review.commits];
 
+            const ticket = issueData(issue.id);
             const verdicts = runGates({
               issueId: issue.id,
               reviewComment: reviewComment(issue.id),
+              ticketBody: ticket.body,
+              traceComment: latestTraceability(ticket.bodies),
+              redRuns: redRunsFor(issue.branch),
             });
             for (const verdict of verdicts) {
               console.log(formatVerdict(issue.id, verdict));
