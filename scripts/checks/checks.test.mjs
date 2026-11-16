@@ -15,6 +15,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems, stripComments } from "./comments.mjs";
+import { guardrailProblems } from "./guardrails.mjs";
 import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
@@ -282,5 +283,34 @@ describe("documentation references", () => {
     assert.match(found.join("\n"), /script "pnpm nope"/);
     assert.match(found.join("\n"), /ADR 0042/);
     assert.match(found.join("\n"), /docs\/adr\/0099-y\.md/);
+  });
+});
+
+describe("guardrail ledger", () => {
+  const checks = ["lint", "secret-scan"];
+  const ok = [
+    { name: "a", kind: "mechanical", check: "lint", incident: "#1" },
+    { name: "b", kind: "prose", reason: "needs judgement", incident: "#2" },
+    { name: "c", kind: "mechanical", check: "secret-scan", incident: "#3" },
+  ];
+  const run = (ledger) => guardrailProblems(JSON.stringify(ledger), checks);
+  it("passes a clean ledger", () => assert.deepEqual(run(ok), []));
+  it("fails a mechanical entry naming a missing check", () => {
+    const found = run([...ok, { ...ok[0], name: "d", check: "nope" }]);
+    assert.equal(found.length, 1);
+    assert.match(found[0], /"nope", which does not exist/);
+  });
+  it("fails an existing check missing from the ledger", () => {
+    const found = run(ok.slice(0, 2));
+    assert.equal(found.length, 1);
+    assert.match(found[0], /"secret-scan" is missing/);
+  });
+  it("fails a prose entry with no reason", () => {
+    const found = run([...ok, { name: "e", kind: "prose", incident: "#4" }]);
+    assert.match(found.join("\n"), /gives no reason/);
+  });
+  it("fails an entry with no incident or ticket", () => {
+    const found = run([{ ...ok[0], incident: "" }, ...ok.slice(1)]);
+    assert.match(found.join("\n"), /no incident or ticket/);
   });
 });
