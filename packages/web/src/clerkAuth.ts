@@ -92,15 +92,14 @@ export async function loadClerkAuth(
       });
     },
     async sendEmailCode(email) {
-      const signIn = need(clerk.client, "Sign-in is unavailable.").signIn;
+      const client = need(clerk.client, "Sign-in is unavailable.");
       attempt = null;
       signUpAttempt = null;
       try {
-        attempt = await signIn.create({ identifier: email });
+        attempt = await client.signIn.create({ identifier: email });
       } catch (error) {
         if (!isNotFound(error)) throw error;
-        const signUp = need(clerk.client, "Sign-in is unavailable.").signUp;
-        signUpAttempt = await signUp.create({ emailAddress: email });
+        signUpAttempt = await client.signUp.create({ emailAddress: email });
         await signUpAttempt.prepareEmailAddressVerification({
           strategy: "email_code",
         });
