@@ -20,7 +20,7 @@
   min-width: min-content;
   padding: var(--space-3) var(--space-1);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: min(var(--text-sm), 3vw);
   font-weight: 600;
   color: var(--color-text);
   background: transparent;

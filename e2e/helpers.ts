@@ -72,7 +72,10 @@ export async function layoutFaults(page: Page): Promise<string[]> {
       scroller.scrollTop = scroller.scrollHeight;
       const barTop = bar.getBoundingClientRect().top;
       const main = document.querySelector(".app-main");
-      const last = main?.lastElementChild;
+      const content = [...(main?.children ?? [])].filter(
+        (child) => child !== bar && !child.contains(bar),
+      );
+      const last = content[content.length - 1];
       if (last && last.getBoundingClientRect().bottom > barTop + 0.5) {
         faults.push("the bar covers the last content when scrolled to the end");
       }

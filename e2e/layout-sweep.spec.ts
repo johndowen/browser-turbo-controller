@@ -758,3 +758,33 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     await expect(popup(page)).toHaveCount(0);
   });
 });
+
+test("the bottom bar keeps labels apart and clear of content with larger text sizes and the browser toolbar showing", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  const size = page.viewportSize();
+  const height = size?.height ?? 800;
+  for (const [text, toolbar] of [
+    ["100%", 0],
+    ["130%", 0],
+    ["130%", 110],
+  ] as const) {
+    await page.evaluate((t) => {
+      document.documentElement.style.fontSize = t;
+    }, text);
+    await page.setViewportSize({
+      width: size?.width ?? 390,
+      height: height - toolbar,
+    });
+    for (const screen of SCREENS) {
+      await mainMenu(page)
+        .getByRole("button", { name: screen, exact: true })
+        .click();
+      expect(
+        await layoutFaults(page),
+        `${screen} at ${text} text, toolbar ${toolbar}px`,
+      ).toEqual([]);
+    }
+  }
+});
