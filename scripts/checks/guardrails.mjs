@@ -16,6 +16,7 @@ export const knownChecks = [
   "unit-tests",
   "layout-sweep",
   "secret-scan",
+  "pr-body",
 ];
 
 function entryProblems(entry, label, checks) {

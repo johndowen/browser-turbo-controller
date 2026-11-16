@@ -14,6 +14,12 @@ import {
   workoutShape,
 } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
+import {
+  plainError,
+  registerSyncTrigger,
+  type SyncKind,
+  setSyncStatus,
+} from "./syncStatus.js";
 
 const isRemote = (r: unknown): r is RemoteWorkout =>
   typeof r === "object" &&
@@ -121,30 +127,74 @@ export interface RunnerOptions {
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;
   enabled?: () => boolean;
+  signInWaitMs?: (attempt: number) => number;
+  timeoutMs?: number;
 }
 interface SyncOptions extends RunnerOptions {
   store: LibraryStore;
 }
 
+const MAX_SIGN_IN_WAITS = 20;
+const defaultSignInWait = (attempt: number) =>
+  Math.min(1000 * 2 ** attempt, 15_000);
+
+const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      const e = new Error("timeout");
+      e.name = "SyncTimeout";
+      reject(e);
+    }, ms);
+    work.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+
 export function runner<S>(
   options: RunnerOptions,
   parts: {
+    kind: SyncKind;
     sync: {
       sync(userId: string, server: S): Promise<boolean>;
       readonly retryInMs: number;
     };
-    server: (token: string) => S;
-    snapshot: () => Promise<string>;
+    server: (token: string, fetcher: typeof fetch) => S;
+    snapshot?: () => Promise<string>;
   },
 ) {
   const load = options.load ?? loadAuth;
   const enabled = options.enabled ?? accountEnabled;
+  const signInWait = options.signInWaitMs ?? defaultSignInWait;
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const now = options.now ?? Date.now;
   let auth: Promise<AuthClient | null> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let waits = 0;
+  let lastFailure: unknown = null;
+  const observed: typeof fetch = async (input, init) => {
+    try {
+      const response = await withTimeout(
+        (options.fetcher ?? fetch)(input, init),
+        timeoutMs,
+      );
+      if (!response.ok && response.status !== 400 && response.status !== 422)
+        lastFailure = new Error(`status ${response.status}`);
+      return response;
+    } catch (e) {
+      lastFailure = e;
+      throw e;
+    }
+  };
 
-  const trigger = (fresh = false) => {
+  const attempt = () => {
     if (!enabled()) return;
-    if (fresh) auth = null;
     auth ??= load().then(
       (a) => a,
       () => null,
@@ -152,18 +202,54 @@ export function runner<S>(
     clearTimeout(timer);
     void run();
   };
+  const trigger = (fresh = false) => {
+    if (fresh) auth = null;
+    waits = 0;
+    attempt();
+  };
+  const retry = (ms: number) => {
+    timer = setTimeout(attempt, ms);
+  };
   const run = async () => {
     try {
       const client = await auth;
       const userId = client?.user()?.id;
       const token = userId ? await client?.token() : null;
-      if (!userId || !token) return;
-      const before = await parts.snapshot();
-      const ok = await parts.sync.sync(userId, parts.server(token));
-      if ((await parts.snapshot()) !== before) options.onApplied();
-      if (!ok) timer = setTimeout(() => trigger(), parts.sync.retryInMs);
-    } catch {
-      timer = setTimeout(() => trigger(), parts.sync.retryInMs);
+      if (!userId || !token) {
+        if (!client) auth = null;
+        if (waits < MAX_SIGN_IN_WAITS) retry(signInWait(waits++));
+        else
+          setSyncStatus(parts.kind, {
+            phase: "never",
+            error: "You are not signed in on this device.",
+          });
+        return;
+      }
+      waits = 0;
+      lastFailure = null;
+      setSyncStatus(parts.kind, { phase: "syncing" });
+      const before = parts.snapshot ? await parts.snapshot() : null;
+      const ok = await parts.sync.sync(userId, parts.server(token, observed));
+      if (parts.snapshot && (await parts.snapshot()) !== before)
+        options.onApplied();
+      if (ok) {
+        setSyncStatus(parts.kind, {
+          phase: "synced",
+          lastSyncedAt: now(),
+          error: null,
+        });
+      } else {
+        setSyncStatus(parts.kind, {
+          phase: "failed",
+          error: lastFailure
+            ? plainError(lastFailure)
+            : "Some changes could not be sent yet. Trying again.",
+        });
+        retry(parts.sync.retryInMs);
+      }
+    } catch (e) {
+      setSyncStatus(parts.kind, { phase: "failed", error: plainError(e) });
+      retry(parts.sync.retryInMs);
     }
   };
   const regain = () => {
@@ -172,6 +258,7 @@ export function runner<S>(
   document.addEventListener("visibilitychange", regain);
   window.addEventListener("focus", regain);
   window.addEventListener("online", regain);
+  registerSyncTrigger(parts.kind, trigger);
   trigger();
   return trigger;
 }
@@ -192,8 +279,9 @@ export function startWorkoutSync(options: SyncOptions): {
     shape: workoutShape,
   });
   const trigger = runner(options, {
+    kind: "workouts",
     sync,
-    server: (token) => httpWorkoutServer(token, options.fetcher),
+    server: (token, fetcher) => httpWorkoutServer(token, fetcher),
     snapshot: async () => JSON.stringify(await raw.listWorkouts()),
   });
   const store: LibraryStore = {
@@ -234,8 +322,9 @@ export function startPlanSync(options: SyncOptions): {
     shape: planShape,
   });
   const trigger = runner(options, {
+    kind: "plans",
     sync,
-    server: (token) => httpPlanServer(token, options.fetcher),
+    server: (token, fetcher) => httpPlanServer(token, fetcher),
     snapshot: async () => JSON.stringify(await raw.listPlans()),
   });
   const store: LibraryStore = {

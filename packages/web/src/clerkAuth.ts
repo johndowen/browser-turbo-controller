@@ -1,7 +1,7 @@
 import { Clerk } from "@clerk/clerk-js";
 import type { AuthClient, AuthUser } from "./auth.js";
 
-export const ACCOUNT_URL = "/settings?account=1";
+export const SETTINGS_URL = "/settings";
 export const RETURN_PARAM = "sso";
 const FAILED = "Google sign-in did not finish. Try again.";
 
@@ -53,14 +53,14 @@ export async function loadClerkAuth(
   let notice: string | null = null;
   const here = new URL(window.location.href);
   if (here.searchParams.get(RETURN_PARAM) === "return") {
-    window.history.replaceState(null, "", ACCOUNT_URL);
+    window.history.replaceState(null, "", SETTINGS_URL);
     try {
       await clerk.handleRedirectCallback(
         {
-          signInFallbackRedirectUrl: ACCOUNT_URL,
-          signUpFallbackRedirectUrl: ACCOUNT_URL,
-          signInForceRedirectUrl: ACCOUNT_URL,
-          signUpForceRedirectUrl: ACCOUNT_URL,
+          signInFallbackRedirectUrl: SETTINGS_URL,
+          signUpFallbackRedirectUrl: SETTINGS_URL,
+          signInForceRedirectUrl: SETTINGS_URL,
+          signUpForceRedirectUrl: SETTINGS_URL,
         },
         async () => {},
       );
@@ -97,8 +97,8 @@ export async function loadClerkAuth(
       const origin = window.location.origin;
       await clerk.client?.signUp.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: `${origin}${ACCOUNT_URL}&${RETURN_PARAM}=return`,
-        redirectUrlComplete: `${origin}${ACCOUNT_URL}`,
+        redirectUrl: `${origin}${SETTINGS_URL}?${RETURN_PARAM}=return`,
+        redirectUrlComplete: `${origin}${SETTINGS_URL}`,
       });
     },
     async sendEmailCode(email) {

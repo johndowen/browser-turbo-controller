@@ -268,6 +268,11 @@ export function App() {
     setInterrupted(null);
   };
 
+  const leaveAccount = () => {
+    setAccount(false);
+    sync.current?.trigger(true);
+  };
+
   const close = () => {
     setRiding(null);
     rideSync.current?.trigger();
@@ -327,12 +332,7 @@ export function App() {
           onClose={close}
         />
       ) : library && screen === "settings" && account ? (
-        <AccountScreen
-          onBack={() => {
-            setAccount(false);
-            sync.current?.trigger(true);
-          }}
-        />
+        <AccountScreen onSignedIn={leaveAccount} onBack={leaveAccount} />
       ) : library && screen === "settings" && help ? (
         <HelpScreen
           onBack={() => setHelp(false)}

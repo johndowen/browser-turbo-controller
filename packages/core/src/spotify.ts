@@ -117,6 +117,11 @@ export class SpotifyAccount {
     return this.link;
   }
 
+  refresh(): void {
+    if (!this.store.load()) this.status_ = "not-connected";
+    else if (this.status_ === "not-connected") this.status_ = "connected";
+  }
+
   get status(): SpotifyStatus {
     return this.status_;
   }
