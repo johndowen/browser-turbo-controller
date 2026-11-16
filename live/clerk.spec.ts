@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, mainMenu } from "../e2e/helpers";
 import {
   cleanupNote,
@@ -15,12 +15,12 @@ type Step = { name: string; ok: boolean; detail?: string };
 const email = uniqueTestEmail(process.env.GITHUB_RUN_ID);
 const steps: Step[] = [];
 
-const openAccount = async (page: import("@playwright/test").Page) => {
+const openAccount = async (page: Page) => {
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Account", exact: true }).click();
 };
 
-const requestCode = async (page: import("@playwright/test").Page) => {
+const requestCode = async (page: Page) => {
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByLabel("Code from your email")).toBeVisible({
@@ -28,11 +28,7 @@ const requestCode = async (page: import("@playwright/test").Page) => {
   });
 };
 
-const step = async (
-  page: import("@playwright/test").Page,
-  name: string,
-  action: () => Promise<void>,
-) => {
+const step = async (page: Page, name: string, action: () => Promise<void>) => {
   try {
     await action();
     steps.push({ name, ok: true });
@@ -48,8 +44,13 @@ const step = async (
   }
 };
 
-const signedIn = (page: import("@playwright/test").Page) =>
-  expect(page.getByText(`Signed in as`)).toBeVisible({ timeout: 30_000 });
+const submitCode = async (page: Page, code: string) => {
+  await page.getByLabel("Code from your email").fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+};
+
+const signedIn = (page: Page) =>
+  expect(page.getByText("Signed in as")).toBeVisible({ timeout: 30_000 });
 
 test.afterAll(async () => {
   const secret = process.env.CLERK_SECRET_KEY ?? "";
@@ -71,8 +72,7 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
 
   await step(page, "new Rider is created and signed in", async () => {
     await requestCode(page);
-    await page.getByLabel("Code from your email").fill(TEST_CODE);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await submitCode(page, TEST_CODE);
     await signedIn(page);
   });
 
@@ -84,8 +84,7 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
 
   await step(page, "a wrong code is refused with a message", async () => {
     await requestCode(page);
-    await page.getByLabel("Code from your email").fill(WRONG_CODE);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await submitCode(page, WRONG_CODE);
     await expect(page.getByRole("alert")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Signed in as")).toHaveCount(0);
   });
@@ -94,8 +93,7 @@ test("a test Rider signs up, signs out, signs in again and is refused a wrong co
     await page.reload();
     await openAccount(page);
     await requestCode(page);
-    await page.getByLabel("Code from your email").fill(TEST_CODE);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await submitCode(page, TEST_CODE);
     await signedIn(page);
   });
 });
