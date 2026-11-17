@@ -36,10 +36,18 @@ describe("reading a Workout with the Threshold Heart Rate", () => {
     expect(line).toContain(String(Math.round(FTP * 0.65)));
   });
 
-  it("Main Zone and Planned Workout load read the Threshold Heart Rate", () => {
+  it("Main Zone reads the Threshold Heart Rate", () => {
     expect(mainZone(text, FTP, 170)).toBeNull();
     expect(mainZone(text, FTP, 190)).not.toBeNull();
+  });
+
+  it("Planned Workouts read the Threshold Heart Rate", () => {
     expect(estimatePlanLoad(text, FTP, 170)).toBeNull();
     expect(estimatePlanLoad(text, FTP, 190)).not.toBeNull();
+  });
+
+  it("Library cards read the Threshold Heart Rate", () => {
+    expect(parseWorkout(text, 170).ok).toBe(false);
+    expect(parseWorkout(text, 190).ok).toBe(true);
   });
 });
