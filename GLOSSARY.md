@@ -17,16 +17,24 @@ A rider-authored plan that defines the resistance the Turbo should apply over ti
 _Avoid_: Session, plan, program
 
 **Step**:
-One timed segment of a Workout with a single power target, such as `20s 150%`. A Step may instead be a Ramp.
+One timed segment of a Workout with a single power target, such as `20s 150%`. A Step may instead be a Ramp or a Heart-rate Step.
 _Avoid_: Block, segment, interval (an interval is what Analysis reports)
 
 **Ramp**:
 A Step whose target changes linearly from a starting to an ending power over its duration, such as `10m ramp 30-80%`.
 _Avoid_: Gradient, slope
 
+**Heart-rate Step**:
+A steady Step whose target is a heart-rate band instead of a power, such as `60m Z2 HR`, `60m Z1-Z2 HR`, `40m 82-87% LTHR`, `70m 140bpm` or `70m 135-145bpm`. During the Ride the app aims at a single target heart rate, the middle of the band, and raises and lowers the Turbo's power to hold the Rider there. It begins at a starting power typical of its Heart-rate Zone, which also stands in for it wherever a Workout is measured before it is ridden. It is at least about ten minutes long, because heart rate takes a minute or two to answer a change in power, and it is never a Ramp.
+_Avoid_: HR mode, heart-rate ERG, HR lock
+
 **Zone**:
-One of seven power bands (Coggan model) defined as a percentage of the Rider's FTP, each with a fixed colour used in both the Workout editor and Analysis.
-_Avoid_: Level, band
+One of seven power bands (Coggan model) defined as a percentage of the Rider's FTP, each with a fixed colour used in both the Workout editor and Analysis. Unqualified, Zone always means a power Zone.
+_Avoid_: Level, band, power zone
+
+**Heart-rate Zone**:
+One of five fixed heart-rate bands defined as a percentage of the Rider's Threshold Heart Rate (Friel): Z1 below 81%, Z2 81–89%, Z3 90–93%, Z4 94–99%, Z5 100% and above. A Heart-rate Step may target Z1 to Z4, never Z5.
+_Avoid_: HR zone, Zone (unqualified, that is power)
 
 **Main Zone**:
 The Zone that best describes how hard a Workout is: the highest Zone in which it spends at least 10% of its time. It is how a Workout is filtered by effort and labelled on its card, for the Rider's own Workouts and Starter Workouts alike. A Starter Workout has no separate goal.
@@ -69,8 +77,12 @@ A marker in the Ride File for one interval of the Workout, so the saved Ride mir
 _Avoid_: Interval marker, split
 
 **Intensity Adjustment**:
-A Rider-applied percentage change to all remaining Workout targets during a Ride, made in 1% increments, limited to ±25% in total, and logged in the Ride File.
+A Rider-applied percentage change to all remaining power targets during a Ride, made in 1% increments, limited to ±25% in total, and logged in the Ride File. It never changes a Heart-rate Step.
 _Avoid_: Nudge, bump, override
+
+**Heart-rate Adjustment**:
+A Rider-applied change to the target heart rate of the current Heart-rate Step during a Ride, made in 1 bpm increments, limited to ±15 bpm, and logged in the Ride File. It may take the target outside the Step's Heart-rate Zone, and it ends with that Step: the next Heart-rate Step starts at its own target.
+_Avoid_: Intensity Adjustment (that is power), HR nudge
 
 **Resume**:
 Continuing an interrupted Indoor Ride from its surviving Ride File. The Ride is one Ride and one Ride File, and it comes back Paused.
@@ -81,7 +93,7 @@ The state in which the Workout clock is stopped and no resistance is applied to 
 _Avoid_: Stopped, idle
 
 **Remote**:
-A phone or tablet paired to an Indoor Ride running on another device, which still drives the Turbo. From the bike it can Pause and Resume, apply an Intensity Adjustment, Skip a Step, mark a Lap, and change the Soundtrack's volume, mute or Next song, and it shows the live power against its Target, heart rate and cadence, whether the Ride is Paused, the Intensity Adjustment, and the current Step with its time left. It is not a second Ride screen: no dial, Lap table, Workout profile or summary. It cannot Finish or Discard a Ride, and the Ride never depends on it. A Rider pairs it once by scanning a QR code, needs no sign-in, and it is remembered by that browser until they Forget it; a browser has at most one.
+A phone or tablet paired to an Indoor Ride running on another device, which still drives the Turbo. From the bike it can Pause and Resume, apply an Intensity Adjustment or Heart-rate Adjustment, Skip a Step, mark a Lap, and change the Soundtrack's volume, mute or Next song, and it shows the live power against its Target (or, during a Heart-rate Step, heart rate against its target heart rate), heart rate and cadence, whether the Ride is Paused, the Intensity Adjustment, and the current Step with its time left. It is not a second Ride screen: no dial, Lap table, Workout profile or summary. It cannot Finish or Discard a Ride, and the Ride never depends on it. A Rider pairs it once by scanning a QR code, needs no sign-in, and it is remembered by that browser until they Forget it; a browser has at most one.
 _Avoid_: Companion app, controller, second screen, mirror
 
 **Analysis**:
@@ -133,7 +145,7 @@ How fresh the Rider is: Fitness minus Fatigue. Negative while heavily loaded, po
 _Avoid_: TSB, training stress balance, freshness
 
 **Threshold Heart Rate**:
-The highest heart rate, in beats per minute, the Rider can hold for about an hour, stored in their profile. It stands in for FTP when estimating the Load of an Outdoor Ride that has no power.
+The highest heart rate, in beats per minute, the Rider can hold for about an hour, stored in their profile. It stands in for FTP when estimating the Load of an Outdoor Ride that has no power, and it defines the Heart-rate Zones. The notation writes it `LTHR`, as intervals.icu does.
 _Avoid_: LTHR, max heart rate (a different number)
 
 **Profile**:
