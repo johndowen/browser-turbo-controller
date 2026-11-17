@@ -49,3 +49,24 @@ describe("Fitness screen and Calendar agree", () => {
     }
   });
 });
+
+describe("Fitness screen with a short history", () => {
+  it("shows three cards and the short sentence with fewer than 7 days of Rides", () => {
+    const series = [
+      { date: "2030-01-01", load: 50, fitness: 1, fatigue: 5, form: -4 },
+      { date: "2030-01-02", load: 0, fitness: 1, fatigue: 4, form: -3 },
+      { date: "2030-01-03", load: 0, fitness: 1, fatigue: 3, form: -2 },
+      { date: "2030-01-04", load: 0, fitness: 1, fatigue: 2, form: -1 },
+    ];
+    const out = text(
+      renderToStaticMarkup(
+        <FitnessBody series={series} error={null} onStartRide={() => {}} />,
+      ),
+    );
+    expect(out).toContain("Fitness");
+    expect(out).toContain("Fatigue");
+    expect(out).toContain("Form");
+    expect(out).toContain("Your first Ride was only 4 days ago.");
+    expect(out).not.toContain("Daily Load");
+  });
+});

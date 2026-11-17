@@ -292,3 +292,16 @@ describe("fitnessSeries starting values", () => {
     );
   });
 });
+
+describe("imported Ride Load reaches the chart", () => {
+  it("counts an imported Ride's Load in the daily Loads and the series", () => {
+    const imported = {
+      ...ride(at(2026, 10, 1), 70),
+      loadSource: "heart rate" as const,
+    };
+    const loads = dailyLoads([imported]);
+    const s = fitnessSeries({ loads, finalDay: "2026-10-03" });
+    expect(s[0]?.load).toBe(70);
+    expect(s[0]?.fitness).toBeCloseTo(70 * (1 - kf), 10);
+  });
+});
