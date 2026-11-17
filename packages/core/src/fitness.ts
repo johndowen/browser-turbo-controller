@@ -38,13 +38,6 @@ const parseDate = (key: string) => {
 const addDays = (d: Date, n: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-const daysBetween = (from: Date, to: Date) =>
-  Math.round(
-    (Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
-      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
-      86_400_000,
-  );
-
 export const localDay = (ms: number): string => dateKey(new Date(ms));
 
 export interface OutdoorRideLoad {
@@ -82,21 +75,33 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
       firstLoad = day;
   const given =
     input.start && input.start.date <= input.finalDay ? input.start : undefined;
-  const start =
+  const first =
     given && (firstLoad === undefined || given.date <= firstLoad)
-      ? given
-      : undefined;
-  const first = start?.date ?? firstLoad;
+      ? given.date
+      : firstLoad;
   if (first === undefined || first > input.finalDay) return [];
 
-  const shortHistory =
-    firstLoad !== undefined &&
-    daysBetween(parseDate(firstLoad), parseDate(input.finalDay)) < FITNESS_DAYS;
-  const seed = start ?? (given && shortHistory ? given : undefined);
-  let fitness = seed?.fitness ?? 0;
-  let fatigue = seed?.fatigue ?? 0;
   const keepFitness = Math.exp(-1 / FITNESS_DAYS);
   const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
+  let fitness = 0;
+  let fatigue = 0;
+  if (given && given.date <= first) {
+    fitness = given.fitness;
+    fatigue = given.fatigue;
+  } else if (given) {
+    let gainFitness = 0;
+    let gainFatigue = 0;
+    let days = 0;
+    const until = parseDate(given.date);
+    for (let day = parseDate(first); day < until; day = addDays(day, 1)) {
+      const load = loads.get(dateKey(day)) ?? 0;
+      gainFitness = gainFitness * keepFitness + load * (1 - keepFitness);
+      gainFatigue = gainFatigue * keepFatigue + load * (1 - keepFatigue);
+      days += 1;
+    }
+    fitness = Math.max(0, (given.fitness - gainFitness) / keepFitness ** days);
+    fatigue = Math.max(0, (given.fatigue - gainFatigue) / keepFatigue ** days);
+  }
   const series: FitnessDay[] = [];
   const last = parseDate(input.finalDay);
   for (let day = parseDate(first); day <= last; day = addDays(day, 1)) {

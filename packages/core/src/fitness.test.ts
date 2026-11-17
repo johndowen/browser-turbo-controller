@@ -89,15 +89,13 @@ describe("fitnessSeries", () => {
     expect(last.form).toBeGreaterThan(0);
   });
 
-  it("draws from Rides dated before the Starting form, which fills only earlier days", () => {
+  it("draws from Rides dated before the Starting form, which fill the earlier days", () => {
     const s = fitnessSeries({
       loads: { "2026-10-01": 50, "2026-10-20": 50 },
       start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
       finalDay: "2026-11-05",
     });
     expect(s[0]?.date).toBe("2026-10-01");
-    expect(s[0]?.fitness).toBeCloseTo(40 * kf + 50 * (1 - kf), 10);
-    expect(s[0]?.fatigue).toBeCloseTo(60 * kt + 50 * (1 - kt), 10);
     expect(s).toHaveLength(36);
   });
 
@@ -307,57 +305,92 @@ describe("imported Ride Load reaches the chart", () => {
   });
 });
 
-describe("short history seeds from the Starting form", () => {
-  const steady = (days: number) =>
+describe("Fitness and Fatigue match the Starting form on its date", () => {
+  const steady = (days: number, load = 60) =>
     Object.fromEntries(
       Array.from({ length: days }, (_, i) => [
         localDay(new Date(2026, 8, 1 + i).getTime()),
-        73,
+        load,
       ]),
     );
-  const start = { date: "2026-09-05", fitness: 73, fatigue: 70 };
+  const dayBefore = (s: ReturnType<typeof fitnessSeries>, date: string) =>
+    s[s.findIndex((d) => d.date === date) - 1];
 
-  it("keeps Fitness near 73 over 42 days of steady Load with a Starting form of 73 and 70", () => {
+  it("reads Fitness 73 and Fatigue 70 on the Starting form's date after 42 days of Rides, and later Rides continue from there", () => {
+    const loads = { ...steady(42), "2026-10-13": 100 };
     const s = fitnessSeries({
-      loads: steady(42),
-      start,
-      finalDay: "2026-10-11",
+      loads,
+      start: { date: "2026-10-12", fitness: 73, fatigue: 70 },
+      finalDay: "2026-10-16",
     });
-    expect(s[0]?.fitness).toBeCloseTo(73, 5);
-    expect(s.at(-1)?.fitness).toBeCloseTo(73, 5);
-    expect(s.at(-1)?.fatigue).toBeGreaterThan(72);
+    const day = s.find((d) => d.date === "2026-10-12");
+    expect(day?.form).toBeCloseTo(3, 8);
+    expect(dayBefore(s, "2026-10-12")?.fitness).toBeCloseTo(73, 8);
+    expect(dayBefore(s, "2026-10-12")?.fatigue).toBeCloseTo(70, 8);
+    const next = s.find((d) => d.date === "2026-10-13");
+    expect(next?.fitness).toBeCloseTo(
+      (day?.fitness ?? 0) * kf + 100 * (1 - kf),
+      8,
+    );
   });
 
-  it("is unchanged with no Starting form", () => {
-    const s = fitnessSeries({ loads: steady(10), finalDay: "2026-09-10" });
+  it("gives the same series as today for a Starting form dated on or before the first Ride", () => {
+    const s = fitnessSeries({
+      loads: { "2026-11-02": 100 },
+      start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
+      finalDay: "2026-11-02",
+    });
+    expect(s[0]?.date).toBe("2026-11-01");
+    expect(s[1]?.form).toBeCloseTo(40 * kf - 60 * kt, 10);
+    expect(s[1]?.fitness).toBeCloseTo(40 * kf * kf + 100 * (1 - kf), 10);
+  });
+
+  it("starts from zero at the first Ride with no Starting form", () => {
+    const s = fitnessSeries({ loads: steady(10, 73), finalDay: "2026-09-10" });
+    expect(s[0]?.date).toBe("2026-09-01");
     expect(s[0]?.fitness).toBeCloseTo(73 * (1 - kf), 10);
   });
 
-  it("gives the same numbers with or without the start once history exceeds the window", () => {
-    const loads = steady(60);
-    const finalDay = "2026-10-30";
-    expect(fitnessSeries({ loads, start, finalDay })).toEqual(
-      fitnessSeries({ loads, finalDay }),
-    );
+  it("moves the series to match a changed Starting form's numbers and date", () => {
+    const loads = steady(30);
+    const a = fitnessSeries({
+      loads,
+      start: { date: "2026-09-20", fitness: 50, fatigue: 55 },
+      finalDay: "2026-09-30",
+    });
+    const b = fitnessSeries({
+      loads,
+      start: { date: "2026-09-25", fitness: 60, fatigue: 65 },
+      finalDay: "2026-09-30",
+    });
+    expect(dayBefore(a, "2026-09-20")?.fitness).toBeCloseTo(50, 8);
+    expect(dayBefore(b, "2026-09-25")?.fitness).toBeCloseTo(60, 8);
+    expect(dayBefore(b, "2026-09-25")?.fatigue).toBeCloseTo(65, 8);
+    expect(a.at(-1)?.fitness).not.toBeCloseTo(b.at(-1)?.fitness ?? 0, 3);
   });
 
-  it("derives Form and Form zone from the seeded Fitness", () => {
+  it("never lets Fitness go below zero before the date when the numbers cannot be reached", () => {
     const s = fitnessSeries({
-      loads: steady(10),
-      start,
-      finalDay: "2026-09-10",
+      loads: steady(5, 73),
+      start: { date: "2026-09-06", fitness: 1, fatigue: 1 },
+      finalDay: "2026-09-08",
     });
-    const day = s[9];
-    expect(day).toBeDefined();
-    const next = fitnessSeries({
-      loads: steady(10),
-      start,
-      finalDay: "2026-09-11",
-    })[10];
-    expect(next?.form).toBeCloseTo(
-      (day?.fitness ?? 0) - (day?.fatigue ?? 0),
-      10,
-    );
-    expect(formZone(next?.form ?? 0).name).toBe("Grey zone");
+    for (const d of s) {
+      expect(d.fitness).toBeGreaterThanOrEqual(0);
+      expect(d.fatigue).toBeGreaterThanOrEqual(0);
+    }
+    expect(s[0]?.fitness).toBeGreaterThan(0);
+    expect(s[0]?.fitness).toBeCloseTo(73 * (1 - kf), 10);
+  });
+
+  it("derives Form and Form zone from the anchored Fitness and Fatigue", () => {
+    const s = fitnessSeries({
+      loads: steady(42),
+      start: { date: "2026-10-12", fitness: 73, fatigue: 70 },
+      finalDay: "2026-10-12",
+    });
+    const day = s.at(-1);
+    expect(day?.form).toBeCloseTo(3, 8);
+    expect(formZone(day?.form ?? 0).name).toBe("Grey zone");
   });
 });
