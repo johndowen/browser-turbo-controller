@@ -88,6 +88,7 @@ export {
   parseIndoorBikeData,
 } from "./ftms.js";
 export * from "./handshake.js";
+export type { HeartRateLapTarget } from "./heartRateLap.js";
 export * from "./importedRideSync.js";
 export {
   type IntervalsGet,

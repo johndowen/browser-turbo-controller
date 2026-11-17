@@ -59,6 +59,8 @@ const LAP_ROWS: LapTableRow[] = [
     skipped: false,
     averagePower: 148,
     averageHeartRate: 121,
+    heartRateTarget: null,
+    secondsOnTarget: null,
   },
   {
     stepIndex: 1,
@@ -75,6 +77,8 @@ const LAP_ROWS: LapTableRow[] = [
     skipped: false,
     averagePower: null,
     averageHeartRate: null,
+    heartRateTarget: null,
+    secondsOnTarget: null,
   },
   {
     stepIndex: 2,
@@ -91,6 +95,8 @@ const LAP_ROWS: LapTableRow[] = [
     skipped: false,
     averagePower: null,
     averageHeartRate: null,
+    heartRateTarget: null,
+    secondsOnTarget: null,
   },
 ];
 const ZONE_FOUR = { id: "Z4", name: "Tempo", colour: "#f0a020" };

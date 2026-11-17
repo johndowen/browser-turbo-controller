@@ -1,0 +1,28 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Base\n-2m 50%\n-12m 140bpm"
+      }
+    },
+    { "click": "Save" },
+    { "click": "Start ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "click": "+1 min" },
+    { "click": "+1 min" },
+    { "click": "+1 min" },
+    { "wait": 1500 },
+    { "shot": "heart-rate-analysis-laps" },
+    { "click": "Finish" },
+    { "shot": "heart-rate-analysis-saved" }
+  ]
+}

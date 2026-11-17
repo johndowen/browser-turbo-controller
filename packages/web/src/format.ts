@@ -16,6 +16,19 @@ export function formatClock(totalSeconds: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
 }
 
+export function heartRateTargetText(
+  target: { fromBpm: number; toBpm: number } | null,
+): string {
+  if (target === null) return "–";
+  return target.fromBpm === target.toBpm
+    ? `${target.fromBpm} bpm`
+    : `${target.fromBpm}–${target.toBpm} bpm`;
+}
+
+export function timeOnTargetText(seconds: number | null): string | null {
+  return seconds === null ? null : `${formatClock(seconds)} on target`;
+}
+
 export function dayLabel(key: string): string {
   const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, {

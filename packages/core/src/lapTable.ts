@@ -1,8 +1,9 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+import { type HeartRateLapStats, heartRateLapStats } from "./heartRateLap.js";
 import type { RideState } from "./ride.js";
 import type { PlannedStep } from "./workout.js";
 
-export interface LapTableRow {
+export interface LapTableRow extends HeartRateLapStats {
   readonly stepIndex: number;
   readonly label: string;
   readonly repetition: PlannedStep["repetition"];
@@ -82,6 +83,7 @@ export function lapTable(state: RideState): LapTableRow[] {
       skipped: state.laps.some(
         (lap) => lap.stepIndex === stepIndex && lap.skipped,
       ),
+      ...heartRateLapStats(state, stepIndex, samples),
       averagePower: mean(samples.map((s) => s.power)),
       averageHeartRate: mean(
         samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate])),

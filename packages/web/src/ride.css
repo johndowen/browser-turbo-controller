@@ -256,6 +256,11 @@
   background: var(--color-card);
   color: var(--color-muted);
 }
+.lap-on-target {
+  display: block;
+  font-weight: 400;
+  color: var(--color-muted);
+}
 .lap-current {
   background: var(--color-highlight);
   font-weight: 700;
