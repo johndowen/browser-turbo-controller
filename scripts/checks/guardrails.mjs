@@ -20,6 +20,7 @@ export const knownChecks = [
   "new-adrs",
   "ready-assignee",
   "platforms",
+  "secret-rules",
 ];
 
 function entryProblems(entry, label, checks) {
