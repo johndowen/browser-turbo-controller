@@ -39,7 +39,7 @@ function main() {
   try {
     report = JSON.parse(run.stdout);
   } catch {
-    console.error("audit: pnpm audit gave no readable report.\n" + run.stderr);
+    console.error(`audit: pnpm audit gave no readable report.\n${run.stderr}`);
     process.exit(1);
   }
   const advisories = Object.values(report.advisories ?? {}).map((a) => ({
