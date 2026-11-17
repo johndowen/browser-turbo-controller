@@ -10,11 +10,11 @@ import {
 } from "./dial.js";
 
 describe("dial heart-rate scale", () => {
-  it("runs from 40% to 110% of Threshold Heart Rate", () => {
+  it("During a Heart-rate Step the dial runs from 40% to 110% of Threshold Heart Rate", () => {
     expect(heartRateScale(150, 140)).toEqual({ min: 60, max: 165 });
   });
 
-  it("runs 40 bpm below to 40 bpm above the target without a Threshold Heart Rate", () => {
+  it("During a Heart-rate Step with no Threshold Heart Rate the dial runs from 40 bpm below to 40 bpm above the target heart rate", () => {
     expect(heartRateScale(null, 140)).toEqual({ min: 100, max: 180 });
     expect(targetAngle(140, heartRateScale(null, 140))).toBeCloseTo(270);
   });

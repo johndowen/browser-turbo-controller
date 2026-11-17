@@ -685,6 +685,20 @@ test("the Remote page fits the width paired to a Ride, paused and riding with re
   await context.close();
 });
 
+test("the Ride screen with a Heart-rate Step running fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride heart rate", "Base\n-30m 140bpm");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.locator(".ride-dial-scale--max")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Heart-rate Step").toEqual([]);
+});
+
 test("the Remote page fits the width with a Heart-rate Step running", async ({
   page,
   browser,
