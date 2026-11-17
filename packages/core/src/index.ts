@@ -219,6 +219,7 @@ export {
   heartRateProblem,
   type Lap,
   LOW_DEFAULT_WATTS,
+  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   type MusicState,
   type MusicStopReason,

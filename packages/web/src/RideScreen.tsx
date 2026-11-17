@@ -16,6 +16,7 @@ import {
   heartRateProblem,
   lapTable,
   liveStats,
+  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   MUSIC_SERVICE_LABELS,
   type MusicService,
@@ -594,6 +595,7 @@ export function RideScreen({
 
   const saved = !!state && !discarded && state.phase === "finished";
   const savedLoad = state && saved ? liveStats(state).load : null;
+  const bpmHold = ride && !saved ? heartRateHold(ride.state) : null;
   const controlBar =
     ride && !saved ? (
       <ControlBar
@@ -604,13 +606,32 @@ export function RideScreen({
         over={over}
         discardDisabled={discarded}
         intensity={100 + ride.state.adjustment}
-        lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
-        raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+        targetBpm={bpmHold?.targetBpm ?? null}
+        lowerDisabled={
+          bpmHold
+            ? bpmHold.adjustmentBpm <= -MAX_HEART_RATE_ADJUSTMENT
+            : ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT
+        }
+        raiseDisabled={
+          bpmHold
+            ? bpmHold.adjustmentBpm >= MAX_HEART_RATE_ADJUSTMENT
+            : ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT
+        }
         onToggle={() =>
           paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
         }
-        onLower={() => act("Intensity lowered", ride.adjust(-1))}
-        onRaise={() => act("Intensity raised", ride.adjust(1))}
+        onLower={() =>
+          act(
+            bpmHold ? "Target heart rate lowered" : "Intensity lowered",
+            ride.adjust(-1),
+          )
+        }
+        onRaise={() =>
+          act(
+            bpmHold ? "Target heart rate raised" : "Intensity raised",
+            ride.adjust(1),
+          )
+        }
         onSkip={() => act("Step skipped", ride.skip())}
         onLap={() => act("Lap added", ride.lap())}
         onFinish={() => act("Ride saved", ride.finish())}

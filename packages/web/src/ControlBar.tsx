@@ -13,6 +13,7 @@ export interface ControlBarProps {
   over: boolean;
   discardDisabled?: boolean;
   intensity: number;
+  targetBpm?: number | null;
   lowerDisabled: boolean;
   raiseDisabled: boolean;
   onToggle: () => void;
@@ -26,6 +27,7 @@ export interface ControlBarProps {
 }
 
 export function ControlBar(p: ControlBarProps) {
+  const bpm = typeof p.targetBpm === "number";
   const start = useRef<number | null>(null);
   const dragged = useRef(false);
   const handle = useRef<HTMLButtonElement>(null);
@@ -77,16 +79,27 @@ export function ControlBar(p: ControlBarProps) {
           <Icon name={p.paused ? "play" : "pause"} />
           {p.paused ? "Resume" : "Pause"}
         </Button>
-        <section className="control-bar__intensity" aria-label="Intensity">
+        <section
+          className="control-bar__intensity"
+          aria-label={bpm ? "Target heart rate" : "Intensity"}
+        >
           <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
-            −1%
+            {bpm ? "−1 bpm" : "−1%"}
           </Button>
-          <output aria-label="Intensity as percent of Target">
-            <span className="ride-pill-label">Intensity</span>
-            <b>{p.intensity}%</b>
+          <output
+            aria-label={
+              bpm
+                ? "Target heart rate in bpm"
+                : "Intensity as percent of Target"
+            }
+          >
+            <span className="ride-pill-label">
+              {bpm ? "Target heart rate" : "Intensity"}
+            </span>
+            <b>{bpm ? `${p.targetBpm} bpm` : `${p.intensity}%`}</b>
           </output>
           <Button disabled={p.over || p.raiseDisabled} onClick={p.onRaise}>
-            +1%
+            {bpm ? "+1 bpm" : "+1%"}
           </Button>
         </section>
         <Button disabled={p.over} onClick={p.onSkip}>
