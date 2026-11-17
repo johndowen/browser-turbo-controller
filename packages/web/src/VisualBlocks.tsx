@@ -192,6 +192,49 @@ function ZoneSelect({
   );
 }
 
+function PowerTargetFields({
+  name,
+  target,
+  ftp,
+  onChange,
+}: {
+  name: string;
+  target: Target;
+  ftp: number | null;
+  onChange: (t: Target) => void;
+}) {
+  if (target.kind === "steady") {
+    return (
+      <PowerField
+        label={`${name} power`}
+        value={target.value}
+        unit={target.unit}
+        ftp={ftp}
+        onChange={(value) => onChange({ ...target, value })}
+      />
+    );
+  }
+  return (
+    <>
+      <PowerField
+        label={`${name} ramp start`}
+        value={target.from}
+        unit={target.unit}
+        ftp={ftp}
+        onChange={(from) => onChange({ ...target, from })}
+      />
+      <span aria-hidden="true">to</span>
+      <PowerField
+        label={`${name} ramp end`}
+        value={target.to}
+        unit={target.unit}
+        ftp={ftp}
+        onChange={(to) => onChange({ ...target, to })}
+      />
+    </>
+  );
+}
+
 function StepBlock({
   step,
   at,
@@ -282,32 +325,13 @@ function StepBlock({
           heartRate={step.heartRate}
           onChange={setHeartRate}
         />
-      ) : target.kind === "steady" ? (
-        <PowerField
-          label={`${name} power`}
-          value={target.value}
-          unit={target.unit}
-          ftp={ftp}
-          onChange={(value) => setTarget({ ...target, value })}
-        />
       ) : (
-        <>
-          <PowerField
-            label={`${name} ramp start`}
-            value={target.from}
-            unit={target.unit}
-            ftp={ftp}
-            onChange={(from) => setTarget({ ...target, from })}
-          />
-          <span aria-hidden="true">to</span>
-          <PowerField
-            label={`${name} ramp end`}
-            value={target.to}
-            unit={target.unit}
-            ftp={ftp}
-            onChange={(to) => setTarget({ ...target, to })}
-          />
-        </>
+        <PowerTargetFields
+          name={name}
+          target={target}
+          ftp={ftp}
+          onChange={setTarget}
+        />
       )}
       {step.heartRate ? null : (
         <Chip
