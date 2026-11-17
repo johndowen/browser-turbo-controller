@@ -67,7 +67,7 @@ export const CHECKS = [
     id: "audit",
     job: "audit",
     name: "Dependency audit",
-    command: "pnpm audit --audit-level high",
+    command: "node scripts/ci/audit.mjs",
     treeOnly: false,
   },
   {
