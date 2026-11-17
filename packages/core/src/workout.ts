@@ -22,7 +22,12 @@ export type HeartRateTarget = {
   readonly targetBpm: number | null;
 };
 
-const ZONE_START_PERCENT = [50, 65, 83, 98] as const;
+const START_ANCHORS: readonly (readonly [number, number])[] = [
+  [70.5, 50],
+  [85.5, 65],
+  [92, 83],
+  [97, 98],
+];
 const FALLBACK_START_PERCENT = 65;
 const MIN_HEART_RATE_STEP_SECONDS = 600;
 const ZONE_BAND_PERCENT: readonly (readonly [number, number])[] = [
@@ -41,6 +46,21 @@ function heartRateZoneOfPercent(percent: number): number {
   if (percent < 94) return 3;
   if (percent < 100) return 4;
   return 5;
+}
+
+function startPercentFor(heartRatePercent: number): number {
+  let previous = START_ANCHORS[0];
+  if (!previous || heartRatePercent <= previous[0]) return previous?.[1] ?? 65;
+  for (const anchor of START_ANCHORS.slice(1)) {
+    if (heartRatePercent <= anchor[0])
+      return (
+        previous[1] +
+        ((heartRatePercent - previous[0]) / (anchor[0] - previous[0])) *
+          (anchor[1] - previous[1])
+      );
+    previous = anchor;
+  }
+  return previous[1];
 }
 
 export function heartRateTargetText(h: HeartRateTarget): string {
@@ -157,10 +177,7 @@ function parseHeartRate(
   if (durationSeconds < MIN_HEART_RATE_STEP_SECONDS)
     return "A Heart-rate Step must be at least 10 minutes: heart rate takes a minute or two to answer a change in power. Write -10m or longer, or use a power target";
   const value =
-    midPercent === null
-      ? FALLBACK_START_PERCENT
-      : (ZONE_START_PERCENT[heartRateZoneOfPercent(midPercent) - 1] ??
-        FALLBACK_START_PERCENT);
+    midPercent === null ? FALLBACK_START_PERCENT : startPercentFor(midPercent);
   return { target: { kind: "steady", value, unit: "%" }, heartRate };
 }
 
