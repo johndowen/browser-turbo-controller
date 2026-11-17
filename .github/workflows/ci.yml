@@ -161,7 +161,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-      - run: pnpm audit --audit-level high
+      - run: node scripts/ci/audit.mjs
 
   secrets:
     name: Secret scan
