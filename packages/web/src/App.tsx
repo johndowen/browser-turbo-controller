@@ -65,9 +65,12 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import {
+  BrowserStorageError,
   indexedDbLibraryStore,
   indexedDbRideFileStore,
+  onStorageFailure,
   requestPersistentStorage,
+  STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
@@ -82,7 +85,12 @@ import {
 } from "./welcomeFlow.js";
 import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) =>
+  e instanceof BrowserStorageError
+    ? STORAGE_UNAVAILABLE_MESSAGE
+    : e instanceof Error
+      ? e.message
+      : String(e);
 
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
@@ -187,6 +195,9 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
+    const stopWatching = onStorageFailure(() =>
+      setError(STORAGE_UNAVAILABLE_MESSAGE),
+    );
     indexedDbLibraryStore()
       .then((raw) => {
         const open = () =>
@@ -233,6 +244,7 @@ export function App() {
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
+    return stopWatching;
   }, []);
 
   const libraryLoaded = library !== null;
@@ -353,9 +365,7 @@ export function App() {
   return (
     <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
       <ConfirmHost />
-      {error ? (
-        <p role="alert">Browser storage is unavailable: {error}</p>
-      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
       {writeError ? (
         <p role="alert">
           The Ride File could not be saved to browser storage: {writeError}

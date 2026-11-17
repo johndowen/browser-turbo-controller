@@ -3,6 +3,7 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+
 import {
   dayReadout,
   FITNESS_RANGES,
@@ -27,10 +28,9 @@ import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { Icon } from "./icons.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
+import { shownError } from "./storage.js";
 import "./fitness.css";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : String(e);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
 const ZONE_CLASS: Record<FormZone["name"], string> = {
   "Very fresh": "very-fresh",
@@ -67,7 +67,7 @@ export function FitnessView({
             start: fitnessStart(startingForm),
           }).series,
         ),
-      (e: unknown) => setError(errorMessage(e)),
+      (e: unknown) => setError(shownError(e)),
     );
   }, [
     rideFiles,

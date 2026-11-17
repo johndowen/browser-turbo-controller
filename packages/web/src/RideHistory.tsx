@@ -22,7 +22,7 @@ import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { formatClock, formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
-import { downloadFile, postToIntervals } from "./storage.js";
+import { downloadFile, postToIntervals, shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -75,7 +75,7 @@ export function RideHistory({
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
-      setError(e instanceof Error ? e.message : String(e)),
+      setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version]);
 
@@ -83,7 +83,7 @@ export function RideHistory({
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     }
   };
 
@@ -92,7 +92,7 @@ export function RideHistory({
       const bytes = exportFit(await rideFiles.read(ride.id));
       downloadFile(fitName(ride), bytes, "application/octet-stream");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(shownError(e));
     }
   };
 
