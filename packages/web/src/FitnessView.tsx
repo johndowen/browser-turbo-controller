@@ -275,22 +275,17 @@ function FitnessChart({
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
-  const inPart = (i: number, part: "all" | "ridden" | "projected") => {
-    if (part === "ridden") return i <= todayIndex;
-    if (part === "projected") return i >= todayIndex;
-    return true;
-  };
   const path = (
     pick: (d: FitnessDay) => number,
     y: (v: number) => number,
-    part: "all" | "ridden" | "projected" = "all",
+    from = 0,
+    to = n - 1,
   ) =>
     days
-      .map((d, i) => [d, i] as const)
-      .filter(([, i]) => inPart(i, part))
+      .slice(from, to + 1)
       .map(
-        ([d, i], k) =>
-          `${k === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
+        (d, k) =>
+          `${k === 0 ? "M" : "L"}${xPct(from + k, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
       )
       .join(" ");
   const lines = (
@@ -302,8 +297,8 @@ function FitnessChart({
       <path d={path(pick, y)} className={cls} />
     ) : (
       <>
-        <path d={path(pick, y, "ridden")} className={cls} />
-        <path d={path(pick, y, "projected")} className={`${cls} projected`} />
+        <path d={path(pick, y, 0, todayIndex)} className={cls} />
+        <path d={path(pick, y, todayIndex)} className={`${cls} projected`} />
       </>
     );
   const lineY = (v: number) => 100 - (v / top) * 100;
