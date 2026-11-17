@@ -23,9 +23,14 @@ import {
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, EmptyState, FilterBar } from "./components.js";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FilterBar,
+  PageHeader,
+} from "./components.js";
 import { Icon } from "./icons.js";
-import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import "./fitness.css";
@@ -78,9 +83,7 @@ export function FitnessView({
 
   return (
     <section className="fitness">
-      <ScreenHeader
-        library={library}
-        screen="fitness"
+      <PageHeader
         title="Fitness"
         tagline="See how your training is building, and when to rest."
       />

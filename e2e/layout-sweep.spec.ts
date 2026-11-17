@@ -60,9 +60,8 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Help", exact: true }).click();
-  expect(await layoutFaults(page), "Help").toEqual([]);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: /help/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
   expect(await layoutFaults(page), "Account").toEqual([]);

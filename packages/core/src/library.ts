@@ -35,14 +35,6 @@ export type StartingForm = {
 
 export type BuilderMode = "visual" | "text";
 
-export const HINT_SCREENS = [
-  "workouts",
-  "calendar",
-  "fitness",
-  "settings",
-] as const;
-export type HintScreen = (typeof HINT_SCREENS)[number];
-
 export interface Profile {
   readonly ftp: number | null;
   readonly riderWeight?: number;
@@ -51,7 +43,6 @@ export interface Profile {
   readonly theme?: ThemeChoice;
   readonly builderMode?: BuilderMode;
   readonly welcomed?: boolean;
-  readonly hintsDismissed?: readonly HintScreen[];
   readonly intervals?: { readonly athleteId: string; readonly apiKey: string };
   readonly uploadedRides?: readonly string[];
 }
@@ -368,26 +359,6 @@ export class Library {
 
   async setBuilderMode(builderMode: BuilderMode): Promise<void> {
     await this.patch({ builderMode });
-  }
-
-  isHintShown(screen: HintScreen): boolean {
-    return !(this.profile.hintsDismissed ?? []).includes(screen);
-  }
-
-  async dismissHint(screen: HintScreen): Promise<void> {
-    if (!this.isHintShown(screen)) return;
-    await this.patch({
-      hintsDismissed: [...(this.profile.hintsDismissed ?? []), screen],
-    });
-  }
-
-  async showHint(screen: HintScreen): Promise<void> {
-    if (this.isHintShown(screen)) return;
-    await this.patch({
-      hintsDismissed: (this.profile.hintsDismissed ?? []).filter(
-        (s) => s !== screen,
-      ),
-    });
   }
 
   get thresholdHeartRate(): number | null {

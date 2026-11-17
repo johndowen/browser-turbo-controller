@@ -392,7 +392,6 @@ packages/web/src/paletteSource.test.ts | cast | const manifest = JSON.parse(read
 packages/web/src/planningScreen.test.tsx | cast | library={undefined as never}
 packages/web/src/resumeBanner.test.tsx | cast | } as unknown as InterruptedRide;
 packages/web/src/rideTiming.ts | non-null | const current = lock.current!;
-packages/web/src/screenHints.test.tsx | cast | await store.putProfile({ ftp: 250, welcomed: true } as Profile);
 packages/web/src/storage.ts | cast | )) as Profile | undefined) ?? null,
 packages/web/src/storage.ts | cast | )) as RideLine[];
 packages/web/src/storage.ts | cast | db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<

@@ -20,7 +20,7 @@ import {
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
-import { Button, Section } from "./components.js";
+import { Button, PageHeader, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
   crashReportsEnabled,
@@ -32,7 +32,6 @@ import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { RiderForm } from "./RiderForm.js";
-import { ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import {
   browserSpotifyLink,
@@ -145,7 +144,6 @@ export function SettingsScreen({
   onBack,
   onRunSetup,
   onDataChanged,
-  onOpenHelp,
   onOpenAccount,
   connectionsOpen = false,
   deviceSearch,
@@ -162,7 +160,6 @@ export function SettingsScreen({
   onBack: () => void;
   onRunSetup: () => void;
   onDataChanged: () => void;
-  onOpenHelp: () => void;
   onOpenAccount?: () => void;
   connectionsOpen?: boolean;
   deviceSearch?: Pick<Devices, "forgetAll">;
@@ -302,9 +299,7 @@ export function SettingsScreen({
   };
   return (
     <section aria-label="Settings" className="settings">
-      <ScreenHeader
-        library={library}
-        screen="settings"
+      <PageHeader
         title="Settings"
         className="settings__title"
         leading={
@@ -314,9 +309,6 @@ export function SettingsScreen({
         }
       />
       <div className="settings__column">
-        <div className="form-actions">
-          <Button onClick={onOpenHelp}>Help</Button>
-        </div>
         {showAccount ? (
           <Identity
             who={who}

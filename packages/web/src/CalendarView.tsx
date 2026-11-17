@@ -23,12 +23,11 @@ import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
-import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
-import { Button, Card, Chip, FilterBar } from "./components.js";
+import { Button, Card, Chip, FilterBar, PageHeader } from "./components.js";
 
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
@@ -115,12 +114,10 @@ export function CalendarView({
     <section className="calendar">
       {listOpen ? null : (
         <>
-          <ScreenHeader
-            library={library}
-            screen="calendar"
+          <PageHeader
             title="Calendar"
             tagline="Your Rides and Planned Workouts, week by week."
-            action={
+            trailing={
               <Button
                 variant="primary"
                 onClick={() => {

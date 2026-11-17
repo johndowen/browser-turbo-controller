@@ -25,7 +25,6 @@ const settings = renderToStaticMarkup(
     onBack={() => undefined}
     onRunSetup={() => undefined}
     onDataChanged={() => undefined}
-    onOpenHelp={() => undefined}
   />,
 );
 const setup = renderToStaticMarkup(
@@ -165,7 +164,6 @@ describe("Settings Apple Music entry", () => {
         onBack={() => undefined}
         onRunSetup={() => undefined}
         onDataChanged={() => undefined}
-        onOpenHelp={() => undefined}
         spotify={new SpotifyAccount(fakeSpotifyLink(), memoryTokenStore())}
         musicSources={memoryMusicSourceStore()}
         appleMusic={

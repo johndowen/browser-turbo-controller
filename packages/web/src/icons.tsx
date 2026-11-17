@@ -21,7 +21,6 @@ export type IconName =
   | "turbo"
   | "heart"
   | "powerMeter"
-  | "help"
   | "pulse"
   | "search"
   | "arrow-up-right"
@@ -51,12 +50,6 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="3" />
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-    </>
-  ),
-  help: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.5" />
     </>
   ),
   pulse: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,

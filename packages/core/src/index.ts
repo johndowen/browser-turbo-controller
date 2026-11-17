@@ -113,8 +113,6 @@ export { type LapTableRow, lapTable } from "./lapTable.js";
 export {
   type BuilderMode,
   type FtpResult,
-  HINT_SCREENS,
-  type HintScreen,
   Library,
   type LibraryStore,
   memoryLibraryStore,
