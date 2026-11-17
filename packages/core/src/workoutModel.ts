@@ -1,12 +1,19 @@
 // biome-ignore-all lint/style/useTemplate: existing string concatenation; separate cleanup
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-import { parseWorkout, type Target, type WorkoutError } from "./workout.js";
+import {
+  type HeartRateTarget,
+  heartRateTargetText,
+  parseWorkout,
+  type Target,
+  type WorkoutError,
+} from "./workout.js";
 
 export interface ModelStep {
   readonly kind: "step";
   readonly label: string;
   readonly durationSeconds: number;
   readonly target: Target;
+  readonly heartRate?: HeartRateTarget;
 }
 
 export interface ModelRepeat {
@@ -105,6 +112,7 @@ export function parseWorkoutModel(text: string): ModelParseResult {
       kind: "step" as const,
       durationSeconds: only.durationSeconds,
       target: only.target,
+      ...(only.heartRate ? { heartRate: only.heartRate } : {}),
     };
     if (group) group.steps.push(step);
     else items.push({ ...step, label });
@@ -128,8 +136,9 @@ function formatDuration(total: number): string {
 
 function formatStep(step: ModelStepInRepeat | ModelStep): string {
   const { target } = step;
-  const body =
-    target.kind === "ramp"
+  const body = step.heartRate
+    ? heartRateTargetText(step.heartRate)
+    : target.kind === "ramp"
       ? `ramp ${target.from}-${target.to}${target.unit}`
       : `${target.value}${target.unit}`;
   return `-${formatDuration(step.durationSeconds)} ${body}`;

@@ -304,6 +304,8 @@ export {
   virtualSpeed,
 } from "./virtualSpeed.js";
 export {
+  type HeartRateTarget,
+  heartRateTargetText,
   type ParseResult,
   type Plan,
   type PlannedStep,

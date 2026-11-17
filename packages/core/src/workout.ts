@@ -15,11 +15,48 @@ export type Target =
       readonly unit: TargetUnit;
     };
 
+export type HeartRateTarget = {
+  readonly kind: "zone" | "lthr" | "bpm";
+  readonly from: number;
+  readonly to: number;
+  readonly targetBpm: number | null;
+};
+
+const ZONE_START_PERCENT = [50, 65, 83, 98] as const;
+const FALLBACK_START_PERCENT = 65;
+const MIN_HEART_RATE_STEP_SECONDS = 600;
+const ZONE_BAND_PERCENT: readonly (readonly [number, number])[] = [
+  [60, 81],
+  [81, 90],
+  [90, 94],
+  [94, 100],
+];
+
+const zoneBand = (zone: number): readonly [number, number] =>
+  ZONE_BAND_PERCENT[zone - 1] ?? [60, 81];
+
+function heartRateZoneOfPercent(percent: number): number {
+  if (percent < 81) return 1;
+  if (percent < 90) return 2;
+  if (percent < 94) return 3;
+  if (percent < 100) return 4;
+  return 5;
+}
+
+export function heartRateTargetText(h: HeartRateTarget): string {
+  if (h.kind === "zone")
+    return h.from === h.to ? `Z${h.from} HR` : `Z${h.from}-Z${h.to} HR`;
+  if (h.kind === "lthr")
+    return h.from === h.to ? `${h.from}% LTHR` : `${h.from}-${h.to}% LTHR`;
+  return h.from === h.to ? `${h.from}bpm` : `${h.from}-${h.to}bpm`;
+}
+
 export interface WorkoutStep {
   readonly line: number;
   readonly label: string;
   readonly durationSeconds: number;
   readonly target: Target;
+  readonly heartRate?: HeartRateTarget;
   readonly repetition: {
     readonly index: number;
     readonly count: number;
@@ -52,6 +89,81 @@ function parseDuration(text: string): number | null {
 const unitOf = (text: string): TargetUnit =>
   text.toLowerCase() === "w" ? "w" : "%";
 
+type Parsed = { target: Target; heartRate?: HeartRateTarget };
+
+const NUM = "(\\d+(?:\\.\\d+)?)";
+const rangeOf = (suffix: string) =>
+  new RegExp(`^${NUM}(?:\\s*-\\s*${NUM})?\\s*${suffix}$`, "i");
+
+function bpmFor(percent: number, thr: number | null): number | null {
+  return thr === null ? null : Math.round((percent * thr) / 100);
+}
+
+function parseHeartRate(
+  isRamp: boolean,
+  text: string,
+  durationSeconds: number,
+  thr: number | null,
+): Parsed | string | null {
+  const zone = /^Z(\d)(?:\s*-\s*Z(\d))?\s+HR$/i.exec(text);
+  const lthr = rangeOf("%\\s*LTHR").exec(text);
+  const bpm = rangeOf("bpm").exec(text);
+  if (rangeOf("%\\s*HR").test(text))
+    return `"${text}" cannot work: the app keeps no max heart rate. Use a percent of Threshold Heart Rate, like 82-87% LTHR, or bpm, like 140bpm`;
+  if (!zone && !lthr && !bpm) return null;
+  if (isRamp)
+    return `A Heart-rate Step is always steady: write "${text}" without the word ramp`;
+  let heartRate: HeartRateTarget;
+  let midPercent: number | null;
+  if (zone) {
+    const a = Number(zone[1]);
+    const b = Number(zone[2] ?? zone[1]);
+    if (a < 1 || b < a || b > 5)
+      return `"${text}" is not a heart-rate zone: write Z1 to Z4, like Z2 HR or Z1-Z2 HR`;
+    if (b === 5)
+      return `Zone 5 (${text}) cannot be held: heart rate at or above threshold cannot be held by adjusting power. Write Z4 HR or lower`;
+    midPercent = (zoneBand(a)[0] + zoneBand(b)[1]) / 2;
+    heartRate = {
+      kind: "zone",
+      from: a,
+      to: b,
+      targetBpm: bpmFor(midPercent, thr),
+    };
+  } else if (lthr) {
+    const a = Number(lthr[1]);
+    const b = Number(lthr[2] ?? lthr[1]);
+    if (b < a) return `"${text}" runs backwards: write the lower number first`;
+    midPercent = (a + b) / 2;
+    if (heartRateZoneOfPercent(midPercent) === 5)
+      return `${text} is Zone 5: heart rate at or above threshold cannot be held by adjusting power. Write a percent below 100% LTHR`;
+    heartRate = {
+      kind: "lthr",
+      from: a,
+      to: b,
+      targetBpm: bpmFor(midPercent, thr),
+    };
+  } else if (bpm) {
+    const a = Number(bpm[1]);
+    const b = Number(bpm[2] ?? bpm[1]);
+    if (b < a) return `"${text}" runs backwards: write the lower number first`;
+    const mid = Math.round((a + b) / 2);
+    heartRate = { kind: "bpm", from: a, to: b, targetBpm: mid };
+    midPercent = thr === null ? null : (mid / thr) * 100;
+    if (midPercent !== null && heartRateZoneOfPercent(midPercent) === 5)
+      return `${text} is at or above your Threshold Heart Rate (Zone 5): heart rate at or above threshold cannot be held by adjusting power. Write a lower heart rate`;
+  } else {
+    return null;
+  }
+  if (durationSeconds < MIN_HEART_RATE_STEP_SECONDS)
+    return "A Heart-rate Step must be at least 10 minutes: heart rate takes a minute or two to answer a change in power. Write -10m or longer, or use a power target";
+  const value =
+    midPercent === null
+      ? FALLBACK_START_PERCENT
+      : (ZONE_START_PERCENT[heartRateZoneOfPercent(midPercent) - 1] ??
+        FALLBACK_START_PERCENT);
+  return { target: { kind: "steady", value, unit: "%" }, heartRate };
+}
+
 function parseTarget(isRamp: boolean, text: string): Target | string {
   if (isRamp) {
     const r = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(text);
@@ -64,21 +176,25 @@ function parseTarget(isRamp: boolean, text: string): Target | string {
     };
   }
   const unsupportedTarget = (what: string) =>
-    `${what} targets (${text}) are not supported: a Step's target is a percent of FTP or watts, like 58% or 250w`;
+    `${what} targets (${text}) are not supported: a Step's target is a percent of FTP, watts or a heart rate, like 58%, 250w, Z2 HR, 82-87% LTHR or 140bpm`;
   if (/^\d+(?:\.\d+)?\s*rpm$/i.test(text)) return unsupportedTarget("Cadence");
-  if (/^\d+(?:\.\d+)?\s*(bpm|hr)$/i.test(text))
+  if (/^\d+(?:\.\d+)?\s*hr$/i.test(text))
     return unsupportedTarget("Heart rate");
   if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*(%|w)$/i.test(text)) {
     return `A range needs the word ramp: write it as ramp ${text.replace(/\s+/g, "")}`;
   }
   const t = /^(\d+(?:\.\d+)?)\s*(%|w)$/i.exec(text);
-  if (!t) return `"${text}" is not a target (try 58% or 250w)`;
+  if (!t)
+    return `"${text}" is not a target (try 58%, 250w, Z2 HR, 82-87% LTHR or 140bpm)`;
   return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 }
 
 type ParsedStep = Omit<WorkoutStep, "repetition">;
 
-export function parseWorkout(text: string): ParseResult {
+export function parseWorkout(
+  text: string,
+  thresholdHeartRate: number | null = null,
+): ParseResult {
   const steps: WorkoutStep[] = [];
   const errors: WorkoutError[] = [];
   let label = "";
@@ -160,12 +276,25 @@ export function parseWorkout(text: string): ParseResult {
       });
       return;
     }
-    const target = parseTarget(parts[2] !== undefined, parts[3]!);
-    if (typeof target === "string") {
-      errors.push({ line, message: target });
+    const isRamp = parts[2] !== undefined;
+    const targetText = parts[3] ?? "";
+    const heart = parseHeartRate(
+      isRamp,
+      targetText,
+      durationSeconds,
+      thresholdHeartRate,
+    );
+    const parsed: Parsed | string =
+      heart ??
+      (() => {
+        const t = parseTarget(isRamp, targetText);
+        return typeof t === "string" ? t : { target: t };
+      })();
+    if (typeof parsed === "string") {
+      errors.push({ line, message: parsed });
       return;
     }
-    const step = { line, label, durationSeconds, target };
+    const step = { line, label, durationSeconds, ...parsed };
     if (block) block.steps.push(step);
     else steps.push({ ...step, repetition: null });
   });

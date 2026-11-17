@@ -837,3 +837,19 @@ test("the failed browser storage message fits the width, shows once and names a 
   await expect(page.getByText("UnknownError")).toHaveCount(0);
   expect(await layoutFaults(page), "storage failure message").toEqual([]);
 });
+
+test("the Workout builder with a Heart-rate Step fit the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(
+    page,
+    "Sweep heart rate",
+    "Warm up\n-10m ramp 40-65%\n-20m Z2 HR\n-10m 60%",
+  );
+  await expect(page.getByTestId("wk-graph-heart-rate")).toHaveCount(1);
+  expect(
+    await layoutFaults(page),
+    "Workout builder with a Heart-rate Step",
+  ).toEqual([]);
+});

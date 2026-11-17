@@ -1,0 +1,17 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Warm up\n-10m ramp 40-65%\n-30m Z2 HR\n-10m 60%"
+      }
+    },
+    { "shot": "heart-rate-step-graph" },
+    { "type": { "css": "#workout-text", "text": "-5m Z2 HR" } },
+    { "shot": "heart-rate-step-too-short" }
+  ]
+}

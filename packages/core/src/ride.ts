@@ -470,6 +470,7 @@ export interface RideOptions {
   readonly name: string;
   readonly text: string;
   readonly ftp: number | null;
+  readonly thresholdHeartRate?: number | null;
   readonly turbo: Turbo;
   readonly heartRateStrap: Device | null;
   readonly powerMeter?: Device | null;
@@ -529,7 +530,10 @@ export class Ride {
   ) {}
 
   static start(options: RideOptions): StartResult {
-    const parsed = parseWorkout(options.text);
+    const parsed = parseWorkout(
+      options.text,
+      options.thresholdHeartRate ?? null,
+    );
     if (!parsed.ok)
       return {
         ok: false,
