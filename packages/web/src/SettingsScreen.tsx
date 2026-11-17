@@ -104,7 +104,7 @@ export function Identity({
   if (who.state === "unavailable")
     return (
       <div className="settings__identity">
-        <p className="muted">Sign-in is not available right now.</p>
+        <p className="muted">Your account could not be checked right now.</p>
         {onOpenAccount ? (
           <div className="form-actions">
             <Button onClick={onOpenAccount}>Account</Button>
