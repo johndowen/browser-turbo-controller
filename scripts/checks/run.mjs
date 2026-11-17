@@ -22,6 +22,7 @@ import {
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
+import { configProjects, platformProblems } from "./platforms.mjs";
 import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
@@ -192,6 +193,13 @@ problems.push(
   ...proseRuleProblems(
     readFileSync("scripts/checks/guardrails.json", "utf8"),
     readFileSync("CLAUDE.md", "utf8"),
+  ),
+);
+
+problems.push(
+  ...platformProblems(
+    readFileSync("scripts/checks/guardrails.json", "utf8"),
+    configProjects(readFileSync("playwright.config.ts", "utf8")),
   ),
 );
 

@@ -19,6 +19,7 @@ export const knownChecks = [
   "pr-body",
   "new-adrs",
   "ready-assignee",
+  "platforms",
 ];
 
 function entryProblems(entry, label, checks) {
