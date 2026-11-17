@@ -43,3 +43,23 @@ describe("Notation help for a Heart-rate Step", () => {
     }
   });
 });
+
+describe("Notation help for Riders", () => {
+  it("new Rider with no Threshold Heart Rate sees the Heart-rate Step examples", () => {
+    const html = help();
+    expect(html).toContain("<code>-60m Z2 HR</code>");
+    expect(html).toContain("<code>-60m 140bpm</code>");
+  });
+  it("returning Rider with a saved Workout sees the same Heart-rate Step help", () => {
+    const html = renderToStaticMarkup(
+      <WorkoutEditor
+        text="-60m Z2 HR"
+        onTextChange={() => {}}
+        ftp={250}
+        mode="text"
+        onModeChange={() => {}}
+      />,
+    );
+    expect(html).toContain("<code>-40m 82-87% LTHR</code>");
+  });
+});
