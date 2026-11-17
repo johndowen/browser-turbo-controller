@@ -20,6 +20,7 @@ import {
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
+  type PowerBest,
   powerBests,
   type RideBests,
   type RideFileStore,
@@ -209,7 +210,7 @@ function PowerBestsCard({
   bests,
   onOpenRide,
 }: {
-  bests: ReturnType<typeof powerBests>;
+  bests: readonly PowerBest[];
   onOpenRide: (id: string) => void;
 }) {
   return (
