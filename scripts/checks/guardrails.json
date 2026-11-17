@@ -136,5 +136,27 @@
     "kind": "prose",
     "reason": "How an agent words a message to the owner cannot be read from any file.",
     "incident": "#531"
+  },
+  {
+    "name": "Supported platforms match the end-to-end projects",
+    "kind": "mechanical",
+    "check": "platforms",
+    "incident": "#434: the Accounts release broke on iPhone Safari, which no end-to-end project covered",
+    "supported": [
+      {
+        "platform": "Chrome on a phone (390 px wide)",
+        "project": "phone"
+      },
+      {
+        "platform": "Chrome on a desktop (1280 px wide)",
+        "project": "desktop"
+      }
+    ],
+    "unsupported": [
+      {
+        "platform": "iPhone Safari",
+        "reason": "No WebKit end-to-end project exists yet, so support cannot be claimed (the #434 incident)."
+      }
+    ]
   }
 ]
