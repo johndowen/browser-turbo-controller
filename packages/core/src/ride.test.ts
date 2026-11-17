@@ -178,6 +178,8 @@ describe("a clean Ride", () => {
       adjustment: 0,
       speed: expect.any(Number),
       distance: expect.any(Number),
+      targetHeartRate: null,
+      powerSet: null,
     });
   });
 

@@ -373,6 +373,7 @@ export function App() {
         <RideScreen
           source={riding}
           ftp={library.ftp}
+          thresholdHeartRate={library.thresholdHeartRate}
           riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           devices={devices}

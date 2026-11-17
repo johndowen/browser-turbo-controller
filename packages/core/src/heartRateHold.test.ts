@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import {
+  foldRideFile,
+  heartRateHold,
+  memoryRideFile,
+  Ride,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
+} from "./index.js";
+
+const FTP = 200;
+const THRESHOLD = 170;
+const WORKOUT = "Base\n-20m Z2 HR\n-5m 60%";
+
+function ride(text = WORKOUT) {
+  const turbo = simulatedTurbo();
+  const strap = simulatedHeartRateStrap(130);
+  let now = 1_700_000_000_000;
+  const file = memoryRideFile();
+  const result = Ride.start({
+    name: "Hold",
+    text,
+    ftp: FTP,
+    thresholdHeartRate: THRESHOLD,
+    turbo,
+    heartRateStrap: strap,
+    clock: { now: () => now },
+    file,
+  });
+  if (!result.ok) throw new Error(result.message);
+  const r = result.ride;
+  turbo.setPedalling(true);
+  const run = (seconds: number) => {
+    for (let i = 0; i < seconds; i++) {
+      now += 1000;
+      r.tick();
+    }
+  };
+  run(1);
+  return { ride: r, turbo, strap, file, run };
+}
+
+describe("a Ride holding a Heart-rate Step", () => {
+  it("starts at the Step's starting power and does not change it in the first 3 minutes", () => {
+    const { ride: r, turbo, strap, run } = ride();
+    strap.setHeartRate(170);
+    run(178);
+    expect(r.target).toBe(130);
+    expect(turbo.commands.filter((c) => c !== 50)).toEqual([130]);
+  });
+
+  it("drops power by 2% of FTP when the 30-second average is above target, and rises when below", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(185);
+    expect(r.target).toBe(126);
+    strap.setHeartRate(120);
+    run(90);
+    expect(r.target).toBeGreaterThan(126);
+  });
+
+  it("holds power inside target plus or minus 2 bpm", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(147);
+    run(400);
+    expect(r.target).toBe(130);
+  });
+
+  it("changes power at most once in 30 seconds", () => {
+    const { ride: r, strap, file, run } = ride();
+    strap.setHeartRate(160);
+    run(400);
+    const holds = file
+      .lines()
+      .map((l) => JSON.parse(l))
+      .filter((e) => e.type === "hold");
+    for (let i = 1; i < holds.length; i++)
+      expect(holds[i].ts - holds[i - 1].ts).toBeGreaterThanOrEqual(30_000);
+    expect(r.target).toBeLessThan(130);
+  });
+
+  it("stops at the lowest power, says so, and carries on", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(170);
+    run(900);
+    expect(r.target).toBe(98);
+    expect(heartRateHold(r.state)?.limit).toBe("lowest");
+    expect(r.state.phase).toBe("riding");
+  });
+
+  it("stops at the highest power and says so", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(100);
+    run(900);
+    expect(r.target).toBe(163);
+    expect(heartRateHold(r.state)?.limit).toBe("highest");
+    expect(r.state.phase).toBe("riding");
+  });
+
+  it("records the target heart rate and the power set on each sample, and folds older files", () => {
+    const { ride: r, file, run } = ride();
+    run(5);
+    const last = r.state.samples.at(-1);
+    expect(last?.targetHeartRate).toBe(145);
+    expect(last?.powerSet).toBe(130);
+    const lines = file.lines().filter((l) => !l.includes('"type":"hold"'));
+    const older = lines.map((l) => {
+      const e = JSON.parse(l);
+      delete e.targetHeartRate;
+      delete e.powerSet;
+      return JSON.stringify(e);
+    });
+    const folded = foldRideFile(older);
+    expect(folded.samples.length).toBeGreaterThan(0);
+    expect(folded.samples[0]?.targetHeartRate).toBeNull();
+    expect(folded.samples[0]?.powerSet).toBeNull();
+  });
+
+  it("Skip on a Heart-rate Step moves to the next Step at its own power", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(200);
+    expect(r.skip().ok).toBe(true);
+    run(1);
+    expect(r.target).toBe(120);
+    expect(heartRateHold(r.state)).toBeNull();
+  });
+});

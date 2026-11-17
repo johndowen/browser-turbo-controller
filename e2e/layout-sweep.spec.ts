@@ -853,3 +853,17 @@ test("the Workout builder with a Heart-rate Step fit the width", async ({
     "Workout builder with a Heart-rate Step",
   ).toEqual([]);
 });
+
+test("the Ride screen fits the width with a Heart-rate Step running", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep hold", "-20m 140bpm\n-5m 50%");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.getByText("Target 140 bpm")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Heart-rate Step").toEqual([]);
+});

@@ -107,9 +107,19 @@ export interface PowerDialProps {
   readonly target: number | null;
   readonly finished: boolean;
   readonly zone: { id: string; name: string; colour: string } | null;
+  readonly heartRate?: {
+    readonly bpm: number | null;
+    readonly target: number;
+  } | null;
 }
 
-export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
+export function PowerDial({
+  power,
+  target,
+  finished,
+  zone,
+  heartRate = null,
+}: PowerDialProps) {
   const filled = arcFraction(power) * RING_SWEEP * RING_LENGTH;
   const angle = targetAngle(target);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
@@ -158,11 +168,25 @@ export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
         {DIAL_MAX_WATTS}
       </span>
       <div className="ride-dial-text">
-        <output className="ride-dial-power" aria-label="Power" aria-live="off">
-          {power === null ? PLACEHOLDER : Math.round(power)}
+        <output
+          className="ride-dial-power"
+          aria-label={heartRate ? "Heart rate" : "Power"}
+          aria-live="off"
+        >
+          {heartRate
+            ? heartRate.bpm === null
+              ? PLACEHOLDER
+              : Math.round(heartRate.bpm)
+            : power === null
+              ? PLACEHOLDER
+              : Math.round(power)}
         </output>
-        <span className="ride-dial-unit">WATTS</span>
-        {target === null ? null : (
+        <span className="ride-dial-unit">{heartRate ? "BPM" : "WATTS"}</span>
+        {heartRate ? (
+          <span className="ride-dial-target">
+            Target {heartRate.target} bpm
+          </span>
+        ) : target === null ? null : (
           <span className="ride-dial-target">Target {target} W</span>
         )}
         {zone === null ? null : <ZonePill {...zone} />}

@@ -11,6 +11,7 @@ import {
   focusWarning,
   type Gap,
   type Genre,
+  heartRateHold,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -142,6 +143,7 @@ export interface RideScreenProps {
         readonly sim: Simulation;
       };
   readonly ftp: number | null;
+  readonly thresholdHeartRate?: number | null;
   readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
@@ -159,6 +161,7 @@ export interface RideScreenProps {
 export function RideScreen({
   source,
   ftp,
+  thresholdHeartRate = null,
   riderWeight,
   rideFiles,
   devices,
@@ -428,6 +431,7 @@ export function RideScreen({
       name: source.name,
       text: source.text,
       ftp,
+      thresholdHeartRate,
       riderWeight,
       turbo,
       heartRateStrap: strapToPair,
@@ -838,6 +842,7 @@ function RideStatus({
     inWorkout && state.plan.watts
       ? targetPower({ ...state, phase: "riding" })
       : null;
+  const hold = heartRateHold(state);
   const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
@@ -849,13 +854,28 @@ function RideStatus({
             target={targetWatts}
             finished={state.phase === "finished"}
             zone={zone}
+            heartRate={
+              hold
+                ? { bpm: current?.heartRate ?? null, target: hold.targetBpm }
+                : null
+            }
           />
+          {hold?.limit ? (
+            <p className="ride-hold-limit" role="status">
+              Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
+              at the {hold.limit} power
+            </p>
+          ) : null}
           <div className="ride-pills ride-tiles">
-            <ReadoutTile
-              label="Heart rate"
-              value={number(current?.heartRate)}
-              unit="bpm"
-            />
+            {hold ? (
+              <ReadoutTile label="Power" value={number(power)} unit="W" />
+            ) : (
+              <ReadoutTile
+                label="Heart rate"
+                value={number(current?.heartRate)}
+                unit="bpm"
+              />
+            )}
             <ReadoutTile
               label="Cadence"
               value={number(current?.cadence)}
