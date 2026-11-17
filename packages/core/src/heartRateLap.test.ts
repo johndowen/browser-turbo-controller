@@ -71,6 +71,43 @@ describe("Heart-rate Step Lap", () => {
     });
   });
 
+  it("a heart-rate Lap never carries the range its target moved through", () => {
+    const { ride, run, file } = rode();
+    run(30);
+    ride.adjust(1);
+    ride.adjust(1);
+    ride.adjust(1);
+    run(10);
+    for (let i = 0; i < 6; i++) ride.adjust(-1);
+    run(30);
+    const target = hrLap(file)?.heartRateTarget;
+    expect(Object.keys(target ?? {}).sort()).toEqual([
+      "finalBpm",
+      "plannedBpm",
+    ]);
+    expect(target).toEqual({ plannedBpm: 140, finalBpm: 137 });
+  });
+
+  it("Analysis shows the same planned and final target as the Laps table", () => {
+    const { ride, run, file } = rode();
+    run(60);
+    ride.adjust(1);
+    ride.adjust(1);
+    ride.adjust(-1);
+    ride.adjust(-1);
+    ride.adjust(-1);
+    run(60);
+    ride.finish();
+    const analysed = analyseRide(file.lines()).laps.find(
+      (l) => l.stepIndex === 1,
+    );
+    expect(analysed?.heartRateTarget).toEqual({
+      plannedBpm: 140,
+      finalBpm: 139,
+    });
+    expect(analysed?.heartRateTarget).toEqual(hrLap(file)?.heartRateTarget);
+  });
+
   it("counts seconds within 2 bpm of the target in effect at that second", () => {
     const { ride, strap, run, file } = rode();
     run(30);
