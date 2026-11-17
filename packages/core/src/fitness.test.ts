@@ -89,9 +89,29 @@ describe("fitnessSeries", () => {
     expect(last.form).toBeGreaterThan(0);
   });
 
-  it("begins at given starting values on the start date, ignoring earlier Load", () => {
+  it("draws from Rides dated before the Starting form, which fills only earlier days", () => {
     const s = fitnessSeries({
-      loads: { "2026-10-01": 999, "2026-11-01": 50 },
+      loads: { "2026-10-01": 50, "2026-10-20": 50 },
+      start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
+      finalDay: "2026-11-05",
+    });
+    expect(s[0]?.date).toBe("2026-10-01");
+    expect(s[0]?.fitness).toBeCloseTo(50 * (1 - kf), 10);
+    expect(s).toHaveLength(36);
+  });
+
+  it("draws from the first Ride when there is no Starting form", () => {
+    const s = fitnessSeries({
+      loads: { "2026-10-01": 50 },
+      finalDay: "2026-11-11",
+    });
+    expect(s[0]?.date).toBe("2026-10-01");
+    expect(s).toHaveLength(42);
+  });
+
+  it("begins at the Starting form when its date is on or before the first Ride", () => {
+    const s = fitnessSeries({
+      loads: { "2026-11-01": 50 },
       start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
       finalDay: "2026-11-02",
     });
@@ -270,5 +290,18 @@ describe("fitnessSeries starting values", () => {
     expect(withFuture).toEqual(
       fitnessSeries({ loads, finalDay: "2026-11-03" }),
     );
+  });
+});
+
+describe("imported Ride Load reaches the chart", () => {
+  it("counts an imported Ride's Load in the daily Loads and the series", () => {
+    const imported = {
+      ...ride(at(2026, 10, 1), 70),
+      loadSource: "heart rate" as const,
+    };
+    const loads = dailyLoads([imported]);
+    const s = fitnessSeries({ loads, finalDay: "2026-10-03" });
+    expect(s[0]?.load).toBe(70);
+    expect(s[0]?.fitness).toBeCloseTo(70 * (1 - kf), 10);
   });
 });

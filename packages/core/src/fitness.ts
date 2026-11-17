@@ -69,12 +69,17 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
     input.loads instanceof Map
       ? input.loads
       : new Map(Object.entries(input.loads));
-  const start =
+  let firstLoad: string | undefined;
+  for (const [day, load] of loads)
+    if (load !== 0 && (firstLoad === undefined || day < firstLoad))
+      firstLoad = day;
+  const given =
     input.start && input.start.date <= input.finalDay ? input.start : undefined;
-  let first = start?.date;
-  if (first === undefined)
-    for (const [day, load] of loads)
-      if (load !== 0 && (first === undefined || day < first)) first = day;
+  const start =
+    given && (firstLoad === undefined || given.date <= firstLoad)
+      ? given
+      : undefined;
+  const first = start?.date ?? firstLoad;
   if (first === undefined || first > input.finalDay) return [];
 
   let fitness = start?.fitness ?? 0;
