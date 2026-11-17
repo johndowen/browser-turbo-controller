@@ -89,9 +89,29 @@ describe("fitnessSeries", () => {
     expect(last.form).toBeGreaterThan(0);
   });
 
-  it("begins at given starting values on the start date, ignoring earlier Load", () => {
+  it("draws from Rides dated before the Starting form, which fills only earlier days", () => {
     const s = fitnessSeries({
-      loads: { "2026-10-01": 999, "2026-11-01": 50 },
+      loads: { "2026-10-01": 50, "2026-10-20": 50 },
+      start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
+      finalDay: "2026-11-05",
+    });
+    expect(s[0]?.date).toBe("2026-10-01");
+    expect(s[0]?.fitness).toBeCloseTo(50 * (1 - kf), 10);
+    expect(s).toHaveLength(36);
+  });
+
+  it("draws from the first Ride when there is no Starting form", () => {
+    const s = fitnessSeries({
+      loads: { "2026-10-01": 50 },
+      finalDay: "2026-11-11",
+    });
+    expect(s[0]?.date).toBe("2026-10-01");
+    expect(s).toHaveLength(42);
+  });
+
+  it("begins at the Starting form when its date is on or before the first Ride", () => {
+    const s = fitnessSeries({
+      loads: { "2026-11-01": 50 },
       start: { date: "2026-11-01", fitness: 40, fatigue: 60 },
       finalDay: "2026-11-02",
     });
