@@ -186,3 +186,11 @@ describe("Settings Apple Music entry", () => {
     expect(connected).toContain("Connect Spotify");
   });
 });
+
+describe("Settings has no Help", () => {
+  it("renders no Help control, ? button or Got it hint", () => {
+    expect(settings).not.toMatch(/Help/);
+    expect(settings).not.toMatch(/Got it/);
+    expect(settings).not.toMatch(/>\?</);
+  });
+});

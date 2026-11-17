@@ -386,3 +386,12 @@ describe("Welcome", () => {
     expect((await open(store)).needsWelcome).toBe(false);
   });
 });
+
+describe("Help removal", () => {
+  it("keeps no hint state in the Library", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    for (const name of ["showHint", "dismissHint", "isHintShown"]) {
+      expect(name in library).toBe(false);
+    }
+  });
+});
