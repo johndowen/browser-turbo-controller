@@ -176,5 +176,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#514: 44 dead-code tickets matched a factory mid-way through another feature; `.sandcastle/grouping.test.ts` proves ungrouped, elsewhere-grouped and gardener tickets are never started, and preflight refuses a branch with no grouped tickets"
+  },
+  {
+    "name": "The dependency audit waives only a named, expiring advisory",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in scripts/ci/audit-exceptions.json expires 2026-12-15, tested by scripts/ci/audit.test.mjs"
   }
 ]
