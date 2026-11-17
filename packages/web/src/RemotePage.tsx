@@ -161,9 +161,7 @@ export function RemotePage({
         <RemoteReadouts
           readings={stale || reconnecting ? null : ride.readings}
           hold={
-            ride.stepKind === "heart-rate" &&
-            ride.targetHeartRate !== null &&
-            !ride.over
+            heartRateStep && ride.targetHeartRate !== null
               ? {
                   targetHeartRate: ride.targetHeartRate,
                   state: ride.hold,

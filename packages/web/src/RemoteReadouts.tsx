@@ -53,8 +53,11 @@ export function RemoteReadouts({
   const target = readings?.target ?? null;
   const bpm = readings?.heartRate ?? null;
   const value = hold ? bpm : watts;
-  let targetText = target === null ? "Target –" : `Target ${target} W`;
-  if (hold) targetText = `Target ${hold.targetHeartRate} bpm`;
+  const unit = hold ? "bpm" : "W";
+  const powerTargetText = target === null ? "Target –" : `Target ${target} W`;
+  const targetText = hold
+    ? `Target ${hold.targetHeartRate} bpm`
+    : powerTargetText;
   return (
     <section className="remote-readouts" aria-label="Readings">
       <div className="remote-readouts__power">
@@ -67,7 +70,7 @@ export function RemoteReadouts({
           {show(value)}
         </output>
         <span className="remote-readouts__unit">
-          {value === null ? "" : hold ? "bpm" : "W"}
+          {value === null ? "" : unit}
         </span>
         <span className="remote-readouts__target">{targetText}</span>
       </div>
