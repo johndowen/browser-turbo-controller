@@ -820,3 +820,21 @@ test("returning Rider: on a later visit the bar keeps labels apart and clear of 
     expect(await layoutFaults(page), `returning Rider, ${screen}`).toEqual([]);
   }
 });
+
+test("the failed browser storage message fits the width, shows once and names a next step", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new DOMException("The operation failed", "UnknownError");
+    };
+  });
+  await page.goto("/");
+  const message = page.getByRole("alert").filter({
+    hasText: "This browser could not open its storage",
+  });
+  await expect(message).toHaveCount(1);
+  await expect(message).toContainText("reload the page");
+  await expect(page.getByText("UnknownError")).toHaveCount(0);
+  expect(await layoutFaults(page), "storage failure message").toEqual([]);
+});

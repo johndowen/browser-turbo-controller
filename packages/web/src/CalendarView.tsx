@@ -25,12 +25,11 @@ import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
+import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : String(e);
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
@@ -64,7 +63,7 @@ export function CalendarView({
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
-      setError(errorMessage(e)),
+      setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version]);
 
@@ -72,7 +71,7 @@ export function CalendarView({
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
     } catch (e) {
-      setError(errorMessage(e));
+      setError(shownError(e));
     }
   };
 

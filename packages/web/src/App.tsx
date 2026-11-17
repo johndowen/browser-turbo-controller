@@ -67,7 +67,9 @@ import {
 import {
   indexedDbLibraryStore,
   indexedDbRideFileStore,
+  onStorageFailure,
   requestPersistentStorage,
+  STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
@@ -187,6 +189,9 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
+    const stopWatching = onStorageFailure(() =>
+      setError(STORAGE_UNAVAILABLE_MESSAGE),
+    );
     indexedDbLibraryStore()
       .then((raw) => {
         const open = () =>
@@ -233,6 +238,7 @@ export function App() {
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
+    return stopWatching;
   }, []);
 
   const libraryLoaded = library !== null;
@@ -353,9 +359,7 @@ export function App() {
   return (
     <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
       <ConfirmHost />
-      {error ? (
-        <p role="alert">Browser storage is unavailable: {error}</p>
-      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
       {writeError ? (
         <p role="alert">
           The Ride File could not be saved to browser storage: {writeError}

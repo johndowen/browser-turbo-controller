@@ -55,36 +55,76 @@ function write(
     tx.onabort = () => reject(tx.error);
   });
 }
+export const STORAGE_UNAVAILABLE_MESSAGE =
+  "This browser could not open its storage. Close other tabs of this app, then reload the page. If it keeps happening, restart the browser or try another one. Rides already synced to your account are still shown.";
+
+export class BrowserStorageError extends Error {
+  constructor(cause: unknown) {
+    super(STORAGE_UNAVAILABLE_MESSAGE, { cause });
+    this.name = "BrowserStorageError";
+  }
+}
+
+const failureListeners = new Set<() => void>();
+export function onStorageFailure(listener: () => void): () => void {
+  failureListeners.add(listener);
+  return () => failureListeners.delete(listener);
+}
+export function shownError(e: unknown): string {
+  if (e instanceof BrowserStorageError) return "";
+  return e instanceof Error ? e.message : String(e);
+}
 
 let database: Promise<IDBDatabase> | null = null;
 const shared = () => (database ??= openDatabase());
+async function run<T>(op: (db: IDBDatabase) => Promise<T> | T): Promise<T> {
+  try {
+    return await op(await shared());
+  } catch {
+    database = null;
+    try {
+      return await op(await shared());
+    } catch (e) {
+      database = null;
+      for (const listener of failureListeners) listener();
+      throw new BrowserStorageError(e);
+    }
+  }
+}
 
 export async function indexedDbLibraryStore(): Promise<LibraryStore> {
-  const db = await shared();
+  await run(() => undefined);
   return {
     listWorkouts: () =>
-      request(
-        db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<
-          StoredWorkout[]
-        >,
+      run((db) =>
+        request(
+          db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<
+            StoredWorkout[]
+          >,
+        ),
       ),
-    putWorkout: (workout) => write(db, WORKOUTS, (s) => s.put(workout)),
-    deleteWorkout: (id) => write(db, WORKOUTS, (s) => s.delete(id)),
+    putWorkout: (workout) =>
+      run((db) => write(db, WORKOUTS, (s) => s.put(workout))),
+    deleteWorkout: (id) =>
+      run((db) => write(db, WORKOUTS, (s) => s.delete(id))),
     getProfile: async () =>
-      ((await request(
-        db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY),
+      ((await run((db) =>
+        request(db.transaction(PROFILE).objectStore(PROFILE).get(PROFILE_KEY)),
       )) as Profile | undefined) ?? null,
     putProfile: (profile) =>
-      write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY)),
-    clearProfile: () => write(db, PROFILE, (s) => s.delete(PROFILE_KEY)),
+      run((db) => write(db, PROFILE, (s) => s.put(profile, PROFILE_KEY))),
+    clearProfile: () =>
+      run((db) => write(db, PROFILE, (s) => s.delete(PROFILE_KEY))),
     listPlans: () =>
-      request(
-        db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<
-          PlannedWorkout[]
-        >,
+      run((db) =>
+        request(
+          db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<
+            PlannedWorkout[]
+          >,
+        ),
       ),
-    putPlan: (plan) => write(db, PLANS, (s) => s.put(plan)),
-    deletePlan: (date) => write(db, PLANS, (s) => s.delete(date)),
+    putPlan: (plan) => run((db) => write(db, PLANS, (s) => s.put(plan))),
+    deletePlan: (date) => run((db) => write(db, PLANS, (s) => s.delete(date))),
   };
 }
 
@@ -99,33 +139,38 @@ const linesOf = (id: string) => IDBKeyRange.bound([id, 0], [id, Infinity]);
 export async function indexedDbRideFileStore(
   onWriteError: (error: unknown) => void,
 ): Promise<RideFileStore> {
-  const db = await shared();
+  await run(() => undefined);
   const fail = (e: unknown) => onWriteError(e);
   return {
-    async ids() {
-      const ids: string[] = [];
-      const cursors = db
-        .transaction(RIDE_LINES)
-        .objectStore(RIDE_LINES)
-        .index(BY_RIDE)
-        .openKeyCursor(null, "nextunique");
-      await new Promise<void>((resolve, reject) => {
-        cursors.onerror = () => reject(cursors.error);
-        cursors.onsuccess = () => {
-          const cursor = cursors.result;
-          if (!cursor) return resolve();
-          ids.push(cursor.key as string);
-          cursor.continue();
-        };
-      });
-      return ids;
-    },
-    async read(id) {
-      const rows = (await request(
-        db.transaction(RIDE_LINES).objectStore(RIDE_LINES).getAll(linesOf(id)),
-      )) as RideLine[];
-      return rows.map((r) => r.line);
-    },
+    ids: () =>
+      run(async (db) => {
+        const ids: string[] = [];
+        const cursors = db
+          .transaction(RIDE_LINES)
+          .objectStore(RIDE_LINES)
+          .index(BY_RIDE)
+          .openKeyCursor(null, "nextunique");
+        await new Promise<void>((resolve, reject) => {
+          cursors.onerror = () => reject(cursors.error);
+          cursors.onsuccess = () => {
+            const cursor = cursors.result;
+            if (!cursor) return resolve();
+            ids.push(cursor.key as string);
+            cursor.continue();
+          };
+        });
+        return ids;
+      }),
+    read: (id) =>
+      run(async (db) => {
+        const rows = (await request(
+          db
+            .transaction(RIDE_LINES)
+            .objectStore(RIDE_LINES)
+            .getAll(linesOf(id)),
+        )) as RideLine[];
+        return rows.map((r) => r.line);
+      }),
     file(id, initial = []) {
       let lines = [...initial];
       let seq = lines.length;
@@ -133,13 +178,15 @@ export async function indexedDbRideFileStore(
         append(line) {
           lines.push(line);
           const row: RideLine = { ride: id, seq: seq++, line };
-          write(db, RIDE_LINES, (s) => s.put(row)).catch(fail);
+          run((db) => write(db, RIDE_LINES, (s) => s.put(row))).catch(fail);
         },
         lines: () => lines,
         clear() {
           lines = [];
           seq = 0;
-          write(db, RIDE_LINES, (s) => s.delete(linesOf(id))).catch(fail);
+          run((db) =>
+            write(db, RIDE_LINES, (s) => s.delete(linesOf(id))),
+          ).catch(fail);
         },
       };
     },
