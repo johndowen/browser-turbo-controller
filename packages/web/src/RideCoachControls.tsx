@@ -6,13 +6,14 @@ export interface RideCoachControlsProps {
   readonly volume: number;
   readonly coachStyle: CoachStyle;
   readonly blocked: boolean;
+  readonly line?: string | null;
   readonly onToggle: (on: boolean) => void;
   readonly onVolume: (volume: number) => void;
   readonly onStyle: (style: CoachStyle) => void;
 }
 
 export function RideCoachControls(props: RideCoachControlsProps) {
-  const { on, volume, blocked } = props;
+  const { on, volume, blocked, line } = props;
   return (
     <section className="ride-music ride-coach" aria-label="Coach">
       <Button aria-pressed={on} onClick={() => props.onToggle(!on)}>
@@ -35,6 +36,11 @@ export function RideCoachControls(props: RideCoachControlsProps) {
         value={props.coachStyle}
         onChange={props.onStyle}
       />
+      {line ? (
+        <p className="ride-coach-line" role="status" aria-live="polite">
+          {line}
+        </p>
+      ) : null}
       {on && blocked ? (
         <p className="ride-coach-blocked" role="status">
           This browser will not let the Coach speak.

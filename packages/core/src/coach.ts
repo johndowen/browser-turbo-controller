@@ -175,6 +175,7 @@ export function coachCue(
   const ended = rows.find((r) => {
     const end = r.startSeconds + r.durationSeconds;
     return (
+      !r.skipped &&
       isHard(r.targetToPercent) &&
       now >= end &&
       now < end + COACH_TUNING.releaseWindowSeconds

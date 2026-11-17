@@ -62,3 +62,25 @@ export function saveCoach(
     storage?.setItem(COACH_STORAGE_KEY, JSON.stringify(settings));
   } catch {}
 }
+
+const VOLUME_STEP = 0.05;
+
+export function coachKey(
+  settings: CoachSettings,
+  key: string,
+): CoachSettings | null {
+  const volume = (change: number) =>
+    Math.round(Math.min(1, Math.max(0, settings.volume + change)) * 100) / 100;
+  switch (key) {
+    case "c":
+    case "C":
+      return { ...settings, on: !settings.on };
+    case "+":
+    case "=":
+      return { ...settings, volume: volume(VOLUME_STEP) };
+    case "-":
+      return { ...settings, volume: volume(-VOLUME_STEP) };
+    default:
+      return null;
+  }
+}

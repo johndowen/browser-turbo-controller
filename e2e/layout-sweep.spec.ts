@@ -230,6 +230,10 @@ test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await page.getByRole("button", { name: "Coach off" }).click();
   await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, Coach on").toEqual([]);
+  await page.keyboard.press("c");
+  await expect(page.getByRole("button", { name: "Coach off" })).toBeVisible();
+  await page.keyboard.press("c");
+  await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
 });
 
 test("the Ride screen fits the width with the Laps card hidden", async ({
