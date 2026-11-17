@@ -2,8 +2,6 @@
   "steps": [
     { "click": "Calendar" },
     { "shot": "calendar" },
-    { "click": "Previous week" },
-    { "shot": "calendar-previous-week" },
     { "click": "Plan a Workout" },
     { "shot": "calendar-plan-a-workout" }
   ]
