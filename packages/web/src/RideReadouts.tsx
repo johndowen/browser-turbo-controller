@@ -3,8 +3,9 @@ import { useLayoutEffect, useRef } from "react";
 import { Button } from "./components.js";
 import {
   arcFraction,
-  DIAL_MAX_WATTS,
+  type DialScale,
   onZoneColour,
+  POWER_SCALE,
   RING_SWEEP_DEGREES,
   targetAngle,
 } from "./dial.js";
@@ -110,6 +111,7 @@ export interface PowerDialProps {
   readonly heartRate?: {
     readonly bpm: number | null;
     readonly target: number;
+    readonly scale: DialScale;
   } | null;
 }
 
@@ -129,8 +131,12 @@ export function PowerDial({
   zone,
   heartRate = null,
 }: PowerDialProps) {
-  const filled = arcFraction(power) * RING_SWEEP * RING_LENGTH;
-  const angle = targetAngle(target);
+  const scale = heartRate ? heartRate.scale : POWER_SCALE;
+  const filled =
+    arcFraction(heartRate ? heartRate.bpm : power, scale) *
+    RING_SWEEP *
+    RING_LENGTH;
+  const angle = targetAngle(heartRate ? heartRate.target : target, scale);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
   const shown = heartRate ? heartRate.bpm : power;
   const dialValue = shown === null ? PLACEHOLDER : Math.round(shown);
@@ -175,10 +181,8 @@ export function PowerDial({
           </g>
         )}
       </svg>
-      <span className="ride-dial-scale ride-dial-scale--min">0</span>
-      <span className="ride-dial-scale ride-dial-scale--max">
-        {DIAL_MAX_WATTS}
-      </span>
+      <span className="ride-dial-scale ride-dial-scale--min">{scale.min}</span>
+      <span className="ride-dial-scale ride-dial-scale--max">{scale.max}</span>
       <div className="ride-dial-text">
         <output
           className="ride-dial-power"

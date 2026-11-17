@@ -72,6 +72,7 @@ import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip, Notice, StatusPill } from "./components.js";
+import { heartRateScale } from "./dial.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -909,6 +910,7 @@ export function RideScreen({
           discarded={discarded}
           onOpenDevices={onOpenDevices}
           simulator={simulator}
+          thresholdHeartRate={thresholdHeartRate}
         />
       ) : (
         <>
@@ -928,7 +930,9 @@ function RideStatus({
   discarded,
   onOpenDevices,
   simulator,
+  thresholdHeartRate,
 }: {
+  thresholdHeartRate: number | null;
   state: RideState;
   discarded: boolean;
   onOpenDevices: () => void;
@@ -991,7 +995,14 @@ function RideStatus({
             zone={zone}
             heartRate={
               hold
-                ? { bpm: current?.heartRate ?? null, target: hold.targetBpm }
+                ? {
+                    bpm: current?.heartRate ?? null,
+                    target: hold.targetBpm,
+                    scale: heartRateScale(
+                      thresholdHeartRate,
+                      hold.targetBpm - hold.adjustmentBpm,
+                    ),
+                  }
                 : null
             }
           />
