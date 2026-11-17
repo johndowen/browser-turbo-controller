@@ -347,7 +347,6 @@ describe("short history seeds from the Starting form", () => {
       start,
       finalDay: "2026-09-10",
     });
-    for (const d of s) expect(d.form + 0).toBeDefined();
     const day = s[9];
     expect(day).toBeDefined();
     const next = fitnessSeries({
