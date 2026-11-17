@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  estimatePlanLoad,
   heartRateTargetText,
   mainZone,
   parseWorkout,
   planWorkout,
   type WorkoutStep,
 } from "./index.js";
+import { tierSegments } from "./soundtrack.js";
 
 const stepsOf = (text: string, thr: number | null = 170): WorkoutStep[] => {
   const parsed = parseWorkout(text, thr);
@@ -149,5 +151,29 @@ describe("Heart-rate Step plan", () => {
 
   it("measures Main Zone from the starting power", () => {
     expect(mainZone("-60m Z2 HR", 200)).toBe(mainZone("-60m 65%", 200));
+  });
+});
+
+describe("Heart-rate Step Load and Energy Tiers", () => {
+  it("estimated Load of a Workout with a Heart-rate Step uses its starting power", () => {
+    expect(estimatePlanLoad("-60m Z2 HR", 200)).toBe(
+      estimatePlanLoad("-60m 65%", 200),
+    );
+    expect(estimatePlanLoad("-60m Z2 HR", 200)).not.toBeNull();
+  });
+
+  it("the Soundtrack's Energy Tiers read the starting power", () => {
+    const tiers = (text: string) => {
+      const parsed = parseWorkout(text, 170);
+      if (!parsed.ok) throw new Error("expected a Workout");
+      const plan = planWorkout(parsed.workout, 200);
+      const percent = (plan.watts ?? []).map((w) => (w / 200) * 100);
+      return tierSegments(percent, plan.durationSeconds).map((s) => s.tier);
+    };
+    expect(tiers("-10m Z1 HR")).toEqual(tiers("-10m 50%"));
+    expect(tiers("-10m Z2 HR")).toEqual(tiers("-10m 65%"));
+    expect(tiers("-10m Z3 HR")).toEqual(tiers("-10m 83%"));
+    expect(tiers("-10m Z3 HR")).toEqual(["steady"]);
+    expect(tiers("-10m Z4 HR")).toEqual(["hard"]);
   });
 });
