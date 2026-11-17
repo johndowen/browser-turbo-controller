@@ -78,12 +78,11 @@ async function main() {
     console.error("Set COACH_TTS_URL and COACH_TTS_KEY to generate clips.");
     process.exit(2);
   }
-  const outDir = OUT_DIR;
   const result = await generateClips({
     lines,
-    outDir,
+    outDir: OUT_DIR,
     synthesize: httpSynthesizer({ url, key, voice: COACH_TTS_VOICE }),
-    existing: await readdir(outDir).catch(() => []),
+    existing: await readdir(OUT_DIR).catch(() => []),
   });
   console.log(report(result));
   process.exit(result.missing.length ? 1 : 0);
