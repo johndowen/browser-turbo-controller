@@ -10,6 +10,7 @@ import {
   type Analysis,
   analyseRide,
   exportFit,
+  type HeartRateLapStats,
   intervalsIcuUploader,
   isOutdoorRideId,
   type Library,
@@ -348,13 +349,11 @@ export function AnalysisView({
 function Cells({
   g,
 }: {
-  g: {
+  g: HeartRateLapStats & {
     sampleCount: number;
     averagePower: number | null;
     averageHeartRate: number | null;
     targetAccuracy: number | null;
-    heartRateTarget: { fromBpm: number; toBpm: number } | null;
-    secondsOnTarget: number | null;
   };
 }) {
   const onTarget = timeOnTargetText(g.secondsOnTarget);

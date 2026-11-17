@@ -1,3 +1,5 @@
+import type { HeartRateLapTarget } from "@turbo/core";
+
 export function formatDuration(totalSeconds: number): string {
   const s = Math.round(totalSeconds);
   const h = Math.floor(s / 3600);
@@ -16,9 +18,7 @@ export function formatClock(totalSeconds: number): string {
   return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`;
 }
 
-export function heartRateTargetText(
-  target: { fromBpm: number; toBpm: number } | null,
-): string {
+export function heartRateTargetText(target: HeartRateLapTarget | null): string {
   if (target === null) return "–";
   return target.fromBpm === target.toBpm
     ? `${target.fromBpm} bpm`
