@@ -292,3 +292,17 @@ describe("Heart rate tag in the Library", () => {
     expect(html).toContain(">TARGET<");
   });
 });
+
+describe("Heart rate tag for Riders", () => {
+  it("new Rider sees the Heart rate tag on the Endurance by heart rate Starter Workouts with no setup", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "s1");
+    const html = render(lib, "starter");
+    expect(html).toContain("wk-heart-rate-tag");
+  });
+  it("returning Rider sees the Heart rate tag on their own saved Heart-rate Workout", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "r1");
+    await lib.create("Zed Steady", "-30m Z2 HR");
+    const html = render(lib, "mine");
+    expect(html).toContain("wk-heart-rate-tag");
+  });
+});
