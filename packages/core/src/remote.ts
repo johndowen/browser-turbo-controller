@@ -14,7 +14,10 @@ export type RemoteCommand =
   | "volume"
   | "mute"
   | "unmute"
-  | "next-song";
+  | "next-song"
+  | "coach-on"
+  | "coach-off"
+  | "coach-volume";
 
 const COMMANDS: readonly RemoteCommand[] = [
   "pause",
@@ -27,6 +30,9 @@ const COMMANDS: readonly RemoteCommand[] = [
   "mute",
   "unmute",
   "next-song",
+  "coach-on",
+  "coach-off",
+  "coach-volume",
 ];
 
 const asCommand = (value: unknown): RemoteCommand | undefined =>
@@ -50,6 +56,15 @@ export interface RemoteMusic {
   readonly muted: boolean;
 }
 
+export interface RemoteCoach {
+  readonly on: boolean;
+  readonly volume: number;
+}
+
+export interface RemoteCoachControl extends RemoteCoach {
+  set(on: boolean | undefined, volume: number | undefined): void;
+}
+
 export interface RemoteRideStatus {
   readonly readings: RemoteReadings;
   readonly paused: boolean;
@@ -58,6 +73,7 @@ export interface RemoteRideStatus {
   readonly lap: number;
   readonly step: RemoteStep | null;
   readonly music: RemoteMusic | null;
+  readonly coach?: RemoteCoach | null;
 }
 
 export interface RemoteStatus {
@@ -108,7 +124,10 @@ function liveReadings(ride: Ride): RemoteReadings {
   };
 }
 
-export function remoteStatus(ride: Ride | null): RemoteStatus {
+export function remoteStatus(
+  ride: Ride | null,
+  coach: RemoteCoach | null = null,
+): RemoteStatus {
   if (!ride) return { v: REMOTE_VERSION, type: "status", ride: null };
   const phase = ride.state.phase;
   return {
@@ -125,6 +144,7 @@ export function remoteStatus(ride: Ride | null): RemoteStatus {
         ride.musicState.status === "on"
           ? { volume: ride.musicLevel.volume, muted: ride.musicLevel.muted }
           : null,
+      coach: coach ? { on: coach.on, volume: coach.volume } : null,
     },
   };
 }
@@ -174,6 +194,16 @@ function parseMusic(music: unknown): RemoteMusic | null {
     typeof music.muted === "boolean"
   )
     return { volume: music.volume, muted: music.muted };
+  return null;
+}
+
+function parseCoach(coach: unknown): RemoteCoach | null {
+  if (
+    isRecord(coach) &&
+    typeof coach.on === "boolean" &&
+    typeof coach.volume === "number"
+  )
+    return { on: coach.on, volume: coach.volume };
   return null;
 }
 
@@ -237,6 +267,7 @@ export function parseRemoteMessage(text: string): RemoteMessage {
             lap: ride.lap,
             step: parseStep(ride.step),
             music: parseMusic(ride.music),
+            coach: parseCoach(ride.coach),
           },
         },
       };
@@ -250,6 +281,7 @@ export function applyRemoteCommand(
   act: (label: string, result: ActionResult) => void,
   lap?: number,
   value?: number,
+  coach?: RemoteCoachControl | null,
 ): boolean {
   const status = remoteStatus(ride).ride;
   if (!status || status.over) return false;
@@ -285,6 +317,17 @@ export function applyRemoteCommand(
       return music(act, command === "mute" ? "Muted" : "Unmuted", () =>
         ride.setMusicMuted(command === "mute"),
       );
+    case "coach-on":
+    case "coach-off":
+      if (!coach) return false;
+      coach.set(command === "coach-on", undefined);
+      act(command === "coach-on" ? "Coach on" : "Coach off", { ok: true });
+      return true;
+    case "coach-volume":
+      if (!coach || value === undefined) return false;
+      coach.set(undefined, Math.min(1, Math.max(0, value)));
+      act("Coach volume", { ok: true });
+      return true;
     case "next-song":
       if (!status.music) return false;
       return music(act, "Next song", () => ride.nextSong());

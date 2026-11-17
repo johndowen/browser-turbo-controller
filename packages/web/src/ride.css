@@ -595,3 +595,16 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.ride-coach-blocked {
+  margin: 0;
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.ride-coach-line {
+  margin: 0;
+  flex-basis: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

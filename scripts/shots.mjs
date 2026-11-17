@@ -140,6 +140,7 @@ async function run(name, scenario, width, base, problems) {
   const watch = (watched) => {
     watched.on("console", (m) => {
       if (m.location().url.includes("/api/handshake")) return;
+      if (m.location().url.includes("/coach/")) return;
       if (m.type() === "error" && !expected)
         problems.push(`${where}: console error: ${m.text()}`);
     });

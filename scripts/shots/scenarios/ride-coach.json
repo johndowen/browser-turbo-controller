@@ -1,0 +1,18 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "wait": 1500 },
+    { "shot": "ride-coach-off" },
+    { "click": "Coach off" },
+    { "wait": 500 },
+    { "click": "Drill sergeant" },
+    { "wait": 300 },
+    { "shot": "ride-coach-on" }
+  ]
+}
