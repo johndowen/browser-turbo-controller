@@ -143,11 +143,7 @@ export function FitnessBody({
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
   const ahead =
     series && range === "next month" ? forecastWindow(series, forecast) : null;
-  const days = ahead
-    ? ahead.days
-    : series
-      ? fitnessWindow(series, range === "next month" ? "6 weeks" : range)
-      : [];
+  const days = ahead?.days ?? (series ? fitnessWindow(series, range) : []);
   const todayZone = today ? formZone(today.form) : null;
   return (
     <>
@@ -279,6 +275,11 @@ function FitnessChart({
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
+  const inPart = (i: number, part: "all" | "ridden" | "projected") => {
+    if (part === "ridden") return i <= todayIndex;
+    if (part === "projected") return i >= todayIndex;
+    return true;
+  };
   const path = (
     pick: (d: FitnessDay) => number,
     y: (v: number) => number,
@@ -286,12 +287,7 @@ function FitnessChart({
   ) =>
     days
       .map((d, i) => [d, i] as const)
-      .filter(
-        ([, i]) =>
-          todayIndex < 0 ||
-          part === "all" ||
-          (part === "ridden" ? i <= todayIndex : i >= todayIndex),
-      )
+      .filter(([, i]) => inPart(i, part))
       .map(
         ([d, i], k) =>
           `${k === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
