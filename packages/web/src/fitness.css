@@ -181,3 +181,8 @@
 .fitness-line.projected {
   stroke-dasharray: 6 4;
 }
+
+.fitness-bests-tag {
+  font-size: var(--font-size-small, 0.85em);
+  color: var(--color-text-muted, inherit);
+}

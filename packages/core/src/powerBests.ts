@@ -1,6 +1,6 @@
 import { analyseRide } from "./analysis.js";
 import { localDay } from "./fitness.js";
-import { isOutdoorRideId } from "./outdoorStore.js";
+import { isOutdoorRideId, readOutdoorRide } from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 
@@ -42,23 +42,30 @@ export interface RideBests {
   readonly id: string;
   readonly startedAt: number;
   readonly bests: BestWatts;
+  readonly outdoor: boolean;
 }
 
-export async function indoorRideBests(
+export async function storedRideBests(
   store: RideFileStore,
   rides: readonly { id: string; startedAt: number; outdoor: boolean }[],
 ): Promise<RideBests[]> {
   const out: RideBests[] = [];
   for (const r of rides) {
-    if (r.outdoor || isOutdoorRideId(r.id)) continue;
     try {
       const lines = await store.read(r.id);
-      analyseRide(lines);
-      const state = foldRideFile(lines);
+      if (!isOutdoorRideId(r.id)) analyseRide(lines);
+      const imported = isOutdoorRideId(r.id) ? readOutdoorRide(lines) : null;
+      if (isOutdoorRideId(r.id) && !imported) continue;
+      const samples = imported
+        ? imported.samples.flatMap((s) =>
+            s.power === null ? [] : [{ ts: s.ts, power: s.power }],
+          )
+        : foldRideFile(lines).samples;
       out.push({
         id: r.id,
         startedAt: r.startedAt,
-        bests: rideBests(state.samples),
+        bests: rideBests(samples),
+        outdoor: r.outdoor,
       });
     } catch {}
   }
@@ -68,7 +75,12 @@ export async function indoorRideBests(
 export interface PowerBest {
   readonly seconds: number;
   readonly label: string;
-  readonly best: { watts: number; rideId: string; startedAt: number } | null;
+  readonly best: {
+    watts: number;
+    rideId: string;
+    startedAt: number;
+    outdoor: boolean;
+  } | null;
 }
 
 export function powerBests(
@@ -88,7 +100,12 @@ export function powerBests(
         watts > best.watts ||
         (watts === best.watts && r.startedAt > best.startedAt)
       )
-        best = { watts, rideId: r.id, startedAt: r.startedAt };
+        best = {
+          watts,
+          rideId: r.id,
+          startedAt: r.startedAt,
+          outdoor: r.outdoor,
+        };
     }
     return { seconds, label, best };
   });

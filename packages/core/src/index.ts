@@ -178,11 +178,11 @@ export * from "./playerMusicProvider.js";
 export {
   BEST_DURATIONS,
   type BestWatts,
-  indoorRideBests,
   type PowerBest,
   powerBests,
   type RideBests,
   rideBests,
+  storedRideBests,
 } from "./powerBests.js";
 export {
   isValidDate,

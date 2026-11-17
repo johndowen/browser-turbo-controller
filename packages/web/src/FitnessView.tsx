@@ -16,7 +16,6 @@ import {
   fitnessWindow,
   forecastWindow,
   formZone,
-  indoorRideBests,
   type Library,
   listRides,
   localDay,
@@ -27,6 +26,7 @@ import {
   type RideFileStore,
   type StartingForm,
   stepDay,
+  storedRideBests,
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
@@ -82,7 +82,7 @@ export function FitnessView({
   useEffect(() => {
     listRides(rideFiles).then(
       (rides) => {
-        indoorRideBests(rideFiles, rides).then(setBests, () => undefined);
+        storedRideBests(rideFiles, rides).then(setBests, () => undefined);
         const tc = trainingCalendar({
           rides,
           plans: library.plans,
@@ -236,6 +236,12 @@ function PowerBestsCard({
                   <button type="button" onClick={() => onOpenRide(best.rideId)}>
                     {localDay(best.startedAt)}
                   </button>
+                  {best.outdoor && (
+                    <>
+                      {" "}
+                      <span className="fitness-bests-tag">Outdoor</span>
+                    </>
+                  )}
                 </>
               ) : (
                 `No ${label.replace(/s$/, "")} best yet`

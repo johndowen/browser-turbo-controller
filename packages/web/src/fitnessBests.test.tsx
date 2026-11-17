@@ -27,6 +27,7 @@ const bests: RideBests[] = [
     id: "a",
     startedAt: new Date(2030, 0, 3, 8).getTime(),
     bests: [310, null, null, null],
+    outdoor: false,
   },
 ];
 
@@ -40,5 +41,13 @@ describe("Fitness tab best power card", () => {
     const t = render(3, []);
     expect(t).toContain("Best power");
     expect(t).toContain("No 1 minute best yet");
+  });
+  it("returning Rider sees an Outdoor tag only on a best from an Outdoor Ride", () => {
+    const outdoorOnly = render(
+      20,
+      bests.map((b) => ({ ...b, outdoor: true })),
+    );
+    expect(outdoorOnly).toContain("2030-01-03 Outdoor");
+    expect(render(20, bests)).not.toContain("Outdoor");
   });
 });
