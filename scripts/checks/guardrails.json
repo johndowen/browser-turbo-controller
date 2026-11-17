@@ -158,5 +158,11 @@
         "reason": "No WebKit end-to-end project exists yet, so support cannot be claimed (the #434 incident)."
       }
     ]
+  },
+  {
+    "name": "Every secret-bearing README setting has a secret-scan rule",
+    "kind": "mechanical",
+    "check": "secret-rules",
+    "incident": "#435: the Accounts release shipped the TOKEN_KEYS encryption key setting with no secret-scan rule (its own guard is a separate ticket)"
   }
 ]

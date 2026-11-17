@@ -8,3 +8,33 @@ id = "token-keys"
 description = "Connection-token encryption key (TOKEN_KEYS) committed to the repository"
 regex = '''TOKEN_KEYS["']?\s*[:=]\s*["']?(?:\d+:[A-Za-z0-9+/]{43}=)'''
 keywords = ["token_keys"]
+
+[[rules]]
+id = "clerk-secret-key"
+description = "CLERK_SECRET_KEY committed to the repository"
+regex = '''CLERK_SECRET_KEY["']?\s*[:=]\s*["']?[A-Za-z0-9_\-]{16,}'''
+keywords = ["clerk_secret_key"]
+
+[[rules]]
+id = "database-url"
+description = "DATABASE_URL with credentials committed to the repository"
+regex = '''DATABASE_URL["']?\s*[:=]\s*["']?postgres(?:ql)?://[^\s"'<>:@]+:[^\s"'<>@]+@'''
+keywords = ["database_url"]
+
+[[rules]]
+id = "cron-secret"
+description = "CRON_SECRET committed to the repository"
+regex = '''CRON_SECRET["']?\s*[:=]\s*["']?[A-Za-z0-9_\-+/]{16,}'''
+keywords = ["cron_secret"]
+
+[[rules]]
+id = "blob-read-write-token"
+description = "BLOB_READ_WRITE_TOKEN committed to the repository"
+regex = '''BLOB_READ_WRITE_TOKEN["']?\s*[:=]\s*["']?[A-Za-z0-9_\-]{16,}'''
+keywords = ["blob_read_write_token"]
+
+[[rules]]
+id = "vercel-token"
+description = "VERCEL_TOKEN committed to the repository"
+regex = '''VERCEL_TOKEN["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}'''
+keywords = ["vercel_token"]
