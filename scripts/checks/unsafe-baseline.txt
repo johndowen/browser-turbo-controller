@@ -344,7 +344,6 @@ packages/core/src/workout.ts | non-null | const durationSeconds = parseDuration(
 packages/core/src/workout.ts | non-null | return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 packages/core/src/workout.ts | non-null | unit: unitOf(r[3]!),
 packages/core/src/workoutModel.ts | non-null | const only = parsed.workout.steps[0]!;
-packages/core/src/workoutModelEdit.ts | cast | : (model.items[at.item] as ModelRepeat | undefined)?.steps[at.inner];
 packages/web/src/CalendarView.tsx | non-null | <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
 packages/web/src/CalendarView.tsx | non-null | fill={ZONES[s.zone]!.colour}
 packages/web/src/FitnessView.tsx | cast | latestStep.current((e as CustomEvent<number>).detail);

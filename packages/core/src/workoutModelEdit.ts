@@ -1,5 +1,10 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
-import type { Target } from "./workout.js";
+import {
+  type HeartRateTarget,
+  heartRateTargetText,
+  parseWorkout,
+  type Target,
+} from "./workout.js";
 import type {
   ModelItem,
   ModelRepeat,
@@ -17,6 +22,7 @@ export type StepPatch = Partial<{
   label: string;
   durationSeconds: number;
   target: Target;
+  heartRate: HeartRateTarget | null;
 }>;
 
 const DEFAULT_STEP: Target = { kind: "steady", value: 60, unit: "%" };
@@ -98,14 +104,29 @@ function mapItems(
   return { items };
 }
 
-function patchStep<S extends ModelStep | ModelStepInRepeat>(
-  step: S,
+function patchedFields(step: ModelStep | ModelStepInRepeat, patch: StepPatch) {
+  const heartRate =
+    patch.heartRate === undefined ? step.heartRate : patch.heartRate;
+  return {
+    durationSeconds: patch.durationSeconds ?? step.durationSeconds,
+    target: patch.target ?? step.target,
+    ...(heartRate ? { heartRate } : {}),
+  };
+}
+
+function patchStep(step: ModelStep, patch: StepPatch): ModelStep {
+  return {
+    kind: "step",
+    label: patch.label ?? step.label,
+    ...patchedFields(step, patch),
+  };
+}
+
+function patchInnerStep(
+  step: ModelStepInRepeat,
   patch: StepPatch,
-): S {
-  const { label, ...rest } = patch;
-  const next = { ...step, ...rest };
-  if (label !== undefined && "label" in step) return { ...next, label };
-  return next;
+): ModelStepInRepeat {
+  return { kind: "step", ...patchedFields(step, patch) };
 }
 
 export function updateStep(
@@ -121,10 +142,50 @@ export function updateStep(
     else if (item.kind === "repeat" && at.inner !== undefined) {
       const steps = [...item.steps];
       const inner = steps[at.inner];
-      if (inner) steps[at.inner] = patchStep(inner, patch);
+      if (inner) steps[at.inner] = patchInnerStep(inner, patch);
       items[at.item] = { ...item, steps };
     }
   });
+}
+
+const MIN_HEART_RATE_SECONDS = 600;
+
+function stepAt(model: WorkoutModel, at: BlockPath) {
+  const item = model.items[at.item];
+  if (at.inner === undefined) return item?.kind === "step" ? item : null;
+  return item?.kind === "repeat" ? (item.steps[at.inner] ?? null) : null;
+}
+
+export function setHeartRateTarget(
+  model: WorkoutModel,
+  at: BlockPath,
+  heartRate: HeartRateTarget,
+): WorkoutModel {
+  const step = stepAt(model, at);
+  if (!step) return model;
+  const durationSeconds = Math.max(
+    step.durationSeconds,
+    MIN_HEART_RATE_SECONDS,
+  );
+  const parsed = parseWorkout(
+    `-${durationSeconds}s ${heartRateTargetText(heartRate)}`,
+  );
+  if (!parsed.ok) return model;
+  const only = parsed.workout.steps[0];
+  if (!only?.heartRate) return model;
+  return updateStep(model, at, {
+    durationSeconds,
+    target: only.target,
+    heartRate: only.heartRate,
+  });
+}
+
+export function setPowerTarget(
+  model: WorkoutModel,
+  at: BlockPath,
+): WorkoutModel {
+  if (!stepAt(model, at)?.heartRate) return model;
+  return updateStep(model, at, { heartRate: null });
 }
 
 export function updateRepeat(
@@ -144,11 +205,8 @@ export function updateRepeat(
 }
 
 export function toggleRamp(model: WorkoutModel, at: BlockPath): WorkoutModel {
-  const item =
-    at.inner === undefined
-      ? model.items[at.item]
-      : (model.items[at.item] as ModelRepeat | undefined)?.steps[at.inner];
-  if (!item || item.kind !== "step") return model;
+  const item = stepAt(model, at);
+  if (!item || item.heartRate) return model;
   const t = item.target;
   if (t.kind === "ramp")
     return updateStep(model, at, {

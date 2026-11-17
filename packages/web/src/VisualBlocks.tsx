@@ -11,10 +11,13 @@ import {
   duplicateBlock,
   formatWorkoutModel,
   groupStep,
+  type HeartRateTarget,
   type ModelStep,
   type ModelStepInRepeat,
   moveBlock,
   type StepPatch,
+  setHeartRateTarget,
+  setPowerTarget,
   type Target,
   toggleRamp,
   ungroup,
@@ -63,6 +66,132 @@ function PowerField({
   );
 }
 
+const DEFAULT_HEART_RATE: Record<HeartRateTarget["kind"], HeartRateTarget> = {
+  zone: { kind: "zone", from: 2, to: 2, targetBpm: null },
+  lthr: { kind: "lthr", from: 82, to: 87, targetBpm: null },
+  bpm: { kind: "bpm", from: 140, to: 140, targetBpm: 140 },
+};
+
+const HEART_RATE_KINDS = ["zone", "lthr", "bpm"] as const;
+
+const HEART_RATE_KIND_LABEL: Record<HeartRateTarget["kind"], string> = {
+  zone: "Heart-rate Zone",
+  lthr: "% range",
+  bpm: "bpm",
+};
+
+function HeartRateFields({
+  name,
+  heartRate,
+  onChange,
+}: {
+  name: string;
+  heartRate: HeartRateTarget;
+  onChange: (h: HeartRateTarget) => void;
+}) {
+  const range = (from: number, to: number): HeartRateTarget => ({
+    ...heartRate,
+    from,
+    to: Math.max(from, to),
+  });
+  const unit = heartRate.kind === "lthr" ? "%" : "bpm";
+  return (
+    <>
+      <select
+        aria-label={`${name} heart rate form`}
+        value={heartRate.kind}
+        onChange={(e) => {
+          const kind = HEART_RATE_KINDS.find((k) => k === e.target.value);
+          if (kind) onChange(DEFAULT_HEART_RATE[kind]);
+        }}
+      >
+        {HEART_RATE_KINDS.map((k) => (
+          <option key={k} value={k}>
+            {HEART_RATE_KIND_LABEL[k]}
+          </option>
+        ))}
+      </select>
+      {heartRate.kind === "zone" ? (
+        <span className="vb-field">
+          <ZoneSelect
+            label={`${name} first zone`}
+            value={heartRate.from}
+            onChange={(z) => onChange(range(z, heartRate.to))}
+          />
+          <span aria-hidden="true">to</span>
+          <ZoneSelect
+            label={`${name} last zone`}
+            value={heartRate.to}
+            onChange={(z) => onChange(range(heartRate.from, z))}
+          />
+        </span>
+      ) : (
+        <span className="vb-field">
+          <input
+            type="number"
+            min={0}
+            aria-label={`${name} heart rate from`}
+            className="vb-num"
+            value={heartRate.from}
+            onChange={(e) =>
+              onChange(
+                withBpm(range(Math.round(num(e.target.value)), heartRate.to)),
+              )
+            }
+          />
+          <span aria-hidden="true">to</span>
+          <input
+            type="number"
+            min={0}
+            aria-label={`${name} heart rate to`}
+            className="vb-num"
+            value={heartRate.to}
+            onChange={(e) =>
+              onChange(
+                withBpm({
+                  ...heartRate,
+                  to: Math.round(num(e.target.value)),
+                }),
+              )
+            }
+          />
+          <span>{unit}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
+function withBpm(h: HeartRateTarget): HeartRateTarget {
+  return h.kind === "bpm"
+    ? { ...h, targetBpm: Math.round((h.from + h.to) / 2) }
+    : h;
+}
+
+function ZoneSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (zone: number) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+    >
+      {[1, 2, 3, 4].map((z) => (
+        <option key={z} value={z}>
+          Z{z}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function StepBlock({
   step,
   at,
@@ -83,6 +212,8 @@ function StepBlock({
   const seconds = step.durationSeconds % 60;
   const target: Target = step.target;
   const setTarget = (t: Target) => patch({ target: t });
+  const setHeartRate = (h: HeartRateTarget) =>
+    apply((m) => setHeartRateTarget(m, at, h));
   return (
     <div className="vb-fields">
       {run && "label" in step ? (
@@ -123,7 +254,35 @@ function StepBlock({
         />
         <span>s</span>
       </span>
-      {target.kind === "steady" ? (
+      <span
+        className="vb-field"
+        role="group"
+        aria-label={`${name} target type`}
+      >
+        <Chip
+          selected={!step.heartRate}
+          label={`${name} target: Power`}
+          onClick={() => apply((m) => setPowerTarget(m, at))}
+        >
+          Power
+        </Chip>
+        <Chip
+          selected={Boolean(step.heartRate)}
+          label={`${name} target: Heart rate`}
+          onClick={() =>
+            step.heartRate ? undefined : setHeartRate(DEFAULT_HEART_RATE.zone)
+          }
+        >
+          Heart rate
+        </Chip>
+      </span>
+      {step.heartRate ? (
+        <HeartRateFields
+          name={name}
+          heartRate={step.heartRate}
+          onChange={setHeartRate}
+        />
+      ) : target.kind === "steady" ? (
         <PowerField
           label={`${name} power`}
           value={target.value}
@@ -150,12 +309,14 @@ function StepBlock({
           />
         </>
       )}
-      <Chip
-        selected={target.kind === "ramp"}
-        onClick={() => apply((m) => toggleRamp(m, at))}
-      >
-        {target.kind === "ramp" ? "Make steady" : "Make Ramp"}
-      </Chip>
+      {step.heartRate ? null : (
+        <Chip
+          selected={target.kind === "ramp"}
+          onClick={() => apply((m) => toggleRamp(m, at))}
+        >
+          {target.kind === "ramp" ? "Make steady" : "Make Ramp"}
+        </Chip>
+      )}
     </div>
   );
 }

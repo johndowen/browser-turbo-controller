@@ -854,6 +854,36 @@ test("the Workout builder with a Heart-rate Step fit the width", async ({
   ).toEqual([]);
 });
 
+test("the Visual mode editor with a Heart-rate Step fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(
+    page,
+    "Sweep visual heart rate",
+    "-20m 135-145bpm\n-10m 60%",
+  );
+  await page.getByRole("button", { name: "Visual", exact: true }).click();
+  await expect(
+    page.getByRole("spinbutton", { name: "Step 1 heart rate from" }),
+  ).toHaveValue("135");
+  await expect(page.getByRole("button", { name: /Step 1 .*Ramp/ })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Step 2 target: Heart rate" }).click();
+  await page.getByLabel("Step 2 heart rate form").selectOption("zone");
+  await page.getByLabel("Step 2 last zone").selectOption("3");
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Workout notation" }),
+  ).toHaveValue(/-20m 135-145bpm\n\n?-10m Z2-Z3 HR/);
+  await page.getByRole("button", { name: "Visual", exact: true }).click();
+  expect(
+    await layoutFaults(page),
+    "Visual mode editor with a Heart-rate Step",
+  ).toEqual([]);
+});
+
 test("the Ride screen fits the width with a Heart-rate Step running", async ({
   page,
 }) => {
