@@ -113,7 +113,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await expect(page.locator(".calendar-legend")).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Help for Calendar" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await fits(page, "Calendar Weeks, Plan ahead collapsed");
       for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
         await page
@@ -147,58 +147,17 @@ for (const theme of ["Dark", "Light"] as const) {
       await fits(page, "Settings sections open");
     });
 
-    test("Help fits and its links open the screen they name", async ({
-      page,
-    }) => {
-      await goTo(page, "Settings");
-      await button(page, "Help").click();
-      await fits(page, "Help");
-      const links = [
-        ["Go to Workouts", "Workout Library"],
-        ["Pick a Workout", "Workout Library"],
-        ["Open Connections", "Connections"],
-        ["Go to Calendar", "Calendar view"],
-      ] as const;
-      for (const [action, lands] of links) {
-        if (!(await page.getByRole("region", { name: "Help" }).isVisible())) {
-          await goTo(page, "Settings");
-          await button(page, "Help").click();
-        }
-        await button(page, action).first().click();
-        await expect(page.getByRole("region", { name: "Help" })).toHaveCount(0);
-        if (lands === "Connections") {
-          await expect(
-            page.locator("details.section[open] h3", { hasText: lands }),
-          ).toBeVisible();
-        } else if (lands === "Calendar view") {
-          await expect(page.getByRole("group", { name: lands })).toBeVisible();
-        } else {
-          await expect(page.getByRole("searchbox")).toBeVisible();
-        }
-      }
-    });
-
-    test("first-use hints fit, dismiss, stay dismissed after a reload, and come back with the question mark", async ({
-      page,
-    }) => {
+    test("no screen shows a Help control or a hint", async ({ page }) => {
       for (const screen of ["Workouts", "Calendar", "Fitness", "Settings"]) {
         await goTo(page, screen);
-        const hint = page.getByRole("note").filter({ hasText: "Got it" });
-        await expect(hint).toBeVisible();
-        await fits(page, `${screen} hint`);
-        await page
-          .getByRole("button", { name: `Dismiss the hint for ${screen}` })
-          .click();
-        await expect(hint).toHaveCount(0);
-        await page.reload();
-        await goTo(page, screen);
-        await expect(
-          page.getByRole("button", { name: `Help for ${screen}` }),
-        ).toBeVisible();
-        await expect(hint).toHaveCount(0);
-        await page.getByRole("button", { name: `Help for ${screen}` }).click();
-        await expect(hint).toBeVisible();
-        await fits(page, `${screen} hint, reopened`);
+        await expect(page.getByRole("button", { name: /help/i })).toHaveCount(
+          0,
+        );
+        await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(
+          0,
+        );
+        await expect(page.getByRole("note")).toHaveCount(0);
+        await fits(page, `${screen} without Help`);
       }
     });
   });

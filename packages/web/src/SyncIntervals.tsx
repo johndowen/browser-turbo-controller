@@ -14,12 +14,17 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
-import { getFromIntervals } from "./storage.js";
+import { BrowserStorageError, getFromIntervals } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
+
+export const syncFailureMessage = (e: unknown) =>
+  e instanceof BrowserStorageError
+    ? "Could not store the Rides in this browser, so nothing was synced. Close other tabs of this app, reload the page and try again."
+    : errorMessage(e);
 
 const RANGE_OPTIONS: readonly (readonly [SyncRangeOption, string])[] = [
   ["6-weeks", "6 weeks"],
@@ -141,7 +146,11 @@ export function SyncIntervals({
       onSynced();
       syncNow();
     } catch (e) {
-      setResult({ ok: false, reason: "network", message: errorMessage(e) });
+      setResult({
+        ok: false,
+        reason: "network",
+        message: syncFailureMessage(e),
+      });
     } finally {
       setRunning(false);
     }

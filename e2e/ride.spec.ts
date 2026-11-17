@@ -185,7 +185,7 @@ test("the Ride screen keeps the sidebar with every entry disabled, and no way ou
 }) => {
   await prepareRide(page);
   await startPedalling(page);
-  await expect(page.locator(".sidebar-item")).toHaveCount(6);
+  await expect(page.locator(".sidebar-item")).toHaveCount(5);
   await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
   await expect(page.locator(".bottom-menu")).toHaveCount(0);
   await expect(page.locator(".ride-header__chip")).toBeVisible();

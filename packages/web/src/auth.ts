@@ -19,11 +19,15 @@ export const publishableKey = (): string => {
 };
 export const accountEnabled = (): boolean => publishableKey() !== "";
 const TEST_KEYS = ["pk_test_e2e", "pk_test_shots"];
+const fakeAuthRequested = (): boolean => {
+  try {
+    return localStorage.getItem("fake-auth") !== null;
+  } catch {
+    return false;
+  }
+};
 export const loadAuth = async (): Promise<AuthClient> => {
-  if (
-    TEST_KEYS.includes(publishableKey()) &&
-    localStorage.getItem("fake-auth") !== null
-  ) {
+  if (TEST_KEYS.includes(publishableKey()) && fakeAuthRequested()) {
     const { fakeAuth } = await import("./fakeAuth.js");
     return fakeAuth();
   }

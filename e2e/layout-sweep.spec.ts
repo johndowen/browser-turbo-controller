@@ -60,9 +60,8 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Help", exact: true }).click();
-  expect(await layoutFaults(page), "Help").toEqual([]);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("button", { name: /help/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
   expect(await layoutFaults(page), "Account").toEqual([]);
@@ -819,4 +818,22 @@ test("returning Rider: on a later visit the bar keeps labels apart and clear of 
       .click();
     expect(await layoutFaults(page), `returning Rider, ${screen}`).toEqual([]);
   }
+});
+
+test("the failed browser storage message fits the width, shows once and names a next step", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new DOMException("The operation failed", "UnknownError");
+    };
+  });
+  await page.goto("/");
+  const message = page.getByRole("alert").filter({
+    hasText: "This browser could not open its storage",
+  });
+  await expect(message).toHaveCount(1);
+  await expect(message).toContainText("reload the page");
+  await expect(page.getByText("UnknownError")).toHaveCount(0);
+  expect(await layoutFaults(page), "storage failure message").toEqual([]);
 });

@@ -25,7 +25,6 @@ const settings = renderToStaticMarkup(
     onBack={() => undefined}
     onRunSetup={() => undefined}
     onDataChanged={() => undefined}
-    onOpenHelp={() => undefined}
   />,
 );
 const setup = renderToStaticMarkup(
@@ -165,7 +164,6 @@ describe("Settings Apple Music entry", () => {
         onBack={() => undefined}
         onRunSetup={() => undefined}
         onDataChanged={() => undefined}
-        onOpenHelp={() => undefined}
         spotify={new SpotifyAccount(fakeSpotifyLink(), memoryTokenStore())}
         musicSources={memoryMusicSourceStore()}
         appleMusic={
@@ -186,5 +184,13 @@ describe("Settings Apple Music entry", () => {
     expect(apple).toContain("Apple Music playlist link");
     expect(apple).not.toContain("Add suggested playlists");
     expect(connected).toContain("Connect Spotify");
+  });
+});
+
+describe("Settings has no Help", () => {
+  it("renders no Help control, ? button or Got it hint", () => {
+    expect(settings).not.toMatch(/Help/);
+    expect(settings).not.toMatch(/Got it/);
+    expect(settings).not.toMatch(/>\?</);
   });
 });

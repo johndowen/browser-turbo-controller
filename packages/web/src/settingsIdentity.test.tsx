@@ -37,6 +37,44 @@ describe("Settings identity", () => {
   });
 });
 
+describe("Settings signed-in state (#534)", () => {
+  it("returning Rider signed in sees their email and no Sign in button or prompt", () => {
+    const html = renderToStaticMarkup(
+      <Identity who={ready("a@b.co")} onOpenAccount={() => {}} />,
+    );
+    expect(html).toContain("a@b.co");
+    expect(html).not.toContain("Sign in</button>");
+    expect(html).not.toContain("Sign in to keep");
+  });
+  it("shows neither Sign in nor a signed-out prompt while loading", () => {
+    const html = renderToStaticMarkup(
+      <Identity who={{ state: "loading" }} onOpenAccount={() => {}} />,
+    );
+    expect(html).not.toMatch(/Sign in/i);
+  });
+  it("never invites a Rider to sign in when the account cannot be checked", () => {
+    const html = renderToStaticMarkup(
+      <Identity who={{ state: "unavailable" }} onOpenAccount={() => {}} />,
+    );
+    expect(html).not.toMatch(/Sign.in/i);
+  });
+  it("loadAuth does not fail when local storage cannot be opened", async () => {
+    vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_e2e");
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    try {
+      const { loadAuth } = await import("./auth.js");
+      await expect(loadAuth()).rejects.not.toThrow(/SecurityError/);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe("Settings email privacy", () => {
   it("never writes the Rider's email to the console or any log", () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map(

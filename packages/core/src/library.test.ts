@@ -387,14 +387,11 @@ describe("Welcome", () => {
   });
 });
 
-describe("Library hints", () => {
-  it("brings a dismissed hint back with showHint, and ignores it when already shown", async () => {
+describe("Help removal", () => {
+  it("keeps no hint state in the Library", async () => {
     const library = await Library.open(memoryLibraryStore(), () => "id");
-    await library.showHint("workouts");
-    expect(library.isHintShown("workouts")).toBe(true);
-    await library.dismissHint("workouts");
-    expect(library.isHintShown("workouts")).toBe(false);
-    await library.showHint("workouts");
-    expect(library.isHintShown("workouts")).toBe(true);
+    for (const name of ["showHint", "dismissHint", "isHintShown"]) {
+      expect(name in library).toBe(false);
+    }
   });
 });

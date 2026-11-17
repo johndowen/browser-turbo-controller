@@ -40,13 +40,11 @@ export function SidebarItem({
 export function Sidebar({
   current,
   onSelect,
-  onHelp,
   disabled = false,
 }: {
-  current: Screen | "help" | null;
+  current: Screen | null;
   disabled?: boolean;
   onSelect: (screen: Screen) => void;
-  onHelp: () => void;
 }) {
   return (
     <aside className="sidebar">
@@ -68,13 +66,6 @@ export function Sidebar({
         ))}
       </nav>
       <div className="sidebar__foot">
-        <SidebarItem
-          icon="help"
-          label="Help & support"
-          current={current === "help"}
-          disabled={disabled}
-          onClick={onHelp}
-        />
         <p className="sidebar__note">Ready for your next ride.</p>
       </div>
     </aside>

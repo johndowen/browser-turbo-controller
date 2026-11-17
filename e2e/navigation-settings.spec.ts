@@ -193,16 +193,11 @@ test.describe("first-run setup", () => {
   });
 });
 
-test("Help & support in the sidebar opens Help on desktop", async ({
-  page,
-}) => {
+test("the sidebar has no Help entry on desktop", async ({ page }) => {
   test.skip(
     (page.viewportSize()?.width ?? 0) < 1024,
     "sidebar is desktop only",
   );
   await completeSetup(page);
-  await page.getByRole("button", { name: "Help & support" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Help" }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /help/i })).toHaveCount(0);
 });

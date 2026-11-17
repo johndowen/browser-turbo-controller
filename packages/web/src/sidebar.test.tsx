@@ -3,13 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Sidebar } from "./Sidebar.js";
 
-const html = (current: "calendar" | "help") =>
+const html = (current: "calendar") =>
   renderToStaticMarkup(
-    <Sidebar
-      current={current}
-      onSelect={() => undefined}
-      onHelp={() => undefined}
-    />,
+    <Sidebar current={current} onSelect={() => undefined} />,
   );
 
 describe("rendered sidebar", () => {
@@ -23,30 +19,22 @@ describe("rendered sidebar", () => {
       "Fitness",
       "Devices",
       "Settings",
-      "Help &amp; support",
       "Ready for your next ride.",
     ])
       expect(h).toContain(t);
     expect(h).toMatch(/<nav[^>]*aria-label="Main"/);
   });
 
-  it("marks only the current screen, and Help when Help is open", () => {
+  it("marks only the current screen and has no Help entry", () => {
     expect(html("calendar").match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html("help")).toMatch(
-      /aria-current="page"[^>]*><svg[\s\S]*?Help &amp; support/,
-    );
+    expect(html("calendar")).not.toMatch(/help/i);
   });
 
   it("disables every entry on the Ride screen, with none current", () => {
     const h = renderToStaticMarkup(
-      <Sidebar
-        current={null}
-        disabled
-        onSelect={() => undefined}
-        onHelp={() => undefined}
-      />,
+      <Sidebar current={null} disabled onSelect={() => undefined} />,
     );
-    expect(h.match(/<button[^>]*disabled/g)).toHaveLength(6);
+    expect(h.match(/<button[^>]*disabled/g)).toHaveLength(5);
     expect(h).not.toContain("aria-current");
     expect(h).not.toContain("History");
   });

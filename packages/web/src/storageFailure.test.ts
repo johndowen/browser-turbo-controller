@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  BrowserStorageError,
+  indexedDbLibraryStore,
+  indexedDbRideFileStore,
+  onStorageFailure,
+  STORAGE_UNAVAILABLE_MESSAGE,
+  shownError,
+} from "./storage.js";
+
+function failingOpen() {
+  const open = vi.fn(() => {
+    const req: { error: DOMException; onerror?: () => void } = {
+      error: new DOMException("Unable to open cursor", "UnknownError"),
+    };
+    queueMicrotask(() => req.onerror?.());
+    return req;
+  });
+  vi.stubGlobal("indexedDB", { open });
+  return { open };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("browser storage failure", () => {
+  it("retries a failed open once, then gives a plain message with no raw browser text (open path)", async () => {
+    const { open } = failingOpen();
+    const seen = vi.fn();
+    const stop = onStorageFailure(seen);
+    const error = await indexedDbLibraryStore().catch((e: unknown) => e);
+    stop();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(error).toBeInstanceOf(BrowserStorageError);
+    expect(shownError(error)).toBe("");
+    expect(error).toHaveProperty("message", STORAGE_UNAVAILABLE_MESSAGE);
+    expect(STORAGE_UNAVAILABLE_MESSAGE).not.toContain("Unable to open cursor");
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a failed read once and tells views to stay quiet (read path)", async () => {
+    let opens = 0;
+    const db = {
+      transaction: () => {
+        throw new DOMException("Unable to open cursor", "UnknownError");
+      },
+    };
+    vi.stubGlobal("indexedDB", {
+      open: () => {
+        opens++;
+        const req: { result: typeof db; onsuccess?: () => void } = {
+          result: db,
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+    const store = await indexedDbRideFileStore(() => {});
+    const error = await store.ids().catch((e: unknown) => e);
+    expect(opens).toBe(2);
+    expect(error).toBeInstanceOf(BrowserStorageError);
+    expect(shownError(error)).toBe("");
+    expect(shownError(new Error("other"))).toBe("other");
+  });
+});
+
+describe("Sync from intervals.icu when storage fails", () => {
+  it("reports it could not store the Rides, without the raw browser text", async () => {
+    const { syncFailureMessage } = await import("./SyncIntervals.js");
+    const text = syncFailureMessage(
+      new BrowserStorageError(new Error("Unable to open cursor")),
+    );
+    expect(text).toContain("Could not store the Rides");
+    expect(text).not.toContain("Unable to open cursor");
+    expect(syncFailureMessage(new Error("boom"))).toBe("boom");
+  });
+});

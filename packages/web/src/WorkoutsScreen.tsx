@@ -18,11 +18,16 @@ import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
-import { ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import "./workouts.css";
-import { Button, Card, EmptyState, FilterBar } from "./components.js";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FilterBar,
+  PageHeader,
+} from "./components.js";
 
 export type Source = "all" | "starter" | "mine";
 
@@ -284,12 +289,10 @@ export function WorkoutsScreen({
   };
   return (
     <section className="wk-screen">
-      <ScreenHeader
-        library={library}
-        screen="workouts"
+      <PageHeader
         title="Workouts"
         tagline="Find your next session. Make every Step count."
-        action={
+        trailing={
           <Button
             variant="primary"
             onClick={() => setView({ kind: "edit", isNew: true })}

@@ -121,15 +121,6 @@ input[type="checkbox"] {
   padding: 0;
 }
 
-.screen-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: var(--space-2) 0;
-  color: var(--color-muted);
-}
-
 .onboarding {
   width: min(100% - var(--space-4) * 2, 480px);
   max-height: calc(100dvh - var(--space-4) * 2);

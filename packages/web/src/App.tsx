@@ -32,7 +32,6 @@ import { CalendarView } from "./CalendarView.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
-import { HelpScreen } from "./HelpScreen.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -67,7 +66,9 @@ import {
 import {
   indexedDbLibraryStore,
   indexedDbRideFileStore,
+  onStorageFailure,
   requestPersistentStorage,
+  STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
@@ -96,7 +97,6 @@ export function App() {
   const setScreen = (next: Screen) => navigate(screenPath(next));
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
-  const [help, setHelp] = useState(false);
   const [account, setAccount] = useState(() =>
     new URLSearchParams(window.location.search).has("account"),
   );
@@ -187,6 +187,9 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
+    const stopWatching = onStorageFailure(() =>
+      setError(STORAGE_UNAVAILABLE_MESSAGE),
+    );
     indexedDbLibraryStore()
       .then((raw) => {
         const open = () =>
@@ -233,6 +236,7 @@ export function App() {
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
+    return stopWatching;
   }, []);
 
   const libraryLoaded = library !== null;
@@ -345,17 +349,14 @@ export function App() {
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
-  let sidebarCurrent: Screen | "help" | null = screen;
-  if (help) sidebarCurrent = "help";
+  let sidebarCurrent: Screen | null = screen;
   if (riding) sidebarCurrent = null;
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
       <ConfirmHost />
-      {error ? (
-        <p role="alert">Browser storage is unavailable: {error}</p>
-      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
       {writeError ? (
         <p role="alert">
           The Ride File could not be saved to browser storage: {writeError}
@@ -393,15 +394,6 @@ export function App() {
         />
       ) : library && screen === "settings" && account ? (
         <AccountScreen onSignedIn={leaveAccount} onBack={leaveAccount} />
-      ) : library && screen === "settings" && help ? (
-        <HelpScreen
-          onBack={() => setHelp(false)}
-          onOpen={(target) => {
-            setHelp(false);
-            setOpenConnections(target === "connections");
-            setScreen(target === "connections" ? "settings" : target);
-          }}
-        />
       ) : library && screen === "settings" ? (
         <SettingsScreen
           connectionsOpen={openConnections}
@@ -411,7 +403,6 @@ export function App() {
           musicSources={musicSources}
           appleMusic={appleMusic}
           appleMusicSources={appleMusicSources}
-          onOpenHelp={() => setHelp(true)}
           onOpenAccount={() => setAccount(true)}
           library={library}
           rideFiles={rideFiles}
@@ -501,13 +492,8 @@ export function App() {
           current={sidebarCurrent}
           disabled={sidebarDisabled({ riding: riding !== null })}
           onSelect={(s) => {
-            setHelp(false);
             setOpenConnections(false);
             setScreen(s);
-          }}
-          onHelp={() => {
-            setScreen("settings");
-            setHelp(true);
           }}
         />
       ) : null}
@@ -515,7 +501,6 @@ export function App() {
         <BottomMenu
           current={screen}
           onSelect={(s) => {
-            setHelp(false);
             setOpenConnections(false);
             setScreen(s);
           }}

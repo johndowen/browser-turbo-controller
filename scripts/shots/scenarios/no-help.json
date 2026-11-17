@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "click": "Settings" },
+    { "shot": "settings-no-help" },
+    { "click": "Workouts" },
+    { "shot": "workouts-no-help" }
+  ]
+}

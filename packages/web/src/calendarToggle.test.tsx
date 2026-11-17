@@ -47,10 +47,10 @@ describe("Calendar redesign", () => {
 });
 
 describe("Calendar Weeks view tidy-up", () => {
-  it("has no explainer or legend disclosure, keeps the help button", () => {
+  it("has no explainer or legend disclosure, has no help button", () => {
     expect(html).not.toContain("What the cards and totals mean");
     expect(html).not.toContain("calendar-explainer");
-    expect(html).toContain("Help for Calendar");
+    expect(html).not.toContain("Help for Calendar");
   });
 
   it("starts with Plan ahead collapsed", () => {
