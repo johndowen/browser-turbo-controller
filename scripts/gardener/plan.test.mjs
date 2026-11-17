@@ -23,12 +23,16 @@ test("check output lines become one violation each, deduplicated", () => {
   assert.ok(found[0].labels.includes("ready-for-agent"));
 });
 
-test("dead-code findings keep the dead-code label", () => {
-  const [v] = deadCodeViolations([
+test("dead-code findings become one grouped ticket with the dead-code label", () => {
+  const found = deadCodeViolations([
     { kind: "unused file", file: "a.ts", name: undefined },
+    { kind: "unused export", file: "b.ts", name: "foo" },
   ]);
-  assert.equal(v.title, "Dead code: unused file a.ts");
-  assert.ok(v.labels.includes("dead-code"));
+  assert.equal(found.length, 1);
+  assert.ok(found[0].labels.includes("dead-code"));
+  assert.match(found[0].body, /unused file a\.ts/);
+  assert.match(found[0].body, /unused export foo in b\.ts/);
+  assert.deepEqual(deadCodeViolations([]), []);
 });
 
 test("a violation with an open ticket gets no second one", () => {

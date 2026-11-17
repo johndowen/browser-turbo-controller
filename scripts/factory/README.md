@@ -45,9 +45,9 @@ Every ticket a factory files (a follow-up for an unmet criterion, a defect found
 
 ## Gardener
 
-A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core` and `packages/web`), and files one `ready-for-agent` ticket per violation, labelled `gardener` (dead-code findings also `dead-code`). A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 8 are open, and otherwise holds it back and says so.
+A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core`, `packages/web`, `api`, `e2e`, `live` and `scripts`), and files one `ready-for-agent` ticket per violation, labelled `gardener`; all dead-code findings share one grouped ticket, also labelled `dead-code`. A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 8 are open, and otherwise holds it back and says so.
 
-`pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings.
+`pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings with the fix for each, exits non-zero when there are any, and runs in `pnpm check` and in CI on every pull request, so an unneeded export fails the pull request that adds it. `ignoreExportsUsedInFile` in `knip.json` is `false`: an export used only inside its own file is reported with the fix "remove the export".
 
 To declare an export intentionally public or an entry point once, add it to `knip.json`: a file under `entry`, or `"ignoreIssues": {"<file>": ["exports"]}`. It is then never reported.
 

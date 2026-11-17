@@ -1,4 +1,4 @@
-import { findingBody, findingTitle } from "../dead-code/findings.mjs";
+import { deadCodeGroupBody } from "../dead-code/findings.mjs";
 
 export const humanLimit = 8;
 
@@ -38,13 +38,19 @@ export function checkViolations(output) {
   }));
 }
 
+export const deadCodeGroupTitle =
+  "Dead code: findings the pull request check could not catch";
+
 export function deadCodeViolations(findings) {
-  return findings.map((finding) => ({
-    title: findingTitle(finding),
-    body: findingBody(finding),
-    labels: ["ready-for-agent", "gardener", "dead-code"],
-    needsHuman: false,
-  }));
+  if (findings.length === 0) return [];
+  return [
+    {
+      title: deadCodeGroupTitle,
+      body: deadCodeGroupBody(findings),
+      labels: ["ready-for-agent", "gardener", "dead-code"],
+      needsHuman: false,
+    },
+  ];
 }
 
 export function planTickets(violations, openTitles, humanOpen) {

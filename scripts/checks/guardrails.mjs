@@ -21,6 +21,7 @@ export const knownChecks = [
   "ready-assignee",
   "platforms",
   "secret-rules",
+  "dead-code",
 ];
 
 function entryProblems(entry, label, checks) {

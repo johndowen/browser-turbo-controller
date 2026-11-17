@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button, FilterBar, Notice } from "./components.js";
 import { Icon } from "./icons.js";
 
-export type RideMusicMode =
+type RideMusicMode =
   | { readonly kind: "off" }
   | { readonly kind: "on" }
   | { readonly kind: "stopped"; readonly reason: string };
