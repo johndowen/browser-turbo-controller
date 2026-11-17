@@ -40,19 +40,18 @@ export async function runLimited<T, R>(
   onLoad: (load: Load) => void = () => {},
 ): Promise<PromiseSettledResult<R>[]> {
   const results: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
+  const queue = items.entries();
+  let started = 0;
   let running = 0;
-  const report = () => onLoad({ limit, running, waiting: items.length - next });
+  const report = () =>
+    onLoad({ limit, running, waiting: items.length - started });
   const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
+    for (const [index, item] of queue) {
+      started++;
       running++;
       report();
       try {
-        results[index] = {
-          status: "fulfilled",
-          value: await work(items[index] as T),
-        };
+        results[index] = { status: "fulfilled", value: await work(item) };
       } catch (reason) {
         results[index] = { status: "rejected", reason };
       }
@@ -73,10 +72,23 @@ export function saveLoad(load: Load): void {
   } catch {}
 }
 
+function isLoad(value: unknown): value is Load {
+  if (typeof value !== "object" || value === null) return false;
+  return (
+    "limit" in value &&
+    typeof value.limit === "number" &&
+    "running" in value &&
+    typeof value.running === "number" &&
+    "waiting" in value &&
+    typeof value.waiting === "number"
+  );
+}
+
 export function describeLoad(text: string | undefined): string {
   if (!text) return "sandboxes: none running";
   try {
-    const load = JSON.parse(text) as Load;
+    const load: unknown = JSON.parse(text);
+    if (!isLoad(load)) return "sandboxes: none running";
     return `sandboxes: ${load.running} running, ${load.waiting} waiting (limit ${load.limit})`;
   } catch {
     return "sandboxes: none running";
