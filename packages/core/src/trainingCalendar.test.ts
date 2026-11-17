@@ -231,3 +231,27 @@ describe("the current week is always a Calendar week once there are Rides", () =
     expect(weeks[0]?.rideCount).toBe(0);
   });
 });
+
+describe("trainingCalendar forecast", () => {
+  const rides = [
+    ride("a", at(2026, 11, 5), 80),
+    ride("b", at(2026, 11, 9), 60),
+  ];
+  it("agrees with the Calendar's projected value for each planned day", () => {
+    const tc = trainingCalendar({
+      rides,
+      plans: [plan("2026-11-13", 70), plan("2026-11-20", 90)],
+      today,
+    });
+    expect(tc.forecast.at(-1)?.date).toBe("2026-12-11");
+    for (const d of tc.projectedSeries)
+      expect(tc.forecast.find((f) => f.date === d.date)).toEqual(d);
+  });
+  it("decays from today with no Planned Workouts", () => {
+    const tc = trainingCalendar({ rides, plans: [], today });
+    const todayDay = tc.forecast.find((d) => d.date === today);
+    const later = tc.forecast.at(-1);
+    expect(later?.fitness).toBeLessThan(todayDay?.fitness ?? 0);
+    expect(tc.forecast.find((d) => d.date === today)).toEqual(tc.series.at(-1));
+  });
+});

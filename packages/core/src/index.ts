@@ -71,6 +71,7 @@ export {
   fitnessSeries,
   fitnessStart,
   fitnessWindow,
+  forecastWindow,
   formZone,
   localDay,
   MIN_FITNESS_DAYS,

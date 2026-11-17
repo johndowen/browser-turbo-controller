@@ -5,6 +5,7 @@ import {
   dayReadout,
   fitnessSeries,
   fitnessWindow,
+  forecastWindow,
   formZone,
   localDay,
   type RideSummary,
@@ -392,5 +393,24 @@ describe("Fitness and Fatigue match the Starting form on its date", () => {
     const day = s.at(-1);
     expect(day?.form).toBeCloseTo(3, 8);
     expect(formZone(day?.form ?? 0).name).toBe("Grey zone");
+  });
+});
+
+describe("forecastWindow", () => {
+  const loads = { "2030-01-01": 80 };
+  const ridden = fitnessSeries({ loads, finalDay: "2030-01-20" });
+  const forecast = fitnessSeries({ loads, finalDay: "2030-02-19" });
+  it("keeps recent ridden days then continues once at today", () => {
+    const w = forecastWindow(ridden, forecast);
+    expect(w?.today).toBe("2030-01-20");
+    expect(w?.days[0]?.date).toBe("2030-01-06");
+    expect(w?.days.at(-1)?.date).toBe("2030-02-19");
+    expect(new Set(w?.days.map((d) => d.date)).size).toBe(w?.days.length);
+  });
+  it("is empty without history", () => {
+    expect(forecastWindow([], forecast)).toBeNull();
+  });
+  it("leaves the ridden-only ranges alone for next month", () => {
+    expect(fitnessWindow(ridden, "next month")).toHaveLength(ridden.length);
   });
 });

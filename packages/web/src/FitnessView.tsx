@@ -14,6 +14,7 @@ import {
   type FormZone,
   fitnessStart,
   fitnessWindow,
+  forecastWindow,
   formZone,
   indoorRideBests,
   type Library,
@@ -65,6 +66,7 @@ export function FitnessView({
   onStartRide: () => void;
 }) {
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
+  const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
@@ -81,14 +83,14 @@ export function FitnessView({
     listRides(rideFiles).then(
       (rides) => {
         indoorRideBests(rideFiles, rides).then(setBests, () => undefined);
-        setSeries(
-          trainingCalendar({
-            rides,
-            plans: library.plans,
-            today: localDay(Date.now()),
-            start: fitnessStart(startingForm),
-          }).series,
-        );
+        const tc = trainingCalendar({
+          rides,
+          plans: library.plans,
+          today: localDay(Date.now()),
+          start: fitnessStart(startingForm),
+        });
+        setSeries(tc.series);
+        setForecast(tc.forecast);
       },
       (e: unknown) => setError(shownError(e)),
     );
@@ -110,6 +112,7 @@ export function FitnessView({
       />
       <FitnessBody
         series={series}
+        forecast={forecast}
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
@@ -121,20 +124,30 @@ export function FitnessView({
 
 export function FitnessBody({
   series,
+  forecast = [],
+  initialRange = "6 weeks",
   error,
   onStartRide,
   rideBests = [],
   onOpenRide = () => undefined,
 }: {
   series: readonly FitnessDay[] | null;
+  forecast?: readonly FitnessDay[];
+  initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
   onOpenRide?: (id: string) => void;
 }) {
-  const [range, setRange] = useState<FitnessRange>("6 weeks");
+  const [range, setRange] = useState<FitnessRange>(initialRange);
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
-  const days = series ? fitnessWindow(series, range) : [];
+  const ahead =
+    series && range === "next month" ? forecastWindow(series, forecast) : null;
+  const days = ahead
+    ? ahead.days
+    : series
+      ? fitnessWindow(series, range === "next month" ? "6 weeks" : range)
+      : [];
   const todayZone = today ? formZone(today.form) : null;
   return (
     <>
@@ -190,7 +203,7 @@ export function FitnessBody({
                 onChange={setRange}
                 options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
-              <FitnessChart days={days} />
+              <FitnessChart days={days} today={ahead?.today ?? null} />
             </>
           )}
           <PowerBestsCard
@@ -241,7 +254,13 @@ function PowerBestsCard({
 
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
-function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
+function FitnessChart({
+  days,
+  today,
+}: {
+  days: readonly FitnessDay[];
+  today: string | null;
+}) {
   const n = days.length;
   const [selected, setSelected] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
@@ -259,13 +278,38 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
   const readout = selected === null ? undefined : dayReadout(days, selected);
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
-  const path = (pick: (d: FitnessDay) => number, y: (v: number) => number) =>
+  const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
+  const path = (
+    pick: (d: FitnessDay) => number,
+    y: (v: number) => number,
+    part: "all" | "ridden" | "projected" = "all",
+  ) =>
     days
+      .map((d, i) => [d, i] as const)
+      .filter(
+        ([, i]) =>
+          todayIndex < 0 ||
+          part === "all" ||
+          (part === "ridden" ? i <= todayIndex : i >= todayIndex),
+      )
       .map(
-        (d, i) =>
-          `${i === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
+        ([d, i], k) =>
+          `${k === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
       )
       .join(" ");
+  const lines = (
+    pick: (d: FitnessDay) => number,
+    y: (v: number) => number,
+    cls: string,
+  ) =>
+    todayIndex < 0 ? (
+      <path d={path(pick, y)} className={cls} />
+    ) : (
+      <>
+        <path d={path(pick, y, "ridden")} className={cls} />
+        <path d={path(pick, y, "projected")} className={`${cls} projected`} />
+      </>
+    );
   const lineY = (v: number) => 100 - (v / top) * 100;
 
   const formMax = Math.max(25, ...days.map((d) => d.form)) + 5;
@@ -341,11 +385,8 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
           aria-label="Fitness and Fatigue"
         >
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={path((d) => d.fitness, lineY)} className="fitness-line" />
-            <path
-              d={path((d) => d.fatigue, lineY)}
-              className="fitness-line fatigue"
-            />
+            {lines((d) => d.fitness, lineY, "fitness-line")}
+            {lines((d) => d.fatigue, lineY, "fitness-line fatigue")}
           </svg>
         </div>
         <div className="fitness-legend">
@@ -380,10 +421,7 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
             })}
           </svg>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path
-              d={path((d) => d.form, formY)}
-              className="fitness-line form"
-            />
+            {lines((d) => d.form, formY, "fitness-line form")}
           </svg>
         </div>
         <div className="fitness-legend">Form</div>

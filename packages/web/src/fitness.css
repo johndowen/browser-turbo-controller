@@ -177,3 +177,7 @@
 .fitness-bests dd {
   margin: 0;
 }
+
+.fitness-line.projected {
+  stroke-dasharray: 6 4;
+}
