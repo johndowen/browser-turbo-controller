@@ -9,7 +9,7 @@ const scaleText = (html: string) =>
   );
 
 describe("dial scale ends", () => {
-  it("shows the ends of the heart-rate scale in bpm during a Heart-rate Step", () => {
+  it("returning Rider with a Threshold Heart Rate sees the ends of the heart-rate scale in bpm during a Heart-rate Step", () => {
     const html = renderToStaticMarkup(
       <PowerDial
         power={150}
@@ -22,7 +22,7 @@ describe("dial scale ends", () => {
     expect(scaleText(html)).toEqual(["60", "165"]);
   });
 
-  it("shows the ends from 40 bpm below to 40 bpm above the target with no Threshold Heart Rate", () => {
+  it("new Rider with no Threshold Heart Rate sees the ends from 40 bpm below to 40 bpm above the target", () => {
     const html = renderToStaticMarkup(
       <PowerDial
         power={150}
