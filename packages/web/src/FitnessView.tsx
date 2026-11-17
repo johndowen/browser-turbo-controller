@@ -216,26 +216,23 @@ function PowerBestsCard({
     <Card>
       <h2>Best power</h2>
       <dl className="fitness-bests">
-        {bests.map((b) => {
-          const rideId = b.best?.rideId ?? "";
-          return (
-            <div key={b.seconds}>
-              <dt>{b.label}</dt>
-              <dd>
-                {b.best ? (
-                  <>
-                    <strong>{Math.round(b.best.watts)} W</strong>{" "}
-                    <button type="button" onClick={() => onOpenRide(rideId)}>
-                      {localDay(b.best.startedAt)}
-                    </button>
-                  </>
-                ) : (
-                  `No ${b.label.replace(/s$/, "")} best yet`
-                )}
-              </dd>
-            </div>
-          );
-        })}
+        {bests.map(({ seconds, label, best }) => (
+          <div key={seconds}>
+            <dt>{label}</dt>
+            <dd>
+              {best ? (
+                <>
+                  <strong>{Math.round(best.watts)} W</strong>{" "}
+                  <button type="button" onClick={() => onOpenRide(best.rideId)}>
+                    {localDay(best.startedAt)}
+                  </button>
+                </>
+              ) : (
+                `No ${label.replace(/s$/, "")} best yet`
+              )}
+            </dd>
+          </div>
+        ))}
       </dl>
     </Card>
   );

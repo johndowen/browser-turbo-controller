@@ -1,7 +1,6 @@
 import { analyseRide } from "./analysis.js";
 import { localDay } from "./fitness.js";
 import { isOutdoorRideId } from "./outdoorStore.js";
-import type { RideSample } from "./ride.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 
@@ -56,8 +55,11 @@ export async function indoorRideBests(
       const lines = await store.read(r.id);
       analyseRide(lines);
       const state = foldRideFile(lines);
-      const samples: readonly RideSample[] = state.samples;
-      out.push({ id: r.id, startedAt: r.startedAt, bests: rideBests(samples) });
+      out.push({
+        id: r.id,
+        startedAt: r.startedAt,
+        bests: rideBests(state.samples),
+      });
     } catch {}
   }
   return out;
