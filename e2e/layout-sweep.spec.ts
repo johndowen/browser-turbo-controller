@@ -927,7 +927,7 @@ test("the Workout builder with a Heart-rate Step fit the width", async ({
   ).toEqual([]);
 });
 
-test("the Text mode editor with the notation help fits the width", async ({
+test("The editor with the notation help is in the layout sweep and fits the width", async ({
   page,
 }) => {
   await completeSetup(page);

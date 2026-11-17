@@ -34,7 +34,7 @@ describe("Notation help for a Heart-rate Step", () => {
     expect(html).toContain("Heart-rate Step is steady");
     expect(html).toContain("at least ten minutes");
   });
-  it("only shows examples that parse as a valid Workout", () => {
+  it("Every example in the notation help parses as a valid Workout", () => {
     const list = examples(help());
     expect(list.length).toBeGreaterThanOrEqual(6);
     for (const example of list) {
