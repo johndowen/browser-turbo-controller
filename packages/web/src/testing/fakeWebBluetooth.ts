@@ -75,7 +75,7 @@ class FakeGatt {
   }
 }
 
-export class FakeDevice extends EventTarget {
+class FakeDevice extends EventTarget {
   readonly gatt = new FakeGatt(this);
   readonly writes: Uint8Array[] = [];
   inRange = true;

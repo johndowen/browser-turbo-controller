@@ -10,7 +10,7 @@ import {
 import { announceConnection } from "./connectionEvents.js";
 
 const configuredToken: unknown = import.meta.env?.VITE_APPLE_MUSIC_TOKEN;
-export const APPLE_MUSIC_DEVELOPER_TOKEN: string =
+const APPLE_MUSIC_DEVELOPER_TOKEN: string =
   typeof configuredToken === "string" ? configuredToken : "";
 
 export const USER_KEY = "apple-music-sign-in";

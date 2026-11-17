@@ -77,9 +77,9 @@ const stateStore = <T extends SyncedWorkout>(
   };
 };
 
-export const localStorageWorkoutState = () =>
+const localStorageWorkoutState = () =>
   stateStore<SyncedWorkout>("workout-sync", isRemote);
-export const localStoragePlanState = () =>
+const localStoragePlanState = () =>
   stateStore<SyncedPlan>("plan-sync", isRemotePlan);
 
 const httpServer = <T extends SyncedWorkout>(
@@ -114,11 +114,9 @@ const httpServer = <T extends SyncedWorkout>(
   };
 };
 
-export const httpWorkoutServer = (
-  token: string,
-  fetcher: typeof fetch = fetch,
-) => httpServer("/api/workouts", "workouts", isRemote, token, fetcher);
-export const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
+const httpWorkoutServer = (token: string, fetcher: typeof fetch = fetch) =>
+  httpServer("/api/workouts", "workouts", isRemote, token, fetcher);
+const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
   httpServer("/api/plans", "plans", isRemotePlan, token, fetcher);
 
 export interface RunnerOptions {

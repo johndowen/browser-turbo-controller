@@ -96,7 +96,7 @@ function allowSend(): boolean {
   return true;
 }
 
-export const CRASH_REPORTS_KEY = "turbo.crashReports";
+const CRASH_REPORTS_KEY = "turbo.crashReports";
 
 export function crashReportsEnabled(): boolean {
   try {

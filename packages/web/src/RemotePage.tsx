@@ -17,7 +17,7 @@ import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import { keepAwake } from "./wakeLock.js";
 import "./remote.css";
 
-export type RemoteView = "not-paired" | LinkState;
+type RemoteView = "not-paired" | LinkState;
 
 const COPY: Record<
   RemoteView,

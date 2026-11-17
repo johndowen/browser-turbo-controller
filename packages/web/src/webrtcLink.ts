@@ -6,7 +6,7 @@ import {
   parseConnectionDetails,
 } from "@turbo/core";
 
-export const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
+const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
 const POLL_MS = 2000;
 const OFFER_LIFETIME_MS = 25_000;
 const CONNECT_TIMEOUT_MS = 15_000;
@@ -67,7 +67,7 @@ interface Environment {
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
-export const browserEnvironment: Environment = {
+const browserEnvironment: Environment = {
   createPeer: () =>
     new RTCPeerConnection({ iceServers: [{ urls: STUN_SERVERS }] }),
   newId: () =>

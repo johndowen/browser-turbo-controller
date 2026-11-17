@@ -1,4 +1,4 @@
-export type WakeLockSentinelLike = { release(): Promise<void> };
+type WakeLockSentinelLike = { release(): Promise<void> };
 export type WakeLockHost = {
   wakeLock?: { request(type: "screen"): Promise<WakeLockSentinelLike> };
 };

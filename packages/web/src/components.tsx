@@ -9,7 +9,7 @@ import { Icon } from "./icons.js";
 const join = (...parts: (string | false | undefined)[]): string =>
   parts.filter(Boolean).join(" ");
 
-export type ButtonVariant = "secondary" | "primary" | "danger";
+type ButtonVariant = "secondary" | "primary" | "danger";
 
 export interface ButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className"> {
