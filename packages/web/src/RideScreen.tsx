@@ -66,6 +66,7 @@ import {
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
+import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
@@ -184,6 +185,7 @@ export function RideScreen({
   const [useSimulated, setUseSimulated] = useState(
     source.kind === "new" && source.simulated === true,
   );
+  const strapToPair = rideStrap(realStrap, useSimulated, sim.strap);
   const [discarded, setDiscarded] = useState(false);
   const [dock, setDock] = useState<Dock>(() => readDock());
   const [dockMoved, setDockMoved] = useState(false);
@@ -428,7 +430,7 @@ export function RideScreen({
       ftp,
       riderWeight,
       turbo,
-      heartRateStrap: realStrap ?? sim.strap,
+      heartRateStrap: strapToPair,
       powerMeter,
       clock: sim.clock,
       file: rideFiles.file(crypto.randomUUID()),
@@ -623,12 +625,12 @@ export function RideScreen({
             {state &&
             !over &&
             state.heartRate === "dropped" &&
-            sim.strap.connected ? (
+            strapToPair?.connected ? (
               <Button
                 onClick={() =>
                   act(
                     "Heart-rate strap paired",
-                    ride.pairHeartRateStrap(sim.strap),
+                    ride.pairHeartRateStrap(strapToPair),
                   )
                 }
               >
