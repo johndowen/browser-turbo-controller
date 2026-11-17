@@ -195,8 +195,8 @@ describe("limits of the notation, explained plainly", () => {
   });
 
   it("explains a heart rate target", () => {
-    expect(messages("-5m 140hr")[0]).toMatch(
-      /^1: .*[Hh]eart rate.*not supported/,
+    expect(messages("-5m 140bpm")[0]).toMatch(
+      /^1: .*[Hh]eart-rate Step.*at least 10 minutes/,
     );
   });
 
