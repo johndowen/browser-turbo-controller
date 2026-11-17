@@ -65,10 +65,13 @@ describe("Settings signed-in state (#534)", () => {
         throw new Error("SecurityError");
       },
     });
-    const { loadAuth } = await import("./auth.js");
-    await expect(loadAuth()).rejects.not.toThrow(/SecurityError/);
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
+    try {
+      const { loadAuth } = await import("./auth.js");
+      await expect(loadAuth()).rejects.not.toThrow(/SecurityError/);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });
 
