@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { describeDoor, doorOfFiles } from "./door.mjs";
 
 export const ATTRIBUTION =
   "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
@@ -49,15 +50,13 @@ export function prBodyProblems(body) {
   return problems;
 }
 
-const ONE_WAY =
-  /^(\.github\/|vercel\.json|\.env|.*migrations?\/|.*schema\.|.*clerk)/i;
-
 export function buildPrBody({ branch, commits, files }) {
-  const oneWay = files.filter((f) => ONE_WAY.test(f));
-  const door = oneWay.length ? "one-way" : "two-way";
-  const blast = oneWay.length
-    ? `Touches settings, workflows or data that a revert does not undo: ${oneWay.slice(0, 5).join(", ")}.`
-    : `${files.length} changed file(s); a revert undoes it.`;
+  const verdict = doorOfFiles(files);
+  const door = verdict.door;
+  const blast =
+    door === "one-way"
+      ? `${describeDoor(verdict)} A revert does not undo it.`
+      : `${files.length} changed file(s); a revert undoes it.`;
   return [
     "## Summary",
     "",
