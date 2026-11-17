@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   checkViolations,
   deadCodeViolations,
+  filedPerRunLimit,
   humanLimit,
   planTickets,
   summary,
@@ -82,5 +83,25 @@ test("the merge and review prompts state the same human ticket limit as humanLim
     assert.ok(stated.length > 0, `${name} must state the human ticket limit`);
     for (const match of stated)
       assert.equal(Number(match[1]), humanLimit, name);
+  }
+});
+
+test("a run files at most the fixed number of tickets and says how many it left unfiled", () => {
+  const many = Array.from({ length: filedPerRunLimit + 3 }, (_, i) =>
+    agent(`t${i}`),
+  );
+  const plan = planTickets(many, [], 0);
+  assert.equal(plan.create.length, filedPerRunLimit);
+  assert.equal(plan.unfiled.length, 3);
+  assert.match(summary(many, plan), /3 finding\(s\) left unfiled/);
+});
+
+test("gardener tickets arrive without a branch group", () => {
+  const filed = [
+    ...checkViolations("check: a broke\n"),
+    ...deadCodeViolations([{ kind: "unused file", file: "a.ts" }]),
+  ];
+  for (const v of filed) {
+    assert.ok(!v.labels.some((l) => l.startsWith("branch:")), v.title);
   }
 });

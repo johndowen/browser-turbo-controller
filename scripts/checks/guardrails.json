@@ -170,5 +170,11 @@
     "kind": "mechanical",
     "check": "dead-code",
     "incident": "#516: the weekly dead-code run reported 44 exports at once, all used only inside their own file; now `pnpm dead-code` runs in `pnpm check` and in CI on every pull request"
+  },
+  {
+    "name": "A factory builds only the tickets grouped to its feature branch",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#514: 44 dead-code tickets matched a factory mid-way through another feature; `.sandcastle/grouping.test.ts` proves ungrouped, elsewhere-grouped and gardener tickets are never started, and preflight refuses a branch with no grouped tickets"
   }
 ]
