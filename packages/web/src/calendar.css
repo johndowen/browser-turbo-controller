@@ -3,6 +3,8 @@
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-3);
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 .calendar-week-total {
   display: flex;
@@ -128,10 +130,6 @@
 }
 .calendar-summary__facts {
   color: var(--color-muted);
-}
-.calendar-week {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
 }
 .calendar-weeks__note {
   text-align: center;
