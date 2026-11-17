@@ -10,6 +10,7 @@ humans="$(gh issue list --label ready-for-human --assignee @me --state open --li
 limit="$(node --input-type=module -e 'import { humanLimit } from "./scripts/gardener/plan.mjs"; console.log(humanLimit)')"
 if [ "$humans" -gt "$limit" ]; then echo "your human queue: $humans of $limit (OVER the limit)"; else echo "your human queue: $humans of $limit"; fi
 if pgrep -f 'tsx .sandcastle/main.ts' >/dev/null; then echo "loop: RUNNING"; else echo "loop: not running"; fi
+pnpm --silent exec tsx .sandcastle/concurrency.ts --status || true
 if [ "$kind" = "docker" ]; then
   echo "containers:"
   docker ps --format '  {{.Names}}  {{.Status}}'
