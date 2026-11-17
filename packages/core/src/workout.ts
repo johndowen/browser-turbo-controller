@@ -49,18 +49,19 @@ function heartRateZoneOfPercent(percent: number): number {
 }
 
 function startPercentFor(heartRatePercent: number): number {
-  let previous = START_ANCHORS[0];
-  if (!previous || heartRatePercent <= previous[0]) return previous?.[1] ?? 65;
-  for (const anchor of START_ANCHORS.slice(1)) {
-    if (heartRatePercent <= anchor[0])
-      return (
-        previous[1] +
-        ((heartRatePercent - previous[0]) / (anchor[0] - previous[0])) *
-          (anchor[1] - previous[1])
-      );
-    previous = anchor;
+  const first = START_ANCHORS[0];
+  const last = START_ANCHORS[START_ANCHORS.length - 1];
+  if (!first || !last) return FALLBACK_START_PERCENT;
+  if (heartRatePercent <= first[0]) return first[1];
+  if (heartRatePercent >= last[0]) return last[1];
+  for (let i = 1; i < START_ANCHORS.length; i++) {
+    const lower = START_ANCHORS[i - 1];
+    const upper = START_ANCHORS[i];
+    if (!lower || !upper || heartRatePercent > upper[0]) continue;
+    const fraction = (heartRatePercent - lower[0]) / (upper[0] - lower[0]);
+    return lower[1] + fraction * (upper[1] - lower[1]);
   }
-  return previous[1];
+  return last[1];
 }
 
 export function heartRateTargetText(h: HeartRateTarget): string {
