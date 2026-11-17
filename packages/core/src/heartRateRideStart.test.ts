@@ -30,6 +30,6 @@ describe("a Ride starts a Heart-rate Step at the scaled starting power", () => {
   it("The Ride starts a Heart-rate Step at the scaled starting power.", () => {
     const low = startingTarget("-70m 140bpm");
     expect(low).toBeGreaterThan(0);
-    expect(startingTarget("-70m 150bpm")).toBeGreaterThan(low);
+    expect(startingTarget("-70m 145bpm")).toBeGreaterThan(low);
   });
 });
