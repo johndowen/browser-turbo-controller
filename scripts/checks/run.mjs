@@ -16,6 +16,11 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
+import {
+  newAdrProblems,
+  proseRuleProblems,
+  readyAssigneeProblems,
+} from "./factoryRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
@@ -84,6 +89,13 @@ for (const name of files.filter(
 
 problems.push(...adrProblems(readdirSync("docs/adr")));
 
+problems.push(
+  ...newAdrProblems(
+    readdirSync("docs/adr"),
+    readFileSync("scripts/checks/adr-baseline.txt", "utf8"),
+  ),
+);
+
 const ownerProblem = existsSync("factory.settings.json")
   ? securityOwnerProblem(readFileSync("factory.settings.json", "utf8"))
   : "factory.settings.json is missing. It names the security owner (ADR 0016).";
@@ -93,6 +105,16 @@ for (const path of listFiles(".")) {
   if (path && path !== "pnpm-lock.yaml") {
     problems.push(...commentProblems(path, readFileSync(path, "utf8")));
   }
+}
+
+for (const path of listFiles(".").filter(
+  (f) =>
+    /^(?:\.sandcastle|scripts|\.github)\//.test(f) &&
+    /\.(?:md|mjs|ts|ya?ml)$/.test(f) &&
+    !/\.test\.(?:mjs|ts)$/.test(f) &&
+    f !== "scripts/checks/factoryRules.mjs",
+)) {
+  problems.push(...readyAssigneeProblems(path, readFileSync(path, "utf8")));
 }
 
 const docFiles = [
@@ -163,6 +185,13 @@ problems.push(
   ...guardrailProblems(
     readFileSync("scripts/checks/guardrails.json", "utf8"),
     knownChecks,
+  ),
+);
+
+problems.push(
+  ...proseRuleProblems(
+    readFileSync("scripts/checks/guardrails.json", "utf8"),
+    readFileSync("CLAUDE.md", "utf8"),
   ),
 );
 

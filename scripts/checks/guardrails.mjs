@@ -17,6 +17,8 @@ export const knownChecks = [
   "layout-sweep",
   "secret-scan",
   "pr-body",
+  "new-adrs",
+  "ready-assignee",
 ];
 
 function entryProblems(entry, label, checks) {

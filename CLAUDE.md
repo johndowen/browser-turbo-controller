@@ -17,6 +17,16 @@ Features are built by the Sandcastle factory, not by hand. Tickets and specs liv
 - **Security lane:** every `security` ticket belongs to the one security owner named in `factory.settings.json` (`securityOwner`; a missing or invalid value is an error, never a fallback). The owner runs them between features with `FACTORY_FILTER="assignee:@me label:security"` on a fresh `security/<name>` branch (`scripts/new-worktree.sh security/<name>`, same worktree path, so switch lanes rather than hold both), shipped by pull request and discarded once merged. Preflight refuses a filter that disagrees with the branch. Security human tickets count against the owner's 8 (ADR 0016).
 - **Release:** after a pull request merges, CI re-runs on `main`, advances `release` when green, and deploys to Vercel production from `deploy.yml` (`docs/adr/0007-production-is-a-release-branch-promoted-by-green-ci.md`, `docs/adr/0011-changes-reach-main-through-pull-requests.md`).
 
+## Owner rules
+
+Every rule the owner has given an agent lives here or in a check, never only in session memory. `docs/owner-rules.md` lists each rule and where it lives; `scripts/checks/guardrails.json` links each to its check or its reason.
+
+- **Owner plans specs; the factory agent does the housekeeping.** The owner plans feature specs. The factory agent runs hardening, gardening, logging and spec housekeeping on its own.
+- **Two-way doors are shipped without asking; the owner gets one batch.** A factory agent may launch, ship and merge a two-way-door pull request without asking. It brings the owner only one-way doors, human checks and feature decisions, together in one batch.
+- **Tickets are named by number and title.** Say `#531 Owner rules ...`, never the title alone, when talking to the owner.
+- **No code comments** (check `comments`) and **no new ADRs** (check `new-adrs`).
+- **Factory tickets are assigned to their own developer.** The factory labels a ticket `ready-for-agent` only when it is assigned to the developer it runs for (check `ready-assignee`).
+
 ## UX standard
 
 Every screen follows `.sandcastle/UX_STANDARD.md` (guided, uncluttered screens). The plan, implement and review prompts point at it, and review rejects breaches.
