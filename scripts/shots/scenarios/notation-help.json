@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    { "shot": "notation-help" }
+  ]
+}

@@ -927,6 +927,20 @@ test("the Workout builder with a Heart-rate Step fit the width", async ({
   ).toEqual([]);
 });
 
+test("the Text mode editor with the notation help fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await openBlankWorkout(page);
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(page.getByText("-40m 82-87% LTHR")).toBeVisible();
+  await expect(page.getByText(/at least ten minutes long/)).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Text mode editor with notation help",
+  ).toEqual([]);
+});
+
 test("the Visual mode editor with a Heart-rate Step fits the width", async ({
   page,
 }) => {
