@@ -12,7 +12,7 @@ export function groupsOf(labels: string[]): string[] {
     .map((l) => l.slice(GROUP_PREFIX.length));
 }
 
-export function isGroupableBranch(branch: string): boolean {
+function isGroupableBranch(branch: string): boolean {
   return /^(feature|security)\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(branch);
 }
 
@@ -22,27 +22,15 @@ export function groupingRefusal(branch: string): string | null {
     : `"${branch}" is not a feature branch off main. Group tickets only to feature/<name> or security/<name>.`;
 }
 
-function ownGroup(
-  t: Ticket,
-  branch: string,
-): "here" | "elsewhere" | "ungrouped" | "split" {
-  const groups = groupsOf(t.labels);
-  if (groups.length === 0) return "ungrouped";
-  if (groups.length > 1) return "split";
-  return groups[0] === branch ? "here" : "elsewhere";
-}
-
 function groupReason(t: Ticket, branch: string): string | null {
-  switch (ownGroup(t, branch)) {
-    case "here":
-      return null;
-    case "ungrouped":
-      return `not grouped to a branch (add label ${groupLabel(branch)})`;
-    case "split":
-      return `grouped to more than one branch: ${groupsOf(t.labels).join(", ")}`;
-    case "elsewhere":
-      return `grouped to ${groupsOf(t.labels).join(", ")}`;
+  const groups = groupsOf(t.labels);
+  if (groups.length === 0) {
+    return `not grouped to a branch (add label ${groupLabel(branch)})`;
   }
+  if (groups.length > 1) {
+    return `grouped to more than one branch: ${groups.join(", ")}`;
+  }
+  return groups[0] === branch ? null : `grouped to ${groups.join(", ")}`;
 }
 
 export function startable(
