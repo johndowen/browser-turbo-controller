@@ -21,6 +21,35 @@ describe("Visual mode Heart-rate Steps", () => {
   const base = model("Main\n-10m 60%\n-5m ramp 40-70%\n");
   const first = { item: 0 };
 
+  it("Visual mode offers Power or Heart rate, with a Heart-rate Zone Z1 to Z4, a % of Threshold Heart Rate range, or bpm", () => {
+    for (const zone of [1, 2, 3, 4] as const) {
+      const edited = setHeartRateTarget(base, first, {
+        kind: "zone",
+        from: zone,
+        to: zone,
+        targetBpm: null,
+      });
+      expect(edited.items[0]).toMatchObject({
+        heartRate: { kind: "zone", from: zone },
+      });
+    }
+    const lthr = setHeartRateTarget(base, first, {
+      kind: "lthr",
+      from: 82,
+      to: 87,
+      targetBpm: null,
+    });
+    expect(lthr.items[0]).toMatchObject({ heartRate: { kind: "lthr" } });
+    const bpm = setHeartRateTarget(base, first, {
+      kind: "bpm",
+      from: 140,
+      to: 140,
+      targetBpm: 140,
+    });
+    expect(bpm.items[0]).toMatchObject({ heartRate: { kind: "bpm" } });
+    expect(setPowerTarget(bpm, first).items[0]).not.toHaveProperty("heartRate");
+  });
+
   it("Heart rate target forms round-trip between Visual mode and Text mode", () => {
     const forms = [
       { kind: "zone", from: 2, to: 2, targetBpm: null },
