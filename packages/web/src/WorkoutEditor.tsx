@@ -277,12 +277,16 @@ export function WorkoutEditor({
               <small className="wk-muted">
                 Steps look like <code>-10m 58%</code>,{" "}
                 <code>-10m ramp 30-80%</code> or <code>-3m 250w</code>. A
-                Heart-rate Step holds your heart rate instead of a power:{" "}
+                standalone <code>Nx</code> (<code>Sets 10x</code> or just{" "}
+                <code>10x</code>) repeats the Steps below it until a blank line
+                or the next label.
+              </small>
+            </p>
+            <p>
+              <small className="wk-muted">
+                A Heart-rate Step is steady and at least ten minutes long:{" "}
                 <code>-60m Z2 HR</code>, <code>-40m 82-87% LTHR</code> or{" "}
-                <code>-60m 140bpm</code>. A Heart-rate Step is steady and at
-                least ten minutes long. A standalone <code>Nx</code> (
-                <code>Sets 10x</code> or just <code>10x</code>) repeats the
-                Steps below it until a blank line or the next label.
+                <code>-60m 140bpm</code>.
               </small>
             </p>
           </>
