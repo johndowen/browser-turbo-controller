@@ -8,7 +8,7 @@ import {
   shownError,
 } from "./storage.js";
 
-function failingOpen(failures: number) {
+function failingOpen() {
   const open = vi.fn(() => {
     const req: { error: DOMException; onerror?: () => void } = {
       error: new DOMException("Unable to open cursor", "UnknownError"),
@@ -17,14 +17,14 @@ function failingOpen(failures: number) {
     return req;
   });
   vi.stubGlobal("indexedDB", { open });
-  return { open, failures };
+  return { open };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("browser storage failure", () => {
   it("retries a failed open once, then gives a plain message with no raw browser text (open path)", async () => {
-    const { open } = failingOpen(2);
+    const { open } = failingOpen();
     const seen = vi.fn();
     const stop = onStorageFailure(seen);
     const error = await indexedDbLibraryStore().catch((e: unknown) => e);

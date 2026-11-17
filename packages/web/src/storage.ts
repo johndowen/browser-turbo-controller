@@ -70,12 +70,10 @@ export function onStorageFailure(listener: () => void): () => void {
   failureListeners.add(listener);
   return () => failureListeners.delete(listener);
 }
-export const shownError = (e: unknown): string =>
-  e instanceof BrowserStorageError
-    ? ""
-    : e instanceof Error
-      ? e.message
-      : String(e);
+export function shownError(e: unknown): string {
+  if (e instanceof BrowserStorageError) return "";
+  return e instanceof Error ? e.message : String(e);
+}
 
 let database: Promise<IDBDatabase> | null = null;
 const shared = () => (database ??= openDatabase());

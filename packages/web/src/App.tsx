@@ -65,7 +65,6 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import {
-  BrowserStorageError,
   indexedDbLibraryStore,
   indexedDbRideFileStore,
   onStorageFailure,
@@ -85,12 +84,7 @@ import {
 } from "./welcomeFlow.js";
 import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
-const message = (e: unknown) =>
-  e instanceof BrowserStorageError
-    ? STORAGE_UNAVAILABLE_MESSAGE
-    : e instanceof Error
-      ? e.message
-      : String(e);
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
