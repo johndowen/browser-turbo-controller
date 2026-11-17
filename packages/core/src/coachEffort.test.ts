@@ -144,6 +144,27 @@ describe("Coach effort cues", () => {
     }
   });
 
+  it("keeps the effort thresholds and gaps as settings in one place", () => {
+    expect(Object.keys(COACH_TUNING)).toEqual(
+      expect.arrayContaining([
+        "powerLevelFrom",
+        "heartRateLevelFromPercent",
+        "gapSecondsByLevel",
+        "minimumGapSeconds",
+        "countdownMarks",
+      ]),
+    );
+    const s = session();
+    s.run(120);
+    const level = (ratio: number) => {
+      s.run(15, 200 * ratio);
+      return effortLevel(s.ride.state, null);
+    };
+    const [l1, , , l4] = COACH_TUNING.powerLevelFrom;
+    expect(level(l1 + 0.02)).toBeGreaterThanOrEqual(1);
+    expect(level(l4 + 0.1)).toBe(4);
+  });
+
   it("is silent while Paused", () => {
     const s = session();
     s.run(150, 300);
