@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { describeDoor, doorOfFiles } from "./door.mjs";
+import { describeDoor, doorOfFiles, GENERATED_MARKER } from "./door.mjs";
 
 export const ATTRIBUTION =
   "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
@@ -72,6 +72,7 @@ export function buildPrBody({ branch, commits, files }) {
     `- **Blast Radius:** ${blast}`,
     "",
     ATTRIBUTION,
+    GENERATED_MARKER,
     "",
   ].join("\n");
 }

@@ -21,7 +21,8 @@ DOOR="$SELF/../ci/door.mjs"
 while :; do
   checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true
   [ -n "$checks" ] || checks='[]'
-  verdict="$(CHECKS_JSON="$checks" node "$DOOR" --decide origin/main)"
+  body="$(gh pr view "$pr" --json body --jq .body)"
+  verdict="$(PR_BODY="$body" CHECKS_JSON="$checks" node "$DOOR" --decide origin/main)"
   echo "$verdict"
   case "$verdict" in
     merge:*) break ;;

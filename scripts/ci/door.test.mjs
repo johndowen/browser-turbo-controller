@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { doorOfFiles, mergeDecision } from "./door.mjs";
+import { doorOfFiles, GENERATED_MARKER, mergeDecision } from "./door.mjs";
 
 const green = [{ name: "check", bucket: "pass" }];
 
@@ -58,6 +58,31 @@ describe("door check", () => {
       body: "Door: two-way",
     });
     assert.equal(d.action, "hold");
+  });
+  it("a body declaring one-way holds even when no path matches", () => {
+    const d = mergeDecision({
+      files: ["README.md"],
+      checks: green,
+      body: "## Merge Danger\n\n- **Door:** one-way\n- **Blast Radius:** x\n",
+    });
+    assert.equal(d.action, "hold");
+  });
+  it("a body declaring two-way holds when a path matches a one-way rule", () => {
+    const d = mergeDecision({
+      files: ["vercel.json"],
+      checks: green,
+      body: "## Merge Danger\n\n- **Door:** two-way\n",
+    });
+    assert.equal(d.action, "hold");
+  });
+  it("ship does not merge the body it generated", () => {
+    const d = mergeDecision({
+      files: ["README.md"],
+      checks: green,
+      body: `## Merge Danger\n\n- **Door:** two-way\n${GENERATED_MARKER}\n`,
+    });
+    assert.equal(d.action, "hold");
+    assert.match(d.reason, /pull request template/);
   });
   it("ship merges with a merge commit only on a merge verdict", () => {
     const sh = readFileSync(

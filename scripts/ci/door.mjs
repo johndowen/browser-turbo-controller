@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { doorOf } from "./pr-body.mjs";
+
+export const GENERATED_MARKER = "<!-- ship-generated-body -->";
 
 const ONE_WAY_RULES = [
   [/(^|\/)migrations?\//i, "migrates or deletes data"],
@@ -36,12 +39,24 @@ export function describeDoor({ door, reasons }) {
   return `one-way: ${list}.`;
 }
 
-export function mergeDecision({ files, checks }) {
+export function mergeDecision({ files, checks, body }) {
   const verdict = doorOfFiles(files);
+  if (verdict.door === "two-way" && body != null && doorOf(body) === "one-way")
+    return {
+      action: "hold",
+      reason:
+        "One-way door, left open for the owner: the pull request body declares a one-way Door.",
+    };
   if (verdict.door === "one-way")
     return {
       action: "hold",
       reason: `One-way door, left open for the owner: ${describeDoor(verdict)}`,
+    };
+  if (body?.includes(GENERATED_MARKER))
+    return {
+      action: "hold",
+      reason:
+        "Not merging the body ship generated: write the real body to the pull request template first.",
     };
   if (checks.length === 0)
     return { action: "wait", reason: "No CI checks have reported yet." };
@@ -70,7 +85,11 @@ function main(argv) {
     .filter(Boolean);
   if (argv[0] === "--decide") {
     const checks = JSON.parse(process.env.CHECKS_JSON || "[]");
-    const d = mergeDecision({ files, checks });
+    const d = mergeDecision({
+      files,
+      checks,
+      body: process.env.PR_BODY,
+    });
     console.log(`${d.action}: ${d.reason}`);
   } else {
     console.error("usage: door.mjs --decide [base]");
