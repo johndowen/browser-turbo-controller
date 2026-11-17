@@ -1,10 +1,10 @@
 const CREATE = /issue["',\s]+create/;
 
 function spans(line) {
-  const found = [];
-  const pattern = /issue (?:create|edit)\b[^`]*/g;
-  for (const m of line.matchAll(pattern)) found.push(m[0]);
-  return found;
+  return Array.from(
+    line.matchAll(/issue (?:create|edit)\b[^`]*/g),
+    (m) => m[0],
+  );
 }
 
 export function readyAssigneeProblems(path, src) {
