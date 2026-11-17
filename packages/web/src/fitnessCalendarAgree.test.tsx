@@ -85,3 +85,27 @@ describe("Fitness screen with imported Rides before a recent Starting form", () 
     expect(out).not.toContain("Daily Load");
   });
 });
+
+describe("Fitness chart next month range", () => {
+  it("offers next month and shows the Calendar's projected values", () => {
+    const rides = [ride(1, 80), ride(3, 60), ride(8, 90), ride(10, 70)];
+    const tc = trainingCalendar({
+      rides,
+      plans: [{ date: "2030-01-15", name: "P", text: "10m 50%", load: 100 }],
+      today: "2030-01-12",
+    });
+    const out = renderToStaticMarkup(
+      <FitnessBody
+        series={tc.series}
+        forecast={tc.forecast}
+        error={null}
+        onStartRide={() => undefined}
+        initialRange="next month"
+      />,
+    );
+    expect(out).toContain("next month");
+    expect(out).toContain("projected");
+    expect(tc.forecast.at(-1)?.date).toBe("2030-02-11");
+    expect(text(out)).toContain("to 2030-02-11");
+  });
+});

@@ -1,1 +1,19 @@
-{ "steps": [{ "click": "Fitness" }, { "shot": "fitness" }] }
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "click": "+1 min" },
+    { "click": "+1 min" },
+    { "click": "Finish" },
+    { "click": "Back to library" },
+    { "click": "Fitness" },
+    { "shot": "fitness" }
+  ]
+}

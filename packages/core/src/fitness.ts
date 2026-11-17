@@ -75,17 +75,33 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
       firstLoad = day;
   const given =
     input.start && input.start.date <= input.finalDay ? input.start : undefined;
-  const start =
+  const first =
     given && (firstLoad === undefined || given.date <= firstLoad)
-      ? given
-      : undefined;
-  const first = start?.date ?? firstLoad;
+      ? given.date
+      : firstLoad;
   if (first === undefined || first > input.finalDay) return [];
 
-  let fitness = start?.fitness ?? 0;
-  let fatigue = start?.fatigue ?? 0;
   const keepFitness = Math.exp(-1 / FITNESS_DAYS);
   const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
+  let fitness = 0;
+  let fatigue = 0;
+  if (given && given.date <= first) {
+    fitness = given.fitness;
+    fatigue = given.fatigue;
+  } else if (given) {
+    let gainFitness = 0;
+    let gainFatigue = 0;
+    let days = 0;
+    const until = parseDate(given.date);
+    for (let day = parseDate(first); day < until; day = addDays(day, 1)) {
+      const load = loads.get(dateKey(day)) ?? 0;
+      gainFitness = gainFitness * keepFitness + load * (1 - keepFitness);
+      gainFatigue = gainFatigue * keepFatigue + load * (1 - keepFatigue);
+      days += 1;
+    }
+    fitness = Math.max(0, (given.fitness - gainFitness) / keepFitness ** days);
+    fatigue = Math.max(0, (given.fatigue - gainFatigue) / keepFatigue ** days);
+  }
   const series: FitnessDay[] = [];
   const last = parseDate(input.finalDay);
   for (let day = parseDate(first); day <= last; day = addDays(day, 1)) {
@@ -117,12 +133,18 @@ export function formZone(form: number): FormZone {
   return FORM_ZONES.find((z) => form >= z.from)!;
 }
 
-export type FitnessRange = "6 weeks" | "6 months" | "1 year" | "all";
+export type FitnessRange =
+  | "6 weeks"
+  | "6 months"
+  | "1 year"
+  | "all"
+  | "next month";
 export const FITNESS_RANGES: readonly FitnessRange[] = [
   "6 weeks",
   "6 months",
   "1 year",
   "all",
+  "next month",
 ];
 
 export const MIN_FITNESS_DAYS = 7;
@@ -132,12 +154,15 @@ export function fitnessWindow(
   range: FitnessRange,
 ): FitnessDay[] {
   const last = series[series.length - 1];
-  if (!last || range === "all") return [...series];
+  if (!last || range === "all" || range === "next month") return [...series];
   const from = dateKey(firstDayOfRange(parseDate(last.date), range));
   return series.filter((d) => d.date >= from);
 }
 
-function firstDayOfRange(end: Date, range: Exclude<FitnessRange, "all">): Date {
+function firstDayOfRange(
+  end: Date,
+  range: Exclude<FitnessRange, "all" | "next month">,
+): Date {
   switch (range) {
     case "6 weeks":
       return addDays(end, -(6 * 7 - 1));
@@ -175,4 +200,18 @@ export function stepDay(
   if (count === 0) return 0;
   const from = index ?? (delta < 0 ? count : -1);
   return Math.min(count - 1, Math.max(0, from + delta));
+}
+
+const FORECAST_CONTEXT_DAYS = 14;
+
+export function forecastWindow(
+  series: readonly FitnessDay[],
+  forecast: readonly FitnessDay[],
+): { days: FitnessDay[]; today: string } | null {
+  const last = series[series.length - 1];
+  if (!last) return null;
+  const from = dateKey(addDays(parseDate(last.date), -FORECAST_CONTEXT_DAYS));
+  const ridden = series.filter((d) => d.date >= from);
+  const ahead = forecast.filter((d) => d.date > last.date);
+  return { days: [...ridden, ...ahead], today: last.date };
 }

@@ -4,6 +4,8 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
+  type Analysis,
+  analyseRide,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -12,14 +14,19 @@ import {
   type FormZone,
   fitnessStart,
   fitnessWindow,
+  forecastWindow,
   formZone,
   type Library,
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
+  type PowerBest,
+  powerBests,
+  type RideBests,
   type RideFileStore,
   type StartingForm,
   stepDay,
+  storedRideBests,
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +38,7 @@ import {
   PageHeader,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { AnalysisView } from "./RideHistory.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import "./fitness.css";
@@ -58,19 +66,32 @@ export function FitnessView({
   onStartRide: () => void;
 }) {
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
+  const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
+  const [bests, setBests] = useState<readonly RideBests[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Analysis | null>(null);
+
+  const openRide = async (id: string) => {
+    try {
+      setOpen(analyseRide(await rideFiles.read(id)));
+    } catch (e) {
+      setError(shownError(e));
+    }
+  };
 
   useEffect(() => {
     listRides(rideFiles).then(
-      (rides) =>
-        setSeries(
-          trainingCalendar({
-            rides,
-            plans: library.plans,
-            today: localDay(Date.now()),
-            start: fitnessStart(startingForm),
-          }).series,
-        ),
+      (rides) => {
+        storedRideBests(rideFiles, rides).then(setBests, () => undefined);
+        const tc = trainingCalendar({
+          rides,
+          plans: library.plans,
+          today: localDay(Date.now()),
+          start: fitnessStart(startingForm),
+        });
+        setSeries(tc.series);
+        setForecast(tc.forecast);
+      },
       (e: unknown) => setError(shownError(e)),
     );
   }, [
@@ -81,29 +102,51 @@ export function FitnessView({
     startingForm?.fatigue,
   ]);
 
+  if (open)
+    return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
   return (
     <section className="fitness">
       <PageHeader
         title="Fitness"
         tagline="See how your training is building, and when to rest."
       />
-      <FitnessBody series={series} error={error} onStartRide={onStartRide} />
+      <FitnessBody
+        series={series}
+        forecast={forecast}
+        error={error}
+        onStartRide={onStartRide}
+        rideBests={bests}
+        weightKg={library.profileData.riderWeight}
+        onOpenRide={openRide}
+      />
     </section>
   );
 }
 
 export function FitnessBody({
   series,
+  forecast = [],
+  initialRange = "6 weeks",
   error,
   onStartRide,
+  rideBests = [],
+  weightKg,
+  onOpenRide = () => undefined,
 }: {
   series: readonly FitnessDay[] | null;
+  forecast?: readonly FitnessDay[];
+  initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
+  rideBests?: readonly RideBests[];
+  weightKg?: number | undefined;
+  onOpenRide?: (id: string) => void;
 }) {
-  const [range, setRange] = useState<FitnessRange>("6 weeks");
+  const [range, setRange] = useState<FitnessRange>(initialRange);
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
-  const days = series ? fitnessWindow(series, range) : [];
+  const ahead =
+    series && range === "next month" ? forecastWindow(series, forecast) : null;
+  const days = ahead?.days ?? (series ? fitnessWindow(series, range) : []);
   const todayZone = today ? formZone(today.form) : null;
   return (
     <>
@@ -159,18 +202,80 @@ export function FitnessBody({
                 onChange={setRange}
                 options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
-              <FitnessChart days={days} />
+              <FitnessChart days={days} today={ahead?.today ?? null} />
             </>
           )}
+          <PowerBestsCard
+            bests={powerBests(
+              rideBests,
+              series.length < MIN_FITNESS_DAYS ? null : (days[0]?.date ?? null),
+            )}
+            weightKg={weightKg}
+            onOpenRide={onOpenRide}
+          />
         </>
       ) : null}
     </>
   );
 }
 
+function PowerBestsCard({
+  bests,
+  weightKg,
+  onOpenRide,
+}: {
+  bests: readonly PowerBest[];
+  weightKg?: number | undefined;
+  onOpenRide: (id: string) => void;
+}) {
+  return (
+    <Card>
+      <h2>Best power</h2>
+      <dl className="fitness-bests">
+        {bests.map(({ seconds, label, best }) => (
+          <div key={seconds}>
+            <dt>{label}</dt>
+            <dd>
+              {best ? (
+                <>
+                  <strong>{Math.round(best.watts)} W</strong>{" "}
+                  {weightKg ? (
+                    <>
+                      <span className="fitness-bests-tag">
+                        {(best.watts / weightKg).toFixed(2)} W/kg
+                      </span>{" "}
+                    </>
+                  ) : null}
+                  <button type="button" onClick={() => onOpenRide(best.rideId)}>
+                    {localDay(best.startedAt)}
+                  </button>
+                  {best.outdoor && (
+                    <>
+                      {" "}
+                      <span className="fitness-bests-tag">Outdoor</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                `No ${label.replace(/s$/, "")} best yet`
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
-function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
+function FitnessChart({
+  days,
+  today,
+}: {
+  days: readonly FitnessDay[];
+  today: string | null;
+}) {
   const n = days.length;
   const [selected, setSelected] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
@@ -188,13 +293,33 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
   const readout = selected === null ? undefined : dayReadout(days, selected);
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
-  const path = (pick: (d: FitnessDay) => number, y: (v: number) => number) =>
+  const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
+  const path = (
+    pick: (d: FitnessDay) => number,
+    y: (v: number) => number,
+    from = 0,
+    to = n - 1,
+  ) =>
     days
+      .slice(from, to + 1)
       .map(
-        (d, i) =>
-          `${i === 0 ? "M" : "L"}${xPct(i, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
+        (d, k) =>
+          `${k === 0 ? "M" : "L"}${xPct(from + k, n).toFixed(2)} ${y(pick(d)).toFixed(2)}`,
       )
       .join(" ");
+  const lines = (
+    pick: (d: FitnessDay) => number,
+    y: (v: number) => number,
+    cls: string,
+  ) =>
+    todayIndex < 0 ? (
+      <path d={path(pick, y)} className={cls} />
+    ) : (
+      <>
+        <path d={path(pick, y, 0, todayIndex)} className={cls} />
+        <path d={path(pick, y, todayIndex)} className={`${cls} projected`} />
+      </>
+    );
   const lineY = (v: number) => 100 - (v / top) * 100;
 
   const formMax = Math.max(25, ...days.map((d) => d.form)) + 5;
@@ -270,11 +395,8 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
           aria-label="Fitness and Fatigue"
         >
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d={path((d) => d.fitness, lineY)} className="fitness-line" />
-            <path
-              d={path((d) => d.fatigue, lineY)}
-              className="fitness-line fatigue"
-            />
+            {lines((d) => d.fitness, lineY, "fitness-line")}
+            {lines((d) => d.fatigue, lineY, "fitness-line fatigue")}
           </svg>
         </div>
         <div className="fitness-legend">
@@ -309,10 +431,7 @@ function FitnessChart({ days }: { days: readonly FitnessDay[] }) {
             })}
           </svg>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path
-              d={path((d) => d.form, formY)}
-              className="fitness-line form"
-            />
+            {lines((d) => d.form, formY, "fitness-line form")}
           </svg>
         </div>
         <div className="fitness-legend">Form</div>

@@ -67,6 +67,7 @@ export interface TrainingCalendar {
   readonly links: readonly TrainingDay[];
   readonly series: readonly FitnessDay[];
   readonly projectedSeries: readonly FitnessDay[];
+  readonly forecast: readonly FitnessDay[];
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -84,6 +85,8 @@ const addDays = (key: string, n: number) => {
 };
 const mondayOf = (key: string) =>
   addDays(key, -((parseKey(key).getDay() + 6) % 7));
+
+const FORECAST_DAYS = 30;
 
 export function trainingCalendar(
   input: TrainingCalendarInput,
@@ -150,6 +153,7 @@ export function trainingCalendar(
       links,
       series,
       projectedSeries: [],
+      forecast: [],
     };
 
   const projectedLoads = new Map<string, number>(ridden);
@@ -160,6 +164,11 @@ export function trainingCalendar(
   const projectedSeries = fitnessSeries({
     loads: projectedLoads,
     finalDay: projectedFinal,
+    start,
+  });
+  const forecast = fitnessSeries({
+    loads: projectedLoads,
+    finalDay: addDays(today, FORECAST_DAYS),
     start,
   });
   const projectedByDay = new Map(projectedSeries.map((d) => [d.date, d]));
@@ -198,6 +207,7 @@ export function trainingCalendar(
       links,
       series,
       projectedSeries,
+      forecast,
     };
   const newest = [mondayOf(newestRide), mondayOf(today)].reduce((a, b) =>
     a.localeCompare(b) >= 0 ? a : b,
@@ -248,5 +258,6 @@ export function trainingCalendar(
     links,
     series,
     projectedSeries,
+    forecast,
   };
 }

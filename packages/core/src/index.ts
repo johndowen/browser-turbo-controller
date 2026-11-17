@@ -71,6 +71,7 @@ export {
   fitnessSeries,
   fitnessStart,
   fitnessWindow,
+  forecastWindow,
   formZone,
   localDay,
   MIN_FITNESS_DAYS,
@@ -174,6 +175,15 @@ export {
 } from "./patterns.js";
 export * from "./plannedWorkouts.js";
 export * from "./playerMusicProvider.js";
+export {
+  BEST_DURATIONS,
+  type BestWatts,
+  type PowerBest,
+  powerBests,
+  type RideBests,
+  rideBests,
+  storedRideBests,
+} from "./powerBests.js";
 export {
   isValidDate,
   MAX_FTP,
