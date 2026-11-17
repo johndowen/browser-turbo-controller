@@ -267,6 +267,7 @@ export function RideScreen({
     speaker?.tick({
       on: coach.on,
       volume: coach.volume,
+      coachStyle: coach.style,
       state: ride?.state ?? null,
       over: coachOver,
       thresholdHeartRate,
@@ -805,9 +806,11 @@ export function RideScreen({
         <RideCoachControls
           on={coach.on}
           volume={coach.volume}
+          coachStyle={coach.style}
           blocked={coachBlocked}
           onToggle={(on) => changeCoach({ ...coach, on })}
           onVolume={(volume) => changeCoach({ ...coach, volume })}
+          onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
         />
       ) : null}
 

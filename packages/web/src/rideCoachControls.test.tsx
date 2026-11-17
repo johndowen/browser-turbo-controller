@@ -8,9 +8,11 @@ const render = (on: boolean, blocked: boolean) =>
     <RideCoachControls
       on={on}
       volume={0.5}
+      coachStyle="calm"
       blocked={blocked}
       onToggle={noop}
       onVolume={noop}
+      onStyle={noop}
     />,
   );
 
@@ -27,5 +29,11 @@ describe("Ride Coach controls", () => {
   });
   it("stays quiet about speech while the Coach is off", () => {
     expect(render(false, true)).not.toContain("will not let");
+  });
+  it("offers every Coach style with the current one pressed", () => {
+    const html = render(false, false);
+    expect(html).toContain("Coach style");
+    expect(html).toContain("Drill sergeant");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Calm/);
   });
 });

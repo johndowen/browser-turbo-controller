@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   afterCue,
+  COACH_PHRASES,
+  COACH_STYLES,
   COACH_TUNING,
   type CoachCue,
+  type CoachStyle,
   coachCue,
   effortLevel,
+  isCoachStyle,
   memoryRideFile,
   newCoachHistory,
   Ride,
@@ -15,6 +19,7 @@ import {
 const WORKOUT = `Warmup\n-2m 50%\n\nMain\n-3m 100%\n\nRecover\n-2m 50%`;
 
 function session(strapBpm: number | null = null) {
+  let style: CoachStyle = "calm";
   const turbo = simulatedTurbo();
   const strap = strapBpm === null ? null : simulatedHeartRateStrap(strapBpm);
   let now = 1_700_000_000_000;
@@ -37,14 +42,28 @@ function session(strapBpm: number | null = null) {
     for (let i = 0; i < seconds; i++) {
       now += 1000;
       result.ride.tick();
-      const cue = coachCue(result.ride.state, history, strapBpm ? 160 : null);
+      const cue = coachCue(
+        result.ride.state,
+        history,
+        strapBpm ? 160 : null,
+        style,
+      );
       if (cue) {
         history = afterCue(history, cue, result.ride.state.workoutSeconds);
         spoken.push({ at: result.ride.state.workoutSeconds, cue });
       }
     }
   };
-  return { ride: result.ride, run, spoken, strap, turbo };
+  return {
+    ride: result.ride,
+    run,
+    spoken,
+    strap,
+    turbo,
+    setStyle: (next: CoachStyle) => {
+      style = next;
+    },
+  };
 }
 
 const nonHeadsUp = (s: { cue: CoachCue }[]) =>
@@ -170,5 +189,57 @@ describe("Coach effort cues", () => {
     s.run(150, 300);
     s.ride.pause();
     expect(coachCue(s.ride.state, newCoachHistory(), null)).toBeNull();
+  });
+});
+
+const allLines = (style: CoachStyle) =>
+  Object.values(COACH_PHRASES[style]).flat();
+
+const isLineOf = (style: CoachStyle, text: string) =>
+  allLines(style).some((line) => {
+    const [head = "", tail = ""] = line.split("{n}");
+    return line.includes("{n}")
+      ? text.startsWith(head) &&
+          text.endsWith(tail) &&
+          /^\d+$/.test(text.slice(head.length, text.length - tail.length))
+      : text === line;
+  });
+
+describe("Coach styles", () => {
+  it("recognises only the offered styles", () => {
+    expect(isCoachStyle("driving")).toBe(true);
+    expect(isCoachStyle("shouty")).toBe(false);
+  });
+
+  it("has lines for every cue kind in every style", () => {
+    for (const { value } of COACH_STYLES)
+      for (const lines of Object.values(COACH_PHRASES[value]))
+        expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(COACH_STYLES.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("speaks no line from another style", () => {
+    for (const { value } of COACH_STYLES) {
+      const s = session();
+      s.setStyle(value);
+      s.run(130, 100);
+      s.run(170, 260);
+      const said = nonHeadsUp(s.spoken);
+      expect(said.length).toBeGreaterThan(0);
+      for (const { cue } of said) expect(isLineOf(value, cue.text)).toBe(true);
+    }
+  });
+
+  it("changes style on the next cue", () => {
+    const s = session();
+    s.run(130, 100);
+    s.run(40, 260);
+    const before = nonHeadsUp(s.spoken).length;
+    s.setStyle("drill-sergeant");
+    s.run(60, 260);
+    const after = nonHeadsUp(s.spoken).slice(before);
+    expect(after.length).toBeGreaterThan(0);
+    for (const { cue } of after)
+      expect(isLineOf("drill-sergeant", cue.text)).toBe(true);
   });
 });

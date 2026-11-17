@@ -1,4 +1,9 @@
-import { COACH_PHRASES, type CoachLineKind } from "./coachPhrases.js";
+import {
+  COACH_PHRASES,
+  type CoachLineKind,
+  type CoachStyle,
+  DEFAULT_COACH_STYLE,
+} from "./coachPhrases.js";
 import { COACH_TUNING } from "./coachSettings.js";
 import { lapTable } from "./lapTable.js";
 import type { RideState } from "./ride.js";
@@ -132,9 +137,10 @@ export function effortLevel(
 function pick(
   kind: CoachLineKind,
   history: CoachHistory,
+  style: CoachStyle,
   fill: (line: string) => string = (line) => line,
 ): string {
-  const lines = COACH_PHRASES[kind].map(fill);
+  const lines = COACH_PHRASES[style][kind].map(fill);
   const fresh = lines.filter((l) => !history.recent.includes(l));
   const pool =
     fresh.length > 0 ? fresh : lines.filter((l) => l !== history.lastText);
@@ -145,6 +151,7 @@ export function coachCue(
   state: RideState,
   history: CoachHistory,
   thresholdHeartRate: number | null = null,
+  style: CoachStyle = DEFAULT_COACH_STYLE,
 ): CoachCue | null {
   if (state.phase !== "riding") return null;
   const headsUp = coachHeadsUp(state, history.announced);
@@ -158,7 +165,12 @@ export function coachCue(
     kind: CoachLineKind,
     key: string,
     fill?: (line: string) => string,
-  ): CoachCue => ({ stepIndex, kind, key, text: pick(kind, history, fill) });
+  ): CoachCue => ({
+    stepIndex,
+    kind,
+    key,
+    text: pick(kind, history, style, fill),
+  });
 
   const ended = rows.find((r) => {
     const end = r.startSeconds + r.durationSeconds;

@@ -1,10 +1,21 @@
+import {
+  type CoachStyle,
+  DEFAULT_COACH_STYLE,
+  isCoachStyle,
+} from "@turbo/core";
+
 export interface CoachSettings {
   readonly on: boolean;
   readonly volume: number;
+  readonly style: CoachStyle;
 }
 
 export const COACH_STORAGE_KEY = "turbo-coach";
-const DEFAULT_COACH: CoachSettings = { on: false, volume: 1 };
+const DEFAULT_COACH: CoachSettings = {
+  on: false,
+  volume: 1,
+  style: DEFAULT_COACH_STYLE,
+};
 
 export interface CoachStorage {
   getItem(key: string): string | null;
@@ -29,7 +40,9 @@ export function readCoach(
     if (typeof parsed !== "object" || parsed === null) return DEFAULT_COACH;
     const on = "on" in parsed ? parsed.on : false;
     const volume = "volume" in parsed ? parsed.volume : null;
+    const style = "style" in parsed ? parsed.style : null;
     return {
+      style: isCoachStyle(style) ? style : DEFAULT_COACH_STYLE,
       on: on === true,
       volume:
         typeof volume === "number" && volume >= 0 && volume <= 1

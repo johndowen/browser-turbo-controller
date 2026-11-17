@@ -11,6 +11,8 @@
     { "shot": "ride-coach-off" },
     { "click": "Coach off" },
     { "wait": 500 },
+    { "click": "Drill sergeant" },
+    { "wait": 300 },
     { "shot": "ride-coach-on" }
   ]
 }

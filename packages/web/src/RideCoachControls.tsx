@@ -1,11 +1,14 @@
-import { Button } from "./components.js";
+import { COACH_STYLES, type CoachStyle } from "@turbo/core";
+import { Button, FilterBar } from "./components.js";
 
 export interface RideCoachControlsProps {
   readonly on: boolean;
   readonly volume: number;
+  readonly coachStyle: CoachStyle;
   readonly blocked: boolean;
   readonly onToggle: (on: boolean) => void;
   readonly onVolume: (volume: number) => void;
+  readonly onStyle: (style: CoachStyle) => void;
 }
 
 export function RideCoachControls(props: RideCoachControlsProps) {
@@ -26,6 +29,12 @@ export function RideCoachControls(props: RideCoachControlsProps) {
           onChange={(e) => props.onVolume(Number(e.target.value) / 100)}
         />
       </label>
+      <FilterBar
+        label="Coach style"
+        options={COACH_STYLES}
+        value={props.coachStyle}
+        onChange={props.onStyle}
+      />
       {on && blocked ? (
         <p className="ride-coach-blocked" role="status">
           This browser will not let the Coach speak.

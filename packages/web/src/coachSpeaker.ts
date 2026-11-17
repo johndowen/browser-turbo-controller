@@ -1,6 +1,7 @@
 import {
   afterCue,
   type CoachCue,
+  type CoachStyle,
   coachCue,
   newCoachHistory,
   type RideState,
@@ -21,6 +22,7 @@ export interface CoachInput {
   readonly state: RideState | null;
   readonly over: boolean;
   readonly thresholdHeartRate?: number | null;
+  readonly coachStyle?: CoachStyle;
 }
 
 export function createCoachSpeaker(
@@ -47,7 +49,12 @@ export function createCoachSpeaker(
         return null;
       }
       if (speaking) return null;
-      const cue = coachCue(state, history, input.thresholdHeartRate ?? null);
+      const cue = coachCue(
+        state,
+        history,
+        input.thresholdHeartRate ?? null,
+        input.coachStyle,
+      );
       if (!cue) return null;
       history = afterCue(history, cue, state.workoutSeconds);
       speaking = true;

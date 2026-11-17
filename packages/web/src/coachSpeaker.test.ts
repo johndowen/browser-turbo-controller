@@ -119,13 +119,22 @@ describe("Coach settings", () => {
     setItem: () => undefined,
   });
   it("is off at the default volume with nothing saved", () => {
-    expect(readCoach(store(null))).toEqual({ on: false, volume: 1 });
+    expect(readCoach(store(null))).toEqual({
+      on: false,
+      volume: 1,
+      style: "calm",
+    });
   });
   it("falls back when the saved value is unreadable", () => {
-    expect(readCoach(store("{nope"))).toEqual({ on: false, volume: 1 });
+    expect(readCoach(store("{nope"))).toEqual({
+      on: false,
+      volume: 1,
+      style: "calm",
+    });
     expect(readCoach(store('{"on":"yes","volume":7}'))).toEqual({
       on: false,
       volume: 1,
+      style: "calm",
     });
   });
   it("survives a reload", () => {
@@ -134,8 +143,8 @@ describe("Coach settings", () => {
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => void data.set(k, v),
     };
-    saveCoach({ on: true, volume: 0.4 }, s);
+    saveCoach({ on: true, volume: 0.4, style: "calm" }, s);
     expect(data.has(COACH_STORAGE_KEY)).toBe(true);
-    expect(readCoach(s)).toEqual({ on: true, volume: 0.4 });
+    expect(readCoach(s)).toEqual({ on: true, volume: 0.4, style: "calm" });
   });
 });
