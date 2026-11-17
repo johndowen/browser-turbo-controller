@@ -19,7 +19,8 @@ pr="$existing"
 echo "$pr"
 DOOR="$SELF/../ci/door.mjs"
 while :; do
-  checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null || echo '[]')"
+  checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true
+  [ -n "$checks" ] || checks='[]'
   verdict="$(CHECKS_JSON="$checks" node "$DOOR" --decide origin/main)"
   echo "$verdict"
   case "$verdict" in
