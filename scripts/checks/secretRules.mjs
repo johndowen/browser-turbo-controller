@@ -1,10 +1,10 @@
 const secretName =
-  /^(?!VITE_)[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*?(?:_SECRET|_KEYS?|_TOKEN|_PASSWORD|_SECRET_KEY|DATABASE_URL)$/;
+  /^(?!VITE_)[A-Z][A-Z0-9_]*(?:_SECRET|_KEYS?|_TOKEN|_PASSWORD)$|^DATABASE_URL$/;
 
 export function readmeSecretSettings(readme) {
   const names = new Set();
   for (const m of readme.matchAll(/`([A-Z][A-Z0-9_]*)`/g)) {
-    if (secretName.test(m[1]) || m[1] === "DATABASE_URL") names.add(m[1]);
+    if (secretName.test(m[1])) names.add(m[1]);
   }
   return [...names].sort();
 }
