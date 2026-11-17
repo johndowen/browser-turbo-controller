@@ -274,3 +274,21 @@ describe("Workouts redesign", () => {
     expect(html).toContain("Endurance");
   });
 });
+
+describe("Heart rate tag in the Library", () => {
+  it("shows the Heart rate tag beside the Zone tag only on a Workout with a Heart-rate Step", async () => {
+    const lib = await Library.open(
+      memoryLibraryStore(),
+      (() => {
+        let n = 0;
+        return () => `w${++n}`;
+      })(),
+    );
+    await lib.create("Zed Steady", "-30m Z2 HR");
+    await lib.create("Zed Power", "-30m 65%");
+    const html = render(lib, "mine");
+    expect(html.match(/wk-heart-rate-tag/g)).toHaveLength(1);
+    expect(html).toContain("Heart rate</span>");
+    expect(html).toContain(">TARGET<");
+  });
+});

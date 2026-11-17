@@ -29,6 +29,14 @@ export function mainZoneOfPercent(
   return ZONES[0] ?? null;
 }
 
+export function hasHeartRateStep(
+  text: string,
+  thresholdHeartRate: number | null = null,
+): boolean {
+  const parsed = parseWorkout(text, thresholdHeartRate);
+  return parsed.ok && parsed.workout.steps.some((s) => s.heartRate);
+}
+
 export interface DurationBand {
   readonly id: string;
   readonly label: string;

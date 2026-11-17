@@ -3,6 +3,7 @@ import {
   DURATION_BANDS,
   durationBand,
   findStarterWorkout,
+  hasHeartRateStep,
   type Library,
   localDay,
   mainZone,
@@ -35,6 +36,7 @@ export const CLEARED_FILTERS = {
   query: "",
   source: "all",
   zone: null,
+  heartRate: null,
   band: null,
 } as const;
 
@@ -115,6 +117,9 @@ export function WorkoutsScreen({
   const [source, setSource] = useState<Source>(initialSource);
   const [query, setQuery] = useState(initialQuery);
   const [zoneId, setZoneId] = useState<string | null>(initialZone);
+  const [heartRateOnly, setHeartRateOnly] = useState<string | null>(
+    CLEARED_FILTERS.heartRate,
+  );
   const [bandId, setBandId] = useState<string | null>(initialBand);
   const [view, setView] = useState<View>(initialView);
   const [notice, setNotice] = useState<string | null>(null);
@@ -297,15 +302,22 @@ export function WorkoutsScreen({
       mainZone(c.text, ftp, thresholdHeartRate)?.id !== zoneId
     )
       return false;
+    if (heartRateOnly !== null && !hasHeartRateStep(c.text, thresholdHeartRate))
+      return false;
     if (bandId === null) return true;
     const s = summarise(c.text, ftp, thresholdHeartRate);
     return s !== null && durationBand(s.durationSeconds).id === bandId;
   });
-  const filtering = needle !== "" || zoneId !== null || bandId !== null;
+  const filtering =
+    needle !== "" ||
+    zoneId !== null ||
+    heartRateOnly !== null ||
+    bandId !== null;
   const clearFilters = () => {
     setQuery(CLEARED_FILTERS.query);
     setSource(CLEARED_FILTERS.source);
     setZoneId(CLEARED_FILTERS.zone);
+    setHeartRateOnly(CLEARED_FILTERS.heartRate);
     setBandId(CLEARED_FILTERS.band);
   };
   return (
@@ -361,6 +373,13 @@ export function WorkoutsScreen({
           }))}
         />
         <FilterBar
+          label="Target"
+          heading="TARGET"
+          value={heartRateOnly}
+          onChange={(v) => setHeartRateOnly(v === heartRateOnly ? null : v)}
+          options={[{ value: "hr", label: "Heart rate" }]}
+        />
+        <FilterBar
           label="Duration"
           heading="DURATION"
           value={bandId}
@@ -390,7 +409,7 @@ export function WorkoutsScreen({
           }
           actions={
             <Button onClick={clearFilters}>
-              {zoneId !== null || bandId !== null
+              {zoneId !== null || heartRateOnly !== null || bandId !== null
                 ? "Clear filters"
                 : "Show all Workouts"}
             </Button>
@@ -405,6 +424,7 @@ export function WorkoutsScreen({
           {cards.map((c) => {
             const s = summarise(c.text, ftp, thresholdHeartRate);
             const zone = mainZone(c.text, ftp, thresholdHeartRate);
+            const heartRate = hasHeartRateStep(c.text, thresholdHeartRate);
             return (
               <li key={c.key}>
                 <Card
@@ -429,12 +449,23 @@ export function WorkoutsScreen({
                       colour={zone?.colour ?? "var(--color-accent)"}
                     />
                   ) : null}
-                  {zone ? (
-                    <span
-                      className="wk-zone-pill"
-                      ref={(el) => el?.style.setProperty("--zone", zone.colour)}
-                    >
-                      {zone.name}
+                  {zone || heartRate ? (
+                    <span className="wk-tags">
+                      {zone ? (
+                        <span
+                          className="wk-zone-pill"
+                          ref={(el) =>
+                            el?.style.setProperty("--zone", zone.colour)
+                          }
+                        >
+                          {zone.name}
+                        </span>
+                      ) : null}
+                      {heartRate ? (
+                        <span className="wk-zone-pill wk-heart-rate-tag">
+                          Heart rate
+                        </span>
+                      ) : null}
                     </span>
                   ) : null}
                 </Card>

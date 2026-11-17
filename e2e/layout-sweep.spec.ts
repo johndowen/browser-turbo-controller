@@ -1275,3 +1275,33 @@ test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
   await expect(page.getByText("140 → 142 bpm")).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, adjusted Lap").toEqual([]);
 });
+
+test("the Workout Library with a Heart rate tag and filter fits the width and filters", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  const cards = page.locator(".wk-grid > li");
+  const all = await cards.count();
+  await expect(page.locator(".wk-heart-rate-tag").first()).toBeVisible();
+  expect(await layoutFaults(page), "Library with tag").toEqual([]);
+  const filter = page
+    .getByRole("group", { name: "Target", exact: true })
+    .getByRole("button", { name: "Heart rate", exact: true });
+  await filter.click();
+  expect(await layoutFaults(page), "Library filtered").toEqual([]);
+  const tagged = await cards.count();
+  expect(tagged).toBeGreaterThan(0);
+  expect(tagged).toBeLessThan(all);
+  await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(tagged);
+  await page
+    .getByRole("group", { name: "Type", exact: true })
+    .getByRole("button", { name: "Endurance", exact: true })
+    .click();
+  await expect(cards.first()).toBeVisible();
+  await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(
+    await cards.count(),
+  );
+});
