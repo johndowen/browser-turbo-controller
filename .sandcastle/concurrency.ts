@@ -84,14 +84,16 @@ function isLoad(value: unknown): value is Load {
   );
 }
 
+const NONE_RUNNING = "sandboxes: none running";
+
 export function describeLoad(text: string | undefined): string {
-  if (!text) return "sandboxes: none running";
+  if (!text) return NONE_RUNNING;
   try {
     const load: unknown = JSON.parse(text);
-    if (!isLoad(load)) return "sandboxes: none running";
+    if (!isLoad(load)) return NONE_RUNNING;
     return `sandboxes: ${load.running} running, ${load.waiting} waiting (limit ${load.limit})`;
   } catch {
-    return "sandboxes: none running";
+    return NONE_RUNNING;
   }
 }
 
