@@ -486,6 +486,22 @@ export function heartRateHold(s: RideState): HeartRateHoldView | null {
   };
 }
 
+function holdDirection(average: number, targetBpm: number): -1 | 0 | 1 {
+  if (average > targetBpm + HOLD_BAND_BPM) return -1;
+  if (average < targetBpm - HOLD_BAND_BPM) return 1;
+  return 0;
+}
+
+function holdLimit(
+  direction: -1 | 0 | 1,
+  offsetWatts: number,
+  room: number,
+): HoldLimit | null {
+  if (direction < 0 && offsetWatts <= -room) return "lowest";
+  if (direction > 0 && offsetWatts >= room) return "highest";
+  return null;
+}
+
 export function targetPower(s: RideState): number {
   if (s.phase !== "riding") return LOW_DEFAULT_WATTS;
   const planned =
@@ -771,22 +787,12 @@ export class Ride {
     const startingWatts = hold?.startingWatts ?? 0;
     const room = (startingWatts * HOLD_LIMIT_PERCENT) / 100;
     const change = (s.ftp * HOLD_CHANGE_PERCENT_OF_FTP) / 100;
-    const direction =
-      average > bpm + HOLD_BAND_BPM
-        ? -1
-        : average < bpm - HOLD_BAND_BPM
-          ? 1
-          : 0;
+    const direction = holdDirection(average, bpm);
     const offsetWatts = Math.min(
       room,
       Math.max(-room, (held?.offsetWatts ?? 0) + direction * change),
     );
-    const limit: HoldLimit | null =
-      direction < 0 && offsetWatts <= -room
-        ? "lowest"
-        : direction > 0 && offsetWatts >= room
-          ? "highest"
-          : null;
+    const limit = holdLimit(direction, offsetWatts, room);
     this.record({
       type: "hold",
       ts: this.now(),

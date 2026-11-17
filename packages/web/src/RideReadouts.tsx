@@ -113,6 +113,15 @@ export interface PowerDialProps {
   } | null;
 }
 
+function dialTargetText(
+  target: number | null,
+  heartRate: PowerDialProps["heartRate"],
+): string | null {
+  if (heartRate) return `Target ${heartRate.target} bpm`;
+  if (target === null) return null;
+  return `Target ${target} W`;
+}
+
 export function PowerDial({
   power,
   target,
@@ -123,6 +132,9 @@ export function PowerDial({
   const filled = arcFraction(power) * RING_SWEEP * RING_LENGTH;
   const angle = targetAngle(target);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
+  const shown = heartRate ? heartRate.bpm : power;
+  const dialValue = shown === null ? PLACEHOLDER : Math.round(shown);
+  const targetText = dialTargetText(target, heartRate);
   return (
     <div className={finished ? "ride-dial ride-dial-finished" : "ride-dial"}>
       <svg viewBox="0 0 220 220" aria-hidden="true">
@@ -173,21 +185,11 @@ export function PowerDial({
           aria-label={heartRate ? "Heart rate" : "Power"}
           aria-live="off"
         >
-          {heartRate
-            ? heartRate.bpm === null
-              ? PLACEHOLDER
-              : Math.round(heartRate.bpm)
-            : power === null
-              ? PLACEHOLDER
-              : Math.round(power)}
+          {dialValue}
         </output>
         <span className="ride-dial-unit">{heartRate ? "BPM" : "WATTS"}</span>
-        {heartRate ? (
-          <span className="ride-dial-target">
-            Target {heartRate.target} bpm
-          </span>
-        ) : target === null ? null : (
-          <span className="ride-dial-target">Target {target} W</span>
+        {targetText === null ? null : (
+          <span className="ride-dial-target">{targetText}</span>
         )}
         {zone === null ? null : <ZonePill {...zone} />}
       </div>
