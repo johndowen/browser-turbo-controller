@@ -1,0 +1,31 @@
+{
+  "steps": [
+    { "click": "Devices" },
+    { "click": "Pair a Remote" },
+    { "openRemote": true },
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Base\n-30m 140bpm\n\nEasy\n-5m 50%"
+      }
+    },
+    { "click": "Save" },
+    { "click": "Start ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "wait": 4000 },
+    { "use": "remote" },
+    { "wait": 2000 },
+    { "shot": "remote-heart-rate-settling" },
+    { "click": "+1 bpm" },
+    { "wait": 2000 },
+    { "shot": "remote-heart-rate-adjusted" }
+  ]
+}

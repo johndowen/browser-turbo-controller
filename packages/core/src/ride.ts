@@ -531,6 +531,29 @@ export function heartRateHold(s: RideState): HeartRateHoldView | null {
   };
 }
 
+export const HOLD_STATES = [
+  "settling",
+  "holding",
+  "limit",
+  "lost",
+  "none",
+] as const;
+export type HoldState = (typeof HOLD_STATES)[number];
+
+export function holdState(s: RideState): HoldState {
+  const hold = heartRateHold(s);
+  if (!hold) return "none";
+  const problem = heartRateProblem(s);
+  if (problem === "lost") return "lost";
+  if (problem) return "none";
+  if (hold.limit) return "limit";
+  const index = currentStep(s);
+  const held = s.hold?.stepIndex === index ? s.hold : null;
+  if (!held || held.nextEvalSecond - s.workoutSeconds > HOLD_INTERVAL_SECONDS)
+    return "settling";
+  return "holding";
+}
+
 export type HeartRateProblem = "lost" | "no-strap" | "no-threshold";
 
 function lostReading(samples: readonly RideSample[], index: number): boolean {

@@ -651,6 +651,45 @@ test("the Remote page fits the width paired to a Ride, paused and riding with re
   await context.close();
 });
 
+test("the Remote page fits the width with a Heart-rate Step running", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const connect = { timeout: 45_000 };
+  await completeSetup(page);
+  await saveWorkout(page, "Steady heart rate", "Base\n-30m 140bpm");
+  await page.goto("/devices");
+  await page
+    .locator(".devices__kind", { hasText: "Remote" })
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  const link = await page.locator(".remote-pairing__link").getAttribute("href");
+  if (!link) throw new Error("No pairing link shown");
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const phone = await context.newPage();
+  await phone.goto(link);
+  await expect(phone.getByText("No Ride in progress")).toBeVisible(connect);
+
+  await page.goto("/");
+  await reopenWorkout(page, "Steady heart rate");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(phone.getByText("Target 140 bpm")).toBeVisible(connect);
+  await expect(phone.locator(".remote-readouts__hold")).toContainText(
+    "Settling",
+  );
+  await phone.getByRole("button", { name: "+1 bpm", exact: true }).click();
+  await expect(phone.getByText("Target 141 bpm")).toBeVisible(connect);
+  expect(await layoutFaults(phone), "Remote, Heart-rate Step").toEqual([]);
+  await context.close();
+});
+
 test.describe("Welcome dialog offers signing in to a returning Rider", () => {
   test.use({ storageState: FRESH_STATE });
 

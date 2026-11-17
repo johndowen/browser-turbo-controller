@@ -1,4 +1,9 @@
-import { type RemoteReadings, ZONES } from "@turbo/core";
+import {
+  type HoldLimit,
+  type HoldState,
+  type RemoteReadings,
+  ZONES,
+} from "@turbo/core";
 import { useLayoutEffect, useRef } from "react";
 import { PLACEHOLDER, ReadoutTile } from "./RideReadouts.js";
 
@@ -7,45 +12,76 @@ export const STALE_AFTER_MS = 3000;
 const show = (value: number | null) =>
   value === null ? PLACEHOLDER : String(Math.round(value));
 
+export interface RemoteHold {
+  readonly targetHeartRate: number;
+  readonly state: HoldState;
+  readonly limit: HoldLimit | null;
+}
+
+function holdWords(hold: RemoteHold): string {
+  switch (hold.state) {
+    case "settling":
+      return "Settling: power waits while heart rate catches up.";
+    case "holding":
+      return "Holding your heart rate.";
+    case "limit":
+      return `Heart rate is ${hold.limit === "lowest" ? "above" : "below"} target at the ${hold.limit} power.`;
+    case "lost":
+      return "Heart rate is lost, so power is held where it is.";
+    case "none":
+      return "This Step rides its starting power.";
+  }
+}
+
 export function RemoteReadouts({
   readings,
+  hold = null,
 }: {
   readings: RemoteReadings | null;
+  hold?: RemoteHold | null;
 }) {
-  const power = useRef<HTMLOutputElement>(null);
-  const colour = readings
+  const big = useRef<HTMLOutputElement>(null);
+  const zoneColour = readings
     ? (ZONES.find((zone) => zone.id === readings.zone)?.colour ?? null)
     : null;
+  const colour = hold ? null : zoneColour;
   useLayoutEffect(() => {
-    if (colour) power.current?.style.setProperty("--zone-colour", colour);
-    else power.current?.style.removeProperty("--zone-colour");
+    if (colour) big.current?.style.setProperty("--zone-colour", colour);
+    else big.current?.style.removeProperty("--zone-colour");
   }, [colour]);
   const watts = readings?.power ?? null;
   const target = readings?.target ?? null;
+  const bpm = readings?.heartRate ?? null;
+  const value = hold ? bpm : watts;
+  let targetText = target === null ? "Target –" : `Target ${target} W`;
+  if (hold) targetText = `Target ${hold.targetHeartRate} bpm`;
   return (
     <section className="remote-readouts" aria-label="Readings">
       <div className="remote-readouts__power">
         <output
-          ref={power}
-          aria-label="Power"
+          ref={big}
+          aria-label={hold ? "Heart rate" : "Power"}
           aria-live="off"
           className="remote-readouts__watts"
         >
-          {show(watts)}
+          {show(value)}
         </output>
         <span className="remote-readouts__unit">
-          {watts === null ? "" : "W"}
+          {value === null ? "" : hold ? "bpm" : "W"}
         </span>
-        <span className="remote-readouts__target">
-          {target === null ? "Target –" : `Target ${target} W`}
-        </span>
+        <span className="remote-readouts__target">{targetText}</span>
       </div>
+      {hold ? (
+        <p className="remote-readouts__hold" role="status">
+          {holdWords(hold)}
+        </p>
+      ) : null}
       <div className="remote-readouts__tiles">
-        <ReadoutTile
-          label="Heart rate"
-          value={show(readings?.heartRate ?? null)}
-          unit="bpm"
-        />
+        {hold ? (
+          <ReadoutTile label="Power" value={show(watts)} unit="W" />
+        ) : (
+          <ReadoutTile label="Heart rate" value={show(bpm)} unit="bpm" />
+        )}
         <ReadoutTile
           label="Cadence"
           value={show(readings?.cadence ?? null)}

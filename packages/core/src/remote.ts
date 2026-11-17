@@ -1,8 +1,19 @@
 import { lapTable } from "./lapTable.js";
-import { type ActionResult, type Ride, targetPower } from "./ride.js";
+import {
+  type ActionResult,
+  HOLD_STATES,
+  type HoldLimit,
+  type HoldState,
+  heartRateHold,
+  holdState,
+  MAX_HEART_RATE_ADJUSTMENT,
+  MAX_INTENSITY_ADJUSTMENT,
+  type Ride,
+  targetPower,
+} from "./ride.js";
 import { ZONES, zoneOf } from "./zones.js";
 
-export const REMOTE_VERSION = 1;
+export const REMOTE_VERSION = 2;
 
 export type RemoteCommand =
   | "pause"
@@ -50,7 +61,16 @@ export interface RemoteMusic {
   readonly muted: boolean;
 }
 
+export type RemoteStepKind = "power" | "heart-rate";
+
 export interface RemoteRideStatus {
+  readonly stepKind: RemoteStepKind;
+  readonly targetHeartRate: number | null;
+  readonly heartRateAdjustment: number;
+  readonly canRaise: boolean;
+  readonly canLower: boolean;
+  readonly hold: HoldState;
+  readonly holdLimit: HoldLimit | null;
   readonly readings: RemoteReadings;
   readonly paused: boolean;
   readonly over: boolean;
@@ -108,13 +128,35 @@ function liveReadings(ride: Ride): RemoteReadings {
   };
 }
 
+function adjustability(ride: Ride) {
+  const state = ride.state;
+  const hold = heartRateHold(state);
+  if (hold) {
+    return {
+      canRaise: hold.adjustmentBpm < MAX_HEART_RATE_ADJUSTMENT,
+      canLower: hold.adjustmentBpm > -MAX_HEART_RATE_ADJUSTMENT,
+    };
+  }
+  return {
+    canRaise: state.adjustment < MAX_INTENSITY_ADJUSTMENT,
+    canLower: state.adjustment > -MAX_INTENSITY_ADJUSTMENT,
+  };
+}
+
 export function remoteStatus(ride: Ride | null): RemoteStatus {
   if (!ride) return { v: REMOTE_VERSION, type: "status", ride: null };
   const phase = ride.state.phase;
+  const hold = heartRateHold(ride.state);
   return {
     v: REMOTE_VERSION,
     type: "status",
     ride: {
+      stepKind: hold ? "heart-rate" : "power",
+      targetHeartRate: hold?.targetBpm ?? null,
+      heartRateAdjustment: hold?.adjustmentBpm ?? 0,
+      ...adjustability(ride),
+      hold: holdState(ride.state),
+      holdLimit: hold?.limit ?? null,
       readings: liveReadings(ride),
       paused: phase === "paused" || phase === "waiting",
       over: phase === "finished",
@@ -230,6 +272,16 @@ export function parseRemoteMessage(text: string): RemoteMessage {
           v: REMOTE_VERSION,
           type: "status",
           ride: {
+            stepKind: ride.stepKind === "heart-rate" ? "heart-rate" : "power",
+            targetHeartRate: numberOrNull(ride.targetHeartRate),
+            heartRateAdjustment: numberOrNull(ride.heartRateAdjustment) ?? 0,
+            canRaise: ride.canRaise !== false,
+            canLower: ride.canLower !== false,
+            hold: HOLD_STATES.find((h) => h === ride.hold) ?? "none",
+            holdLimit:
+              ride.holdLimit === "lowest" || ride.holdLimit === "highest"
+                ? ride.holdLimit
+                : null,
             readings: parseReadings(ride.readings),
             paused: ride.paused,
             over: ride.over,
@@ -263,10 +315,20 @@ export function applyRemoteCommand(
       act("Resumed", ride.resume());
       return true;
     case "lower":
-      act("Intensity lowered", ride.adjust(-1));
+      act(
+        status.stepKind === "heart-rate"
+          ? "Target heart rate lowered"
+          : "Intensity lowered",
+        ride.adjust(-1),
+      );
       return true;
     case "raise":
-      act("Intensity raised", ride.adjust(1));
+      act(
+        status.stepKind === "heart-rate"
+          ? "Target heart rate raised"
+          : "Intensity raised",
+        ride.adjust(1),
+      );
       return true;
     case "skip":
       if (lap !== status.lap) return false;
