@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { doorOfFiles, mergeDecision } from "./door.mjs";
 
@@ -57,5 +58,29 @@ describe("door check", () => {
       body: "Door: two-way",
     });
     assert.equal(d.action, "hold");
+  });
+  it("ship merges with a merge commit only on a merge verdict", () => {
+    const sh = readFileSync(
+      new URL("../factory/ship.sh", import.meta.url),
+      "utf8",
+    );
+    assert.match(sh, /merge:\*\) break/);
+    assert.match(sh, /gh pr merge "\$pr" --merge\b/);
+  });
+  it("ship waits for the release and deploy and stops on a failed production check", () => {
+    const sh = readFileSync(
+      new URL("../factory/ship.sh", import.meta.url),
+      "utf8",
+    );
+    assert.match(sh, /for wf in Release Deploy/);
+    assert.match(sh, /gh run watch .* --exit-status/);
+    assert.match(sh, /production check failed.*exit 1/);
+  });
+  it("CLAUDE.md points at the door rule where it lives", () => {
+    const md = readFileSync(
+      new URL("../../CLAUDE.md", import.meta.url),
+      "utf8",
+    );
+    assert.match(md, /door rule lives in `scripts\/ci\/door\.mjs`/);
   });
 });
