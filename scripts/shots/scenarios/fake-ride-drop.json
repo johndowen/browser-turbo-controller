@@ -49,6 +49,9 @@
       "click": "Start Ride"
     },
     {
+      "click": "Ride without music"
+    },
+    {
       "wait": 1500
     },
     {

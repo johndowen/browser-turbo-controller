@@ -114,7 +114,7 @@ test("the Ride screen fits the width with the music notice showing", async ({
     .click();
   await expect(
     page.getByText(
-      "Music stopped: Spotify could not be reached. The Ride carries on.",
+      "Music stopped. Spotify could not be reached. The Ride carries on.",
     ),
   ).toBeVisible({ timeout: 15_000 });
   await simulator(page).locator("summary").click();
@@ -167,4 +167,22 @@ test("the Ride screen fits the width with the music controls, which work by keyb
   await expect(music.getByRole("button", { name: "Unmute" })).toBeVisible();
   await expect(music.getByRole("slider", { name: "Volume" })).toBeVisible();
   expect(await layoutFaults(page), "Ride with the music controls").toEqual([]);
+});
+
+test("the Ride screen shows music off, and the genre picker, and both fit the width", async ({
+  page,
+}) => {
+  await seed(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "off",
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  await expect(page.getByText("Music off", { exact: true })).toBeVisible();
+  expect(await layoutFaults(page), "Ride with music off").toEqual([]);
+  await page.getByRole("button", { name: "Start music" }).click();
+  await expect(page.getByRole("group", { name: "Genre" })).toBeVisible();
+  expect(await layoutFaults(page), "Ride choosing a genre").toEqual([]);
 });

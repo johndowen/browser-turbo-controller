@@ -13,6 +13,7 @@
     { "click": "Ride" },
     { "click": "Use simulated Turbo" },
     { "click": "Start Ride" },
+    { "click": "Ride without music" },
     { "wait": 2500 },
     { "use": "remote" },
     { "shot": "remote-paused" },
