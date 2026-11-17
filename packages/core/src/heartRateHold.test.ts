@@ -219,4 +219,87 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(heartRateProblem(r.state)).toBeNull();
     expect(r.target).toBeLessThan(130);
   });
+
+  it("after Pause and ride on, a Heart-rate Step continues at the power it had reached", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(215);
+    const reached = r.target;
+    expect(reached).toBeLessThan(130);
+    expect(r.pause()).toEqual({ ok: true });
+    expect(r.resume()).toEqual({ ok: true });
+    run(1);
+    expect(r.target).toBe(reached);
+  });
+
+  it("after Pause and ride on, power does not change for the next 3 minutes", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(215);
+    const reached = r.target;
+    r.pause();
+    r.resume();
+    run(170);
+    expect(r.target).toBe(reached);
+    run(40);
+    expect(r.target).toBeLessThan(reached);
+  });
+
+  it("a Ride File cut off mid-Heart-rate Step folds back to the power reached", () => {
+    const { ride: r, strap, file, run } = ride();
+    strap.setHeartRate(160);
+    run(215);
+    const folded = foldRideFile(file.lines());
+    expect(folded.hold?.offsetWatts).toBe(r.target - 130);
+  });
+
+  it("a Ride File cut off mid-Heart-rate Step folds back to its Heart-rate Adjustment", () => {
+    const { ride: r, file, run } = ride();
+    run(10);
+    r.adjust(1);
+    r.adjust(1);
+    const folded = foldRideFile(file.lines());
+    expect(heartRateHold(folded)?.adjustmentBpm).toBe(2);
+  });
+
+  it("a Resumed Ride with a Heart-rate Step starts Paused", () => {
+    const { file, run } = ride();
+    run(10);
+    const back = Ride.recover({
+      file,
+      clock: { now: () => 1_700_000_100_000 },
+    });
+    if (!back.ok) throw new Error(back.message);
+    expect(back.ride.state.phase).toBe("paused");
+  });
+
+  it("riding on after Resume holds from the power reached with a fresh 3-minute wait", () => {
+    const { ride: r, strap, file, run } = ride();
+    strap.setHeartRate(160);
+    run(215);
+    const reached = r.target;
+    let now = 1_700_000_500_000;
+    const turbo = simulatedTurbo();
+    const back = Ride.recover({ file, clock: { now: () => now } });
+    if (!back.ok) throw new Error(back.message);
+    const again = back.ride;
+    expect(again.pairTurbo(turbo).ok).toBe(true);
+    expect(again.pairHeartRateStrap(simulatedHeartRateStrap(160)).ok).toBe(
+      true,
+    );
+    expect(again.resume()).toEqual({ ok: true });
+    turbo.setPedalling(true);
+    const go = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        now += 1000;
+        again.tick();
+      }
+    };
+    go(5);
+    expect(again.target).toBe(reached);
+    go(170);
+    expect(again.target).toBe(reached);
+    go(40);
+    expect(again.target).toBeLessThan(reached);
+  });
 });

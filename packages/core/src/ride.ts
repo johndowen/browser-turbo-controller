@@ -304,6 +304,7 @@ function apply(s: State, event: RideEvent): void {
     case "pedal":
       s.phase = "riding";
       s.pedalled = true;
+      restartHoldWait(s);
       s.nextSampleAt = event.ts + SAMPLE_MS;
       break;
     case "sample": {
@@ -360,6 +361,7 @@ function apply(s: State, event: RideEvent): void {
           : "riding";
       s.pauseReason = null;
       s.nextSampleAt = s.phase === "waiting" ? null : event.ts + SAMPLE_MS;
+      restartHoldWait(s);
       break;
     }
     case "hold":
@@ -434,6 +436,19 @@ function apply(s: State, event: RideEvent): void {
     }
   }
   s.lastTs = event.ts;
+}
+
+function restartHoldWait(s: State): void {
+  if (s.phase !== "riding") return;
+  const index = currentStep(s);
+  if (!s.plan.steps[index]?.heartRate) return;
+  const held = s.hold?.stepIndex === index ? s.hold : null;
+  s.hold = {
+    stepIndex: index,
+    offsetWatts: held?.offsetWatts ?? 0,
+    nextEvalSecond: s.workoutSeconds + HOLD_SETTLE_SECONDS,
+    limit: held?.limit ?? null,
+  };
 }
 
 function foldEvents(events: readonly RideEvent[]): State {
