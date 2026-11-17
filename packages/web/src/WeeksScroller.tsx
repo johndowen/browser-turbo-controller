@@ -7,6 +7,12 @@ import {
 } from "./calendarWindow.js";
 import { Button } from "./components.js";
 
+function endNote(atStart: boolean, loading: boolean): string {
+  if (atStart) return "That is the start of your history.";
+  if (loading) return "Loading older weeks…";
+  return "Older weeks load as you scroll.";
+}
+
 export function WeeksScroller<T extends { weekStart: string }>({
   weeks,
   renderWeek,
@@ -51,17 +57,9 @@ export function WeeksScroller<T extends { weekStart: string }>({
     <div className="calendar-weeks">
       {weeks.slice(0, shown).map((w) => renderWeek(w))}
       <div ref={end} className="calendar-weeks__end">
-        {atStart ? (
-          <p className="calendar-weeks__note" role="status">
-            That is the start of your history.
-          </p>
-        ) : (
-          <p className="calendar-weeks__note" role="status">
-            {loading
-              ? "Loading older weeks…"
-              : "Older weeks load as you scroll."}
-          </p>
-        )}
+        <p className="calendar-weeks__note" role="status">
+          {endNote(atStart, loading)}
+        </p>
       </div>
       {farBack ? (
         <Button
