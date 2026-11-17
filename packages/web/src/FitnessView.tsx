@@ -116,6 +116,7 @@ export function FitnessView({
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
+        weightKg={library.profileData.riderWeight}
         onOpenRide={openRide}
       />
     </section>
@@ -129,6 +130,7 @@ export function FitnessBody({
   error,
   onStartRide,
   rideBests = [],
+  weightKg,
   onOpenRide = () => undefined,
 }: {
   series: readonly FitnessDay[] | null;
@@ -137,6 +139,7 @@ export function FitnessBody({
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
+  weightKg?: number | undefined;
   onOpenRide?: (id: string) => void;
 }) {
   const [range, setRange] = useState<FitnessRange>(initialRange);
@@ -207,6 +210,7 @@ export function FitnessBody({
               rideBests,
               series.length < MIN_FITNESS_DAYS ? null : (days[0]?.date ?? null),
             )}
+            weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
         </>
@@ -217,9 +221,11 @@ export function FitnessBody({
 
 function PowerBestsCard({
   bests,
+  weightKg,
   onOpenRide,
 }: {
   bests: readonly PowerBest[];
+  weightKg?: number | undefined;
   onOpenRide: (id: string) => void;
 }) {
   return (
@@ -233,6 +239,13 @@ function PowerBestsCard({
               {best ? (
                 <>
                   <strong>{Math.round(best.watts)} W</strong>{" "}
+                  {weightKg ? (
+                    <>
+                      <span className="fitness-bests-tag">
+                        {(best.watts / weightKg).toFixed(2)} W/kg
+                      </span>{" "}
+                    </>
+                  ) : null}
                   <button type="button" onClick={() => onOpenRide(best.rideId)}>
                     {localDay(best.startedAt)}
                   </button>

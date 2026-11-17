@@ -11,7 +11,7 @@ const day = (n: number): FitnessDay => ({
   form: 0,
 });
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-const render = (n: number, rideBests: RideBests[]) =>
+const render = (n: number, rideBests: RideBests[], weightKg?: number) =>
   text(
     renderToStaticMarkup(
       <FitnessBody
@@ -19,6 +19,7 @@ const render = (n: number, rideBests: RideBests[]) =>
         error={null}
         onStartRide={() => {}}
         rideBests={rideBests}
+        weightKg={weightKg}
       />,
     ),
   );
@@ -49,5 +50,16 @@ describe("Fitness tab best power card", () => {
     );
     expect(outdoorOnly).toContain("2030-01-03 Outdoor");
     expect(render(20, bests)).not.toContain("Outdoor");
+  });
+  it("returning Rider with a weight set sees watts per kilogram on every best", () => {
+    const two = bests.map((b) => ({ ...b, bests: [310, 280, null, null] }));
+    expect(render(20, two, 62)).toContain("310 W 5.00 W/kg");
+    expect(render(20, two, 62)).toContain("280 W 4.52 W/kg");
+    expect(render(20, two, 70)).toContain("310 W 4.43 W/kg");
+  });
+  it("new Rider with no weight set sees watts only", () => {
+    const t = render(20, bests);
+    expect(t).toContain("310 W");
+    expect(t).not.toContain("W/kg");
   });
 });
