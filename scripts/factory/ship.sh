@@ -14,5 +14,28 @@ if [ -n "$existing" ]; then action="update the pull request $existing"; else act
 echo "would push $count commit(s) from $branch ($(git rev-parse --short HEAD)) to origin/$branch and $action"
 [ "${1:-}" = "--dry-run" ] && exit 0
 git push origin "HEAD:refs/heads/$branch"
-[ -n "$existing" ] && { echo "$existing"; exit 0; }
-gh pr create --base main --head "$branch" --title "$(git log -1 --format=%s origin/main..HEAD | sed 's/^RALPH: //')" --body "$(node "$SELF/../ci/pr-body.mjs" --build origin/main)"
+pr="$existing"
+[ -n "$pr" ] || pr="$(gh pr create --base main --head "$branch" --title "$(git log -1 --format=%s origin/main..HEAD | sed 's/^RALPH: //')" --body "$(node "$SELF/../ci/pr-body.mjs" --build origin/main)")"
+echo "$pr"
+DOOR="$SELF/../ci/door.mjs"
+while :; do
+  checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true
+  [ -n "$checks" ] || checks='[]'
+  body="$(gh pr view "$pr" --json body --jq .body)"
+  verdict="$(PR_BODY="$body" CHECKS_JSON="$checks" node "$DOOR" --decide origin/main)"
+  echo "$verdict"
+  case "$verdict" in
+    merge:*) break ;;
+    wait:*) sleep 30 ;;
+    *) exit 0 ;;
+  esac
+done
+gh pr merge "$pr" --merge
+echo "merged $pr; waiting for the release and deploy"
+sleep 20
+for wf in Release Deploy; do
+  run="$(gh run list --workflow "$wf" --branch main --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+  [ -n "$run" ] || continue
+  gh run watch "$run" --exit-status >/dev/null || { echo "production check failed: the $wf run $run failed. Stopping."; exit 1; }
+  echo "$wf run $run passed"
+done

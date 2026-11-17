@@ -56,6 +56,15 @@ describe("problemsFor", () => {
     );
   });
 
+  it("reports a branch with no grouped tickets or a ticket grouped elsewhere too", () => {
+    assert.match(
+      problems({
+        groupingProblems: ["No ticket is grouped to this branch"],
+      })[0] ?? "",
+      /grouped/,
+    );
+  });
+
   it("reports uncommitted changes", () => {
     assert.match(problems({ dirty: true })[0] ?? "", /uncommitted/);
   });

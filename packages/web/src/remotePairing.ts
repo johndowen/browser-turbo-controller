@@ -17,7 +17,7 @@ const browserStorage = (): PairingStorage | null => {
   }
 };
 
-export const isSecret = (value: unknown): value is string =>
+const isSecret = (value: unknown): value is string =>
   typeof value === "string" && SECRET_PATTERN.test(value);
 
 export function newSecret(): string {

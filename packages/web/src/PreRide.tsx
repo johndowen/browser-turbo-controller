@@ -20,7 +20,7 @@ import "./preRide.css";
 
 const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
 
-export const SPEEDS = [0, 1, 10, 60] as const;
+const SPEEDS = [0, 1, 10, 60] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 export interface PreRideProps {

@@ -17,7 +17,7 @@ const asString = (v: unknown) => (typeof v === "string" ? v : undefined);
 const asNumber = (v: unknown) => (typeof v === "number" ? v : undefined);
 
 const configuredClientId: unknown = import.meta.env?.VITE_SPOTIFY_CLIENT_ID;
-export const SPOTIFY_CLIENT_ID: string = asString(configuredClientId) ?? "";
+const SPOTIFY_CLIENT_ID: string = asString(configuredClientId) ?? "";
 
 const SCOPES = REQUIRED_SCOPES.join(" ");
 const TOKEN_URL = "https://accounts.spotify.com/api/token";

@@ -1,6 +1,7 @@
-import { findingBody, findingTitle } from "../dead-code/findings.mjs";
+import { deadCodeGroupBody } from "../dead-code/findings.mjs";
 
 export const humanLimit = 8;
+export const filedPerRunLimit = 5;
 
 const checkPrefix = "Repo check: ";
 
@@ -38,19 +39,26 @@ export function checkViolations(output) {
   }));
 }
 
+export const deadCodeGroupTitle =
+  "Dead code: findings the pull request check could not catch";
+
 export function deadCodeViolations(findings) {
-  return findings.map((finding) => ({
-    title: findingTitle(finding),
-    body: findingBody(finding),
-    labels: ["ready-for-agent", "gardener", "dead-code"],
-    needsHuman: false,
-  }));
+  if (findings.length === 0) return [];
+  return [
+    {
+      title: deadCodeGroupTitle,
+      body: deadCodeGroupBody(findings),
+      labels: ["ready-for-agent", "gardener", "dead-code"],
+      needsHuman: false,
+    },
+  ];
 }
 
 export function planTickets(violations, openTitles, humanOpen) {
   const open = new Set(openTitles);
   const create = [];
   const held = [];
+  const unfiled = [];
   let humans = humanOpen;
   for (const violation of violations) {
     if (open.has(violation.title)) continue;
@@ -67,14 +75,20 @@ export function planTickets(violations, openTitles, humanOpen) {
       });
       continue;
     }
+    if (create.length >= filedPerRunLimit) {
+      unfiled.push(violation);
+      continue;
+    }
     create.push(violation);
   }
-  return { create, held };
+  return { create, held, unfiled };
 }
 
 export function summary(violations, plan) {
   if (violations.length === 0) return "No violations found; nothing opened.";
-  const skipped = violations.length - plan.create.length - plan.held.length;
+  const unfiled = plan.unfiled?.length ?? 0;
+  const skipped =
+    violations.length - plan.create.length - plan.held.length - unfiled;
   const parts = [
     `${violations.length} violation(s)`,
     `${plan.create.length} new ticket(s)`,
@@ -83,6 +97,11 @@ export function summary(violations, plan) {
   if (plan.held.length > 0) {
     parts.push(
       `${plan.held.length} held back: ${humanLimit} ready-for-human tickets are open`,
+    );
+  }
+  if (unfiled > 0) {
+    parts.push(
+      `${unfiled} finding(s) left unfiled: at most ${filedPerRunLimit} tickets are filed per run`,
     );
   }
   return parts.join(", ");

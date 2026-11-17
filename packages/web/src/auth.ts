@@ -13,7 +13,7 @@ export interface AuthClient {
   token(): Promise<string | null>;
 }
 
-export const publishableKey = (): string => {
+const publishableKey = (): string => {
   const key: unknown = import.meta.env?.VITE_CLERK_PUBLISHABLE_KEY;
   return typeof key === "string" ? key : "";
 };

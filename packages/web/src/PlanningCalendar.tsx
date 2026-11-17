@@ -24,7 +24,7 @@ import { Button, Card, Chip, FilterBar } from "./components.js";
 
 const WEEKS = 4;
 
-export const planLoadText = (plan: PlannedWorkout) =>
+const planLoadText = (plan: PlannedWorkout) =>
   plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
 
 export function PlanningCalendar({

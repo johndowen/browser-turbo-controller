@@ -222,7 +222,7 @@ export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
 export const startsSameRide = (a: number, b: number): boolean =>
   Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
 
-export const SAME_RIDE_ROUNDING_SECONDS = 2;
+const SAME_RIDE_ROUNDING_SECONDS = 2;
 
 export interface RideFingerprint {
   readonly startedAt: number;

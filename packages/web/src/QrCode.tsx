@@ -2,7 +2,7 @@ import qrcode from "qrcode-generator";
 
 const QUIET = 4;
 
-export function qrPath(text: string): { size: number; path: string } {
+function qrPath(text: string): { size: number; path: string } {
   const code = qrcode(0, "M");
   code.addData(text);
   code.make();

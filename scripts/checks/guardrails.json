@@ -106,5 +106,75 @@
     "kind": "mechanical",
     "check": "pr-body",
     "incident": "#469"
+  },
+  {
+    "name": "No new ADRs",
+    "kind": "mechanical",
+    "check": "new-adrs",
+    "incident": "#531"
+  },
+  {
+    "name": "Factory tickets are assigned to their own developer",
+    "kind": "mechanical",
+    "check": "ready-assignee",
+    "incident": "#531"
+  },
+  {
+    "name": "Owner plans specs; the factory agent does the housekeeping",
+    "kind": "prose",
+    "reason": "Who does which work is an agent's behaviour; no file in the repository shows it.",
+    "incident": "#531"
+  },
+  {
+    "name": "Two-way doors are shipped without asking; the owner gets one batch",
+    "kind": "prose",
+    "reason": "When to ask the owner is an agent's behaviour; the Door itself is validated by pr-body.",
+    "incident": "#531"
+  },
+  {
+    "name": "Tickets are named by number and title",
+    "kind": "prose",
+    "reason": "How an agent words a message to the owner cannot be read from any file.",
+    "incident": "#531"
+  },
+  {
+    "name": "Supported platforms match the end-to-end projects",
+    "kind": "mechanical",
+    "check": "platforms",
+    "incident": "#434: the Accounts release broke on iPhone Safari, which no end-to-end project covered",
+    "supported": [
+      {
+        "platform": "Chrome on a phone (390 px wide)",
+        "project": "phone"
+      },
+      {
+        "platform": "Chrome on a desktop (1280 px wide)",
+        "project": "desktop"
+      }
+    ],
+    "unsupported": [
+      {
+        "platform": "iPhone Safari",
+        "reason": "No WebKit end-to-end project exists yet, so support cannot be claimed (the #434 incident)."
+      }
+    ]
+  },
+  {
+    "name": "Every secret-bearing README setting has a secret-scan rule",
+    "kind": "mechanical",
+    "check": "secret-rules",
+    "incident": "#435: the Accounts release shipped the TOKEN_KEYS encryption key setting with no secret-scan rule (its own guard is a separate ticket)"
+  },
+  {
+    "name": "Unneeded exports fail the pull request that adds them",
+    "kind": "mechanical",
+    "check": "dead-code",
+    "incident": "#516: the weekly dead-code run reported 44 exports at once, all used only inside their own file; now `pnpm dead-code` runs in `pnpm check` and in CI on every pull request"
+  },
+  {
+    "name": "A factory builds only the tickets grouped to its feature branch",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#514: 44 dead-code tickets matched a factory mid-way through another feature; `.sandcastle/grouping.test.ts` proves ungrouped, elsewhere-grouped and gardener tickets are never started, and preflight refuses a branch with no grouped tickets"
   }
 ]

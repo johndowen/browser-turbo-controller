@@ -1,6 +1,6 @@
 import type { AuthClient, AuthUser } from "./auth.js";
 
-export const FAKE_AUTH_KEY = "fake-auth";
+const FAKE_AUTH_KEY = "fake-auth";
 
 const read = (): AuthUser | null => {
   const raw = localStorage.getItem(FAKE_AUTH_KEY);

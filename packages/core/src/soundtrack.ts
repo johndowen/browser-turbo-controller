@@ -9,9 +9,9 @@ export interface Track {
 
 export type MusicSources = Readonly<Record<EnergyTier, readonly Track[]>>;
 
-export const MIN_TIER_SEGMENT_SECONDS = 60;
+const MIN_TIER_SEGMENT_SECONDS = 60;
 
-export const FALLBACK_TIER: EnergyTier = "steady";
+const FALLBACK_TIER: EnergyTier = "steady";
 
 export interface TierSegment {
   readonly tier: EnergyTier;

@@ -98,7 +98,7 @@ export function createSimulation(start = Date.now()) {
   };
 }
 
-export function rideSubtitle(state: RideState): string {
+function rideSubtitle(state: RideState): string {
   const zone = mainZoneOfPercent(state.plan.percent)?.name;
   const minutes = Math.max(1, Math.round(state.plan.durationSeconds / 60));
   return [zone, `${minutes} min`, `FTP ${state.ftp} W`]

@@ -7,6 +7,12 @@ import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import {
+  dockerCpuCount,
+  resolveLimit,
+  runLimited,
+  saveLoad,
+} from "./concurrency.ts";
+import {
   failureNotes,
   formatVerdict,
   latestLedger,
@@ -249,6 +255,11 @@ if (blockers.length > 0 || "error" in chosen) {
 }
 const provider = () => newSandbox(chosen.kind, IMAGE);
 console.log(`Sandbox: ${chosen.kind}`);
+const sandboxLimit = resolveLimit(
+  process.env.FACTORY_MAX_SANDBOXES,
+  dockerCpuCount(),
+);
+console.log(`Sandboxes at once: ${sandboxLimit}`);
 
 try {
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
@@ -279,8 +290,10 @@ try {
       console.log(`  ${issue.id}: ${issue.title} → ${issue.branch}`);
     }
 
-    const settled = await Promise.allSettled(
-      issues.map(async (issue) => {
+    const settled = await runLimited(
+      issues,
+      sandboxLimit,
+      async (issue) => {
         const sandbox = await sandcastle.createSandbox({
           branch: issue.branch,
           sandbox: await provider(),
@@ -347,7 +360,8 @@ try {
         } finally {
           await sandbox.close();
         }
-      }),
+      },
+      saveLoad,
     );
 
     if (

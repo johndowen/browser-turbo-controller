@@ -8,7 +8,7 @@ export function arcFraction(power: number | null): number {
   return Math.min(1, Math.max(0, power / DIAL_MAX_WATTS));
 }
 
-export const RING_START_DEGREES = 135;
+const RING_START_DEGREES = 135;
 export const RING_SWEEP_DEGREES = 270;
 
 export function targetAngle(target: number | null): number | null {

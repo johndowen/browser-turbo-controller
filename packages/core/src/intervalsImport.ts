@@ -77,9 +77,9 @@ export const DEFAULT_SYNC_WEEKS = 6;
 
 export type SyncRangeOption = "6-weeks" | "this-season" | "since-start";
 
-export const SINCE_START_DAY = "2000-01-01";
+const SINCE_START_DAY = "2000-01-01";
 
-export const LARGE_SYNC_DAYS = 365;
+const LARGE_SYNC_DAYS = 365;
 
 export function syncRangeFor(option: SyncRangeOption, now: number): DateRange {
   const to = localDay(now);

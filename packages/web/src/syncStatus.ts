@@ -6,7 +6,7 @@ export const SYNC_KINDS: readonly SyncKind[] = [
   "rides",
   "imported",
 ];
-export type SyncPhase = "never" | "syncing" | "synced" | "failed";
+type SyncPhase = "never" | "syncing" | "synced" | "failed";
 export interface SyncStatus {
   readonly phase: SyncPhase;
   readonly lastSyncedAt: number | null;

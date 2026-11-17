@@ -69,10 +69,10 @@ export interface DeviceSearch {
   stop(): void;
 }
 
-export const CONNECT_RETRIES = 3;
-export const CONNECT_RETRY_DELAY_MS = 500;
+const CONNECT_RETRIES = 3;
+const CONNECT_RETRY_DELAY_MS = 500;
 
-export const isDroppedConnection = (error: unknown): boolean =>
+const isDroppedConnection = (error: unknown): boolean =>
   error instanceof Error && /GATT Server is disconnected/i.test(error.message);
 
 export async function connectWithRetry<T>(
@@ -94,18 +94,18 @@ export const isAdapterFailure = (error: unknown): boolean =>
     error instanceof Error ? error.message : String(error),
   );
 
-export const WAKE_HINTS: Record<DeviceKind, string> = {
+const WAKE_HINTS: Record<DeviceKind, string> = {
   turbo: "Spin the pedals to wake the Turbo.",
   strap: "Put the heart-rate strap on to wake it.",
   meter: "Spin the cranks to wake the power meter.",
 };
-export const STILL_NOT_FOUND_NUDGE =
+const STILL_NOT_FOUND_NUDGE =
   "Still not found. Is it on, in range and not connected to another app?";
 export const NUDGE_AFTER_MS = 15_000;
 
 const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
 
-export const SEARCH_INTERVAL_MS = 15_000;
+const SEARCH_INTERVAL_MS = 15_000;
 
 export function deviceSearch(ports: {
   memory: DeviceMemory;

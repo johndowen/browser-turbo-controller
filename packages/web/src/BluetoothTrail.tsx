@@ -7,12 +7,12 @@ import { Icon } from "./icons.js";
 export const TRAIL_LINES = 200;
 
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
-export const clockTime = (at: number): string => {
+const clockTime = (at: number): string => {
   const d = new Date(at);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
 };
 
-export const trailLine = (e: BluetoothLogEntry): string =>
+const trailLine = (e: BluetoothLogEntry): string =>
   [
     clockTime(e.at),
     e.source,

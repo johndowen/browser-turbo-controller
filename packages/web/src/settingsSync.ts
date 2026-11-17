@@ -34,7 +34,7 @@ import { type RunnerOptions, runner } from "./workoutSync.js";
 
 const STATE_KEY = "settings-sync";
 
-export const localStorageSyncState = (): SyncStateStore => ({
+const localStorageSyncState = (): SyncStateStore => ({
   load(): SyncState {
     try {
       const v: unknown = JSON.parse(localStorage.getItem(STATE_KEY) ?? "null");
@@ -64,7 +64,7 @@ export const localStorageSyncState = (): SyncStateStore => ({
   },
 });
 
-export const httpSettingsServer = (
+const httpSettingsServer = (
   token: string,
   fetcher: typeof fetch = fetch,
 ): SettingsServer => {

@@ -29,7 +29,7 @@ export interface StepDrag {
   readonly percent: number;
 }
 
-export const DRAG_SECONDS = 15;
+const DRAG_SECONDS = 15;
 
 export function targetText(target: Target): string {
   return target.kind === "ramp"
@@ -37,7 +37,7 @@ export function targetText(target: Target): string {
     : `${target.value}${target.unit}`;
 }
 
-export function stepName(step: PlannedStep): string {
+function stepName(step: PlannedStep): string {
   const repetition = step.repetition
     ? ` ${step.repetition.index}/${step.repetition.count}`
     : "";

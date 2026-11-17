@@ -12,7 +12,7 @@ export function lapName(row: LapTableRow): string {
   return `${row.label || "Step"}${repetition}${row.skipped ? " (skipped)" : ""}`;
 }
 
-export function lapTarget(row: LapTableRow): string {
+function lapTarget(row: LapTableRow): string {
   return row.targetFromWatts === row.targetToWatts
     ? `${row.targetFromWatts} W`
     : `${row.targetFromWatts}–${row.targetToWatts} W`;

@@ -77,13 +77,14 @@ describe("pull request body check", () => {
     assert.ok(body.includes(ATTRIBUTION));
     assert.ok(body.includes("RALPH: two (#2)"));
   });
-  it("a body made by ship for a workflow change says one-way", () => {
+  it("a body made by ship for a migration says one-way and why", () => {
     const body = buildPrBody({
       branch: "feature/x",
       commits: ["c"],
-      files: [".github/workflows/ci.yml"],
+      files: ["api/migrations/001.sql"],
     });
     assert.deepEqual(prBodyProblems(body), []);
     assert.equal(doorOf(body), "one-way");
+    assert.match(body, /migrates or deletes data/);
   });
 });

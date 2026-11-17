@@ -84,6 +84,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
 
+  dead-code:
+    name: Dead code
+    if: ${{ !inputs.skip-tree-checks }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dead-code
+
   browser:
     name: Browser check
     needs: browser-shard
@@ -166,7 +180,17 @@ jobs:
   gate:
     name: All checks passed
     needs:
-      [typecheck, test, build, lint, browser, browser-shard, audit, secrets]
+      [
+        typecheck,
+        test,
+        build,
+        lint,
+        dead-code,
+        browser,
+        browser-shard,
+        audit,
+        secrets,
+      ]
     if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     steps:

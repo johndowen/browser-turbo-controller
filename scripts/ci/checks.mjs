@@ -19,6 +19,13 @@ export const CHECKS = [
     treeOnly: true,
   },
   {
+    id: "dead-code",
+    job: "dead-code",
+    name: "Dead code",
+    command: "pnpm dead-code",
+    treeOnly: true,
+  },
+  {
     id: "unit",
     job: "test",
     name: "Unit tests with coverage",

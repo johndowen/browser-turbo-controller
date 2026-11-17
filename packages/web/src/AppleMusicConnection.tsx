@@ -14,7 +14,7 @@ import {
   MusicSourcesSettings,
 } from "./MusicSourcesSettings.js";
 
-export function appleMusicSourceActions(
+function appleMusicSourceActions(
   account: AppleMusicAccount,
   sources: MusicSourceStore,
 ): MusicSourceActions {

@@ -1,6 +1,24 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": false,
   "workspaces": {
+    ".": {
+      "entry": [
+        "api/**/*.ts",
+        "e2e/**/*.ts",
+        "live/**/*.ts",
+        "scripts/**/*.{ts,mjs}",
+        "playwright.config.ts",
+        ".sandcastle/**/*.ts"
+      ],
+      "project": [
+        "api/**/*.ts",
+        "e2e/**/*.ts",
+        "live/**/*.ts",
+        "scripts/**/*.{ts,mjs}",
+        ".sandcastle/**/*.ts"
+      ]
+    },
     "packages/core": {
       "entry": ["src/index.ts", "src/recordedBytes.ts", "src/**/*.test.ts"],
       "project": ["src/**/*.ts"]

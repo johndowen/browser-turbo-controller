@@ -1,8 +1,8 @@
 import { Clerk } from "@clerk/clerk-js";
 import type { AuthClient, AuthUser } from "./auth.js";
 
-export const SETTINGS_URL = "/settings";
-export const RETURN_PARAM = "sso";
+const SETTINGS_URL = "/settings";
+const RETURN_PARAM = "sso";
 const FAILED = "Google sign-in did not finish. Try again.";
 
 const isNotFound = (error: unknown): boolean => {

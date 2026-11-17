@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { startable } from "./grouping.ts";
 import {
   configuredFilter,
   filterProblem,
@@ -73,12 +74,21 @@ const merged = mergedTicketNumbers(
     maxBuffer: 64 * 1024 * 1024,
   }).split("\n"),
 );
-const { picked, skipped } = selectReady(tickets, parsed.terms, me, merged);
+const branch = execFileSync("git", ["branch", "--show-current"], {
+  encoding: "utf8",
+}).trim();
+const selection = selectReady(tickets, parsed.terms, me, merged);
+const { start: picked, held } = startable(selection.picked, branch);
+const skipped = selection.skipped;
 
 if (status) {
   console.log(`filter: ${filterText}  (you are ${me})`);
   console.log("the loop would pick up:");
   for (const t of picked) console.log(`  #${t.number} ${t.title}`);
+  console.log(`branch: ${branch}`);
+  console.log(`ready for you but not grouped to this branch: ${held.length}`);
+  for (const h of held)
+    console.log(`  #${h.ticket.number} ${h.ticket.title} (${h.reason})`);
   console.log(`ready but outside the filter: ${skipped.length}`);
   for (const s of skipped)
     console.log(`  #${s.ticket.number} ${s.ticket.title} (${s.reason})`);

@@ -1,0 +1,101 @@
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+import { doorOf } from "./pr-body.mjs";
+
+export const GENERATED_MARKER = "<!-- ship-generated-body -->";
+
+const ONE_WAY_RULES = [
+  [/(^|\/)migrations?\//i, "migrates or deletes data"],
+  [
+    /(^|\/)(schema|migrate)[^/]*\.(sql|ts|mjs|js)$/i,
+    "migrates or deletes data",
+  ],
+  [/(^|\/)\.env(\.|$)/i, "touches secrets"],
+  [/(^|\/)secrets?[^/]*$/i, "touches secrets"],
+  [/(^|\/)vercel\.json$/i, "changes deployment settings"],
+  [/(^|\/)\.vercel\//i, "changes deployment settings"],
+  [
+    /^\.github\/workflows\/(deploy|release)\.yml$/i,
+    "changes deployment settings",
+  ],
+  [/clerk/i, "changes the sign-in provider's configuration"],
+];
+
+export function doorOfFiles(files) {
+  const reasons = [];
+  for (const file of files) {
+    const hit = ONE_WAY_RULES.find(([re]) => re.test(file));
+    if (hit) reasons.push({ file, why: hit[1] });
+  }
+  return { door: reasons.length ? "one-way" : "two-way", reasons };
+}
+
+export function describeDoor({ door, reasons }) {
+  if (door === "two-way") return "two-way: a revert undoes it.";
+  const list = reasons
+    .slice(0, 5)
+    .map((r) => `${r.file} (${r.why})`)
+    .join(", ");
+  return `one-way: ${list}.`;
+}
+
+export function mergeDecision({ files, checks, body }) {
+  const verdict = doorOfFiles(files);
+  if (verdict.door === "two-way" && body != null && doorOf(body) === "one-way")
+    return {
+      action: "hold",
+      reason:
+        "One-way door, left open for the owner: the pull request body declares a one-way Door.",
+    };
+  if (verdict.door === "one-way")
+    return {
+      action: "hold",
+      reason: `One-way door, left open for the owner: ${describeDoor(verdict)}`,
+    };
+  if (body?.includes(GENERATED_MARKER))
+    return {
+      action: "hold",
+      reason:
+        "Not merging the body ship generated: write the real body to the pull request template first.",
+    };
+  if (checks.length === 0)
+    return { action: "wait", reason: "No CI checks have reported yet." };
+  const failed = checks.filter((c) => ["fail", "cancel"].includes(c.bucket));
+  if (failed.length)
+    return {
+      action: "block",
+      reason: `Red CI, not merging: ${failed.map((c) => c.name).join(", ")}.`,
+    };
+  if (checks.some((c) => c.bucket !== "pass" && c.bucket !== "skipping"))
+    return { action: "wait", reason: "CI checks are still running." };
+  return {
+    action: "merge",
+    reason: "Two-way door and every CI check is green.",
+  };
+}
+
+function git(...args) {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+function main(argv) {
+  const base = argv[1] ?? "origin/main";
+  const files = git("diff", "--name-only", `${base}...HEAD`)
+    .split("\n")
+    .filter(Boolean);
+  if (argv[0] === "--decide") {
+    const checks = JSON.parse(process.env.CHECKS_JSON || "[]");
+    const d = mergeDecision({
+      files,
+      checks,
+      body: process.env.PR_BODY,
+    });
+    console.log(`${d.action}: ${d.reason}`);
+  } else {
+    console.error("usage: door.mjs --decide [base]");
+    process.exit(2);
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
+  main(process.argv.slice(2));

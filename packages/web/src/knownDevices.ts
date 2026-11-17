@@ -11,7 +11,7 @@ const isKnown = (value: unknown): value is KnownDevice =>
   typeof (value as KnownDevice).name === "string" &&
   typeof (value as KnownDevice).lastUsed === "number";
 
-export function readKnown(entry: unknown): KnownDevice[] {
+function readKnown(entry: unknown): KnownDevice[] {
   return (Array.isArray(entry) ? entry : [entry]).filter(isKnown);
 }
 

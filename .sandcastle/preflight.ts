@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { groupingProblems } from "./grouping.ts";
 import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
   configuredSandboxKind,
@@ -36,6 +37,7 @@ export interface Facts {
   playwrightBrowsers?: string | null;
   filterProblem?: string | null;
   laneProblem?: string | null;
+  groupingProblems?: string[];
 }
 
 const PROTECTED_BRANCHES = ["main", "release"];
@@ -133,6 +135,7 @@ export function problemsFor(facts: Facts, image: string): string[] {
   problems.push(...sandboxProblems(facts, image));
   if (facts.filterProblem) problems.push(facts.filterProblem);
   if (facts.laneProblem) problems.push(facts.laneProblem);
+  problems.push(...(facts.groupingProblems ?? []));
   return problems;
 }
 
@@ -263,6 +266,49 @@ function sandboxFacts(
   };
 }
 
+function groupedTicketProblems(
+  branch: string,
+  env: Record<string, string>,
+): string[] {
+  const token = env.GH_TOKEN ? { GH_TOKEN: env.GH_TOKEN } : {};
+  const gh = (args: string[]) =>
+    spawnSync("gh", args, {
+      encoding: "utf8",
+      env: { ...process.env, ...token },
+    });
+  const me = gh(["api", "user", "--jq", ".login"]);
+  const list = gh([
+    "issue",
+    "list",
+    "--label",
+    "ready-for-agent",
+    "--state",
+    "open",
+    "--limit",
+    "200",
+    "--json",
+    "number,title,assignees,labels",
+  ]);
+  if (me.status !== 0 || list.status !== 0) return [];
+  const raw = JSON.parse(list.stdout) as {
+    number: number;
+    title: string;
+    assignees: { login: string }[];
+    labels: { name: string }[];
+  }[];
+  return groupingProblems(
+    branch,
+    raw.map((r) => ({
+      number: r.number,
+      title: r.title,
+      assignees: r.assignees.map((a) => a.login),
+      labels: r.labels.map((l) => l.name),
+      openBlockers: 0,
+    })),
+    me.stdout.trim(),
+  );
+}
+
 export async function preflight(image: string): Promise<string[]> {
   const envPath = fileURLToPath(new URL(".env", import.meta.url));
   const env = existsSync(envPath)
@@ -282,6 +328,7 @@ export async function preflight(image: string): Promise<string[]> {
     sandbox,
     filterProblem: filterProblem(configuredFilter()),
     laneProblem: laneProblem(branch, configuredFilter()),
+    groupingProblems: groupedTicketProblems(branch, env),
     ...sandboxFacts(sandbox, image),
   };
   return problemsFor(facts, image);
