@@ -3,8 +3,12 @@ import { ZONES, type Zone, zoneOf } from "./zones.js";
 
 const MAIN_ZONE_SHARE = 0.1;
 
-export function mainZone(text: string, ftp: number | null = null): Zone | null {
-  const parsed = parseWorkout(text);
+export function mainZone(
+  text: string,
+  ftp: number | null = null,
+  thresholdHeartRate: number | null = null,
+): Zone | null {
+  const parsed = parseWorkout(text, thresholdHeartRate);
   if (!parsed.ok) return null;
   const plan = planWorkout(parsed.workout, ftp);
   return mainZoneOfPercent(plan.percent);

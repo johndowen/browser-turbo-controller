@@ -49,8 +49,12 @@ export type View =
   | { kind: "detail"; source: "starter" | "saved"; id: string }
   | { kind: "edit"; id?: string; isNew: boolean };
 
-function summarise(text: string, ftp: number | null) {
-  const parsed = parseWorkout(text);
+function summarise(
+  text: string,
+  ftp: number | null,
+  thresholdHeartRate: number | null,
+) {
+  const parsed = parseWorkout(text, thresholdHeartRate);
   if (!parsed.ok) return null;
   const plan = planWorkout(parsed.workout, ftp);
   const load =
@@ -65,8 +69,16 @@ const loadText = (load: number | null) =>
 
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
-function Graph({ text, ftp }: { text: string; ftp: number | null }) {
-  const s = summarise(text, ftp);
+function Graph({
+  text,
+  ftp,
+  thresholdHeartRate,
+}: {
+  text: string;
+  ftp: number | null;
+  thresholdHeartRate: number | null;
+}) {
+  const s = summarise(text, ftp, thresholdHeartRate);
   if (!s) return null;
   return (
     <WorkoutGraph plan={s.plan} percent={s.plan.percent ?? []} ftp={ftp} />
@@ -108,6 +120,7 @@ export function WorkoutsScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
   const [planDate, setPlanDate] = useState(today);
+  const thresholdHeartRate = library?.thresholdHeartRate ?? null;
   const list = () => setView({ kind: "list" });
 
   if (view.kind === "edit") {
@@ -139,7 +152,7 @@ export function WorkoutsScreen({
         </Card>
       );
     }
-    const s = summarise(item.text, ftp);
+    const s = summarise(item.text, ftp, thresholdHeartRate);
     const saveCopy = async () => {
       const copy = await library.saveStarterWorkout(item.id);
       onChange();
@@ -186,7 +199,11 @@ export function WorkoutsScreen({
           <Button onClick={list}>Back to Workouts</Button>
         </p>
         <h2 className="wk-heading">{item.name}</h2>
-        <Graph text={item.text} ftp={ftp} />
+        <Graph
+          text={item.text}
+          ftp={ftp}
+          thresholdHeartRate={thresholdHeartRate}
+        />
         {s ? (
           <p className="wk-muted">
             {formatClock(s.durationSeconds)} · {loadText(s.load)}
@@ -253,7 +270,7 @@ export function WorkoutsScreen({
   const needle = query.trim().toLowerCase();
   const zonesInUse = new Set(
     [...STARTER_WORKOUTS, ...library.workouts].map(
-      (w) => mainZone(w.text, ftp)?.id,
+      (w) => mainZone(w.text, ftp, thresholdHeartRate)?.id,
     ),
   );
   const cards: LibraryCard[] = [
@@ -275,9 +292,13 @@ export function WorkoutsScreen({
         }))),
   ].filter((c) => {
     if (needle !== "" && !c.name.toLowerCase().includes(needle)) return false;
-    if (zoneId !== null && mainZone(c.text, ftp)?.id !== zoneId) return false;
+    if (
+      zoneId !== null &&
+      mainZone(c.text, ftp, thresholdHeartRate)?.id !== zoneId
+    )
+      return false;
     if (bandId === null) return true;
-    const s = summarise(c.text, ftp);
+    const s = summarise(c.text, ftp, thresholdHeartRate);
     return s !== null && durationBand(s.durationSeconds).id === bandId;
   });
   const filtering = needle !== "" || zoneId !== null || bandId !== null;
@@ -382,8 +403,8 @@ export function WorkoutsScreen({
       ) : (
         <ul className="wk-grid">
           {cards.map((c) => {
-            const s = summarise(c.text, ftp);
-            const zone = mainZone(c.text, ftp);
+            const s = summarise(c.text, ftp, thresholdHeartRate);
+            const zone = mainZone(c.text, ftp, thresholdHeartRate);
             return (
               <li key={c.key}>
                 <Card

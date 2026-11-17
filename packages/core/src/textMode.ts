@@ -105,8 +105,12 @@ function tokenise(text: string): TextToken[] {
   return tokens;
 }
 
-export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
-  const result = parseWorkout(text);
+export function analyseText(
+  text: string,
+  ftp: number | null,
+  thresholdHeartRate: number | null = null,
+): LineAnalysis[] {
+  const result = parseWorkout(text, thresholdHeartRate);
   const rawLines = text.split(/\r?\n/);
   const errors = new Map<number, string>();
   const readouts = new Map<number, LineReadout>();
@@ -126,7 +130,7 @@ export function analyseText(text: string, ftp: number | null): LineAnalysis[] {
       if (!errors.has(e.line)) errors.set(e.line, e.message);
     rawLines.forEach((raw, i) => {
       if (errors.has(i + 1) || !raw.trim().startsWith("-")) return;
-      const single = parseWorkout(raw);
+      const single = parseWorkout(raw, thresholdHeartRate);
       const step = single.ok ? single.workout.steps[0] : undefined;
       if (step) readouts.set(i + 1, readoutOf(step));
     });

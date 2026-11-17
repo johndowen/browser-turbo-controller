@@ -65,8 +65,11 @@ export function movePlanTo(
   );
 }
 
-export function planDuration(plan: PlannedWorkout): number | null {
-  const parsed = parseWorkout(plan.text);
+export function planDuration(
+  plan: PlannedWorkout,
+  thresholdHeartRate: number | null = null,
+): number | null {
+  const parsed = parseWorkout(plan.text, thresholdHeartRate);
   return parsed.ok ? planWorkout(parsed.workout, null).durationSeconds : null;
 }
 
