@@ -250,7 +250,7 @@ export function RideScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
   const speaker = useMemo(
     () =>
       ride && voice
