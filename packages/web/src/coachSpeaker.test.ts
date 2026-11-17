@@ -148,3 +148,40 @@ describe("Coach settings", () => {
     expect(readCoach(s)).toEqual({ on: true, volume: 0.4, style: "calm" });
   });
 });
+
+describe("Coach speaker music with clips", () => {
+  it("lowers the music while a clip plays and returns it afterwards", () => {
+    const ducks: boolean[] = [];
+    let end: (ok: boolean) => void = () => undefined;
+    const speaker = createCoachSpeaker(
+      {
+        speak: (_t, _v, done) => {
+          end = done;
+        },
+        cancel: () => undefined,
+      },
+      { duckMusic: (d) => ducks.push(d) },
+    );
+    const turbo = simulatedTurbo();
+    let now = 1_700_000_000_000;
+    const r = Ride.start({
+      name: "W",
+      text: "Warmup\n-1m 50%\n\nSets 2x\n-30s 100%\n-30s 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: memoryRideFile(),
+    });
+    if (!r.ok) throw new Error(r.message);
+    turbo.setPedalling(true);
+    for (let i = 0; i < 51; i++) {
+      now += 1000;
+      r.ride.tick();
+    }
+    speaker.tick({ on: true, volume: 1, state: r.ride.state, over: false });
+    expect(ducks).toEqual([true]);
+    end(true);
+    expect(ducks).toEqual([true, false]);
+  });
+});

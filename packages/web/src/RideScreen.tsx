@@ -46,6 +46,12 @@ import {
 } from "react";
 import { ControlBar } from "./ControlBar.js";
 import {
+  browserClipPlayer,
+  browserClipStore,
+  clipVoice,
+  createClipCache,
+} from "./coachClips.js";
+import {
   type CoachSettings,
   coachKey,
   readCoach,
@@ -220,7 +226,21 @@ export function RideScreen({
   useEffect(() => devices.subscribe(refresh), [devices]);
 
   const [coach, setCoach] = useState<CoachSettings>(() => readCoach());
-  const [voice] = useState<CoachVoice | null>(() => browserVoice());
+  const [clips] = useState(() =>
+    createClipCache(
+      (url) => fetch(url),
+      browserClipStore(),
+      import.meta.env.BASE_URL,
+    ),
+  );
+  const [voice] = useState<CoachVoice | null>(() => {
+    const builtIn = browserVoice();
+    const player = browserClipPlayer();
+    return player ? clipVoice(clips, player, builtIn) : builtIn;
+  });
+  useEffect(() => {
+    if (coach.on) void clips.prepare(coach.style);
+  }, [clips, coach.on, coach.style]);
   const [coachBlocked, setCoachBlocked] = useState(voice === null);
   const changeCoach = (next: CoachSettings) => {
     setCoach(next);
