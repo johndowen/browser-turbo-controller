@@ -4,6 +4,8 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
+  type Analysis,
+  analyseRide,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -13,10 +15,13 @@ import {
   fitnessStart,
   fitnessWindow,
   formZone,
+  indoorRideBests,
   type Library,
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
+  powerBests,
+  type RideBests,
   type RideFileStore,
   type StartingForm,
   stepDay,
@@ -31,6 +36,7 @@ import {
   PageHeader,
 } from "./components.js";
 import { Icon } from "./icons.js";
+import { AnalysisView } from "./RideHistory.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import "./fitness.css";
@@ -58,11 +64,22 @@ export function FitnessView({
   onStartRide: () => void;
 }) {
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
+  const [bests, setBests] = useState<readonly RideBests[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Analysis | null>(null);
+
+  const openRide = async (id: string) => {
+    try {
+      setOpen(analyseRide(await rideFiles.read(id)));
+    } catch (e) {
+      setError(shownError(e));
+    }
+  };
 
   useEffect(() => {
     listRides(rideFiles).then(
-      (rides) =>
+      (rides) => {
+        indoorRideBests(rideFiles, rides).then(setBests, () => undefined);
         setSeries(
           trainingCalendar({
             rides,
@@ -70,7 +87,8 @@ export function FitnessView({
             today: localDay(Date.now()),
             start: fitnessStart(startingForm),
           }).series,
-        ),
+        );
+      },
       (e: unknown) => setError(shownError(e)),
     );
   }, [
@@ -81,13 +99,21 @@ export function FitnessView({
     startingForm?.fatigue,
   ]);
 
+  if (open)
+    return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
   return (
     <section className="fitness">
       <PageHeader
         title="Fitness"
         tagline="See how your training is building, and when to rest."
       />
-      <FitnessBody series={series} error={error} onStartRide={onStartRide} />
+      <FitnessBody
+        series={series}
+        error={error}
+        onStartRide={onStartRide}
+        rideBests={bests}
+        onOpenRide={openRide}
+      />
     </section>
   );
 }
@@ -96,10 +122,14 @@ export function FitnessBody({
   series,
   error,
   onStartRide,
+  rideBests = [],
+  onOpenRide = () => undefined,
 }: {
   series: readonly FitnessDay[] | null;
   error: string | null;
   onStartRide: () => void;
+  rideBests?: readonly RideBests[];
+  onOpenRide?: (id: string) => void;
 }) {
   const [range, setRange] = useState<FitnessRange>("6 weeks");
   const today = series && series.length > 0 ? series[series.length - 1]! : null;
@@ -162,9 +192,52 @@ export function FitnessBody({
               <FitnessChart days={days} />
             </>
           )}
+          <PowerBestsCard
+            bests={powerBests(
+              rideBests,
+              series.length < MIN_FITNESS_DAYS ? null : (days[0]?.date ?? null),
+            )}
+            onOpenRide={onOpenRide}
+          />
         </>
       ) : null}
     </>
+  );
+}
+
+function PowerBestsCard({
+  bests,
+  onOpenRide,
+}: {
+  bests: ReturnType<typeof powerBests>;
+  onOpenRide: (id: string) => void;
+}) {
+  return (
+    <Card>
+      <h2>Best power</h2>
+      <dl className="fitness-bests">
+        {bests.map((b) => {
+          const rideId = b.best?.rideId ?? "";
+          return (
+            <div key={b.seconds}>
+              <dt>{b.label}</dt>
+              <dd>
+                {b.best ? (
+                  <>
+                    <strong>{Math.round(b.best.watts)} W</strong>{" "}
+                    <button type="button" onClick={() => onOpenRide(rideId)}>
+                      {localDay(b.best.startedAt)}
+                    </button>
+                  </>
+                ) : (
+                  `No ${b.label.replace(/s$/, "")} best yet`
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </Card>
   );
 }
 

@@ -175,6 +175,15 @@ export {
 export * from "./plannedWorkouts.js";
 export * from "./playerMusicProvider.js";
 export {
+  BEST_DURATIONS,
+  type BestWatts,
+  indoorRideBests,
+  type PowerBest,
+  powerBests,
+  type RideBests,
+  rideBests,
+} from "./powerBests.js";
+export {
   isValidDate,
   MAX_FTP,
   MAX_STARTING_LOAD,
