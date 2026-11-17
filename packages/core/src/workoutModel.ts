@@ -134,14 +134,16 @@ function formatDuration(total: number): string {
   return `${h ? `${h}h` : ""}${m ? `${m}m` : ""}${s ? `${s}s` : ""}`;
 }
 
-function formatStep(step: ModelStepInRepeat | ModelStep): string {
+function formatTarget(step: ModelStepInRepeat | ModelStep): string {
   const { target } = step;
-  const body = step.heartRate
-    ? heartRateTargetText(step.heartRate)
-    : target.kind === "ramp"
-      ? `ramp ${target.from}-${target.to}${target.unit}`
-      : `${target.value}${target.unit}`;
-  return `-${formatDuration(step.durationSeconds)} ${body}`;
+  if (step.heartRate) return heartRateTargetText(step.heartRate);
+  if (target.kind === "ramp")
+    return `ramp ${target.from}-${target.to}${target.unit}`;
+  return `${target.value}${target.unit}`;
+}
+
+function formatStep(step: ModelStepInRepeat | ModelStep): string {
+  return `-${formatDuration(step.durationSeconds)} ${formatTarget(step)}`;
 }
 
 export function formatWorkoutModel(model: WorkoutModel): string {
