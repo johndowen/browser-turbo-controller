@@ -113,7 +113,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await expect(page.locator(".calendar-legend")).toHaveCount(0);
       await expect(
         page.getByRole("button", { name: "Help for Calendar" }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await fits(page, "Calendar Weeks, Plan ahead collapsed");
       for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
         await page
