@@ -132,13 +132,10 @@ export function PowerDial({
   heartRate = null,
 }: PowerDialProps) {
   const scale = heartRate ? heartRate.scale : POWER_SCALE;
-  const filled =
-    arcFraction(heartRate ? heartRate.bpm : power, scale) *
-    RING_SWEEP *
-    RING_LENGTH;
+  const shown = heartRate ? heartRate.bpm : power;
+  const filled = arcFraction(shown, scale) * RING_SWEEP * RING_LENGTH;
   const angle = targetAngle(heartRate ? heartRate.target : target, scale);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
-  const shown = heartRate ? heartRate.bpm : power;
   const dialValue = shown === null ? PLACEHOLDER : Math.round(shown);
   const targetText = dialTargetText(target, heartRate);
   return (

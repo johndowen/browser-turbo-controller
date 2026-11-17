@@ -932,11 +932,11 @@ function RideStatus({
   simulator,
   thresholdHeartRate,
 }: {
-  thresholdHeartRate: number | null;
   state: RideState;
   discarded: boolean;
   onOpenDevices: () => void;
   simulator: ReactNode;
+  thresholdHeartRate: number | null;
 }) {
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
