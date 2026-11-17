@@ -374,6 +374,7 @@ export function App() {
           source={riding}
           ftp={library.ftp}
           riderWeight={library.riderWeight}
+          thresholdHeartRate={library.thresholdHeartRate}
           rideFiles={rideFiles}
           devices={devices}
           onOpenDevices={() => setDetour(openDevices)}

@@ -1,4 +1,10 @@
-import { type CoachCue, coachHeadsUp, type RideState } from "@turbo/core";
+import {
+  afterCue,
+  type CoachCue,
+  coachCue,
+  newCoachHistory,
+  type RideState,
+} from "@turbo/core";
 
 export interface CoachVoice {
   speak(text: string, volume: number, onDone: (ok: boolean) => void): void;
@@ -14,6 +20,7 @@ export interface CoachInput {
   readonly volume: number;
   readonly state: RideState | null;
   readonly over: boolean;
+  readonly thresholdHeartRate?: number | null;
 }
 
 export function createCoachSpeaker(
@@ -21,7 +28,7 @@ export function createCoachSpeaker(
   music: CoachMusic,
   onBlocked: () => void = () => undefined,
 ) {
-  const announced = new Set<number>();
+  let history = newCoachHistory();
   let speaking = false;
   const finish = (ok = true) => {
     if (!ok) onBlocked();
@@ -40,9 +47,9 @@ export function createCoachSpeaker(
         return null;
       }
       if (speaking) return null;
-      const cue = coachHeadsUp(state, announced);
+      const cue = coachCue(state, history, input.thresholdHeartRate ?? null);
       if (!cue) return null;
-      announced.add(cue.stepIndex);
+      history = afterCue(history, cue, state.workoutSeconds);
       speaking = true;
       music.duckMusic(true);
       voice.speak(cue.text, input.volume, finish);

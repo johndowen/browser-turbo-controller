@@ -150,6 +150,7 @@ export interface RideScreenProps {
       };
   readonly ftp: number | null;
   readonly riderWeight: number;
+  readonly thresholdHeartRate?: number | null;
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
@@ -167,6 +168,7 @@ export function RideScreen({
   source,
   ftp,
   riderWeight,
+  thresholdHeartRate = null,
   rideFiles,
   devices,
   onOpenDevices,
@@ -267,6 +269,7 @@ export function RideScreen({
       volume: coach.volume,
       state: ride?.state ?? null,
       over: coachOver,
+      thresholdHeartRate,
     });
   });
 
