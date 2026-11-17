@@ -1041,7 +1041,15 @@ function RideStatus({
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
             name={currentLapName}
-            target={currentRow ? lapDescription(currentRow) : null}
+            target={
+              currentRow
+                ? lapDescription(
+                    currentRow,
+                    step?.heartRate ?? null,
+                    hold?.targetBpm ?? null,
+                  )
+                : null
+            }
             timeLeft={timeLeft}
             finished={state.phase === "finished" && !discarded}
             elapsed={formatClock(live.elapsedSeconds)}

@@ -7,7 +7,7 @@
     {
       "type": {
         "css": "#workout-text",
-        "text": "Base\n-30m 140bpm\n\nEasy\n-5m 50%"
+        "text": "Base\n-30m Z2 HR\n\nEasy\n-5m 50%"
       }
     },
     { "click": "Save" },

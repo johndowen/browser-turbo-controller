@@ -49,17 +49,26 @@ describe("Heart-rate Step Lap", () => {
   it("reports its target heart rate from a Ride File", () => {
     const { run, file } = rode();
     run(100);
-    expect(hrLap(file)?.heartRateTarget).toEqual({ fromBpm: 140, toBpm: 140 });
+    expect(hrLap(file)?.heartRateTarget).toEqual({
+      plannedBpm: 140,
+      finalBpm: 140,
+    });
     expect(tableOf(file)[0]?.heartRateTarget).toBeNull();
   });
 
-  it("reports the range the target moved through after a Heart-rate Adjustment", () => {
+  it("reports the planned and final target, not the range, after a Heart-rate Adjustment", () => {
     const { ride, run, file } = rode();
     run(60);
     ride.adjust(1);
     ride.adjust(1);
+    ride.adjust(-1);
+    ride.adjust(-1);
+    ride.adjust(-1);
     run(60);
-    expect(hrLap(file)?.heartRateTarget).toEqual({ fromBpm: 140, toBpm: 142 });
+    expect(hrLap(file)?.heartRateTarget).toEqual({
+      plannedBpm: 140,
+      finalBpm: 139,
+    });
   });
 
   it("counts seconds within 2 bpm of the target in effect at that second", () => {
@@ -86,7 +95,7 @@ describe("Heart-rate Step Lap", () => {
     ride.finish();
     const a = analyseRide(file.lines());
     const hr = a.laps.find((l) => l.stepIndex === 1);
-    expect(hr?.heartRateTarget).toEqual({ fromBpm: 140, toBpm: 140 });
+    expect(hr?.heartRateTarget).toEqual({ plannedBpm: 140, finalBpm: 140 });
     expect(hr?.secondsOnTarget).toBe(60);
     const power = a.laps.find((l) => l.stepIndex === 0);
     expect(power?.heartRateTarget).toBeNull();

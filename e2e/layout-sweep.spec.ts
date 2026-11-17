@@ -1243,3 +1243,21 @@ test("the layout sweep: the Ride song list fits the width and never pushes the c
   await expect(bar).toBeInViewport();
   expect(await layoutFaults(page), "Ride with the song list").toEqual([]);
 });
+
+test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep adjusted", "-20m 140bpm\n-5m 50%");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.getByText("Target 140 bpm")).toBeVisible();
+  const plus = page.getByRole("button", { name: "+1 bpm", exact: true });
+  await plus.click();
+  await plus.click();
+  await expect(page.getByText("140 → 142 bpm")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, adjusted Lap").toEqual([]);
+});
