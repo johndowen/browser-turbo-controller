@@ -45,6 +45,18 @@ export interface RideBests {
   readonly outdoor: boolean;
 }
 
+function powerSamples(id: string, lines: readonly string[]) {
+  if (!isOutdoorRideId(id)) {
+    analyseRide(lines);
+    return foldRideFile(lines).samples;
+  }
+  const imported = readOutdoorRide(lines);
+  if (!imported) return null;
+  return imported.samples.flatMap((s) =>
+    s.power === null ? [] : [{ ts: s.ts, power: s.power }],
+  );
+}
+
 export async function storedRideBests(
   store: RideFileStore,
   rides: readonly { id: string; startedAt: number; outdoor: boolean }[],
@@ -52,15 +64,8 @@ export async function storedRideBests(
   const out: RideBests[] = [];
   for (const r of rides) {
     try {
-      const lines = await store.read(r.id);
-      if (!isOutdoorRideId(r.id)) analyseRide(lines);
-      const imported = isOutdoorRideId(r.id) ? readOutdoorRide(lines) : null;
-      if (isOutdoorRideId(r.id) && !imported) continue;
-      const samples = imported
-        ? imported.samples.flatMap((s) =>
-            s.power === null ? [] : [{ ts: s.ts, power: s.power }],
-          )
-        : foldRideFile(lines).samples;
+      const samples = powerSamples(r.id, await store.read(r.id));
+      if (!samples) continue;
       out.push({
         id: r.id,
         startedAt: r.startedAt,
