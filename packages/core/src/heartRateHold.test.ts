@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   foldRideFile,
   heartRateHold,
+  heartRateProblem,
   memoryRideFile,
   Ride,
   simulatedHeartRateStrap,
@@ -12,7 +13,10 @@ const FTP = 200;
 const THRESHOLD = 170;
 const WORKOUT = "Base\n-20m Z2 HR\n-5m 60%";
 
-function ride(text = WORKOUT) {
+function ride(
+  text = WORKOUT,
+  options: { strap?: boolean; threshold?: number | null } = {},
+) {
   const turbo = simulatedTurbo();
   const strap = simulatedHeartRateStrap(130);
   let now = 1_700_000_000_000;
@@ -21,9 +25,10 @@ function ride(text = WORKOUT) {
     name: "Hold",
     text,
     ftp: FTP,
-    thresholdHeartRate: THRESHOLD,
+    thresholdHeartRate:
+      options.threshold === undefined ? THRESHOLD : options.threshold,
     turbo,
-    heartRateStrap: strap,
+    heartRateStrap: options.strap === false ? null : strap,
     clock: { now: () => now },
     file,
   });
@@ -135,5 +140,83 @@ describe("a Ride holding a Heart-rate Step", () => {
     run(1);
     expect(r.state.laps.length).toBe(before + 1);
     expect(heartRateHold(r.state)).not.toBeNull();
+  });
+
+  it("a reading under 40 bpm holds power and says readings are lost; adjusting resumes after good readings", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(185);
+    const held = r.target;
+    strap.setHeartRate(35);
+    run(120);
+    expect(r.target).toBe(held);
+    expect(heartRateProblem(r.state)).toBe("lost");
+    strap.setHeartRate(160);
+    run(60);
+    expect(heartRateProblem(r.state)).toBeNull();
+    expect(r.target).toBeLessThan(held);
+    expect(r.state.phase).toBe("riding");
+  });
+
+  it("a jump of more than 20 bpm in a second is a lost reading", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(145);
+    run(10);
+    strap.setHeartRate(170);
+    run(1);
+    expect(heartRateProblem(r.state)).toBe("lost");
+    run(1);
+    expect(heartRateProblem(r.state)).toBeNull();
+  });
+
+  it("a dropped strap holds power, says readings are lost and never Pauses the Ride", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(185);
+    const held = r.target;
+    strap.drop();
+    run(200);
+    expect(r.target).toBe(held);
+    expect(heartRateProblem(r.state)).toBe("lost");
+    expect(r.state.phase).toBe("riding");
+  });
+
+  it("no strap at the start rides the starting power for the whole Step and says why", () => {
+    const { ride: r, run } = ride(WORKOUT, { strap: false });
+    run(400);
+    expect(r.target).toBe(130);
+    expect(heartRateProblem(r.state)).toBe("no-strap");
+  });
+
+  it("a zone target with no Threshold Heart Rate rides the starting power and says why", () => {
+    const { ride: r, strap, run } = ride(WORKOUT, { threshold: null });
+    strap.setHeartRate(170);
+    run(400);
+    expect(r.target).toBe(130);
+    expect(heartRateProblem(r.state)).toBe("no-threshold");
+  });
+
+  it("a bpm target with no Threshold Heart Rate still holds", () => {
+    const {
+      ride: r,
+      strap,
+      run,
+    } = ride("Base\n-20m 145bpm\n-5m 60%", {
+      threshold: null,
+    });
+    strap.setHeartRate(165);
+    run(220);
+    expect(heartRateProblem(r.state)).toBeNull();
+    expect(r.target).toBeLessThan(130);
+  });
+
+  it("a strap connecting mid-Ride starts the hold", () => {
+    const { ride: r, strap, run } = ride(WORKOUT, { strap: false });
+    run(250);
+    strap.setHeartRate(165);
+    expect(r.pairHeartRateStrap(strap).ok).toBe(true);
+    run(100);
+    expect(heartRateProblem(r.state)).toBeNull();
+    expect(r.target).toBeLessThan(130);
   });
 });

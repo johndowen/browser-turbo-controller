@@ -11,7 +11,9 @@ import {
   focusWarning,
   type Gap,
   type Genre,
+  type HeartRateProblem,
   heartRateHold,
+  heartRateProblem,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -533,6 +535,7 @@ export function RideScreen({
         name={source.name}
         text={source.text}
         ftp={ftp}
+        thresholdHeartRate={thresholdHeartRate}
         sim={sim}
         realTurbo={realTurbo}
         realStrap={realStrap}
@@ -842,7 +845,8 @@ function RideStatus({
     inWorkout && state.plan.watts
       ? targetPower({ ...state, phase: "riding" })
       : null;
-  const hold = heartRateHold(state);
+  const problem = heartRateProblem(state);
+  const hold = problem === "no-strap" ? null : heartRateHold(state);
   const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
@@ -860,7 +864,12 @@ function RideStatus({
                 : null
             }
           />
-          {hold?.limit ? (
+          {problem ? (
+            <p className="ride-hold-limit" role="status">
+              {HEART_RATE_PROBLEM_TEXT[problem]}
+            </p>
+          ) : null}
+          {!problem && hold?.limit ? (
             <p className="ride-hold-limit" role="status">
               Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
               at the {hold.limit} power
@@ -962,6 +971,14 @@ function RideStatus({
     </>
   );
 }
+
+const HEART_RATE_PROBLEM_TEXT: Record<HeartRateProblem, string> = {
+  lost: "Heart rate is lost, so power is held where it is.",
+  "no-strap":
+    "No heart-rate strap is connected, so this Step rides its starting power.",
+  "no-threshold":
+    "This Step rides its starting power. Add your threshold heart rate in your Profile to hold it.",
+};
 
 const GAP_REASONS: Record<Gap["reason"], string> = {
   rider: "Paused",

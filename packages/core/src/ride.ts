@@ -34,6 +34,8 @@ export const HOLD_BAND_BPM = 2;
 export const HOLD_CHANGE_PERCENT_OF_FTP = 2;
 export const HOLD_LIMIT_PERCENT = 25;
 const HOLD_MIN_READINGS = 10;
+const LOST_BELOW_BPM = 40;
+const LOST_JUMP_BPM = 20;
 const SAMPLE_MS = 1000;
 const round = (value: number, places: number) =>
   Math.round(value * 10 ** places) / 10 ** places;
@@ -486,6 +488,25 @@ export function heartRateHold(s: RideState): HeartRateHoldView | null {
   };
 }
 
+export type HeartRateProblem = "lost" | "no-strap" | "no-threshold";
+
+function lostReading(samples: readonly RideSample[], index: number): boolean {
+  const bpm = samples[index]?.heartRate ?? null;
+  if (bpm === null || bpm < LOST_BELOW_BPM) return true;
+  const before = samples[index - 1]?.heartRate ?? null;
+  return before !== null && Math.abs(bpm - before) > LOST_JUMP_BPM;
+}
+
+export function heartRateProblem(s: RideState): HeartRateProblem | null {
+  if (s.phase !== "riding" && s.phase !== "paused") return null;
+  const step = s.plan.steps[currentStep(s)];
+  if (!step?.heartRate) return null;
+  if (s.heartRate === "none") return "no-strap";
+  if (step.heartRate.targetBpm === null) return "no-threshold";
+  if (s.heartRate === "dropped") return "lost";
+  return lostReading(s.samples, s.samples.length - 1) ? "lost" : null;
+}
+
 function holdDirection(average: number, targetBpm: number): -1 | 0 | 1 {
   if (average > targetBpm + HOLD_BAND_BPM) return -1;
   if (average < targetBpm - HOLD_BAND_BPM) return 1;
@@ -778,10 +799,14 @@ export class Ride {
     const held = s.hold?.stepIndex === index ? s.hold : null;
     const due = held?.nextEvalSecond ?? step.startSeconds + HOLD_SETTLE_SECONDS;
     if (s.workoutSeconds < due) return;
-    const recent = s.samples
-      .slice(-HOLD_INTERVAL_SECONDS)
-      .map((x) => x.heartRate)
-      .filter((x): x is number => x !== null);
+    if (heartRateProblem(s)) return;
+    const from = Math.max(0, s.samples.length - HOLD_INTERVAL_SECONDS);
+    const recent: number[] = [];
+    for (let i = from; i < s.samples.length; i++) {
+      const bpm = s.samples[i]?.heartRate;
+      if (typeof bpm === "number" && !lostReading(s.samples, i))
+        recent.push(bpm);
+    }
     if (recent.length < HOLD_MIN_READINGS) return;
     const average = recent.reduce((a, b) => a + b, 0) / recent.length;
     const startingWatts = hold?.startingWatts ?? 0;
