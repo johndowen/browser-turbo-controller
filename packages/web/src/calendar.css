@@ -131,7 +131,7 @@
 }
 .calendar-week {
   content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+  contain-intrinsic-size: auto 320px;
 }
 .calendar-weeks__note {
   text-align: center;
