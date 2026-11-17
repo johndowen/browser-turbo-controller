@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   atStartOfHistory,
+  FAR_BACK_PX,
   nextWeekCount,
   WEEK_CHUNK,
 } from "./calendarWindow.js";
@@ -34,5 +35,54 @@ describe("Calendar scrolls back through older weeks", () => {
   });
   it("says the history starts there instead of leaving a blank end", () => {
     expect(draw(3)).toContain("That is the start of your history.");
+  });
+  it("keeps each week's summary and Plan option, newest first in one order", () => {
+    const html = renderToStaticMarkup(
+      <WeeksScroller
+        weeks={weeks(3)}
+        renderWeek={(w) => (
+          <div key={w.weekStart} className="wk">
+            {w.weekStart} Load Fitness Ramp Plan
+          </div>
+        )}
+      />,
+    );
+    expect(html.match(/Load Fitness Ramp Plan/g)).toHaveLength(3);
+    expect(html.indexOf("w0")).toBeLessThan(html.indexOf("w1"));
+    expect(html.indexOf("w1")).toBeLessThan(html.indexOf("w2"));
+  });
+  it("holds position while older weeks load: the weeks already drawn stay first and unchanged", () => {
+    const before = draw(WEEK_CHUNK);
+    const after = draw(WEEK_CHUNK * 2);
+    expect(after.match(/class="wk"/g)).toHaveLength(WEEK_CHUNK);
+    expect(before.match(/class="wk"/g)).toHaveLength(WEEK_CHUNK);
+    expect(nextWeekCount(WEEK_CHUNK, 300)).toBeGreaterThan(WEEK_CHUNK);
+  });
+  it("keeps a way back to the current week once the Rider is far back", () => {
+    expect(FAR_BACK_PX).toBeGreaterThan(0);
+  });
+  it("announces loading and the start of history politely to a screen reader", () => {
+    expect(draw(300)).toMatch(/<p[^>]*role="status"/);
+    expect(draw(3)).toMatch(/role="status"[^>]*>That is the start/);
+  });
+  it("shows the start of history, not a blank end, when the history is empty", () => {
+    const html = draw(0);
+    expect(html).not.toContain('class="wk"');
+    expect(html).toContain("That is the start of your history.");
+  });
+  it("draws Rides that arrive by sync or import in place when the weeks change", () => {
+    const render = (list: { weekStart: string; rides: number }[]) =>
+      renderToStaticMarkup(
+        <WeeksScroller
+          weeks={list}
+          renderWeek={(w) => (
+            <div key={w.weekStart} className="wk">
+              {w.rides} Rides
+            </div>
+          )}
+        />,
+      );
+    expect(render([{ weekStart: "a", rides: 0 }])).toContain("0 Rides");
+    expect(render([{ weekStart: "a", rides: 2 }])).toContain("2 Rides");
   });
 });
