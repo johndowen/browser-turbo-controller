@@ -38,6 +38,13 @@ const parseDate = (key: string) => {
 const addDays = (d: Date, n: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
+const daysBetween = (from: Date, to: Date) =>
+  Math.round(
+    (Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) -
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
+      86_400_000,
+  );
+
 export const localDay = (ms: number): string => dateKey(new Date(ms));
 
 export interface OutdoorRideLoad {
@@ -82,8 +89,12 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   const first = start?.date ?? firstLoad;
   if (first === undefined || first > input.finalDay) return [];
 
-  let fitness = start?.fitness ?? 0;
-  let fatigue = start?.fatigue ?? 0;
+  const shortHistory =
+    firstLoad !== undefined &&
+    daysBetween(parseDate(firstLoad), parseDate(input.finalDay)) < FITNESS_DAYS;
+  const seed = start ?? (given && shortHistory ? given : undefined);
+  let fitness = seed?.fitness ?? 0;
+  let fatigue = seed?.fatigue ?? 0;
   const keepFitness = Math.exp(-1 / FITNESS_DAYS);
   const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
   const series: FitnessDay[] = [];

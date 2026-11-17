@@ -96,7 +96,8 @@ describe("fitnessSeries", () => {
       finalDay: "2026-11-05",
     });
     expect(s[0]?.date).toBe("2026-10-01");
-    expect(s[0]?.fitness).toBeCloseTo(50 * (1 - kf), 10);
+    expect(s[0]?.fitness).toBeCloseTo(40 * kf + 50 * (1 - kf), 10);
+    expect(s[0]?.fatigue).toBeCloseTo(60 * kt + 50 * (1 - kt), 10);
     expect(s).toHaveLength(36);
   });
 
@@ -303,5 +304,61 @@ describe("imported Ride Load reaches the chart", () => {
     const s = fitnessSeries({ loads, finalDay: "2026-10-03" });
     expect(s[0]?.load).toBe(70);
     expect(s[0]?.fitness).toBeCloseTo(70 * (1 - kf), 10);
+  });
+});
+
+describe("short history seeds from the Starting form", () => {
+  const steady = (days: number) =>
+    Object.fromEntries(
+      Array.from({ length: days }, (_, i) => [
+        localDay(new Date(2026, 8, 1 + i).getTime()),
+        73,
+      ]),
+    );
+  const start = { date: "2026-09-05", fitness: 73, fatigue: 70 };
+
+  it("keeps Fitness near 73 over 42 days of steady Load with a Starting form of 73 and 70", () => {
+    const s = fitnessSeries({
+      loads: steady(42),
+      start,
+      finalDay: "2026-10-11",
+    });
+    expect(s[0]?.fitness).toBeCloseTo(73, 5);
+    expect(s.at(-1)?.fitness).toBeCloseTo(73, 5);
+    expect(s.at(-1)?.fatigue).toBeGreaterThan(72);
+  });
+
+  it("is unchanged with no Starting form", () => {
+    const s = fitnessSeries({ loads: steady(10), finalDay: "2026-09-10" });
+    expect(s[0]?.fitness).toBeCloseTo(73 * (1 - kf), 10);
+  });
+
+  it("gives the same numbers with or without the start once history exceeds the window", () => {
+    const loads = steady(60);
+    const finalDay = "2026-10-30";
+    expect(fitnessSeries({ loads, start, finalDay })).toEqual(
+      fitnessSeries({ loads, finalDay }),
+    );
+  });
+
+  it("derives Form and Form zone from the seeded Fitness", () => {
+    const s = fitnessSeries({
+      loads: steady(10),
+      start,
+      finalDay: "2026-09-10",
+    });
+    for (const d of s) expect(d.form + 0).toBeDefined();
+    const day = s[9];
+    expect(day).toBeDefined();
+    const next = fitnessSeries({
+      loads: steady(10),
+      start,
+      finalDay: "2026-09-11",
+    })[10];
+    expect(next?.form).toBeCloseTo(
+      (day?.fitness ?? 0) - (day?.fatigue ?? 0),
+      10,
+    );
+    expect(formZone(next?.form ?? 0).name).toBe("Grey zone");
   });
 });
