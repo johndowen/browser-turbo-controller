@@ -284,12 +284,13 @@ export function parseWorkout(
       durationSeconds,
       thresholdHeartRate,
     );
-    const parsed: Parsed | string =
-      heart ??
-      (() => {
-        const t = parseTarget(isRamp, targetText);
-        return typeof t === "string" ? t : { target: t };
-      })();
+    let parsed: Parsed | string;
+    if (heart !== null) {
+      parsed = heart;
+    } else {
+      const power = parseTarget(isRamp, targetText);
+      parsed = typeof power === "string" ? power : { target: power };
+    }
     if (typeof parsed === "string") {
       errors.push({ line, message: parsed });
       return;
