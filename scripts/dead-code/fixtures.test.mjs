@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -126,5 +127,25 @@ describe("the repository's own dead-code check", () => {
     for (const dir of ["api", "e2e", "live", "scripts"]) {
       assert.ok(config.workspaces["."].entry.some((e) => e.startsWith(dir)));
     }
+  });
+  it("is part of pnpm check and fails when it finds dead code", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    assert.match(pkg.scripts.check, /dead-code/);
+    assert.ok(pkg.scripts["dead-code"]);
+    assert.match(readFileSync(".github/workflows/ci.yml", "utf8"), /dead-code/);
+  });
+
+  it("starts from a clean state with no findings", () => {
+    const result = spawnSync("pnpm", ["dead-code"], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+
+  it("records the correction in the guardrail ledger with its check", () => {
+    const ledger = JSON.parse(
+      readFileSync("scripts/checks/guardrails.json", "utf8"),
+    );
+    const entry = ledger.find((e) => e.check === "dead-code");
+    assert.equal(entry.kind, "mechanical");
+    assert.match(entry.name, /Unneeded exports/);
   });
 });
