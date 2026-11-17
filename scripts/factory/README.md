@@ -58,3 +58,7 @@ To declare an export intentionally public or an entry point once, add it to `kni
 ## Stage gates
 
 After a ticket's review, `.sandcastle/gates.ts` runs each registered stage gate over the reviewer's `Screens seen:` comment and gives the ticket a verdict. The first gate, `screens-seen`, fails a review that lists any screen state as "not rendered" or "covered by code reading only". A failed ticket goes back to the implementer with the reasons, up to `FACTORY_GATE_RETRIES` times (default 2), then is reported as failed and not merged. Verdicts (`verdict #<ticket> <gate> PASS|FAIL: <reason>`) appear in the loop log and under `verdicts:` in `status`. To add a gate, add a `{ name, check }` object to the `gates` list in `gates.ts`; the loop needs no change.
+
+## Sandbox limit
+
+The loop runs at most `DEFAULT_MAX_SANDBOXES` (`.sandcastle/concurrency.ts`, 4) sandboxes at once, and always fewer than the CPU count Docker reports. Override with `FACTORY_MAX_SANDBOXES` in `.sandcastle/factory.env`. Tickets over the limit wait and start as others finish. `status` shows `sandboxes: N running, M waiting`.
