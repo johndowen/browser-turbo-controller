@@ -125,7 +125,9 @@ for (const theme of ["Dark", "Light"] as const) {
           .locator(".plan-choices button")
           .first()
           .click();
-        await expect(page.getByRole("status")).toHaveText(`Planned for ${day}`);
+        await expect(
+          page.getByRole("status").filter({ hasText: "Planned for" }),
+        ).toHaveText(`Planned for ${day}`);
       }
       await expect(planAhead).toHaveAttribute("aria-expanded", "true");
       await planAhead.focus();

@@ -3,6 +3,8 @@
   border-radius: var(--radius-sm);
   margin-bottom: var(--space-3);
   overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 .calendar-week-total {
   display: flex;
@@ -129,9 +131,15 @@
 .calendar-summary__facts {
   color: var(--color-muted);
 }
-.calendar-weeknav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+.calendar-weeks__note {
+  text-align: center;
+  color: var(--color-muted);
+  margin: var(--space-3) 0;
+}
+.calendar-weeks__current {
+  position: fixed;
+  right: var(--space-3);
+  bottom: calc(var(--space-6, 2rem) + 56px);
+  z-index: 5;
+  min-height: 44px;
 }

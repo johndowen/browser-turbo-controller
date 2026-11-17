@@ -38,11 +38,11 @@ describe("Calendar screen", () => {
 });
 
 describe("Calendar redesign", () => {
-  it("has Plan a Workout as the primary button, a This week summary and week navigation", () => {
+  it("has Plan a Workout as the primary button, a This week summary and no week paging buttons", () => {
     expect(html).toMatch(/btn--primary[^>]*>Plan a Workout</);
     expect(html).toContain('aria-label="This week"');
-    expect(html).toContain("Previous week");
-    expect(html).toContain("Next week");
+    expect(html).not.toContain("Previous week");
+    expect(html).not.toContain("Next week");
   });
 });
 

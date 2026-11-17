@@ -47,6 +47,15 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await expect(page.locator(".calendar-legend")).toHaveCount(0);
   expect(await layoutFaults(page), "Calendar").toEqual([]);
+  await expect(
+    page.getByText("That is the start of your history."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Previous week/ })).toHaveCount(
+    0,
+  );
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  expect(await layoutFaults(page), "Calendar, scrolled back").toEqual([]);
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("button", { name: "Plan ahead" }).click();
   expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
 

@@ -62,9 +62,16 @@ describe("Settings layout", () => {
     expect(css).toMatch(/\.settings\s*\{[^}]*margin:\s*0 auto/);
   });
 
-  it("explains Strava as one-way Upload", () => {
-    expect(settings).toMatch(/Strava: Upload sends a finished Ride to Strava/);
-    expect(settings).toMatch(/Nothing is\s+pulled back from Strava/);
+  it("keeps the Ride History link to the manual upload page", () => {
+    const history = readFileSync(
+      new URL("./RideHistory.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(history).toContain('href="https://www.strava.com/upload/select"');
+  });
+
+  it("does not describe an upload to Strava", () => {
+    expect(settings).not.toMatch(/Strava/i);
   });
 
   it("explains Connections and keeps Upload and Import as action names", () => {

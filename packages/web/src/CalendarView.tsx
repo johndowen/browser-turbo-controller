@@ -25,6 +25,7 @@ import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SyncIntervals } from "./SyncIntervals.js";
+import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 
@@ -60,7 +61,6 @@ export function CalendarView({
   const [listOpen, setListOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
-  const [weekIndex, setWeekIndex] = useState(0);
 
   useEffect(() => {
     listRides(rideFiles).then(setRides, (e: unknown) =>
@@ -109,8 +109,6 @@ export function CalendarView({
     today,
     start,
   });
-  const shownIndex = Math.min(weekIndex, Math.max(0, weeks.length - 1));
-  const shownWeeks = weeks.slice(shownIndex, shownIndex + 1);
   const thisWeek = weeks[0];
   const rideCount = thisWeek?.rideCount ?? 0;
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
@@ -193,119 +191,108 @@ export function CalendarView({
               {formatDuration(thisWeek?.durationSeconds ?? 0)}
             </p>
           </section>
-          <nav className="calendar-weeknav" aria-label="Week navigation">
-            <Button
-              disabled={shownIndex >= weeks.length - 1}
-              onClick={() => setWeekIndex(shownIndex + 1)}
-            >
-              Previous week
-            </Button>
-            <Button disabled={shownIndex === 0} onClick={() => setWeekIndex(0)}>
-              This week
-            </Button>
-            <Button
-              disabled={shownIndex === 0}
-              onClick={() => setWeekIndex(shownIndex - 1)}
-            >
-              Next week
-            </Button>
-          </nav>
-          {shownWeeks.map((w) => {
-            const weekPlan = projectionByWeek.get(w.weekStart);
-            return (
-              <div className="calendar-week" key={w.weekStart}>
-                <header className="calendar-week-total">
-                  <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
-                  <span>{formatDuration(w.durationSeconds)}</span>
-                  <span>
-                    {w.rideCount > 0 && w.distanceMeters === 0
-                      ? "–"
-                      : km(w.distanceMeters)}
-                  </span>
-                  <span>Load {Math.round(w.load)}</span>
-                  <WeekFitnessValues fitness={w.fitness} />
-                </header>
-                {weekPlan && weekPlan.plannedLoad > 0 ? (
-                  <WeekPlanSummary week={weekPlan} projected={w.isProjected} />
-                ) : null}
-                {w.rideCount === 0 ? (
-                  <p className="calendar-empty">No Rides this week.</p>
-                ) : null}
-                <div className="calendar-days">
-                  {w.days.map((d) => (
-                    <div
-                      className={
-                        d.rides.length || canPlanDay(d, today)
-                          ? "calendar-day"
-                          : "calendar-day calendar-day-empty"
-                      }
-                      key={d.date}
-                    >
-                      <div className="calendar-day-name">
-                        {dayLabel(d.date)}
+          <WeeksScroller
+            weeks={weeks}
+            renderWeek={(w) => {
+              const weekPlan = projectionByWeek.get(w.weekStart);
+              return (
+                <div className="calendar-week" key={w.weekStart}>
+                  <header className="calendar-week-total">
+                    <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
+                    <span>{formatDuration(w.durationSeconds)}</span>
+                    <span>
+                      {w.rideCount > 0 && w.distanceMeters === 0
+                        ? "–"
+                        : km(w.distanceMeters)}
+                    </span>
+                    <span>Load {Math.round(w.load)}</span>
+                    <WeekFitnessValues fitness={w.fitness} />
+                  </header>
+                  {weekPlan && weekPlan.plannedLoad > 0 ? (
+                    <WeekPlanSummary
+                      week={weekPlan}
+                      projected={w.isProjected}
+                    />
+                  ) : null}
+                  {w.rideCount === 0 ? (
+                    <p className="calendar-empty">No Rides this week.</p>
+                  ) : null}
+                  <div className="calendar-days">
+                    {w.days.map((d) => (
+                      <div
+                        className={
+                          d.rides.length || canPlanDay(d, today)
+                            ? "calendar-day"
+                            : "calendar-day calendar-day-empty"
+                        }
+                        key={d.date}
+                      >
+                        <div className="calendar-day-name">
+                          {dayLabel(d.date)}
+                        </div>
+                        {d.status === "not ridden" ? (
+                          <NotRiddenCard name={d.plan?.name ?? ""} />
+                        ) : null}
+                        {canPlanDay(d, today) ? (
+                          <Button
+                            compact
+                            className="plan-add"
+                            aria-label={`Plan a Workout on ${dayLabel(d.date)}`}
+                            onClick={() => {
+                              setPlanDate(d.date);
+                              setPlanKey((k) => k + 1);
+                            }}
+                          >
+                            Plan
+                          </Button>
+                        ) : null}
+                        {d.rides.map((r) => (
+                          <Card
+                            compact
+                            key={r.id}
+                            onSelect={() => void show(r.id)}
+                          >
+                            <b>{r.name}</b>
+                            {percentText(d) ? (
+                              <span className="calendar-achieved">
+                                {percentText(d)}
+                              </span>
+                            ) : null}
+                            {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                            <PowerGraph ride={r} />
+                            <dl className="card__facts">
+                              <dt>Time</dt>
+                              <dd>{formatDuration(r.durationSeconds)}</dd>
+                              <dt>Distance</dt>
+                              <dd>{km(r.distanceMeters)}</dd>
+                              <dt>Avg power</dt>
+                              <dd>
+                                {r.averagePower === null
+                                  ? "–"
+                                  : `${num(r.averagePower)} W`}
+                              </dd>
+                              <dt>Avg HR</dt>
+                              <dd>
+                                {r.averageHeartRate === null
+                                  ? "–"
+                                  : `${num(r.averageHeartRate)} bpm`}
+                              </dd>
+                              <dt>Load</dt>
+                              <dd>
+                                {r.loadSource === "none" ? "–" : num(r.load)}
+                              </dd>
+                              <dt>Load source</dt>
+                              <dd>{loadSourceText(r.loadSource)}</dd>
+                            </dl>
+                          </Card>
+                        ))}
                       </div>
-                      {d.status === "not ridden" ? (
-                        <NotRiddenCard name={d.plan?.name ?? ""} />
-                      ) : null}
-                      {canPlanDay(d, today) ? (
-                        <Button
-                          compact
-                          className="plan-add"
-                          aria-label={`Plan a Workout on ${dayLabel(d.date)}`}
-                          onClick={() => {
-                            setPlanDate(d.date);
-                            setPlanKey((k) => k + 1);
-                          }}
-                        >
-                          Plan
-                        </Button>
-                      ) : null}
-                      {d.rides.map((r) => (
-                        <Card
-                          compact
-                          key={r.id}
-                          onSelect={() => void show(r.id)}
-                        >
-                          <b>{r.name}</b>
-                          {percentText(d) ? (
-                            <span className="calendar-achieved">
-                              {percentText(d)}
-                            </span>
-                          ) : null}
-                          {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                          <PowerGraph ride={r} />
-                          <dl className="card__facts">
-                            <dt>Time</dt>
-                            <dd>{formatDuration(r.durationSeconds)}</dd>
-                            <dt>Distance</dt>
-                            <dd>{km(r.distanceMeters)}</dd>
-                            <dt>Avg power</dt>
-                            <dd>
-                              {r.averagePower === null
-                                ? "–"
-                                : `${num(r.averagePower)} W`}
-                            </dd>
-                            <dt>Avg HR</dt>
-                            <dd>
-                              {r.averageHeartRate === null
-                                ? "–"
-                                : `${num(r.averageHeartRate)} bpm`}
-                            </dd>
-                            <dt>Load</dt>
-                            <dd>
-                              {r.loadSource === "none" ? "–" : num(r.load)}
-                            </dd>
-                            <dt>Load source</dt>
-                            <dd>{loadSourceText(r.loadSource)}</dd>
-                          </dl>
-                        </Card>
-                      ))}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            }}
+          />
         </>
       )}
     </section>
