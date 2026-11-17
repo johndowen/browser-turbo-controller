@@ -1,5 +1,6 @@
 import { memoryRideFile, Ride, simulatedTurbo } from "@turbo/core";
 import { describe, expect, it } from "vitest";
+import { clipVoice } from "./coachClips.js";
 import { COACH_STORAGE_KEY, readCoach, saveCoach } from "./coachSettings.js";
 import { type CoachVoice, createCoachSpeaker } from "./coachSpeaker.js";
 
@@ -153,15 +154,22 @@ describe("Coach speaker music with clips", () => {
   it("lowers the music while a clip plays and returns it afterwards", () => {
     const ducks: boolean[] = [];
     let end: (ok: boolean) => void = () => undefined;
-    const speaker = createCoachSpeaker(
+    const played: Blob[] = [];
+    const clip = new Blob(["x"], { type: "audio/mpeg" });
+    const voice = clipVoice(
+      { get: () => clip },
       {
-        speak: (_t, _v, done) => {
+        play: (b, _v, done) => {
+          played.push(b);
           end = done;
+          return { stop: () => undefined };
         },
-        cancel: () => undefined,
       },
-      { duckMusic: (d) => ducks.push(d) },
+      null,
     );
+    const speaker = createCoachSpeaker(voice, {
+      duckMusic: (d) => ducks.push(d),
+    });
     const turbo = simulatedTurbo();
     let now = 1_700_000_000_000;
     const r = Ride.start({
@@ -180,6 +188,7 @@ describe("Coach speaker music with clips", () => {
       r.ride.tick();
     }
     speaker.tick({ on: true, volume: 1, state: r.ride.state, over: false });
+    expect(played).toEqual([clip]);
     expect(ducks).toEqual([true]);
     end(true);
     expect(ducks).toEqual([true, false]);
