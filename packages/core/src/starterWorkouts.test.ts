@@ -11,9 +11,9 @@ import {
 } from "./index.js";
 
 describe("Starter Workouts", () => {
-  it("there are 15 to 20, covering every length", () => {
+  it("there are 15 to 25, covering every length", () => {
     expect(STARTER_WORKOUTS.length).toBeGreaterThanOrEqual(15);
-    expect(STARTER_WORKOUTS.length).toBeLessThanOrEqual(20);
+    expect(STARTER_WORKOUTS.length).toBeLessThanOrEqual(25);
     for (const length of STARTER_LENGTHS)
       expect(startersByLength(length).length).toBeGreaterThan(0);
     expect(new Set(STARTER_WORKOUTS.map((w) => w.id)).size).toBe(
@@ -27,6 +27,19 @@ describe("Starter Workouts", () => {
       const summary = summariseStarter(w);
       expect(summary.durationSeconds, w.id).toBe(w.length * 60);
       expect(summary.load, w.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("Endurance by heart rate at 60 and 90 minutes holds a Z2 HR Step", () => {
+    for (const length of [60, 90] as const) {
+      const w = findStarterWorkout(`starter-endurance-by-heart-rate-${length}`);
+      if (!w) throw new Error(`missing ${length}`);
+      expect(parseWorkout(w.text).ok).toBe(true);
+      const minutes = Number(w.text.match(/^-(\d+)m Z2 HR$/m)?.[1]);
+      expect(minutes).toBeGreaterThanOrEqual(10);
+      expect(w.text).toMatch(/^-10m ramp 45-68%$/m);
+      expect(w.text).toMatch(/^-5m ramp 68-45%$/m);
+      expect(startersByLength(length)).toContain(w);
     }
   });
 
