@@ -125,4 +125,15 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(r.target).toBe(120);
     expect(heartRateHold(r.state)).toBeNull();
   });
+
+  it("Lap on a Heart-rate Step ends the Lap and the Step carries on holding", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(160);
+    run(200);
+    const before = r.state.laps.length;
+    expect(r.lap().ok).toBe(true);
+    run(1);
+    expect(r.state.laps.length).toBe(before + 1);
+    expect(heartRateHold(r.state)).not.toBeNull();
+  });
 });
