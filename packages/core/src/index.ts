@@ -23,6 +23,7 @@ export {
 } from "./backup.js";
 export * from "./bluetoothLog.js";
 export { calculate, type PowerStats } from "./calc.js";
+export * from "./coach.js";
 export type { DeviceKind, DeviceState } from "./connectedDevices.js";
 export {
   type Device,

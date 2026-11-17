@@ -223,6 +223,15 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
+test("the Ride screen fits the width with the Coach on", async ({ page }) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await page.getByRole("button", { name: "Coach off" }).click();
+  await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Coach on").toEqual([]);
+});
+
 test("the Ride screen fits the width with the Laps card hidden", async ({
   page,
 }) => {

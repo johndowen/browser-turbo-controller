@@ -39,11 +39,18 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
 } from "react";
 import { ControlBar } from "./ControlBar.js";
+import { type CoachSettings, readCoach, saveCoach } from "./coachSettings.js";
+import {
+  browserVoice,
+  type CoachVoice,
+  createCoachSpeaker,
+} from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { formatClock } from "./format.js";
@@ -54,6 +61,7 @@ import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
+import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
 import {
@@ -204,6 +212,23 @@ export function RideScreen({
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => devices.subscribe(refresh), [devices]);
 
+  const [coach, setCoach] = useState<CoachSettings>(() => readCoach());
+  const [voice] = useState<CoachVoice | null>(() => browserVoice());
+  const [coachBlocked, setCoachBlocked] = useState(voice === null);
+  const changeCoach = (next: CoachSettings) => {
+    setCoach(next);
+    saveCoach(next);
+    if (next.on && !coach.on && voice) voice.speak("", 0, () => undefined);
+  };
+  const speaker = useMemo(
+    () =>
+      ride && voice
+        ? createCoachSpeaker(voice, ride, () => setCoachBlocked(true))
+        : null,
+    [ride, voice],
+  );
+  useEffect(() => () => speaker?.stop(), [speaker]);
+
   const update = () => {
     const now = sim.clock.now();
     const seconds = Math.max(0, (now - sim.heartRateAt) / 1000);
@@ -234,6 +259,16 @@ export function RideScreen({
     update();
     refresh();
   };
+
+  const coachOver = discarded || ride?.state.phase === "finished";
+  useEffect(() => {
+    speaker?.tick({
+      on: coach.on,
+      volume: coach.volume,
+      state: ride?.state ?? null,
+      over: coachOver,
+    });
+  });
 
   const act = useCallback((label: string, result: ActionResult) => {
     setMessage(
@@ -760,6 +795,16 @@ export function RideScreen({
             refresh();
           }}
           onNextSong={() => act("Next song", ride.nextSong())}
+        />
+      ) : null}
+
+      {ride && !over ? (
+        <RideCoachControls
+          on={coach.on}
+          volume={coach.volume}
+          blocked={coachBlocked}
+          onToggle={(on) => changeCoach({ ...coach, on })}
+          onVolume={(volume) => changeCoach({ ...coach, volume })}
         />
       ) : null}
 

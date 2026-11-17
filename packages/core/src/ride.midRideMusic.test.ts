@@ -148,3 +148,21 @@ describe("music started or changed after the Ride has started", () => {
     );
   });
 });
+
+describe("ducking music for the Coach", () => {
+  it("lowers the music, then returns it to the Rider's volume", () => {
+    const { r, provider } = ride(true);
+    r.setMusicVolume(0.8);
+    r.duckMusic(true);
+    r.duckMusic(false);
+    const volumes = provider.commands.flatMap((c) =>
+      c.type === "setVolume" ? [c.volume] : [],
+    );
+    expect(volumes.slice(-3)).toEqual([0.8, 0.24, 0.8]);
+    expect(r.musicLevel.volume).toBe(0.8);
+  });
+  it("does nothing when there is no music", () => {
+    const { r } = ride(false);
+    expect(() => r.duckMusic(true)).not.toThrow();
+  });
+});

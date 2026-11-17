@@ -1,0 +1,51 @@
+export interface CoachSettings {
+  readonly on: boolean;
+  readonly volume: number;
+}
+
+export const COACH_STORAGE_KEY = "turbo-coach";
+const DEFAULT_COACH: CoachSettings = { on: false, volume: 1 };
+
+export interface CoachStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function deviceStorage(): CoachStorage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function readCoach(
+  storage: CoachStorage | null = deviceStorage(),
+): CoachSettings {
+  try {
+    const raw = storage?.getItem(COACH_STORAGE_KEY);
+    if (!raw) return DEFAULT_COACH;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return DEFAULT_COACH;
+    const on = "on" in parsed ? parsed.on : false;
+    const volume = "volume" in parsed ? parsed.volume : null;
+    return {
+      on: on === true,
+      volume:
+        typeof volume === "number" && volume >= 0 && volume <= 1
+          ? volume
+          : DEFAULT_COACH.volume,
+    };
+  } catch {
+    return DEFAULT_COACH;
+  }
+}
+
+export function saveCoach(
+  settings: CoachSettings,
+  storage: CoachStorage | null = deviceStorage(),
+): void {
+  try {
+    storage?.setItem(COACH_STORAGE_KEY, JSON.stringify(settings));
+  } catch {}
+}
