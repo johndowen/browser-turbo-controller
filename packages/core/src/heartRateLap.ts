@@ -17,6 +17,16 @@ const lowest = (values: readonly number[]) =>
 const highest = (values: readonly number[]) =>
   values.reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
 
+function targetRange(
+  targets: readonly number[],
+  planned: number | null,
+): HeartRateLapTarget | null {
+  if (targets.length > 0)
+    return { fromBpm: lowest(targets), toBpm: highest(targets) };
+  if (planned === null) return null;
+  return { fromBpm: planned, toBpm: planned };
+}
+
 export function heartRateLapStats(
   state: RideState,
   stepIndex: number | null,
@@ -27,13 +37,7 @@ export function heartRateLapStats(
   const targets = samples.flatMap((s) =>
     s.targetHeartRate === null ? [] : [s.targetHeartRate],
   );
-  const planned = step.heartRate.targetBpm;
-  const range =
-    targets.length > 0
-      ? { fromBpm: lowest(targets), toBpm: highest(targets) }
-      : planned === null
-        ? null
-        : { fromBpm: planned, toBpm: planned };
+  const range = targetRange(targets, step.heartRate.targetBpm);
   const secondsOnTarget = samples.filter(
     (s) =>
       s.targetHeartRate !== null &&
