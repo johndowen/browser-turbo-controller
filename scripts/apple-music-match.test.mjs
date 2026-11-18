@@ -41,8 +41,33 @@ describe("matching suggested tracks to Apple Music", () => {
     assert.ok(tracks.every((t) => t.title && t.artist && t.spotifyId));
     assert.deepEqual(
       [...new Set(tracks.map((t) => `${t.genre}/${t.tier}`))].length,
-      16,
+      28,
     );
+  });
+
+  it("reads a title the formatter wrapped onto its own line", () => {
+    const wrapped = `export const SUGGESTED_TRACKS = {
+  latin: {
+    hard: [
+      {
+        title:
+          "A very long title",
+        artist: "Someone",
+        spotifyId: "s9",
+      },
+    ],
+  },
+};
+`;
+    assert.deepEqual(readSuggested(wrapped), [
+      {
+        genre: "latin",
+        tier: "hard",
+        title: "A very long title",
+        artist: "Someone",
+        spotifyId: "s9",
+      },
+    ]);
   });
 
   it("reads quoted keys and existing Apple Music IDs", () => {
