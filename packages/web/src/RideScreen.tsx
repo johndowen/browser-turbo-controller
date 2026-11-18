@@ -11,8 +11,12 @@ import {
   focusWarning,
   type Gap,
   type Genre,
+  type HeartRateProblem,
+  heartRateHold,
+  heartRateProblem,
   lapTable,
   liveStats,
+  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   MUSIC_SERVICE_LABELS,
   type MusicService,
@@ -85,6 +89,7 @@ import {
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
+import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
@@ -160,8 +165,8 @@ export interface RideScreenProps {
         readonly sim: Simulation;
       };
   readonly ftp: number | null;
-  readonly riderWeight: number;
   readonly thresholdHeartRate?: number | null;
+  readonly riderWeight: number;
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
@@ -178,8 +183,8 @@ export interface RideScreenProps {
 export function RideScreen({
   source,
   ftp,
-  riderWeight,
   thresholdHeartRate = null,
+  riderWeight,
   rideFiles,
   devices,
   onOpenDevices,
@@ -205,6 +210,7 @@ export function RideScreen({
   const [useSimulated, setUseSimulated] = useState(
     source.kind === "new" && source.simulated === true,
   );
+  const strapToPair = rideStrap(realStrap, useSimulated, sim.strap);
   const [discarded, setDiscarded] = useState(false);
   const [dock, setDock] = useState<Dock>(() => readDock());
   const [dockMoved, setDockMoved] = useState(false);
@@ -524,9 +530,10 @@ export function RideScreen({
       name: source.name,
       text: source.text,
       ftp,
+      thresholdHeartRate,
       riderWeight,
       turbo,
-      heartRateStrap: realStrap ?? sim.strap,
+      heartRateStrap: strapToPair,
       powerMeter,
       clock: sim.clock,
       file: rideFiles.file(crypto.randomUUID()),
@@ -625,6 +632,7 @@ export function RideScreen({
         name={source.name}
         text={source.text}
         ftp={ftp}
+        thresholdHeartRate={thresholdHeartRate}
         sim={sim}
         realTurbo={realTurbo}
         realStrap={realStrap}
@@ -683,6 +691,14 @@ export function RideScreen({
 
   const saved = !!state && !discarded && state.phase === "finished";
   const savedLoad = state && saved ? liveStats(state).load : null;
+  const bpmHold = ride && !saved ? heartRateHold(ride.state) : null;
+  const adjustment = bpmHold
+    ? bpmHold.adjustmentBpm
+    : (ride?.state.adjustment ?? 0);
+  const adjustmentLimit = bpmHold
+    ? MAX_HEART_RATE_ADJUSTMENT
+    : MAX_INTENSITY_ADJUSTMENT;
+  const adjustedLabel = bpmHold ? "Target heart rate" : "Intensity";
   const controlBar =
     ride && !saved ? (
       <ControlBar
@@ -693,13 +709,14 @@ export function RideScreen({
         over={over}
         discardDisabled={discarded}
         intensity={100 + ride.state.adjustment}
-        lowerDisabled={ride.state.adjustment <= -MAX_INTENSITY_ADJUSTMENT}
-        raiseDisabled={ride.state.adjustment >= MAX_INTENSITY_ADJUSTMENT}
+        targetBpm={bpmHold?.targetBpm ?? null}
+        lowerDisabled={adjustment <= -adjustmentLimit}
+        raiseDisabled={adjustment >= adjustmentLimit}
         onToggle={() =>
           paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
         }
-        onLower={() => act("Intensity lowered", ride.adjust(-1))}
-        onRaise={() => act("Intensity raised", ride.adjust(1))}
+        onLower={() => act(`${adjustedLabel} lowered`, ride.adjust(-1))}
+        onRaise={() => act(`${adjustedLabel} raised`, ride.adjust(1))}
         onSkip={() => act("Step skipped", ride.skip())}
         onLap={() => act("Lap added", ride.lap())}
         onFinish={() => act("Ride saved", ride.finish())}
@@ -721,12 +738,12 @@ export function RideScreen({
             {state &&
             !over &&
             state.heartRate === "dropped" &&
-            sim.strap.connected ? (
+            strapToPair?.connected ? (
               <Button
                 onClick={() =>
                   act(
                     "Heart-rate strap paired",
-                    ride.pairHeartRateStrap(sim.strap),
+                    ride.pairHeartRateStrap(strapToPair),
                   )
                 }
               >
@@ -947,6 +964,8 @@ function RideStatus({
     inWorkout && state.plan.watts
       ? targetPower({ ...state, phase: "riding" })
       : null;
+  const problem = heartRateProblem(state);
+  const hold = problem === "no-strap" ? null : heartRateHold(state);
   const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
@@ -958,13 +977,33 @@ function RideStatus({
             target={targetWatts}
             finished={state.phase === "finished"}
             zone={zone}
+            heartRate={
+              hold
+                ? { bpm: current?.heartRate ?? null, target: hold.targetBpm }
+                : null
+            }
           />
+          {problem ? (
+            <p className="ride-hold-limit" role="status">
+              {HEART_RATE_PROBLEM_TEXT[problem]}
+            </p>
+          ) : null}
+          {!problem && hold?.limit ? (
+            <p className="ride-hold-limit" role="status">
+              Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
+              at the {hold.limit} power
+            </p>
+          ) : null}
           <div className="ride-pills ride-tiles">
-            <ReadoutTile
-              label="Heart rate"
-              value={number(current?.heartRate)}
-              unit="bpm"
-            />
+            {hold ? (
+              <ReadoutTile label="Power" value={number(power)} unit="W" />
+            ) : (
+              <ReadoutTile
+                label="Heart rate"
+                value={number(current?.heartRate)}
+                unit="bpm"
+              />
+            )}
             <ReadoutTile
               label="Cadence"
               value={number(current?.cadence)}
@@ -1051,6 +1090,14 @@ function RideStatus({
     </>
   );
 }
+
+const HEART_RATE_PROBLEM_TEXT: Record<HeartRateProblem, string> = {
+  lost: "Heart rate is lost, so power is held where it is.",
+  "no-strap":
+    "No heart-rate strap is connected, so this Step rides its starting power.",
+  "no-threshold":
+    "This Step rides its starting power. Add your threshold heart rate in your Profile to hold it.",
+};
 
 const GAP_REASONS: Record<Gap["reason"], string> = {
   rider: "Paused",

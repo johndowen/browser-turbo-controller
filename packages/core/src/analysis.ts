@@ -1,6 +1,11 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { calculate, type PowerStats } from "./calc.js";
 import {
+  combineHeartRateLapStats,
+  type HeartRateLapStats,
+  heartRateLapStats,
+} from "./heartRateLap.js";
+import {
   analyseOutdoorRide,
   isOutdoorRideId,
   isSameRide,
@@ -19,7 +24,7 @@ import {
 import type { RideFileStore } from "./ridefile.js";
 import { zoneOf } from "./zones.js";
 
-export interface LapRow {
+export interface LapRow extends HeartRateLapStats {
   readonly kind: "step" | "manual" | "cooldown";
   readonly stepIndex: number | null;
   readonly label: string;
@@ -32,7 +37,7 @@ export interface LapRow {
   readonly targetAccuracy: number | null;
 }
 
-export interface LapGroup {
+export interface LapGroup extends HeartRateLapStats {
   readonly label: string;
   readonly laps: readonly LapRow[];
   readonly sampleCount: number;
@@ -120,6 +125,11 @@ function lapRows(state: RideState): LapRow[] {
       ),
       averageTarget,
       targetAccuracy: accuracy(averagePower, averageTarget),
+      ...heartRateLapStats(
+        state,
+        lap.kind === "step" ? lap.stepIndex : null,
+        samples,
+      ),
     };
   });
 }
@@ -163,6 +173,7 @@ function makeGroup(label: string, laps: readonly LapRow[]): LapGroup {
     ),
     averageTarget,
     targetAccuracy: accuracy(averagePower, averageTarget),
+    ...combineHeartRateLapStats(laps),
   };
 }
 

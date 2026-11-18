@@ -10,11 +10,13 @@ import {
   ZONES,
 } from "@turbo/core";
 import { type ReactNode, useMemo } from "react";
-import { Button, Card } from "./components.js";
+import { Button, Card, Notice } from "./components.js";
 import { formatDuration } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
 import { PreRideMusic, type PreRideMusicProps } from "./PreRideMusic.js";
+import { heartRateWarnings } from "./preRideHeartRate.js";
 import type { Simulation } from "./RideScreen.js";
+import { rideStrap } from "./rideStrap.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import "./preRide.css";
 
@@ -27,6 +29,7 @@ export interface PreRideProps {
   readonly name: string;
   readonly text: string;
   readonly ftp: number | null;
+  readonly thresholdHeartRate?: number | null;
   readonly sim: Simulation;
   readonly realTurbo: Turbo | null;
   readonly realStrap: Device | null;
@@ -68,6 +71,11 @@ export function PreRide(p: PreRideProps) {
     return null;
   }, [plan, p.ftp]);
 
+  const warnings = heartRateWarnings(
+    p.text,
+    p.thresholdHeartRate ?? null,
+    rideStrap(p.realStrap, p.useSimulated, p.sim.strap)?.connected === true,
+  );
   const blocker = startBlocker(p.realTurbo, p.useSimulated);
   const zones = stats
     ? ZONES.map((zone, i) => ({
@@ -178,6 +186,10 @@ export function PreRide(p: PreRideProps) {
           </Button>
         )}
       </Card>
+
+      {warnings.map((w) => (
+        <Notice key={w}>{w}</Notice>
+      ))}
 
       {p.music ? <PreRideMusic {...p.music} /> : null}
 

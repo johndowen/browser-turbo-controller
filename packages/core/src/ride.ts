@@ -28,6 +28,15 @@ import {
 export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
 export const MAX_INTENSITY_ADJUSTMENT = 25;
+export const HOLD_SETTLE_SECONDS = 180;
+export const HOLD_INTERVAL_SECONDS = 30;
+export const HOLD_BAND_BPM = 2;
+export const HOLD_CHANGE_PERCENT_OF_FTP = 2;
+export const HOLD_LIMIT_PERCENT = 25;
+export const MAX_HEART_RATE_ADJUSTMENT = 15;
+const HOLD_MIN_READINGS = 10;
+const LOST_BELOW_BPM = 40;
+const LOST_JUMP_BPM = 20;
 const SAMPLE_MS = 1000;
 const round = (value: number, places: number) =>
   Math.round(value * 10 ** places) / 10 ** places;
@@ -84,6 +93,16 @@ export type RideEvent =
       readonly adjustment: number;
       readonly speed?: number;
       readonly distance?: number;
+      readonly targetHeartRate?: number;
+      readonly powerSet?: number;
+    }
+  | {
+      readonly type: "hold";
+      readonly ts: number;
+      readonly stepIndex: number;
+      readonly offsetWatts: number;
+      readonly nextEvalSecond: number;
+      readonly limit: HoldLimit | null;
     }
   | {
       readonly type: "pause";
@@ -92,6 +111,12 @@ export type RideEvent =
     }
   | { readonly type: "resume"; readonly ts: number }
   | { readonly type: "adjust"; readonly ts: number; readonly delta: number }
+  | {
+      readonly type: "hr-adjust";
+      readonly ts: number;
+      readonly stepIndex: number;
+      readonly delta: number;
+    }
   | { readonly type: "skip"; readonly ts: number }
   | { readonly type: "lap"; readonly ts: number }
   | { readonly type: "turbo-drop"; readonly ts: number }
@@ -124,6 +149,20 @@ export type TrackEnd =
   | "genre-change"
   | "crash";
 
+export type HoldLimit = "lowest" | "highest";
+
+interface HeartRateHold {
+  readonly stepIndex: number;
+  readonly offsetWatts: number;
+  readonly nextEvalSecond: number;
+  readonly limit: HoldLimit | null;
+}
+
+interface HeartRateAdjustment {
+  readonly stepIndex: number;
+  readonly bpm: number;
+}
+
 export type RidePhase =
   | "waiting"
   | "riding"
@@ -141,6 +180,8 @@ export interface RideSample {
   readonly adjustment: number;
   readonly speed: number | null;
   readonly distance: number | null;
+  readonly targetHeartRate: number | null;
+  readonly powerSet: number | null;
 }
 
 export interface Lap {
@@ -176,6 +217,8 @@ export interface RideState {
   readonly cooldownSeconds: number;
   readonly pedalled: boolean;
   readonly adjustment: number;
+  readonly hold: HeartRateHold | null;
+  readonly heartRateAdjustment: HeartRateAdjustment | null;
   readonly turbo: ConnectionState;
   readonly heartRate: ConnectionState;
   readonly samples: readonly RideSample[];
@@ -235,6 +278,8 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     cooldownSeconds: 0,
     pedalled: false,
     adjustment: 0,
+    hold: null,
+    heartRateAdjustment: null,
     turbo: "connected",
     heartRate: event.heartRateStrap ? "connected" : "none",
     samples: [],
@@ -259,6 +304,7 @@ function apply(s: State, event: RideEvent): void {
     case "pedal":
       s.phase = "riding";
       s.pedalled = true;
+      restartHoldWait(s);
       s.nextSampleAt = event.ts + SAMPLE_MS;
       break;
     case "sample": {
@@ -285,6 +331,8 @@ function apply(s: State, event: RideEvent): void {
         adjustment,
         speed,
         distance,
+        targetHeartRate: event.targetHeartRate ?? null,
+        powerSet: event.powerSet ?? null,
       });
       lap().sampleCount++;
       if (s.phase === "cooldown") s.cooldownSeconds++;
@@ -313,11 +361,29 @@ function apply(s: State, event: RideEvent): void {
           : "riding";
       s.pauseReason = null;
       s.nextSampleAt = s.phase === "waiting" ? null : event.ts + SAMPLE_MS;
+      restartHoldWait(s);
       break;
     }
+    case "hold":
+      s.hold = {
+        stepIndex: event.stepIndex,
+        offsetWatts: event.offsetWatts,
+        nextEvalSecond: event.nextEvalSecond,
+        limit: event.limit,
+      };
+      break;
     case "adjust":
       s.adjustment += event.delta;
       break;
+    case "hr-adjust": {
+      const held = s.heartRateAdjustment;
+      const before = held?.stepIndex === event.stepIndex ? held.bpm : 0;
+      s.heartRateAdjustment = {
+        stepIndex: event.stepIndex,
+        bpm: before + event.delta,
+      };
+      break;
+    }
     case "skip": {
       const next = currentStep(s) + 1;
       closeLap(s, true);
@@ -372,6 +438,19 @@ function apply(s: State, event: RideEvent): void {
   s.lastTs = event.ts;
 }
 
+function restartHoldWait(s: State): void {
+  if (s.phase !== "riding") return;
+  const index = currentStep(s);
+  if (!s.plan.steps[index]?.heartRate) return;
+  const held = s.hold?.stepIndex === index ? s.hold : null;
+  s.hold = {
+    stepIndex: index,
+    offsetWatts: held?.offsetWatts ?? 0,
+    nextEvalSecond: s.workoutSeconds + HOLD_SETTLE_SECONDS,
+    limit: held?.limit ?? null,
+  };
+}
+
 function foldEvents(events: readonly RideEvent[]): State {
   const [first, ...rest] = events;
   if (first?.type !== "ride-start")
@@ -392,6 +471,7 @@ const EVENT_TYPES: ReadonlySet<string> = new Set<RideEvent["type"]>([
   "pause",
   "resume",
   "adjust",
+  "hr-adjust",
   "skip",
   "lap",
   "turbo-drop",
@@ -400,6 +480,7 @@ const EVENT_TYPES: ReadonlySet<string> = new Set<RideEvent["type"]>([
   "heart-rate-return",
   "finish",
   "crash-recovery",
+  "hold",
 ]);
 
 function isRideEvent(value: unknown): value is RideEvent {
@@ -426,11 +507,96 @@ export function foldRideFile(lines: readonly string[]): RideState {
   return foldEvents(parseRideLines(lines));
 }
 
+export interface HeartRateHoldView {
+  readonly targetBpm: number;
+  readonly adjustmentBpm: number;
+  readonly startingWatts: number;
+  readonly limit: HoldLimit | null;
+}
+
+export function heartRateHold(s: RideState): HeartRateHoldView | null {
+  if (s.phase !== "riding" && s.phase !== "paused") return null;
+  const index = currentStep(s);
+  const step = s.plan.steps[index];
+  const bpm = step?.heartRate?.targetBpm;
+  if (!step || bpm === null || bpm === undefined) return null;
+  const held = s.hold?.stepIndex === index ? s.hold : null;
+  const adjustmentBpm =
+    s.heartRateAdjustment?.stepIndex === index ? s.heartRateAdjustment.bpm : 0;
+  return {
+    targetBpm: bpm + adjustmentBpm,
+    adjustmentBpm,
+    startingWatts: s.plan.watts?.[step.startSeconds] ?? 0,
+    limit: held?.limit ?? null,
+  };
+}
+
+export const HOLD_STATES = [
+  "settling",
+  "holding",
+  "limit",
+  "lost",
+  "none",
+] as const;
+export type HoldState = (typeof HOLD_STATES)[number];
+
+export function holdState(s: RideState): HoldState {
+  const hold = heartRateHold(s);
+  if (!hold) return "none";
+  const problem = heartRateProblem(s);
+  if (problem === "lost") return "lost";
+  if (problem) return "none";
+  if (hold.limit) return "limit";
+  const index = currentStep(s);
+  const held = s.hold?.stepIndex === index ? s.hold : null;
+  if (!held || held.nextEvalSecond - s.workoutSeconds > HOLD_INTERVAL_SECONDS)
+    return "settling";
+  return "holding";
+}
+
+export type HeartRateProblem = "lost" | "no-strap" | "no-threshold";
+
+function lostReading(samples: readonly RideSample[], index: number): boolean {
+  const bpm = samples[index]?.heartRate ?? null;
+  if (bpm === null || bpm < LOST_BELOW_BPM) return true;
+  const before = samples[index - 1]?.heartRate ?? null;
+  return before !== null && Math.abs(bpm - before) > LOST_JUMP_BPM;
+}
+
+export function heartRateProblem(s: RideState): HeartRateProblem | null {
+  if (s.phase !== "riding" && s.phase !== "paused") return null;
+  const step = s.plan.steps[currentStep(s)];
+  if (!step?.heartRate) return null;
+  if (s.heartRate === "none") return "no-strap";
+  if (step.heartRate.targetBpm === null) return "no-threshold";
+  if (s.heartRate === "dropped") return "lost";
+  return lostReading(s.samples, s.samples.length - 1) ? "lost" : null;
+}
+
+function holdDirection(average: number, targetBpm: number): -1 | 0 | 1 {
+  if (average > targetBpm + HOLD_BAND_BPM) return -1;
+  if (average < targetBpm - HOLD_BAND_BPM) return 1;
+  return 0;
+}
+
+function holdLimit(
+  direction: -1 | 0 | 1,
+  offsetWatts: number,
+  room: number,
+): HoldLimit | null {
+  if (direction < 0 && offsetWatts <= -room) return "lowest";
+  if (direction > 0 && offsetWatts >= room) return "highest";
+  return null;
+}
+
 export function targetPower(s: RideState): number {
   if (s.phase !== "riding") return LOW_DEFAULT_WATTS;
   const planned =
     s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
-  return Math.round(planned * (1 + s.adjustment / 100));
+  const index = currentStep(s);
+  const offset = s.hold?.stepIndex === index ? s.hold.offsetWatts : 0;
+  const percent = s.plan.steps[index]?.heartRate ? 0 : s.adjustment;
+  return Math.round((planned + offset) * (1 + percent / 100));
 }
 
 export interface RideFile {
@@ -470,6 +636,7 @@ export interface RideOptions {
   readonly name: string;
   readonly text: string;
   readonly ftp: number | null;
+  readonly thresholdHeartRate?: number | null;
   readonly turbo: Turbo;
   readonly heartRateStrap: Device | null;
   readonly powerMeter?: Device | null;
@@ -531,7 +698,10 @@ export class Ride {
   ) {}
 
   static start(options: RideOptions): StartResult {
-    const parsed = parseWorkout(options.text);
+    const parsed = parseWorkout(
+      options.text,
+      options.thresholdHeartRate ?? null,
+    );
     if (!parsed.ok)
       return {
         ok: false,
@@ -694,6 +864,46 @@ export class Ride {
     return targetPower(this.s);
   }
 
+  private holdHeartRate(): void {
+    const s = this.s;
+    if (s.phase !== "riding" || s.heartRate !== "connected") return;
+    const index = currentStep(s);
+    const step = s.plan.steps[index];
+    const hold = heartRateHold(s);
+    if (!step || !hold) return;
+    const bpm = hold.targetBpm;
+    const held = s.hold?.stepIndex === index ? s.hold : null;
+    const due = held?.nextEvalSecond ?? step.startSeconds + HOLD_SETTLE_SECONDS;
+    if (s.workoutSeconds < due) return;
+    if (heartRateProblem(s)) return;
+    const from = Math.max(0, s.samples.length - HOLD_INTERVAL_SECONDS);
+    const recent: number[] = [];
+    for (let i = from; i < s.samples.length; i++) {
+      const bpm = s.samples[i]?.heartRate;
+      if (typeof bpm === "number" && !lostReading(s.samples, i))
+        recent.push(bpm);
+    }
+    if (recent.length < HOLD_MIN_READINGS) return;
+    const average = recent.reduce((a, b) => a + b, 0) / recent.length;
+    const startingWatts = hold?.startingWatts ?? 0;
+    const room = (startingWatts * HOLD_LIMIT_PERCENT) / 100;
+    const change = (s.ftp * HOLD_CHANGE_PERCENT_OF_FTP) / 100;
+    const direction = holdDirection(average, bpm);
+    const offsetWatts = Math.min(
+      room,
+      Math.max(-room, (held?.offsetWatts ?? 0) + direction * change),
+    );
+    const limit = holdLimit(direction, offsetWatts, room);
+    this.record({
+      type: "hold",
+      ts: this.now(),
+      stepIndex: index,
+      offsetWatts,
+      nextEvalSecond: s.workoutSeconds + HOLD_INTERVAL_SECONDS,
+      limit,
+    });
+  }
+
   tick(): void {
     if (this.closed) return;
     const { turbo } = this;
@@ -703,6 +913,7 @@ export class Ride {
         this.record({ type: "pedal", ts: this.now() });
     } else {
       this.catchUp();
+      this.holdHeartRate();
     }
     this.applyTarget();
   }
@@ -728,6 +939,7 @@ export class Ride {
     while (this.s.nextSampleAt !== null && this.s.nextSampleAt <= now) {
       const model = this.s.speedModel;
       const speed = model ? virtualSpeed(reading.power ?? 0, model) : undefined;
+      const holding = heartRateHold(this.s);
       this.record({
         type: "sample",
         ts: this.s.nextSampleAt,
@@ -736,6 +948,9 @@ export class Ride {
         cadence: reading.cadence,
         target: this.target,
         adjustment: this.s.adjustment,
+        ...(holding
+          ? { targetHeartRate: holding.targetBpm, powerSet: this.target }
+          : {}),
         ...(speed === undefined
           ? {}
           : {
@@ -771,6 +986,39 @@ export class Ride {
 
   adjust(delta: number): ActionResult {
     this.catchUp();
+    return this.s.plan.steps[currentStep(this.s)]?.heartRate
+      ? this.adjustHeartRate(delta)
+      : this.adjustIntensity(delta);
+  }
+
+  adjustHeartRate(delta: number): ActionResult {
+    this.catchUp();
+    const hold = heartRateHold(this.s);
+    if (this.closed || !hold)
+      return refuse(
+        "Heart rate can only be adjusted during a Heart-rate Step.",
+      );
+    if (delta !== 1 && delta !== -1)
+      return refuse("Heart rate is adjusted in 1 bpm steps.");
+    if (Math.abs(hold.adjustmentBpm + delta) > MAX_HEART_RATE_ADJUSTMENT) {
+      return refuse(
+        `Heart-rate Adjustment is limited to ${MAX_HEART_RATE_ADJUSTMENT} bpm either way.`,
+      );
+    }
+    return this.act({
+      type: "hr-adjust",
+      ts: this.now(),
+      stepIndex: currentStep(this.s),
+      delta,
+    });
+  }
+
+  adjustIntensity(delta: number): ActionResult {
+    this.catchUp();
+    if (this.s.plan.steps[currentStep(this.s)]?.heartRate)
+      return refuse(
+        "Intensity cannot be adjusted during a Heart-rate Step. Adjust the target heart rate instead.",
+      );
     const p = this.s.phase;
     if (this.closed || (p !== "waiting" && p !== "riding" && p !== "paused")) {
       return refuse(

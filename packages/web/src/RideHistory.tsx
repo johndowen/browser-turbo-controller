@@ -10,6 +10,7 @@ import {
   type Analysis,
   analyseRide,
   exportFit,
+  type HeartRateLapStats,
   intervalsIcuUploader,
   isOutdoorRideId,
   type Library,
@@ -20,7 +21,12 @@ import {
 } from "@turbo/core";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
-import { formatClock, formatDuration } from "./format.js";
+import {
+  formatClock,
+  formatDuration,
+  heartRateTargetText,
+  timeOnTargetText,
+} from "./format.js";
 import { Icon } from "./icons.js";
 import { downloadFile, postToIntervals, shownError } from "./storage.js";
 
@@ -343,21 +349,26 @@ export function AnalysisView({
 function Cells({
   g,
 }: {
-  g: {
+  g: HeartRateLapStats & {
     sampleCount: number;
     averagePower: number | null;
     averageHeartRate: number | null;
     targetAccuracy: number | null;
   };
 }) {
+  const onTarget = timeOnTargetText(g.secondsOnTarget);
+  const accuracy =
+    g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`;
+  const targetHit =
+    onTarget === null
+      ? accuracy
+      : `${heartRateTargetText(g.heartRateTarget)}, ${onTarget}`;
   return (
     <>
       <td align="right">{g.sampleCount}</td>
       <td align="right">{num(g.averagePower)}</td>
       <td align="right">{num(g.averageHeartRate)}</td>
-      <td align="right">
-        {g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`}
-      </td>
+      <td align="right">{targetHit}</td>
     </>
   );
 }

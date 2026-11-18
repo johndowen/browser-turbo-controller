@@ -1,7 +1,11 @@
 import type { LapTableRow } from "@turbo/core";
 import { useEffect, useRef } from "react";
 import { Button } from "./components.js";
-import { formatClock } from "./format.js";
+import {
+  formatClock,
+  heartRateTargetText,
+  timeOnTargetText,
+} from "./format.js";
 
 const dash = "–";
 
@@ -13,6 +17,8 @@ export function lapName(row: LapTableRow): string {
 }
 
 function lapTarget(row: LapTableRow): string {
+  if (row.heartRateTarget !== null)
+    return heartRateTargetText(row.heartRateTarget);
   return row.targetFromWatts === row.targetToWatts
     ? `${row.targetFromWatts} W`
     : `${row.targetFromWatts}–${row.targetToWatts} W`;
@@ -96,7 +102,14 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
                     <td>{row.stepIndex + 1}</td>
                     <td>{lapName(row)}</td>
                     <td>{durationShown(row, timeLeft)}</td>
-                    <td>{lapTarget(row)}</td>
+                    <td>
+                      {lapTarget(row)}
+                      {shown && row.secondsOnTarget !== null ? (
+                        <small className="lap-on-target">
+                          {timeOnTargetText(row.secondsOnTarget)}
+                        </small>
+                      ) : null}
+                    </td>
                     <td className="lap-num">
                       {shown && row.averageHeartRate !== null
                         ? Math.round(row.averageHeartRate)

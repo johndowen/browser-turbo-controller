@@ -605,3 +605,17 @@
 .wk-graph ~ .section {
   margin-top: var(--space-3);
 }
+
+.wk-graph__hr {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.wk-graph__hr-label {
+  fill: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  pointer-events: none;
+}

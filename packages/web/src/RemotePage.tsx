@@ -2,7 +2,6 @@ import {
   encodeRemoteCommand,
   type Link,
   type LinkState,
-  MAX_INTENSITY_ADJUSTMENT,
   parseRemoteMessage,
   type RemoteCommand,
   type RemoteRideStatus,
@@ -155,12 +154,22 @@ export function RemotePage({
         </Card>
       </main>
     );
+  const heartRateStep = ride?.stepKind === "heart-rate" && !ride.over;
   if (ride && !cantReach)
     return (
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <RemoteReadouts
           readings={stale || reconnecting ? null : ride.readings}
+          hold={
+            heartRateStep && ride.targetHeartRate !== null
+              ? {
+                  targetHeartRate: ride.targetHeartRate,
+                  state: ride.hold,
+                  limit: ride.holdLimit,
+                }
+              : null
+          }
         />
         <Card className="remote-page__status">
           <StatusPill tone={reconnecting ? "busy" : rideStatusPill(ride).tone}>
@@ -182,30 +191,35 @@ export function RemotePage({
           <Icon name={ride.paused ? "play" : "pause"} />
           {ride.paused ? "Resume" : "Pause"}
         </Button>
-        <section className="remote-page__row" aria-label="Intensity">
+        <section
+          className="remote-page__row"
+          aria-label={heartRateStep ? "Target heart rate" : "Intensity"}
+        >
           <Button
-            disabled={
-              reconnecting ||
-              ride.over ||
-              ride.adjustment <= -MAX_INTENSITY_ADJUSTMENT
-            }
+            disabled={reconnecting || ride.over || !ride.canLower}
             onClick={() => send("lower")}
           >
-            −1%
+            {heartRateStep ? "−1 bpm" : "−1%"}
           </Button>
-          <output aria-label="Intensity as percent of Target">
-            <span>Intensity</span>
-            <b>{100 + ride.adjustment}%</b>
-          </output>
+          {heartRateStep ? (
+            <output aria-label="Heart-rate Adjustment">
+              <span>Adjustment</span>
+              <b>
+                {ride.heartRateAdjustment > 0 ? "+" : ""}
+                {ride.heartRateAdjustment} bpm
+              </b>
+            </output>
+          ) : (
+            <output aria-label="Intensity as percent of Target">
+              <span>Intensity</span>
+              <b>{100 + ride.adjustment}%</b>
+            </output>
+          )}
           <Button
-            disabled={
-              reconnecting ||
-              ride.over ||
-              ride.adjustment >= MAX_INTENSITY_ADJUSTMENT
-            }
+            disabled={reconnecting || ride.over || !ride.canRaise}
             onClick={() => send("raise")}
           >
-            +1%
+            {heartRateStep ? "+1 bpm" : "+1%"}
           </Button>
         </section>
         <section className="remote-page__row">
