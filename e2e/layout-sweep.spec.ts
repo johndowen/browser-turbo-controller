@@ -973,4 +973,30 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
   await expect(page.getByTestId("today-mark")).toHaveCount(2);
   await page.getByRole("button", { name: "6 weeks", exact: true }).click();
   await expect(page.getByTestId("today-mark")).toHaveCount(0);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const plot = page.locator(".fitness-plot");
+  const box = await plot.boundingBox();
+  if (!box) throw new Error("no plot");
+  let cards = 0;
+  for (let k = 0; k < 42; k++) {
+    await page.mouse.move(box.x + ((k + 0.5) / 42) * box.width, box.y + 20);
+    const faults = await page.evaluate(() => {
+      const card = document.querySelector(".fitness-readout > .card");
+      if (!card) return null;
+      const c = card.getBoundingClientRect();
+      const figures = document.querySelector(".fitness-today");
+      if (!figures) return ["no figures"];
+      const f = figures.getBoundingClientRect();
+      const out: string[] = [];
+      if (c.left < 0 || c.right > innerWidth) out.push("card off screen");
+      if (c.top < f.bottom - 1 && c.bottom > f.top + 1)
+        out.push("card covers figures");
+      return out;
+    });
+    if (faults) {
+      cards++;
+      expect(faults).toEqual([]);
+    }
+  }
+  expect(cards).toBeGreaterThan(0);
 });

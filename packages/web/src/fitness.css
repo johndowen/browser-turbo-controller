@@ -70,34 +70,28 @@
   color: var(--color-muted);
   margin-left: var(--space-2);
 }
+.fitness-readout-date {
+  font-weight: 700;
+}
+.fitness-ride h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.fitness-ride p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.fitness-readout > .card {
+  margin-top: var(--space-2);
+}
 .fitness-readout {
-  min-height: 64px;
   margin: var(--space-1) 0 var(--space-2);
 }
 .fitness-readout p {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--text-sm);
-}
-.fitness-readout dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-  margin: 0;
-}
-.fitness-readout dt {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-}
-.fitness-readout dd {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 700;
-}
-.fitness-readout dd small {
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--color-muted);
 }
 .fitness-plot {
   position: relative;

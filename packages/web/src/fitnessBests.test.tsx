@@ -93,3 +93,51 @@ describe("Fitness charts scale and dates", () => {
       expect(t).toContain(z);
   });
 });
+
+describe("Fitness day figures and Ride card", () => {
+  const series = Array.from({ length: 20 }, (_, i) => ({
+    ...day(i + 1),
+    fitness: i + 1,
+  }));
+  const ride = (id: string, name: string, outdoor: boolean) => ({
+    id,
+    name,
+    startedAt: new Date(2030, 0, 20, 8).getTime(),
+    durationSeconds: 3600,
+    load: 80,
+    plannedLoad: null,
+    outdoor,
+    loadSource: "power" as const,
+    averagePower: 200,
+    averageHeartRate: 140,
+    distanceMeters: 30000,
+    powerGraph: [],
+  });
+  const view = (rides: ReturnType<typeof ride>[]) =>
+    text(
+      renderToStaticMarkup(
+        <FitnessBody
+          series={series}
+          rides={rides}
+          error={null}
+          onStartRide={() => {}}
+        />,
+      ),
+    );
+  it("returning Rider sees today's figures by default and the Ride card for today", () => {
+    const t = view([ride("r", "Sweet Spot", false)]);
+    expect(t).toContain("Today, 2030-01-20");
+    expect(t).toContain("Fitness 20.0");
+    expect(t).toContain("Sweet Spot");
+    expect(t).toContain("Indoor Ride, 1h00m, 30.0 km");
+    expect(t).toContain("Load 80, 140 bpm average, 200 W average");
+  });
+  it("new Rider with no Ride that day sees no card", () => {
+    expect(view([])).not.toContain("Indoor Ride");
+  });
+  it("a day with two Rides shows both", () => {
+    const t = view([ride("a", "One", false), ride("b", "Two", true)]);
+    expect(t).toContain("One");
+    expect(t).toContain("Outdoor Ride");
+  });
+});
