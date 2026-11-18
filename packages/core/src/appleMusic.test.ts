@@ -316,6 +316,7 @@ describe("Apple Music provider (fake player)", () => {
     p.fadeOut();
     await settle();
     const kinds = player.calls.map((c) => c.type);
+    expect(player.calls[0]).toEqual({ type: "setVolume", volume: 0 });
     expect(player.calls[1]).toEqual({
       type: "play",
       trackId: "t1",
