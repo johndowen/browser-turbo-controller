@@ -1294,6 +1294,10 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
   page,
 }) => {
   await completeSetup(page);
+  await saveWorkout(page, "Sweep steady", "Steady\n-30m Z2 HR");
+  await mainMenu(page)
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
   await mainMenu(page)
     .getByRole("button", { name: "Workouts", exact: true })
     .click();
