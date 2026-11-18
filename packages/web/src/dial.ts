@@ -1,19 +1,47 @@
-export const DIAL_MAX_WATTS = 350;
+const DIAL_MAX_WATTS = 350;
 
 export const DARK = "#0b0d12";
 export const LIGHT = "#ffffff";
 
-export function arcFraction(power: number | null): number {
-  if (power === null) return 0;
-  return Math.min(1, Math.max(0, power / DIAL_MAX_WATTS));
+export interface DialScale {
+  readonly min: number;
+  readonly max: number;
+}
+
+export const POWER_SCALE: DialScale = { min: 0, max: DIAL_MAX_WATTS };
+
+export function heartRateScale(
+  thresholdHeartRate: number | null,
+  targetBpm: number,
+): DialScale {
+  if (thresholdHeartRate !== null && thresholdHeartRate > 0)
+    return {
+      min: Math.round(thresholdHeartRate * 0.4),
+      max: Math.round(thresholdHeartRate * 1.1),
+    };
+  return { min: targetBpm - 40, max: targetBpm + 40 };
+}
+
+export function arcFraction(
+  value: number | null,
+  scale: DialScale = POWER_SCALE,
+): number {
+  if (value === null) return 0;
+  return Math.min(
+    1,
+    Math.max(0, (value - scale.min) / (scale.max - scale.min)),
+  );
 }
 
 const RING_START_DEGREES = 135;
 export const RING_SWEEP_DEGREES = 270;
 
-export function targetAngle(target: number | null): number | null {
+export function targetAngle(
+  target: number | null,
+  scale: DialScale = POWER_SCALE,
+): number | null {
   if (target === null) return null;
-  return RING_START_DEGREES + arcFraction(target) * RING_SWEEP_DEGREES;
+  return RING_START_DEGREES + arcFraction(target, scale) * RING_SWEEP_DEGREES;
 }
 
 export function onZoneColour(zoneHex: string): string {

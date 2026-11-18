@@ -44,7 +44,10 @@ interface OpenGroup {
   readonly steps: ModelStepInRepeat[];
 }
 
-export function parseWorkoutModel(text: string): ModelParseResult {
+export function parseWorkoutModel(
+  text: string,
+  thresholdHeartRate: number | null = null,
+): ModelParseResult {
   const items: ModelItem[] = [];
   const errors: WorkoutError[] = [];
   let label = "";
@@ -102,7 +105,7 @@ export function parseWorkoutModel(text: string): ModelParseResult {
       return;
     }
 
-    const parsed = parseWorkout(trimmed);
+    const parsed = parseWorkout(trimmed, thresholdHeartRate);
     if (!parsed.ok) {
       for (const e of parsed.errors) errors.push({ line, message: e.message });
       return;

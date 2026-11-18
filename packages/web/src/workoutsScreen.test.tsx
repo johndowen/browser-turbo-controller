@@ -274,3 +274,35 @@ describe("Workouts redesign", () => {
     expect(html).toContain("Endurance");
   });
 });
+
+describe("Heart rate tag in the Library", () => {
+  it("shows the Heart rate tag beside the Zone tag only on a Workout with a Heart-rate Step", async () => {
+    const lib = await Library.open(
+      memoryLibraryStore(),
+      (() => {
+        let n = 0;
+        return () => `w${++n}`;
+      })(),
+    );
+    await lib.create("Zed Steady", "-30m Z2 HR");
+    await lib.create("Zed Power", "-30m 65%");
+    const html = render(lib, "mine");
+    expect(html.match(/wk-heart-rate-tag/g)).toHaveLength(1);
+    expect(html).toContain("Heart rate</span>");
+    expect(html).toContain(">TARGET<");
+  });
+});
+
+describe("Heart rate tag for Riders", () => {
+  it("new Rider sees the Heart rate tag on the Endurance by heart rate Starter Workouts with no setup", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "s1");
+    const html = render(lib, "starter");
+    expect(html).toContain("wk-heart-rate-tag");
+  });
+  it("returning Rider sees the Heart rate tag on their own saved Heart-rate Workout", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "r1");
+    await lib.create("Zed Steady", "-30m Z2 HR");
+    const html = render(lib, "mine");
+    expect(html).toContain("wk-heart-rate-tag");
+  });
+});

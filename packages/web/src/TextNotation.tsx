@@ -38,19 +38,24 @@ export function TextNotation({
   text,
   onTextChange,
   ftp,
+  thresholdHeartRate = null,
   textarea,
   placeholder,
 }: {
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
+  thresholdHeartRate?: number | null;
   textarea: React.RefObject<HTMLTextAreaElement | null>;
   placeholder?: string | undefined;
 }) {
   const [caret, setCaret] = useState(0);
   const [pendingCaret, setPendingCaret] = useState<number | null>(null);
   const mirror = useRef<HTMLPreElement>(null);
-  const lines = useMemo(() => analyseText(text, ftp), [text, ftp]);
+  const lines = useMemo(
+    () => analyseText(text, ftp, thresholdHeartRate),
+    [text, ftp, thresholdHeartRate],
+  );
 
   const before = text.slice(0, caret);
   const lineIndex = before.split("\n").length - 1;

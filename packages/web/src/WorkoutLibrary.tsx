@@ -86,13 +86,15 @@ export function WorkoutLibrary({
   };
   const nameMissing = draft.name.trim() === "";
   const showUnsaved = dirty && (saved !== undefined || edited || nameMissing);
-  const canSave = !nameMissing && parseWorkout(draft.text).ok && dirty;
+  const thresholdHeartRate = library.thresholdHeartRate;
+  const canSave =
+    !nameMissing && parseWorkout(draft.text, thresholdHeartRate).ok && dirty;
 
   const summary = useMemo(() => {
-    const parsed = parseWorkout(draft.text);
+    const parsed = parseWorkout(draft.text, thresholdHeartRate);
     if (!parsed.ok) return null;
     return planStats(planWorkout(parsed.workout, ftp), ftp);
-  }, [draft.text, ftp]);
+  }, [draft.text, ftp, thresholdHeartRate]);
 
   const show = (next: Draft, message: string | null = null) => {
     setDraft(next);
@@ -304,6 +306,7 @@ export function WorkoutLibrary({
           text={draft.text}
           onTextChange={(text) => changeDraft({ ...draft, text })}
           ftp={ftp}
+          thresholdHeartRate={thresholdHeartRate}
           mode={mode}
           onModeChange={chooseMode}
           placeholder={BLANK_PLACEHOLDER}

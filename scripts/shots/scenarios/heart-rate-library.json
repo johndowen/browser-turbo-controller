@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "shot": "heart-rate-library-tags" },
+    { "click": "Heart rate" },
+    { "shot": "heart-rate-library-filtered" }
+  ]
+}

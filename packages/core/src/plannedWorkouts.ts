@@ -19,9 +19,10 @@ export type PlanResult =
 export function estimatePlanLoad(
   text: string,
   ftp: number | null,
+  thresholdHeartRate: number | null = null,
 ): number | null {
   if (ftp === null) return null;
-  const parsed = parseWorkout(text);
+  const parsed = parseWorkout(text, thresholdHeartRate);
   if (!parsed.ok) return null;
   const plan = planWorkout(parsed.workout, ftp);
   return calculate(plan.watts ?? [], ftp)?.load ?? null;

@@ -4,9 +4,29 @@ import { describe, expect, it } from "vitest";
 import {
   arcFraction,
   contrastRatio,
+  heartRateScale,
   onZoneColour,
   targetAngle,
 } from "./dial.js";
+
+describe("dial heart-rate scale", () => {
+  it("During a Heart-rate Step the dial runs from 40% to 110% of Threshold Heart Rate", () => {
+    expect(heartRateScale(150, 140)).toEqual({ min: 60, max: 165 });
+  });
+
+  it("During a Heart-rate Step with no Threshold Heart Rate the dial runs from 40 bpm below to 40 bpm above the target heart rate", () => {
+    expect(heartRateScale(null, 140)).toEqual({ min: 100, max: 180 });
+    expect(targetAngle(140, heartRateScale(null, 140))).toBeCloseTo(270);
+  });
+
+  it("puts the target near the middle of the arc, unlike the power scale", () => {
+    const heartRateAngle = targetAngle(140, heartRateScale(180, 140)) ?? 0;
+    const powerAngle = targetAngle(140) ?? 0;
+    expect(Math.abs(heartRateAngle - 270)).toBeLessThan(
+      Math.abs(powerAngle - 270),
+    );
+  });
+});
 
 describe("dial", () => {
   it("fills the arc from 0 to 350 W whatever the FTP", () => {

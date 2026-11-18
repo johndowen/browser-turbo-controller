@@ -48,6 +48,7 @@ export function WorkoutEditor({
   text,
   onTextChange,
   ftp,
+  thresholdHeartRate = null,
   pattern = null,
   onPatternChange,
   mode,
@@ -57,6 +58,7 @@ export function WorkoutEditor({
   text: string;
   onTextChange: (text: string) => void;
   ftp: number | null;
+  thresholdHeartRate?: number | null;
   pattern?: PatternSession | null;
   onPatternChange?: (session: PatternSession, text: string | null) => void;
   mode: BuilderMode;
@@ -65,9 +67,15 @@ export function WorkoutEditor({
 }) {
   const [fixLine, setFixLine] = useState<number | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const parsed = useMemo(() => parseWorkout(text), [text]);
+  const parsed = useMemo(
+    () => parseWorkout(text, thresholdHeartRate),
+    [text, thresholdHeartRate],
+  );
   const blank = text.trim() === "";
-  const modelResult = useMemo(() => parseWorkoutModel(text), [text]);
+  const modelResult = useMemo(
+    () => parseWorkoutModel(text, thresholdHeartRate),
+    [text, thresholdHeartRate],
+  );
 
   const [selected, setSelected] = useState<number | null>(null);
   const dragBase = useRef<WorkoutModel | null>(null);
@@ -261,6 +269,7 @@ export function WorkoutEditor({
               text={text}
               onTextChange={onTextChange}
               ftp={ftp}
+              thresholdHeartRate={thresholdHeartRate}
               textarea={textarea}
               placeholder={placeholder}
             />
@@ -271,6 +280,13 @@ export function WorkoutEditor({
                 standalone <code>Nx</code> (<code>Sets 10x</code> or just{" "}
                 <code>10x</code>) repeats the Steps below it until a blank line
                 or the next label.
+              </small>
+            </p>
+            <p>
+              <small className="wk-muted">
+                A Heart-rate Step is steady and at least ten minutes long:{" "}
+                <code>-60m Z2 HR</code>, <code>-40m 82-87% LTHR</code> or{" "}
+                <code>-60m 140bpm</code>.
               </small>
             </p>
           </>

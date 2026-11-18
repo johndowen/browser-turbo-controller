@@ -20,9 +20,9 @@ export function formatClock(totalSeconds: number): string {
 
 export function heartRateTargetText(target: HeartRateLapTarget | null): string {
   if (target === null) return "–";
-  return target.fromBpm === target.toBpm
-    ? `${target.fromBpm} bpm`
-    : `${target.fromBpm}–${target.toBpm} bpm`;
+  return target.plannedBpm === target.finalBpm
+    ? `${target.plannedBpm} bpm`
+    : `${target.plannedBpm} → ${target.finalBpm} bpm`;
 }
 
 export function timeOnTargetText(seconds: number | null): string | null {

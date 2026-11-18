@@ -54,13 +54,13 @@ describe("Heart-rate Step notation", () => {
   it("a Heart-rate Zone range aims at the middle of the whole range", () => {
     const s = first("-60m Z1-Z2 HR");
     expect(s.heartRate).toMatchObject({ from: 1, to: 2 });
-    expect(startOf(s)).toBe(50);
+    expect(startOf(s)).toBeCloseTo(54.5, 1);
   });
 
   it("a percent range of Threshold Heart Rate aims at its middle", () => {
     const s = first("-40m 82-87% LTHR");
     expect(s.heartRate).toMatchObject({ kind: "lthr", targetBpm: 144 });
-    expect(startOf(s)).toBe(65);
+    expect(startOf(s)).toBeCloseTo(64, 0);
   });
 
   it("a single percent of Threshold Heart Rate parses", () => {
@@ -76,10 +76,10 @@ describe("Heart-rate Step notation", () => {
     expect(targetBpm("-70m 135-145bpm")).toBe(140);
   });
 
-  it("a bpm falls into the Heart-rate Zone it sits in", () => {
-    expect(startOf(first("-70m 150bpm"))).toBe(65);
-    expect(startOf(first("-70m 158bpm"))).toBe(83);
-    expect(startOf(first("-70m 120bpm"))).toBe(50);
+  it("a bpm starts in proportion to its percent of Threshold Heart Rate", () => {
+    expect(startOf(first("-70m 150bpm"))).toBeCloseTo(72.6, 0);
+    expect(startOf(first("-70m 158bpm"))).toBeCloseTo(85.9, 0);
+    expect(startOf(first("-70m 120bpm"))).toBeCloseTo(50.1, 0);
   });
 
   it("a bpm with no Threshold Heart Rate starts at 65%", () => {
@@ -144,8 +144,8 @@ describe("Heart-rate Step plan", () => {
   });
 
   it("covers % LTHR, bpm, and bpm with no Threshold Heart Rate", () => {
-    expect(wattsOf("-10m 85% LTHR").at(0)).toBe(130);
-    expect(wattsOf("-10m 158bpm").at(0)).toBe(166);
+    expect(wattsOf("-10m 85% LTHR").at(0)).toBe(129);
+    expect(wattsOf("-10m 158bpm").at(0)).toBeCloseTo(172, 0);
     expect(wattsOf("-10m 120bpm", null).at(0)).toBe(130);
   });
 

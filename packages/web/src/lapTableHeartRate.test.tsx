@@ -1,5 +1,6 @@
 import {
   foldRideFile,
+  type HeartRateTarget,
   lapTable,
   memoryRideFile,
   Ride,
@@ -8,7 +9,7 @@ import {
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LapsCard } from "./LapTable.js";
+import { LapsCard, lapDescription } from "./LapTable.js";
 
 function rows() {
   const turbo = simulatedTurbo();
@@ -47,5 +48,37 @@ describe("the Lap table", () => {
     expect(html).toContain("3:00 on target");
     expect(html).toContain("120 W");
     expect(html.match(/on target/g)).toHaveLength(1);
+  });
+
+  it("shows planned and final target for an adjusted Lap, never a range", () => {
+    const base = rows()[1];
+    if (!base) throw new Error("no lap");
+    const adjusted = {
+      ...base,
+      heartRateTarget: { plannedBpm: 152, finalBpm: 139 },
+    };
+    const html = renderToStaticMarkup(
+      <LapsCard
+        rows={[adjusted]}
+        open
+        onToggle={() => undefined}
+        timeLeft={null}
+      />,
+    );
+    expect(html).toContain("152 → 139 bpm");
+    expect(html).not.toContain("139–152");
+  });
+
+  it("Current Lap header shows the current target and the Heart-rate Zone", () => {
+    const row = rows()[1];
+    if (!row) throw new Error("no lap");
+    const heartRate = {
+      kind: "zone",
+      from: 2,
+      to: 2,
+      targetBpm: 140,
+    } satisfies HeartRateTarget;
+    expect(lapDescription(row, heartRate)).toBe("Target 140 bpm · Z2 HR");
+    expect(lapDescription(row, heartRate, 139)).toBe("Target 139 bpm · Z2 HR");
   });
 });
