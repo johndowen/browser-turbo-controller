@@ -37,6 +37,7 @@ import {
   FilterBar,
   PageHeader,
 } from "./components.js";
+import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { Icon } from "./icons.js";
 import { AnalysisView } from "./RideHistory.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -202,7 +203,11 @@ export function FitnessBody({
                 onChange={setRange}
                 options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
-              <FitnessChart days={days} today={ahead?.today ?? null} />
+              <FitnessChart
+                days={days}
+                today={ahead?.today ?? null}
+                range={range}
+              />
             </>
           )}
           <PowerBestsCard
@@ -272,9 +277,11 @@ const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 function FitnessChart({
   days,
   today,
+  range,
 }: {
   days: readonly FitnessDay[];
   today: string | null;
+  range: FitnessRange;
 }) {
   const n = days.length;
   const [selected, setSelected] = useState<number | null>(null);
@@ -326,6 +333,39 @@ function FitnessChart({
   const formMin = Math.min(-35, ...days.map((d) => d.form)) - 5;
   const formY = (v: number) => ((formMax - v) / (formMax - formMin)) * 100;
 
+  const ticks = dateTicks(days, range);
+  const todayPct = todayIndex < 0 ? null : xPct(todayIndex, n);
+  const todayMark =
+    todayPct === null ? null : (
+      <>
+        <svg className="fitness-today-line" aria-hidden="true">
+          <line x1={`${todayPct}%`} x2={`${todayPct}%`} y1="0" y2="100%" />
+        </svg>
+        <svg className="fitness-labels" aria-hidden="true">
+          <text
+            className="fitness-today-tag"
+            x={`${todayPct}%`}
+            dx="4"
+            y="0"
+            dy="12"
+            data-testid="today-mark"
+          >
+            Today: forecast starts
+          </text>
+        </svg>
+      </>
+    );
+  const dateRow = (
+    <svg className="fitness-dates-row" aria-hidden="true">
+      {ticks.map((t) => (
+        <text key={t.index} x={`${xPct(t.index, n)}%`} y="12">
+          {t.label}
+        </text>
+      ))}
+    </svg>
+  );
+  const loadGrid = gridValues(top);
+  const formGrid = [-30, -10, 5, 20].filter((v) => v > formMin && v < formMax);
   const loadTop = Math.max(10, ...days.map((d) => d.load));
   return (
     <figure className="fitness-chart">
@@ -398,10 +438,38 @@ function FitnessChart({
             {lines((d) => d.fitness, lineY, "fitness-line")}
             {lines((d) => d.fatigue, lineY, "fitness-line fatigue")}
           </svg>
+          <svg className="fitness-grid" aria-hidden="true">
+            {loadGrid.map((v) => (
+              <line
+                key={v}
+                x1="0"
+                x2="100%"
+                y1={`${lineY(v)}%`}
+                y2={`${lineY(v)}%`}
+              />
+            ))}
+          </svg>
+          <svg className="fitness-labels" aria-hidden="true">
+            {loadGrid.map((v) => (
+              <text
+                key={v}
+                className="fitness-scale"
+                x="100%"
+                dx="-6"
+                y={`${lineY(v)}%`}
+                dy={v === 0 ? "-4" : "4"}
+              >
+                {v}
+              </text>
+            ))}
+          </svg>
+          {todayMark}
         </div>
+        {dateRow}
         <div className="fitness-legend">
           <span className="fitness-key">▬ Fitness</span>{" "}
-          <span className="fitness-key fatigue">▬ Fatigue</span>
+          <span className="fitness-key fatigue">▬ Fatigue</span>{" "}
+          <span>(training load)</span>
         </div>
         <div
           className="fitness-panel fitness-form"
@@ -433,7 +501,34 @@ function FitnessChart({
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             {lines((d) => d.form, formY, "fitness-line form")}
           </svg>
+          <svg className="fitness-grid" aria-hidden="true">
+            {formGrid.map((v) => (
+              <line
+                key={v}
+                x1="0"
+                x2="100%"
+                y1={`${formY(v)}%`}
+                y2={`${formY(v)}%`}
+              />
+            ))}
+          </svg>
+          <svg className="fitness-labels" aria-hidden="true">
+            {formGrid.map((v) => (
+              <text
+                key={v}
+                className="fitness-scale"
+                x="100%"
+                dx="-6"
+                y={`${formY(v)}%`}
+                dy="4"
+              >
+                {signed(v).replace(".0", "")}
+              </text>
+            ))}
+          </svg>
+          {todayMark}
         </div>
+        {dateRow}
         <div className="fitness-legend">Form</div>
         <div
           className="fitness-panel fitness-load"

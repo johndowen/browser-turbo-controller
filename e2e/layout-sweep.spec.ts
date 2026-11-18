@@ -850,3 +850,127 @@ test("the failed browser storage message fits the width, shows once and names a 
   await expect(page.getByText("UnknownError")).toHaveCount(0);
   expect(await layoutFaults(page), "storage failure message").toEqual([]);
 });
+
+const CHART_RIDE = (start: number) => [
+  {
+    type: "ride-start",
+    ts: start,
+    name: "Sweet",
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    steps: [
+      {
+        line: 2,
+        label: "Warmup",
+        durationSeconds: 120,
+        target: { kind: "steady", value: 100, unit: "w" },
+        repetition: null,
+      },
+    ],
+    heartRateStrap: false,
+    powerMeter: false,
+    speedModel: {
+      riderWeight: 75,
+      bikeMass: 9,
+      cda: 0.32,
+      crr: 0.004,
+      airDensity: 1.2,
+      drivetrainEfficiency: 0.975,
+    },
+  },
+  { type: "pedal", ts: start + 1000 },
+  ...[2, 3, 4, 5, 6].map((sec) => ({
+    type: "sample",
+    ts: start + sec * 1000,
+    power: 100,
+    heartRate: null,
+    cadence: 90,
+    target: 100,
+    adjustment: 0,
+    speed: 7.263,
+    distance: 7.26 * (sec - 1),
+  })),
+  { type: "finish", ts: start + 6000 },
+];
+
+test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 10, 11, 10) });
+  await completeSetup(page);
+  const stored: [string, unknown[]][] = [10, 20, 30].map((ago, i) => [
+    `chart-${i}`,
+    CHART_RIDE(new Date(2026, 10, 11 - ago, 8).getTime()),
+  ]);
+  await page.evaluate(async (rides: [string, unknown[]][]) => {
+    const db = await new Promise<IDBDatabase>((res, rej) => {
+      const o = indexedDB.open("browser-turbo-controller");
+      o.onsuccess = () => res(o.result);
+      o.onerror = () => rej(o.error);
+    });
+    const tx = db.transaction("rideLines", "readwrite");
+    const store = tx.objectStore("rideLines");
+    for (const [id, lines] of rides)
+      for (const [seq, l] of lines.entries())
+        store.put({ ride: id, seq, line: JSON.stringify(l) });
+    await new Promise((res) => {
+      tx.oncomplete = res;
+    });
+  }, stored);
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+  for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
+    await page.getByRole("button", { name: range, exact: true }).click();
+    const panels = page.locator(".fitness-panel");
+    await expect(panels.first()).toBeVisible();
+    await expect(page.locator(".fitness-dates-row text").first()).toBeVisible();
+    await expect(page.getByText("(training load)")).toBeVisible();
+    const faults = await page.evaluate(() => {
+      const out: string[] = [];
+      const inside = (a: DOMRect, b: DOMRect) =>
+        a.left >= b.left - 1 &&
+        a.right <= b.right + 1 &&
+        a.top >= b.top - 1 &&
+        a.bottom <= b.bottom + 1;
+      const overlap = (a: DOMRect, b: DOMRect) =>
+        a.left < b.right &&
+        b.left < a.right &&
+        a.top < b.bottom &&
+        b.top < a.bottom;
+      const rowsOf = (els: Element[]) =>
+        els.map((e) => e.getBoundingClientRect());
+      for (const panel of document.querySelectorAll(".fitness-panel")) {
+        const box = panel.getBoundingClientRect();
+        const scale = [
+          ...panel.querySelectorAll(".fitness-scale, .fitness-today-tag"),
+        ];
+        const rects = rowsOf(scale);
+        rects.forEach((r, i) => {
+          if (!inside(r, box))
+            out.push(`label ${scale[i]?.textContent} clipped`);
+          for (let j = i + 1; j < rects.length; j++)
+            if (overlap(r, rects[j] ?? r)) out.push(`labels overlap in panel`);
+        });
+      }
+      const plot = document
+        .querySelector(".fitness-plot")
+        ?.getBoundingClientRect();
+      if (!plot) return ["no fitness plot"];
+      for (const row of document.querySelectorAll(".fitness-dates-row")) {
+        const spans = [...row.querySelectorAll("text")];
+        const rects = rowsOf(spans);
+        rects.forEach((r, i) => {
+          if (r.left < plot.left - 1 || r.right > plot.right + 1)
+            out.push(`date ${spans[i]?.textContent} clipped`);
+          if (i > 0 && overlap(rects[i - 1] ?? r, r)) out.push("dates overlap");
+        });
+      }
+      return out;
+    });
+    expect(faults, `Fitness charts, ${range}`).toEqual([]);
+    expect(await layoutFaults(page), `Fitness, ${range}`).toEqual([]);
+  }
+  await expect(page.getByTestId("today-mark")).toHaveCount(2);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  await expect(page.getByTestId("today-mark")).toHaveCount(0);
+});

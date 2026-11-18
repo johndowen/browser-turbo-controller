@@ -186,3 +186,49 @@
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
+
+.fitness-grid {
+  pointer-events: none;
+}
+.fitness-grid line {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.fitness-scale {
+  font-size: var(--text-xs);
+  fill: var(--color-muted);
+  text-anchor: end;
+  stroke: var(--color-card);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+.fitness-today-line {
+  pointer-events: none;
+}
+.fitness-today-line line {
+  stroke: var(--color-text);
+  stroke-width: 1;
+}
+.fitness-today-tag {
+  font-size: var(--text-xs);
+  fill: var(--color-text);
+  stroke: var(--color-card);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+.fitness-labels {
+  pointer-events: none;
+}
+.fitness-dates-row {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1.4em;
+  margin-bottom: var(--space-1);
+}
+.fitness-dates-row text {
+  font-size: var(--text-xs);
+  fill: var(--color-muted);
+  text-anchor: middle;
+}

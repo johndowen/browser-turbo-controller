@@ -63,3 +63,33 @@ describe("Fitness tab best power card", () => {
     expect(t).not.toContain("W/kg");
   });
 });
+
+describe("Fitness charts scale and dates", () => {
+  const html = renderToStaticMarkup(
+    <FitnessBody
+      series={Array.from({ length: 20 }, (_, i) => day(i + 1))}
+      error={null}
+      onStartRide={() => {}}
+      rideBests={[]}
+    />,
+  );
+  it("returning Rider sees training load gridlines and dates under both charts", () => {
+    const t = text(html);
+    expect(t).toContain("(training load)");
+    expect(html.match(/fitness-scale/g)?.length).toBeGreaterThan(4);
+    expect(html.match(/fitness-dates-row/g)).toHaveLength(2);
+    expect(t).toContain("8 Jan");
+  });
+  it("new Rider sees every Form zone boundary and zone name on the Form chart", () => {
+    const t = text(html);
+    for (const v of ["-30", "-10", "+5", "+20"]) expect(t).toContain(v);
+    for (const z of [
+      "Very fresh",
+      "Fresh",
+      "Grey zone",
+      "Optimal",
+      "High risk",
+    ])
+      expect(t).toContain(z);
+  });
+});
