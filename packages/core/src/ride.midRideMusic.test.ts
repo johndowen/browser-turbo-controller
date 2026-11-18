@@ -168,7 +168,14 @@ describe("ducking music for the Coach", () => {
 });
 
 describe("music never goes silent when an intensity runs out of songs", () => {
-  it("replays the song played longest ago, never the one that just finished, to the end of the Ride", () => {
+  it("In a Ride longer than the songs available for one intensity, music plays to the end of that Ride", () => {
+    const { run, plays, lines } = ride(true);
+    run(560);
+    expect(plays().length).toBeGreaterThan(3);
+    expect(lines().some((l) => l.type === "music-stopped")).toBe(false);
+  });
+
+  it("A replayed song is the one that was played longest ago in that Ride, and never the song that just finished", () => {
     const { run, plays, lines } = ride(true);
     run(560);
     const played = plays();
@@ -181,5 +188,13 @@ describe("music never goes silent when an intensity runs out of songs", () => {
     for (let i = 1; i < played.length; i++)
       expect(played[i]).not.toBe(played[i - 1]);
     expect(lines().some((l) => l.type === "music-stopped")).toBe(false);
+  });
+
+  it("The Rider is not shown an error, and the Ride is not interrupted", () => {
+    const { run, lines } = ride(true);
+    run(560);
+    expect(lines().some((l) => /error|failed|stopped/.test(l.type))).toBe(
+      false,
+    );
   });
 });
