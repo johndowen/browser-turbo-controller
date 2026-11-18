@@ -90,7 +90,7 @@ describe("suggested playlists", () => {
     );
   });
 
-  it("creates a private playlist for every genre and intensity playlists, fills them and records Music Sources", async () => {
+  it("creates a private playlist for every Genre and Energy Tier, fills them and records Music Sources", async () => {
     const { account, store, link } = await setup();
     const r = await addSuggestedPlaylists(account, store);
     expect(r).toEqual({ ok: true, created: SUGGESTED_PLAYLIST_COUNT });
