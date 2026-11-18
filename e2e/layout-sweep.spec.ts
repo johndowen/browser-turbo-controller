@@ -893,9 +893,7 @@ const CHART_RIDE = (start: number) => [
   { type: "finish", ts: start + 6000 },
 ];
 
-test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
-  page,
-}) => {
+async function openFitnessWithRides(page: Page) {
   await page.clock.install({ time: new Date(2026, 10, 11, 10) });
   await completeSetup(page);
   const stored: [string, unknown[]][] = [10, 20, 30].map((ago, i) => [
@@ -919,6 +917,12 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
   }, stored);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+}
+
+test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
   for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
     await page.getByRole("button", { name: range, exact: true }).click();
     const panels = page.locator(".fitness-panel");
@@ -973,30 +977,92 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
   await expect(page.getByTestId("today-mark")).toHaveCount(2);
   await page.getByRole("button", { name: "6 weeks", exact: true }).click();
   await expect(page.getByTestId("today-mark")).toHaveCount(0);
+});
+
+test("the bar follows the pointer across all the charts and snaps to a day", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
   await page.getByRole("button", { name: "6 weeks", exact: true }).click();
-  const plot = page.locator(".fitness-plot");
-  const box = await plot.boundingBox();
+  const box = await page.locator(".fitness-plot").boundingBox();
   if (!box) throw new Error("no plot");
-  let cards = 0;
-  for (let k = 0; k < 42; k++) {
+  const xs: number[] = [];
+  for (const k of [3, 20, 38]) {
     await page.mouse.move(box.x + ((k + 0.5) / 42) * box.width, box.y + 20);
-    const faults = await page.evaluate(() => {
+    const line = page.locator(".fitness-cursor line").first();
+    await expect(line).toHaveCount(1);
+    xs.push(Number(await line.evaluate((l) => l.getBoundingClientRect().x)));
+    await expect(page.locator(".fitness-readout-date")).not.toContainText(
+      "Today,",
+    );
+  }
+  expect(xs[0]).toBeLessThan(xs[1] ?? 0);
+  expect(xs[1]).toBeLessThan(xs[2] ?? 0);
+  await page.mouse.move(box.x - 50, box.y - 50);
+  await expect(page.locator(".fitness-readout-date")).toContainText("Today,");
+});
+
+test("the date and figures follow the keyboard and touch on the Fitness charts", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const figures = page.locator(".fitness-readout");
+  await expect(figures).toContainText("Today,");
+  await page.locator(".fitness-plot").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(figures).not.toContainText("Today,");
+  const before = await figures.textContent();
+  await page.keyboard.press("ArrowLeft");
+  expect(await figures.textContent()).not.toBe(before);
+  const box = await page.locator(".fitness-plot").boundingBox();
+  if (!box) throw new Error("no plot");
+  await page.locator(".fitness-plot").dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    clientX: box.x + box.width * 0.1,
+    clientY: box.y + 20,
+    isPrimary: true,
+  });
+  expect(await figures.textContent()).not.toBe(before);
+});
+
+test("a Ride day shows its Ride card and a day with none shows no card, inside the screen", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const box = await page.locator(".fitness-plot").boundingBox();
+  if (!box) throw new Error("no plot");
+  const days = 42;
+  let withCard = 0;
+  let without = 0;
+  for (let k = 0; k < days; k += 1) {
+    await page.mouse.move(box.x + ((k + 0.5) / days) * box.width, box.y + 20);
+    const shot = await page.evaluate(() => {
       const card = document.querySelector(".fitness-readout > .card");
       if (!card) return null;
       const c = card.getBoundingClientRect();
-      const figures = document.querySelector(".fitness-today");
-      if (!figures) return ["no figures"];
-      const f = figures.getBoundingClientRect();
+      const f = document
+        .querySelector(".fitness-today")
+        ?.getBoundingClientRect();
       const out: string[] = [];
-      if (c.left < 0 || c.right > innerWidth) out.push("card off screen");
-      if (c.top < f.bottom - 1 && c.bottom > f.top + 1)
+      if (!f) out.push("no figures");
+      else if (c.top < f.bottom - 1 && c.bottom > f.top + 1)
         out.push("card covers figures");
-      return out;
+      if (c.left < 0 || c.right > innerWidth) out.push("card off screen");
+      return { text: card.textContent ?? "", faults: out };
     });
-    if (faults) {
-      cards++;
-      expect(faults).toEqual([]);
+    if (!shot) {
+      without++;
+      continue;
     }
+    withCard++;
+    expect(shot.text).toMatch(/Indoor Ride|Outdoor Ride/);
+    expect(shot.text).toMatch(/Ride, \S+, [\d.]+ km/);
+    expect(shot.text).toContain("Load");
+    const faults = shot.faults;
+    expect(faults).toEqual([]);
   }
-  expect(cards).toBeGreaterThan(0);
+  expect(withCard).toBeGreaterThan(0);
+  expect(without).toBeGreaterThan(0);
 });
