@@ -398,12 +398,12 @@ function FitnessChart({
   setSelected,
   tooltip,
 }: {
-  tooltip: React.ReactNode;
   days: readonly FitnessDay[];
   today: string | null;
   range: FitnessRange;
   selected: number | null;
   setSelected: (f: (i: number | null) => number | null) => void;
+  tooltip: React.ReactNode;
 }) {
   const n = days.length;
   const plot = useRef<HTMLDivElement>(null);

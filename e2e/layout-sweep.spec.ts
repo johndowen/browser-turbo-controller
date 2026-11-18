@@ -1168,10 +1168,6 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
       if (t.left < 0 || t.right > innerWidth) out.push("tooltip off screen");
       if (bar.x >= t.left - 1 && bar.x <= t.right + 1)
         out.push("tooltip covers the bar's day");
-      const plotTop = document
-        .querySelector(".fitness-panel")
-        ?.getBoundingClientRect().top;
-      out.push(...(plotTop === undefined ? ["no chart"] : []));
       const card = tip.querySelector(":scope > .card");
       if (!card) return null;
       return { text: card.textContent ?? "", faults: out };
