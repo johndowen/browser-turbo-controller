@@ -113,6 +113,20 @@ export type MusicState =
       readonly workoutSecond: number;
     };
 
+export interface QueuedSong {
+  readonly trackId: string;
+  readonly title: string | null;
+  readonly artist: string | null;
+  readonly tier: EnergyTier;
+}
+
+export interface SoundtrackQueue {
+  readonly now: (QueuedSong & { readonly secondsLeft: number }) | null;
+  readonly upcoming: readonly (QueuedSong & {
+    readonly startsInSeconds: number;
+  })[];
+}
+
 export type TrackEnd =
   | "ended"
   | "cut"
@@ -632,6 +646,32 @@ export class Ride {
   get musicState(): MusicState {
     if (this.silence) return this.silence;
     return this.music ? { status: "on" } : { status: "off" };
+  }
+
+  get soundtrackQueue(): SoundtrackQueue | null {
+    const m = this.music;
+    if (!m) return null;
+    const t = this.s.workoutSeconds;
+    const describe = (e: SoundtrackEntry) => {
+      const track = m.sources[e.tier].find((x) => x.id === e.trackId);
+      return {
+        trackId: e.trackId,
+        title: track?.title ?? null,
+        artist: track?.artist ?? null,
+        tier: e.tier,
+      };
+    };
+    const current = m.entries.find(
+      (e) => e.startSecond <= t && t < e.endSecond,
+    );
+    return {
+      now: current
+        ? { ...describe(current), secondsLeft: current.endSecond - t }
+        : null,
+      upcoming: m.entries
+        .filter((e) => e.startSecond > t)
+        .map((e) => ({ ...describe(e), startsInSeconds: e.startSecond - t })),
+    };
   }
 
   setMusic(options: NonNullable<RideOptions["music"]>): ActionResult {

@@ -186,3 +186,73 @@ test("the Ride screen shows music off, and the genre picker, and both fit the wi
   await expect(page.getByRole("group", { name: "Genre" })).toBeVisible();
   expect(await layoutFaults(page), "Ride choosing a genre").toEqual([]);
 });
+
+test("the Ride screen lists the song now and the songs coming up, fits the width, and keeps the control bar in view", async ({
+  page,
+}) => {
+  await seed(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "rock",
+  });
+  await page.addInitScript(() => {
+    const ok = () => Promise.resolve();
+    Object.assign(window, {
+      Spotify: {
+        Player: class {
+          addListener(event: string, fn: (d: unknown) => void) {
+            if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+          }
+          connect = () => Promise.resolve(true);
+          disconnect = () => {};
+          pause = ok;
+          resume = ok;
+          setVolume = ok;
+          activateElement = ok;
+        },
+      },
+    });
+  });
+  await page.route("https://api.spotify.com/**", (r) => {
+    const url = r.request().url();
+    if (!url.includes("/playlists/"))
+      return r.fulfill({ status: 204, body: "" });
+    const list = url.split("/playlists/")[1]?.split("/")[0];
+    return r.fulfill({
+      json: {
+        items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+          item: {
+            id: `${list}-${n}`,
+            name: `A long song title number ${n} that has to wrap`,
+            duration_ms: 120_000,
+            artists: [{ name: `Artist ${n}` }],
+          },
+        })),
+        next: null,
+      },
+    });
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  const songs = page.getByRole("region", { name: "Soundtrack" });
+  await expect(songs).toBeVisible();
+  await expect(songs.getByText("left")).toBeVisible();
+  await expect(songs.getByRole("list", { name: "Coming up" })).toBeVisible();
+  expect(await songs.getByRole("listitem").count()).toBeGreaterThanOrEqual(5);
+  const bar = page.getByRole("region", { name: "Ride controls", exact: true });
+  await expect(bar).toBeInViewport();
+  expect(await layoutFaults(page), "Ride with the song list").toEqual([]);
+});
+
+test("the Ride screen does not list songs with music off", async ({ page }) => {
+  await seed(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "off",
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  await expect(page.getByRole("region", { name: "Soundtrack" })).toHaveCount(0);
+});

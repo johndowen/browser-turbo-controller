@@ -197,10 +197,14 @@ async function run(name, scenario, width, base, problems) {
       route.request().url().includes("/playlists/")
         ? route.fulfill({
             json: {
-              items: [
-                { item: { id: "t1", duration_ms: 240000 } },
-                { item: { id: "t2", duration_ms: 240000 } },
-              ],
+              items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+                item: {
+                  id: `${route.request().url().split("/playlists/")[1]?.split("/")[0]}-t${n}`,
+                  name: `Song number ${n} with a rather long title`,
+                  duration_ms: 240000,
+                  artists: [{ name: `Artist ${n}` }],
+                },
+              })),
               next: null,
             },
           })
