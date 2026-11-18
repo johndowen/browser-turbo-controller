@@ -1,0 +1,805 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Starter Workouts > every one keeps its name, total length, peak intensity and Steps 1`] = `
+[
+  "Warm-up
+-5m ramp 40-50%
+
+Easy spin
+-30m 50%
+
+Cool-down
+-5m ramp 50-35%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Endurance
+-90m 65%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Endurance
+-180m 65%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Rising endurance
+-20m 60%
+-20m 70%
+-20m 80%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Endurance
+-10m 65%
+
+Cadence pick-up
+6x
+-1m 65%
+-4m 65%
+
+Endurance
+-20m 65%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sprint
+6x
+-10s 200%
+-9m50s 65%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Endurance
+-120m 65%
+
+Threshold
+2x
+-15m 98%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tempo
+2x
+-20m 83%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tempo
+-60m 83%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet Spot
+4x
+-10m 91%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet Spot
+3x
+-15m 91%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet Spot
+2x
+-20m 91%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet Spot
+2x
+-30m 91%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Over-unders 1
+4x
+-2m 95%
+-1m 105%
+
+Rest
+-5m 50%
+
+Over-unders 2
+4x
+-2m 95%
+-1m 105%
+
+Rest
+-5m 50%
+
+Over-unders 3
+4x
+-2m 95%
+-1m 105%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Over-unders 1
+5x
+-3m 95%
+-1m 105%
+
+Rest
+-5m 50%
+
+Over-unders 2
+5x
+-3m 95%
+-1m 105%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet Spot 10
+-10m 91%
+
+Rest
+-5m 50%
+
+Sweet Spot 15
+-15m 91%
+
+Rest
+-5m 50%
+
+Sweet Spot 20
+-20m 91%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold
+2x
+-20m 98%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold
+3x
+-10m 100%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Cruise
+5x
+-6m 100%
+-1m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold
+-30m 98%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold 5
+-5m 100%
+
+Rest
+-5m 50%
+
+Threshold 10
+-10m 100%
+
+Rest
+-5m 50%
+
+Threshold 15
+-15m 100%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold 1
+10x
+-45s 100%
+-15s 120%
+
+Rest
+-5m 50%
+
+Threshold 2
+10x
+-45s 100%
+-15s 120%
+
+Rest
+-5m 50%
+
+Threshold 3
+10x
+-45s 100%
+-15s 120%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Hard start
+-5m 120%
+
+Test
+-20m 100%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Ramp
+-1m 50%
+-1m 58%
+-1m 66%
+-1m 74%
+-1m 82%
+-1m 90%
+-1m 98%
+-1m 106%
+-1m 114%
+-1m 122%
+-1m 130%
+-1m 138%
+-1m 146%
+-1m 154%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+VO2max
+4x
+-4m 105%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+VO2max
+5x
+-5m 113%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+VO2max
+3x
+-8m 108%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Set 1
+10x
+-30s 120%
+-30s 50%
+
+Rest
+-5m 50%
+
+Set 2
+10x
+-30s 120%
+-30s 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Set 1
+13x
+-30s 125%
+-15s 50%
+
+Rest
+-3m 50%
+
+Set 2
+13x
+-30s 125%
+-15s 50%
+
+Rest
+-3m 50%
+
+Set 3
+13x
+-30s 125%
+-15s 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Set 1
+8x
+-40s 120%
+-20s 50%
+
+Rest
+-5m 50%
+
+Set 2
+8x
+-40s 120%
+-20s 50%
+
+Rest
+-5m 50%
+
+Set 3
+8x
+-40s 120%
+-20s 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tabata
+8x
+-20s 200%
+-10s 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Set 1
+10x
+-15s 130%
+-15s 50%
+
+Rest
+-5m 50%
+
+Set 2
+10x
+-15s 130%
+-15s 50%
+
+Rest
+-5m 50%
+
+Set 3
+10x
+-15s 130%
+-15s 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Effort 5 min
+-5m 120%
+
+Rest
+-2m 50%
+
+Effort 4 min
+-4m 120%
+
+Rest
+-2m 50%
+
+Effort 3 min
+-3m 120%
+
+Rest
+-2m 50%
+
+Effort 2 min
+-2m 120%
+
+Rest
+-2m 50%
+
+Effort 1 min
+-1m 120%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Repeat
+10x
+-1m 125%
+-1m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Anaerobic
+8x
+-1m 150%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sprint
+8x
+-15s 200%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Standing start
+6x
+-10s 200%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sprint
+6x
+-6s 200%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Effort 1 min
+-1m 113%
+
+Rest
+-2m 50%
+
+Effort 2 min
+-2m 113%
+
+Rest
+-2m 50%
+
+Effort 3 min
+-3m 113%
+
+Rest
+-2m 50%
+
+Effort 4 min
+-4m 113%
+
+Rest
+-2m 50%
+
+Effort 3 min
+-3m 113%
+
+Rest
+-2m 50%
+
+Effort 2 min
+-2m 113%
+
+Rest
+-2m 50%
+
+Effort 1 min
+-1m 113%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Surge
+10x
+-30s 150%
+-30s 60%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Crit lap
+6x
+-3m 90%
+-30s 150%
+-2m 95%
+-15s 200%
+-2m 100%
+-30s 150%
+-105s 90%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tempo
+-20m 83%
+
+Breakaway
+-10m 105%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Strength
+5x
+-6m 85%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Hill
+6x
+-3m 100%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Drill
+5x
+-1m 65%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Single-leg
+6x
+-2m 60%
+-2m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Climb
+3x
+-15m 93%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Climb
+4x
+-8m 98%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Opener
+3x
+-30s 110%
+-2m 50%
+
+Sprint
+2x
+-15s 200%
+-2m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Effort
+3x
+-3m 100%
+-3m 50%
+
+Sprint
+3x
+-10s 200%
+-2m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+]
+`;

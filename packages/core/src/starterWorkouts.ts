@@ -1,169 +1,387 @@
 import { calculate } from "./calc.js";
 import { parseWorkout, planWorkout } from "./workout.js";
 
-export const STARTER_LENGTHS = [30, 45, 60, 90] as const;
-export type StarterLength = (typeof STARTER_LENGTHS)[number];
-
 export interface StarterWorkout {
   readonly id: string;
   readonly name: string;
-  readonly length: StarterLength;
+  readonly purpose: string;
   readonly text: string;
 }
 
-const warmup = (minutes: number) => `Warmup\n-${minutes}m ramp 45-75%\n\n`;
-const cooldown = (minutes: number) => `Cooldown\n-${minutes}m ramp 55-40%\n`;
-const steady = (label: string, minutes: number, percent: number) =>
-  `${label}\n-${minutes}m ${percent}%\n\n`;
-const sets = (
+type Part = string;
+
+const step = (duration: string, percent: number): Part =>
+  `${duration} ${percent}%`;
+
+const block = (label: string, ...steps: Part[]): string =>
+  `${label}\n${steps.map((s) => `-${s}`).join("\n")}\n\n`;
+
+const repeat = (label: string, count: number, ...steps: Part[]): string =>
+  `${label}\n${count}x\n${steps.map((s) => `-${s}`).join("\n")}\n\n`;
+
+const withRest = (
   label: string,
   count: number,
-  work: string,
-  rest: string,
-): string => `${label}\n${count}x\n-${work}\n-${rest}\n\n`;
+  work: Part,
+  rest: Part | null,
+): string => (rest ? repeat(label, count, work, rest) : block(label, work));
+
+const sets = (label: string, count: number, work: Part, rest: Part): string =>
+  repeat(label, count, work, rest);
+
+const setsOf = (
+  label: string,
+  setCount: number,
+  cycles: number,
+  steps: Part[],
+  between: Part,
+): string =>
+  Array.from({ length: setCount }, (_, i) =>
+    repeat(`${label} ${i + 1}`, cycles, ...steps).concat(
+      i < setCount - 1 ? block("Rest", between) : "",
+    ),
+  ).join("");
+
+const warmUp = block("Warm-up", "10m ramp 45-65%");
+const coolDown = block("Cool-down", "5m ramp 60-40%");
+const gentleWarmUp = block("Warm-up", "5m ramp 40-50%");
+const gentleCoolDown = block("Cool-down", "5m ramp 50-35%");
+
+const slug = (name: string): string =>
+  `starter-${name
+    .toLowerCase()
+    .replace(/ø/g, "o")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
 
 const make = (
-  series: string,
-  length: StarterLength,
   name: string,
-  text: string,
+  purpose: string,
+  work: string,
+  gentle = false,
 ): StarterWorkout => ({
-  id: `starter-${series.toLowerCase().replace(/ /g, "-")}-${length}`,
+  id: slug(name),
   name,
-  length,
-  text,
+  purpose,
+  text: `${gentle ? gentleWarmUp : warmUp}${work}${gentle ? gentleCoolDown : coolDown}`,
 });
+
+const easy = (duration: string) => step(duration, 50);
+const rampTest = Array.from({ length: 14 }, (_, i) => step("1m", 50 + i * 8));
+
+const sprintCycle = [
+  step("3m", 90),
+  step("30s", 150),
+  step("2m", 95),
+  step("15s", 200),
+  step("2m", 100),
+  step("30s", 150),
+  step("105s", 90),
+];
 
 export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
   [
     make(
-      "Recovery",
-      30,
-      "Recovery Spin 30",
-      `Warmup\n-5m ramp 40-50%\n\n${steady("Easy spin", 20, 50)}Cooldown\n-5m ramp 50-35%\n`,
+      "Recovery Spin",
+      "Blood flow and recovery without training stress.",
+      block("Easy spin", step("30m", 50)),
+      true,
     ),
     make(
-      "Recovery",
-      45,
-      "Recovery Spin 45",
-      `Warmup\n-5m ramp 40-50%\n\n${steady("Easy spin", 35, 52)}Cooldown\n-5m ramp 50-35%\n`,
+      "Zone 2 Endurance",
+      "Builds the aerobic base.",
+      block("Endurance", step("90m", 65)),
     ),
     make(
-      "Recovery",
-      60,
-      "Recovery Spin 60",
-      `Warmup\n-5m ramp 40-50%\n\n${steady("Easy spin", 50, 55)}Cooldown\n-5m ramp 50-35%\n`,
+      "Long Endurance Ride",
+      "Fat oxidation and more mitochondria.",
+      block("Endurance", step("180m", 65)),
     ),
     make(
-      "Endurance",
-      30,
-      "Endurance 30",
-      `Warmup\n-5m ramp 45-65%\n\n${steady("Endurance", 20, 68)}Cooldown\n-5m ramp 65-45%\n`,
+      "Progressive Endurance",
+      "Aerobic base with pacing practice.",
+      block(
+        "Rising endurance",
+        step("20m", 60),
+        step("20m", 70),
+        step("20m", 80),
+      ),
     ),
     make(
-      "Endurance",
-      45,
-      "Endurance 45",
-      `Warmup\n-10m ramp 45-68%\n\n${steady("Endurance", 30, 70)}Cooldown\n-5m ramp 68-45%\n`,
+      "Endurance Cadence Pick-ups",
+      "Pedalling efficiency. In each 1 minute pick-up, spin at 100 to 110 rpm.",
+      block("Endurance", step("10m", 65)) +
+        repeat("Cadence pick-up", 6, step("1m", 65), step("4m", 65)) +
+        block("Endurance", step("20m", 65)),
     ),
     make(
-      "Endurance",
-      60,
-      "Endurance 60",
-      `Warmup\n-10m ramp 45-68%\n\n${steady("Endurance", 45, 70)}Cooldown\n-5m ramp 68-45%\n`,
+      "Endurance with Sprints",
+      "Keeps neuromuscular snap during base.",
+      repeat("Sprint", 6, step("10s", 200), step("9m50s", 65)),
     ),
     make(
-      "Endurance",
-      90,
-      "Endurance 90",
-      `Warmup\n-10m ramp 45-68%\n\n${steady("Endurance", 30, 68)}${steady("Steady endurance", 30, 72)}${steady("Endurance", 15, 68)}Cooldown\n-5m ramp 68-45%\n`,
+      "Fatigue Resistance",
+      "Holding power when tired.",
+      block("Endurance", step("120m", 65)) +
+        sets("Threshold", 2, step("15m", 98), easy("5m")),
     ),
     make(
-      "Endurance by heart rate",
-      60,
-      "Endurance by heart rate 60",
-      `Warmup\n-10m ramp 45-68%\n\nEndurance by heart rate\n-45m Z2 HR\n\nCooldown\n-5m ramp 68-45%\n`,
+      "Tempo 2x20",
+      "Muscular endurance.",
+      sets("Tempo", 2, step("20m", 83), easy("5m")),
     ),
     make(
-      "Endurance by heart rate",
-      90,
-      "Endurance by heart rate 90",
-      `Warmup\n-10m ramp 45-68%\n\nEndurance by heart rate\n-75m Z2 HR\n\nCooldown\n-5m ramp 68-45%\n`,
+      "Tempo 1x60",
+      "Sustained aerobic power.",
+      block("Tempo", step("60m", 83)),
     ),
     make(
-      "Sweet Spot",
-      30,
-      "Sweet Spot 2x8",
-      `${warmup(8)}${sets("Sweet Spot", 2, "8m 90%", "2m 55%")}${cooldown(2)}`,
+      "Sweet Spot 4x10",
+      "Raises FTP in little time.",
+      sets("Sweet Spot", 4, step("10m", 91), easy("3m")),
     ),
     make(
-      "Sweet Spot",
-      45,
-      "Sweet Spot 2x12",
-      `${warmup(10)}${sets("Sweet Spot", 2, "12m 90%", "4m 55%")}${cooldown(3)}`,
+      "Sweet Spot 3x15",
+      "Raises FTP.",
+      sets("Sweet Spot", 3, step("15m", 91), easy("4m")),
     ),
     make(
-      "Sweet Spot",
-      60,
-      "Sweet Spot 2x18",
-      `${warmup(10)}${sets("Sweet Spot", 2, "18m 90%", "4m 55%")}${cooldown(6)}`,
+      "Sweet Spot 2x20",
+      "Raises FTP.",
+      sets("Sweet Spot", 2, step("20m", 91), easy("5m")),
     ),
     make(
-      "Sweet Spot",
-      90,
-      "Sweet Spot 3x18",
-      `${warmup(12)}${sets("Sweet Spot", 3, "18m 90%", "5m 55%")}${cooldown(9)}`,
+      "Sweet Spot 2x30",
+      "Long muscular endurance.",
+      sets("Sweet Spot", 2, step("30m", 91), easy("5m")),
     ),
     make(
-      "Threshold",
-      30,
-      "Threshold 2x5",
-      `${warmup(8)}${sets("Threshold", 2, "5m 100%", "3m 50%")}${cooldown(6)}`,
+      "Over-Unders 3x12",
+      "Lactate clearance.",
+      setsOf(
+        "Over-unders",
+        3,
+        4,
+        [step("2m", 95), step("1m", 105)],
+        easy("5m"),
+      ),
     ),
     make(
-      "Threshold",
-      45,
-      "Threshold 3x6",
-      `${warmup(10)}${sets("Threshold", 3, "6m 100%", "4m 50%")}${cooldown(5)}`,
+      "Long Over-Unders",
+      "Lactate clearance under load.",
+      setsOf(
+        "Over-unders",
+        2,
+        5,
+        [step("3m", 95), step("1m", 105)],
+        easy("5m"),
+      ),
     ),
     make(
-      "Threshold",
-      60,
-      "Threshold 2x15",
-      `${warmup(12)}${sets("Threshold", 2, "15m 98%", "5m 50%")}${cooldown(8)}`,
+      "Sweet Spot Ladder",
+      "Progressive load and pacing.",
+      block("Sweet Spot 10", step("10m", 91)) +
+        block("Rest", easy("5m")) +
+        block("Sweet Spot 15", step("15m", 91)) +
+        block("Rest", easy("5m")) +
+        block("Sweet Spot 20", step("20m", 91)),
     ),
     make(
-      "Threshold",
-      90,
-      "Threshold 3x15",
-      `${warmup(15)}${sets("Threshold", 3, "15m 98%", "5m 50%")}${cooldown(15)}`,
+      "Threshold 2x20",
+      "Raises FTP.",
+      sets("Threshold", 2, step("20m", 98), easy("5m")),
     ),
     make(
-      "VO2",
-      30,
-      "VO2 4x2",
-      `${warmup(8)}${sets("VO2", 4, "2m 120%", "2m 45%")}${cooldown(6)}`,
+      "Threshold 3x10",
+      "Raises FTP and is easier to repeat.",
+      sets("Threshold", 3, step("10m", 100), easy("5m")),
     ),
     make(
-      "VO2",
-      45,
-      "VO2 5x3",
-      `${warmup(10)}${sets("VO2", 5, "3m 115%", "3m 45%")}${cooldown(5)}`,
+      "Cruise Intervals",
+      "High threshold volume.",
+      withRest("Cruise", 5, step("6m", 100), easy("1m")),
     ),
     make(
-      "VO2",
-      60,
-      "VO2 7x3",
-      `${warmup(10)}${sets("VO2", 7, "3m 115%", "3m 45%")}${cooldown(8)}`,
+      "Threshold 1x30",
+      "Race-pace endurance.",
+      block("Threshold", step("30m", 98)),
+    ),
+    make(
+      "Threshold Ladder",
+      "Progressive threshold load.",
+      block("Threshold 5", step("5m", 100)) +
+        block("Rest", easy("5m")) +
+        block("Threshold 10", step("10m", 100)) +
+        block("Rest", easy("5m")) +
+        block("Threshold 15", step("15m", 100)),
+    ),
+    make(
+      "Threshold Surges",
+      "Threshold with race surges.",
+      setsOf(
+        "Threshold",
+        3,
+        10,
+        [step("45s", 100), step("15s", 120)],
+        easy("5m"),
+      ),
+    ),
+    make(
+      "20-Minute FTP Test",
+      "Ride the 20 minutes at your maximum steady effort, by feel. Your FTP is 95% of the 20-minute power.",
+      block("Hard start", step("5m", 120)) + block("Test", step("20m", 100)),
+    ),
+    make(
+      "Ramp Test",
+      "A quick FTP estimate. Power rises about 20 W each minute: ride until you fail, then stop.",
+      block("Ramp", ...rampTest),
+    ),
+    make(
+      "Norwegian 4x4",
+      "Stroke volume and VO2max. Aim for 90 to 95% of your maximum heart rate in each 4 minute effort.",
+      sets("VO2max", 4, step("4m", 105), easy("3m")),
+    ),
+    make(
+      "VO2max 5x5",
+      "Raises the aerobic ceiling.",
+      sets("VO2max", 5, step("5m", 113), easy("5m")),
+    ),
+    make(
+      "VO2max 3x8",
+      "Time near VO2max.",
+      sets("VO2max", 3, step("8m", 108), easy("5m")),
+    ),
+    make(
+      "Billat 30/30",
+      "Long time at VO2max.",
+      setsOf("Set", 2, 10, [step("30s", 120), step("30s", 50)], easy("5m")),
+    ),
+    make(
+      "Rønnestad 30/15",
+      "Researched VO2max builder.",
+      setsOf("Set", 3, 13, [step("30s", 125), step("15s", 50)], easy("3m")),
+    ),
+    make(
+      "40/20s",
+      "VO2max and repeatability.",
+      setsOf("Set", 3, 8, [step("40s", 120), step("20s", 50)], easy("5m")),
+    ),
+    make(
+      "Tabata 20/10",
+      "Anaerobic and aerobic stress.",
+      repeat("Tabata", 8, step("20s", 200), step("10s", 50)),
+    ),
+    make(
+      "15/15 Micro-Intervals",
+      "VO2max with low fatigue.",
+      setsOf("Set", 3, 10, [step("15s", 130), step("15s", 50)], easy("5m")),
+    ),
+    make(
+      "Descending Pyramid",
+      "Hard efforts that stay mentally manageable.",
+      [5, 4, 3, 2, 1]
+        .map((m, i, all) =>
+          block(`Effort ${m} min`, step(`${m}m`, 120)).concat(
+            i < all.length - 1 ? block("Rest", easy("2m")) : "",
+          ),
+        )
+        .join(""),
+    ),
+    make(
+      "1-Minute Repeats",
+      "Punch and VO2max.",
+      withRest("Repeat", 10, step("1m", 125), easy("1m")),
+    ),
+    make(
+      "Anaerobic Capacity",
+      "Lactate tolerance.",
+      sets("Anaerobic", 8, step("1m", 150), easy("4m")),
+    ),
+    make(
+      "Sprint Repeats",
+      "Peak power.",
+      sets("Sprint", 8, step("15s", 200), easy("4m")),
+    ),
+    make(
+      "Standing Starts",
+      "Acceleration and torque. Start each 10 second effort from 5 km/h in a big gear.",
+      sets("Standing start", 6, step("10s", 200), easy("3m")),
+    ),
+    make(
+      "Neuromuscular Sprints",
+      "Recruitment and top speed.",
+      sets("Sprint", 6, step("6s", 200), easy("3m")),
+    ),
+    make(
+      "Pyramid Intervals",
+      "Mixed intensity.",
+      [1, 2, 3, 4, 3, 2, 1]
+        .map((m, i, all) =>
+          block(`Effort ${m} min`, step(`${m}m`, 113)).concat(
+            i < all.length - 1 ? block("Rest", easy("2m")) : "",
+          ),
+        )
+        .join(""),
+    ),
+    make(
+      "Race Surges",
+      "Attacking and recovering.",
+      repeat("Surge", 10, step("30s", 150), step("30s", 60)),
+    ),
+    make(
+      "Crit Simulation",
+      "Criterium fitness.",
+      repeat("Crit lap", 6, ...sprintCycle),
+    ),
+    make(
+      "Breakaway Simulation",
+      "A solo effort on tired legs.",
+      block("Tempo", step("20m", 83)) + block("Breakaway", step("10m", 105)),
+    ),
+    make(
+      "Low Cadence Strength",
+      "Muscular force. Hold 50 to 60 rpm in each effort.",
+      sets("Strength", 5, step("6m", 85), easy("3m")),
+    ),
+    make(
+      "Big Gear Hill Repeats",
+      "Climbing strength. Stay seated at 55 rpm in each effort.",
+      sets("Hill", 6, step("3m", 100), easy("3m")),
+    ),
+    make(
+      "High Cadence Drills",
+      "Pedalling economy. Spin at 110 to 120 rpm in each minute.",
+      sets("Drill", 5, step("1m", 65), easy("3m")),
+    ),
+    make(
+      "Single-Leg Drills",
+      "Pedal smoothness. In each 2 minute effort, ride 1 minute with each leg.",
+      sets("Single-leg", 6, step("2m", 60), easy("2m")),
+    ),
+    make(
+      "Climb Simulation",
+      "Sustained climbing. Hold 70 to 80 rpm in each effort.",
+      sets("Climb", 3, step("15m", 93), easy("5m")),
+    ),
+    make(
+      "Seated-Standing Climbs",
+      "Climbing position changes. In each effort, alternate 1 minute standing and 2 minutes seated.",
+      sets("Climb", 4, step("8m", 98), easy("4m")),
+    ),
+    make(
+      "Pre-Race Openers",
+      "Wakes the legs before an event.",
+      sets("Opener", 3, step("30s", 110), easy("2m")) +
+        sets("Sprint", 2, step("15s", 200), easy("2m")),
+    ),
+    make(
+      "Taper Tune-Up",
+      "Keeps sharpness in a taper.",
+      sets("Effort", 3, step("3m", 100), easy("3m")) +
+        sets("Sprint", 3, step("10s", 200), easy("2m")),
     ),
   ].map((w) => Object.freeze(w)),
 );
-
-export function startersByLength(
-  length: StarterLength,
-): readonly StarterWorkout[] {
-  return STARTER_WORKOUTS.filter((w) => w.length === length);
-}
 
 export function findStarterWorkout(id: string): StarterWorkout | undefined {
   return STARTER_WORKOUTS.find((w) => w.id === id);

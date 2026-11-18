@@ -119,7 +119,9 @@ export function PlanningCalendar({
               { value: "library", label: "Workout Library" },
             ]}
           />
-          <ul className="plan-choices">
+          <ul
+            className={`plan-choices${tab === "browse" ? " plan-choices--starters" : ""}`}
+          >
             {tab === "browse"
               ? STARTER_WORKOUTS.map((w) => (
                   <li key={w.id}>
@@ -130,6 +132,7 @@ export function PlanningCalendar({
                     >
                       {w.name}
                     </Chip>
+                    <small className="plan-muted">{w.purpose}</small>
                   </li>
                 ))
               : mine.map((w) => (

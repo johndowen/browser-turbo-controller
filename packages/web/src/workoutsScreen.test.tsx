@@ -154,7 +154,7 @@ describe("Workouts Type and Duration filters", () => {
       />,
     );
 
-  it("shows all seven Zones and greys those with no Workout", async () => {
+  it("shows all seven Zones, each enabled because the Starter Workouts cover them", async () => {
     const html = renderF(
       await Library.open(memoryLibraryStore(), () => "w1"),
       null,
@@ -170,7 +170,7 @@ describe("Workouts Type and Duration filters", () => {
       "Neuromuscular",
     ])
       expect(html).toContain(`>${n}<`);
-    expect(html).toMatch(/disabled=""[^>]*>Neuromuscular</);
+    expect(html).not.toMatch(/disabled=""[^>]*>Neuromuscular</);
     expect(html).not.toMatch(/disabled=""[^>]*>Endurance</);
   });
 
@@ -186,7 +186,7 @@ describe("Workouts Type and Duration filters", () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
     await lib.create("Zed Tempo", "Main\n-10m 80%");
     expect(renderF(lib, null, "under-30", "mine")).toContain("Zed Tempo");
-    expect(renderF(lib, null, "over-90", "mine")).not.toContain("Zed Tempo");
+    expect(renderF(lib, null, "over-120", "mine")).not.toContain("Zed Tempo");
   });
 
   it("Zone, Duration, Source and search combine", async () => {
@@ -205,7 +205,7 @@ describe("Workouts Type and Duration filters", () => {
 
   it("no match shows an empty state with Clear filters", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
-    const html = renderF(lib, "Z7", "over-90");
+    const html = renderF(lib, "Z7", "over-120");
     expect(html).toContain("No Workouts match");
     expect(html).toContain("Clear filters");
   });
@@ -221,7 +221,7 @@ describe("Clear filters", () => {
         ftp={200}
         initialSource="mine"
         initialZone="Z3"
-        initialBand="over-90"
+        initialBand="over-120"
         onChange={noop}
         onRide={noop}
         onOpenSettings={noop}
@@ -294,10 +294,16 @@ describe("Heart rate tag in the Library", () => {
 });
 
 describe("Heart rate tag for Riders", () => {
-  it("new Rider sees the Heart rate tag on the Endurance by heart rate Starter Workouts with no setup", async () => {
+  it("new Rider sees no Heart rate tag on the Starter Workouts, which are all power Workouts", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "s1");
     const html = render(lib, "starter");
-    expect(html).toContain("wk-heart-rate-tag");
+    expect(html).not.toContain("wk-heart-rate-tag");
+  });
+  it("new Rider sees each Starter Workout's purpose on its card", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "s2");
+    const html = render(lib, "starter");
+    expect(html).toContain("Builds the aerobic base.");
+    expect(html).toContain("Researched VO2max builder.");
   });
   it("returning Rider sees the Heart rate tag on their own saved Heart-rate Workout", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "r1");

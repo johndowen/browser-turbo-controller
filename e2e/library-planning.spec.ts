@@ -15,10 +15,8 @@ test("search, Source and clear filters lead to a read-only Starter and an editab
   await page
     .getByRole("button", { name: "Show all Workouts", exact: true })
     .click();
-  await search.fill("Recovery Spin 30");
-  await expect(page.locator(".wk-grid strong")).toHaveText([
-    "Recovery Spin 30",
-  ]);
+  await search.fill("Recovery Spin");
+  await expect(page.locator(".wk-grid strong")).toHaveText(["Recovery Spin"]);
   await search.fill("no such workout");
   await expect(
     page.getByRole("heading", { name: "No Workouts match", exact: true }),
@@ -30,7 +28,7 @@ test("search, Source and clear filters lead to a read-only Starter and an editab
   await page
     .locator(".wk-grid")
     .getByRole("button")
-    .filter({ hasText: "Recovery Spin 30" })
+    .filter({ hasText: "Recovery Spin" })
     .click();
   const detail = page.getByRole("region", { name: "Workout detail" });
   await expect(
@@ -47,9 +45,7 @@ test("search, Source and clear filters lead to a read-only Starter and an editab
   ).toBeVisible();
   await detail.getByRole("button", { name: "Back to Workouts" }).click();
   await page.getByRole("button", { name: "Mine", exact: true }).click();
-  await expect(page.locator(".wk-grid strong")).toHaveText([
-    "Recovery Spin 30",
-  ]);
+  await expect(page.locator(".wk-grid strong")).toHaveText(["Recovery Spin"]);
 });
 
 test("a saved Workout can be planned, moved and removed on Calendar", async ({
