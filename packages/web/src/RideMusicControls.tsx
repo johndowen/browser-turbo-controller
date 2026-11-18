@@ -26,33 +26,31 @@ export function RideMusicControls(props: RideMusicControlsProps) {
       {stopped ? "Play" : "Pause"}
     </Button>
   );
-  if (props.playOnly)
-    return (
-      <fieldset className="ride-music" aria-label="Music">
-        {playPause}
-      </fieldset>
-    );
   return (
     <fieldset className="ride-music" aria-label="Music">
       {playPause}
-      <label className="ride-music-volume">
-        <span className="ride-pill-label">Volume</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={Math.round(volume * 100)}
-          onChange={(e) => props.onVolume(Number(e.target.value) / 100)}
-        />
-      </label>
-      <Button aria-pressed={muted} onClick={() => props.onMuted(!muted)}>
-        {muted ? "Unmute" : "Mute"}
-      </Button>
-      <Button disabled={disabled} onClick={props.onNextSong}>
-        <Icon name="skip" />
-        Next song
-      </Button>
+      {props.playOnly ? null : (
+        <>
+          <label className="ride-music-volume">
+            <span className="ride-pill-label">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(volume * 100)}
+              onChange={(e) => props.onVolume(Number(e.target.value) / 100)}
+            />
+          </label>
+          <Button aria-pressed={muted} onClick={() => props.onMuted(!muted)}>
+            {muted ? "Unmute" : "Mute"}
+          </Button>
+          <Button disabled={disabled} onClick={props.onNextSong}>
+            <Icon name="skip" />
+            Next song
+          </Button>
+        </>
+      )}
     </fieldset>
   );
 }
