@@ -23,7 +23,7 @@ export function readSuggested(source) {
   let genre = "";
   let tier = "";
   let current = {};
-  for (const line of source.split("\n")) {
+  for (const line of source.replace(/:\n\s+"/g, ': "').split("\n")) {
     const g = /^ {2}"?([a-z-]+)"?: \{$/.exec(line);
     if (g?.[1]) genre = g[1];
     const t = /^ {4}"?([a-z-]+)"?: \[$/.exec(line);

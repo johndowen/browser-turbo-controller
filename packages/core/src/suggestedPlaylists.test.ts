@@ -37,6 +37,33 @@ describe("suggested playlists", () => {
     }
   });
 
+  it("offers new genres beyond rock, electronic, hip-hop and pop", () => {
+    const extra = GENRES.filter(
+      (g) => !["rock", "electronic", "hip-hop", "pop"].includes(g),
+    );
+    expect(extra.length).toBeGreaterThanOrEqual(3);
+    for (const genre of extra)
+      expect(Object.keys(SUGGESTED_TRACKS[genre])).toEqual([...ENERGY_TIERS]);
+  });
+
+  it("creates playlists for the new genres", async () => {
+    const { account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const saved = store.load();
+    for (const genre of GENRES)
+      for (const tier of ENERGY_TIERS)
+        expect(saved[`${genre}/${tier}`], `${genre}/${tier}`).toBeTruthy();
+  });
+
+  it("keeps the remembered genre key of the original four unchanged", () => {
+    expect(GENRES.slice(0, 4)).toEqual([
+      "rock",
+      "electronic",
+      "hip-hop",
+      "pop",
+    ]);
+  });
+
   it("lists no song twice within a Genre and Energy Tier", () => {
     for (const genre of GENRES) {
       for (const tier of ENERGY_TIERS) {
@@ -63,12 +90,12 @@ describe("suggested playlists", () => {
     );
   });
 
-  it("creates sixteen private playlists, fills them and records Music Sources", async () => {
+  it("creates a private playlist for every genre and intensity playlists, fills them and records Music Sources", async () => {
     const { account, store, link } = await setup();
     const r = await addSuggestedPlaylists(account, store);
     expect(r).toEqual({ ok: true, created: SUGGESTED_PLAYLIST_COUNT });
-    expect(link.playlists.size).toBe(16);
-    expect(Object.keys(store.load())).toHaveLength(16);
+    expect(link.playlists.size).toBe(SUGGESTED_PLAYLIST_COUNT);
+    expect(Object.keys(store.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
     const id = store.load()["electronic/easy"];
     if (!id) throw new Error("expected a playlist for electronic/easy");
     expect(link.playlists.get(id)?.name).toBe("Turbo · Electronic · Easy");
@@ -85,8 +112,8 @@ describe("suggested playlists", () => {
     const store2 = memoryMusicSourceStore();
     const r = await addSuggestedPlaylists(again, store2);
     expect(r).toEqual({ ok: true, created: 0 });
-    expect(link.playlists.size).toBe(16);
-    expect(Object.keys(store2.load())).toHaveLength(16);
+    expect(link.playlists.size).toBe(SUGGESTED_PLAYLIST_COUNT);
+    expect(Object.keys(store2.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
     for (const p of link.playlists.values())
       expect(new Set(p.tracks).size).toBe(p.tracks.length);
   });
@@ -123,8 +150,8 @@ describe("suggested playlists", () => {
     link.failAddTracksAfter = null;
     const retry = await addSuggestedPlaylists(account, store);
     expect(retry.ok).toBe(true);
-    expect(link.playlists.size).toBe(16);
-    expect(Object.keys(store.load())).toHaveLength(16);
+    expect(link.playlists.size).toBe(SUGGESTED_PLAYLIST_COUNT);
+    expect(Object.keys(store.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
     for (const p of link.playlists.values())
       expect(new Set(p.tracks).size).toBe(p.tracks.length);
   });
