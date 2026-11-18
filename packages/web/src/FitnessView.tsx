@@ -283,6 +283,13 @@ function DayFigures({
   );
 }
 
+const bestDate = (ms: number) =>
+  new Date(ms).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
 function PowerBestsCard({
   bests,
   weightKg,
@@ -293,37 +300,34 @@ function PowerBestsCard({
   onOpenRide: (id: string) => void;
 }) {
   return (
-    <Card>
+    <Card className="fitness-bests-panel">
       <h2>Best power</h2>
       <dl className="fitness-bests">
         {bests.map(({ seconds, label, best }) => (
           <div key={seconds}>
             <dt>{label}</dt>
-            <dd>
-              {best ? (
-                <>
-                  <strong>{Math.round(best.watts)} W</strong>{" "}
-                  {weightKg ? (
-                    <>
-                      <span className="fitness-bests-tag">
-                        {(best.watts / weightKg).toFixed(2)} W/kg
-                      </span>{" "}
-                    </>
-                  ) : null}
+            {best ? (
+              <>
+                <dd className="fitness-bests-watts">
+                  <strong>{Math.round(best.watts)} W</strong>
+                </dd>
+                <dd className="fitness-bests-tag fitness-bests-wkg">
+                  {weightKg ? `${(best.watts / weightKg).toFixed(2)} W/kg` : ""}
+                </dd>
+                <dd className="fitness-bests-date">
                   <button type="button" onClick={() => onOpenRide(best.rideId)}>
-                    {localDay(best.startedAt)}
+                    {bestDate(best.startedAt)}
                   </button>
-                  {best.outdoor && (
-                    <>
-                      {" "}
-                      <span className="fitness-bests-tag">Outdoor</span>
-                    </>
-                  )}
-                </>
-              ) : (
-                `No ${label.replace(/s$/, "")} best yet`
-              )}
-            </dd>
+                </dd>
+                <dd className="fitness-bests-tag fitness-bests-outdoor">
+                  {best.outdoor ? "Outdoor" : ""}
+                </dd>
+              </>
+            ) : (
+              <dd className="fitness-bests-none">
+                {`No ${label.replace(/s$/, "")} best yet`}
+              </dd>
+            )}
           </div>
         ))}
       </dl>

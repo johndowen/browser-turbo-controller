@@ -34,6 +34,33 @@ test("the Fitness tab shows the best power card with a Ride and a link to it", a
   await expect(card).toContainText("5 seconds");
   await expect(card).toContainText("No 20 minute best yet");
   expect(await layoutFaults(page), "Fitness with best power").toEqual([]);
+  const geo = await page.evaluate(() => {
+    const panel = document.querySelector(".fitness-bests-panel");
+    if (!panel) throw new Error("no panel");
+    const rows = Array.from(panel.querySelectorAll(".fitness-bests > div"));
+    const lefts = (c: string) =>
+      rows
+        .filter((r) => r.querySelector(`.fitness-bests-${c}`))
+        .map((r) =>
+          Math.round(
+            r.querySelector(`.fitness-bests-${c}`)?.getBoundingClientRect()
+              .left ?? -1,
+          ),
+        );
+    const pr = panel.getBoundingClientRect();
+    return {
+      watts: lefts("watts"),
+      date: lefts("date"),
+      top: (rows[0]?.getBoundingClientRect().top ?? 9999) - pr.top,
+      bottom:
+        pr.bottom -
+        (rows[rows.length - 1]?.getBoundingClientRect().bottom ?? 0),
+    };
+  });
+  expect(new Set(geo.watts).size, "watts column aligned").toBe(1);
+  expect(new Set(geo.date).size, "date column aligned").toBe(1);
+  expect(geo.top, "band above rows").toBeLessThan(80);
+  expect(geo.bottom, "band below rows").toBeLessThan(48);
   await card.getByRole("button").first().click();
   await expect(page.getByRole("button", { name: /Back/ })).toBeVisible();
 });

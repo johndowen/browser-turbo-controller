@@ -160,16 +160,40 @@
   stroke-dasharray: 4 3;
 }
 
+.fitness-bests {
+  display: grid;
+  grid-template-columns: auto auto auto auto 1fr;
+  column-gap: var(--space-2);
+  margin: 0;
+}
 .fitness-bests > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
   padding: var(--space-1) 0;
 }
 .fitness-bests dt,
 .fitness-bests dd {
   margin: 0;
+  white-space: nowrap;
+}
+.fitness-bests-none {
+  grid-column: 2 / -1;
+}
+.fitness-bests-date button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fitness-bests-watts {
+  text-align: right;
 }
 
 .fitness-line.projected {
@@ -225,4 +249,8 @@
   font-size: var(--text-xs);
   fill: var(--color-muted);
   text-anchor: middle;
+}
+
+.fitness-bests-panel h2 {
+  margin: 0 0 var(--space-2);
 }
