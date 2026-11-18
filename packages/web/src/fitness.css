@@ -179,13 +179,10 @@
   align-items: baseline;
   padding: var(--space-1) 0;
 }
-.fitness-bests dd,
-.fitness-bests dt {
-  white-space: nowrap;
-}
 .fitness-bests dt,
 .fitness-bests dd {
   margin: 0;
+  white-space: nowrap;
 }
 .fitness-bests-none {
   grid-column: 2 / -1;
