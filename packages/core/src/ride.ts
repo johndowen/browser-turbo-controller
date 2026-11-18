@@ -1414,8 +1414,8 @@ export class Ride {
       playing.endSecond <= t + MUSIC_LEAD_SECONDS
         ? lead
         : undefined;
-    const entry =
-      early ?? (playing && lead?.trackId === playing.trackId ? lead : at(t));
+    const leadContinuesPlaying = playing && lead?.trackId === playing.trackId;
+    const entry = early ?? (leadContinuesPlaying ? lead : at(t));
     if (playing && entry && entry.trackId === playing.trackId) {
       playing.endSecond = entry.endSecond;
       playing.cut = entry.cut;
