@@ -1121,6 +1121,30 @@ test("the bar follows the pointer across all the charts and snaps to a day", asy
   await expect(page.locator(".fitness-readout-date")).toContainText("Today,");
 });
 
+test("The charts' position and size do not change when a day is hovered, when the pointer moves between days, with or without a Ride that day, or when the pointer leaves", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const plot = page.locator(".fitness-plot");
+  const rect = async () =>
+    plot.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.x, r.y + scrollY, r.width, r.height];
+    });
+  const base = await rect();
+  const box = await plot.boundingBox();
+  if (!box) throw new Error("no plot");
+  for (const k of [3, 20, 38, 5]) {
+    await page.mouse.move(box.x + ((k + 0.5) / 42) * box.width, box.y + 20);
+    await expect(page.locator(".fitness-tooltip")).toHaveCount(1);
+    expect(await rect()).toEqual(base);
+  }
+  await page.mouse.move(box.x - 50, box.y - 50);
+  await expect(page.locator(".fitness-tooltip")).toHaveCount(0);
+  expect(await rect()).toEqual(base);
+});
+
 test("the date and figures follow the keyboard and touch on the Fitness charts", async ({
   page,
 }) => {

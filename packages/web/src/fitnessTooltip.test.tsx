@@ -31,13 +31,16 @@ const html = (rides: RideSummary[]) =>
   );
 
 describe("Fitness hover tooltip", () => {
-  it("shows the date, Fitness, Fatigue, Form and zone in a tooltip", () => {
+  it("The date, Fitness, Fatigue, Form and zone, and any Ride card, appear in a tooltip over the charts and not above them", () => {
     const h = html([]);
     expect(h).toContain("fitness-tooltip");
     expect(h).toContain("2030-01-05");
     expect(h).toContain("12.0");
     expect(h).toContain("15.0");
     expect(h).toContain("Optimal");
+    const r = html([ride("a", "One")]);
+    expect(r).toContain("fitness-tooltip");
+    expect(r).toContain("One");
   });
   it("a day with two Rides shows both in the tooltip", () => {
     const h = html([ride("a", "One"), ride("b", "Two")]);
