@@ -261,7 +261,12 @@ export function browserSpotifyLink(
         (i) => {
           const parsed = parsePlaylistItem(i);
           return parsed?.durationMs
-            ? { id: parsed.id, durationSeconds: parsed.durationMs / 1000 }
+            ? {
+                id: parsed.id,
+                durationSeconds: parsed.durationMs / 1000,
+                ...(parsed.title ? { title: parsed.title } : {}),
+                ...(parsed.artist ? { artist: parsed.artist } : {}),
+              }
             : null;
         },
       );

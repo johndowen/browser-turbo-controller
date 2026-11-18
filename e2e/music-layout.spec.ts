@@ -186,3 +186,15 @@ test("the Ride screen shows music off, and the genre picker, and both fit the wi
   await expect(page.getByRole("group", { name: "Genre" })).toBeVisible();
   expect(await layoutFaults(page), "Ride choosing a genre").toEqual([]);
 });
+
+test("the Ride screen does not list songs with music off", async ({ page }) => {
+  await seed(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "off",
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  await expect(page.getByRole("region", { name: "Soundtrack" })).toHaveCount(0);
+});

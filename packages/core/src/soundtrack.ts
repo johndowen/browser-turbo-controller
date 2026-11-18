@@ -5,6 +5,8 @@ export type EnergyTier = "easy" | "steady" | "hard" | "all-out";
 export interface Track {
   readonly id: string;
   readonly durationSeconds: number;
+  readonly title?: string;
+  readonly artist?: string;
 }
 
 export type MusicSources = Readonly<Record<EnergyTier, readonly Track[]>>;
@@ -90,6 +92,21 @@ export interface BuildSoundtrackInput {
       };
 }
 
+function replayChoice(
+  playable: readonly Track[],
+  used: ReadonlySet<string>,
+): Track | undefined {
+  const order = [...used];
+  const justFinished = order[order.length - 1];
+  const age = (track: Track) => order.indexOf(track.id);
+  const others = playable.filter((track) => track.id !== justFinished);
+  const pool = others.length > 0 ? others : playable;
+  return pool.reduce<Track | undefined>(
+    (oldest, track) => (!oldest || age(track) < age(oldest) ? track : oldest),
+    undefined,
+  );
+}
+
 export function buildSoundtrack(
   input: BuildSoundtrackInput,
 ): SoundtrackEntry[] {
@@ -107,13 +124,17 @@ export function buildSoundtrack(
         length = Math.max(1, carry.remainingSeconds);
         carry = undefined;
       } else {
-        const next = input.sources[seg.tier].find(
-          (track) => !used.has(track.id) && track.durationSeconds > 0,
+        const playable = input.sources[seg.tier].filter(
+          (track) => track.durationSeconds > 0,
         );
+        const next =
+          playable.find((track) => !used.has(track.id)) ??
+          replayChoice(playable, used);
         if (!next) break;
         trackId = next.id;
         length = next.durationSeconds;
       }
+      used.delete(trackId);
       used.add(trackId);
       const end = Math.min(t + length, seg.endSecond);
       entries.push({

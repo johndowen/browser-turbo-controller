@@ -79,6 +79,7 @@ import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
+import { RideMusicQueue } from "./RideMusicQueue.js";
 import {
   CurrentLapCard,
   PLACEHOLDER,
@@ -861,8 +862,19 @@ export function RideScreen({
         />
       ) : null}
 
-      {ride && ride.musicState.status === "on" ? (
+      {ride &&
+      !over &&
+      ride.musicState.status === "on" &&
+      ride.soundtrackQueue ? (
+        <RideMusicQueue queue={ride.soundtrackQueue} />
+      ) : null}
+
+      {ride && !over && ride.musicPlayback ? (
         <RideMusicControls
+          playback={ride.musicPlayback}
+          playOnly={ride.musicState.status === "silent"}
+          onPlay={() => act("Music playing", ride.playMusic())}
+          onPause={() => act("Music paused", ride.pauseMusic())}
           volume={ride.musicLevel.volume}
           muted={ride.musicLevel.muted}
           disabled={over}

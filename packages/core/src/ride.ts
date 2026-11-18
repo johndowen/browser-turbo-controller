@@ -138,6 +138,20 @@ export type MusicState =
       readonly workoutSecond: number;
     };
 
+export interface QueuedSong {
+  readonly trackId: string;
+  readonly title: string | null;
+  readonly artist: string | null;
+  readonly tier: EnergyTier;
+}
+
+export interface SoundtrackQueue {
+  readonly now: (QueuedSong & { readonly secondsLeft: number }) | null;
+  readonly upcoming: readonly (QueuedSong & {
+    readonly startsInSeconds: number;
+  })[];
+}
+
 export type TrackEnd =
   | "ended"
   | "cut"
@@ -147,6 +161,7 @@ export type TrackEnd =
   | "skip"
   | "next-song"
   | "genre-change"
+  | "paused"
   | "crash";
 
 export type HoldLimit = "lowest" | "highest";
@@ -670,6 +685,7 @@ interface Music {
   entries: SoundtrackEntry[];
   readonly played: Set<string>;
   playing: Playing | null;
+  riderPaused: boolean;
   unsubscribe: () => void;
 }
 
@@ -677,6 +693,7 @@ const OK: ActionResult = { ok: true };
 const refuse = (message: string): ActionResult => ({ ok: false, message });
 
 const MUSIC_DUCK_FACTOR = 0.3;
+const MUSIC_LEAD_SECONDS = 5;
 
 export class Ride {
   private discarded = false;
@@ -690,6 +707,10 @@ export class Ride {
   private unsubscribeStrap: (() => void) | null = null;
   private music: Music | null = null;
   private silence: Extract<MusicState, { status: "silent" }> | null = null;
+  private lastMusic: {
+    readonly options: NonNullable<RideOptions["music"]>;
+    readonly played: Set<string>;
+  } | null = null;
 
   private constructor(
     private readonly s: State,
@@ -802,6 +823,72 @@ export class Ride {
   get musicState(): MusicState {
     if (this.silence) return this.silence;
     return this.music ? { status: "on" } : { status: "off" };
+  }
+
+  get musicPlayback(): "playing" | "stopped" | null {
+    if (this.silence) return "stopped";
+    const m = this.music;
+    if (!m) return null;
+    if (m.riderPaused) return "stopped";
+    return this.s.phase === "riding" && !m.playing ? "stopped" : "playing";
+  }
+
+  pauseMusic(): ActionResult {
+    const m = this.music;
+    if (this.closed || !m) return refuse("There is no music to pause.");
+    if (m.riderPaused) return OK;
+    m.riderPaused = true;
+    this.stopTrack("paused");
+    return OK;
+  }
+
+  playMusic(): ActionResult {
+    if (this.closed || this.s.phase === "finished")
+      return refuse("The Ride is over, so music cannot change.");
+    const m = this.music;
+    if (m) {
+      m.riderPaused = false;
+      m.entries = buildSoundtrack({
+        segments: m.segments,
+        sources: m.sources,
+        exclude: m.played,
+        fromSecond: this.s.workoutSeconds,
+      });
+      this.syncMusic();
+      return OK;
+    }
+    const last = this.lastMusic;
+    if (!last) return refuse("There is no music to play.");
+    this.silence = null;
+    this.startMusic(last.options, last.played);
+    this.syncMusic();
+    return OK;
+  }
+
+  get soundtrackQueue(): SoundtrackQueue | null {
+    const m = this.music;
+    if (!m) return null;
+    const t = this.s.workoutSeconds;
+    const describe = (e: SoundtrackEntry) => {
+      const track = m.sources[e.tier].find((x) => x.id === e.trackId);
+      return {
+        trackId: e.trackId,
+        title: track?.title ?? null,
+        artist: track?.artist ?? null,
+        tier: e.tier,
+      };
+    };
+    const current = m.entries.find(
+      (e) => e.startSecond <= t && t < e.endSecond,
+    );
+    return {
+      now: current
+        ? { ...describe(current), secondsLeft: current.endSecond - t }
+        : null,
+      upcoming: m.entries
+        .filter((e) => e.startSecond > t)
+        .map((e) => ({ ...describe(e), startsInSeconds: e.startSecond - t })),
+    };
   }
 
   setMusic(options: NonNullable<RideOptions["music"]>): ActionResult {
@@ -1208,8 +1295,10 @@ export class Ride {
       entries,
       played: new Set(played),
       playing: null,
+      riderPaused: false,
       unsubscribe: () => {},
     };
+    this.lastMusic = { options, played: music.played };
     if (!options.provider.connected) {
       this.stopMusic(options.provider.problem ?? "unavailable");
       return;
@@ -1306,7 +1395,7 @@ export class Ride {
       this.stopTrack(phase === "finished" ? "ride-over" : "workout-over");
       return;
     }
-    if (phase === "waiting") return;
+    if (phase === "waiting" || m.riderPaused) return;
     const playing = m.playing;
     if (phase === "paused") {
       if (playing && !playing.paused) {
@@ -1315,7 +1404,18 @@ export class Ride {
       }
       return;
     }
-    const entry = m.entries.find((e) => e.startSecond <= t && t < e.endSecond);
+    const at = (second: number) =>
+      m.entries.find((e) => e.startSecond <= second && second < e.endSecond);
+    const lead = at(t + MUSIC_LEAD_SECONDS);
+    const early =
+      playing?.cut &&
+      lead &&
+      lead.trackId !== playing.trackId &&
+      playing.endSecond <= t + MUSIC_LEAD_SECONDS
+        ? lead
+        : undefined;
+    const leadContinuesPlaying = playing && lead?.trackId === playing.trackId;
+    const entry = early ?? (leadContinuesPlaying ? lead : at(t));
     if (playing && entry && entry.trackId === playing.trackId) {
       playing.endSecond = entry.endSecond;
       playing.cut = entry.cut;
@@ -1329,20 +1429,25 @@ export class Ride {
       const ended = playing.endSecond <= t && !playing.cut;
       this.stopTrack(ended ? "ended" : (playing.cutBy ?? "cut"), !ended);
     }
-    if (entry) this.startTrack(m, entry);
+    if (entry) this.startTrack(m, entry, early ? t : entry.startSecond);
   }
 
-  private startTrack(m: Music, entry: SoundtrackEntry): void {
+  private startTrack(
+    m: Music,
+    entry: SoundtrackEntry,
+    anchorSecond = entry.startSecond,
+  ): void {
     const length =
       m.sources[entry.tier].find((track) => track.id === entry.trackId)
         ?.durationSeconds ?? entry.endSecond - entry.startSecond;
+    m.played.delete(entry.trackId);
     m.played.add(entry.trackId);
     m.playing = {
       trackId: entry.trackId,
       tier: entry.tier,
       length,
       offset: 0,
-      anchorSecond: entry.startSecond,
+      anchorSecond,
       endSecond: entry.endSecond,
       cut: entry.cut,
       paused: false,

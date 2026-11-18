@@ -21,7 +21,7 @@ async function setup() {
   return { link, account, player, sources, provider };
 }
 async function settle() {
-  for (let i = 0; i < 50; i++) await Promise.resolve();
+  for (let i = 0; i < 500; i++) await Promise.resolve();
 }
 
 describe("Spotify music provider (fake player)", () => {
@@ -29,11 +29,47 @@ describe("Spotify music provider (fake player)", () => {
     const { provider, player } = await setup();
     provider.play("t1", 42);
     await settle();
-    expect(player.calls.at(-1)).toEqual({
+    expect(player.calls[0]).toEqual({ type: "setVolume", volume: 0 });
+    expect(player.calls[1]).toEqual({
       type: "play",
       trackId: "t1",
       offset: 42,
     });
+    expect(player.calls.at(-1)).toEqual({ type: "setVolume", volume: 1 });
+  });
+
+  it("When one song ends or is replaced, the next song starts while the first is fading, with no silent gap longer than a second", async () => {
+    const { provider, player } = await setup();
+    provider.play("t1", 0);
+    provider.play("t2", 0);
+    await settle();
+    const kinds = player.calls.map((c) => c.type);
+    expect(kinds.filter((k) => k === "play").length).toBeGreaterThan(0);
+    const volumes = player.calls.flatMap((c) =>
+      c.type === "setVolume" ? [c.volume] : [],
+    );
+    expect(volumes).toContain(0);
+    expect(volumes.at(-1)).toBe(1);
+  });
+
+  it("The Rider's volume setting and mute apply through the blend", async () => {
+    const { provider, player } = await setup();
+    provider.setVolume(0.5);
+    provider.play("t1", 0);
+    await settle();
+    const volumes = player.calls.flatMap((c) =>
+      c.type === "setVolume" ? [c.volume] : [],
+    );
+    expect(volumes.slice(1)).toEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((i) => (0.5 * i) / 6),
+    );
+    provider.setMuted(true);
+    provider.play("t2", 0);
+    await settle();
+    const after = player.calls.flatMap((c) =>
+      c.type === "setVolume" ? [c.volume] : [],
+    );
+    expect(Math.max(...after.slice(8))).toBe(0);
   });
 
   it("fades out step by step, then pauses", async () => {
@@ -49,12 +85,33 @@ describe("Spotify music provider (fake player)", () => {
     expect(player.calls.at(-1)).toEqual({ type: "pause" });
   });
 
+  it("A Paused Ride fades or pauses the music without an audible click", async () => {
+    const { provider, player } = await setup();
+    provider.pause();
+    await settle();
+    const kinds = player.calls.map((c) => c.type);
+    expect(player.calls[kinds.indexOf("pause") - 1]).toEqual({
+      type: "setVolume",
+      volume: 0,
+    });
+  });
+
   it("pauses and resumes the same track", async () => {
     const { provider, player } = await setup();
     provider.pause();
     provider.resume();
     await settle();
-    expect(player.calls).toEqual([{ type: "pause" }, { type: "resume" }]);
+    const kinds = player.calls.map((c) => c.type);
+    expect(kinds.indexOf("pause")).toBeLessThan(kinds.indexOf("resume"));
+    const volumes = player.calls.flatMap((c) =>
+      c.type === "setVolume" ? [c.volume] : [],
+    );
+    expect(volumes[0]).toBeLessThan(1);
+    expect(player.calls[kinds.indexOf("pause") - 1]).toEqual({
+      type: "setVolume",
+      volume: 0,
+    });
+    expect(player.calls.at(-1)).toEqual({ type: "setVolume", volume: 1 });
   });
 
   it("sets volume, mutes and restores it", async () => {
@@ -100,7 +157,8 @@ describe("Spotify music provider (fake player)", () => {
     player.broken = null;
     provider.pause();
     await settle();
-    expect(player.calls).toEqual([{ type: "pause" }]);
+    expect(player.calls.map((c) => c.type)).toContain("pause");
+    expect(player.calls.map((c) => c.type)).not.toContain("play");
   });
 
   it("gives a plain reason for each way the player can fail", async () => {

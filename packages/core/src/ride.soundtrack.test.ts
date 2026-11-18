@@ -75,13 +75,13 @@ describe("the Soundtrack follows the Workout", () => {
     ]);
   });
 
-  it("plays a track to its end without a fade and never repeats a track", () => {
+  it("plays a track to its end without a fade and replays the longest-ago track only once the tier has run out", () => {
     const { run, provider, plays } = ride("-20m 50%");
     run(399);
     expect(plays()).toEqual(["e1", "e2", "e3", "e4"]);
     expect(provider.commands.filter((c) => c.type === "fadeOut")).toEqual([]);
     run(200);
-    expect(plays()).toEqual(["e1", "e2", "e3", "e4"]);
+    expect(plays()).toEqual(["e1", "e2", "e3", "e4", "e1", "e2"]);
   });
 
   it("does not let a 20-second sprint cut the music", () => {
@@ -97,6 +97,24 @@ describe("the Soundtrack follows the Workout", () => {
     const tiers = new Set(plays().map((id) => id[0]));
     expect(tiers).toEqual(new Set(["e", "s", "h", "a"]));
     expect(plays()[0]).toBe("e1");
+  });
+
+  it("On a Ramp, the song for the next intensity starts blending in before the effort rises into it", () => {
+    const { run, lines, plays } = ride(FOUR_TIERS);
+    run(234);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(1);
+    expect(plays()).toEqual(["e1", "e2", "e3", "s1"]);
+    const start = lines().filter((l) => l.type === "track-start")[3];
+    expect(start).toMatchObject({ trackId: "s1", workoutSecond: 235 });
+    const natural = ride("-4m 50%\n-4m 80%");
+    natural.run(99);
+    expect(natural.plays()).toEqual(["e1"]);
+    natural.run(1);
+    expect(natural.plays()).toEqual(["e1", "e2"]);
+    expect(
+      natural.provider.commands.filter((c) => c.type === "fadeOut"),
+    ).toEqual([]);
   });
 
   it("pauses at once and resumes the same track", () => {
@@ -252,7 +270,7 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
     run(300);
     expect(plays().slice(0, 5)).toEqual(["e1", "e2", "e3", "e4", "s1"]);
     const starts = lines().filter((l) => l.type === "track-start");
-    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 240 });
+    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 235 });
   });
 
   it("Next song is refused when Paused or when the tier has no other track", () => {
