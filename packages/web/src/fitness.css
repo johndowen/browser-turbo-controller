@@ -254,3 +254,29 @@
 .fitness-bests-panel h2 {
   margin: 0 0 var(--space-2);
 }
+
+.fitness-tooltip-slot {
+  position: absolute;
+  top: var(--space-1);
+  width: calc(50% - var(--space-2));
+  z-index: 2;
+  pointer-events: none;
+}
+.fitness-tooltip-slot.right {
+  right: 0;
+}
+.fitness-tooltip-slot.left {
+  left: 0;
+}
+.fitness-tooltip {
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.fitness-tooltip .fitness-today {
+  grid-template-columns: 1fr;
+  gap: var(--space-1);
+}

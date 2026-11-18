@@ -1140,14 +1140,37 @@ test("the bar follows the pointer across all the charts and snaps to a day", asy
     const line = page.locator(".fitness-cursor line").first();
     await expect(line).toHaveCount(1);
     xs.push(Number(await line.evaluate((l) => l.getBoundingClientRect().x)));
-    await expect(page.locator(".fitness-readout-date")).not.toContainText(
-      "Today,",
-    );
+    await expect(page.locator(".fitness-tooltip")).toHaveCount(1);
   }
   expect(xs[0]).toBeLessThan(xs[1] ?? 0);
   expect(xs[1]).toBeLessThan(xs[2] ?? 0);
   await page.mouse.move(box.x - 50, box.y - 50);
+  await expect(page.locator(".fitness-tooltip")).toHaveCount(0);
   await expect(page.locator(".fitness-readout-date")).toContainText("Today,");
+});
+
+test("The charts' position and size do not change when a day is hovered, when the pointer moves between days, with or without a Ride that day, or when the pointer leaves", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const plot = page.locator(".fitness-plot");
+  const rect = async () =>
+    plot.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.x, r.y + scrollY, r.width, r.height];
+    });
+  const base = await rect();
+  const box = await plot.boundingBox();
+  if (!box) throw new Error("no plot");
+  for (const k of [3, 20, 38, 5]) {
+    await page.mouse.move(box.x + ((k + 0.5) / 42) * box.width, box.y + 20);
+    await expect(page.locator(".fitness-tooltip")).toHaveCount(1);
+    expect(await rect()).toEqual(base);
+  }
+  await page.mouse.move(box.x - 50, box.y - 50);
+  await expect(page.locator(".fitness-tooltip")).toHaveCount(0);
+  expect(await rect()).toEqual(base);
 });
 
 test("the date and figures follow the keyboard and touch on the Fitness charts", async ({
@@ -1155,11 +1178,11 @@ test("the date and figures follow the keyboard and touch on the Fitness charts",
 }) => {
   await openFitnessWithRides(page);
   await page.getByRole("button", { name: "6 weeks", exact: true }).click();
-  const figures = page.locator(".fitness-readout");
-  await expect(figures).toContainText("Today,");
+  const figures = page.locator(".fitness-tooltip");
+  await expect(figures).toHaveCount(0);
   await page.locator(".fitness-plot").focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(figures).not.toContainText("Today,");
+  await expect(figures).toBeVisible();
   const before = await figures.textContent();
   await page.keyboard.press("ArrowLeft");
   expect(await figures.textContent()).not.toBe(before);
@@ -1187,17 +1210,18 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
   for (let k = 0; k < days; k += 1) {
     await page.mouse.move(box.x + ((k + 0.5) / days) * box.width, box.y + 20);
     const shot = await page.evaluate(() => {
-      const card = document.querySelector(".fitness-readout > .card");
-      if (!card) return null;
-      const c = card.getBoundingClientRect();
-      const f = document
-        .querySelector(".fitness-today")
-        ?.getBoundingClientRect();
+      const tip = document.querySelector(".fitness-tooltip");
       const out: string[] = [];
-      if (!f) out.push("no figures");
-      else if (c.top < f.bottom - 1 && c.bottom > f.top + 1)
-        out.push("card covers figures");
-      if (c.left < 0 || c.right > innerWidth) out.push("card off screen");
+      const bar = document
+        .querySelector(".fitness-cursor line")
+        ?.getBoundingClientRect();
+      if (!tip || !bar) return { text: "", faults: ["no tooltip or bar"] };
+      const t = tip.getBoundingClientRect();
+      if (t.left < 0 || t.right > innerWidth) out.push("tooltip off screen");
+      if (bar.x >= t.left - 1 && bar.x <= t.right + 1)
+        out.push("tooltip covers the bar's day");
+      const card = tip.querySelector(":scope > .card");
+      if (!card) return null;
       return { text: card.textContent ?? "", faults: out };
     });
     if (!shot) {
@@ -1212,6 +1236,22 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
   }
   expect(withCard).toBeGreaterThan(0);
   expect(without).toBeGreaterThan(0);
+});
+
+test("the Fitness charts never move or resize when a day is hovered or the pointer leaves", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  const plot = page.locator(".fitness-plot");
+  const box = await plot.boundingBox();
+  if (!box) throw new Error("no plot");
+  for (let k = 0; k < 42; k += 1) {
+    await page.mouse.move(box.x + ((k + 0.5) / 42) * box.width, box.y + 20);
+    expect(await plot.boundingBox(), `day ${k}`).toEqual(box);
+  }
+  await page.mouse.move(box.x - 50, box.y - 50);
+  expect(await plot.boundingBox()).toEqual(box);
 });
 
 test("the layout sweep: the Ride song list fits the width and never pushes the control bar out of view", async ({
