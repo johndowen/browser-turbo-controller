@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   addSuggestedPlaylists,
   appCreatedPlaylists,
+  ENERGY_TIERS,
   fakeSpotifyLink,
+  GENRES,
   memoryMusicSourceStore,
   memoryTokenStore,
   RECONNECT_MESSAGE,
@@ -23,11 +25,31 @@ async function setup() {
 }
 
 describe("suggested playlists", () => {
-  it("ships tracks for every Genre and Energy Tier", () => {
-    const n = Object.values(SUGGESTED_TRACKS)
-      .flatMap((g) => Object.values(g))
-      .reduce((sum, t) => sum + t.length, 0);
-    expect(n).toBe(239);
+  it("every Genre and Energy Tier holds at least two hours of songs", () => {
+    for (const genre of GENRES) {
+      for (const tier of ENERGY_TIERS) {
+        const total = SUGGESTED_TRACKS[genre][tier].reduce(
+          (sum, t) => sum + t.durationSec,
+          0,
+        );
+        expect(total, `${genre}/${tier}`).toBeGreaterThanOrEqual(7200);
+      }
+    }
+  });
+
+  it("lists no song twice within a Genre and Energy Tier", () => {
+    for (const genre of GENRES) {
+      for (const tier of ENERGY_TIERS) {
+        const tracks = SUGGESTED_TRACKS[genre][tier];
+        expect(new Set(tracks.map((t) => t.spotifyId)).size).toBe(
+          tracks.length,
+        );
+        expect(
+          new Set(tracks.map((t) => `${t.title}|${t.artist}`.toLowerCase()))
+            .size,
+        ).toBe(tracks.length);
+      }
+    }
   });
 
   it("offers only when connected with no Music Sources", async () => {
@@ -50,7 +72,9 @@ describe("suggested playlists", () => {
     const id = store.load()["electronic/easy"];
     if (!id) throw new Error("expected a playlist for electronic/easy");
     expect(link.playlists.get(id)?.name).toBe("Turbo · Electronic · Easy");
-    expect(link.playlists.get(id)?.tracks).toHaveLength(14);
+    expect(link.playlists.get(id)?.tracks).toHaveLength(
+      SUGGESTED_TRACKS.electronic.easy.length,
+    );
   });
 
   it("makes no duplicates when chosen again", async () => {

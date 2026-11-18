@@ -37,7 +37,7 @@ const SOURCE = `export const SUGGESTED_TRACKS = {
 describe("matching suggested tracks to Apple Music", () => {
   it("reads every shipped suggested track with its Genre and Energy Tier", () => {
     const tracks = readSuggested(readFileSync(TRACKS_FILE, "utf8"));
-    assert.equal(tracks.length, 239);
+    assert.ok(tracks.length >= 239);
     assert.ok(tracks.every((t) => t.title && t.artist && t.spotifyId));
     assert.deepEqual(
       [...new Set(tracks.map((t) => `${t.genre}/${t.tier}`))].length,
