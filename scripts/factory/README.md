@@ -64,3 +64,7 @@ After a ticket's review, `.sandcastle/gates.ts` runs each registered stage gate 
 ## Sandbox limit
 
 The loop runs at most `DEFAULT_MAX_SANDBOXES` (`.sandcastle/concurrency.ts`, 4) sandboxes at once, and always fewer than the CPU count Docker reports. Override with `FACTORY_MAX_SANDBOXES` in `.sandcastle/factory.env`. Tickets over the limit wait and start as others finish. `status` shows `sandboxes: N running, M waiting`.
+
+## Spotify song lookup
+
+Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` (git-ignored) to the values of a dedicated Spotify app that can only read the public catalogue. Both reach every sandbox, and an agent runs `node scripts/spotify-lookup.mjs <track id>` to get the track's id and length. With either value missing, no sandbox sees a Spotify variable. Never use a Rider-facing or account app's values.
