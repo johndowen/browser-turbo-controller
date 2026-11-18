@@ -436,7 +436,11 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await startPedalling(page);
   await page.clock.runFor(2000);
   await expect(page.getByLabel("Heart rate", { exact: true })).toBeVisible();
-  await expect(page.getByText("Target 140 bpm")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Ride readouts" })
+      .getByText("Target 140 bpm"),
+  ).toBeVisible();
   await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
   await page.clock.fastForward("02:50");
   await expect(rideTile(page, "Power").locator("b")).toHaveText("130");

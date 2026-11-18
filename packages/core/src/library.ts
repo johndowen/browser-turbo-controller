@@ -88,11 +88,15 @@ export interface WorkoutFile {
 const ANY_DATE = "9999-12-31";
 const FILE_EXTENSION = ".txt";
 
-function validate(name: string, text: string): readonly WorkoutError[] {
+function validate(
+  name: string,
+  text: string,
+  thresholdHeartRate: number | null,
+): readonly WorkoutError[] {
   const errors: WorkoutError[] = [];
   if (name.trim() === "")
     errors.push({ line: 0, message: "The Workout needs a name" });
-  const parsed = parseWorkout(text);
+  const parsed = parseWorkout(text, thresholdHeartRate);
   if (!parsed.ok) errors.push(...parsed.errors);
   return errors;
 }
@@ -144,7 +148,7 @@ export class Library {
     options: { readonly replace?: boolean } = {},
   ): Promise<PlanResult> {
     if (!isValidDate(date)) return planRefused(BAD_PLAN_DATE);
-    const errors = validate(name, text);
+    const errors = validate(name, text, this.thresholdHeartRate);
     if (errors.length > 0)
       return planRefused(errors[0]?.message ?? "Invalid Workout");
     if (this.plansList.some((p) => p.date === date) && !options.replace)
@@ -153,7 +157,7 @@ export class Library {
       date,
       name: name.trim(),
       text,
-      load: estimatePlanLoad(text, this.ftp),
+      load: estimatePlanLoad(text, this.ftp, this.thresholdHeartRate),
     };
     await this.putPlan(plan);
     return { ok: true, plan };
@@ -206,7 +210,11 @@ export class Library {
     const today = this.today();
     for (const plan of this.plansList) {
       if (plan.date < today) continue;
-      const load = estimatePlanLoad(plan.text, this.ftp);
+      const load = estimatePlanLoad(
+        plan.text,
+        this.ftp,
+        this.thresholdHeartRate,
+      );
       if (load !== plan.load) await this.putPlan({ ...plan, load });
     }
   }
@@ -452,7 +460,7 @@ export class Library {
   }
 
   private async save(draft: StoredWorkout): Promise<SaveResult> {
-    const errors = validate(draft.name, draft.text);
+    const errors = validate(draft.name, draft.text, this.thresholdHeartRate);
     if (errors.length > 0) return { ok: false, errors };
     const workout = { ...draft, name: draft.name.trim() };
     await this.store.putWorkout(workout);

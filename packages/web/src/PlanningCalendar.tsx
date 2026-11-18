@@ -169,7 +169,9 @@ export function PlanningCalendar({
               {week.days.map((link) => {
                 const date = link.date;
                 const p = link.plan;
-                const seconds = p ? planDuration(p) : null;
+                const seconds = p
+                  ? planDuration(p, library.thresholdHeartRate)
+                  : null;
                 return (
                   <div
                     className={

@@ -685,6 +685,20 @@ test("the Remote page fits the width paired to a Ride, paused and riding with re
   await context.close();
 });
 
+test("the Ride screen with a Heart-rate Step running fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride heart rate", "Base\n-30m 140bpm");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.locator(".ride-dial-scale--max")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Heart-rate Step").toEqual([]);
+});
+
 test("the Remote page fits the width with a Heart-rate Step running", async ({
   page,
   browser,
@@ -924,6 +938,20 @@ test("the Workout builder with a Heart-rate Step fit the width", async ({
   expect(
     await layoutFaults(page),
     "Workout builder with a Heart-rate Step",
+  ).toEqual([]);
+});
+
+test("The editor with the notation help is in the layout sweep and fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await openBlankWorkout(page);
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(page.getByText("-40m 82-87% LTHR")).toBeVisible();
+  await expect(page.getByText(/at least ten minutes long/)).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Text mode editor with notation help",
   ).toEqual([]);
 });
 
@@ -1242,4 +1270,52 @@ test("the layout sweep: the Ride song list fits the width and never pushes the c
   const bar = page.getByRole("region", { name: "Ride controls", exact: true });
   await expect(bar).toBeInViewport();
   expect(await layoutFaults(page), "Ride with the song list").toEqual([]);
+});
+
+test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep adjusted", "-20m 140bpm\n-5m 50%");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.getByText("Target 140 bpm")).toBeVisible();
+  const plus = page.getByRole("button", { name: "+1 bpm", exact: true });
+  await plus.click();
+  await plus.click();
+  await expect(page.getByText("140 → 142 bpm")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, adjusted Lap").toEqual([]);
+});
+
+test("the Workout Library with a Heart rate tag and filter fits the width and filters", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  const cards = page.locator(".wk-grid > li");
+  const all = await cards.count();
+  await expect(page.locator(".wk-heart-rate-tag").first()).toBeVisible();
+  expect(await layoutFaults(page), "Library with tag").toEqual([]);
+  const filter = page
+    .getByRole("group", { name: "Target", exact: true })
+    .getByRole("button", { name: "Heart rate", exact: true });
+  await filter.click();
+  expect(await layoutFaults(page), "Library filtered").toEqual([]);
+  const tagged = await cards.count();
+  expect(tagged).toBeGreaterThan(0);
+  expect(tagged).toBeLessThan(all);
+  await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(tagged);
+  await page
+    .getByRole("group", { name: "Type", exact: true })
+    .getByRole("button", { name: "Endurance", exact: true })
+    .click();
+  await expect(cards.first()).toBeVisible();
+  await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(
+    await cards.count(),
+  );
 });

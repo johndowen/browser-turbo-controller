@@ -72,6 +72,7 @@ import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip, Notice, StatusPill } from "./components.js";
+import { heartRateScale } from "./dial.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -909,6 +910,7 @@ export function RideScreen({
           discarded={discarded}
           onOpenDevices={onOpenDevices}
           simulator={simulator}
+          thresholdHeartRate={thresholdHeartRate}
         />
       ) : (
         <>
@@ -928,11 +930,13 @@ function RideStatus({
   discarded,
   onOpenDevices,
   simulator,
+  thresholdHeartRate,
 }: {
   state: RideState;
   discarded: boolean;
   onOpenDevices: () => void;
   simulator: ReactNode;
+  thresholdHeartRate: number | null;
 }) {
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
@@ -991,7 +995,14 @@ function RideStatus({
             zone={zone}
             heartRate={
               hold
-                ? { bpm: current?.heartRate ?? null, target: hold.targetBpm }
+                ? {
+                    bpm: current?.heartRate ?? null,
+                    target: hold.targetBpm,
+                    scale: heartRateScale(
+                      thresholdHeartRate,
+                      hold.targetBpm - hold.adjustmentBpm,
+                    ),
+                  }
                 : null
             }
           />
@@ -1041,7 +1052,15 @@ function RideStatus({
           <CurrentLapCard
             position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
             name={currentLapName}
-            target={currentRow ? lapDescription(currentRow) : null}
+            target={
+              currentRow
+                ? lapDescription(
+                    currentRow,
+                    step?.heartRate ?? null,
+                    hold?.targetBpm ?? null,
+                  )
+                : null
+            }
             timeLeft={timeLeft}
             finished={state.phase === "finished" && !discarded}
             elapsed={formatClock(live.elapsedSeconds)}
