@@ -6,3 +6,4 @@
 
 96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:179
 96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:191
+140cce8282c815b87b64c6c93909e6932c009598:.sandcastle/spotifyEnv.test.ts:generic-api-key:10
