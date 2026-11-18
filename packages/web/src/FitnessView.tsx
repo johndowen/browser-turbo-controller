@@ -24,6 +24,7 @@ import {
   powerBests,
   type RideBests,
   type RideFileStore,
+  type RideSummary,
   type StartingForm,
   stepDay,
   storedRideBests,
@@ -37,6 +38,8 @@ import {
   FilterBar,
   PageHeader,
 } from "./components.js";
+import { dateTicks, gridValues } from "./fitnessAxis.js";
+import { formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
 import { AnalysisView } from "./RideHistory.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -68,6 +71,7 @@ export function FitnessView({
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
+  const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
 
@@ -82,6 +86,7 @@ export function FitnessView({
   useEffect(() => {
     listRides(rideFiles).then(
       (rides) => {
+        setRides(rides);
         storedRideBests(rideFiles, rides).then(setBests, () => undefined);
         const tc = trainingCalendar({
           rides,
@@ -116,6 +121,7 @@ export function FitnessView({
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
+        rides={rides}
         weightKg={library.profileData.riderWeight}
         onOpenRide={openRide}
       />
@@ -130,6 +136,7 @@ export function FitnessBody({
   error,
   onStartRide,
   rideBests = [],
+  rides = [],
   weightKg,
   onOpenRide = () => undefined,
 }: {
@@ -139,6 +146,7 @@ export function FitnessBody({
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
+  rides?: readonly RideSummary[];
   weightKg?: number | undefined;
   onOpenRide?: (id: string) => void;
 }) {
@@ -147,7 +155,13 @@ export function FitnessBody({
   const ahead =
     series && range === "next month" ? forecastWindow(series, forecast) : null;
   const days = ahead?.days ?? (series ? fitnessWindow(series, range) : []);
-  const todayZone = today ? formZone(today.form) : null;
+  const [selected, setSelected] = useState<number | null>(null);
+  const charted = !!series && series.length >= MIN_FITNESS_DAYS;
+  const shown =
+    charted && selected !== null ? dayReadout(days, selected) : null;
+  const figures =
+    shown ?? (today ? { ...today, zone: formZone(today.form).name } : null);
+  useEffect(() => setSelected(null), [range, series, forecast.length]);
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}
@@ -164,29 +178,13 @@ export function FitnessBody({
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
       ) : null}
-      {today && todayZone && series ? (
+      {today && figures && series ? (
         <>
-          <dl className="fitness-today">
-            <Card>
-              <dt>Fitness</dt>
-              <dd>{today.fitness.toFixed(1)}</dd>
-            </Card>
-            <Card>
-              <dt>Fatigue</dt>
-              <dd>{today.fatigue.toFixed(1)}</dd>
-            </Card>
-            <Card>
-              <dt>Form</dt>
-              <dd>
-                {signed(today.form)}{" "}
-                <small
-                  className={`fitness-zone-pill ${ZONE_CLASS[todayZone.name]}`}
-                >
-                  {todayZone.name}
-                </small>
-              </dd>
-            </Card>
-          </dl>
+          <DayFigures
+            day={figures}
+            isToday={!shown}
+            rides={rides.filter((r) => localDay(r.startedAt) === figures.date)}
+          />
           {series.length < MIN_FITNESS_DAYS ? (
             <p>
               Your first Ride was only {series.length}{" "}
@@ -202,7 +200,13 @@ export function FitnessBody({
                 onChange={setRange}
                 options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
-              <FitnessChart days={days} today={ahead?.today ?? null} />
+              <FitnessChart
+                days={days}
+                today={ahead?.today ?? null}
+                range={range}
+                selected={selected}
+                setSelected={setSelected}
+              />
             </>
           )}
           <PowerBestsCard
@@ -219,6 +223,73 @@ export function FitnessBody({
   );
 }
 
+function DayFigures({
+  day,
+  isToday,
+  rides,
+}: {
+  day: FitnessDay & { zone: FormZone["name"] };
+  isToday: boolean;
+  rides: readonly RideSummary[];
+}) {
+  return (
+    <div className="fitness-readout" aria-live="polite">
+      <p className="fitness-readout-date">
+        {isToday ? `Today, ${day.date}` : day.date}
+      </p>
+      <dl className="fitness-today">
+        <Card>
+          <dt>Fitness</dt>
+          <dd>{day.fitness.toFixed(1)}</dd>
+        </Card>
+        <Card>
+          <dt>Fatigue</dt>
+          <dd>{day.fatigue.toFixed(1)}</dd>
+        </Card>
+        <Card>
+          <dt>Form</dt>
+          <dd>
+            {signed(day.form)}{" "}
+            <small className={`fitness-zone-pill ${ZONE_CLASS[day.zone]}`}>
+              {day.zone}
+            </small>
+          </dd>
+        </Card>
+      </dl>
+      {rides.map((r) => (
+        <Card key={r.id}>
+          <div className="fitness-ride">
+            <h3>{r.name}</h3>
+            <p>
+              {r.outdoor ? "Outdoor" : "Indoor"} Ride,{" "}
+              {formatDuration(r.durationSeconds)}
+              {r.distanceMeters === null
+                ? ""
+                : `, ${(r.distanceMeters / 1000).toFixed(1)} km`}
+            </p>
+            <p>
+              Load {r.load === null ? "n/a" : r.load.toFixed(0)}
+              {r.averageHeartRate === null
+                ? ""
+                : `, ${Math.round(r.averageHeartRate)} bpm average`}
+              {r.averagePower === null
+                ? ""
+                : `, ${Math.round(r.averagePower)} W average`}
+            </p>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+const bestDate = (ms: number) =>
+  new Date(ms).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
 function PowerBestsCard({
   bests,
   weightKg,
@@ -229,37 +300,34 @@ function PowerBestsCard({
   onOpenRide: (id: string) => void;
 }) {
   return (
-    <Card>
+    <Card className="fitness-bests-panel">
       <h2>Best power</h2>
       <dl className="fitness-bests">
         {bests.map(({ seconds, label, best }) => (
           <div key={seconds}>
             <dt>{label}</dt>
-            <dd>
-              {best ? (
-                <>
-                  <strong>{Math.round(best.watts)} W</strong>{" "}
-                  {weightKg ? (
-                    <>
-                      <span className="fitness-bests-tag">
-                        {(best.watts / weightKg).toFixed(2)} W/kg
-                      </span>{" "}
-                    </>
-                  ) : null}
+            {best ? (
+              <>
+                <dd className="fitness-bests-watts">
+                  <strong>{Math.round(best.watts)} W</strong>
+                </dd>
+                <dd className="fitness-bests-tag fitness-bests-wkg">
+                  {weightKg ? `${(best.watts / weightKg).toFixed(2)} W/kg` : ""}
+                </dd>
+                <dd className="fitness-bests-date">
                   <button type="button" onClick={() => onOpenRide(best.rideId)}>
-                    {localDay(best.startedAt)}
+                    {bestDate(best.startedAt)}
                   </button>
-                  {best.outdoor && (
-                    <>
-                      {" "}
-                      <span className="fitness-bests-tag">Outdoor</span>
-                    </>
-                  )}
-                </>
-              ) : (
-                `No ${label.replace(/s$/, "")} best yet`
-              )}
-            </dd>
+                </dd>
+                <dd className="fitness-bests-tag fitness-bests-outdoor">
+                  {best.outdoor ? "Outdoor" : ""}
+                </dd>
+              </>
+            ) : (
+              <dd className="fitness-bests-none">
+                {`No ${label.replace(/s$/, "")} best yet`}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -269,20 +337,60 @@ function PowerBestsCard({
 
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
+function GridScale({
+  values,
+  y,
+  label,
+  raiseZero = false,
+}: {
+  values: readonly number[];
+  y: (v: number) => number;
+  label: (v: number) => string;
+  raiseZero?: boolean;
+}) {
+  return (
+    <>
+      <svg className="fitness-grid" aria-hidden="true">
+        {values.map((v) => (
+          <line key={v} x1="0" x2="100%" y1={`${y(v)}%`} y2={`${y(v)}%`} />
+        ))}
+      </svg>
+      <svg className="fitness-labels" aria-hidden="true">
+        {values.map((v) => (
+          <text
+            key={v}
+            className="fitness-scale"
+            x="100%"
+            dx="-6"
+            y={`${y(v)}%`}
+            dy={raiseZero && v === 0 ? "-4" : "4"}
+          >
+            {label(v)}
+          </text>
+        ))}
+      </svg>
+    </>
+  );
+}
+
 function FitnessChart({
   days,
   today,
+  range,
+  selected,
+  setSelected,
 }: {
   days: readonly FitnessDay[];
   today: string | null;
+  range: FitnessRange;
+  selected: number | null;
+  setSelected: (f: (i: number | null) => number | null) => void;
 }) {
   const n = days.length;
-  const [selected, setSelected] = useState<number | null>(null);
   const plot = useRef<HTMLDivElement>(null);
   const step = (delta: number) => setSelected((i) => stepDay(n, i, delta));
   const latestStep = useRef(step);
   latestStep.current = step;
-  useEffect(() => setSelected(null), [days]);
   useEffect(() => {
     const el = plot.current;
     const onStep = (e: Event) =>
@@ -290,7 +398,14 @@ function FitnessChart({
     el?.addEventListener(STEP_DAY_EVENT, onStep);
     return () => el?.removeEventListener(STEP_DAY_EVENT, onStep);
   }, []);
-  const readout = selected === null ? undefined : dayReadout(days, selected);
+  const selectDayUnderPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = Math.min(
+      n - 1,
+      Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
+    );
+    setSelected(() => at);
+  };
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
@@ -326,41 +441,42 @@ function FitnessChart({
   const formMin = Math.min(-35, ...days.map((d) => d.form)) - 5;
   const formY = (v: number) => ((formMax - v) / (formMax - formMin)) * 100;
 
+  const ticks = dateTicks(days, range);
+  const todayPct = todayIndex < 0 ? null : xPct(todayIndex, n);
+  const todayMark =
+    todayPct === null ? null : (
+      <>
+        <svg className="fitness-today-line" aria-hidden="true">
+          <line x1={`${todayPct}%`} x2={`${todayPct}%`} y1="0" y2="100%" />
+        </svg>
+        <svg className="fitness-labels" aria-hidden="true">
+          <text
+            className="fitness-today-tag"
+            x={`${todayPct}%`}
+            dx="4"
+            y="0"
+            dy="12"
+            data-testid="today-mark"
+          >
+            Today: forecast starts
+          </text>
+        </svg>
+      </>
+    );
+  const dateRow = (
+    <svg className="fitness-dates-row" aria-hidden="true">
+      {ticks.map((t) => (
+        <text key={t.index} x={`${xPct(t.index, n)}%`} y="12">
+          {t.label}
+        </text>
+      ))}
+    </svg>
+  );
+  const loadGrid = gridValues(top);
+  const formGrid = [-30, -10, 5, 20].filter((v) => v > formMin && v < formMax);
   const loadTop = Math.max(10, ...days.map((d) => d.load));
   return (
     <figure className="fitness-chart">
-      <div className="fitness-readout" aria-live="polite">
-        {readout ? (
-          <dl>
-            <div>
-              <dt>Date</dt>
-              <dd>{readout.date}</dd>
-            </div>
-            <div>
-              <dt>Load</dt>
-              <dd>{readout.load.toFixed(0)}</dd>
-            </div>
-            <div>
-              <dt>Fitness</dt>
-              <dd>{readout.fitness.toFixed(1)}</dd>
-            </div>
-            <div>
-              <dt>Fatigue</dt>
-              <dd>{readout.fatigue.toFixed(1)}</dd>
-            </div>
-            <div>
-              <dt>Form</dt>
-              <dd>
-                {signed(readout.form)} <small>{readout.zone}</small>
-              </dd>
-            </div>
-          </dl>
-        ) : (
-          <p>
-            Hover a day, or focus the chart and press left or right, to read it.
-          </p>
-        )}
-      </div>
       <div
         ref={plot}
         className="fitness-plot"
@@ -368,16 +484,18 @@ function FitnessChart({
         role="group"
         aria-label="Fitness chart days"
         data-steps-days
-        onFocus={() => setSelected((i) => i ?? n - 1)}
-        onMouseMove={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          setSelected(
-            Math.min(
-              n - 1,
-              Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
-            ),
-          );
+        onFocus={() =>
+          setSelected((i) => i ?? (todayIndex < 0 ? n - 1 : todayIndex))
+        }
+        onPointerMove={selectDayUnderPointer}
+        onPointerLeave={(e) => {
+          if (
+            e.pointerType === "mouse" &&
+            document.activeElement !== e.currentTarget
+          )
+            setSelected(() => null);
         }}
+        onPointerDown={selectDayUnderPointer}
       >
         {selected !== null ? (
           <svg className="fitness-cursor" aria-hidden="true">
@@ -398,10 +516,19 @@ function FitnessChart({
             {lines((d) => d.fitness, lineY, "fitness-line")}
             {lines((d) => d.fatigue, lineY, "fitness-line fatigue")}
           </svg>
+          <GridScale
+            values={loadGrid}
+            y={lineY}
+            label={(v) => String(v)}
+            raiseZero
+          />
+          {todayMark}
         </div>
+        {dateRow}
         <div className="fitness-legend">
           <span className="fitness-key">▬ Fitness</span>{" "}
-          <span className="fitness-key fatigue">▬ Fatigue</span>
+          <span className="fitness-key fatigue">▬ Fatigue</span>{" "}
+          <span>(training load)</span>
         </div>
         <div
           className="fitness-panel fitness-form"
@@ -433,7 +560,14 @@ function FitnessChart({
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             {lines((d) => d.form, formY, "fitness-line form")}
           </svg>
+          <GridScale
+            values={formGrid}
+            y={formY}
+            label={(v) => signed(v).replace(".0", "")}
+          />
+          {todayMark}
         </div>
+        {dateRow}
         <div className="fitness-legend">Form</div>
         <div
           className="fitness-panel fitness-load"

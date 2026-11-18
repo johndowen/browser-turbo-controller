@@ -43,11 +43,29 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
 } from "react";
 import { ControlBar } from "./ControlBar.js";
+import {
+  browserClipPlayer,
+  browserClipStore,
+  clipVoice,
+  createClipCache,
+} from "./coachClips.js";
+import {
+  type CoachSettings,
+  coachKey,
+  readCoach,
+  saveCoach,
+} from "./coachSettings.js";
+import {
+  browserVoice,
+  type CoachVoice,
+  createCoachSpeaker,
+} from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { formatClock } from "./format.js";
@@ -58,6 +76,7 @@ import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
+import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
 import {
@@ -212,6 +231,61 @@ export function RideScreen({
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => devices.subscribe(refresh), [devices]);
 
+  const [coach, setCoach] = useState<CoachSettings>(() => readCoach());
+  const [clips] = useState(() =>
+    createClipCache(
+      (url) => fetch(url),
+      browserClipStore(),
+      import.meta.env.BASE_URL,
+    ),
+  );
+  const [voice] = useState<CoachVoice | null>(() => {
+    const builtIn = browserVoice();
+    const player = browserClipPlayer();
+    return player ? clipVoice(clips, player, builtIn) : builtIn;
+  });
+  useEffect(() => {
+    if (coach.on) void clips.prepare(coach.style);
+  }, [clips, coach.on, coach.style]);
+  const [coachBlocked, setCoachBlocked] = useState(voice === null);
+  const changeCoach = (next: CoachSettings) => {
+    setCoach(next);
+    saveCoach(next);
+    if (next.on && !coach.on && voice) voice.speak("", 0, () => undefined);
+  };
+  const [coachLine, setCoachLine] = useState<string | null>(null);
+  const coachRef = useRef(coach);
+  coachRef.current = coach;
+  const changeCoachRef = useRef(changeCoach);
+  changeCoachRef.current = changeCoach;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        (target instanceof HTMLElement &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable))
+      )
+        return;
+      const next = coachKey(coachRef.current, e.key);
+      if (next) changeCoachRef.current(next);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const speaker = useMemo(
+    () =>
+      ride && voice
+        ? createCoachSpeaker(voice, ride, () => setCoachBlocked(true))
+        : null,
+    [ride, voice],
+  );
+  useEffect(() => () => speaker?.stop(), [speaker]);
+
   const update = () => {
     const now = sim.clock.now();
     const seconds = Math.max(0, (now - sim.heartRateAt) / 1000);
@@ -243,6 +317,19 @@ export function RideScreen({
     refresh();
   };
 
+  const coachOver = discarded || ride?.state.phase === "finished";
+  useEffect(() => {
+    const cue = speaker?.tick({
+      on: coach.on,
+      volume: coach.volume,
+      coachStyle: coach.style,
+      state: ride?.state ?? null,
+      over: coachOver,
+      thresholdHeartRate,
+    });
+    if (cue) setCoachLine(cue.text);
+  });
+
   const act = useCallback((label: string, result: ActionResult) => {
     setMessage(
       result.ok
@@ -260,7 +347,7 @@ export function RideScreen({
     if (remoteConnected) remoteWasConnected.current = true;
   }, [remoteConnected]);
   const liveRide = ride && !discarded ? ride : null;
-  const statusMessage = encodeRemoteStatus(remoteStatus(liveRide));
+  const statusMessage = encodeRemoteStatus(remoteStatus(liveRide, coach));
   useEffect(() => {
     if (!remote) return;
     remote.publish(statusMessage);
@@ -283,6 +370,15 @@ export function RideScreen({
             act,
             message.lap,
             message.value,
+            {
+              ...coachRef.current,
+              set: (on, volume) =>
+                changeCoachRef.current({
+                  ...coachRef.current,
+                  on: on ?? coachRef.current.on,
+                  volume: volume ?? coachRef.current.volume,
+                }),
+            },
           );
       }),
     [remote, liveRide, act],
@@ -779,6 +875,19 @@ export function RideScreen({
             refresh();
           }}
           onNextSong={() => act("Next song", ride.nextSong())}
+        />
+      ) : null}
+
+      {ride && !over ? (
+        <RideCoachControls
+          on={coach.on}
+          volume={coach.volume}
+          coachStyle={coach.style}
+          blocked={coachBlocked}
+          line={coachLine}
+          onToggle={(on) => changeCoach({ ...coach, on })}
+          onVolume={(volume) => changeCoach({ ...coach, volume })}
+          onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
         />
       ) : null}
 

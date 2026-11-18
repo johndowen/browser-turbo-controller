@@ -676,6 +676,8 @@ interface Music {
 const OK: ActionResult = { ok: true };
 const refuse = (message: string): ActionResult => ({ ok: false, message });
 
+const MUSIC_DUCK_FACTOR = 0.3;
+
 export class Ride {
   private discarded = false;
   private lastSent: number | null = null;
@@ -843,6 +845,12 @@ export class Ride {
     this.musicVolume = Math.min(1, Math.max(0, volume));
     this.music.provider.setVolume(this.musicVolume);
     return OK;
+  }
+
+  duckMusic(ducked: boolean): void {
+    this.music?.provider.setVolume(
+      ducked ? this.musicVolume * MUSIC_DUCK_FACTOR : this.musicVolume,
+    );
   }
 
   setMusicMuted(muted: boolean): ActionResult {

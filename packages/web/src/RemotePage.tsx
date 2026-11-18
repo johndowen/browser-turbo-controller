@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusPill } from "./components.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
+import { RemoteCoach } from "./RemoteCoach.js";
 import { RemoteMusic } from "./RemoteMusic.js";
 import { RemoteReadouts, STALE_AFTER_MS } from "./RemoteReadouts.js";
 import { remotePairing, secretFromFragment } from "./remotePairing.js";
@@ -243,6 +244,12 @@ export function RemotePage({
           onVolume={(v) => send("volume", undefined, v)}
           onMuted={(m) => send(m ? "mute" : "unmute")}
           onNextSong={() => send("next-song")}
+        />
+        <RemoteCoach
+          coach={ride.coach}
+          disabled={reconnecting || ride.over}
+          onToggle={(on) => send(on ? "coach-on" : "coach-off")}
+          onVolume={(v) => send("coach-volume", undefined, v)}
         />
       </main>
     );
