@@ -274,6 +274,42 @@ function PowerBestsCard({
 
 const xPct = (i: number, n: number) => ((i + 0.5) / n) * 100;
 
+function GridScale({
+  values,
+  y,
+  label,
+  raiseZero = false,
+}: {
+  values: readonly number[];
+  y: (v: number) => number;
+  label: (v: number) => string;
+  raiseZero?: boolean;
+}) {
+  return (
+    <>
+      <svg className="fitness-grid" aria-hidden="true">
+        {values.map((v) => (
+          <line key={v} x1="0" x2="100%" y1={`${y(v)}%`} y2={`${y(v)}%`} />
+        ))}
+      </svg>
+      <svg className="fitness-labels" aria-hidden="true">
+        {values.map((v) => (
+          <text
+            key={v}
+            className="fitness-scale"
+            x="100%"
+            dx="-6"
+            y={`${y(v)}%`}
+            dy={raiseZero && v === 0 ? "-4" : "4"}
+          >
+            {label(v)}
+          </text>
+        ))}
+      </svg>
+    </>
+  );
+}
+
 function FitnessChart({
   days,
   today,
@@ -438,31 +474,12 @@ function FitnessChart({
             {lines((d) => d.fitness, lineY, "fitness-line")}
             {lines((d) => d.fatigue, lineY, "fitness-line fatigue")}
           </svg>
-          <svg className="fitness-grid" aria-hidden="true">
-            {loadGrid.map((v) => (
-              <line
-                key={v}
-                x1="0"
-                x2="100%"
-                y1={`${lineY(v)}%`}
-                y2={`${lineY(v)}%`}
-              />
-            ))}
-          </svg>
-          <svg className="fitness-labels" aria-hidden="true">
-            {loadGrid.map((v) => (
-              <text
-                key={v}
-                className="fitness-scale"
-                x="100%"
-                dx="-6"
-                y={`${lineY(v)}%`}
-                dy={v === 0 ? "-4" : "4"}
-              >
-                {v}
-              </text>
-            ))}
-          </svg>
+          <GridScale
+            values={loadGrid}
+            y={lineY}
+            label={(v) => String(v)}
+            raiseZero
+          />
           {todayMark}
         </div>
         {dateRow}
@@ -501,31 +518,11 @@ function FitnessChart({
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
             {lines((d) => d.form, formY, "fitness-line form")}
           </svg>
-          <svg className="fitness-grid" aria-hidden="true">
-            {formGrid.map((v) => (
-              <line
-                key={v}
-                x1="0"
-                x2="100%"
-                y1={`${formY(v)}%`}
-                y2={`${formY(v)}%`}
-              />
-            ))}
-          </svg>
-          <svg className="fitness-labels" aria-hidden="true">
-            {formGrid.map((v) => (
-              <text
-                key={v}
-                className="fitness-scale"
-                x="100%"
-                dx="-6"
-                y={`${formY(v)}%`}
-                dy="4"
-              >
-                {signed(v).replace(".0", "")}
-              </text>
-            ))}
-          </svg>
+          <GridScale
+            values={formGrid}
+            y={formY}
+            label={(v) => signed(v).replace(".0", "")}
+          />
           {todayMark}
         </div>
         {dateRow}
