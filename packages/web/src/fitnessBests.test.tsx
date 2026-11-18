@@ -35,7 +35,7 @@ const bests: RideBests[] = [
 describe("Fitness tab best power card", () => {
   it("returning Rider sees watts and date, and No best yet for the rest", () => {
     const t = render(20, bests);
-    expect(t).toContain("5 seconds 310 W 2030-01-03");
+    expect(t).toContain("5 seconds 310 W 3 Jan 2030");
     expect(t).toContain("No 20 minute best yet");
   });
   it("new Rider with under 7 days of history still sees the card", () => {
@@ -48,7 +48,7 @@ describe("Fitness tab best power card", () => {
       20,
       bests.map((b) => ({ ...b, outdoor: true })),
     );
-    expect(outdoorOnly).toContain("2030-01-03 Outdoor");
+    expect(outdoorOnly).toContain("3 Jan 2030 Outdoor");
     expect(render(20, bests)).not.toContain("Outdoor");
   });
   it("returning Rider with a weight set sees watts per kilogram on every best", () => {
@@ -61,5 +61,24 @@ describe("Fitness tab best power card", () => {
     const t = render(20, bests);
     expect(t).toContain("310 W");
     expect(t).not.toContain("W/kg");
+  });
+
+  it("returning Rider sees every best row with the same five columns, tagged or not", () => {
+    const html = (outdoor: boolean) =>
+      renderToStaticMarkup(
+        <FitnessBody
+          series={Array.from({ length: 20 }, (_, i) => day(i + 1))}
+          error={null}
+          onStartRide={() => {}}
+          rideBests={bests.map((b) => ({ ...b, outdoor }))}
+          weightKg={62}
+        />,
+      );
+    for (const outdoor of [true, false]) {
+      const row = html(outdoor).split("Best power")[1] ?? "";
+      for (const c of ["watts", "wkg", "date", "outdoor"]) {
+        expect(row).toContain(`fitness-bests-${c}`);
+      }
+    }
   });
 });
