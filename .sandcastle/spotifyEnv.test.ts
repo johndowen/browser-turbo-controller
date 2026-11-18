@@ -105,4 +105,10 @@ describe("Spotify lookup credentials reach the sandbox", () => {
       assert.doesNotMatch(text, assigned, `${file} holds a Spotify value`);
     }
   });
+
+  it("records the lookup-only Spotify rule in the guardrails ledger", () => {
+    const ledger = readFileSync("scripts/checks/guardrails.json", "utf8");
+    assert.match(ledger, /lookup-only Spotify app/);
+    assert.match(readFileSync(".gitleaks.toml", "utf8"), /spotify-lookup/);
+  });
 });
