@@ -42,6 +42,12 @@ describe("Coach line on screen", () => {
       "One minute to go. Dig deep, you can do this.",
     );
   });
+  it("offers the Encouraging and Aggressive tones and no Calm", () => {
+    const html = render(null);
+    expect(html).toContain("Encouraging");
+    expect(html).toContain("Aggressive");
+    expect(html).not.toMatch(/calm/i);
+  });
   it("shows no line before the first cue", () => {
     expect(render(null)).not.toContain("ride-coach-line");
   });
