@@ -99,7 +99,7 @@ describe("the Soundtrack follows the Workout", () => {
     expect(plays()[0]).toBe("e1");
   });
 
-  it("starts the next tier's song before a Ramp or step rises into it, without cutting a song that ends naturally", () => {
+  it("On a Ramp, the song for the next intensity starts blending in before the effort rises into it", () => {
     const { run, lines, plays } = ride(FOUR_TIERS);
     run(234);
     expect(plays()).toEqual(["e1", "e2", "e3"]);
