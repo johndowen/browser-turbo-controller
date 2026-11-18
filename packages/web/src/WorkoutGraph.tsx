@@ -3,6 +3,7 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: existing interaction handled elsewhere; separate accessibility review
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
+  heartRateTargetText,
   type Plan,
   type PlannedStep,
   type RideSample,
@@ -41,7 +42,10 @@ function stepName(step: PlannedStep): string {
   const repetition = step.repetition
     ? ` ${step.repetition.index}/${step.repetition.count}`
     : "";
-  return `${step.label || "Step"}${repetition}: ${targetText(step.target)}`;
+  const target = step.heartRate
+    ? `${heartRateTargetText(step.heartRate)}, starts at ${targetText(step.target)}`
+    : targetText(step.target);
+  return `${step.label || "Step"}${repetition}: ${target}`;
 }
 
 export interface RideOverlay {
@@ -387,6 +391,35 @@ export function WorkoutGraph({
             {formatClock(t)}
           </text>
         ))}
+        {plan.steps.map((step) => {
+          if (!step.heartRate) return null;
+          const from = step.startSeconds;
+          const to = from + step.durationSeconds;
+          const top = Math.max(...percent.slice(from, to));
+          const left = x(from);
+          const width = x(to) - left;
+          return (
+            <g key={step.startSeconds} data-testid="wk-graph-heart-rate">
+              <rect
+                x={left + 1}
+                y={y(top) + 1}
+                width={Math.max(0, width - 2)}
+                height={Math.max(0, y(0) - y(top) - 1)}
+                className="wk-graph__hr"
+              />
+              {width > 44 ? (
+                <text
+                  x={left + width / 2}
+                  y={y(top) + 16}
+                  textAnchor="middle"
+                  className="wk-graph__hr-label"
+                >
+                  Heart rate
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
         {selection}
         {hover ? (
           <line

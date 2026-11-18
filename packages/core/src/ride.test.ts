@@ -178,6 +178,8 @@ describe("a clean Ride", () => {
       adjustment: 0,
       speed: expect.any(Number),
       distance: expect.any(Number),
+      targetHeartRate: null,
+      powerSet: null,
     });
   });
 
@@ -526,3 +528,12 @@ describe("folding a Ride File", () => {
 function dedupe(values: readonly number[]): number[] {
   return values.filter((v, i) => i === 0 || v !== values[i - 1]);
 }
+
+describe("a Heart-rate Step", () => {
+  it("sends the Turbo its starting power for the whole Step", () => {
+    const { ride, run } = riding("-10m Z2 HR");
+    run(120);
+    const targets = ride.state.samples.map((s) => s.target);
+    expect(new Set(targets)).toEqual(new Set([130]));
+  });
+});

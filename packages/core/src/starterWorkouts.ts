@@ -79,6 +79,18 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
       `Warmup\n-10m ramp 45-68%\n\n${steady("Endurance", 30, 68)}${steady("Steady endurance", 30, 72)}${steady("Endurance", 15, 68)}Cooldown\n-5m ramp 68-45%\n`,
     ),
     make(
+      "Endurance by heart rate",
+      60,
+      "Endurance by heart rate 60",
+      `Warmup\n-10m ramp 45-68%\n\nEndurance by heart rate\n-45m Z2 HR\n\nCooldown\n-5m ramp 68-45%\n`,
+    ),
+    make(
+      "Endurance by heart rate",
+      90,
+      "Endurance by heart rate 90",
+      `Warmup\n-10m ramp 45-68%\n\nEndurance by heart rate\n-75m Z2 HR\n\nCooldown\n-5m ramp 68-45%\n`,
+    ),
+    make(
       "Sweet Spot",
       30,
       "Sweet Spot 2x8",

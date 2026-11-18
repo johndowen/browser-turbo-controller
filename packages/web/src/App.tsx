@@ -373,8 +373,8 @@ export function App() {
         <RideScreen
           source={riding}
           ftp={library.ftp}
-          riderWeight={library.riderWeight}
           thresholdHeartRate={library.thresholdHeartRate}
+          riderWeight={library.riderWeight}
           rideFiles={rideFiles}
           devices={devices}
           onOpenDevices={() => setDetour(openDevices)}

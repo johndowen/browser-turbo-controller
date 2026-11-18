@@ -341,11 +341,9 @@ packages/core/src/workout.test.ts | non-null | expect(parsed.errors[0]!.message)
 packages/core/src/workout.test.ts | non-null | expect(plan("-1m 50%").steps[0]!.label).toBe("");
 packages/core/src/workout.test.ts | non-null | expect(plan("2x\n-1m 100%\n\n-1m 50%").steps[2]!.repetition).toBeNull();
 packages/core/src/workout.ts | non-null | const durationSeconds = parseDuration(parts[1]!);
-packages/core/src/workout.ts | non-null | const target = parseTarget(parts[2] !== undefined, parts[3]!);
 packages/core/src/workout.ts | non-null | return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 packages/core/src/workout.ts | non-null | unit: unitOf(r[3]!),
 packages/core/src/workoutModel.ts | non-null | const only = parsed.workout.steps[0]!;
-packages/core/src/workoutModelEdit.ts | cast | : (model.items[at.item] as ModelRepeat | undefined)?.steps[at.inner];
 packages/web/src/CalendarView.tsx | non-null | <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
 packages/web/src/CalendarView.tsx | non-null | fill={ZONES[s.zone]!.colour}
 packages/web/src/FitnessView.tsx | cast | latestStep.current((e as CustomEvent<number>).detail);

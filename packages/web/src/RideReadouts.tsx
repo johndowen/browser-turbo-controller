@@ -107,12 +107,34 @@ export interface PowerDialProps {
   readonly target: number | null;
   readonly finished: boolean;
   readonly zone: { id: string; name: string; colour: string } | null;
+  readonly heartRate?: {
+    readonly bpm: number | null;
+    readonly target: number;
+  } | null;
 }
 
-export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
+function dialTargetText(
+  target: number | null,
+  heartRate: PowerDialProps["heartRate"],
+): string | null {
+  if (heartRate) return `Target ${heartRate.target} bpm`;
+  if (target === null) return null;
+  return `Target ${target} W`;
+}
+
+export function PowerDial({
+  power,
+  target,
+  finished,
+  zone,
+  heartRate = null,
+}: PowerDialProps) {
   const filled = arcFraction(power) * RING_SWEEP * RING_LENGTH;
   const angle = targetAngle(target);
   const arc = (length: number) => `${length} ${RING_LENGTH}`;
+  const shown = heartRate ? heartRate.bpm : power;
+  const dialValue = shown === null ? PLACEHOLDER : Math.round(shown);
+  const targetText = dialTargetText(target, heartRate);
   return (
     <div className={finished ? "ride-dial ride-dial-finished" : "ride-dial"}>
       <svg viewBox="0 0 220 220" aria-hidden="true">
@@ -158,12 +180,16 @@ export function PowerDial({ power, target, finished, zone }: PowerDialProps) {
         {DIAL_MAX_WATTS}
       </span>
       <div className="ride-dial-text">
-        <output className="ride-dial-power" aria-label="Power" aria-live="off">
-          {power === null ? PLACEHOLDER : Math.round(power)}
+        <output
+          className="ride-dial-power"
+          aria-label={heartRate ? "Heart rate" : "Power"}
+          aria-live="off"
+        >
+          {dialValue}
         </output>
-        <span className="ride-dial-unit">WATTS</span>
-        {target === null ? null : (
-          <span className="ride-dial-target">Target {target} W</span>
+        <span className="ride-dial-unit">{heartRate ? "BPM" : "WATTS"}</span>
+        {targetText === null ? null : (
+          <span className="ride-dial-target">{targetText}</span>
         )}
         {zone === null ? null : <ZonePill {...zone} />}
       </div>

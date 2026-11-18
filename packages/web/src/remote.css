@@ -111,6 +111,12 @@
   font-size: var(--text-xl);
   color: var(--color-muted);
 }
+.remote-readouts__hold {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-xl);
+  color: var(--color-muted);
+}
 .remote-readouts__tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

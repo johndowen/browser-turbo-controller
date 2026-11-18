@@ -424,3 +424,22 @@ test("a message while the control bar is docked at the top does not cover a cont
       toastBox.y + toastBox.height <= barBox.y,
   ).toBe(true);
 });
+
+test("a Heart-rate Step shows heart rate against the target and changes power after the 3-minute wait", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
+  await saveWorkout(page, "Hold", "Base\n-20m 140bpm\n\nEasy\n-5m 50%");
+  await openSimulatedRide(page);
+  await startPedalling(page);
+  await page.clock.runFor(2000);
+  await expect(page.getByLabel("Heart rate", { exact: true })).toBeVisible();
+  await expect(page.getByText("Target 140 bpm")).toBeVisible();
+  await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
+  await page.clock.fastForward("02:50");
+  await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
+  await page.clock.runFor("00:40");
+  await expect(rideTile(page, "Power").locator("b")).not.toHaveText("130");
+});

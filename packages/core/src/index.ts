@@ -92,6 +92,10 @@ export {
   parseIndoorBikeData,
 } from "./ftms.js";
 export * from "./handshake.js";
+export type {
+  HeartRateLapStats,
+  HeartRateLapTarget,
+} from "./heartRateLap.js";
 export * from "./importedRideSync.js";
 export {
   type IntervalsGet,
@@ -211,8 +215,22 @@ export {
   type ConnectionState,
   foldRideFile,
   type Gap,
+  type HeartRateHoldView,
+  type HeartRateProblem,
+  HOLD_BAND_BPM,
+  HOLD_CHANGE_PERCENT_OF_FTP,
+  HOLD_INTERVAL_SECONDS,
+  HOLD_LIMIT_PERCENT,
+  HOLD_SETTLE_SECONDS,
+  HOLD_STATES,
+  type HoldLimit,
+  type HoldState,
+  heartRateHold,
+  heartRateProblem,
+  holdState,
   type Lap,
   LOW_DEFAULT_WATTS,
+  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   type MusicState,
   type MusicStopReason,
@@ -310,6 +328,8 @@ export {
   virtualSpeed,
 } from "./virtualSpeed.js";
 export {
+  type HeartRateTarget,
+  heartRateTargetText,
   type ParseResult,
   type Plan,
   type PlannedStep,
