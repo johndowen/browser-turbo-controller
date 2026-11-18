@@ -8,18 +8,18 @@ import { spotifyEnv } from "./spotifyEnv.ts";
 
 const CANARY_ID = "canary-id-7f3a91c2";
 const CANARY_SECRET = "canary-secret-b81d40e6";
-const both = (key: string) =>
-  ({
-    SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
-    SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
-  })[key];
+const credentials = {
+  SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
+  SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
+};
+const both = (key: string): string | undefined =>
+  key === "SPOTIFY_LOOKUP_CLIENT_ID" || key === "SPOTIFY_LOOKUP_CLIENT_SECRET"
+    ? credentials[key]
+    : undefined;
 
 describe("Spotify lookup credentials reach the sandbox", () => {
   it("passes both values when both are set", () => {
-    assert.deepEqual(spotifyEnv(both), {
-      SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
-      SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
-    });
+    assert.deepEqual(spotifyEnv(both), credentials);
     assert.equal(
       sandboxEnv(4174, undefined, both).SPOTIFY_LOOKUP_CLIENT_ID,
       CANARY_ID,
@@ -58,10 +58,7 @@ describe("Spotify lookup credentials reach the sandbox", () => {
     };
     const track = await lookupTrack(
       "11dFghVXANMlKmJXsNCbNl",
-      {
-        SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
-        SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
-      },
+      credentials,
       fake as typeof fetch,
     );
     assert.deepEqual(track, { id: "11dFghVXANMlKmJXsNCbNl", lengthMs: 213573 });
