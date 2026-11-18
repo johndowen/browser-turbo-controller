@@ -58,6 +58,8 @@ export interface SpotifyLink {
 export interface SpotifyTrackInfo {
   readonly id: string;
   readonly durationSeconds: number;
+  readonly title?: string;
+  readonly artist?: string;
 }
 
 export interface SpotifyPlaylistRef {

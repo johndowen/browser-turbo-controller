@@ -5,6 +5,8 @@ export type EnergyTier = "easy" | "steady" | "hard" | "all-out";
 export interface Track {
   readonly id: string;
   readonly durationSeconds: number;
+  readonly title?: string;
+  readonly artist?: string;
 }
 
 export type MusicSources = Readonly<Record<EnergyTier, readonly Track[]>>;

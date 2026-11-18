@@ -75,6 +75,7 @@ import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
+import { RideMusicQueue } from "./RideMusicQueue.js";
 import {
   CurrentLapCard,
   PLACEHOLDER,
@@ -842,6 +843,13 @@ export function RideScreen({
           onRetry={() => void chooseMusic(genre)}
           onOpenSettings={() => onOpenSettings?.()}
         />
+      ) : null}
+
+      {ride &&
+      !over &&
+      ride.musicState.status === "on" &&
+      ride.soundtrackQueue ? (
+        <RideMusicQueue queue={ride.soundtrackQueue} />
       ) : null}
 
       {ride && ride.musicState.status === "on" ? (
