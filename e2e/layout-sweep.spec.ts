@@ -1060,8 +1060,7 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
     expect(shot.text).toMatch(/Indoor Ride|Outdoor Ride/);
     expect(shot.text).toMatch(/Ride, \S+, [\d.]+ km/);
     expect(shot.text).toContain("Load");
-    const faults = shot.faults;
-    expect(faults).toEqual([]);
+    expect(shot.faults).toEqual([]);
   }
   expect(withCard).toBeGreaterThan(0);
   expect(without).toBeGreaterThan(0);
