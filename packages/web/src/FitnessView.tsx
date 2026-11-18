@@ -159,8 +159,6 @@ export function FitnessBody({
   const charted = !!series && series.length >= MIN_FITNESS_DAYS;
   const shown =
     charted && selected !== null ? dayReadout(days, selected) : null;
-  const figures =
-    shown ?? (today ? { ...today, zone: formZone(today.form).name } : null);
   useEffect(() => setSelected(null), [range, series, forecast.length]);
   return (
     <>
@@ -178,12 +176,12 @@ export function FitnessBody({
           Finish an Indoor Ride to see your Fitness, Fatigue and Form build up.
         </EmptyState>
       ) : null}
-      {today && figures && series ? (
+      {today && series ? (
         <>
           <DayFigures
-            day={figures}
-            isToday={!shown}
-            rides={rides.filter((r) => localDay(r.startedAt) === figures.date)}
+            day={{ ...today, zone: formZone(today.form).name }}
+            isToday
+            rides={rides.filter((r) => localDay(r.startedAt) === today.date)}
           />
           {series.length < MIN_FITNESS_DAYS ? (
             <p>
@@ -206,6 +204,18 @@ export function FitnessBody({
                 range={range}
                 selected={selected}
                 setSelected={setSelected}
+                tooltip={
+                  shown ? (
+                    <DayFigures
+                      day={shown}
+                      isToday={false}
+                      tooltip
+                      rides={rides.filter(
+                        (r) => localDay(r.startedAt) === shown.date,
+                      )}
+                    />
+                  ) : null
+                }
               />
             </>
           )}
@@ -223,17 +233,24 @@ export function FitnessBody({
   );
 }
 
-function DayFigures({
+export function DayFigures({
   day,
   isToday,
   rides,
+  tooltip = false,
 }: {
   day: FitnessDay & { zone: FormZone["name"] };
   isToday: boolean;
   rides: readonly RideSummary[];
+  tooltip?: boolean;
 }) {
   return (
-    <div className="fitness-readout" aria-live="polite">
+    <div
+      className={
+        tooltip ? "fitness-readout fitness-tooltip" : "fitness-readout"
+      }
+      aria-live="polite"
+    >
       <p className="fitness-readout-date">
         {isToday ? `Today, ${day.date}` : day.date}
       </p>
@@ -379,7 +396,9 @@ function FitnessChart({
   range,
   selected,
   setSelected,
+  tooltip,
 }: {
+  tooltip: React.ReactNode;
   days: readonly FitnessDay[];
   today: string | null;
   range: FitnessRange;
@@ -506,6 +525,13 @@ function FitnessChart({
               y2="100%"
             />
           </svg>
+        ) : null}
+        {selected !== null ? (
+          <div
+            className={`fitness-tooltip-slot ${xPct(selected, n) < 50 ? "right" : "left"}`}
+          >
+            {tooltip}
+          </div>
         ) : null}
         <div
           className="fitness-panel"
