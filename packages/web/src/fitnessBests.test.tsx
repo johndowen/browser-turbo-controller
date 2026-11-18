@@ -35,7 +35,7 @@ const bests: RideBests[] = [
 describe("Fitness tab best power card", () => {
   it("returning Rider sees watts and date, and No best yet for the rest", () => {
     const t = render(20, bests);
-    expect(t).toContain("5 seconds 310 W 2030-01-03");
+    expect(t).toContain("5 seconds 310 W 3 Jan 2030");
     expect(t).toContain("No 20 minute best yet");
   });
   it("new Rider with under 7 days of history still sees the card", () => {
@@ -48,7 +48,7 @@ describe("Fitness tab best power card", () => {
       20,
       bests.map((b) => ({ ...b, outdoor: true })),
     );
-    expect(outdoorOnly).toContain("2030-01-03 Outdoor");
+    expect(outdoorOnly).toContain("3 Jan 2030 Outdoor");
     expect(render(20, bests)).not.toContain("Outdoor");
   });
   it("returning Rider with a weight set sees watts per kilogram on every best", () => {
@@ -61,5 +61,102 @@ describe("Fitness tab best power card", () => {
     const t = render(20, bests);
     expect(t).toContain("310 W");
     expect(t).not.toContain("W/kg");
+  });
+
+  it("returning Rider sees every best row with the same five columns, tagged or not", () => {
+    const html = (outdoor: boolean) =>
+      renderToStaticMarkup(
+        <FitnessBody
+          series={Array.from({ length: 20 }, (_, i) => day(i + 1))}
+          error={null}
+          onStartRide={() => {}}
+          rideBests={bests.map((b) => ({ ...b, outdoor }))}
+          weightKg={62}
+        />,
+      );
+    for (const outdoor of [true, false]) {
+      const row = html(outdoor).split("Best power")[1] ?? "";
+      for (const c of ["watts", "wkg", "date", "outdoor"]) {
+        expect(row).toContain(`fitness-bests-${c}`);
+      }
+    }
+  });
+});
+
+describe("Fitness charts scale and dates", () => {
+  const html = renderToStaticMarkup(
+    <FitnessBody
+      series={Array.from({ length: 20 }, (_, i) => day(i + 1))}
+      error={null}
+      onStartRide={() => {}}
+      rideBests={[]}
+    />,
+  );
+  it("returning Rider sees training load gridlines and dates under both charts", () => {
+    const t = text(html);
+    expect(t).toContain("(training load)");
+    expect(html.match(/fitness-scale/g)?.length).toBeGreaterThan(4);
+    expect(html.match(/fitness-dates-row/g)).toHaveLength(2);
+    expect(t).toContain("8 Jan");
+  });
+  it("new Rider sees every Form zone boundary and zone name on the Form chart", () => {
+    const t = text(html);
+    for (const v of ["-30", "-10", "+5", "+20"]) expect(t).toContain(v);
+    for (const z of [
+      "Very fresh",
+      "Fresh",
+      "Grey zone",
+      "Optimal",
+      "High risk",
+    ])
+      expect(t).toContain(z);
+  });
+});
+
+describe("Fitness day figures and Ride card", () => {
+  const series = Array.from({ length: 20 }, (_, i) => ({
+    ...day(i + 1),
+    fitness: i + 1,
+  }));
+  const ride = (id: string, name: string, outdoor: boolean) => ({
+    id,
+    name,
+    startedAt: new Date(2030, 0, 20, 8).getTime(),
+    durationSeconds: 3600,
+    load: 80,
+    plannedLoad: null,
+    outdoor,
+    loadSource: "power" as const,
+    averagePower: 200,
+    averageHeartRate: 140,
+    distanceMeters: 30000,
+    powerGraph: [],
+  });
+  const view = (rides: ReturnType<typeof ride>[]) =>
+    text(
+      renderToStaticMarkup(
+        <FitnessBody
+          series={series}
+          rides={rides}
+          error={null}
+          onStartRide={() => {}}
+        />,
+      ),
+    );
+  it("returning Rider sees today's figures by default and the Ride card for today", () => {
+    const t = view([ride("r", "Sweet Spot", false)]);
+    expect(t).toContain("Today, 2030-01-20");
+    expect(t).toContain("Fitness 20.0");
+    expect(t).toContain("Sweet Spot");
+    expect(t).toContain("Indoor Ride, 1h00m, 30.0 km");
+    expect(t).toContain("Load 80, 140 bpm average, 200 W average");
+  });
+  it("new Rider with no Ride that day sees no card", () => {
+    expect(view([])).not.toContain("Indoor Ride");
+  });
+  it("a day with two Rides shows both", () => {
+    const t = view([ride("a", "One", false), ride("b", "Two", true)]);
+    expect(t).toContain("One");
+    expect(t).toContain("Outdoor Ride");
   });
 });
