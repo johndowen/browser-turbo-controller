@@ -394,6 +394,14 @@ function FitnessChart({
     el?.addEventListener(STEP_DAY_EVENT, onStep);
     return () => el?.removeEventListener(STEP_DAY_EVENT, onStep);
   }, []);
+  const selectDayUnderPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = Math.min(
+      n - 1,
+      Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
+    );
+    setSelected(() => at);
+  };
   const top =
     Math.max(10, ...days.map((d) => Math.max(d.fitness, d.fatigue))) * 1.1;
   const todayIndex = today ? days.findIndex((d) => d.date === today) : -1;
@@ -475,14 +483,7 @@ function FitnessChart({
         onFocus={() =>
           setSelected((i) => i ?? (todayIndex < 0 ? n - 1 : todayIndex))
         }
-        onPointerMove={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          const at = Math.min(
-            n - 1,
-            Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
-          );
-          setSelected(() => at);
-        }}
+        onPointerMove={selectDayUnderPointer}
         onPointerLeave={(e) => {
           if (
             e.pointerType === "mouse" &&
@@ -490,14 +491,7 @@ function FitnessChart({
           )
             setSelected(() => null);
         }}
-        onPointerDown={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          const at = Math.min(
-            n - 1,
-            Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n)),
-          );
-          setSelected(() => at);
-        }}
+        onPointerDown={selectDayUnderPointer}
       >
         {selected !== null ? (
           <svg className="fitness-cursor" aria-hidden="true">
