@@ -25,7 +25,7 @@ async function setup() {
 }
 
 describe("suggested playlists", () => {
-  it("every Genre and Energy Tier holds at least two hours of songs", () => {
+  it("fails if any genre and intensity pair drops below two hours", () => {
     for (const genre of GENRES) {
       for (const tier of ENERGY_TIERS) {
         const total = SUGGESTED_TRACKS[genre][tier].reduce(
@@ -89,6 +89,25 @@ describe("suggested playlists", () => {
     expect(Object.keys(store2.load())).toHaveLength(16);
     for (const p of link.playlists.values())
       expect(new Set(p.tracks).size).toBe(p.tracks.length);
+  });
+
+  it("an existing Rider's playlists gain the missing songs without duplicates", async () => {
+    const { account, store, link } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const id = store.load()["rock/hard"];
+    if (!id) throw new Error("expected a playlist for rock/hard");
+    const playlist = link.playlists.get(id);
+    if (!playlist) throw new Error("expected playlist in the fake");
+    const full = [...playlist.tracks];
+    playlist.tracks.splice(15);
+    const again = new SpotifyAccount(link, memoryTokenStore());
+    await again.connect();
+    const r = await addSuggestedPlaylists(again, memoryMusicSourceStore());
+    expect(r).toEqual({ ok: true, created: 0 });
+    expect(link.playlists.get(id)?.tracks.slice().sort()).toEqual(
+      full.slice().sort(),
+    );
+    expect(new Set(link.playlists.get(id)?.tracks).size).toBe(full.length);
   });
 
   it("tells the Rider plainly on failure and retrying completes the set", async () => {
