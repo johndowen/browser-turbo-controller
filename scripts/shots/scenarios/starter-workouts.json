@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "shot": "starter-workouts-list" },
+    { "click": { "css": ".wk-grid li:nth-child(3) .wk-workout" } },
+    { "shot": "starter-workouts-detail" }
+  ]
+}

@@ -69,3 +69,14 @@
   justify-content: space-between;
   align-items: center;
 }
+.plan-choices--starters {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.plan-choices--starters li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-width: 100%;
+}

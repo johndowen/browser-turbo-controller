@@ -59,7 +59,7 @@ describe("Planned Workouts", () => {
     const library = await open();
     const result = await library.planStarterWorkout(
       "2026-11-12",
-      "starter-endurance-60",
+      "starter-zone-2-endurance",
     );
     expect(result.ok).toBe(true);
     expect(library.plans[0]?.name).toBeTruthy();

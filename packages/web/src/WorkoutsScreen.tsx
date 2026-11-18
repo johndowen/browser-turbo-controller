@@ -45,6 +45,7 @@ interface LibraryCard {
   view: View;
   name: string;
   text: string;
+  purpose?: string;
 }
 export type View =
   | { kind: "list" }
@@ -204,6 +205,7 @@ export function WorkoutsScreen({
           <Button onClick={list}>Back to Workouts</Button>
         </p>
         <h2 className="wk-heading">{item.name}</h2>
+        {starter ? <p className="wk-muted">{starter.purpose}</p> : null}
         <Graph
           text={item.text}
           ftp={ftp}
@@ -286,6 +288,7 @@ export function WorkoutsScreen({
           view: { kind: "detail", source: "starter", id: w.id } as const,
           name: w.name,
           text: w.text,
+          purpose: w.purpose,
         }))),
     ...(source === "starter"
       ? []
@@ -436,6 +439,11 @@ export function WorkoutsScreen({
                     <strong className="wk-workout__name">{c.name}</strong>
                     <Icon name="arrow-up-right" />
                   </span>
+                  {c.purpose ? (
+                    <span className="wk-muted wk-workout__purpose">
+                      {c.purpose}
+                    </span>
+                  ) : null}
                   <span className="wk-muted">
                     {s
                       ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
