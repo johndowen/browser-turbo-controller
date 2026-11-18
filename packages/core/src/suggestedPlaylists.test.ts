@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   addSuggestedPlaylists,
   appCreatedPlaylists,
+  ENERGY_TIERS,
   fakeSpotifyLink,
+  GENRES,
   memoryMusicSourceStore,
   memoryTokenStore,
   RECONNECT_MESSAGE,
@@ -23,11 +25,31 @@ async function setup() {
 }
 
 describe("suggested playlists", () => {
-  it("ships tracks for every Genre and Energy Tier", () => {
-    const n = Object.values(SUGGESTED_TRACKS)
-      .flatMap((g) => Object.values(g))
-      .reduce((sum, t) => sum + t.length, 0);
-    expect(n).toBe(239);
+  it("fails if any genre and intensity pair drops below two hours", () => {
+    for (const genre of GENRES) {
+      for (const tier of ENERGY_TIERS) {
+        const total = SUGGESTED_TRACKS[genre][tier].reduce(
+          (sum, t) => sum + t.durationSec,
+          0,
+        );
+        expect(total, `${genre}/${tier}`).toBeGreaterThanOrEqual(7200);
+      }
+    }
+  });
+
+  it("lists no song twice within a Genre and Energy Tier", () => {
+    for (const genre of GENRES) {
+      for (const tier of ENERGY_TIERS) {
+        const tracks = SUGGESTED_TRACKS[genre][tier];
+        expect(new Set(tracks.map((t) => t.spotifyId)).size).toBe(
+          tracks.length,
+        );
+        expect(
+          new Set(tracks.map((t) => `${t.title}|${t.artist}`.toLowerCase()))
+            .size,
+        ).toBe(tracks.length);
+      }
+    }
   });
 
   it("offers only when connected with no Music Sources", async () => {
@@ -50,7 +72,9 @@ describe("suggested playlists", () => {
     const id = store.load()["electronic/easy"];
     if (!id) throw new Error("expected a playlist for electronic/easy");
     expect(link.playlists.get(id)?.name).toBe("Turbo · Electronic · Easy");
-    expect(link.playlists.get(id)?.tracks).toHaveLength(14);
+    expect(link.playlists.get(id)?.tracks).toHaveLength(
+      SUGGESTED_TRACKS.electronic.easy.length,
+    );
   });
 
   it("makes no duplicates when chosen again", async () => {
@@ -65,6 +89,25 @@ describe("suggested playlists", () => {
     expect(Object.keys(store2.load())).toHaveLength(16);
     for (const p of link.playlists.values())
       expect(new Set(p.tracks).size).toBe(p.tracks.length);
+  });
+
+  it("an existing Rider's playlists gain the missing songs without duplicates", async () => {
+    const { account, store, link } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const id = store.load()["rock/hard"];
+    if (!id) throw new Error("expected a playlist for rock/hard");
+    const playlist = link.playlists.get(id);
+    if (!playlist) throw new Error("expected playlist in the fake");
+    const full = [...playlist.tracks];
+    playlist.tracks.splice(15);
+    const again = new SpotifyAccount(link, memoryTokenStore());
+    await again.connect();
+    const r = await addSuggestedPlaylists(again, memoryMusicSourceStore());
+    expect(r).toEqual({ ok: true, created: 0 });
+    expect(link.playlists.get(id)?.tracks.slice().sort()).toEqual(
+      full.slice().sort(),
+    );
+    expect(new Set(link.playlists.get(id)?.tracks).size).toBe(full.length);
   });
 
   it("tells the Rider plainly on failure and retrying completes the set", async () => {
