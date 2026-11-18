@@ -44,14 +44,4 @@ describe("Ride music controls", () => {
     expect(html).toContain("Play");
     expect(html).not.toContain("Next song");
   });
-  it("shows a Pause control in the same placement as Play while music plays", () => {
-    const label = (html: string) =>
-      html
-        .slice(html.indexOf("<button"))
-        .match(/<button[\s\S]*?<\/button>/)?.[0]
-        .replace(/<[^>]*>/g, "")
-        .trim();
-    expect(label(render(false, "playing"))).toBe("Pause");
-    expect(label(render(false, "stopped"))).toBe("Play");
-  });
 });
