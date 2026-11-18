@@ -42,7 +42,7 @@ function voices() {
 describe("Coach voice clips", () => {
   it("plays a cached clip and speaks a line with no clip by the built-in voice", async () => {
     const { log, fallback, player } = voices();
-    const text = "Settle in. Stay relaxed.";
+    const text = "Next interval in ten seconds. Get ready.";
     const cache = createClipCache(
       async (u) =>
         u.endsWith(coachClipPath(text))
@@ -50,11 +50,11 @@ describe("Coach voice clips", () => {
           : new Response("", { status: 404 }),
       null,
     );
-    await cache.prepare("calm");
+    await cache.prepare("encouraging");
     const voice = clipVoice(cache, player, fallback);
     voice.speak(text, 1, () => undefined);
-    voice.speak("Next: 30 seconds at 200 watts", 1, () => undefined);
-    expect(log).toEqual(["clip", "voice:Next: 30 seconds at 200 watts"]);
+    voice.speak("Harden up!", 1, () => undefined);
+    expect(log).toEqual(["clip", "voice:Harden up!"]);
   });
 
   it("fetches only the chosen style's clips and keeps them cached for later Rides", async () => {
@@ -64,29 +64,29 @@ describe("Coach voice clips", () => {
       fetched.push(u);
       return new Response(audio());
     };
-    await createClipCache(fetchClip, store).prepare("driving");
-    const expected = coachClipLines("driving").map((l) =>
+    await createClipCache(fetchClip, store).prepare("aggressive");
+    const expected = coachClipLines("aggressive").map((l) =>
       coachClipPath(l.text),
     );
     expect(fetched.sort()).toEqual([...expected].sort());
     expect(store.keys().sort()).toEqual([...expected].sort());
-    const calmOnly = coachClipLines("calm")
+    const encouragingOnly = coachClipLines("encouraging")
       .map((l) => coachClipPath(l.text))
       .filter((path) => !expected.includes(path));
-    expect(calmOnly.length).toBeGreaterThan(0);
-    for (const path of calmOnly) expect(fetched).not.toContain(path);
+    expect(encouragingOnly.length).toBeGreaterThan(0);
+    for (const path of encouragingOnly) expect(fetched).not.toContain(path);
   });
 
   it("plays every cached clip with the network off", async () => {
     const store = memoryStore();
     await createClipCache(async () => new Response(audio()), store).prepare(
-      "calm",
+      "encouraging",
     );
     const offline = createClipCache(async () => {
       throw new Error("offline");
     }, store);
-    await offline.prepare("calm");
-    for (const line of coachClipLines("calm"))
+    await offline.prepare("encouraging");
+    for (const line of coachClipLines("encouraging"))
       expect(offline.get(line.text)).not.toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe("Coach voice clips", () => {
         new Response("<html>", { headers: { "content-type": "text/html" } }),
       null,
     );
-    await cache.prepare("calm");
-    expect(cache.get(coachClipLines("calm")[0]?.text ?? "")).toBeNull();
+    await cache.prepare("encouraging");
+    expect(cache.get(coachClipLines("encouraging")[0]?.text ?? "")).toBeNull();
   });
 });

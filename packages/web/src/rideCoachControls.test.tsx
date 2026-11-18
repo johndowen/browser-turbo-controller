@@ -8,7 +8,7 @@ const render = (on: boolean, blocked: boolean) =>
     <RideCoachControls
       on={on}
       volume={0.5}
-      coachStyle="calm"
+      coachStyle="encouraging"
       blocked={blocked}
       onToggle={noop}
       onVolume={noop}
@@ -33,7 +33,8 @@ describe("Ride Coach controls", () => {
   it("offers every Coach style with the current one pressed", () => {
     const html = render(false, false);
     expect(html).toContain("Coach style");
-    expect(html).toContain("Drill sergeant");
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Calm/);
+    expect(html).toContain("Aggressive");
+    expect(html).not.toContain("Calm");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Encouraging/);
   });
 });

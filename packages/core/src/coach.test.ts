@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { coachHeadsUp, memoryRideFile, Ride, simulatedTurbo } from "./index.js";
+import {
+  COACH_LINES,
+  coachHeadsUp,
+  memoryRideFile,
+  newCoachHistory,
+  Ride,
+  simulatedTurbo,
+} from "./index.js";
+
+const withAnnounced = (...steps: number[]) => ({
+  ...newCoachHistory(),
+  announced: new Set(steps),
+});
 
 const WORKOUT = `Warmup\n-1m 50%\n\nSets 2x\n-30s 100%\n-30s 50%`;
 
@@ -31,31 +43,29 @@ describe("Coach heads-up", () => {
   it("says nothing until 10 seconds before the next Step", () => {
     const { ride: r, run } = ride();
     run(30);
-    expect(coachHeadsUp(r.state, new Set())).toBeNull();
+    expect(coachHeadsUp(r.state, newCoachHistory())).toBeNull();
   });
-  it("names the target and the length of the coming Step", () => {
+  it("says a fixed heads-up line with no number in it before an interval", () => {
     const { ride: r, run } = ride();
     run(50);
-    const cue = coachHeadsUp(r.state, new Set());
+    const cue = coachHeadsUp(r.state, newCoachHistory());
     expect(cue?.stepIndex).toBe(1);
-    expect(cue?.text).toBe("Next: 30 seconds at 200 watts");
+    expect(COACH_LINES.headsUp.encouraging).toContain(cue?.text);
   });
   it("speaks each heads-up once", () => {
     const { ride: r, run } = ride();
     run(55);
-    expect(coachHeadsUp(r.state, new Set([1]))).toBeNull();
+    expect(coachHeadsUp(r.state, withAnnounced(1))).toBeNull();
   });
-  it("speaks before a recovery Step too", () => {
+  it("says nothing before an easy recovery Step", () => {
     const { ride: r, run } = ride();
     run(80);
-    expect(coachHeadsUp(r.state, new Set([1]))?.text).toBe(
-      "Next: 30 seconds at 100 watts",
-    );
+    expect(coachHeadsUp(r.state, withAnnounced(1))).toBeNull();
   });
   it("is silent while Paused", () => {
     const { ride: r, run } = ride();
     run(55);
     r.pause();
-    expect(coachHeadsUp(r.state, new Set())).toBeNull();
+    expect(coachHeadsUp(r.state, newCoachHistory())).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { RemoteCoach } from "./RemoteCoach.js";
 import { RideCoachControls } from "./RideCoachControls.js";
 
 const noop = () => undefined;
-const base = { on: true, volume: 0.5, style: "calm" } as const;
+const base = { on: true, volume: 0.5, style: "encouraging" } as const;
 
 describe("Coach keyboard shortcuts", () => {
   it("C toggles the Coach", () => {
@@ -29,7 +29,7 @@ describe("Coach line on screen", () => {
       <RideCoachControls
         on
         volume={0.5}
-        coachStyle="calm"
+        coachStyle="encouraging"
         blocked={false}
         line={line}
         onToggle={noop}
@@ -38,8 +38,8 @@ describe("Coach line on screen", () => {
       />,
     );
   it("shows the last spoken cue as a line", () => {
-    expect(render("Next: 1 minute at 200 watts")).toContain(
-      "Next: 1 minute at 200 watts",
+    expect(render("One minute to go. Dig deep, you can do this.")).toContain(
+      "One minute to go. Dig deep, you can do this.",
     );
   });
   it("shows no line before the first cue", () => {
