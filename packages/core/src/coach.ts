@@ -41,17 +41,17 @@ export function newCoachHistory(): CoachHistory {
   };
 }
 
+function cadenceWasLowAfter(history: CoachHistory, cue: CoachCue): boolean {
+  if (cue.kind === "cadenceLow" || cue.kind === "cadenceVeryLow") return true;
+  if (cue.kind === "cadenceGood") return false;
+  return history.cadenceWasLow;
+}
+
 export function afterCue(
   history: CoachHistory,
   cue: CoachCue,
   seconds: number,
 ): CoachHistory {
-  const low =
-    cue.kind === "cadenceLow" || cue.kind === "cadenceVeryLow"
-      ? true
-      : cue.kind === "cadenceGood"
-        ? false
-        : history.cadenceWasLow;
   return {
     announced:
       cue.kind === "heads-up"
@@ -64,7 +64,7 @@ export function afterCue(
     lastAt: seconds,
     lastText: cue.text,
     count: history.count + 1,
-    cadenceWasLow: low,
+    cadenceWasLow: cadenceWasLowAfter(history, cue),
   };
 }
 
@@ -186,6 +186,20 @@ function zoneKind(percentOfFtp: number): CoachLineKind {
   return "zoneVo2";
 }
 
+function sessionKind(last: boolean, secondHalf: boolean): CoachLineKind {
+  if (last) return "sessionLast";
+  if (secondHalf) return "sessionSecondHalf";
+  return "sessionStart";
+}
+
+function cadenceKind(cadence: number, wasLow: boolean): CoachLineKind | null {
+  const t = COACH_TUNING;
+  if (cadence < t.cadenceVeryLowUnder) return "cadenceVeryLow";
+  if (cadence < t.cadenceLowUnder) return "cadenceLow";
+  if (cadence > t.cadenceHighOver) return "cadenceHigh";
+  return wasLow ? "cadenceGood" : null;
+}
+
 const COUNTDOWN_KIND: Record<number, CoachLineKind> = {
   60: "lastMinute",
   30: "lastThirty",
@@ -276,12 +290,7 @@ export function coachCue(
     const last = total > 1 && hardIndex === total - 1;
     const secondHalf =
       total > 1 && current.startSeconds >= state.plan.durationSeconds / 2;
-    const kind: CoachLineKind = last
-      ? "sessionLast"
-      : secondHalf
-        ? "sessionSecondHalf"
-        : "sessionStart";
-    const cue = say([kind], `session:${i}`);
+    const cue = say([sessionKind(last, secondHalf)], `session:${i}`);
     if (cue) return cue;
   }
 
@@ -324,16 +333,7 @@ export function coachCue(
   }
 
   if (sig.cadence !== null) {
-    const kind: CoachLineKind | null =
-      sig.cadence < t.cadenceVeryLowUnder
-        ? "cadenceVeryLow"
-        : sig.cadence < t.cadenceLowUnder
-          ? "cadenceLow"
-          : sig.cadence > t.cadenceHighOver
-            ? "cadenceHigh"
-            : history.cadenceWasLow
-              ? "cadenceGood"
-              : null;
+    const kind = cadenceKind(sig.cadence, history.cadenceWasLow);
     if (kind) {
       const cue = say([kind], `${kind}:${i}:${minute}`);
       if (cue) return cue;
