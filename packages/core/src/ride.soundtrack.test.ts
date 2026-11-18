@@ -75,13 +75,13 @@ describe("the Soundtrack follows the Workout", () => {
     ]);
   });
 
-  it("plays a track to its end without a fade and never repeats a track", () => {
+  it("plays a track to its end without a fade and replays the longest-ago track only once the tier has run out", () => {
     const { run, provider, plays } = ride("-20m 50%");
     run(399);
     expect(plays()).toEqual(["e1", "e2", "e3", "e4"]);
     expect(provider.commands.filter((c) => c.type === "fadeOut")).toEqual([]);
     run(200);
-    expect(plays()).toEqual(["e1", "e2", "e3", "e4"]);
+    expect(plays()).toEqual(["e1", "e2", "e3", "e4", "e1", "e2"]);
   });
 
   it("does not let a 20-second sprint cut the music", () => {

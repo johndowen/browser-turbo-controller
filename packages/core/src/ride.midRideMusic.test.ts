@@ -166,3 +166,20 @@ describe("ducking music for the Coach", () => {
     expect(() => r.duckMusic(true)).not.toThrow();
   });
 });
+
+describe("music never goes silent when an intensity runs out of songs", () => {
+  it("replays the song played longest ago, never the one that just finished, to the end of the Ride", () => {
+    const { run, plays, lines } = ride(true);
+    run(560);
+    const played = plays();
+    const steady = played.filter((id) => id.startsWith("rs"));
+    expect(steady.length).toBeGreaterThan(3);
+    expect(steady.slice(0, 3)).toEqual(["rs1", "rs2", "rs3"]);
+    expect(steady.slice(3)).toEqual(
+      ["rs1", "rs2", "rs3"].slice(0, steady.length - 3),
+    );
+    for (let i = 1; i < played.length; i++)
+      expect(played[i]).not.toBe(played[i - 1]);
+    expect(lines().some((l) => l.type === "music-stopped")).toBe(false);
+  });
+});

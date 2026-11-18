@@ -1088,6 +1088,7 @@ export class Ride {
     const length =
       m.sources[entry.tier].find((track) => track.id === entry.trackId)
         ?.durationSeconds ?? entry.endSecond - entry.startSecond;
+    m.played.delete(entry.trackId);
     m.played.add(entry.trackId);
     m.playing = {
       trackId: entry.trackId,
