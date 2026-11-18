@@ -99,6 +99,24 @@ describe("the Soundtrack follows the Workout", () => {
     expect(plays()[0]).toBe("e1");
   });
 
+  it("starts the next tier's song before a Ramp or step rises into it, without cutting a song that ends naturally", () => {
+    const { run, lines, plays } = ride(FOUR_TIERS);
+    run(234);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(1);
+    expect(plays()).toEqual(["e1", "e2", "e3", "s1"]);
+    const start = lines().filter((l) => l.type === "track-start")[3];
+    expect(start).toMatchObject({ trackId: "s1", workoutSecond: 235 });
+    const natural = ride("-4m 50%\n-4m 80%");
+    natural.run(99);
+    expect(natural.plays()).toEqual(["e1"]);
+    natural.run(1);
+    expect(natural.plays()).toEqual(["e1", "e2"]);
+    expect(
+      natural.provider.commands.filter((c) => c.type === "fadeOut"),
+    ).toEqual([]);
+  });
+
   it("pauses at once and resumes the same track", () => {
     const { r, run, provider } = ride("-5m 50%");
     run(30);
@@ -252,7 +270,7 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
     run(300);
     expect(plays().slice(0, 5)).toEqual(["e1", "e2", "e3", "e4", "s1"]);
     const starts = lines().filter((l) => l.type === "track-start");
-    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 240 });
+    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 235 });
   });
 
   it("Next song is refused when Paused or when the tier has no other track", () => {

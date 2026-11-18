@@ -29,28 +29,29 @@ export class PlayerMusicProvider implements MusicProvider {
 
   play(trackId: string, offsetSeconds: number): void {
     this.queue(async (token) => {
-      await this.o.player.setVolume(token, this.effectiveVolume());
+      await this.o.player.setVolume(token, 0);
       await this.o.player.play(token, trackId, offsetSeconds);
+      await this.rampUp(token);
     });
   }
 
   fadeOut(): void {
     this.queue(async (token) => {
-      const from = this.effectiveVolume();
-      for (let i = FADE_STEPS - 1; i >= 0; i--) {
-        await this.o.player.setVolume(token, (from * i) / FADE_STEPS);
-        await this.o.wait(FADE_MS / FADE_STEPS);
-      }
+      await this.rampDown(token);
       await this.o.player.pause(token);
     });
   }
 
   pause(): void {
-    this.queue((token) => this.o.player.pause(token));
+    this.fadeOut();
   }
 
   resume(): void {
-    this.queue((token) => this.o.player.resume(token));
+    this.queue(async (token) => {
+      await this.o.player.setVolume(token, 0);
+      await this.o.player.resume(token);
+      await this.rampUp(token);
+    });
   }
 
   setVolume(volume: number): void {
@@ -68,6 +69,24 @@ export class PlayerMusicProvider implements MusicProvider {
   onFailure(listener: (message: string) => void): () => void {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
+  }
+
+  private async rampUp(token: string): Promise<void> {
+    for (let i = 1; i <= FADE_STEPS; i++) {
+      await this.o.wait(FADE_MS / FADE_STEPS);
+      await this.o.player.setVolume(
+        token,
+        (this.effectiveVolume() * i) / FADE_STEPS,
+      );
+    }
+  }
+
+  private async rampDown(token: string): Promise<void> {
+    const from = this.effectiveVolume();
+    for (let i = FADE_STEPS - 1; i >= 0; i--) {
+      await this.o.player.setVolume(token, (from * i) / FADE_STEPS);
+      await this.o.wait(FADE_MS / FADE_STEPS);
+    }
   }
 
   private effectiveVolume(): number {
