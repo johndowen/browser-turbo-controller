@@ -1,5 +1,6 @@
 import {
   type AppleMusicAccount,
+  addMissingPlaylistsLabel,
   addSuggestedPlaylists,
   appCreatedPlaylists,
   connectOnly,
@@ -10,6 +11,7 @@ import {
   resetMusicSource,
   type SpotifyAccount,
   SUGGESTED_PLAYLIST_COUNT,
+  shouldOfferMissingPlaylists,
   shouldOfferSuggestedPlaylists,
 } from "@turbo/core";
 import { useState } from "react";
@@ -104,6 +106,7 @@ export function SpotifyConnection({
     redraw((c) => c + 1);
   };
   const offer = shouldOfferSuggestedPlaylists(account, sources);
+  const offerMissing = shouldOfferMissingPlaylists(account, sources);
   const connect = async () => {
     setBusy(true);
     setError(null);
@@ -160,6 +163,13 @@ export function SpotifyConnection({
                   : "Add suggested playlists"}
             </Button>
           </div>
+        </div>
+      ) : null}
+      {offerMissing && !needsReconnect ? (
+        <div className="form-actions">
+          <Button onClick={addPlaylists} disabled={adding}>
+            {adding ? "Adding playlists…" : addMissingPlaylistsLabel(sources)}
+          </Button>
         </div>
       ) : null}
       {connected && removable > 0 ? (
