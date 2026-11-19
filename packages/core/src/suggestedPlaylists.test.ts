@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMissingPlaylistsLabel,
   addSuggestedPlaylists,
   appCreatedPlaylists,
   ENERGY_TIERS,
@@ -7,12 +8,14 @@ import {
   GENRES,
   memoryMusicSourceStore,
   memoryTokenStore,
+  missingSuggestedGenres,
   RECONNECT_MESSAGE,
   removeSuggestedPlaylists,
   SpotifyAccount,
   SpotifyError,
   SUGGESTED_PLAYLIST_COUNT,
   SUGGESTED_TRACKS,
+  shouldOfferMissingPlaylists,
   shouldOfferSuggestedPlaylists,
 } from "./index.js";
 
@@ -221,5 +224,44 @@ describe("removing suggested playlists", () => {
     const result = await removeSuggestedPlaylists(account, store);
     expect(result).toMatchObject({ ok: false, removed: 0, reconnect: true });
     expect(Object.keys(store.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
+  });
+
+  it("a returning Rider with the original playlists is offered only the missing Genres and nothing is duplicated", async () => {
+    const { account, store, link } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const original = { ...store.load() };
+    const kept = Object.fromEntries(
+      Object.entries(original).filter(([k]) =>
+        ["rock", "electronic", "hip-hop", "pop"].includes(
+          k.split("/")[0] ?? "",
+        ),
+      ),
+    );
+    store.save(kept);
+    for (const [key, id] of Object.entries(original))
+      if (!(key in kept)) link.playlists.delete(id);
+    const before = link.playlists.size;
+    expect(shouldOfferMissingPlaylists(account, store)).toBe(true);
+    expect(missingSuggestedGenres(store)).toEqual(
+      GENRES.filter(
+        (g) => !["rock", "electronic", "hip-hop", "pop"].includes(g),
+      ),
+    );
+    expect(addMissingPlaylistsLabel(store)).toBe(
+      `Add playlists for ${GENRES.length - 4} new genres`,
+    );
+    const r = await addSuggestedPlaylists(account, store);
+    expect(r).toEqual({ ok: true, created: (GENRES.length - 4) * 4 });
+    expect(link.playlists.size).toBe(before + (GENRES.length - 4) * 4);
+    for (const [key, id] of Object.entries(kept))
+      expect(store.load()[key]).toBe(id);
+    expect(shouldOfferMissingPlaylists(account, store)).toBe(false);
+  });
+
+  it("does not offer missing playlists to a new Rider with none or a Rider with all", async () => {
+    const { account, store } = await setup();
+    expect(shouldOfferMissingPlaylists(account, store)).toBe(false);
+    await addSuggestedPlaylists(account, store);
+    expect(shouldOfferMissingPlaylists(account, store)).toBe(false);
   });
 });

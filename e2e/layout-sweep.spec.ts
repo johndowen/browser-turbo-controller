@@ -130,6 +130,46 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
   expect(await layoutFaults(page), "Settings with the offer").toEqual([]);
 });
 
+test("Settings fits the width with the add playlists for new genres offer showing", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "spotify-sign-in",
+      JSON.stringify({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: Date.now() + 3_600_000,
+        scope:
+          "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
+      }),
+    );
+    localStorage.setItem(
+      "spotify-music-sources",
+      JSON.stringify({
+        "rock/easy": "p1",
+        "rock/steady": "p2",
+        "rock/hard": "p3",
+        "rock/all-out": "p4",
+      }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Add playlists for \d+ new genres/ }),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Settings with the new genres offer",
+  ).toEqual([]);
+});
+
 test("Settings fits the width with the Music section open", async ({
   page,
 }) => {

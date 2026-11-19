@@ -8,7 +8,12 @@ export interface PreRideMusicProps {
   readonly service: string;
   readonly genre: Genre | "off";
   readonly onGenre: (genre: Genre | "off") => void;
-  readonly problem: { message: string; reconnect: boolean } | null;
+  readonly problem: {
+    message: string;
+    reconnect: boolean;
+    missingPlaylists?: boolean;
+  } | null;
+  readonly addMissingLabel: string | null;
   readonly busy: boolean;
   readonly addError: string | null;
   readonly onOpenSettings: () => void;
@@ -42,6 +47,23 @@ function sourcesPrompt(p: PreRideMusicProps) {
   );
 }
 
+function addMissingButton(p: PreRideMusicProps) {
+  return (
+    <>
+      <div className="preride-actions">
+        <Button onClick={p.onAddPlaylists} disabled={p.busy}>
+          {p.busy ? "Adding playlists…" : p.addMissingLabel}
+        </Button>
+      </div>
+      {p.addError ? (
+        <p role="alert" className="ride-message-bad">
+          {p.addError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function musicBody(p: PreRideMusicProps) {
   if (p.status === "not-connected") {
     return p.problem ? null : (
@@ -50,12 +72,17 @@ function musicBody(p: PreRideMusicProps) {
   }
   if (p.status === "needs-sources") return sourcesPrompt(p);
   return (
-    <FilterBar
-      label="Genre"
-      options={OPTIONS}
-      value={p.genre}
-      onChange={p.onGenre}
-    />
+    <>
+      <FilterBar
+        label="Genre"
+        options={OPTIONS}
+        value={p.genre}
+        onChange={p.onGenre}
+      />
+      {p.addMissingLabel && !p.problem?.missingPlaylists
+        ? addMissingButton(p)
+        : null}
+    </>
   );
 }
 
@@ -73,6 +100,11 @@ export function PreRideMusic(p: PreRideMusicProps) {
             {p.problem.reconnect ? (
               <Button onClick={p.onReconnect} disabled={p.busy}>
                 Reconnect {p.service}
+              </Button>
+            ) : null}
+            {p.problem.missingPlaylists && p.addMissingLabel ? (
+              <Button onClick={p.onAddPlaylists} disabled={p.busy}>
+                {p.busy ? "Adding playlists…" : p.addMissingLabel}
               </Button>
             ) : null}
             {p.status === "not-connected" ? (
