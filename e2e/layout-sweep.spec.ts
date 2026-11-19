@@ -170,6 +170,33 @@ test("Settings fits the width with the add playlists for new genres offer showin
   ).toEqual([]);
 });
 
+test("the pre-Ride Music card fits the width with the add playlists offer and with a Genre that has none", async ({
+  page,
+}) => {
+  await seedStorage(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "country",
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await page.getByRole("button", { name: "Start ride", exact: true }).click();
+  await page.getByRole("button", { name: "Use simulated Turbo" }).click();
+  const offer = page.getByRole("button", {
+    name: /Add playlists for \d+ new genres/,
+  });
+  await expect(offer).toBeVisible();
+  expect(await layoutFaults(page), "pre-Ride with the offer").toEqual([]);
+  await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+  await expect(
+    page.getByText("This Genre has no playlists yet", { exact: false }),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "pre-Ride with the missing Genre problem",
+  ).toEqual([]);
+});
+
 test("Settings fits the width with the Music section open", async ({
   page,
 }) => {
