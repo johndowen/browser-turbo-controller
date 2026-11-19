@@ -35,5 +35,6 @@
     {
       "shot": "preride-music-genre"
     }
-  ]
+  ],
+  "fakeSpotify": true
 }
