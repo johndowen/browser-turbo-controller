@@ -9,6 +9,7 @@ import {
   configureProvider,
   elevenLabsSynthesizer,
   generateClips,
+  LIST_FILE,
   report,
   writeClipList,
 } from "./generate.mjs";
@@ -132,7 +133,7 @@ test("the readable clip list matches the lines the generator is given", async ()
   const lines = (await allLines()).slice(0, 5);
   const outDir = await mkdtemp(join(tmpdir(), "clips-"));
   await writeClipList({ lines, outDir });
-  const text = await readFile(join(outDir, "clips.txt"), "utf8");
+  const text = await readFile(join(outDir, LIST_FILE), "utf8");
   assert.equal(text, clipList(lines));
   assert.deepEqual(
     text.trim().split("\n"),
