@@ -53,14 +53,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Fast-forward release to this commit
-        run: |
-          if git ls-remote --exit-code --heads origin release >/dev/null; then
-            git fetch origin release
-            if git merge-base --is-ancestor "$GITHUB_SHA" origin/release; then
-              echo "release already contains $GITHUB_SHA"; exit 0
-            fi
-          fi
-          git push origin "$GITHUB_SHA:refs/heads/release"
+      - name: Advance release with a commit authored as the owner
+        id: release
+        env:
+          RELEASE_AUTHOR_NAME: ${{ vars.RELEASE_AUTHOR_NAME }}
+          RELEASE_AUTHOR_EMAIL: ${{ vars.RELEASE_AUTHOR_EMAIL }}
+        run: node scripts/ci/release-commit.mjs
       - name: Deploy release to Vercel production
+        if: steps.release.outputs.released == 'true'
         run: gh workflow run deploy.yml --ref release
