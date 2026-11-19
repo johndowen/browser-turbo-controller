@@ -6,7 +6,8 @@ describe("Coach clips", () => {
   it("lists a clip for every phrase-bank line of a style, expanding countdown marks", () => {
     for (const { value } of COACH_STYLES) {
       const lines = coachClipLines(value);
-      expect(lines.some((l) => l.text.includes("30 seconds"))).toBe(true);
+      expect(lines.length).toBeGreaterThan(50);
+      expect(lines.some((l) => l.text.includes("Thirty seconds"))).toBe(true);
       expect(lines.some((l) => l.text.includes("{n}"))).toBe(false);
       expect(new Set(lines.map((l) => l.id)).size).toBe(lines.length);
     }

@@ -15,12 +15,12 @@ import {
 
 const WORKOUT = `Main\n-1m 100%\n\nRecover\n-1m 50%\n\nHard\n-1m 120%`;
 
-function session() {
+function session(workout = WORKOUT) {
   const turbo = simulatedTurbo();
   let now = 1_700_000_000_000;
   const result = Ride.start({
     name: "W",
-    text: WORKOUT,
+    text: workout,
     ftp: 200,
     turbo,
     heartRateStrap: null,
@@ -43,27 +43,30 @@ function session() {
       }
     }
   };
-  return { ride: result.ride, run, spoken };
+  return { ride: result.ride, run, spoken, turbo };
 }
 
 describe("Coach follows the Ride", () => {
-  it("speaks the adjusted target after an Intensity Adjustment", () => {
-    const s = session();
+  it("judges power against the adjusted target after an Intensity Adjustment", () => {
+    const s = session("Main\n-5m 100%");
+    s.turbo.setPower(100);
     s.run(3);
-    for (let i = 0; i < 10; i++) s.ride.adjust(1);
+    for (let i = 0; i < 25; i++) s.ride.adjust(1);
     s.run(60);
-    const headsUp = s.spoken.find((c) => c.kind === "heads-up");
-    expect(headsUp?.text).toContain("110 watts");
+    expect(s.spoken.some((c) => c.kind === "powerBelow")).toBe(true);
   });
 
   it("cues the Step the Rider is in after a Step is skipped", () => {
     const s = session();
     s.run(20);
     s.ride.skip();
+    const before = s.spoken.length;
     s.run(2);
-    expect(s.spoken.filter((c) => c.kind === "release")).toEqual([]);
+    expect(s.spoken.slice(before).filter((c) => c.kind === "release")).toEqual(
+      [],
+    );
     s.run(50);
-    expect(s.spoken.every((c) => c.stepIndex >= 1)).toBe(true);
+    expect(s.spoken.slice(before).every((c) => c.stepIndex >= 1)).toBe(true);
     expect(s.spoken.at(-1)?.stepIndex).toBe(2);
   });
 
