@@ -130,6 +130,73 @@ test("Settings fits the width with the Spotify playlist offer showing", async ({
   expect(await layoutFaults(page), "Settings with the offer").toEqual([]);
 });
 
+test("Settings fits the width with the add playlists for new genres offer showing", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "spotify-sign-in",
+      JSON.stringify({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresAt: Date.now() + 3_600_000,
+        scope:
+          "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
+      }),
+    );
+    localStorage.setItem(
+      "spotify-music-sources",
+      JSON.stringify({
+        "rock/easy": "p1",
+        "rock/steady": "p2",
+        "rock/hard": "p3",
+        "rock/all-out": "p4",
+      }),
+    );
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page
+    .locator(".section", { hasText: "Connections" })
+    .locator("summary")
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: /Add playlists for \d+ new genres/ }),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Settings with the new genres offer",
+  ).toEqual([]);
+});
+
+test("the pre-Ride Music card fits the width with the add playlists offer and with a Genre that has none", async ({
+  page,
+}) => {
+  await seedStorage(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "country",
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await page.getByRole("button", { name: "Start ride", exact: true }).click();
+  await page.getByRole("button", { name: "Use simulated Turbo" }).click();
+  const offer = page.getByRole("button", {
+    name: /Add playlists for \d+ new genres/,
+  });
+  await expect(offer).toBeVisible();
+  expect(await layoutFaults(page), "pre-Ride with the offer").toEqual([]);
+  await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+  await expect(
+    page.getByText("This Genre has no playlists yet", { exact: false }),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "pre-Ride with the missing Genre problem",
+  ).toEqual([]);
+});
+
 test("Settings fits the width with the Music section open", async ({
   page,
 }) => {
@@ -1334,6 +1401,10 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
   page,
 }) => {
   await completeSetup(page);
+  await saveWorkout(page, "Sweep steady", "Steady\n-30m Z2 HR");
+  await mainMenu(page)
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
   await mainMenu(page)
     .getByRole("button", { name: "Workouts", exact: true })
     .click();

@@ -47,13 +47,14 @@ describe("Main Zone", () => {
 
 describe("Duration band", () => {
   const minutes = (m: number) => m * 60;
-  it("has five bands", () => {
+  it("has six bands", () => {
     expect(DURATION_BANDS.map((b) => b.label)).toEqual([
       "Under 30",
       "30 to 45",
       "45 to 60",
       "60 to 90",
-      "Over 90",
+      "90 to 120",
+      "Over 120",
     ]);
   });
 
@@ -65,7 +66,10 @@ describe("Duration band", () => {
     expect(id(45)).toBe("45-60");
     expect(id(60)).toBe("60-90");
     expect(id(90)).toBe("60-90");
-    expect(id(90.1)).toBe("over-90");
+    expect(id(90.1)).toBe("90-120");
+    expect(id(120)).toBe("90-120");
+    expect(id(120.1)).toBe("over-120");
+    expect(id(200)).toBe("over-120");
     expect(id(0)).toBe("under-30");
   });
 });

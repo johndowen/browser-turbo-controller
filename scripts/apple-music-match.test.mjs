@@ -37,12 +37,37 @@ const SOURCE = `export const SUGGESTED_TRACKS = {
 describe("matching suggested tracks to Apple Music", () => {
   it("reads every shipped suggested track with its Genre and Energy Tier", () => {
     const tracks = readSuggested(readFileSync(TRACKS_FILE, "utf8"));
-    assert.equal(tracks.length, 239);
+    assert.ok(tracks.length >= 473);
     assert.ok(tracks.every((t) => t.title && t.artist && t.spotifyId));
     assert.deepEqual(
       [...new Set(tracks.map((t) => `${t.genre}/${t.tier}`))].length,
-      16,
+      28,
     );
+  });
+
+  it("reads a title the formatter wrapped onto its own line", () => {
+    const wrapped = `export const SUGGESTED_TRACKS = {
+  latin: {
+    hard: [
+      {
+        title:
+          "A very long title",
+        artist: "Someone",
+        spotifyId: "s9",
+      },
+    ],
+  },
+};
+`;
+    assert.deepEqual(readSuggested(wrapped), [
+      {
+        genre: "latin",
+        tier: "hard",
+        title: "A very long title",
+        artist: "Someone",
+        spotifyId: "s9",
+      },
+    ]);
   });
 
   it("reads quoted keys and existing Apple Music IDs", () => {

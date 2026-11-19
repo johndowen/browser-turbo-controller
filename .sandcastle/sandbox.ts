@@ -6,6 +6,7 @@ import { bwrap } from "@ai-hero/sandcastle/sandboxes/bwrap";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { seatbelt } from "@ai-hero/sandcastle/sandboxes/seatbelt";
 import { factorySetting } from "./factorySetting.ts";
+import { spotifyEnv } from "./spotifyEnv.ts";
 
 export const SANDBOX_KINDS = ["seatbelt", "bwrap", "docker"] as const;
 export type SandboxKind = (typeof SANDBOX_KINDS)[number];
@@ -94,21 +95,31 @@ export interface NativeExtras {
   claudeTmp?: string;
 }
 
+export function sandboxEnv(
+  e2ePort: number,
+  browsers: string | undefined,
+  readSetting?: (key: string) => string | undefined,
+): Record<string, string> {
+  const env: Record<string, string> = {
+    E2E_PORT: String(e2ePort),
+    ...spotifyEnv(readSetting),
+  };
+  if (browsers) env.PLAYWRIGHT_BROWSERS_PATH = browsers;
+  return env;
+}
+
 export function sandboxFor(
   kind: SandboxKind,
   image: string,
   extras: NativeExtras = { e2ePort: 4174 },
 ) {
-  if (kind === "docker") return docker({ imageName: image });
+  if (kind === "docker") return docker({ imageName: image, env: spotifyEnv() });
   const browsers = playwrightBrowsersPath(
     process.platform,
     process.env,
     homedir(),
   );
-  const env: Record<string, string> = {
-    PLAYWRIGHT_BROWSERS_PATH: browsers,
-    E2E_PORT: String(extras.e2ePort),
-  };
+  const env = sandboxEnv(extras.e2ePort, browsers);
   const mounts = [
     { hostPath: browsers, sandboxPath: browsers, readonly: true },
   ];

@@ -1,6 +1,7 @@
 import {
   type ActionResult,
   type AppleMusicAccount,
+  addMissingPlaylistsLabel,
   addSuggestedPlaylists,
   applyRemoteCommand,
   connectedMusicService,
@@ -32,6 +33,7 @@ import {
   type RideState,
   remoteStatus,
   type SpotifyAccount,
+  shouldOfferMissingPlaylists,
   simulatedHeartRateStrap,
   simulatedTurbo,
   type Turbo,
@@ -399,6 +401,7 @@ export function RideScreen({
       message: string;
       reconnect: boolean;
       service: MusicService;
+      missingPlaylists?: boolean;
     } | null;
     addError: string | null;
   }>({ busy: false, problem: null, addError: null });
@@ -416,6 +419,14 @@ export function RideScreen({
     return "ready";
   };
   const status = musicStatus();
+  const addMissingLabel =
+    status === "ready" &&
+    service === "spotify" &&
+    spotify &&
+    musicSources &&
+    shouldOfferMissingPlaylists(spotify, musicSources)
+      ? addMissingPlaylistsLabel(musicSources)
+      : null;
 
   const addPlaylists = async () => {
     if (!spotify || !musicSources) return;
@@ -514,6 +525,7 @@ export function RideScreen({
             message: prepared.message,
             reconnect: prepared.reconnect,
             service,
+            missingPlaylists: prepared.missingPlaylists === true,
           },
           addError: null,
         });
@@ -663,6 +675,7 @@ export function RideScreen({
                     setup.problem?.service ?? service ?? "spotify"
                   ],
                 problem: setup.problem,
+                addMissingLabel,
                 busy: setup.busy,
                 addError: setup.addError,
                 onOpenSettings: () => onOpenSettings?.(),

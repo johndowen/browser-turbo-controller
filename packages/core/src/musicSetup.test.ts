@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   fakeSpotifyLink,
   fakeSpotifyPlayer,
+  MISSING_PLAYLISTS_MESSAGE,
   memoryMusicSourceStore,
   memoryTokenStore,
   NO_SOURCE_MESSAGE,
@@ -242,6 +243,17 @@ describe("preparing music as PreRide is left", () => {
       kind: "problem",
       message: "Music needs Spotify Premium.",
       reconnect: false,
+    });
+  });
+
+  it("returning Rider choosing a Genre with no playlists yet is told they are missing, not that they could not be read", async () => {
+    const s = await setup();
+    s.sources.save({ "pop/easy": "x" });
+    expect(await prepare(s)).toEqual({
+      kind: "problem",
+      message: MISSING_PLAYLISTS_MESSAGE,
+      reconnect: false,
+      missingPlaylists: true,
     });
   });
 

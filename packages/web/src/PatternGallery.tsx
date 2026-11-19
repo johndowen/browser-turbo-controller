@@ -46,7 +46,7 @@ export function PatternGallery({
         ? ZONES.map((zone) => (
             <div key={zone.id}>
               <h3 className="wk-muted">{zone.name}</h3>
-              <ul className="wk-gallery__list">
+              <ul className="wk-gallery__list wk-gallery__list--starters">
                 {STARTER_WORKOUTS.filter(
                   (w) => mainZone(w.text)?.id === zone.id,
                 ).map((w) => (
@@ -54,6 +54,7 @@ export function PatternGallery({
                     <Button onClick={() => onChooseStarter(w.id)}>
                       {w.name}
                     </Button>
+                    <small className="wk-muted">{w.purpose}</small>
                   </li>
                 ))}
               </ul>

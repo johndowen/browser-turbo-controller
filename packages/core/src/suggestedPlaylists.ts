@@ -61,6 +61,43 @@ export function shouldOfferSuggestedPlaylists(
   return account.connected && Object.keys(store.load()).length === 0;
 }
 
+export function missingSuggestedGenres(store: MusicSourceStore): Genre[] {
+  const map = store.load();
+  return GENRES.filter((genre) =>
+    ENERGY_TIERS.some((tier) => !map[musicSourceKey(genre, tier)]),
+  );
+}
+
+export function genreIsMissingPlaylists(
+  store: MusicSourceStore,
+  genre: Genre,
+): boolean {
+  const map = store.load();
+  return (
+    Object.keys(map).length > 0 &&
+    ENERGY_TIERS.every((tier) => !map[musicSourceKey(genre, tier)])
+  );
+}
+
+export function shouldOfferMissingPlaylists(
+  account: SpotifyAccount,
+  store: MusicSourceStore,
+): boolean {
+  return (
+    account.connected &&
+    Object.keys(store.load()).length > 0 &&
+    missingSuggestedGenres(store).length > 0
+  );
+}
+
+export function addMissingPlaylistsLabel(store: MusicSourceStore): string {
+  const n = missingSuggestedGenres(store).length;
+  return `Add playlists for ${n} new ${n === 1 ? "genre" : "genres"}`;
+}
+
+export const MISSING_PLAYLISTS_MESSAGE =
+  "This Genre has no playlists yet. Add them to ride with it, or choose another Genre.";
+
 export async function ensureSuggestedPlaylist(
   link: SpotifyLink,
   token: string,

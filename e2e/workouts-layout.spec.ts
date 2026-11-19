@@ -133,7 +133,7 @@ for (const theme of ["Dark", "Light"] as const) {
         .click();
       await page
         .getByRole("group", { name: "Duration", exact: true })
-        .getByRole("button", { name: "Over 90", exact: true })
+        .getByRole("button", { name: "Over 120", exact: true })
         .click();
       const clear = page.getByRole("button", { name: "Clear filters" });
       await expect(clear).toBeVisible();

@@ -47,7 +47,8 @@ export const DURATION_BANDS: readonly DurationBand[] = [
   { id: "30-45", label: "30 to 45" },
   { id: "45-60", label: "45 to 60" },
   { id: "60-90", label: "60 to 90" },
-  { id: "over-90", label: "Over 90" },
+  { id: "90-120", label: "90 to 120" },
+  { id: "over-120", label: "Over 120" },
 ];
 
 export function durationBand(durationSeconds: number): DurationBand {
@@ -57,6 +58,7 @@ export function durationBand(durationSeconds: number): DurationBand {
   else if (minutes < 45) index = 1;
   else if (minutes < 60) index = 2;
   else if (minutes <= 90) index = 3;
-  else index = 4;
+  else if (minutes <= 120) index = 4;
+  else index = 5;
   return DURATION_BANDS[index] as DurationBand;
 }

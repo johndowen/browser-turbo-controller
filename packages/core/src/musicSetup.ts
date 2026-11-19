@@ -12,7 +12,12 @@ import {
   type SpotifyAccount,
   SpotifyError,
 } from "./spotify.js";
-import { type MusicSourceStore, musicSourceKey } from "./suggestedPlaylists.js";
+import {
+  genreIsMissingPlaylists,
+  MISSING_PLAYLISTS_MESSAGE,
+  type MusicSourceStore,
+  musicSourceKey,
+} from "./suggestedPlaylists.js";
 import type { Genre } from "./suggestedTracks.js";
 
 export type SpotifyPlayer = TokenPlayer;
@@ -49,6 +54,7 @@ export type MusicSetup =
       readonly kind: "problem";
       readonly message: string;
       readonly reconnect: boolean;
+      readonly missingPlaylists?: boolean;
     };
 
 export const NO_SOURCE_MESSAGE =
@@ -83,6 +89,13 @@ export async function prepareMusic(options: {
       reconnect: lost,
     };
   }
+  if (genreIsMissingPlaylists(options.sources, genre))
+    return {
+      kind: "problem",
+      message: MISSING_PLAYLISTS_MESSAGE,
+      reconnect: false,
+      missingPlaylists: true,
+    };
   const map = options.sources.load();
   const tracksFor = async (tier: EnergyTier): Promise<readonly Track[]> => {
     const playlist = map[musicSourceKey(genre, tier)];
