@@ -19,7 +19,12 @@ import {
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
-import { builtInMoments, clearCoachLog, readCoachLog } from "./coachLog.js";
+import {
+  builtInMoments,
+  type CoachDelivery,
+  clearCoachLog,
+  readCoachLog,
+} from "./coachLog.js";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
@@ -254,6 +259,18 @@ export function RideHistory({
   );
 }
 
+const VOICE_LABEL: Record<CoachDelivery["voice"], string> = {
+  clip: "Recorded clip",
+  "built-in": "Built-in voice",
+  none: "Not spoken",
+};
+
+const CLIP_NOTE: Record<CoachDelivery["clip"], string> = {
+  played: "",
+  missing: " · clip missing",
+  failed: " · clip failed",
+};
+
 export function CoachLog({ rideId }: { rideId: string }) {
   const [onlyBuiltIn, setOnlyBuiltIn] = useState(false);
   const all = readCoachLog(rideId);
@@ -286,16 +303,8 @@ export function CoachLog({ rideId }: { rideId: string }) {
             <small>
               {e.tone ?? "Coach"}
               {" · "}
-              {e.voice === "clip"
-                ? "Recorded clip"
-                : e.voice === "built-in"
-                  ? "Built-in voice"
-                  : "Not spoken"}
-              {e.clip === "missing"
-                ? " · clip missing"
-                : e.clip === "failed"
-                  ? " · clip failed"
-                  : ""}
+              {VOICE_LABEL[e.voice]}
+              {CLIP_NOTE[e.clip]}
             </small>
           </li>
         ))}
