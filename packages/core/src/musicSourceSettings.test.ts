@@ -10,7 +10,9 @@ import {
   parsePlaylistLink,
   replaceMusicSource,
   resetMusicSource,
+  restoreMusicSource,
   SpotifyAccount,
+  unreadableMusicSources,
 } from "./index.js";
 
 async function setup() {
@@ -84,5 +86,58 @@ describe("Music Source in Settings", () => {
     });
     expect(store.load()["rock/hard"]).toBe(before);
     expect(describeMusicSource(store, "rock", "hard").replaced).toBe(false);
+  });
+});
+
+describe("Music Source repair in Settings", () => {
+  it("lists a deleted or emptied Music Source as needing repair and Restore fixes only it", async () => {
+    const { link, account, store } = await setup();
+    const gone = store.load()["rock/hard"] ?? "";
+    const empty = store.load()["pop/easy"] ?? "";
+    const other = store.load()["rock/easy"] ?? "";
+    link.playlists.delete(gone);
+    const emptied = link.playlists.get(empty);
+    if (emptied) emptied.tracks = [];
+    expect(await unreadableMusicSources(account, store)).toEqual(
+      new Set(["rock/hard", "pop/easy"]),
+    );
+    const r = await restoreMusicSource(account, store, "rock", "hard");
+    expect(r.ok).toBe(true);
+    expect(await unreadableMusicSources(account, store)).toEqual(
+      new Set(["pop/easy"]),
+    );
+    expect(store.load()["rock/easy"]).toBe(other);
+    expect(store.load()["pop/easy"]).toBe(empty);
+  });
+
+  it("Restore on an emptied playlist refills it without creating a duplicate", async () => {
+    const { link, account, store } = await setup();
+    const id = store.load()["pop/easy"] ?? "";
+    const emptied = link.playlists.get(id);
+    if (emptied) emptied.tracks = [];
+    const count = link.playlists.size;
+    await restoreMusicSource(account, store, "pop", "easy");
+    expect(link.playlists.size).toBe(count);
+    expect(store.load()["pop/easy"]).toBe(id);
+    expect(link.playlists.get(id)?.tracks.length).toBeGreaterThan(0);
+  });
+
+  it("a replaced playlist that was deleted needs repair and Restore returns to the suggested playlist", async () => {
+    const { link, account, store } = await setup();
+    link.playlists.set("mine123", { name: "My rides", tracks: ["t1"] });
+    await replaceMusicSource(
+      account,
+      store,
+      "rock",
+      "hard",
+      "spotify:playlist:mine123",
+    );
+    link.playlists.delete("mine123");
+    expect(
+      (await unreadableMusicSources(account, store)).has("rock/hard"),
+    ).toBe(true);
+    await restoreMusicSource(account, store, "rock", "hard");
+    expect(describeMusicSource(store, "rock", "hard").replaced).toBe(false);
+    expect((await unreadableMusicSources(account, store)).size).toBe(0);
   });
 });

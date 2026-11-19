@@ -31,6 +31,7 @@ import {
   SUGGESTED_TRACKS,
   simulatedTurbo,
   suggestedAppleMusicIds,
+  unreadableAppleMusicSources,
 } from "./index.js";
 import { parseRideLines } from "./ride.js";
 
@@ -432,5 +433,30 @@ describe("the Ride File names the Music Service", () => {
       (l) => l.type === "soundtrack-plan",
     );
     expect(plan).toMatchObject({ service: "apple-music", genre: "rock" });
+  });
+});
+
+describe("Apple Music repair in Settings", () => {
+  it("a deleted replaced playlist needs repair and Reset clears it", async () => {
+    const link = fakeAppleMusicLink();
+    link.playlists.set("library:p.abc", { name: "Mine", tracks: ["s1"] });
+    const account = new AppleMusicAccount(link, memoryAppleMusicTokenStore());
+    await account.connect();
+    const store = memoryMusicSourceStore();
+    const r = await replaceAppleMusicSource(
+      account,
+      store,
+      "rock",
+      "hard",
+      "https://music.apple.com/library/playlist/x/p.abc",
+    );
+    expect(r.ok).toBe(true);
+    expect((await unreadableAppleMusicSources(account, store)).size).toBe(0);
+    link.playlists.delete("library:p.abc");
+    expect(await unreadableAppleMusicSources(account, store)).toEqual(
+      new Set(["rock/hard"]),
+    );
+    resetAppleMusicSource(store, "rock", "hard");
+    expect((await unreadableAppleMusicSources(account, store)).size).toBe(0);
   });
 });

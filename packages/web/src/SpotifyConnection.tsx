@@ -9,12 +9,14 @@ import {
   removeSuggestedPlaylists,
   replaceMusicSource,
   resetMusicSource,
+  restoreMusicSource,
   type SpotifyAccount,
   SUGGESTED_PLAYLIST_COUNT,
   shouldOfferMissingPlaylists,
   shouldOfferSuggestedPlaylists,
+  unreadableMusicSources,
 } from "@turbo/core";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import {
@@ -34,6 +36,8 @@ export function spotifySourceActions(
     replace: (genre, tier, link) =>
       replaceMusicSource(account, sources, genre, tier, link),
     reset: (genre, tier) => resetMusicSource(account, sources, genre, tier),
+    restore: (genre, tier) => restoreMusicSource(account, sources, genre, tier),
+    unreadable: () => unreadableMusicSources(account, sources),
   };
 }
 
@@ -105,6 +109,10 @@ export function SpotifyConnection({
     }
     redraw((c) => c + 1);
   };
+  const actions = useMemo(
+    () => spotifySourceActions(account, sources),
+    [account, sources],
+  );
   const offer = shouldOfferSuggestedPlaylists(account, sources);
   const offerMissing = shouldOfferMissingPlaylists(account, sources);
   const connect = async () => {
@@ -194,11 +202,7 @@ export function SpotifyConnection({
           {error}
         </p>
       ) : null}
-      {connected && !offer ? (
-        <MusicSourcesSettings
-          actions={spotifySourceActions(account, sources)}
-        />
-      ) : null}
+      {connected && !offer ? <MusicSourcesSettings actions={actions} /> : null}
     </section>
   );
 }

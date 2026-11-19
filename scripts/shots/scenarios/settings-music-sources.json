@@ -28,5 +28,6 @@
     {
       "shot": "settings-music-sources"
     }
-  ]
+  ],
+  "fakeSpotify": true
 }

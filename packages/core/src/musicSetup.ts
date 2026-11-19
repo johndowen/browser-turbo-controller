@@ -58,7 +58,7 @@ export type MusicSetup =
     };
 
 export const NO_SOURCE_MESSAGE =
-  "A Music Source for this Genre could not be read. Choose Off, or check your playlists in Settings.";
+  "A Music Source for this Genre could not be read. Choose Off, or open Settings, then Music, and use Restore on the playlist that needs repair.";
 
 export async function prepareMusic(options: {
   readonly account: SpotifyAccount;

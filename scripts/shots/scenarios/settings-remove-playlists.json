@@ -19,5 +19,6 @@
     { "click": "Remove suggested playlists" },
     { "shot": "settings-remove-playlists-confirm" },
     { "click": "Cancel" }
-  ]
+  ],
+  "fakeSpotify": true
 }

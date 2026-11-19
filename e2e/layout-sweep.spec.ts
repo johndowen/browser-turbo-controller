@@ -200,6 +200,12 @@ test("the pre-Ride Music card fits the width with the add playlists offer and wi
 test("Settings fits the width with the Music section open", async ({
   page,
 }) => {
+  await page.route("https://api.spotify.com/v1/me/playlists*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ items: [], next: null }),
+    }),
+  );
   await page.addInitScript(() => {
     localStorage.setItem(
       "spotify-sign-in",
@@ -226,13 +232,17 @@ test("Settings fits the width with the Music section open", async ({
     .locator("summary")
     .first()
     .click();
-  await page.getByText("Rock", { exact: true }).click();
+  await page.getByText(/^Rock/).first().click();
   await expect(
     page.getByRole("button", { name: "Reset to suggested" }),
   ).toBeVisible();
-  expect(await layoutFaults(page), "Settings with the Music section").toEqual(
-    [],
-  );
+  await expect(
+    page.getByRole("button", { name: "Restore" }).first(),
+  ).toBeVisible();
+  expect(
+    await layoutFaults(page),
+    "Settings with the Music section and a Restore action",
+  ).toEqual([]);
 });
 
 test("Settings fits the width with the remove playlists control and its confirmation", async ({
