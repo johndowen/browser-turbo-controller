@@ -83,6 +83,45 @@ export async function replaceMusicSource(
   }
 }
 
+export async function unreadableMusicSources(
+  account: SpotifyAccount,
+  store: MusicSourceStore,
+): Promise<ReadonlySet<string>> {
+  const bad = new Set<string>();
+  const map = store.load();
+  const entries = Object.entries(map).filter(
+    ([key]) => !key.startsWith("replaced/"),
+  );
+  if (entries.length === 0) return bad;
+  try {
+    const token = await account.accessToken();
+    if (!token) return bad;
+    const own = new Set(
+      (await account.spotifyLink.ownPlaylists(token)).map((p) => p.id),
+    );
+    for (const [key, id] of entries) {
+      if (!own.has(id)) {
+        bad.add(key);
+        continue;
+      }
+      const tracks = await account.spotifyLink.playlistTracks(token, id);
+      if (!tracks.some((t) => t.durationSeconds > 0)) bad.add(key);
+    }
+  } catch {
+    return new Set();
+  }
+  return bad;
+}
+
+export async function restoreMusicSource(
+  account: SpotifyAccount,
+  store: MusicSourceStore,
+  genre: Genre,
+  tier: EnergyTier,
+): Promise<MusicSourceChange> {
+  return resetMusicSource(account, store, genre, tier);
+}
+
 export async function resetMusicSource(
   account: SpotifyAccount,
   store: MusicSourceStore,

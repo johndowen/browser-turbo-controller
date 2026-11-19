@@ -241,6 +241,32 @@ export async function replaceAppleMusicSource(
   }
 }
 
+export async function unreadableAppleMusicSources(
+  account: AppleMusicAccount,
+  store: MusicSourceStore,
+): Promise<ReadonlySet<string>> {
+  const bad = new Set<string>();
+  const token = account.userToken();
+  if (!token) return bad;
+  const map = store.load();
+  for (const [key, value] of Object.entries(map)) {
+    if (key.startsWith("replaced/")) continue;
+    const ref = decodeRef(value);
+    if (!ref) {
+      bad.add(key);
+      continue;
+    }
+    try {
+      const playlist = await account.appleMusicLink.playlist(token, ref);
+      if (!playlist.tracks.some((t) => t.durationSeconds > 0)) bad.add(key);
+    } catch (e) {
+      if (e instanceof AppleMusicError && e.kind === "unavailable")
+        bad.add(key);
+    }
+  }
+  return bad;
+}
+
 export function resetAppleMusicSource(
   store: MusicSourceStore,
   genre: Genre,
@@ -255,7 +281,7 @@ export function resetAppleMusicSource(
 }
 
 export const APPLE_NO_SOURCE_MESSAGE =
-  "A Music Source for this Genre could not be read. Choose Off, or check your Music Sources in Settings.";
+  "A Music Source for this Genre could not be read. Choose Off, or open Settings, then Music, and use Restore on the Music Source that needs repair.";
 
 export async function prepareAppleMusic(options: {
   readonly account: AppleMusicAccount;

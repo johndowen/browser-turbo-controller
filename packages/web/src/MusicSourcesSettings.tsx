@@ -6,9 +6,10 @@ import {
   type Genre,
   type MusicSourceChange,
   type MusicSourceView,
+  musicSourceKey,
   TIER_LABELS,
 } from "@turbo/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "./components.js";
 
 export interface MusicSourceActions {
@@ -22,17 +23,21 @@ export interface MusicSourceActions {
     link: string,
   ): Promise<MusicSourceChange>;
   reset(genre: Genre, tier: EnergyTier): Promise<MusicSourceChange>;
+  restore(genre: Genre, tier: EnergyTier): Promise<MusicSourceChange>;
+  unreadable(): Promise<ReadonlySet<string>>;
 }
 
 function TierRow({
   actions,
   genre,
   tier,
+  needsRepair,
   onChange,
 }: {
   actions: MusicSourceActions;
   genre: Genre;
   tier: EnergyTier;
+  needsRepair: boolean;
   onChange: () => void;
 }) {
   const [link, setLink] = useState("");
@@ -60,6 +65,12 @@ function TierRow({
             : actions.suggestedLabel}
         </span>
       </p>
+      {needsRepair ? (
+        <p className="msg--error">
+          This playlist was deleted, is empty or cannot be read. Restore it to
+          ride with this Genre and Energy Tier.
+        </p>
+      ) : null}
       <label htmlFor={id}>{actions.service} playlist link</label>
       <input
         id={id}
@@ -75,6 +86,14 @@ function TierRow({
         >
           Replace
         </Button>
+        {needsRepair ? (
+          <Button
+            disabled={busy}
+            onClick={() => run(() => actions.restore(genre, tier))}
+          >
+            Restore
+          </Button>
+        ) : null}
         {view.replaced ? (
           <Button
             disabled={busy}
@@ -98,7 +117,18 @@ export function MusicSourcesSettings({
 }: {
   actions: MusicSourceActions;
 }) {
-  const [, redraw] = useState(0);
+  const [version, setVersion] = useState(0);
+  const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    let live = true;
+    void version;
+    actions.unreadable().then((keys) => {
+      if (live) setBroken(keys);
+    });
+    return () => {
+      live = false;
+    };
+  }, [actions, version]);
   return (
     <section className="form-stack" aria-label="Music">
       <p>
@@ -110,14 +140,20 @@ export function MusicSourcesSettings({
       </p>
       {GENRES.map((genre) => (
         <details key={genre} className="settings__disclosure">
-          <summary>{GENRE_LABELS[genre]}</summary>
+          <summary>
+            {GENRE_LABELS[genre]}
+            {ENERGY_TIERS.some((t) => broken.has(musicSourceKey(genre, t)))
+              ? " · needs repair"
+              : ""}
+          </summary>
           {ENERGY_TIERS.map((tier) => (
             <TierRow
               key={tier}
               actions={actions}
               genre={genre}
               tier={tier}
-              onChange={() => redraw((n) => n + 1)}
+              needsRepair={broken.has(musicSourceKey(genre, tier))}
+              onChange={() => setVersion((n) => n + 1)}
             />
           ))}
         </details>

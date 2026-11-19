@@ -6,8 +6,9 @@ import {
   replaceAppleMusicSource,
   resetAppleMusicSource,
   type SpotifyAccount,
+  unreadableAppleMusicSources,
 } from "@turbo/core";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "./components.js";
 import {
   type MusicSourceActions,
@@ -29,6 +30,11 @@ function appleMusicSourceActions(
       resetAppleMusicSource(sources, genre, tier);
       return { ok: true };
     },
+    restore: async (genre, tier) => {
+      resetAppleMusicSource(sources, genre, tier);
+      return { ok: true };
+    },
+    unreadable: () => unreadableAppleMusicSources(account, sources),
   };
 }
 
@@ -46,6 +52,10 @@ export function AppleMusicConnection({
   const [, redraw] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const actions = useMemo(
+    () => appleMusicSourceActions(account, sources),
+    [account, sources],
+  );
   const connected = account.connected;
   const changed = () => {
     redraw((n) => n + 1);
@@ -94,11 +104,7 @@ export function AppleMusicConnection({
           {error}
         </p>
       ) : null}
-      {connected ? (
-        <MusicSourcesSettings
-          actions={appleMusicSourceActions(account, sources)}
-        />
-      ) : null}
+      {connected ? <MusicSourcesSettings actions={actions} /> : null}
     </section>
   );
 }
