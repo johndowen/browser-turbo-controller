@@ -21,3 +21,7 @@ Release used to run the whole CI again on every merge, which cost about seven mi
 **What this trusts.** Anyone who can run a CI job in this repo can create an artifact of that name, but only after every check passed on that tree, and a tree with a weakened `ci.yml` is a different tree from the reviewed one. The `production` environment boundary is unchanged: only `release` reads it, and `deploy.yml` still builds with the production variables, so it is not shared with CI's build.
 
 Pull requests now build once and share that build between the installable-app check, the end-to-end suite and the screenshot suite, which run in parallel. Chromium is cached by lockfile hash.
+
+## The release commit is made by the workflow, authored as the owner (ticket #617)
+
+Release no longer fast-forwards `release` to the `main` commit. `scripts/ci/release-commit.mjs` creates a merge commit with the same tree as the `main` commit and two parents, the previous `release` and the `main` commit, so `release` contains every `main` commit and `main` is untouched. The commit is authored with the name and email in the repository variables `RELEASE_AUTHOR_NAME` and `RELEASE_AUTHOR_EMAIL` (never in the repository), and the workflow is the committer. Vercel therefore sees the owner as author, not a contributor outside the free plan's one member. A missing variable stops Release with a message naming it. A `main` commit already in `release` adds no commit and triggers no second deploy.

@@ -97,7 +97,7 @@ Two jobs, each its own result on GitHub:
 
 ## Production
 
-Production is the `release` branch (ADR 0007). After a merge to `main`, `.github/workflows/release.yml` re-runs CI on that commit; only if it is green does it fast-forward `release` and dispatch `.github/workflows/deploy.yml`, which builds with the Vercel CLI and deploys to production. A red `main` never reaches production, and the commit's author does not matter.
+Production is the `release` branch (ADR 0007). After a merge to `main`, `.github/workflows/release.yml` re-runs CI on that commit; only if it is green does the workflow add a release commit to `release` (a merge of the previous `release` and that `main` commit, with the same tree, made by the workflow and authored as the owner from the repository variables `RELEASE_AUTHOR_NAME` and `RELEASE_AUTHOR_EMAIL`, so Vercel does not block a contributor's commit) and dispatch `.github/workflows/deploy.yml`, which builds with the Vercel CLI and deploys to production. A red `main` never reaches production, and the `main` commit's author does not matter. Re-running Release for a commit already in `release` adds nothing and deploys nothing. If a variable is missing, Release stops and names it.
 
 Setup: the `production` GitHub environment (restricted to `release`) holds the secret `VERCEL_TOKEN` (scoped to this team) and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Build variables such as `VITE_SPOTIFY_CLIENT_ID` are read from the Vercel project's Production environment by `vercel pull`.
 
