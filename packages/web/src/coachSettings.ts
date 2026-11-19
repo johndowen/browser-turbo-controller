@@ -1,7 +1,7 @@
 import {
   type CoachStyle,
+  coachStyleFrom,
   DEFAULT_COACH_STYLE,
-  isCoachStyle,
 } from "@turbo/core";
 
 export interface CoachSettings {
@@ -42,7 +42,7 @@ export function readCoach(
     const volume = "volume" in parsed ? parsed.volume : null;
     const style = "style" in parsed ? parsed.style : null;
     return {
-      style: isCoachStyle(style) ? style : DEFAULT_COACH_STYLE,
+      style: coachStyleFrom(style),
       on: on === true,
       volume:
         typeof volume === "number" && volume >= 0 && volume <= 1

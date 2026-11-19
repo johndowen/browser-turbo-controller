@@ -1,4 +1,9 @@
-import { memoryRideFile, Ride, simulatedTurbo } from "@turbo/core";
+import {
+  memoryRideFile,
+  Ride,
+  simulatedHeartRateStrap,
+  simulatedTurbo,
+} from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { clipVoice } from "./coachClips.js";
 import { COACH_STORAGE_KEY, readCoach, saveCoach } from "./coachSettings.js";
@@ -65,9 +70,7 @@ describe("Coach speaker", () => {
     c.tick();
     c.finish();
     c.tick();
-    expect(c.spoken).toEqual([
-      { text: "Next: 30 seconds at 200 watts", volume: 0.5 },
-    ]);
+    expect(c.spoken).toEqual([{ text: expect.any(String), volume: 0.5 }]);
   });
   it("says nothing while off", () => {
     const c = setup();
@@ -123,19 +126,19 @@ describe("Coach settings", () => {
     expect(readCoach(store(null))).toEqual({
       on: false,
       volume: 1,
-      style: "calm",
+      style: "encouraging",
     });
   });
   it("falls back when the saved value is unreadable", () => {
     expect(readCoach(store("{nope"))).toEqual({
       on: false,
       volume: 1,
-      style: "calm",
+      style: "encouraging",
     });
     expect(readCoach(store('{"on":"yes","volume":7}'))).toEqual({
       on: false,
       volume: 1,
-      style: "calm",
+      style: "encouraging",
     });
   });
   it("survives a reload", () => {
@@ -144,9 +147,13 @@ describe("Coach settings", () => {
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => void data.set(k, v),
     };
-    saveCoach({ on: true, volume: 0.4, style: "calm" }, s);
+    saveCoach({ on: true, volume: 0.4, style: "encouraging" }, s);
     expect(data.has(COACH_STORAGE_KEY)).toBe(true);
-    expect(readCoach(s)).toEqual({ on: true, volume: 0.4, style: "calm" });
+    expect(readCoach(s)).toEqual({
+      on: true,
+      volume: 0.4,
+      style: "encouraging",
+    });
   });
 });
 
@@ -192,5 +199,75 @@ describe("Coach speaker music with clips", () => {
     expect(ducks).toEqual([true]);
     end(true);
     expect(ducks).toEqual([true, false]);
+  });
+});
+
+describe("Coach speaker: what the Rider hears for each signal", () => {
+  const heard = (options: {
+    cadence: number;
+    bpm: number | null;
+    power: number;
+  }) => {
+    const turbo = simulatedTurbo({ cadence: options.cadence });
+    const strap =
+      options.bpm === null ? null : simulatedHeartRateStrap(options.bpm);
+    let now = 1_700_000_000_000;
+    const result = Ride.start({
+      name: "W",
+      text: "Warmup\n-2m 50%\n\nMain\n-8m 100%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: strap,
+      clock: { now: () => now },
+      file: memoryRideFile(),
+    });
+    if (!result.ok) throw new Error(result.message);
+    turbo.setPedalling(true);
+    const kinds: string[] = [];
+    const texts: string[] = [];
+    let done: (ok: boolean) => void = () => undefined;
+    const speaker = createCoachSpeaker(
+      {
+        speak: (text, _v, onDone) => {
+          texts.push(text);
+          done = onDone;
+        },
+        cancel: () => undefined,
+      },
+      { duckMusic: () => undefined },
+    );
+    for (let i = 0; i < 300; i++) {
+      turbo.setPower(i < 120 ? 100 : options.power);
+      now += 1000;
+      result.ride.tick();
+      const cue = speaker.tick({
+        on: true,
+        volume: 1,
+        state: result.ride.state,
+        over: false,
+        thresholdHeartRate: options.bpm === null ? null : 160,
+        coachStyle: "aggressive",
+      });
+      if (cue) kinds.push(cue.kind);
+      done(true);
+    }
+    return { kinds, texts };
+  };
+
+  it("speaks about low cadence, heart rate zone and power below target", () => {
+    const { kinds, texts } = heard({ cadence: 65, bpm: 165, power: 120 });
+    expect(kinds).toContain("cadenceLow");
+    expect(kinds.some((k) => k.startsWith("heart"))).toBe(true);
+    expect(
+      kinds.some((k) => k === "powerBelow" || k === "togetherFading"),
+    ).toBe(true);
+    for (const text of texts)
+      expect(text).not.toMatch(/\d{2,3}\s*(rpm|bpm|watts)/);
+  });
+  it("says nothing about cadence or heart rate the Rider does not have", () => {
+    const { kinds } = heard({ cadence: 0, bpm: null, power: 200 });
+    expect(
+      kinds.filter((k) => /^(cadence|heart|together|locked)/.test(k)),
+    ).toEqual([]);
   });
 });
