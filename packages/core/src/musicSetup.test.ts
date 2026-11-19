@@ -257,6 +257,11 @@ describe("preparing music as PreRide is left", () => {
     });
   });
 
+  it("the problem message for an unreadable Music Source leads the Rider to Restore in Settings", () => {
+    expect(NO_SOURCE_MESSAGE).toContain("Settings");
+    expect(NO_SOURCE_MESSAGE).toContain("Restore");
+  });
+
   it("reports an unreadable or missing Music Source", async () => {
     const s = await setup();
     await fill(s, ["easy", "steady", "hard"]);

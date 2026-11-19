@@ -140,6 +140,36 @@ describe("suggested playlists", () => {
     expect(new Set(link.playlists.get(id)?.tracks).size).toBe(full.length);
   });
 
+  it("an existing same-named playlist is reused and the tracks the Rider added or reordered are kept", async () => {
+    const { account, store, link } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const id = store.load()["rock/hard"];
+    if (!id) throw new Error("expected a playlist for rock/hard");
+    const playlist = link.playlists.get(id);
+    if (!playlist) throw new Error("expected playlist in the fake");
+    playlist.tracks.reverse();
+    playlist.tracks.unshift("spotify:track:riders-own");
+    const before = [...playlist.tracks];
+    const again = new SpotifyAccount(link, memoryTokenStore());
+    await again.connect();
+    const r = await addSuggestedPlaylists(again, memoryMusicSourceStore());
+    expect(r).toEqual({ ok: true, created: 0 });
+    expect(link.playlists.size).toBe(SUGGESTED_PLAYLIST_COUNT);
+    expect(link.playlists.get(id)?.tracks).toEqual(before);
+  });
+
+  it("a browser with no recorded Music Sources reuses the suggested playlists already in the account", async () => {
+    const { account, store, link } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const fresh = memoryMusicSourceStore();
+    expect(fresh.load()).toEqual({});
+    const again = new SpotifyAccount(link, memoryTokenStore());
+    await again.connect();
+    await addSuggestedPlaylists(again, fresh);
+    expect(link.playlists.size).toBe(SUGGESTED_PLAYLIST_COUNT);
+    expect(Object.keys(fresh.load())).toHaveLength(SUGGESTED_PLAYLIST_COUNT);
+  });
+
   it("tells the Rider plainly on failure and retrying completes the set", async () => {
     const { account, store, link } = await setup();
     link.failAddTracksAfter = 5;
