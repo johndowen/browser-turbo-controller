@@ -57,6 +57,7 @@ import {
   clipVoice,
   createClipCache,
 } from "./coachClips.js";
+import { clearCoachLog, coachLogger } from "./coachLog.js";
 import {
   type CoachSettings,
   coachKey,
@@ -281,10 +282,16 @@ export function RideScreen({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const rideIdRef = useRef<string | null>(null);
   const speaker = useMemo(
     () =>
       ride && voice
-        ? createCoachSpeaker(voice, ride, () => setCoachBlocked(true))
+        ? createCoachSpeaker(
+            voice,
+            ride,
+            () => setCoachBlocked(true),
+            rideIdRef.current ? coachLogger(rideIdRef.current) : null,
+          )
         : null,
     [ride, voice],
   );
@@ -540,6 +547,7 @@ export function RideScreen({
           sources: prepared.sources,
         };
     }
+    const rideId = crypto.randomUUID();
     const result = Ride.start({
       name: source.name,
       text: source.text,
@@ -550,10 +558,11 @@ export function RideScreen({
       heartRateStrap: strapToPair,
       powerMeter,
       clock: sim.clock,
-      file: rideFiles.file(crypto.randomUUID()),
+      file: rideFiles.file(rideId),
       ...(music ? { music } : {}),
     });
     if (result.ok) {
+      rideIdRef.current = rideId;
       setRide(result.ride);
       setMessage({
         text: "Ride started. It is Paused until you start pedalling.",
@@ -609,6 +618,7 @@ export function RideScreen({
     )
       return;
     ride.discard();
+    if (rideIdRef.current) clearCoachLog(rideIdRef.current);
     setDiscarded(true);
     setMessage({ text: "Ride discarded.", bad: false });
   };
@@ -624,6 +634,7 @@ export function RideScreen({
       )
         return;
       ride.discard();
+      if (rideIdRef.current) clearCoachLog(rideIdRef.current);
     }
     onClose();
   };

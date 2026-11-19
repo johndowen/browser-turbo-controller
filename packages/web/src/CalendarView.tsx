@@ -94,6 +94,7 @@ export function CalendarView({
     return (
       <AnalysisView
         analysis={open.analysis}
+        rideId={open.id}
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
       />

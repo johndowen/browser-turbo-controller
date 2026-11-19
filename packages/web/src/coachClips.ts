@@ -96,13 +96,23 @@ export function clipVoice(
 ): CoachVoice {
   let playing: { stop(): void } | null = null;
   return {
-    speak(text, volume, onDone) {
+    speak(text, volume, onDone, report) {
       const clip = clips.get(text);
-      if (!clip && fallback) return fallback.speak(text, volume, onDone);
-      if (!clip) return onDone(false);
+      if (!clip && fallback)
+        return fallback.speak(text, volume, onDone, report);
+      if (!clip) {
+        report?.({ voice: "none", clip: "missing" });
+        return onDone(false);
+      }
+      report?.({ voice: "clip", clip: "played" });
       playing = player.play(clip, volume, (ok) => {
         playing = null;
-        if (ok || !fallback) return onDone(ok);
+        if (ok) return onDone(ok);
+        if (!fallback) {
+          report?.({ voice: "none", clip: "failed" });
+          return onDone(ok);
+        }
+        report?.({ voice: "built-in", clip: "failed" });
         fallback.speak(text, volume, onDone);
       });
     },
