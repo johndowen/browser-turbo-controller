@@ -19,6 +19,7 @@ import {
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
+import { builtInMoments, clearCoachLog, readCoachLog } from "./coachLog.js";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
@@ -137,6 +138,7 @@ export function RideHistory({
     )
       return;
     rideFiles.file(ride.id).clear();
+    clearCoachLog(ride.id);
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
     setVersion((v) => v + 1);
@@ -144,7 +146,11 @@ export function RideHistory({
 
   if (open)
     return (
-      <AnalysisView analysis={open.analysis} onBack={() => setOpen(null)} />
+      <AnalysisView
+        analysis={open.analysis}
+        rideId={open.id}
+        onBack={() => setOpen(null)}
+      />
     );
   return (
     <section className="history">
@@ -248,12 +254,64 @@ export function RideHistory({
   );
 }
 
+export function CoachLog({ rideId }: { rideId: string }) {
+  const [onlyBuiltIn, setOnlyBuiltIn] = useState(false);
+  const all = readCoachLog(rideId);
+  if (all.length === 0) return null;
+  const builtIn = builtInMoments(all);
+  const shown = onlyBuiltIn ? builtIn : all;
+  return (
+    <section className="coach-log" aria-label="What the Coach said">
+      <h3>What the Coach said</h3>
+      <p>
+        {all.length} cues, {builtIn.length} in the built-in voice.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={onlyBuiltIn}
+          onChange={(e) => setOnlyBuiltIn(e.target.checked)}
+        />{" "}
+        Only built-in voice
+      </label>
+      <ul>
+        {shown.map((e, i) => (
+          <li
+            key={i}
+            className={
+              e.voice === "built-in" ? "coach-log-built-in" : undefined
+            }
+          >
+            <strong>{formatClock(e.seconds)}</strong> {e.text}{" "}
+            <small>
+              {e.tone ?? "Coach"}
+              {" · "}
+              {e.voice === "clip"
+                ? "Recorded clip"
+                : e.voice === "built-in"
+                  ? "Built-in voice"
+                  : "Not spoken"}
+              {e.clip === "missing"
+                ? " · clip missing"
+                : e.clip === "failed"
+                  ? " · clip failed"
+                  : ""}
+            </small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function AnalysisView({
   analysis: a,
+  rideId,
   onBack,
   outdoorPanel,
 }: {
   analysis: Analysis;
+  rideId?: string;
   onBack: () => void;
   outdoorPanel?: ReactNode;
 }) {
@@ -313,6 +371,7 @@ export function AnalysisView({
         </p>
       ) : null}
       <AnalysisChart analysis={a} />
+      {rideId ? <CoachLog rideId={rideId} /> : null}
       <h3>Laps</h3>
       <table>
         <thead>

@@ -29,6 +29,7 @@ import { accountEnabled, loadAuth } from "./auth.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
+import { clearCoachLog } from "./coachLog.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
@@ -329,6 +330,7 @@ export function App() {
     )
       return;
     rideFiles.file(interrupted.id).clear();
+    clearCoachLog(interrupted.id);
     setInterrupted(null);
   };
 
