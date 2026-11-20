@@ -141,3 +141,20 @@ test("moving the player does not stop the Ride", async ({ page }) => {
   await expect(clock).toBeVisible();
   await expect(page.locator(".ride-dock")).toBeVisible();
 });
+
+test("a saved position is where the player appears after a reload", async ({
+  page,
+}) => {
+  await rideWithDock(page);
+  await page.getByRole("button", { name: "Move music player" }).focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
+  const placed = await box(page);
+  await page.reload();
+  await completeSetup(page);
+  await saveWorkout(page, "Dock ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.locator(".ride-dock")).toBeVisible();
+  const after = await box(page);
+  expect(Math.round(after.x)).toBe(Math.round(placed.x));
+  expect(Math.round(after.y)).toBe(Math.round(placed.y));
+});
