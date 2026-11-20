@@ -294,10 +294,10 @@ describe("Heart rate tag in the Library", () => {
 });
 
 describe("Heart rate tag for Riders", () => {
-  it("new Rider sees no Heart rate tag on the Starter Workouts, which are all power Workouts", async () => {
+  it("new Rider sees the Heart rate tag on exactly the four heart-rate Starter Workouts", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "s1");
     const html = render(lib, "starter");
-    expect(html).not.toContain("wk-heart-rate-tag");
+    expect(html.match(/wk-heart-rate-tag/g)).toHaveLength(4);
   });
   it("new Rider sees each Starter Workout's purpose on its card", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "s2");
