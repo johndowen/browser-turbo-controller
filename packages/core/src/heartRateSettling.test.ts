@@ -64,6 +64,25 @@ describe("the heart-rate hold settling", () => {
     expect(holdSettleSecondsLeft(r.state)).toBe(0);
   });
 
+  it("a new Rider on a first Heart-rate Step sees the hold settling for one minute", () => {
+    const { ride: r, run } = ride();
+    expect(holdSettleSecondsLeft(r.state)).toBeGreaterThan(50);
+    run(30);
+    expect(holdSettleSecondsLeft(r.state)).toBeGreaterThan(0);
+    expect(holdSettleSecondsLeft(r.state)).toBeLessThan(40);
+  });
+
+  it("a returning Rider who Pauses and rides on sees the hold settling again for one minute", () => {
+    const { ride: r, strap, run } = ride();
+    strap.setHeartRate(147);
+    run(70);
+    expect(holdSettleSecondsLeft(r.state)).toBe(0);
+    r.pause();
+    r.resume();
+    run(1);
+    expect(holdSettleSecondsLeft(r.state)).toBeGreaterThan(50);
+  });
+
   it("the Remote shows the time left in the wait", () => {
     const { ride: r, run } = ride();
     run(20);
