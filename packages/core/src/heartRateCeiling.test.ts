@@ -9,7 +9,7 @@ import {
   simulatedTurbo,
 } from "./index.js";
 
-function ride(text: string) {
+function ride(text: string, thresholdHeartRate: number | undefined = 167) {
   const turbo = simulatedTurbo();
   const strap = simulatedHeartRateStrap(130);
   let now = 1_700_000_000_000;
@@ -17,7 +17,7 @@ function ride(text: string) {
     name: "Ceiling",
     text,
     ftp: 325,
-    thresholdHeartRate: 167,
+    thresholdHeartRate,
     turbo,
     heartRateStrap: strap,
     clock: { now: () => now },
@@ -93,5 +93,21 @@ describe("the 120% of FTP ceiling with an FTP of 325 W", () => {
     r.adjust(1);
     r.adjust(-1);
     expect(r.target).toBe(before);
+  });
+
+  it("a new Rider with no Threshold Heart Rate is held at 390 W at the ceiling too", () => {
+    const { ride: r, strap, run } = ride(STEP, undefined);
+    strap.setHeartRate(100);
+    run(3000);
+    expect(r.target).toBe(390);
+    expect(heartRateHold(r.state)?.ceilingWatts).toBe(390);
+  });
+
+  it("a returning Rider with a Threshold Heart Rate of 167 who moves the target from 140 to 166 bpm is raised past 285 W", () => {
+    const { ride: r, strap, run } = ride(STEP, 167);
+    for (let i = 0; i < 26; i++) r.adjust(1);
+    strap.setHeartRate(151);
+    run(3000);
+    expect(r.target).toBeGreaterThan(285);
   });
 });
