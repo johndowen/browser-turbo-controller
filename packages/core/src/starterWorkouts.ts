@@ -382,12 +382,12 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
     ),
     make(
       "LT1 Intervals 3x20",
-      "Long intervals at LT1, the top of aerobic work, in the style of Norwegian pros such as Jonas Abrahamsen. LT1 is estimated as the top of heart-rate Zone 2, 86 to 89% of Threshold Heart Rate. The Turbo eases off as heart rate drifts so each interval stays at LT1.",
+      "Long LT1 intervals, as Norwegian pros ride them. LT1 is estimated at 86 to 89% of Threshold Heart Rate.",
       repeat("LT1", 3, "20m 86-89% LTHR", easy("5m")),
     ),
     make(
       "LT1 Intervals 5x20",
-      "Long intervals at LT1, the top of aerobic work, for a long session, in the style of Norwegian pros such as Jonas Abrahamsen. LT1 is estimated as the top of heart-rate Zone 2, 86 to 89% of Threshold Heart Rate. The Turbo eases off as heart rate drifts so each interval stays at LT1.",
+      "A long session of LT1 intervals, as Norwegian pros ride them. LT1 is estimated at 86 to 89% of Threshold Heart Rate.",
       repeat("LT1", 5, "20m 86-89% LTHR", easy("5m")),
     ),
     make(
@@ -397,7 +397,7 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
     ),
     make(
       "Aerobic Benchmark",
-      "Ride it every four weeks: the same heart rate for 30 minutes, and more watts than last time means a fitter aerobic engine, after Friel and Maffetone's MAF test.",
+      "Ride it every four weeks at the same heart rate: more watts than last time means a fitter aerobic engine.",
       block("Benchmark", "30m Z2 HR"),
     ),
   ].map((w) => Object.freeze(w)),
