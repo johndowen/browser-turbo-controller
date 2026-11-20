@@ -90,4 +90,13 @@ describe("Ride music dock", () => {
     expect(css).toContain("var(--ride-dock-lift, 0px)");
     expect(screen).toContain("barDock={dock}");
   });
+
+  it("offers a handle that moves the player above the Turbo controls", () => {
+    expect(render("playing", song, true)).toContain(
+      'aria-label="Move music player"',
+    );
+    const rule = css.match(/\.ride-dock \{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toMatch(/z-index: (\d+)/);
+    expect(Number(rule.match(/z-index: (\d+)/)?.[1])).toBeGreaterThan(20);
+  });
 });

@@ -668,18 +668,28 @@
 
 .ride-dock {
   position: fixed;
+  right: var(--space-2);
   bottom: calc(var(--ride-dock-lift, 0px) + var(--space-2));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  z-index: 30;
   width: min(360px, calc(100vw - 16px));
-  pointer-events: none;
 }
-.ride-dock > * {
-  pointer-events: auto;
+.ride-dock[data-placed="yes"] {
+  left: var(--ride-dock-x);
+  top: var(--ride-dock-y);
+  right: auto;
+  bottom: auto;
+}
+.ride-dock__handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
 }
 .ride-dock__pill {
   display: flex;
@@ -710,7 +720,11 @@
   flex: none;
 }
 .ride-dock__panel {
-  max-height: 55dvh;
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: auto;
+  max-height: min(55dvh, var(--ride-dock-room, 55dvh));
   overflow: auto;
   min-width: 0;
   padding: var(--space-2);
@@ -718,6 +732,12 @@
   background: var(--color-card);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-raised);
+}
+.ride-dock--up .ride-dock__panel {
+  bottom: calc(100% + var(--space-2));
+}
+.ride-dock--down .ride-dock__panel {
+  top: calc(100% + var(--space-2));
 }
 .ride-dock__panel .ride-queue__song,
 .ride-dock__panel .ride-queue__now {
