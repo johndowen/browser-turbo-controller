@@ -52,6 +52,23 @@ describe("the builder edits the Coach's cues", () => {
     );
     expect(formatWorkoutModel(m)).toBe(typed);
   });
+  it("new Rider with a plain workout adds a first cue and the text gains one Coach line", () => {
+    const m = addCue(model("-10m 60%"), at);
+    expect(
+      formatWorkoutModel(m)
+        .split("\n")
+        .filter((l) => l.startsWith(">")),
+    ).toHaveLength(1);
+  });
+  it("returning Rider reopens a saved workout, changes its cue and removes it", () => {
+    const saved = '-10m 60%\n> halfway "Halfway"\n';
+    const changed = changeCue(model(saved), at, 0, {
+      when: { kind: "start" },
+      say: { kind: "words", text: "Settle in" },
+    });
+    expect(formatWorkoutModel(changed)).toContain('> start "Settle in"');
+    expect(formatWorkoutModel(removeCue(changed, at, 0))).toBe("-10m 60%\n");
+  });
   it("edits a cue on a Step inside a repeat", () => {
     const m = addCue(model("3x\n-1m 100%\n-1m 50%"), { item: 0, inner: 1 });
     expect(formatWorkoutModel(m)).toBe(
