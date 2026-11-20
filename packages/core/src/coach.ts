@@ -304,17 +304,16 @@ function decide(
   silences: CoachCue[],
 ): CoachCue | null {
   if (state.phase !== "riding") return null;
-  const allRows = lapTable(state);
-  const written = writtenDue(state, history, allRows, style);
+  const rows = lapTable(state);
+  const written = writtenDue(state, history, rows, style);
   if (written?.silent) silences.push(written);
   else if (written) return written;
-  if (writtenAhead(state, history, allRows)) return null;
+  if (writtenAhead(state, history, rows)) return null;
   const headsUp = coachHeadsUp(state, history, style);
   if (headsUp?.silent) silences.push(headsUp);
   else if (headsUp) return headsUp;
   const t = COACH_TUNING;
   const now = state.workoutSeconds;
-  const rows = allRows;
   const recent = state.samples.filter(
     (s) => s.workoutSecond >= now - t.smoothingSeconds,
   );
