@@ -94,17 +94,24 @@ describe("the Remote's status during a Heart-rate Step", () => {
     run(3);
     expect(status(r).hold).toBe("settling");
     hr.setHeartRate(150);
-    run(185);
+    run(75);
     expect(status(r).hold).toBe("holding");
-    hr.setHeartRate(170);
-    run(900);
-    expect(status(r)).toMatchObject({ hold: "limit", holdLimit: "lowest" });
+    hr.setHeartRate(100);
+    run(1100);
+    expect(status(r)).toMatchObject({ hold: "limit", holdLimit: "highest" });
     const lost = ride();
     lost.run(2);
     lost.hr.setHeartRate(0);
     lost.run(2);
     expect(status(lost.ride).hold).toBe("lost");
     expect(status(ride(undefined, false).ride).hold).toBe("none");
+  });
+
+  it("carries the 120% of FTP ceiling in watts when the hold reaches it", () => {
+    const { ride: r, hr, run } = ride();
+    hr.setHeartRate(100);
+    run(1100);
+    expect(status(r).holdCeilingWatts).toBe(240);
   });
 
   it("matches the Ride for the same samples after a round trip", () => {

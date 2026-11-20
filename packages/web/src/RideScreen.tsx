@@ -16,6 +16,9 @@ import {
   heartRateHold,
   heartRateProblem,
   heartRateZoneOfBpm,
+  holdCeilingText,
+  holdSettleSecondsLeft,
+  holdSettlingText,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -1006,6 +1009,7 @@ function RideStatus({
       ? targetPower({ ...state, phase: "riding" })
       : null;
   const problem = heartRateProblem(state);
+  const settleSecondsLeft = holdSettleSecondsLeft(state);
   const hold = problem === "no-strap" ? null : heartRateHold(state);
   const zone = hold
     ? heartRateDialZone(current?.heartRate ?? null, thresholdHeartRate)
@@ -1039,10 +1043,14 @@ function RideStatus({
               {HEART_RATE_PROBLEM_TEXT[problem]}
             </p>
           ) : null}
+          {!problem && hold && settleSecondsLeft > 0 ? (
+            <p className="ride-hold-limit" role="status">
+              {holdSettlingText(settleSecondsLeft)}
+            </p>
+          ) : null}
           {!problem && hold?.limit ? (
             <p className="ride-hold-limit" role="status">
-              Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
-              at the {hold.limit} power
+              {holdCeilingText(hold.ceilingWatts)}
             </p>
           ) : null}
           <div className="ride-pills ride-tiles">
