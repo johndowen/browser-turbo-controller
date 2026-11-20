@@ -60,10 +60,69 @@ describe("Workout graph heart-rate line", () => {
       />,
     );
 
-  it("draws a labelled heart-rate line with its own scale when a strap reads", () => {
+  it("draws a labelled heart-rate line on the watts scale when a strap reads", () => {
     const html = draw([100, 110, 120]);
     expect(html).toContain('data-testid="wk-graph-heart-rate-line"');
-    expect(html).toContain("Heart rate 80-120 bpm");
+    expect(html).toContain("Heart rate bpm, read on the watts height scale");
+  });
+
+  const hrYs = (html: string) =>
+    [
+      ...(
+        html.match(/<path d="([^"]*)" class="wk-graph__heart-rate"/)?.[1] ?? ""
+      ).matchAll(/[ML][\d.]+ ([\d.]+)/g),
+    ].map((m) => Number(m[1]));
+  const powerY = (html: string) =>
+    Number(
+      html
+        .match(/<path d="([^"]*)" class="wk-graph__power"/)?.[1]
+        ?.match(/[ML][\d.]+ ([\d.]+)/)?.[1],
+    );
+
+  it("draws 140 bpm below 179 W and 90 bpm lower still (same height as watts)", () => {
+    const html = renderToStaticMarkup(
+      <WorkoutGraph
+        plan={plan}
+        percent={percent}
+        ftp={276}
+        ride={{
+          samples: [90, 140].map((h, i) => ({ ...sample(i, h), power: 179 })),
+          playhead: 2,
+        }}
+      />,
+    );
+    const [low = 0, high = 0] = hrYs(html);
+    expect(high).toBeGreaterThan(powerY(html));
+    expect(low).toBeGreaterThan(high);
+  });
+
+  it("draws N bpm at the height of N watts", () => {
+    const html = draw([150, 150]);
+    const same = renderToStaticMarkup(
+      <WorkoutGraph
+        plan={plan}
+        percent={percent}
+        ftp={200}
+        ride={{
+          samples: [0, 1].map((i) => ({ ...sample(i, 150), power: 150 })),
+          playhead: 2,
+        }}
+      />,
+    );
+    expect(hrYs(same)[0]).toBe(powerY(same));
+    expect(hrYs(html)).toHaveLength(2);
+  });
+
+  it("grows the scale so a high heart rate is not clipped", () => {
+    const html = draw([100, 300]);
+    const ys = hrYs(html);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(8);
+    expect(ys[1] ?? 0).toBeLessThan(ys[0] ?? 0);
+  });
+
+  it("keeps a flat heart rate flat", () => {
+    const ys = hrYs(draw([120, 120, 120, 120]));
+    expect(new Set(ys).size).toBe(1);
   });
 
   it("draws no heart-rate line and no legend without a strap", () => {

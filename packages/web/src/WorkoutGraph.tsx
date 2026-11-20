@@ -139,24 +139,20 @@ export function WorkoutGraph({
   if (total === 0) return null;
 
   const toPercent = (watts: number) => (ftp ? (watts / ftp) * 100 : 0);
+  const beats = ride
+    ? ride.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))
+    : [];
   const peak = Math.max(
     125,
     ...percent,
     ...(ride && ftp ? ride.samples.map((s) => toPercent(s.power)) : []),
+    ...(ftp ? beats.map(toPercent) : []),
   );
   const max = Math.ceil(peak / 25) * 25;
   const x = (t: number) => PAD_LEFT + (t / total) * GRAPH_W;
   const y = (p: number) => PAD_TOP + GRAPH_H - (p / max) * GRAPH_H;
   const dx = GRAPH_W / total;
-  const beats = ride
-    ? ride.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))
-    : [];
-  const hrHigh = beats.length ? Math.ceil(Math.max(...beats) / 10) * 10 : 0;
-  const hrLow = beats.length
-    ? Math.min(Math.floor(Math.min(...beats) / 10) * 10, hrHigh - 40)
-    : 0;
-  const hrY = (bpm: number) =>
-    PAD_TOP + GRAPH_H - ((bpm - hrLow) / (hrHigh - hrLow)) * GRAPH_H;
+  const hrY = (bpm: number) => y(toPercent(bpm));
 
   const paths = ZONES.map(() => "");
   percent.forEach((p, t) => {
@@ -318,7 +314,9 @@ export function WorkoutGraph({
           <>
             <br />
             ridden {sample.power} W (target {sample.target} W), heart rate{" "}
-            {sample.heartRate === null ? "-" : `${sample.heartRate} bpm`}
+            <span className="wk-graph__tip-hr">
+              {sample.heartRate === null ? "-" : `${sample.heartRate} bpm`}
+            </span>
           </>
         ) : null}
       </div>
@@ -429,7 +427,7 @@ export function WorkoutGraph({
               y={PAD_TOP + 12}
               className="wk-graph__legend-hr"
             >
-              Heart rate {hrLow}-{hrHigh} bpm
+              Heart rate bpm, read on the watts height scale
             </text>
             <text
               x={PAD_LEFT + 4}
