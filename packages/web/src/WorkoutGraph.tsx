@@ -423,11 +423,11 @@ export function WorkoutGraph({
         {ride && ftp && beats.length ? (
           <g data-testid="wk-graph-legend" className="wk-graph__legend">
             <text
-              x={PAD_LEFT + 4}
-              y={PAD_TOP + 12}
+              x={PAD_LEFT + 140}
+              y={PAD_TOP + 26}
               className="wk-graph__legend-hr"
             >
-              Heart rate bpm, read on the watts height scale
+              HR (bpm)
             </text>
             <text
               x={PAD_LEFT + 4}

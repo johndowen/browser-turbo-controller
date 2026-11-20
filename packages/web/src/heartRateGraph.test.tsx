@@ -60,10 +60,10 @@ describe("Workout graph heart-rate line", () => {
       />,
     );
 
-  it("draws a labelled heart-rate line on the watts scale when a strap reads", () => {
+  it("labels the heart-rate line HR (bpm) when a strap reads", () => {
     const html = draw([100, 110, 120]);
     expect(html).toContain('data-testid="wk-graph-heart-rate-line"');
-    expect(html).toContain("Heart rate bpm, read on the watts height scale");
+    expect(html).toContain("HR (bpm)");
   });
 
   const hrYs = (html: string) =>
