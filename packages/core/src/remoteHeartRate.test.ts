@@ -107,6 +107,13 @@ describe("the Remote's status during a Heart-rate Step", () => {
     expect(status(ride(undefined, false).ride).hold).toBe("none");
   });
 
+  it("carries the 120% of FTP ceiling in watts when the hold reaches it", () => {
+    const { ride: r, hr, run } = ride();
+    hr.setHeartRate(100);
+    run(900);
+    expect(status(r).holdCeilingWatts).toBe(240);
+  });
+
   it("matches the Ride for the same samples after a round trip", () => {
     const { ride: r, hr, run } = ride();
     hr.setHeartRate(165);
