@@ -117,16 +117,12 @@ export function RideMusicDock(p: RideMusicDockProps) {
   const [open, setOpen] = useState(p.startOpen ?? false);
   const dock = useRef<HTMLDivElement>(null);
   const { pos, handle } = useDockPosition(dock);
-  const above = panelOpensAbove(
-    pos,
-    dock.current?.offsetHeight ?? 0,
-    typeof window === "undefined" ? 0 : window.innerHeight,
-  );
+  const vh = typeof window === "undefined" ? 0 : window.innerHeight;
+  const pillH = dock.current?.offsetHeight ?? 0;
+  const above = panelOpensAbove(pos, pillH, vh);
   useClearBar(p.barDock === "bottom", dock);
   const stopped = p.playback === "stopped";
-  const vh = typeof window === "undefined" ? 0 : window.innerHeight;
   const pillTop = pos?.y ?? dock.current?.getBoundingClientRect().top ?? 0;
-  const pillH = dock.current?.offsetHeight ?? 0;
   const room = Math.max(120, above ? pillTop - 16 : vh - pillTop - pillH - 16);
   useEffect(() => {
     const node = dock.current;

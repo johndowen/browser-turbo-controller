@@ -60,11 +60,10 @@ test("dragging the handle moves the player, which follows the pointer and is sav
   expect(Math.round(mid.y)).toBe(Math.round(start.y - 120));
   await page.mouse.up();
   const end = await box(page);
-  await page.reload();
-  await expect(page.locator(".ride-dock"))
-    .toBeVisible()
-    .catch(() => null);
   expect(end.y).toBeLessThan(start.y);
+  expect(
+    await page.evaluate((k) => localStorage.getItem(k), KEY),
+  ).not.toBeNull();
 });
 
 test("dragging past the edge keeps the player on the screen", async ({
