@@ -801,5 +801,49 @@ Cool-down
 -5m ramp 60-40%
 
 ",
+  "Warm-up
+-10m ramp 45-65%
+
+LT1
+3x
+-20m 86-89% LTHR
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+LT1
+5x
+-20m 86-89% LTHR
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Zone 2
+-60m Z2 HR
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Benchmark
+-30m Z2 HR
+
+Cool-down
+-5m ramp 60-40%
+
+",
 ]
 `;
