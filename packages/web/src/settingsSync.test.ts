@@ -8,7 +8,12 @@ import {
 import { tokenCrypto } from "../../../api/_lib/tokenCrypto.js";
 import type { AuthClient } from "./auth.js";
 import { startSettingsSync } from "./settingsSync.js";
-import { localStorageTokenStore, saveGenre } from "./spotifyLink.js";
+import {
+  loadGenre,
+  localStorageTokenStore,
+  saveGenre,
+  storedGenre,
+} from "./spotifyLink.js";
 
 const memoryStore = () => memoryLibraryStore();
 const browser = () => {
@@ -118,6 +123,13 @@ describe("web settings sync", () => {
     await settle();
     expect(calls).toEqual([]);
     expect((await store.getProfile())?.ftp).toBe(210);
+  });
+
+  it("shows no Genre chosen and no error for a saved Genre of Country", () => {
+    browser();
+    localStorage.setItem("music-genre", JSON.stringify("country"));
+    expect(loadGenre()).toBe("off");
+    expect(storedGenre()).toBeUndefined();
   });
 
   it("sends a Spotify connection made here and takes one made elsewhere", async () => {
