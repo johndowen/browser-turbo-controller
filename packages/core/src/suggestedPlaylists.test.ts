@@ -52,6 +52,15 @@ describe("suggested playlists", () => {
     }
   });
 
+  it("gives every Trance song a Spotify id and a length", () => {
+    for (const tier of ENERGY_TIERS) {
+      for (const t of SUGGESTED_TRACKS.trance[tier]) {
+        expect(t.spotifyId, tier).toMatch(/^[0-9A-Za-z]{22}$/);
+        expect(t.durationSec, tier).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("offers a Rider with the old playlists only the missing Trance ones", async () => {
     const { account, store } = await setup();
     await addSuggestedPlaylists(account, store);
