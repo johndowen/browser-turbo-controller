@@ -6,7 +6,6 @@ import {
   type HoldState,
   heartRateHold,
   holdState,
-  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   type Ride,
   targetPower,
@@ -149,8 +148,8 @@ function adjustability(ride: Ride) {
   const hold = heartRateHold(state);
   if (hold) {
     return {
-      canRaise: hold.adjustmentBpm < MAX_HEART_RATE_ADJUSTMENT,
-      canLower: hold.adjustmentBpm > -MAX_HEART_RATE_ADJUSTMENT,
+      canRaise: hold.targetBpm < hold.ceilingBpm,
+      canLower: hold.targetBpm > hold.floorBpm,
     };
   }
   return {

@@ -22,6 +22,7 @@ import {
   type Plan,
   parseWorkout,
   planWorkout,
+  startingPercentForBpm,
   type WorkoutStep,
 } from "./workout.js";
 
@@ -33,7 +34,14 @@ export const HOLD_INTERVAL_SECONDS = 30;
 export const HOLD_BAND_BPM = 2;
 export const HOLD_CHANGE_PERCENT_OF_FTP = 2;
 export const HOLD_LIMIT_PERCENT = 25;
-export const MAX_HEART_RATE_ADJUSTMENT = 15;
+export const MIN_TARGET_HEART_RATE = 90;
+const MAX_TARGET_HEART_RATE_WITHOUT_THRESHOLD = 180;
+
+export function heartRateCeiling(threshold: number | null): number {
+  return threshold === null || threshold <= 0
+    ? MAX_TARGET_HEART_RATE_WITHOUT_THRESHOLD
+    : Math.max(MIN_TARGET_HEART_RATE, Math.ceil(threshold) - 1);
+}
 const HOLD_MIN_READINGS = 10;
 const LOST_BELOW_BPM = 40;
 const LOST_JUMP_BPM = 20;
@@ -54,6 +62,7 @@ export type RideEvent =
       readonly heartRateStrap: boolean;
       readonly powerMeter?: boolean;
       readonly speedModel?: SpeedModel;
+      readonly thresholdHeartRate?: number | null;
     }
   | {
       readonly type: "soundtrack-plan";
@@ -224,6 +233,7 @@ export interface RideState {
   readonly text: string;
   readonly ftp: number;
   readonly speedModel: SpeedModel | null;
+  readonly thresholdHeartRate: number | null;
   readonly distance: number;
   readonly plan: Plan;
   readonly phase: RidePhase;
@@ -285,6 +295,7 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     text: event.text,
     ftp: event.ftp,
     speedModel: event.speedModel ?? null,
+    thresholdHeartRate: event.thresholdHeartRate ?? null,
     distance: 0,
     plan: planWorkout({ steps: event.steps }, event.ftp),
     phase: "waiting",
@@ -525,6 +536,8 @@ export function foldRideFile(lines: readonly string[]): RideState {
 export interface HeartRateHoldView {
   readonly targetBpm: number;
   readonly adjustmentBpm: number;
+  readonly floorBpm: number;
+  readonly ceilingBpm: number;
   readonly startingWatts: number;
   readonly limit: HoldLimit | null;
 }
@@ -538,10 +551,18 @@ export function heartRateHold(s: RideState): HeartRateHoldView | null {
   const held = s.hold?.stepIndex === index ? s.hold : null;
   const adjustmentBpm =
     s.heartRateAdjustment?.stepIndex === index ? s.heartRateAdjustment.bpm : 0;
+  const targetBpm = bpm + adjustmentBpm;
+  const planned = s.plan.watts?.[step.startSeconds] ?? 0;
   return {
-    targetBpm: bpm + adjustmentBpm,
+    targetBpm,
     adjustmentBpm,
-    startingWatts: s.plan.watts?.[step.startSeconds] ?? 0,
+    floorBpm: MIN_TARGET_HEART_RATE,
+    ceilingBpm: heartRateCeiling(s.thresholdHeartRate),
+    startingWatts:
+      adjustmentBpm === 0 || s.thresholdHeartRate === null
+        ? planned
+        : (s.ftp * startingPercentForBpm(targetBpm, s.thresholdHeartRate)) /
+          100,
     limit: held?.limit ?? null,
   };
 }
@@ -770,6 +791,7 @@ export class Ride {
       heartRateStrap: options.heartRateStrap !== null,
       powerMeter: options.powerMeter != null,
       speedModel: speedModel(options.riderWeight ?? DEFAULT_RIDER_WEIGHT),
+      thresholdHeartRate: options.thresholdHeartRate ?? null,
     };
     options.file.append(JSON.stringify(event));
     const ride = new Ride(begin(event), options.file, options.clock);
@@ -1087,9 +1109,14 @@ export class Ride {
       );
     if (delta !== 1 && delta !== -1)
       return refuse("Heart rate is adjusted in 1 bpm steps.");
-    if (Math.abs(hold.adjustmentBpm + delta) > MAX_HEART_RATE_ADJUSTMENT) {
+    if (delta > 0 && hold.targetBpm >= hold.ceilingBpm) {
       return refuse(
-        `Heart-rate Adjustment is limited to ${MAX_HEART_RATE_ADJUSTMENT} bpm either way.`,
+        `The target heart rate is at its ceiling of ${hold.ceilingBpm} bpm.`,
+      );
+    }
+    if (delta < 0 && hold.targetBpm <= hold.floorBpm) {
+      return refuse(
+        `The target heart rate is at its floor of ${hold.floorBpm} bpm.`,
       );
     }
     return this.act({

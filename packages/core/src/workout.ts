@@ -116,6 +116,12 @@ const NUM = "(\\d+(?:\\.\\d+)?)";
 const rangeOf = (suffix: string) =>
   new RegExp(`^${NUM}(?:\\s*-\\s*${NUM})?\\s*${suffix}$`, "i");
 
+export function startingPercentForBpm(bpm: number, thr: number | null): number {
+  return thr === null
+    ? FALLBACK_START_PERCENT
+    : startPercentFor((bpm / thr) * 100);
+}
+
 function bpmFor(percent: number, thr: number | null): number | null {
   return thr === null ? null : Math.round((percent * thr) / 100);
 }
