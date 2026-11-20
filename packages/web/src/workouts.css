@@ -179,6 +179,11 @@
   font-size: var(--text-xs);
   fill: var(--color-muted);
 }
+.wk-graph__live-power {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  fill: var(--color-text);
+}
 .wk-graph__ftp {
   stroke: var(--color-muted);
   stroke-dasharray: 4 3;

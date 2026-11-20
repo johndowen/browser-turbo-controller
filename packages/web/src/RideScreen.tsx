@@ -15,9 +15,12 @@ import {
   type HeartRateProblem,
   heartRateHold,
   heartRateProblem,
+  heartRateZoneOfBpm,
+  holdCeilingText,
+  holdSettleSecondsLeft,
+  holdSettlingText,
   lapTable,
   liveStats,
-  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   MUSIC_SERVICE_LABELS,
   type MusicService,
@@ -76,6 +79,7 @@ import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip, Notice, StatusPill } from "./components.js";
 import { heartRateScale } from "./dial.js";
+import { heartRateDialZone } from "./heartRateZone.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -718,12 +722,12 @@ export function RideScreen({
   const saved = !!state && !discarded && state.phase === "finished";
   const savedLoad = state && saved ? liveStats(state).load : null;
   const bpmHold = ride && !saved ? heartRateHold(ride.state) : null;
-  const adjustment = bpmHold
-    ? bpmHold.adjustmentBpm
-    : (ride?.state.adjustment ?? 0);
-  const adjustmentLimit = bpmHold
-    ? MAX_HEART_RATE_ADJUSTMENT
-    : MAX_INTENSITY_ADJUSTMENT;
+  const lowerDisabled = bpmHold
+    ? bpmHold.targetBpm <= bpmHold.floorBpm
+    : (ride?.state.adjustment ?? 0) <= -MAX_INTENSITY_ADJUSTMENT;
+  const raiseDisabled = bpmHold
+    ? bpmHold.targetBpm >= bpmHold.ceilingBpm
+    : (ride?.state.adjustment ?? 0) >= MAX_INTENSITY_ADJUSTMENT;
   const adjustedLabel = bpmHold ? "Target heart rate" : "Intensity";
   const controlBar =
     ride && !saved ? (
@@ -736,8 +740,8 @@ export function RideScreen({
         discardDisabled={discarded}
         intensity={100 + ride.state.adjustment}
         targetBpm={bpmHold?.targetBpm ?? null}
-        lowerDisabled={adjustment <= -adjustmentLimit}
-        raiseDisabled={adjustment >= adjustmentLimit}
+        lowerDisabled={lowerDisabled}
+        raiseDisabled={raiseDisabled}
         onToggle={() =>
           paused ? act("Resumed", ride.resume()) : act("Paused", ride.pause())
         }
@@ -998,14 +1002,18 @@ function RideStatus({
   const number = (v: number | null | undefined, digits = 0) =>
     v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
   const power = current?.power ?? null;
-  const zone =
+  const powerZone =
     power === null ? null : (ZONES[zoneOf((power / state.ftp) * 100)] ?? null);
   const targetWatts =
     inWorkout && state.plan.watts
       ? targetPower({ ...state, phase: "riding" })
       : null;
   const problem = heartRateProblem(state);
+  const settleSecondsLeft = holdSettleSecondsLeft(state);
   const hold = problem === "no-strap" ? null : heartRateHold(state);
+  const zone = hold
+    ? heartRateDialZone(current?.heartRate ?? null, thresholdHeartRate)
+    : powerZone;
   const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
@@ -1035,10 +1043,14 @@ function RideStatus({
               {HEART_RATE_PROBLEM_TEXT[problem]}
             </p>
           ) : null}
+          {!problem && hold && settleSecondsLeft > 0 ? (
+            <p className="ride-hold-limit" role="status">
+              {holdSettlingText(settleSecondsLeft)}
+            </p>
+          ) : null}
           {!problem && hold?.limit ? (
             <p className="ride-hold-limit" role="status">
-              Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
-              at the {hold.limit} power
+              {holdCeilingText(hold.ceilingWatts)}
             </p>
           ) : null}
           <div className="ride-pills ride-tiles">
@@ -1080,7 +1092,9 @@ function RideStatus({
               currentRow
                 ? lapDescription(
                     currentRow,
-                    step?.heartRate ?? null,
+                    hold
+                      ? heartRateZoneOfBpm(hold.targetBpm, thresholdHeartRate)
+                      : null,
                     hold?.targetBpm ?? null,
                   )
                 : null

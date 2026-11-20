@@ -1,6 +1,6 @@
 import {
   foldRideFile,
-  type HeartRateTarget,
+  heartRateZoneOfBpm,
   lapTable,
   memoryRideFile,
   Ride,
@@ -72,13 +72,21 @@ describe("the Lap table", () => {
   it("Current Lap header shows the current target and the Heart-rate Zone", () => {
     const row = rows()[1];
     if (!row) throw new Error("no lap");
-    const heartRate = {
-      kind: "zone",
-      from: 2,
-      to: 2,
-      targetBpm: 140,
-    } satisfies HeartRateTarget;
-    expect(lapDescription(row, heartRate)).toBe("Target 140 bpm · Z2 HR");
-    expect(lapDescription(row, heartRate, 139)).toBe("Target 139 bpm · Z2 HR");
+    expect(lapDescription(row, 2)).toBe("Target 140 bpm · Z2 HR");
+    expect(lapDescription(row, 2, 139)).toBe("Target 139 bpm · Z2 HR");
+  });
+
+  it("Current Lap header reads Target 158 bpm · Z4 HR after a Z2 HR Step is moved up to 158 bpm", () => {
+    const row = rows()[1];
+    if (!row) throw new Error("no lap");
+    expect(lapDescription(row, heartRateZoneOfBpm(158, 167), 158)).toBe(
+      "Target 158 bpm · Z4 HR",
+    );
+  });
+
+  it("Current Lap header names no Zone with no Threshold Heart Rate", () => {
+    const row = rows()[1];
+    if (!row) throw new Error("no lap");
+    expect(lapDescription(row, null, 158)).toBe("Target 158 bpm");
   });
 });

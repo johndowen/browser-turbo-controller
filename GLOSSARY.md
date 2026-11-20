@@ -81,7 +81,7 @@ A Rider-applied percentage change to all remaining power targets during a Ride, 
 _Avoid_: Nudge, bump, override
 
 **Heart-rate Adjustment**:
-A Rider-applied change to the target heart rate of the current Heart-rate Step during a Ride, made in 1 bpm increments, limited to ±15 bpm, and logged in the Ride File. It may take the target outside the Step's Heart-rate Zone, and it ends with that Step: the next Heart-rate Step starts at its own target.
+A Rider-applied change to the target heart rate of the current Heart-rate Step during a Ride, made in 1 bpm increments, limited to 90 bpm at the lowest and 1 bpm below the Threshold Heart Rate at the highest (180 bpm with no Threshold Heart Rate), and logged in the Ride File. It may take the target outside the Step's Heart-rate Zone, and it ends with that Step: the next Heart-rate Step starts at its own target.
 _Avoid_: Intensity Adjustment (that is power), HR nudge
 
 **Resume**:
