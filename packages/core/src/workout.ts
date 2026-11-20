@@ -48,6 +48,14 @@ function heartRateZoneOfPercent(percent: number): number {
   return 5;
 }
 
+export function heartRateZoneOfBpm(
+  bpm: number,
+  thr: number | null,
+): number | null {
+  if (thr === null || thr <= 0) return null;
+  return heartRateZoneOfPercent((bpm / thr) * 100);
+}
+
 function startPercentFor(heartRatePercent: number): number {
   const first = START_ANCHORS[0];
   const last = START_ANCHORS[START_ANCHORS.length - 1];
@@ -115,6 +123,12 @@ type Parsed = { target: Target; heartRate?: HeartRateTarget };
 const NUM = "(\\d+(?:\\.\\d+)?)";
 const rangeOf = (suffix: string) =>
   new RegExp(`^${NUM}(?:\\s*-\\s*${NUM})?\\s*${suffix}$`, "i");
+
+export function startingPercentForBpm(bpm: number, thr: number | null): number {
+  return thr === null
+    ? FALLBACK_START_PERCENT
+    : startPercentFor((bpm / thr) * 100);
+}
 
 function bpmFor(percent: number, thr: number | null): number | null {
   return thr === null ? null : Math.round((percent * thr) / 100);

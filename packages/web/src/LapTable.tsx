@@ -1,8 +1,4 @@
-import {
-  heartRateTargetText as coreHeartRateTargetText,
-  type HeartRateTarget,
-  type LapTableRow,
-} from "@turbo/core";
+import type { LapTableRow } from "@turbo/core";
 import { useEffect, useRef } from "react";
 import { Button } from "./components.js";
 import {
@@ -30,14 +26,11 @@ function lapTarget(row: LapTableRow): string {
 
 export function lapDescription(
   row: LapTableRow,
-  heartRate: HeartRateTarget | null = null,
+  heartRateZone: number | null = null,
   currentBpm: number | null = null,
 ): string {
   if (row.heartRateTarget !== null) {
-    const zone =
-      heartRate && heartRate.kind !== "bpm"
-        ? ` · ${coreHeartRateTargetText(heartRate)}`
-        : "";
+    const zone = heartRateZone === null ? "" : ` · Z${heartRateZone} HR`;
     return `Target ${currentBpm ?? row.heartRateTarget.finalBpm} bpm${zone}`;
   }
   const same = row.targetFromWatts === row.targetToWatts;
