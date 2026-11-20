@@ -1503,4 +1503,24 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   await page.clock.runFor(5000);
   await expect(page.getByTestId("wk-graph-legend")).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, heart-rate line").toEqual([]);
+  const graph = page
+    .getByTestId("wk-graph-legend")
+    .locator("xpath=ancestor::*[contains(@class,'wk-graph')][1]");
+  const box = await graph.boundingBox();
+  if (!box) throw new Error("graph has no box");
+  await expect(async () => {
+    for (let fraction = 0.0; fraction < 0.06; fraction += 0.001) {
+      await page.mouse.move(
+        box.x + box.width * fraction,
+        box.y + box.height / 2,
+      );
+      if (
+        (await page.getByRole("tooltip").allInnerTexts())
+          .join()
+          .includes("142 bpm")
+      )
+        return;
+    }
+    throw new Error("no ridden second showed 142 bpm");
+  }).toPass();
 });
