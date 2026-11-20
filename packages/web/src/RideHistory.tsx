@@ -273,15 +273,18 @@ const CLIP_NOTE: Record<CoachDelivery["clip"], string> = {
 
 export function CoachLog({ rideId }: { rideId: string }) {
   const [onlyBuiltIn, setOnlyBuiltIn] = useState(false);
-  const all = readCoachLog(rideId);
-  if (all.length === 0) return null;
+  const everything = readCoachLog(rideId);
+  if (everything.length === 0) return null;
+  const all = everything.filter((e) => !e.silent);
+  const silences = everything.length - all.length;
   const builtIn = builtInMoments(all);
-  const shown = onlyBuiltIn ? builtIn : all;
+  const shown = onlyBuiltIn ? builtIn : everything;
   return (
     <section className="coach-log" aria-label="What the Coach said">
       <h3>What the Coach said</h3>
       <p>
-        {all.length} cues, {builtIn.length} in the built-in voice.
+        {all.length} cues, {builtIn.length} in the built-in voice
+        {silences > 0 ? `, ${silences} stayed silent` : ""}.
       </p>
       <label>
         <input
@@ -299,12 +302,11 @@ export function CoachLog({ rideId }: { rideId: string }) {
               e.voice === "built-in" ? "coach-log-built-in" : undefined
             }
           >
-            <strong>{formatClock(e.seconds)}</strong> {e.text}{" "}
+            <strong>{formatClock(e.seconds)}</strong>{" "}
+            {e.silent ? "Stayed silent, no unused line left" : e.text}{" "}
             <small>
               {e.tone ?? "Coach"}
-              {" · "}
-              {VOICE_LABEL[e.voice]}
-              {CLIP_NOTE[e.clip]}
+              {e.silent ? "" : ` · ${VOICE_LABEL[e.voice]}${CLIP_NOTE[e.clip]}`}
             </small>
           </li>
         ))}

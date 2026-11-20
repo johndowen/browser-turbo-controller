@@ -67,6 +67,22 @@ export function createCoachSpeaker(
         input.coachStyle,
       );
       if (!cue) return null;
+      if (cue.silent) {
+        history = afterCue(history, cue, state.workoutSeconds);
+        log?.record(
+          {
+            voice: "none",
+            clip: "missing",
+            seconds: state.workoutSeconds,
+            text: "",
+            tone: input.coachStyle ?? null,
+            kind: cue.kind,
+            silent: true,
+          },
+          false,
+        );
+        return null;
+      }
       history = afterCue(history, cue, state.workoutSeconds);
       speaking = true;
       music.duckMusic(true);

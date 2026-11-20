@@ -13,6 +13,7 @@ export interface CoachLogEntry extends CoachDelivery {
   readonly text: string;
   readonly tone: CoachStyle | null;
   readonly kind: CoachCueKind;
+  readonly silent?: boolean;
 }
 
 export interface CoachLogStorage {

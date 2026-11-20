@@ -6,6 +6,7 @@ import {
 } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { clipVoice } from "./coachClips.js";
+import type { CoachLogEntry } from "./coachLog.js";
 import { COACH_STORAGE_KEY, readCoach, saveCoach } from "./coachSettings.js";
 import { type CoachVoice, createCoachSpeaker } from "./coachSpeaker.js";
 
@@ -269,5 +270,74 @@ describe("Coach speaker: what the Rider hears for each signal", () => {
     expect(
       kinds.filter((k) => /^(cadence|heart|together|locked)/.test(k)),
     ).toEqual([]);
+  });
+});
+
+describe("Coach speaker: instructor pace and no repeats", () => {
+  function longRide() {
+    const turbo = simulatedTurbo({ cadence: 65 });
+    let now = 1_700_000_000_000;
+    const result = Ride.start({
+      name: "W",
+      text: "Warmup\n-2m 50%\n\nMain\n-20m 100%\n\nRecover\n-2m 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: simulatedHeartRateStrap(150),
+      clock: { now: () => now },
+      file: memoryRideFile(),
+    });
+    if (!result.ok) throw new Error(result.message);
+    turbo.setPedalling(true);
+    turbo.setPower(100);
+    const spoken: { text: string; at: number }[] = [];
+    const logged: CoachLogEntry[] = [];
+    let done: (ok: boolean) => void = () => undefined;
+    const speaker = createCoachSpeaker(
+      {
+        speak: (text, _v, onDone) => {
+          spoken.push({ text, at: result.ride.state.workoutSeconds });
+          done = onDone;
+        },
+        cancel: () => undefined,
+      },
+      { duckMusic: () => undefined },
+      () => undefined,
+      { record: (e) => logged.push(e) },
+    );
+    const run = (n: number, power: number) => {
+      turbo.setPower(power);
+      for (let i = 0; i < n; i++) {
+        now += 1000;
+        result.ride.tick();
+        speaker.tick({
+          on: true,
+          volume: 0.5,
+          state: result.ride.state,
+          over: false,
+          thresholdHeartRate: 160,
+        });
+        done(true);
+      }
+    };
+    return { run, spoken, logged };
+  }
+  it("speaks many cues in a long hard Step, none twice, with a heads-up first", () => {
+    const c = longRide();
+    c.run(110, 100);
+    const headsUp = c.spoken.length;
+    expect(headsUp).toBe(1);
+    c.run(1000, 200);
+    expect(c.spoken.length).toBeGreaterThan(7);
+    const texts = c.spoken.map((s) => s.text);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+  it("logs that it stayed silent once a situation has no unused line", () => {
+    const c = longRide();
+    c.run(120, 100);
+    c.run(1100, 200);
+    const silent = c.logged.filter((e) => e.silent);
+    expect(silent.length).toBeGreaterThan(0);
+    expect(silent[0]?.voice).toBe("none");
+    expect(c.spoken.map((s) => s.text)).not.toContain("");
   });
 });

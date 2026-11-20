@@ -1448,7 +1448,7 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
   await openFitnessWithRides(page);
   await page.evaluate(() => {
     const line = "Next interval in ten seconds. Get ready and stay smooth.";
-    const entries = [0, 1, 2, 3, 4, 5].map((i) => ({
+    const entries: Record<string, unknown>[] = [0, 1, 2, 3, 4, 5].map((i) => ({
       seconds: 52 + i * 40,
       text: line,
       tone: "encouraging",
@@ -1456,6 +1456,15 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
       voice: i % 2 ? "built-in" : "clip",
       clip: i % 2 ? "missing" : "played",
     }));
+    entries.push({
+      seconds: 300,
+      text: "",
+      tone: "encouraging",
+      kind: "praise",
+      voice: "none",
+      clip: "missing",
+      silent: true,
+    });
     localStorage.setItem(
       "turbo-coach-log",
       JSON.stringify([0, 1, 2].map((i) => ({ id: `chart-${i}`, entries }))),
