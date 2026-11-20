@@ -48,6 +48,14 @@ function heartRateZoneOfPercent(percent: number): number {
   return 5;
 }
 
+export function heartRateZoneOfBpm(
+  bpm: number,
+  thr: number | null,
+): number | null {
+  if (thr === null || thr <= 0) return null;
+  return heartRateZoneOfPercent((bpm / thr) * 100);
+}
+
 function startPercentFor(heartRatePercent: number): number {
   const first = START_ANCHORS[0];
   const last = START_ANCHORS[START_ANCHORS.length - 1];

@@ -15,6 +15,7 @@ import {
   type HeartRateProblem,
   heartRateHold,
   heartRateProblem,
+  heartRateZoneOfBpm,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -75,6 +76,7 @@ import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Chip, Notice, StatusPill } from "./components.js";
 import { heartRateScale } from "./dial.js";
+import { heartRateDialZone } from "./heartRateZone.js";
 import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
@@ -997,7 +999,7 @@ function RideStatus({
   const number = (v: number | null | undefined, digits = 0) =>
     v === null || v === undefined ? PLACEHOLDER : v.toFixed(digits);
   const power = current?.power ?? null;
-  const zone =
+  const powerZone =
     power === null ? null : (ZONES[zoneOf((power / state.ftp) * 100)] ?? null);
   const targetWatts =
     inWorkout && state.plan.watts
@@ -1005,6 +1007,9 @@ function RideStatus({
       : null;
   const problem = heartRateProblem(state);
   const hold = problem === "no-strap" ? null : heartRateHold(state);
+  const zone = hold
+    ? heartRateDialZone(current?.heartRate ?? null, thresholdHeartRate)
+    : powerZone;
   const speedKmh = current?.speed == null ? null : current.speed * 3.6;
 
   return (
@@ -1079,7 +1084,9 @@ function RideStatus({
               currentRow
                 ? lapDescription(
                     currentRow,
-                    step?.heartRate ?? null,
+                    hold
+                      ? heartRateZoneOfBpm(hold.targetBpm, thresholdHeartRate)
+                      : null,
                     hold?.targetBpm ?? null,
                   )
                 : null
