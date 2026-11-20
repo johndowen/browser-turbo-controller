@@ -33,7 +33,7 @@ export const HOLD_SETTLE_SECONDS = 180;
 export const HOLD_INTERVAL_SECONDS = 30;
 export const HOLD_BAND_BPM = 2;
 export const HOLD_CHANGE_PERCENT_OF_FTP = 2;
-export const HOLD_LIMIT_PERCENT = 25;
+export const HOLD_CEILING_PERCENT_OF_FTP = 120;
 export const MIN_TARGET_HEART_RATE = 90;
 const MAX_TARGET_HEART_RATE_WITHOUT_THRESHOLD = 180;
 
@@ -173,7 +173,7 @@ export type TrackEnd =
   | "paused"
   | "crash";
 
-export type HoldLimit = "lowest" | "highest";
+export type HoldLimit = "highest";
 
 interface HeartRateHold {
   readonly stepIndex: number;
@@ -539,6 +539,7 @@ export interface HeartRateHoldView {
   readonly floorBpm: number;
   readonly ceilingBpm: number;
   readonly startingWatts: number;
+  readonly ceilingWatts: number;
   readonly limit: HoldLimit | null;
 }
 
@@ -563,8 +564,17 @@ export function heartRateHold(s: RideState): HeartRateHoldView | null {
         ? planned
         : (s.ftp * startingPercentForBpm(targetBpm, s.thresholdHeartRate)) /
           100,
+    ceilingWatts: holdCeilingWatts(s.ftp),
     limit: held?.limit ?? null,
   };
+}
+
+export function holdCeilingText(watts: number): string {
+  return `Heart rate is below target at ${HOLD_CEILING_PERCENT_OF_FTP}% of FTP (${watts} W)`;
+}
+
+function holdCeilingWatts(ftp: number): number {
+  return Math.round((ftp * HOLD_CEILING_PERCENT_OF_FTP) / 100);
 }
 
 export const HOLD_STATES = [
@@ -613,16 +623,6 @@ function holdDirection(average: number, targetBpm: number): -1 | 0 | 1 {
   if (average > targetBpm + HOLD_BAND_BPM) return -1;
   if (average < targetBpm - HOLD_BAND_BPM) return 1;
   return 0;
-}
-
-function holdLimit(
-  direction: -1 | 0 | 1,
-  offsetWatts: number,
-  room: number,
-): HoldLimit | null {
-  if (direction < 0 && offsetWatts <= -room) return "lowest";
-  if (direction > 0 && offsetWatts >= room) return "highest";
-  return null;
 }
 
 export function targetPower(s: RideState): number {
@@ -994,15 +994,17 @@ export class Ride {
     }
     if (recent.length < HOLD_MIN_READINGS) return;
     const average = recent.reduce((a, b) => a + b, 0) / recent.length;
-    const startingWatts = hold?.startingWatts ?? 0;
-    const room = (startingWatts * HOLD_LIMIT_PERCENT) / 100;
+    const planned = s.plan.watts?.[step.startSeconds] ?? 0;
     const change = (s.ftp * HOLD_CHANGE_PERCENT_OF_FTP) / 100;
     const direction = holdDirection(average, bpm);
+    const highest = Math.max(0, hold.ceilingWatts - planned);
+    const lowest = LOW_DEFAULT_WATTS - planned;
     const offsetWatts = Math.min(
-      room,
-      Math.max(-room, (held?.offsetWatts ?? 0) + direction * change),
+      highest,
+      Math.max(lowest, (held?.offsetWatts ?? 0) + direction * change),
     );
-    const limit = holdLimit(direction, offsetWatts, room);
+    const limit: HoldLimit | null =
+      direction > 0 && offsetWatts >= highest ? "highest" : null;
     this.record({
       type: "hold",
       ts: this.now(),

@@ -1,6 +1,6 @@
 import {
-  type HoldLimit,
   type HoldState,
+  holdCeilingText,
   type RemoteReadings,
   ZONES,
 } from "@turbo/core";
@@ -15,7 +15,7 @@ const show = (value: number | null) =>
 export interface RemoteHold {
   readonly targetHeartRate: number;
   readonly state: HoldState;
-  readonly limit: HoldLimit | null;
+  readonly ceilingWatts: number | null;
 }
 
 function holdWords(hold: RemoteHold): string {
@@ -25,7 +25,7 @@ function holdWords(hold: RemoteHold): string {
     case "holding":
       return "Holding your heart rate.";
     case "limit":
-      return `Heart rate is ${hold.limit === "lowest" ? "above" : "below"} target at the ${hold.limit} power.`;
+      return holdCeilingText(hold.ceilingWatts ?? 0);
     case "lost":
       return "Heart rate is lost, so power is held where it is.";
     case "none":

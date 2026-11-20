@@ -16,6 +16,7 @@ import {
   heartRateHold,
   heartRateProblem,
   heartRateZoneOfBpm,
+  holdCeilingText,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -1041,8 +1042,7 @@ function RideStatus({
           ) : null}
           {!problem && hold?.limit ? (
             <p className="ride-hold-limit" role="status">
-              Heart rate is {hold.limit === "lowest" ? "above" : "below"} target
-              at the {hold.limit} power
+              {holdCeilingText(hold.ceilingWatts)}
             </p>
           ) : null}
           <div className="ride-pills ride-tiles">

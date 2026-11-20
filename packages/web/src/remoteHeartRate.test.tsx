@@ -17,7 +17,7 @@ const view = (state: "settling" | "holding" | "limit" | "lost" | "none") =>
       hold={{
         targetHeartRate: 140,
         state,
-        limit: state === "limit" ? "lowest" : null,
+        ceilingWatts: state === "limit" ? 390 : null,
       }}
     />,
   );
@@ -34,7 +34,9 @@ describe("Remote readouts during a Heart-rate Step", () => {
   it("say the state of the hold in words", () => {
     expect(view("settling")).toContain("Settling");
     expect(view("holding")).toContain("Holding your heart rate");
-    expect(view("limit")).toContain("above target at the lowest power");
+    expect(view("limit")).toContain(
+      "Heart rate is below target at 120% of FTP (390 W)",
+    );
     expect(view("lost")).toContain("Heart rate is lost");
     expect(view("none")).toContain("starting power");
   });

@@ -86,6 +86,7 @@ export interface RemoteRideStatus {
   readonly canLower: boolean;
   readonly hold: HoldState;
   readonly holdLimit: HoldLimit | null;
+  readonly holdCeilingWatts: number | null;
   readonly readings: RemoteReadings;
   readonly paused: boolean;
   readonly over: boolean;
@@ -189,6 +190,7 @@ export function remoteStatus(
       ...adjustability(ride),
       hold: holdState(ride.state),
       holdLimit: hold?.limit ?? null,
+      holdCeilingWatts: hold?.ceilingWatts ?? null,
       readings: liveReadings(ride),
       paused: phase === "paused" || phase === "waiting",
       over: phase === "finished",
@@ -321,10 +323,8 @@ export function parseRemoteMessage(text: string): RemoteMessage {
             canRaise: ride.canRaise !== false,
             canLower: ride.canLower !== false,
             hold: HOLD_STATES.find((h) => h === ride.hold) ?? "none",
-            holdLimit:
-              ride.holdLimit === "lowest" || ride.holdLimit === "highest"
-                ? ride.holdLimit
-                : null,
+            holdLimit: ride.holdLimit === "highest" ? ride.holdLimit : null,
+            holdCeilingWatts: numberOrNull(ride.holdCeilingWatts),
             readings: parseReadings(ride.readings),
             paused: ride.paused,
             over: ride.over,

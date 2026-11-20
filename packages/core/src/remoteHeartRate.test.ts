@@ -96,9 +96,9 @@ describe("the Remote's status during a Heart-rate Step", () => {
     hr.setHeartRate(150);
     run(185);
     expect(status(r).hold).toBe("holding");
-    hr.setHeartRate(170);
+    hr.setHeartRate(100);
     run(900);
-    expect(status(r)).toMatchObject({ hold: "limit", holdLimit: "lowest" });
+    expect(status(r)).toMatchObject({ hold: "limit", holdLimit: "highest" });
     const lost = ride();
     lost.run(2);
     lost.hr.setHeartRate(0);

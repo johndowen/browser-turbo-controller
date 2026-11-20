@@ -84,22 +84,44 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(r.target).toBeLessThan(130);
   });
 
-  it("stops at the lowest power, says so, and carries on", () => {
+  it("lowers power below 75% of the starting power while heart rate stays above target, with no lowest-power message", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(170);
     run(900);
-    expect(r.target).toBe(98);
-    expect(heartRateHold(r.state)?.limit).toBe("lowest");
+    expect(r.target).toBeLessThan(97);
+    expect(heartRateHold(r.state)?.limit).toBeNull();
     expect(r.state.phase).toBe("riding");
   });
 
-  it("stops at the highest power and says so", () => {
+  it("raises power up to 120% of FTP while heart rate stays below target, and no further", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(100);
-    run(900);
-    expect(r.target).toBe(163);
+    run(1100);
+    expect(r.target).toBe(240);
     expect(heartRateHold(r.state)?.limit).toBe("highest");
+    expect(heartRateHold(r.state)?.ceilingWatts).toBe(240);
     expect(r.state.phase).toBe("riding");
+  });
+
+  it("raises power above 125% of the original starting power after the target is moved up", () => {
+    const { ride: r, strap, run } = ride();
+    for (let i = 0; i < 20; i++) r.adjust(1);
+    strap.setHeartRate(100);
+    run(1100);
+    expect(r.target).toBe(240);
+  });
+
+  it("a Ride Resumed after a crash at the ceiling is still held at the ceiling", () => {
+    const { ride: r, strap, file, run } = ride();
+    strap.setHeartRate(100);
+    run(1100);
+    expect(r.target).toBe(240);
+    const back = Ride.recover({
+      file,
+      clock: { now: () => 1_700_009_000_000 },
+    });
+    if (!back.ok) throw new Error(back.message);
+    expect(heartRateHold(back.ride.state)?.limit).toBe("highest");
   });
 
   it("records the target heart rate and the power set on each sample, and folds older files", () => {
