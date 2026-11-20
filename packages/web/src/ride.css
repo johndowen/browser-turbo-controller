@@ -665,3 +665,68 @@
 .ride-queue__meta {
   white-space: nowrap;
 }
+
+.ride-dock {
+  position: fixed;
+  bottom: calc(var(--ride-dock-lift, 0px) + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(360px, calc(100vw - 16px));
+  pointer-events: none;
+}
+.ride-dock > * {
+  pointer-events: auto;
+}
+.ride-dock__pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+}
+.ride-dock__song {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-2);
+  min-height: 44px;
+}
+.ride-dock__btn {
+  flex: none;
+}
+.ride-dock__panel {
+  max-height: 55dvh;
+  overflow: auto;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+}
+.ride-dock__panel .ride-queue__song,
+.ride-dock__panel .ride-queue__now {
+  min-width: 0;
+}
+.ride-dock__panel strong,
+.ride-dock__panel .ride-queue__artist {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

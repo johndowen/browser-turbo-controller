@@ -86,6 +86,7 @@ import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
+import { RideMusicDock } from "./RideMusicDock.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
 import { RideMusicQueue } from "./RideMusicQueue.js";
 import {
@@ -874,62 +875,82 @@ export function RideScreen({
 
       {ride && dock === "top" ? controlBar : null}
 
+      {ride && !over && coachLine ? (
+        <p className="ride-coach-line" role="status" aria-live="polite">
+          {coachLine}
+        </p>
+      ) : null}
+
       {ride && !over ? (
-        <RideMusicPanel
-          key={JSON.stringify(ride.musicState)}
-          mode={
-            ride.musicState.status === "silent"
-              ? { kind: "stopped", reason: musicStopReason(ride.musicState) }
-              : { kind: ride.musicState.status }
-          }
-          genre={genre}
-          connection={status ?? "none"}
-          busy={rideMusicBusy}
-          onChoose={(g) => void chooseMusic(g)}
-          onRetry={() => void chooseMusic(genre)}
-          onOpenSettings={() => onOpenSettings?.()}
-        />
-      ) : null}
-
-      {ride &&
-      !over &&
-      ride.musicState.status === "on" &&
-      ride.soundtrackQueue ? (
-        <RideMusicQueue queue={ride.soundtrackQueue} />
-      ) : null}
-
-      {ride && !over && ride.musicPlayback ? (
-        <RideMusicControls
-          playback={ride.musicPlayback}
-          playOnly={ride.musicState.status === "silent"}
+        <RideMusicDock
+          barDock={dock}
+          playback={ride.musicPlayback ?? null}
+          now={ride.soundtrackQueue?.now ?? null}
+          musicOn={ride.musicState.status === "on"}
           onPlay={() => act("Music playing", ride.playMusic())}
           onPause={() => act("Music paused", ride.pauseMusic())}
-          volume={ride.musicLevel.volume}
-          muted={ride.musicLevel.muted}
-          disabled={over}
-          onVolume={(v) => {
-            ride.setMusicVolume(v);
-            refresh();
-          }}
-          onMuted={(m) => {
-            ride.setMusicMuted(m);
-            refresh();
-          }}
           onNextSong={() => act("Next song", ride.nextSong())}
-        />
-      ) : null}
+        >
+          {ride && !over ? (
+            <RideMusicPanel
+              key={JSON.stringify(ride.musicState)}
+              mode={
+                ride.musicState.status === "silent"
+                  ? {
+                      kind: "stopped",
+                      reason: musicStopReason(ride.musicState),
+                    }
+                  : { kind: ride.musicState.status }
+              }
+              genre={genre}
+              connection={status ?? "none"}
+              busy={rideMusicBusy}
+              onChoose={(g) => void chooseMusic(g)}
+              onRetry={() => void chooseMusic(genre)}
+              onOpenSettings={() => onOpenSettings?.()}
+            />
+          ) : null}
 
-      {ride && !over ? (
-        <RideCoachControls
-          on={coach.on}
-          volume={coach.volume}
-          coachStyle={coach.style}
-          blocked={coachBlocked}
-          line={coachLine}
-          onToggle={(on) => changeCoach({ ...coach, on })}
-          onVolume={(volume) => changeCoach({ ...coach, volume })}
-          onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
-        />
+          {ride &&
+          !over &&
+          ride.musicState.status === "on" &&
+          ride.soundtrackQueue ? (
+            <RideMusicQueue queue={ride.soundtrackQueue} />
+          ) : null}
+
+          {ride && !over && ride.musicPlayback ? (
+            <RideMusicControls
+              playback={ride.musicPlayback}
+              playOnly={ride.musicState.status === "silent"}
+              onPlay={() => act("Music playing", ride.playMusic())}
+              onPause={() => act("Music paused", ride.pauseMusic())}
+              volume={ride.musicLevel.volume}
+              muted={ride.musicLevel.muted}
+              disabled={over}
+              onVolume={(v) => {
+                ride.setMusicVolume(v);
+                refresh();
+              }}
+              onMuted={(m) => {
+                ride.setMusicMuted(m);
+                refresh();
+              }}
+              onNextSong={() => act("Next song", ride.nextSong())}
+            />
+          ) : null}
+
+          {ride && !over ? (
+            <RideCoachControls
+              on={coach.on}
+              volume={coach.volume}
+              coachStyle={coach.style}
+              blocked={coachBlocked}
+              onToggle={(on) => changeCoach({ ...coach, on })}
+              onVolume={(volume) => changeCoach({ ...coach, volume })}
+              onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
+            />
+          ) : null}
+        </RideMusicDock>
       ) : null}
 
       {state ? (
