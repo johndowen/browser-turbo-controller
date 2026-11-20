@@ -193,6 +193,23 @@
   stroke: var(--color-text);
   stroke-width: 1.2;
 }
+.wk-graph__heart-rate {
+  fill: none;
+  stroke: var(--color-chart-hr);
+  stroke-width: 1.6;
+}
+.wk-graph__legend text {
+  font-size: calc(var(--text-xs) * 1.5);
+}
+.wk-graph__legend-hr {
+  fill: var(--color-chart-hr);
+}
+.wk-graph__legend-power {
+  fill: var(--color-text);
+}
+.wk-graph__legend-target {
+  fill: var(--color-accent);
+}
 .wk-graph__playhead {
   stroke: var(--color-accent);
 }

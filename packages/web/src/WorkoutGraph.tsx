@@ -69,6 +69,22 @@ function polyline(
   return d;
 }
 
+function heartRatePolyline(
+  samples: readonly RideSample[],
+  x: (t: number) => number,
+  y: (bpm: number) => number,
+) {
+  let d = "";
+  let previous: number | null = null;
+  for (const s of samples) {
+    if (s.heartRate === null) continue;
+    const command = previous === s.workoutSecond - 1 ? "L" : "M";
+    d += `${command}${x(s.workoutSecond + 0.5).toFixed(2)} ${y(s.heartRate).toFixed(2)}`;
+    previous = s.workoutSecond;
+  }
+  return d;
+}
+
 const FULL_LAYOUT = { padLeft: PAD_LEFT_FULL, tickCount: 7, wattScale: true };
 const COMPACT_LAYOUT = {
   padLeft: PAD_LEFT_COMPACT,
@@ -132,6 +148,17 @@ export function WorkoutGraph({
   const x = (t: number) => PAD_LEFT + (t / total) * GRAPH_W;
   const y = (p: number) => PAD_TOP + GRAPH_H - (p / max) * GRAPH_H;
   const dx = GRAPH_W / total;
+  const beats = ride
+    ? ride.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))
+    : [];
+  const hrHigh = beats.length
+    ? Math.max(Math.ceil(Math.max(...beats) / 10) * 10, 0)
+    : 0;
+  const hrLow = beats.length
+    ? Math.min(Math.floor(Math.min(...beats) / 10) * 10, hrHigh - 40)
+    : 0;
+  const hrY = (bpm: number) =>
+    PAD_TOP + GRAPH_H - ((bpm - hrLow) / (hrHigh - hrLow)) * GRAPH_H;
 
   const paths = ZONES.map(() => "");
   percent.forEach((p, t) => {
@@ -354,6 +381,13 @@ export function WorkoutGraph({
               d={polyline(ride.samples, (s) => toPercent(s.power), x, y)}
               className="wk-graph__power"
             />
+            {beats.length ? (
+              <path
+                d={heartRatePolyline(ride.samples, x, hrY)}
+                className="wk-graph__heart-rate"
+                data-testid="wk-graph-heart-rate-line"
+              />
+            ) : null}
             <line
               x1={x(ride.playhead)}
               x2={x(ride.playhead)}
@@ -378,6 +412,31 @@ export function WorkoutGraph({
         >
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
+        {ride && ftp && beats.length ? (
+          <g data-testid="wk-graph-legend" className="wk-graph__legend">
+            <text
+              x={PAD_LEFT + 4}
+              y={PAD_TOP + 12}
+              className="wk-graph__legend-hr"
+            >
+              Heart rate {hrLow}-{hrHigh} bpm
+            </text>
+            <text
+              x={PAD_LEFT + 4}
+              y={PAD_TOP + 26}
+              className="wk-graph__legend-power"
+            >
+              Power
+            </text>
+            <text
+              x={PAD_LEFT + 72}
+              y={PAD_TOP + 26}
+              className="wk-graph__legend-target"
+            >
+              Target
+            </text>
+          </g>
+        ) : null}
         {ticks.map((t, k) => (
           <text
             key={t}
