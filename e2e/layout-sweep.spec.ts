@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
 import {
   completeSetup,
   FRESH_STATE,
@@ -1467,4 +1468,59 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
   expect(await layoutFaults(page), "Coach log").toEqual([]);
   await page.getByLabel("Only built-in voice").check();
   expect(await layoutFaults(page), "Coach log, built-in only").toEqual([]);
+});
+
+test("the Ride screen fits the width with the heart-rate line and its legend", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await page.addInitScript(installFakeBluetooth, [
+    { kind: "turbo", name: "E2E Turbo", watts: 180, cadence: 88 },
+    { kind: "heart-rate-strap", name: "E2E Strap", bpm: 142 },
+  ]);
+  await completeSetup(page);
+  await mainMenu(page)
+    .getByRole("button", { name: "Devices", exact: true })
+    .click();
+  for (const kind of ["Turbo", "Heart-rate strap"]) {
+    await page
+      .locator(".devices__item")
+      .filter({ hasText: kind })
+      .getByRole("button", { name: "Pair", exact: true })
+      .click();
+  }
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
+  await saveWorkout(page, "Heart ride", "-10m 60%\n-10m 90%");
+  await page.getByRole("button", { name: "Start ride", exact: true }).click();
+  await page.getByRole("button", { name: "Start Ride", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Ride without music" })
+    .click({ timeout: 2000 })
+    .catch(() => undefined);
+  await page.clock.runFor(5000);
+  await expect(page.getByTestId("wk-graph-legend")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, heart-rate line").toEqual([]);
+  const graph = page
+    .getByTestId("wk-graph-legend")
+    .locator("xpath=ancestor::*[contains(@class,'wk-graph')][1]");
+  const box = await graph.boundingBox();
+  if (!box) throw new Error("graph has no box");
+  await expect(async () => {
+    for (let fraction = 0.0; fraction < 0.06; fraction += 0.001) {
+      await page.mouse.move(
+        box.x + box.width * fraction,
+        box.y + box.height / 2,
+      );
+      if (
+        (await page.getByRole("tooltip").allInnerTexts())
+          .join()
+          .includes("142 bpm")
+      )
+        return;
+    }
+    throw new Error("no ridden second showed 142 bpm");
+  }).toPass();
 });
