@@ -23,7 +23,6 @@ export interface CoachHistory {
   readonly said: ReadonlySet<string>;
   readonly spoken: ReadonlySet<string>;
   readonly lastAt: number | null;
-  readonly lastText: string | null;
   readonly count: number;
   readonly cadenceWasLow: boolean;
 }
@@ -34,7 +33,6 @@ export function newCoachHistory(): CoachHistory {
     said: new Set(),
     spoken: new Set(),
     lastAt: null,
-    lastText: null,
     count: 0,
     cadenceWasLow: false,
   };
@@ -61,7 +59,6 @@ export function afterCue(
     said: new Set([...history.said, cue.key]),
     spoken: new Set([...history.spoken, cue.text]),
     lastAt: seconds,
-    lastText: cue.text,
     count: history.count + 1,
     cadenceWasLow: cadenceWasLowAfter(history, cue),
   };
