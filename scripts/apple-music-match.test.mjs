@@ -41,7 +41,7 @@ describe("matching suggested tracks to Apple Music", () => {
     assert.ok(tracks.every((t) => t.title && t.artist && t.spotifyId));
     assert.deepEqual(
       [...new Set(tracks.map((t) => `${t.genre}/${t.tier}`))].length,
-      28,
+      32,
     );
   });
 

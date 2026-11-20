@@ -5,6 +5,7 @@ import {
   appCreatedPlaylists,
   ENERGY_TIERS,
   fakeSpotifyLink,
+  GENRE_LABELS,
   GENRES,
   memoryMusicSourceStore,
   memoryTokenStore,
@@ -38,6 +39,85 @@ describe("suggested playlists", () => {
         expect(total, `${genre}/${tier}`).toBeGreaterThanOrEqual(7200);
       }
     }
+  });
+
+  it("offers Trance and not Country as a Genre", () => {
+    expect(GENRES).toContain("trance");
+    expect(GENRES).not.toContain("country");
+  });
+
+  it("has no song twice within a Trance Energy Tier", () => {
+    for (const tier of ENERGY_TIERS) {
+      const ids = SUGGESTED_TRACKS.trance[tier].map((t) => t.spotifyId);
+      expect(new Set(ids).size, tier).toBe(ids.length);
+    }
+  });
+
+  it("gives every Trance song a Spotify id and a length", () => {
+    for (const tier of ENERGY_TIERS) {
+      for (const t of SUGGESTED_TRACKS.trance[tier]) {
+        expect(t.spotifyId, tier).toMatch(/^[0-9A-Za-z]{22}$/);
+        expect(t.durationSec, tier).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("offers Drum and Bass as a Genre with every Energy Tier", () => {
+    expect(GENRES).toContain("drum-and-bass");
+    expect(GENRE_LABELS["drum-and-bass"]).toBe("Drum and Bass");
+    for (const tier of ENERGY_TIERS)
+      expect(
+        SUGGESTED_TRACKS["drum-and-bass"][tier].length,
+        tier,
+      ).toBeGreaterThan(0);
+  });
+
+  it("has no song twice within a Drum and Bass Energy Tier", () => {
+    for (const tier of ENERGY_TIERS) {
+      const ids = SUGGESTED_TRACKS["drum-and-bass"][tier].map(
+        (t) => t.spotifyId,
+      );
+      expect(new Set(ids).size, tier).toBe(ids.length);
+    }
+  });
+
+  it("gives every Drum and Bass song a Spotify id and a length", () => {
+    for (const tier of ENERGY_TIERS) {
+      for (const t of SUGGESTED_TRACKS["drum-and-bass"][tier]) {
+        expect(t.spotifyId, tier).toMatch(/^[0-9A-Za-z]{22}$/);
+        expect(t.durationSec, tier).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps every Genre and Energy Tier pair at two hours or more", () => {
+    for (const genre of GENRES) {
+      for (const tier of ENERGY_TIERS) {
+        const total = SUGGESTED_TRACKS[genre][tier].reduce(
+          (sum, t) => sum + t.durationSec,
+          0,
+        );
+        expect(total, `${genre}/${tier}`).toBeGreaterThanOrEqual(7200);
+      }
+    }
+  });
+
+  it("offers a Rider with the old playlists only the missing Drum and Bass ones", async () => {
+    const { account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const saved = { ...store.load() };
+    for (const tier of ENERGY_TIERS) delete saved[`drum-and-bass/${tier}`];
+    store.save(saved);
+    expect(missingSuggestedGenres(store)).toEqual(["drum-and-bass"]);
+  });
+
+  it("offers a Rider with the old playlists only the missing Trance ones", async () => {
+    const { account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const saved = { ...store.load() };
+    for (const tier of ENERGY_TIERS) delete saved[`trance/${tier}`];
+    store.save(saved);
+    expect(missingSuggestedGenres(store)).toEqual(["trance"]);
   });
 
   it("offers new genres beyond rock, electronic, hip-hop and pop", () => {
