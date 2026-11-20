@@ -17,6 +17,7 @@ export interface RideMusicDockProps {
   } | null;
   readonly musicOn: boolean;
   readonly disabled?: boolean;
+  readonly startOpen?: boolean;
   readonly onPlay: () => void;
   readonly onPause: () => void;
   readonly onNextSong: () => void;
@@ -49,7 +50,7 @@ function useClearBar(active: boolean, dock: RefObject<HTMLDivElement | null>) {
 }
 
 export function RideMusicDock(p: RideMusicDockProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(p.startOpen ?? false);
   const dock = useRef<HTMLDivElement>(null);
   useClearBar(p.barDock === "bottom", dock);
   const stopped = p.playback === "stopped";
