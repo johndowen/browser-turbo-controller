@@ -176,7 +176,7 @@ test("the pre-Ride Music card fits the width with the add playlists offer and wi
   await seedStorage(page, {
     "spotify-sign-in": SIGN_IN,
     "spotify-music-sources": SOURCES,
-    "music-genre": "country",
+    "music-genre": "trance",
   });
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");

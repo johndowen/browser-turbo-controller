@@ -40,6 +40,27 @@ describe("suggested playlists", () => {
     }
   });
 
+  it("offers Trance and not Country as a Genre", () => {
+    expect(GENRES).toContain("trance");
+    expect(GENRES).not.toContain("country");
+  });
+
+  it("has no song twice within a Trance Energy Tier", () => {
+    for (const tier of ENERGY_TIERS) {
+      const ids = SUGGESTED_TRACKS.trance[tier].map((t) => t.spotifyId);
+      expect(new Set(ids).size, tier).toBe(ids.length);
+    }
+  });
+
+  it("offers a Rider with the old playlists only the missing Trance ones", async () => {
+    const { account, store } = await setup();
+    await addSuggestedPlaylists(account, store);
+    const saved = { ...store.load() };
+    for (const tier of ENERGY_TIERS) delete saved[`trance/${tier}`];
+    store.save(saved);
+    expect(missingSuggestedGenres(store)).toEqual(["trance"]);
+  });
+
   it("offers new genres beyond rock, electronic, hip-hop and pop", () => {
     const extra = GENRES.filter(
       (g) => !["rock", "electronic", "hip-hop", "pop"].includes(g),
