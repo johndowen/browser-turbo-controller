@@ -1,4 +1,6 @@
 import {
+  type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -7,6 +9,14 @@ import {
 } from "react";
 import { Button } from "./components.js";
 import { Icon } from "./icons.js";
+import {
+  arrowStep,
+  clampPosition,
+  type DockPosition,
+  loadPosition,
+  panelOpensAbove,
+  savePosition,
+} from "./musicDockPosition.js";
 
 export interface RideMusicDockProps {
   readonly barDock: "top" | "bottom";
@@ -49,13 +59,90 @@ function useClearBar(active: boolean, dock: RefObject<HTMLDivElement | null>) {
   }, [active, dock]);
 }
 
+function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
+  const [pos, setPos] = useState<DockPosition | null>(loadPosition);
+  const grab = useRef<DockPosition | null>(null);
+  const bounds = () => {
+    const r = dock.current?.getBoundingClientRect();
+    return {
+      width: r?.width ?? 0,
+      height: r?.height ?? 0,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    };
+  };
+  const place = (next: DockPosition, keep: boolean) => {
+    const clamped = clampPosition(next, bounds());
+    setPos(clamped);
+    if (keep) savePosition(clamped);
+  };
+  useEffect(() => {
+    const refit = () =>
+      setPos((cur) => (cur ? clampPosition(cur, bounds()) : cur));
+    refit();
+    window.addEventListener("resize", refit);
+    return () => window.removeEventListener("resize", refit);
+  });
+  const current = (): DockPosition => {
+    const r = dock.current?.getBoundingClientRect();
+    return pos ?? { x: r?.left ?? 0, y: r?.top ?? 0 };
+  };
+  const handle = {
+    onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+      const at = current();
+      grab.current = { x: e.clientX - at.x, y: e.clientY - at.y };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+      const g = grab.current;
+      if (g) place({ x: e.clientX - g.x, y: e.clientY - g.y }, false);
+    },
+    onPointerUp() {
+      if (!grab.current) return;
+      grab.current = null;
+      place(current(), true);
+    },
+    onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
+      const step = arrowStep(e.key);
+      if (!step) return;
+      e.preventDefault();
+      const at = current();
+      place({ x: at.x + step.x, y: at.y + step.y }, true);
+    },
+  };
+  return { pos, handle };
+}
+
 export function RideMusicDock(p: RideMusicDockProps) {
   const [open, setOpen] = useState(p.startOpen ?? false);
   const dock = useRef<HTMLDivElement>(null);
+  const { pos, handle } = useDockPosition(dock);
+  const above = panelOpensAbove(
+    pos,
+    dock.current?.offsetHeight ?? 0,
+    typeof window === "undefined" ? 0 : window.innerHeight,
+  );
   useClearBar(p.barDock === "bottom", dock);
   const stopped = p.playback === "stopped";
+  const vh = typeof window === "undefined" ? 0 : window.innerHeight;
+  const pillTop = pos?.y ?? dock.current?.getBoundingClientRect().top ?? 0;
+  const pillH = dock.current?.offsetHeight ?? 0;
+  const room = Math.max(120, above ? pillTop - 16 : vh - pillTop - pillH - 16);
+  useEffect(() => {
+    const node = dock.current;
+    if (!node) return;
+    node.style.setProperty("--ride-dock-room", `${room}px`);
+    if (pos) {
+      node.style.setProperty("--ride-dock-x", `${pos.x}px`);
+      node.style.setProperty("--ride-dock-y", `${pos.y}px`);
+    }
+  });
   return (
-    <div className="ride-dock" ref={dock}>
+    <div
+      className={`ride-dock ride-dock--${above ? "up" : "down"}`}
+      ref={dock}
+      data-placed={pos ? "yes" : "no"}
+    >
       {open ? (
         <section className="ride-dock__panel" aria-label="Music and Coach">
           {p.children}
@@ -63,6 +150,14 @@ export function RideMusicDock(p: RideMusicDockProps) {
         </section>
       ) : null}
       <div className="ride-dock__pill">
+        <button
+          type="button"
+          className="ride-dock__handle"
+          aria-label="Move music player"
+          {...handle}
+        >
+          <Icon name="grip" />
+        </button>
         {p.playback ? (
           <Button
             className="ride-dock__btn"

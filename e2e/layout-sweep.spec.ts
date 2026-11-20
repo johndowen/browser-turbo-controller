@@ -388,6 +388,18 @@ for (const dock of ["bottom", "top"]) {
   });
 }
 
+test("the Ride screen keeps a moved music player on screen, panel open, after a corner move", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await page.getByRole("button", { name: "Move music player" }).focus();
+  for (let i = 0; i < 100; i++) await page.keyboard.press("ArrowUp");
+  await openMusicPanel(page);
+  expect(await layoutFaults(page), "Ride, player at the top").toEqual([]);
+});
+
 test("the finished Ride screen fits the width and shows the Ride saved", async ({
   page,
 }) => {
