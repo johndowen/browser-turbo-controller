@@ -63,6 +63,9 @@ const EXPECTED: readonly (readonly [string, number, number])[] = [
   ["Taper Tune-Up", 2370, 200],
 ];
 
+const THRESHOLD_HEART_RATE = 167;
+const POWER_STARTER_COUNT = 50;
+
 const HEART_RATE: readonly (readonly [string, number])[] = [
   ["LT1 Intervals 3x20", 5400],
   ["LT1 Intervals 5x20", 8400],
@@ -93,7 +96,7 @@ describe("Starter Workouts", () => {
 
   it("every one keeps its name, total length, peak intensity and Steps", () => {
     const actual = STARTER_WORKOUTS.map((w) => {
-      const parsed = parseWorkout(w.text, 167);
+      const parsed = parseWorkout(w.text, THRESHOLD_HEART_RATE);
       if (!parsed.ok) throw new Error(w.id);
       const plan = planWorkout(parsed.workout, 100);
       return [
@@ -102,20 +105,22 @@ describe("Starter Workouts", () => {
         Math.round(Math.max(...(plan.watts ?? []))),
       ];
     });
-    expect(actual.slice(0, 50)).toEqual(EXPECTED);
-    expect(actual.slice(50).map((a) => [a[0], a[1]])).toEqual(HEART_RATE);
+    expect(actual.slice(0, POWER_STARTER_COUNT)).toEqual(EXPECTED);
+    expect(actual.slice(POWER_STARTER_COUNT).map((a) => [a[0], a[1]])).toEqual(
+      HEART_RATE,
+    );
     expect(STARTER_WORKOUTS.map((w) => w.text)).toMatchSnapshot();
   });
 
-  it("the four heart-rate Starters parse at Threshold Heart Rate 167 and carry the Heart rate tag", () => {
-    const hr = STARTER_WORKOUTS.slice(50);
+  it("the four heart-rate Starters parse at Threshold Heart Rate and carry the Heart rate tag", () => {
+    const hr = STARTER_WORKOUTS.slice(POWER_STARTER_COUNT);
     expect(hr.map((w) => w.name)).toEqual(HEART_RATE.map((h) => h[0]));
     for (const w of hr) {
-      expect(parseWorkout(w.text, 167).ok, w.id).toBe(true);
-      expect(hasHeartRateStep(w.text, 167), w.id).toBe(true);
+      expect(parseWorkout(w.text, THRESHOLD_HEART_RATE).ok, w.id).toBe(true);
+      expect(hasHeartRateStep(w.text, THRESHOLD_HEART_RATE), w.id).toBe(true);
     }
     const tagged = STARTER_WORKOUTS.filter((w) =>
-      hasHeartRateStep(w.text, 167),
+      hasHeartRateStep(w.text, THRESHOLD_HEART_RATE),
     );
     expect(tagged.map((w) => w.name)).toEqual(hr.map((w) => w.name));
     expect(hr[0]?.purpose).toContain("estimated");
