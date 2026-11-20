@@ -220,7 +220,7 @@ export function coachCue(
 function decide(
   state: RideState,
   history: CoachHistory,
-  thresholdHeartRate: number | null = null,
+  thresholdHeartRate: number | null,
   style: CoachStyle,
   silences: CoachCue[],
 ): CoachCue | null {
