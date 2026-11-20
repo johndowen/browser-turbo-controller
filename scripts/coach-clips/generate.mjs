@@ -29,19 +29,78 @@ export async function missingClips({ lines, outDir }) {
   return lines.filter((l) => !have.has(`${l.id}.mp3`));
 }
 
-export function httpSynthesizer({ url, key, voice, fetchImpl = fetch }) {
+export const ELEVENLABS = {
+  url: "https://api.elevenlabs.io/v1/text-to-speech",
+  model: "eleven_v3",
+  outputFormat: "mp3_44100_128",
+};
+
+export const LIST_FILE = "clips.txt";
+
+export function elevenLabsSynthesizer({
+  key,
+  voice,
+  model = ELEVENLABS.model,
+  outputFormat = ELEVENLABS.outputFormat,
+  baseUrl = ELEVENLABS.url,
+  fetchImpl = fetch,
+}) {
   return async (text) => {
+    const url = `${baseUrl}/${encodeURIComponent(voice)}?output_format=${encodeURIComponent(outputFormat)}`;
     const response = await fetchImpl(url, {
       method: "POST",
       headers: {
-        authorization: `Bearer ${key}`,
+        "xi-api-key": key,
         "content-type": "application/json",
+        accept: "audio/mpeg",
       },
-      body: JSON.stringify({ input: text, voice, format: "mp3" }),
+      body: JSON.stringify({ text, model_id: model }),
     });
     if (!response.ok) throw new Error(`provider answered ${response.status}`);
     return new Uint8Array(await response.arrayBuffer());
   };
+}
+
+export const PROVIDERS = {
+  elevenlabs: {
+    required: [
+      ["ELEVENLABS_API_KEY", "key"],
+      ["ELEVENLABS_VOICE_ID", "voice"],
+    ],
+    create: (settings, env) =>
+      elevenLabsSynthesizer({
+        ...settings,
+        model: env.ELEVENLABS_MODEL || ELEVENLABS.model,
+        outputFormat: env.ELEVENLABS_OUTPUT_FORMAT || ELEVENLABS.outputFormat,
+      }),
+  },
+};
+
+export function configureProvider(env) {
+  const name = env.COACH_TTS_PROVIDER || "elevenlabs";
+  const provider = PROVIDERS[name];
+  if (!provider)
+    return {
+      error: `Unknown COACH_TTS_PROVIDER "${name}". Use one of: ${Object.keys(PROVIDERS).join(", ")}.`,
+    };
+  const settings = {};
+  const unset = [];
+  for (const [variable, field] of provider.required) {
+    if (env[variable]) settings[field] = env[variable];
+    else unset.push(variable);
+  }
+  if (unset.length)
+    return { error: `Set ${unset.join(" and ")} to generate clips.` };
+  return { synthesize: provider.create(settings, env) };
+}
+
+export function clipList(lines) {
+  return `${lines.map((l) => `${l.id}.mp3\t${l.text}`).join("\n")}\n`;
+}
+
+export async function writeClipList({ lines, outDir }) {
+  await mkdir(outDir, { recursive: true });
+  await writeFile(join(outDir, LIST_FILE), clipList(lines));
 }
 
 export function report({ made, missing }) {
@@ -62,27 +121,43 @@ export async function allLines() {
   return [...seen.values()];
 }
 
+const HELP = `Generate the Coach's pre-recorded clips with ElevenLabs.
+
+  ELEVENLABS_API_KEY=... ELEVENLABS_VOICE_ID=... node scripts/coach-clips/generate.mjs
+
+Optional: ELEVENLABS_MODEL (default ${ELEVENLABS.model}), ELEVENLABS_OUTPUT_FORMAT (default ${ELEVENLABS.outputFormat}), COACH_TTS_PROVIDER (default elevenlabs).
+Clips that already exist are skipped. --only <clip id> remakes one clip. --check lists lines with no clip.
+Writes ${LIST_FILE} beside the clips: each file name and the line it speaks.`;
+
 async function main() {
+  if (process.argv.includes("--help")) {
+    console.log(HELP);
+    return;
+  }
   const lines = await allLines();
   if (process.argv.includes("--check")) {
     const missing = await missingClips({ lines, outDir: OUT_DIR });
     console.log(report({ made: [], missing }));
     process.exit(missing.length ? 1 : 0);
   }
-  const {
-    COACH_TTS_URL: url,
-    COACH_TTS_KEY: key,
-    COACH_TTS_VOICE,
-  } = process.env;
-  if (!url || !key) {
-    console.error("Set COACH_TTS_URL and COACH_TTS_KEY to generate clips.");
+  const onlyAt = process.argv.indexOf("--only");
+  const only = onlyAt > -1 ? process.argv[onlyAt + 1] : undefined;
+  const chosen = only ? lines.filter((l) => l.id === only) : lines;
+  if (only && chosen.length === 0) {
+    console.error(`No phrase-bank line has the clip id "${only}".`);
     process.exit(2);
   }
+  const { error, synthesize } = configureProvider(process.env);
+  if (error) {
+    console.error(error);
+    process.exit(2);
+  }
+  await writeClipList({ lines, outDir: OUT_DIR });
   const result = await generateClips({
-    lines,
+    lines: chosen,
     outDir: OUT_DIR,
-    synthesize: httpSynthesizer({ url, key, voice: COACH_TTS_VOICE }),
-    existing: await readdir(OUT_DIR).catch(() => []),
+    synthesize,
+    existing: only ? [] : await readdir(OUT_DIR).catch(() => []),
   });
   console.log(report(result));
   process.exit(result.missing.length ? 1 : 0);

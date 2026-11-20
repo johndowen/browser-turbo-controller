@@ -1,0 +1,85 @@
+{
+  "steps": [
+    {
+      "click": "Workouts"
+    },
+    {
+      "click": "New Workout"
+    },
+    {
+      "click": "Blank"
+    },
+    {
+      "click": "Text"
+    },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Warmup\n-1m 50%\n\nSets 2x\n-30s 100%\n-30s 50%"
+      }
+    },
+    {
+      "click": "Save"
+    },
+    {
+      "click": "Start ride"
+    },
+    {
+      "click": "Use simulated Turbo"
+    },
+    {
+      "click": "Start Ride"
+    },
+    {
+      "click": "Ride without music"
+    },
+    {
+      "click": {
+        "css": ".ride-statusbar summary"
+      }
+    },
+    {
+      "click": "Start pedalling"
+    },
+    {
+      "click": {
+        "css": "label:has-text('10x') input"
+      }
+    },
+    {
+      "wait": 9000
+    },
+    {
+      "click": {
+        "css": "label:has-text('1x') input"
+      }
+    },
+    {
+      "click": "Finish"
+    },
+    {
+      "click": "View on Calendar"
+    },
+    {
+      "click": "List"
+    },
+    {
+      "click": {
+        "css": "tr:has-text('New Workout') button:text-is('Open')"
+      }
+    },
+    {
+      "wait": 500
+    },
+    {
+      "shot": "coach-log-analysis"
+    }
+  ],
+  "localStorage": {
+    "turbo-coach": {
+      "on": true,
+      "volume": 0.5,
+      "style": "encouraging"
+    }
+  }
+}

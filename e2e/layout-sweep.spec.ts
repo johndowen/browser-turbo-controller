@@ -1440,3 +1440,31 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
     await cards.count(),
   );
 });
+
+test("the Coach log in a Ride's analysis fits the width, with every control inside it", async ({
+  page,
+}) => {
+  await openFitnessWithRides(page);
+  await page.evaluate(() => {
+    const line = "Next interval in ten seconds. Get ready and stay smooth.";
+    const entries = [0, 1, 2, 3, 4, 5].map((i) => ({
+      seconds: 52 + i * 40,
+      text: line,
+      tone: "encouraging",
+      kind: "praise",
+      voice: i % 2 ? "built-in" : "clip",
+      clip: i % 2 ? "missing" : "played",
+    }));
+    localStorage.setItem(
+      "turbo-coach-log",
+      JSON.stringify([0, 1, 2].map((i) => ({ id: `chart-${i}`, entries }))),
+    );
+  });
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await page.getByRole("button", { name: "Open" }).first().click();
+  await expect(page.getByText("What the Coach said")).toBeVisible();
+  expect(await layoutFaults(page), "Coach log").toEqual([]);
+  await page.getByLabel("Only built-in voice").check();
+  expect(await layoutFaults(page), "Coach log, built-in only").toEqual([]);
+});

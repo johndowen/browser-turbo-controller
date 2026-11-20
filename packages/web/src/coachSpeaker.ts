@@ -6,9 +6,15 @@ import {
   newCoachHistory,
   type RideState,
 } from "@turbo/core";
+import type { CoachDelivery, CoachLogEntry } from "./coachLog.js";
 
 export interface CoachVoice {
-  speak(text: string, volume: number, onDone: (ok: boolean) => void): void;
+  speak(
+    text: string,
+    volume: number,
+    onDone: (ok: boolean) => void,
+    report?: (delivery: CoachDelivery) => void,
+  ): void;
   cancel(): void;
 }
 
@@ -25,10 +31,15 @@ export interface CoachInput {
   readonly coachStyle?: CoachStyle;
 }
 
+export interface CoachLogSink {
+  record(entry: CoachLogEntry, replace: boolean): void;
+}
+
 export function createCoachSpeaker(
   voice: CoachVoice,
   music: CoachMusic,
   onBlocked: () => void = () => undefined,
+  log: CoachLogSink | null = null,
 ) {
   let history = newCoachHistory();
   let speaking = false;
@@ -59,7 +70,22 @@ export function createCoachSpeaker(
       history = afterCue(history, cue, state.workoutSeconds);
       speaking = true;
       music.duckMusic(true);
-      voice.speak(cue.text, input.volume, finish);
+      let recorded = false;
+      const report = (delivery: CoachDelivery) => {
+        log?.record(
+          {
+            ...delivery,
+            seconds: state.workoutSeconds,
+            text: cue.text,
+            tone: input.coachStyle ?? null,
+            kind: cue.kind,
+          },
+          recorded,
+        );
+        recorded = true;
+      };
+      voice.speak(cue.text, input.volume, finish, report);
+      if (!recorded) report({ voice: "built-in", clip: "missing" });
       return cue;
     },
     stop() {
@@ -74,7 +100,8 @@ export function browserVoice(): CoachVoice | null {
     return null;
   const synth = window.speechSynthesis;
   return {
-    speak(text, volume, onDone) {
+    speak(text, volume, onDone, report) {
+      report?.({ voice: "built-in", clip: "missing" });
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.volume = volume;
       utterance.onend = () => onDone(true);
