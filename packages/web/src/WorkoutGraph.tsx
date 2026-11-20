@@ -151,9 +151,7 @@ export function WorkoutGraph({
   const beats = ride
     ? ride.samples.flatMap((s) => (s.heartRate === null ? [] : [s.heartRate]))
     : [];
-  const hrHigh = beats.length
-    ? Math.max(Math.ceil(Math.max(...beats) / 10) * 10, 0)
-    : 0;
+  const hrHigh = beats.length ? Math.ceil(Math.max(...beats) / 10) * 10 : 0;
   const hrLow = beats.length
     ? Math.min(Math.floor(Math.min(...beats) / 10) * 10, hrHigh - 40)
     : 0;
