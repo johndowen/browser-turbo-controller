@@ -25,6 +25,7 @@ import {
   startingPercentForBpm,
   type WorkoutStep,
 } from "./workout.js";
+import type { TalkLevel } from "./workoutCoach.js";
 
 export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
@@ -59,6 +60,7 @@ export type RideEvent =
       readonly text: string;
       readonly ftp: number;
       readonly steps: readonly WorkoutStep[];
+      readonly talk?: TalkLevel | null;
       readonly heartRateStrap: boolean;
       readonly powerMeter?: boolean;
       readonly speedModel?: SpeedModel;
@@ -298,7 +300,12 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     speedModel: event.speedModel ?? null,
     thresholdHeartRate: event.thresholdHeartRate ?? null,
     distance: 0,
-    plan: planWorkout({ steps: event.steps }, event.ftp),
+    plan: planWorkout(
+      event.talk
+        ? { steps: event.steps, talk: event.talk }
+        : { steps: event.steps },
+      event.ftp,
+    ),
     phase: "waiting",
     pauseReason: null,
     workoutSeconds: 0,
@@ -804,6 +811,7 @@ export class Ride {
       text: options.text,
       ftp,
       steps,
+      talk: parsed.workout.talk ?? null,
       heartRateStrap: options.heartRateStrap !== null,
       powerMeter: options.powerMeter != null,
       speedModel: speedModel(options.riderWeight ?? DEFAULT_RIDER_WEIGHT),

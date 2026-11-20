@@ -32,7 +32,7 @@ function trailingLabel(model: WorkoutModel): string {
 }
 
 function append(model: WorkoutModel, item: ModelItem): WorkoutModel {
-  return { items: [...model.items, item] };
+  return { ...model, items: [...model.items, item] };
 }
 
 export function addStep(model: WorkoutModel): WorkoutModel {
@@ -101,7 +101,7 @@ function mapItems(
 ): WorkoutModel {
   const items = [...model.items];
   f(items);
-  return { items };
+  return { ...model, items };
 }
 
 function patchedFields(step: ModelStep | ModelStepInRepeat, patch: StepPatch) {
@@ -111,6 +111,7 @@ function patchedFields(step: ModelStep | ModelStepInRepeat, patch: StepPatch) {
     durationSeconds: patch.durationSeconds ?? step.durationSeconds,
     target: patch.target ?? step.target,
     ...(heartRate ? { heartRate } : {}),
+    ...(step.coach ? { coach: step.coach } : {}),
   };
 }
 

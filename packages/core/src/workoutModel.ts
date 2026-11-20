@@ -1,5 +1,6 @@
 // biome-ignore-all lint/style/useTemplate: existing string concatenation; separate cleanup
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+
 import {
   type HeartRateTarget,
   heartRateTargetText,
@@ -7,6 +8,13 @@ import {
   type Target,
   type WorkoutError,
 } from "./workout.js";
+import {
+  COACH_LINE_MARK,
+  formatCoachLines,
+  parseCoachLine,
+  type StepCoach,
+  type TalkLevel,
+} from "./workoutCoach.js";
 
 export interface ModelStep {
   readonly kind: "step";
@@ -14,6 +22,7 @@ export interface ModelStep {
   readonly durationSeconds: number;
   readonly target: Target;
   readonly heartRate?: HeartRateTarget;
+  readonly coach?: StepCoach;
 }
 
 export interface ModelRepeat {
@@ -31,6 +40,7 @@ export type ModelItem = ModelStep | ModelRepeat;
 
 export interface WorkoutModel {
   readonly items: readonly ModelItem[];
+  readonly talk?: TalkLevel;
 }
 
 export type ModelParseResult =
@@ -52,6 +62,11 @@ export function parseWorkoutModel(
   const errors: WorkoutError[] = [];
   let label = "";
   let group: OpenGroup | null = null;
+  let talk: TalkLevel | undefined;
+  let last: {
+    lines: string[];
+    replace: (coach: StepCoach | undefined) => void;
+  } | null = null;
 
   const closeGroup = () => {
     if (!group) return;
@@ -76,9 +91,40 @@ export function parseWorkoutModel(
     const trimmed = raw.trim();
     if (trimmed === "") {
       closeGroup();
+      last = null;
       return;
     }
 
+    if (trimmed.startsWith(COACH_LINE_MARK)) {
+      if (!last) {
+        const coachLine = parseCoachLine(trimmed);
+        if (typeof coachLine === "string")
+          errors.push({ line, message: coachLine });
+        else if (coachLine.kind === "talk" && items.length === 0 && !group)
+          talk = coachLine.talk;
+        else
+          errors.push({
+            line,
+            message: "A Coach line belongs directly under a Step",
+          });
+        return;
+      }
+      const lines = [...last.lines, trimmed];
+      const reparsed = parseWorkout(lines.join("\n"), thresholdHeartRate);
+      if (!reparsed.ok) {
+        const mine = reparsed.errors.find((e) => e.line === lines.length);
+        errors.push({
+          line,
+          message: mine?.message ?? "This Coach line cannot be read",
+        });
+        return;
+      }
+      last.lines = lines;
+      last.replace(reparsed.workout.steps[0]?.coach);
+      return;
+    }
+
+    last = null;
     if (!trimmed.startsWith("-")) {
       const repeat = /(^|\s)(\d+)x(?=\s|$)/i.exec(trimmed);
       if (repeat && group && group.steps.length === 0) {
@@ -111,14 +157,26 @@ export function parseWorkoutModel(
       return;
     }
     const only = parsed.workout.steps[0]!;
-    const step = {
-      kind: "step" as const,
+    const step: ModelStepInRepeat = {
+      kind: "step",
       durationSeconds: only.durationSeconds,
       target: only.target,
       ...(only.heartRate ? { heartRate: only.heartRate } : {}),
     };
+    const lines = [trimmed];
+    let target: { coach?: StepCoach | undefined } = step;
     if (group) group.steps.push(step);
-    else items.push({ ...step, label });
+    else {
+      const item = { ...step, label };
+      items.push(item);
+      target = item;
+    }
+    last = {
+      lines,
+      replace: (coach) => {
+        if (coach) target.coach = coach;
+      },
+    };
   });
   closeGroup();
 
@@ -127,7 +185,7 @@ export function parseWorkoutModel(
   }
   if (errors.length > 0)
     return { ok: false, errors: [...errors].sort((a, b) => a.line - b.line) };
-  return { ok: true, model: { items } };
+  return { ok: true, model: talk ? { items, talk } : { items } };
 }
 
 function formatDuration(total: number): string {
@@ -145,14 +203,18 @@ function formatTarget(step: ModelStepInRepeat | ModelStep): string {
   return `${target.value}${target.unit}`;
 }
 
-function formatStep(step: ModelStepInRepeat | ModelStep): string {
-  return `-${formatDuration(step.durationSeconds)} ${formatTarget(step)}`;
+function formatStep(step: ModelStepInRepeat | ModelStep): string[] {
+  return [
+    `-${formatDuration(step.durationSeconds)} ${formatTarget(step)}`,
+    ...formatCoachLines(step.coach),
+  ];
 }
 
 export function formatWorkoutModel(model: WorkoutModel): string {
   const lines: string[] = [];
   let label = "";
   let openBlock = false;
+  lines.push(...formatCoachLines(undefined, model.talk ?? null));
   const section = () => {
     if (lines.length > 0) lines.push("");
     openBlock = false;
@@ -165,7 +227,7 @@ export function formatWorkoutModel(model: WorkoutModel): string {
         item.label ? `${item.label} ${item.count}x` : `${item.count}x`,
       );
       label = item.label;
-      for (const step of item.steps) lines.push(formatStep(step));
+      for (const step of item.steps) lines.push(...formatStep(step));
       openBlock = true;
       continue;
     }
@@ -176,7 +238,7 @@ export function formatWorkoutModel(model: WorkoutModel): string {
     } else if (openBlock) {
       section();
     }
-    lines.push(formatStep(item));
+    lines.push(...formatStep(item));
   }
   return lines.join("\n") + "\n";
 }

@@ -7,6 +7,7 @@ import {
 import { COACH_TUNING } from "./coachSettings.js";
 import { type LapTableRow, lapTable } from "./lapTable.js";
 import type { RideSample, RideState } from "./ride.js";
+import { type WrittenCue, writtenTimes } from "./workoutCoach.js";
 
 export type CoachCueKind = "heads-up" | CoachLineKind;
 
@@ -16,6 +17,7 @@ export interface CoachCue {
   readonly kind: CoachCueKind;
   readonly key: string;
   readonly silent?: boolean;
+  readonly own?: boolean;
 }
 
 export interface CoachHistory {
@@ -23,6 +25,7 @@ export interface CoachHistory {
   readonly said: ReadonlySet<string>;
   readonly spoken: ReadonlySet<string>;
   readonly lastAt: number | null;
+  readonly lastText: string | null;
   readonly count: number;
   readonly cadenceWasLow: boolean;
 }
@@ -33,6 +36,7 @@ export function newCoachHistory(): CoachHistory {
     said: new Set(),
     spoken: new Set(),
     lastAt: null,
+    lastText: null,
     count: 0,
     cadenceWasLow: false,
   };
@@ -59,6 +63,7 @@ export function afterCue(
     said: new Set([...history.said, cue.key]),
     spoken: new Set([...history.spoken, cue.text]),
     lastAt: seconds,
+    lastText: cue.text,
     count: history.count + 1,
     cadenceWasLow: cadenceWasLowAfter(history, cue),
   };
@@ -203,6 +208,83 @@ const COUNTDOWN_KIND: Record<number, CoachLineKind> = {
   5: "lastFive",
 };
 
+interface DueWritten {
+  readonly time: number;
+  readonly stepIndex: number;
+  readonly index: number;
+  readonly cue: WrittenCue;
+}
+
+function writtenCues(state: RideState, rows: readonly LapTableRow[]) {
+  return rows.flatMap((row) => {
+    if (row.skipped) return [];
+    const cues = state.plan.steps[row.stepIndex]?.coach?.cues ?? [];
+    return cues.flatMap((cue, index): DueWritten[] =>
+      writtenTimes(cue, row.startSeconds, row.durationSeconds).map((time) => ({
+        time,
+        stepIndex: row.stepIndex,
+        index,
+        cue,
+      })),
+    );
+  });
+}
+
+const writtenKey = (w: DueWritten) =>
+  `written:${w.stepIndex}:${w.index}:${w.time}`;
+
+function writtenDue(
+  state: RideState,
+  history: CoachHistory,
+  rows: readonly LapTableRow[],
+  style: CoachStyle,
+): CoachCue | null {
+  const now = state.workoutSeconds;
+  const due = writtenCues(state, rows)
+    .filter(
+      (w) =>
+        w.time <= now &&
+        now - w.time < COACH_TUNING.writtenWindowSeconds &&
+        !history.said.has(writtenKey(w)),
+    )
+    .sort((a, b) => a.time - b.time)[0];
+  if (!due) return null;
+  const key = writtenKey(due);
+  if (due.cue.say.kind === "stock")
+    return cueOf(
+      due.stepIndex,
+      [due.cue.say.line],
+      key,
+      history,
+      style,
+      due.cue.say.line,
+    );
+  const text = due.cue.say.text;
+  if (text === history.lastText)
+    return {
+      stepIndex: due.stepIndex,
+      kind: "praise",
+      key,
+      text: "",
+      silent: true,
+    };
+  return { stepIndex: due.stepIndex, kind: "praise", key, text, own: true };
+}
+
+function writtenAhead(
+  state: RideState,
+  history: CoachHistory,
+  rows: readonly LapTableRow[],
+): boolean {
+  const now = state.workoutSeconds;
+  return writtenCues(state, rows).some(
+    (w) =>
+      w.time > now &&
+      w.time - now <= COACH_TUNING.writtenGuardSeconds &&
+      !history.said.has(writtenKey(w)),
+  );
+}
+
 export function coachCue(
   state: RideState,
   history: CoachHistory,
@@ -222,12 +304,17 @@ function decide(
   silences: CoachCue[],
 ): CoachCue | null {
   if (state.phase !== "riding") return null;
+  const allRows = lapTable(state);
+  const written = writtenDue(state, history, allRows, style);
+  if (written?.silent) silences.push(written);
+  else if (written) return written;
+  if (writtenAhead(state, history, allRows)) return null;
   const headsUp = coachHeadsUp(state, history, style);
   if (headsUp?.silent) silences.push(headsUp);
   else if (headsUp) return headsUp;
   const t = COACH_TUNING;
   const now = state.workoutSeconds;
-  const rows = lapTable(state);
+  const rows = allRows;
   const recent = state.samples.filter(
     (s) => s.workoutSecond >= now - t.smoothingSeconds,
   );
@@ -260,6 +347,15 @@ function decide(
     history.lastAt === null ? Number.POSITIVE_INFINITY : now - history.lastAt;
   const left = current.startSeconds + current.durationSeconds - now;
   const intoStep = now - current.startSeconds;
+  const factor =
+    t.talkGapFactor[
+      state.plan.steps[i]?.coach?.talk ?? state.plan.talk ?? "normal"
+    ];
+  const gap = {
+    minimum: t.minimumGapSeconds * factor,
+    situation: t.situationGapSeconds * factor,
+    praise: t.praiseGapSeconds * factor,
+  };
   const say = (kinds: readonly CoachLineKind[], key: string) => {
     const cue = cueOf(i, kinds, key, history, style);
     if (cue?.silent) {
@@ -271,7 +367,7 @@ function decide(
 
   if (!isHard(current)) {
     if (
-      sinceLast < t.minimumGapSeconds ||
+      sinceLast < gap.minimum ||
       intoStep < t.quietAtStepStartSeconds ||
       sig.powerRatio === null ||
       sig.powerRatio < t.powerBelowTargetUnder
@@ -279,7 +375,7 @@ function decide(
       return null;
     const zone = say([zoneKind(current.targetToPercent)], `zone:${i}`);
     if (zone && current.targetToPercent >= t.tempoFromPercentOfFtp) return zone;
-    return now - (history.lastAt ?? 0) >= t.praiseGapSeconds
+    return now - (history.lastAt ?? 0) >= gap.praise
       ? say(["praise"], `praise:${now}`)
       : null;
   }
@@ -297,7 +393,7 @@ function decide(
       if (kind) return say([kind], `countdown:${i}:${mark}`);
     }
   }
-  if (sinceLast < t.minimumGapSeconds) return null;
+  if (sinceLast < gap.minimum) return null;
 
   const hardRows = rows.filter(isHard);
   const hardIndex = hardRows.findIndex((r) => r.stepIndex === i);
@@ -311,7 +407,7 @@ function decide(
   }
 
   if (intoStep < t.quietAtStepStartSeconds) return null;
-  if (sinceLast < t.situationGapSeconds) return null;
+  if (sinceLast < gap.situation) return null;
 
   const minute = Math.floor(intoStep / t.repeatAfterSeconds);
   const belowWindow = Math.floor(minute / t.powerBelowEveryWindows);

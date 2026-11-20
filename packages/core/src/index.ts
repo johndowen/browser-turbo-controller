@@ -346,6 +346,7 @@ export {
   type WorkoutError,
   type WorkoutStep,
 } from "./workout.js";
+export * from "./workoutCoach.js";
 export {
   formatWorkoutModel,
   type ModelItem,

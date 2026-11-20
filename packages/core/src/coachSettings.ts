@@ -33,4 +33,7 @@ export const COACH_TUNING = {
   praiseGapSeconds: 120,
   lookaheadSeconds: 20,
   quoteEveryNthCue: 3,
+  writtenWindowSeconds: 8,
+  writtenGuardSeconds: 3,
+  talkGapFactor: { quiet: 3, normal: 1, chatty: 0.5 },
 } as const;
