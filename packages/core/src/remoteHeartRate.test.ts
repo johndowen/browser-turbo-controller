@@ -70,10 +70,18 @@ describe("the Remote's status during a Heart-rate Step", () => {
   it("says whether +1 and -1 are allowed at the Heart-rate Adjustment limit", () => {
     const { ride: r } = ride();
     expect(status(r)).toMatchObject({ canRaise: true, canLower: true });
-    for (let i = 0; i < 60; i++) r.adjust(1);
-    expect(status(r)).toMatchObject({ canRaise: false, canLower: true });
+    for (let i = 0; i < 100; i++) r.adjust(1);
+    expect(status(r)).toMatchObject({
+      canRaise: false,
+      canLower: true,
+      targetHeartRate: 169,
+    });
     for (let i = 0; i < 100; i++) r.adjust(-1);
-    expect(status(r)).toMatchObject({ canRaise: true, canLower: false });
+    expect(status(r)).toMatchObject({
+      canRaise: true,
+      canLower: false,
+      targetHeartRate: 90,
+    });
   });
 
   it("says the state of the hold: settling, holding, at a limit, lost and none", () => {
