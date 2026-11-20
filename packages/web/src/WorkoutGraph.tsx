@@ -18,7 +18,7 @@ import "./workouts.css";
 const W = 760;
 const H = 200;
 const PAD_LEFT_FULL = 40;
-const PAD_LEFT_COMPACT = 12;
+const PAD_LEFT_COMPACT = 36;
 const PAD_RIGHT = 12;
 const PAD_TOP = 8;
 const PAD_BOTTOM = 20;
@@ -73,7 +73,7 @@ const FULL_LAYOUT = { padLeft: PAD_LEFT_FULL, tickCount: 7, wattScale: true };
 const COMPACT_LAYOUT = {
   padLeft: PAD_LEFT_COMPACT,
   tickCount: 3,
-  wattScale: false,
+  wattScale: true,
 };
 
 export function WorkoutGraph({
@@ -322,8 +322,9 @@ export function WorkoutGraph({
               y2={y(g)}
               className="wk-graph__grid"
             />
-            {wattScale ? (
+            {wattScale && (!compact || g % 50 === 0) ? (
               <text
+                data-testid="wk-graph-watt-scale"
                 x={PAD_LEFT - 4}
                 y={y(g) + 4}
                 textAnchor="end"
@@ -354,6 +355,17 @@ export function WorkoutGraph({
               d={polyline(ride.samples, (s) => toPercent(s.power), x, y)}
               className="wk-graph__power"
             />
+            {lastSample ? (
+              <text
+                data-testid="wk-graph-live-power"
+                x={x(lastSample.workoutSecond + 1) - 4}
+                y={Math.max(PAD_TOP + 10, y(toPercent(lastSample.power)) - 5)}
+                textAnchor="end"
+                className="wk-graph__live-power"
+              >
+                {`${Math.round(lastSample.power)} W`}
+              </text>
+            ) : null}
             <line
               x1={x(ride.playhead)}
               x2={x(ride.playhead)}

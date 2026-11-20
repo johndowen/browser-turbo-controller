@@ -6,11 +6,11 @@ import {
   type HoldState,
   heartRateHold,
   holdState,
-  MAX_HEART_RATE_ADJUSTMENT,
   MAX_INTENSITY_ADJUSTMENT,
   type Ride,
   targetPower,
 } from "./ride.js";
+import { heartRateZoneOfBpm } from "./workout.js";
 import { ZONES, zoneOf } from "./zones.js";
 
 export const REMOTE_VERSION = 2;
@@ -121,6 +121,19 @@ function currentStep(ride: Ride): RemoteStep | null {
 const numberOrNull = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
+function readingsZone(
+  state: Ride["state"],
+  bpm: number | null,
+  planned: number | null | undefined,
+): string | null {
+  if (heartRateHold(state)) {
+    const zone =
+      bpm === null ? null : heartRateZoneOfBpm(bpm, state.thresholdHeartRate);
+    return zone === null ? null : `Z${zone}`;
+  }
+  return planned == null ? null : (ZONES[zoneOf(planned)]?.id ?? null);
+}
+
 function liveReadings(ride: Ride): RemoteReadings {
   const state = ride.state;
   if (state.phase === "finished")
@@ -140,7 +153,7 @@ function liveReadings(ride: Ride): RemoteReadings {
     target: inWorkout ? targetPower({ ...state, phase: "riding" }) : null,
     heartRate: last?.heartRate ?? null,
     cadence: last?.cadence ?? null,
-    zone: planned == null ? null : (ZONES[zoneOf(planned)]?.id ?? null),
+    zone: readingsZone(state, last?.heartRate ?? null, planned),
   };
 }
 
@@ -149,8 +162,8 @@ function adjustability(ride: Ride) {
   const hold = heartRateHold(state);
   if (hold) {
     return {
-      canRaise: hold.adjustmentBpm < MAX_HEART_RATE_ADJUSTMENT,
-      canLower: hold.adjustmentBpm > -MAX_HEART_RATE_ADJUSTMENT,
+      canRaise: hold.targetBpm < hold.ceilingBpm,
+      canLower: hold.targetBpm > hold.floorBpm,
     };
   }
   return {

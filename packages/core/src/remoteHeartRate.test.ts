@@ -3,7 +3,6 @@ import {
   applyRemoteCommand,
   encodeRemoteStatus,
   heartRateHold,
-  MAX_HEART_RATE_ADJUSTMENT,
   memoryRideFile,
   parseRemoteMessage,
   Ride,
@@ -68,11 +67,26 @@ describe("the Remote's status during a Heart-rate Step", () => {
     });
   });
 
-  it("says whether +1 and -1 are allowed at the Heart-rate Adjustment limit", () => {
+  it("the + button is disabled when the target heart rate is at the ceiling", () => {
     const { ride: r } = ride();
-    expect(status(r)).toMatchObject({ canRaise: true, canLower: true });
-    for (let i = 0; i < MAX_HEART_RATE_ADJUSTMENT; i++) r.adjust(1);
-    expect(status(r)).toMatchObject({ canRaise: false, canLower: true });
+    expect(status(r)).toMatchObject({ canRaise: true });
+    for (let i = 0; i < 100; i++) r.adjust(1);
+    expect(status(r)).toMatchObject({ canRaise: false, targetHeartRate: 169 });
+  });
+
+  it("the - button is disabled when the target heart rate is at the floor", () => {
+    const { ride: r } = ride();
+    expect(status(r)).toMatchObject({ canLower: true });
+    for (let i = 0; i < 100; i++) r.adjust(-1);
+    expect(status(r)).toMatchObject({ canLower: false, targetHeartRate: 90 });
+  });
+
+  it("the Remote disables + and - at the same floor and ceiling as the Ride screen", () => {
+    const { ride: r } = ride();
+    for (let i = 0; i < 100; i++) r.adjust(1);
+    expect(status(r).targetHeartRate).toBe(heartRateHold(r.state)?.ceilingBpm);
+    for (let i = 0; i < 100; i++) r.adjust(-1);
+    expect(status(r).targetHeartRate).toBe(heartRateHold(r.state)?.floorBpm);
   });
 
   it("says the state of the hold: settling, holding, at a limit, lost and none", () => {

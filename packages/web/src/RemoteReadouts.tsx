@@ -33,6 +33,13 @@ function holdWords(hold: RemoteHold): string {
   }
 }
 
+export function remoteReadoutColour(
+  readings: RemoteReadings | null,
+): string | null {
+  if (!readings) return null;
+  return ZONES.find((zone) => zone.id === readings.zone)?.colour ?? null;
+}
+
 export function RemoteReadouts({
   readings,
   hold = null,
@@ -41,10 +48,7 @@ export function RemoteReadouts({
   hold?: RemoteHold | null;
 }) {
   const big = useRef<HTMLOutputElement>(null);
-  const zoneColour = readings
-    ? (ZONES.find((zone) => zone.id === readings.zone)?.colour ?? null)
-    : null;
-  const colour = hold ? null : zoneColour;
+  const colour = remoteReadoutColour(readings);
   useLayoutEffect(() => {
     if (colour) big.current?.style.setProperty("--zone-colour", colour);
     else big.current?.style.removeProperty("--zone-colour");
