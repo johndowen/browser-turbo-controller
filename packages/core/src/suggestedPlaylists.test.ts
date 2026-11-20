@@ -81,6 +81,15 @@ describe("suggested playlists", () => {
     }
   });
 
+  it("gives every Drum and Bass song a Spotify id and a length", () => {
+    for (const tier of ENERGY_TIERS) {
+      for (const t of SUGGESTED_TRACKS["drum-and-bass"][tier]) {
+        expect(t.spotifyId, tier).toMatch(/^[0-9A-Za-z]{22}$/);
+        expect(t.durationSec, tier).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("keeps every Genre and Energy Tier pair at two hours or more", () => {
     for (const genre of GENRES) {
       for (const tier of ENERGY_TIERS) {
