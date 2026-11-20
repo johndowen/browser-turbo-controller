@@ -1009,6 +1009,7 @@ function RideStatus({
       ? targetPower({ ...state, phase: "riding" })
       : null;
   const problem = heartRateProblem(state);
+  const settleSecondsLeft = holdSettleSecondsLeft(state);
   const hold = problem === "no-strap" ? null : heartRateHold(state);
   const zone = hold
     ? heartRateDialZone(current?.heartRate ?? null, thresholdHeartRate)
@@ -1042,9 +1043,9 @@ function RideStatus({
               {HEART_RATE_PROBLEM_TEXT[problem]}
             </p>
           ) : null}
-          {!problem && hold && holdSettleSecondsLeft(state) > 0 ? (
+          {!problem && hold && settleSecondsLeft > 0 ? (
             <p className="ride-hold-limit" role="status">
-              {holdSettlingText(holdSettleSecondsLeft(state))}
+              {holdSettlingText(settleSecondsLeft)}
             </p>
           ) : null}
           {!problem && hold?.limit ? (
