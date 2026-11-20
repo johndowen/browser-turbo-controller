@@ -9,6 +9,7 @@
     { "click": "Ride without music" },
     { "wait": 1500 },
     { "shot": "ride-coach-off" },
+    { "click": { "css": ".ride-dock__song" } },
     { "click": "Coach off" },
     { "wait": 500 },
     { "click": "Aggressive" },
