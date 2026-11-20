@@ -49,7 +49,7 @@
       "click": "Ride without music"
     },
     {
-      "wait": 4000
+      "wait": 8000
     },
     {
       "shot": "heart-rate-line"
