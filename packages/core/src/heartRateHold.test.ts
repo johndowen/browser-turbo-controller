@@ -46,10 +46,10 @@ function ride(
 }
 
 describe("a Ride holding a Heart-rate Step", () => {
-  it("starts at the Step's starting power and does not change it in the first 3 minutes", () => {
+  it("starts at the Step's starting power and does not change it in the first minute", () => {
     const { ride: r, turbo, strap, run } = ride();
     strap.setHeartRate(170);
-    run(178);
+    run(58);
     expect(r.target).toBe(130);
     expect(turbo.commands.filter((c) => c !== 50)).toEqual([130]);
   });
@@ -57,7 +57,7 @@ describe("a Ride holding a Heart-rate Step", () => {
   it("drops power by 2% of FTP when the 30-second average is above target, and rises when below", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(160);
-    run(185);
+    run(75);
     expect(r.target).toBe(126);
     strap.setHeartRate(120);
     run(90);
@@ -84,22 +84,44 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(r.target).toBeLessThan(130);
   });
 
-  it("stops at the lowest power, says so, and carries on", () => {
+  it("lowers power below 75% of the starting power while heart rate stays above target, with no lowest-power message", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(170);
     run(900);
-    expect(r.target).toBe(98);
-    expect(heartRateHold(r.state)?.limit).toBe("lowest");
+    expect(r.target).toBeLessThan(97);
+    expect(heartRateHold(r.state)?.limit).toBeNull();
     expect(r.state.phase).toBe("riding");
   });
 
-  it("stops at the highest power and says so", () => {
+  it("raises power up to 120% of FTP while heart rate stays below target, and no further", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(100);
-    run(900);
-    expect(r.target).toBe(163);
+    run(1100);
+    expect(r.target).toBe(240);
     expect(heartRateHold(r.state)?.limit).toBe("highest");
+    expect(heartRateHold(r.state)?.ceilingWatts).toBe(240);
     expect(r.state.phase).toBe("riding");
+  });
+
+  it("raises power above 125% of the original starting power after the target is moved up", () => {
+    const { ride: r, strap, run } = ride();
+    for (let i = 0; i < 20; i++) r.adjust(1);
+    strap.setHeartRate(100);
+    run(1100);
+    expect(r.target).toBe(240);
+  });
+
+  it("a Ride Resumed after a crash at the ceiling is still held at the ceiling", () => {
+    const { ride: r, strap, file, run } = ride();
+    strap.setHeartRate(100);
+    run(1100);
+    expect(r.target).toBe(240);
+    const back = Ride.recover({
+      file,
+      clock: { now: () => 1_700_009_000_000 },
+    });
+    if (!back.ok) throw new Error(back.message);
+    expect(heartRateHold(back.ride.state)?.limit).toBe("highest");
   });
 
   it("records the target heart rate and the power set on each sample, and folds older files", () => {
@@ -145,7 +167,7 @@ describe("a Ride holding a Heart-rate Step", () => {
   it("a reading under 40 bpm holds power and says readings are lost; adjusting resumes after good readings", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(160);
-    run(185);
+    run(75);
     const held = r.target;
     strap.setHeartRate(35);
     run(120);
@@ -172,7 +194,7 @@ describe("a Ride holding a Heart-rate Step", () => {
   it("a dropped strap holds power, says readings are lost and never Pauses the Ride", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(160);
-    run(185);
+    run(75);
     const held = r.target;
     strap.drop();
     run(200);
@@ -232,16 +254,16 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(r.target).toBe(reached);
   });
 
-  it("after Pause and ride on, power does not change for the next 3 minutes", () => {
+  it("after Pause and ride on, power does not change for the next minute", () => {
     const { ride: r, strap, run } = ride();
     strap.setHeartRate(160);
     run(215);
     const reached = r.target;
     r.pause();
     r.resume();
-    run(170);
+    run(55);
     expect(r.target).toBe(reached);
-    run(40);
+    run(15);
     expect(r.target).toBeLessThan(reached);
   });
 
@@ -273,7 +295,7 @@ describe("a Ride holding a Heart-rate Step", () => {
     expect(back.ride.state.phase).toBe("paused");
   });
 
-  it("riding on after Resume holds from the power reached with a fresh 3-minute wait", () => {
+  it("riding on after Resume holds from the power reached with a fresh 1-minute wait", () => {
     const { ride: r, strap, file, run } = ride();
     strap.setHeartRate(160);
     run(215);
@@ -297,9 +319,9 @@ describe("a Ride holding a Heart-rate Step", () => {
     };
     go(5);
     expect(again.target).toBe(reached);
-    go(170);
+    go(50);
     expect(again.target).toBe(reached);
-    go(40);
+    go(30);
     expect(again.target).toBeLessThan(reached);
   });
 });
