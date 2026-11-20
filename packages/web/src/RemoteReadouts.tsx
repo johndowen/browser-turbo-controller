@@ -1,6 +1,7 @@
 import {
   type HoldState,
   holdCeilingText,
+  holdSettlingText,
   type RemoteReadings,
   ZONES,
 } from "@turbo/core";
@@ -16,12 +17,13 @@ export interface RemoteHold {
   readonly targetHeartRate: number;
   readonly state: HoldState;
   readonly ceilingWatts: number | null;
+  readonly settleSeconds?: number;
 }
 
 function holdWords(hold: RemoteHold): string {
   switch (hold.state) {
     case "settling":
-      return "Settling: power waits while heart rate catches up.";
+      return holdSettlingText(hold.settleSeconds ?? 0);
     case "holding":
       return "Holding your heart rate.";
     case "limit":

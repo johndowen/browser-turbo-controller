@@ -29,7 +29,7 @@ import {
 export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
 export const MAX_INTENSITY_ADJUSTMENT = 25;
-export const HOLD_SETTLE_SECONDS = 180;
+export const HOLD_SETTLE_SECONDS = 60;
 export const HOLD_INTERVAL_SECONDS = 30;
 export const HOLD_BAND_BPM = 2;
 export const HOLD_CHANGE_PERCENT_OF_FTP = 2;
@@ -179,6 +179,7 @@ interface HeartRateHold {
   readonly stepIndex: number;
   readonly offsetWatts: number;
   readonly nextEvalSecond: number;
+  readonly settling: boolean;
   readonly limit: HoldLimit | null;
 }
 
@@ -395,6 +396,7 @@ function apply(s: State, event: RideEvent): void {
         stepIndex: event.stepIndex,
         offsetWatts: event.offsetWatts,
         nextEvalSecond: event.nextEvalSecond,
+        settling: false,
         limit: event.limit,
       };
       break;
@@ -473,6 +475,7 @@ function restartHoldWait(s: State): void {
     stepIndex: index,
     offsetWatts: held?.offsetWatts ?? 0,
     nextEvalSecond: s.workoutSeconds + HOLD_SETTLE_SECONDS,
+    settling: true,
     limit: held?.limit ?? null,
   };
 }
@@ -593,11 +596,24 @@ export function holdState(s: RideState): HoldState {
   if (problem === "lost") return "lost";
   if (problem) return "none";
   if (hold.limit) return "limit";
+  return holdSettleSecondsLeft(s) > 0 ? "settling" : "holding";
+}
+
+export function holdSettleSecondsLeft(s: RideState): number {
+  if (!heartRateHold(s)) return 0;
   const index = currentStep(s);
+  const step = s.plan.steps[index];
+  if (!step) return 0;
   const held = s.hold?.stepIndex === index ? s.hold : null;
-  if (!held || held.nextEvalSecond - s.workoutSeconds > HOLD_INTERVAL_SECONDS)
-    return "settling";
-  return "holding";
+  if (held && !held.settling) return 0;
+  const until = held?.nextEvalSecond ?? step.startSeconds + HOLD_SETTLE_SECONDS;
+  return Math.max(0, until - s.workoutSeconds);
+}
+
+export function holdSettlingText(secondsLeft: number): string {
+  const whole = Math.ceil(secondsLeft);
+  const clock = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  return `Settling · ${clock} · power holds while heart rate catches up`;
 }
 
 export type HeartRateProblem = "lost" | "no-strap" | "no-threshold";

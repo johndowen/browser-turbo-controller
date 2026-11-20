@@ -167,6 +167,7 @@ export function RemotePage({
                   targetHeartRate: ride.targetHeartRate,
                   state: ride.hold,
                   ceilingWatts: ride.holdLimit ? ride.holdCeilingWatts : null,
+                  settleSeconds: ride.holdSettleSeconds,
                 }
               : null
           }

@@ -229,6 +229,8 @@ export {
   heartRateHold,
   heartRateProblem,
   holdCeilingText,
+  holdSettleSecondsLeft,
+  holdSettlingText,
   holdState,
   type Lap,
   LOW_DEFAULT_WATTS,

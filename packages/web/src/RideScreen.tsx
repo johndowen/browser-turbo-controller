@@ -17,6 +17,8 @@ import {
   heartRateProblem,
   heartRateZoneOfBpm,
   holdCeilingText,
+  holdSettleSecondsLeft,
+  holdSettlingText,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -1038,6 +1040,11 @@ function RideStatus({
           {problem ? (
             <p className="ride-hold-limit" role="status">
               {HEART_RATE_PROBLEM_TEXT[problem]}
+            </p>
+          ) : null}
+          {!problem && hold && holdSettleSecondsLeft(state) > 0 ? (
+            <p className="ride-hold-limit" role="status">
+              {holdSettlingText(holdSettleSecondsLeft(state))}
             </p>
           ) : null}
           {!problem && hold?.limit ? (

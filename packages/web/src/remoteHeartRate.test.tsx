@@ -31,6 +31,20 @@ describe("Remote readouts during a Heart-rate Step", () => {
     expect(html.indexOf("138")).toBeLessThan(html.indexOf("143"));
     expect(html).toContain("Power");
   });
+  it("say the time left while settling", () => {
+    const html = renderToStaticMarkup(
+      <RemoteReadouts
+        readings={readings}
+        hold={{
+          targetHeartRate: 140,
+          state: "settling",
+          ceilingWatts: null,
+          settleSeconds: 42,
+        }}
+      />,
+    );
+    expect(html).toContain("Settling · 0:42");
+  });
   it("say the state of the hold in words", () => {
     expect(view("settling")).toContain("Settling");
     expect(view("holding")).toContain("Holding your heart rate");
