@@ -891,34 +891,29 @@ export function RideScreen({
           onPause={() => act("Music paused", ride.pauseMusic())}
           onNextSong={() => act("Next song", ride.nextSong())}
         >
-          {ride && !over ? (
-            <RideMusicPanel
-              key={JSON.stringify(ride.musicState)}
-              mode={
-                ride.musicState.status === "silent"
-                  ? {
-                      kind: "stopped",
-                      reason: musicStopReason(ride.musicState),
-                    }
-                  : { kind: ride.musicState.status }
-              }
-              genre={genre}
-              connection={status ?? "none"}
-              busy={rideMusicBusy}
-              onChoose={(g) => void chooseMusic(g)}
-              onRetry={() => void chooseMusic(genre)}
-              onOpenSettings={() => onOpenSettings?.()}
-            />
-          ) : null}
+          <RideMusicPanel
+            key={JSON.stringify(ride.musicState)}
+            mode={
+              ride.musicState.status === "silent"
+                ? {
+                    kind: "stopped",
+                    reason: musicStopReason(ride.musicState),
+                  }
+                : { kind: ride.musicState.status }
+            }
+            genre={genre}
+            connection={status ?? "none"}
+            busy={rideMusicBusy}
+            onChoose={(g) => void chooseMusic(g)}
+            onRetry={() => void chooseMusic(genre)}
+            onOpenSettings={() => onOpenSettings?.()}
+          />
 
-          {ride &&
-          !over &&
-          ride.musicState.status === "on" &&
-          ride.soundtrackQueue ? (
+          {ride.musicState.status === "on" && ride.soundtrackQueue ? (
             <RideMusicQueue queue={ride.soundtrackQueue} />
           ) : null}
 
-          {ride && !over && ride.musicPlayback ? (
+          {ride.musicPlayback ? (
             <RideMusicControls
               playback={ride.musicPlayback}
               playOnly={ride.musicState.status === "silent"}
@@ -939,17 +934,15 @@ export function RideScreen({
             />
           ) : null}
 
-          {ride && !over ? (
-            <RideCoachControls
-              on={coach.on}
-              volume={coach.volume}
-              coachStyle={coach.style}
-              blocked={coachBlocked}
-              onToggle={(on) => changeCoach({ ...coach, on })}
-              onVolume={(volume) => changeCoach({ ...coach, volume })}
-              onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
-            />
-          ) : null}
+          <RideCoachControls
+            on={coach.on}
+            volume={coach.volume}
+            coachStyle={coach.style}
+            blocked={coachBlocked}
+            onToggle={(on) => changeCoach({ ...coach, on })}
+            onVolume={(volume) => changeCoach({ ...coach, volume })}
+            onStyle={(chosen) => changeCoach({ ...coach, style: chosen })}
+          />
         </RideMusicDock>
       ) : null}
 
