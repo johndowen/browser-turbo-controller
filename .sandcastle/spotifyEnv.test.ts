@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { lookupTrack } from "../scripts/spotify-lookup.mjs";
 import { sandboxEnv } from "./sandbox.ts";
 import { spotifyEnv } from "./spotifyEnv.ts";
+import { trackedFiles } from "./trackedFiles.ts";
 
 const CANARY_ID = "canary-id-7f3a91c2";
 const CANARY_SECRET = "canary-secret-b81d40e6";
@@ -86,9 +86,9 @@ describe("Spotify lookup credentials reach the sandbox", () => {
       readFileSync(".gitignore", "utf8"),
       /^\.sandcastle\/factory\.env$/m,
     );
-    const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" })
-      .split("\n")
-      .filter((f) => f && !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"));
+    const tracked = trackedFiles().filter(
+      (f) => !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"),
+    );
     const assigned =
       /SPOTIFY_LOOKUP_CLIENT_(?:ID|SECRET)["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}/;
     for (const file of tracked) {
