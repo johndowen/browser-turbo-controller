@@ -39,6 +39,11 @@
       "shot": "ride-music-off"
     },
     {
+      "click": {
+        "css": ".ride-dock__song"
+      }
+    },
+    {
       "click": "Start music"
     },
     {

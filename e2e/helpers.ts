@@ -193,3 +193,11 @@ export const rideTile = (page: Page, label: string) =>
       hasText: new RegExp(`^${label}$`),
     }),
   });
+
+export async function openMusicPanel(page: Page) {
+  const panel = page.getByRole("region", { name: "Music and Coach" });
+  if (!(await panel.isVisible()))
+    await page.locator(".ride-dock__song").click();
+  await panel.waitFor();
+  return panel;
+}
