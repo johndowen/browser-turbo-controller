@@ -206,5 +206,11 @@
     "kind": "mechanical",
     "check": "factory-push",
     "incident": "#405: `scripts/checks/pushRules.mjs` fails when factory code pushes anything but HEAD:refs/heads/$branch, forces a push, or when ship.sh does not refuse release; tested by `scripts/checks/pushRules.test.mjs`"
+  },
+  {
+    "name": "A ticket that failed its gates is never merged unless a later attempt passes them",
+    "kind": "prose",
+    "incident": "#548",
+    "reason": "The loop's attempt logic is agent-run orchestration, not a file a check can scan; .sandcastle/loop.test.ts proves an implementer run with no new commits on a branch with unmerged commits still runs the reviewer and gates, and that a ticket with nothing ahead is still skipped."
   }
 ]

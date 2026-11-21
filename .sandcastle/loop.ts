@@ -22,6 +22,7 @@ export type LoopDeps = {
   runStage: (call: StageCall) => Promise<StageResult>;
   gateInput: (issue: Issue) => GateInput;
   retries: number;
+  commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
 };
 
@@ -67,7 +68,11 @@ export async function runTicket(
       },
     });
     commits = [...commits, ...implement.commits];
-    if (implement.commits.length === 0 && attempt === 0) {
+    if (
+      implement.commits.length === 0 &&
+      attempt === 0 &&
+      (deps.commitsAhead?.(issue) ?? 0) === 0
+    ) {
       return { commits, verdicts };
     }
 

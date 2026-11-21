@@ -374,6 +374,7 @@ try {
           return await runTicket(
             {
               retries: GATE_RETRIES,
+              commitsAhead: (i) => commitsAhead(i.branch),
               log: console.log,
               runStage: async (call) => {
                 const result = await sandbox.run({
