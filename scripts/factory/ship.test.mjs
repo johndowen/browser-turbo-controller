@@ -65,7 +65,7 @@ esac
   return { root, work, bin, counter, log, notes };
 }
 
-function run(ctx) {
+function run(ctx, extra = {}) {
   return spawnSync("bash", [SHIP], {
     cwd: ctx.work,
     encoding: "utf8",
@@ -76,6 +76,7 @@ function run(ctx) {
       SHIP_POLL_SECONDS: "0",
       SHIP_SETTLE_SECONDS: "0",
       SHIP_NOTIFY_CMD: join(ctx.bin, "notify"),
+      ...extra,
     },
   });
 }
@@ -104,5 +105,34 @@ describe("ship waits for CI and tells the owner", () => {
     const r = run(ctx);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(readFileSync(ctx.notes, "utf8"), /^held:/m);
+  });
+  it("a CI run that never finishes ends ship at the limit naming the pull request with a non-zero exit and no merge", () => {
+    const ctx = setup({ pendingPolls: 100000, finalBucket: "pass" });
+    const r = run(ctx, {
+      SHIP_CI_LIMIT_SECONDS: "900",
+      SHIP_TICK_SECONDS: "30",
+    });
+    assert.notEqual(r.status, 0);
+    assert.doesNotMatch(readFileSync(ctx.log, "utf8"), /pr merge/);
+    assert.match(
+      readFileSync(ctx.notes, "utf8"),
+      /^timed out: CI is still running .*https:\/\/example\.test\/pr\/1/m,
+    );
+    assert.equal(readFileSync(ctx.notes, "utf8").trim().split("\n").length, 1);
+  });
+  it("a CI run longer than 8 minutes but inside the limit merges", () => {
+    const ctx = setup({ pendingPolls: 20, finalBucket: "pass" });
+    const r = run(ctx, {
+      SHIP_CI_LIMIT_SECONDS: "900",
+      SHIP_TICK_SECONDS: "30",
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(readFileSync(ctx.notes, "utf8"), /^merged:/m);
+  });
+  it("red CI stops ship at once naming the failing check", () => {
+    const ctx = setup({ pendingPolls: 0, finalBucket: "fail" });
+    run(ctx);
+    assert.equal(readFileSync(ctx.counter, "utf8").trim(), "1");
+    assert.match(readFileSync(ctx.notes, "utf8"), /^red: .*ci/m);
   });
 });

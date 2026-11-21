@@ -19,6 +19,8 @@ pr="$existing"
 echo "$pr"
 DOOR="$SELF/../ci/door.mjs"
 POLL="${SHIP_POLL_SECONDS:-30}"
+SHIP_CI_LIMIT_SECONDS="${SHIP_CI_LIMIT_SECONDS:-900}"
+waited=0
 notify() {
   echo "ship result: $1"
   if [ -n "${SHIP_NOTIFY_CMD:-}" ]; then "$SHIP_NOTIFY_CMD" "$1" || true
@@ -34,7 +36,9 @@ while :; do
   echo "$verdict"
   case "$verdict" in
     merge:*) break ;;
-    wait:*) sleep "$POLL" ;;
+    wait:*)
+      if [ "$waited" -ge "$SHIP_CI_LIMIT_SECONDS" ]; then notify "timed out: CI is still running after ${SHIP_CI_LIMIT_SECONDS}s for $pr. Nothing merged. Run ship again once CI finishes."; exit 1; fi
+      sleep "$POLL"; waited=$((waited + ${SHIP_TICK_SECONDS:-$POLL})) ;;
     block:*) notify "red: $pr. ${verdict#block: }"; exit 0 ;;
     *) notify "held: $pr. ${verdict#hold: }"; exit 0 ;;
   esac
