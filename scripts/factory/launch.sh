@@ -4,7 +4,7 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 corepack enable >/dev/null 2>&1 || true
 pnpm install --frozen-lockfile >/dev/null
-log="$HOME/sandcastle-run-$(date +%Y%m%d-%H%M%S).log"
+log="$HOME/sandcastle-run-$(branch_slug)-$(date +%Y%m%d-%H%M%S).log"
 if command -v setsid >/dev/null; then
   setsid nohup pnpm run sandcastle >"$log" 2>&1 </dev/null &
 else
@@ -14,5 +14,6 @@ fi
 sleep 20
 echo "log: $log"
 grep -vE '^\s+at ' "$log" | cut -c1-200 | tail -12
-if pgrep -f 'tsx .sandcastle/main.ts' >/dev/null; then echo "loop: RUNNING"; else echo "loop: stopped (see the log above)"; fi
+if loop_running; then echo "loop: RUNNING"; else echo "loop: stopped (see the log above)"; fi
+verdict_line "$log"
 exit 0

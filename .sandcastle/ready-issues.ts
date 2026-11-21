@@ -83,7 +83,7 @@ const skipped = selection.skipped;
 
 if (status) {
   console.log(`filter: ${filterText}  (you are ${me})`);
-  console.log("the loop would pick up:");
+  console.log("next launch would pick up:");
   for (const t of picked) console.log(`  #${t.number} ${t.title}`);
   console.log(`branch: ${branch}`);
   console.log(`ready for you but not grouped to this branch: ${held.length}`);

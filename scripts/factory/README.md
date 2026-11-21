@@ -4,10 +4,12 @@ Every developer runs their own factory, on their own machine, for the tickets as
 
 | Command            | What it does                                                                                                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`           | The checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets it would pick up next.                                                                                 |
+| `status`           | A verdict line first (see below), then the checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets the next launch would pick up.                                  |
 | `launch`           | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do.                                                                             |
 | `verify [ref]`     | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise.                                                                        |
 | `ship [--dry-run]` | Pushes the feature branch to origin and opens (or updates) its pull request into `main`, with a body in the pr template (`scripts/ci/pr-body.mjs`, checked by the "Pull request body" workflow). Never pushes to `main`. |
+
+**The verdict line.** `status` opens, and `launch` ends, with one line about this checkout's loop: `WORKING: <agent> on #<ticket>`, `DONE: ready to ship` (or the pull request link once one exists), or `STOPPED: <the error line>`. Each run's log is named `~/sandcastle-run-<branch>-<time>.log`, and `status` and `launch` read only this checkout's latest one and report RUNNING only for a loop started from this checkout's folder. The ticket list is headed `next launch would pick up:` because it previews the next launch. The verdict comes from `scripts/factory/verdict.mjs`, tested in `verdict.test.mjs`.
 
 Where they run:
 
