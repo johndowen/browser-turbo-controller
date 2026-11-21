@@ -57,11 +57,16 @@ export function buildPrBody({ branch, commits, files }) {
     door === "one-way"
       ? `${describeDoor(verdict)} A revert does not undo it.`
       : `${files.length} changed file(s); a revert undoes it.`;
+  const MAX_LISTED_TESTS = 8;
   const tests = files.filter((f) => /(\.test\.|\.spec\.|(^|\/)e2e\/)/.test(f));
   const tickets = [...new Set(commits.flatMap((c) => c.match(/#\d+/g) ?? []))];
+  const listedTests = tests.slice(0, MAX_LISTED_TESTS).join(", ");
+  const unlistedTests = tests.length - MAX_LISTED_TESTS;
+  const moreTests = unlistedTests > 0 ? `, and ${unlistedTests} more` : "";
   const testLine = tests.length
-    ? `Tests changed or added: ${tests.slice(0, 8).join(", ")}${tests.length > 8 ? `, and ${tests.length - 8} more` : ""}.`
+    ? `Tests changed or added: ${listedTests}${moreTests}.`
     : "No test files changed.";
+  const covering = tickets.length ? ` covering ${tickets.join(", ")}` : "";
   return [
     "## Summary",
     "",
@@ -69,7 +74,7 @@ export function buildPrBody({ branch, commits, files }) {
     "",
     "## Evidence",
     "",
-    `Before: \`main\` without the ${branch} commits. After: ${commits.length} commit(s) on \`${branch}\`${tickets.length ? ` covering ${tickets.join(", ")}` : ""}, touching ${files.length} file(s). ${testLine} CI checks must be green before merge.`,
+    `Before: \`main\` without the ${branch} commits. After: ${commits.length} commit(s) on \`${branch}\`${covering}, touching ${files.length} file(s). ${testLine} CI checks must be green before merge.`,
     "",
     "## Merge Danger",
     "",
