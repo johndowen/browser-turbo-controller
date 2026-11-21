@@ -188,5 +188,11 @@
     "kind": "prose",
     "incident": "#599",
     "reason": "A machine cannot tell whether a client id and secret belong to an app that can only read the public catalogue; the Owner creates that dedicated app. A mechanical part is covered: `.sandcastle/spotifyEnv.test.ts` proves the values are passed only when both are set, never written to a log or tracked file, and the env file stays git-ignored, and `.gitleaks.toml` rejects a committed SPOTIFY_LOOKUP_CLIENT_SECRET."
+  },
+  {
+    "name": "Stage gates read every criteria heading and match equivalent wording",
+    "kind": "prose",
+    "incident": "#439",
+    "reason": "The traceability and assumptions-ledger gates run inside the factory loop, not in pnpm check:repo; .sandcastle/gates.test.ts proves plain-bullet criteria under ## Criteria are traced, equivalent wording matches, and a ledger inside another comment is read."
   }
 ]

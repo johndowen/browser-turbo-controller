@@ -85,7 +85,7 @@ Keep it concise. Do not commit line-ending-only changes.
 
 # THE ISSUE
 
-If the ticket touches an outside system (identity, storage, payments, any vendor), leave a comment starting with `Assumptions ledger:` listing `Touches: <systems>` and one bullet per assumption about it, each ending `| test: <named test>` or `| live check: <what a person runs>`; an entry marked `unproven` fails the gate. For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state. If no outside system is touched, comment `Assumptions ledger: none, <why>`.
+Every ticket gets a line starting `Assumptions ledger:`, in its own comment or at the start of a line inside another comment (such as the `Traceability:` comment); the gate reads from that line to the end of that comment. If the ticket touches an outside system (identity, storage, payments, any vendor), it lists `Touches: <systems>` and one bullet per assumption about it, each ending `| test: <named test>` or `| live check: <what a person runs>`; an entry marked `unproven` fails the gate. For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state. If no outside system is touched, write `Assumptions ledger: none, <why>`; the gate fails a ticket with no such line.
 
 If the task is not complete, leave a comment on the issue with what was done.
 

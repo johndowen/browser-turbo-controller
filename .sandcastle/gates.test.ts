@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  acceptanceCriteria,
   assumptionsLedgerGate,
   failureNotes,
   formatVerdict,
@@ -231,6 +232,65 @@ describe("latestTraceability", () => {
     assert.equal(
       latestTraceability(["Traceability: a", "x", "Traceability: b"]),
       "Traceability: b",
+    );
+  });
+});
+
+describe("criteria discovery and matching (#558)", () => {
+  const plain =
+    "## Criteria\n\n- Finds what changed\n- Pairs again\n\n## Other\n- x";
+  const gate = (ticketBody: string, traceComment = "") =>
+    traceabilityGate.check({
+      issueId: "1",
+      reviewComment: "",
+      ticketBody,
+      traceComment,
+    });
+  it("reads plain bullets under ## Criteria", () => {
+    assert.deepEqual(acceptanceCriteria(plain), [
+      "Finds what changed",
+      "Pairs again",
+    ]);
+  });
+  it("reads plain bullets under ## Acceptance criteria", () => {
+    assert.deepEqual(acceptanceCriteria("## Acceptance criteria\n- a b\n"), [
+      "a b",
+    ]);
+  });
+  it("never passes plain-bullet criteria without trace rows", () => {
+    assert.equal(
+      gate(plain, "Traceability:\n- Pairs again | test: t").pass,
+      false,
+    );
+    assert.equal(gate(plain).pass, false);
+  });
+  it("passes plain-bullet criteria with a row each", () => {
+    assert.equal(
+      gate(
+        plain,
+        "Traceability:\n- Finds what changed | test: a\n- Pairs again | test: b",
+      ).pass,
+      true,
+    );
+  });
+  it("says plainly that a ticket with no criteria has none, and passes", () => {
+    const v = gate("## What to build\nx");
+    assert.equal(v.pass, true);
+    assert.match(v.reason, /lists no criteria/);
+  });
+  it("matches equivalent wording", () => {
+    const v = gate(
+      "## Acceptance criteria\n- [ ] Heart-rate Step's Lap is shown\n",
+      "Traceability:\n- Heart-rate Step Lap is shown | test: t",
+    );
+    assert.equal(v.pass, true);
+  });
+  it("finds a ledger written inside another comment", () => {
+    assert.equal(
+      latestLedger([
+        "Traceability:\n- a | test: b\nAssumptions ledger: none, ui only",
+      ]),
+      "Assumptions ledger: none, ui only",
     );
   });
 });

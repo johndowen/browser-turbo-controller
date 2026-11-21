@@ -26,6 +26,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **Tickets are named by number and title.** Say `#531 Owner rules ...`, never the title alone, when talking to the owner.
 - **No code comments** (check `comments`) and **no new ADRs** (check `new-adrs`).
 - **Only a lookup-only Spotify app's values may be passed to factory sandboxes.** `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` must belong to a dedicated app that can only read the public catalogue, never a Rider or account app.
+- **Stage gates read every criteria heading and match equivalent wording.** The traceability gate traces criteria under `## Acceptance criteria` or `## Criteria`, with or without checkboxes, and the assumptions-ledger gate reads a ledger line inside any comment (incident #439; tests in `.sandcastle/gates.test.ts`).
 - **Factory tickets are assigned to their own developer.** The factory labels a ticket `ready-for-agent` only when it is assigned to the developer it runs for (check `ready-assignee`).
 
 ## UX standard
