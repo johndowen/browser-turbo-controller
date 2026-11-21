@@ -208,6 +208,12 @@
     "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out."
   },
   {
+    "name": "A factory run after an interrupted one never hangs installing dependencies",
+    "kind": "prose",
+    "incident": "#550 and #552 on 17 November 2026 (ticket #564)",
+    "reason": "The install hook runs inside the factory sandbox, not in pnpm check:repo; scripts/factory/install-deps.test.mjs proves the install never waits for input, a run past its timeout is killed with the ticket named in the log, and uncommitted work is kept; .sandcastle/concurrency.test.ts proves one rejected ticket does not stall its round."
+  },
+  {
     "name": "The factory may open a pull request but never push main or release",
     "kind": "mechanical",
     "check": "factory-push",

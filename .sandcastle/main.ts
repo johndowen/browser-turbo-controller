@@ -122,13 +122,20 @@ function issueComments(issueId: string): string[] {
   }
 }
 
-const hooks = {
-  sandbox: {
-    onSandboxReady: [
-      { command: "pnpm install --frozen-lockfile", timeoutMs: 300_000 },
-    ],
-  },
-};
+function hooksFor(ticket: string) {
+  return {
+    sandbox: {
+      onSandboxReady: [
+        {
+          command: `node scripts/factory/install-deps.mjs ${ticket}`,
+          timeoutMs: 330_000,
+        },
+      ],
+    },
+  };
+}
+
+const hooks = hooksFor("fix");
 
 const copyToWorktree: string[] = [];
 
@@ -432,7 +439,7 @@ try {
         const sandbox = await sandcastle.createSandbox({
           branch: issue.branch,
           sandbox: await provider(),
-          hooks,
+          hooks: hooksFor(issue.id),
           copyToWorktree,
         });
 

@@ -30,6 +30,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **The merger shows its output as it runs and never hides it behind a buffer.** Long merger commands run through `scripts/factory/stream-run.mjs` (tests in `scripts/factory/stream-run.test.mjs`).
 - **A ticket that failed its gates is never merged unless a later attempt passes them.** An implementer run with no new commits on a branch that is ahead of the feature branch still runs the reviewer and the gates (incident #548; tests in `.sandcastle/loop.test.ts`).
 - **The loop runs the whole browser test suite before it reports a branch done.** The last step runs every shard in parallel as CI does; a red shard goes to an agent, not the owner (tests in `.sandcastle/browserSuite.test.ts`).
+- **A factory run after an interrupted one never hangs installing dependencies.** The install hook runs `scripts/factory/install-deps.mjs`: no prompts, a hard timeout that kills the whole install, and a log line naming the ticket (incident #550 and #552; tests in `scripts/factory/install-deps.test.mjs`).
 - **Factory tickets are assigned to their own developer.** The factory labels a ticket `ready-for-agent` only when it is assigned to the developer it runs for (check `ready-assignee`).
 
 ## UX standard

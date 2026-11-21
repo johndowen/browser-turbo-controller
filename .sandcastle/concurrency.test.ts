@@ -71,3 +71,17 @@ describe("describeLoad", () => {
     assert.equal(describeLoad(undefined), "sandboxes: none running");
   });
 });
+
+describe("runLimited with a failing install hook", () => {
+  it("lets the other tickets in the round finish when one rejects", async () => {
+    const results = await runLimited(["a", "b", "c"], 2, async (id) => {
+      if (id === "a") throw new Error("install timed out for ticket #a");
+      return id;
+    });
+    assert.equal(results[0]?.status, "rejected");
+    assert.deepEqual(
+      results.slice(1).map((r) => r.status === "fulfilled" && r.value),
+      ["b", "c"],
+    );
+  });
+});
