@@ -1279,7 +1279,8 @@ test("the date and figures follow the keyboard and touch on the Fitness charts",
   await expect(figures).toBeVisible();
   const before = await figures.textContent();
   await page.keyboard.press("ArrowLeft");
-  expect(await figures.textContent()).not.toBe(before);
+  await expect(figures).not.toHaveText(before ?? "");
+  const afterKey = await figures.textContent();
   const box = await page.locator(".fitness-plot").boundingBox();
   if (!box) throw new Error("no plot");
   await page.locator(".fitness-plot").dispatchEvent("pointerdown", {
@@ -1288,7 +1289,7 @@ test("the date and figures follow the keyboard and touch on the Fitness charts",
     clientY: box.y + 20,
     isPrimary: true,
   });
-  expect(await figures.textContent()).not.toBe(before);
+  await expect(figures).not.toHaveText(afterKey ?? "");
 });
 
 test("a Ride day shows its Ride card and a day with none shows no card, inside the screen", async ({
