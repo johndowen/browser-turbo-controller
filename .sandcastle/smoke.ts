@@ -31,6 +31,10 @@ const fixtureComments = [
   "Assumptions ledger: none, fixture touches no outside system",
 ];
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export type SmokeOptions = {
   gates?: Gate[];
   readPrompt?: (file: string) => string;
@@ -43,9 +47,7 @@ export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
     try {
       checkPrompt(call.promptFile, call.promptArgs, options.readPrompt);
     } catch (error) {
-      throw new Error(
-        `smoke: stage ${call.name} broke: ${error instanceof Error ? error.message : error}`,
-      );
+      throw new Error(`smoke: stage ${call.name} broke: ${messageOf(error)}`);
     }
     stages.push(call.name);
     return { commits: call.name === "reviewer" ? [] : [{ sha: "stub" }] };
@@ -69,9 +71,7 @@ export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
   });
   const { commits, verdicts } = await runTicket(deps, fixtureIssue).catch(
     (error: unknown) => {
-      throw new Error(
-        `smoke: stage gates broke: ${error instanceof Error ? error.message : error}`,
-      );
+      throw new Error(`smoke: stage gates broke: ${messageOf(error)}`);
     },
   );
   const ran = verdicts.map((v) => v.gate);
@@ -89,7 +89,7 @@ export async function smokeBlockers(): Promise<string[]> {
     await smoke();
     return [];
   } catch (error) {
-    return [error instanceof Error ? error.message : String(error)];
+    return [messageOf(error)];
   }
 }
 

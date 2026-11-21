@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { gates } from "./gates.ts";
+import { checkPrompt } from "./loop.ts";
 import { smoke } from "./smoke.ts";
 
 describe("factory loop smoke check", () => {
@@ -10,7 +11,7 @@ describe("factory loop smoke check", () => {
     assert.deepEqual(stages, ["planner", "implementer", "reviewer", "merger"]);
   });
 
-  it("fails and names the prompt when a prompt argument is empty", async () => {
+  it("fails and names the prompt when a prompt uses an argument that is not passed", async () => {
     const readPrompt = (file: string) =>
       readFileSync(file, "utf8").replace("{{BRANCH}}", "{{EMPTY_ARG}}");
     await assert.rejects(
@@ -20,7 +21,6 @@ describe("factory loop smoke check", () => {
   });
 
   it("fails and names the prompt when an argument value is empty", async () => {
-    const { checkPrompt } = await import("./loop.ts");
     assert.throws(
       () =>
         checkPrompt("./.sandcastle/merge-prompt.md", {
