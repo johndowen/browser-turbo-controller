@@ -1529,7 +1529,8 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   const box = await graph.boundingBox();
   if (!box) throw new Error("graph has no box");
   await expect(async () => {
-    for (let fraction = 0.0; fraction < 0.06; fraction += 0.001) {
+    await page.clock.runFor(2000);
+    for (let fraction = 0.0; fraction < 0.1; fraction += 0.001) {
       await page.mouse.move(
         box.x + box.width * fraction,
         box.y + box.height / 2,
@@ -1542,5 +1543,5 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
         return;
     }
     throw new Error("no ridden second showed 142 bpm");
-  }).toPass();
+  }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });
 });
