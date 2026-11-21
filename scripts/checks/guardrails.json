@@ -194,5 +194,11 @@
     "kind": "prose",
     "incident": "#439",
     "reason": "The traceability and assumptions-ledger gates run inside the factory loop, not in pnpm check:repo; .sandcastle/gates.test.ts proves plain-bullet criteria under ## Criteria are traced, equivalent wording matches, and a ledger inside another comment is read."
+  },
+  {
+    "name": "The merger shows its output as it runs and never hides it behind a buffer",
+    "kind": "prose",
+    "incident": "#660",
+    "reason": "What the merger agent runs is its own choice; scripts/factory/stream-run.test.mjs proves the runner it is told to use passes each line on while the command runs, is never silent past the idle limit, and keeps the last lines of a failure."
   }
 ]
