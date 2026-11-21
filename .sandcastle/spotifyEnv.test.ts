@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { lookupTrack } from "../scripts/spotify-lookup.mjs";
 import { sandboxEnv } from "./sandbox.ts";
@@ -11,6 +11,31 @@ const CANARY_SECRET = "canary-secret-b81d40e6";
 const credentials = {
   SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
   SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
+};
+const SKIPPED_DIRS = new Set([
+  "node_modules",
+  ".git",
+  ".next",
+  "dist",
+  "shots",
+]);
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? SKIPPED_DIRS.has(e.name)
+        ? []
+        : walk(`${dir}/${e.name}`)
+      : [`${dir}/${e.name}`.replace(/^\.\//, "")],
+  );
+const trackedFiles = (): string[] => {
+  try {
+    return execFileSync("git", ["ls-files"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).split("\n");
+  } catch {
+    return walk(".");
+  }
 };
 const both = (key: string): string | undefined =>
   key === "SPOTIFY_LOOKUP_CLIENT_ID" || key === "SPOTIFY_LOOKUP_CLIENT_SECRET"
@@ -86,9 +111,9 @@ describe("Spotify lookup credentials reach the sandbox", () => {
       readFileSync(".gitignore", "utf8"),
       /^\.sandcastle\/factory\.env$/m,
     );
-    const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" })
-      .split("\n")
-      .filter((f) => f && !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"));
+    const tracked = trackedFiles().filter(
+      (f) => f && !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"),
+    );
     const assigned =
       /SPOTIFY_LOOKUP_CLIENT_(?:ID|SECRET)["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}/;
     for (const file of tracked) {
