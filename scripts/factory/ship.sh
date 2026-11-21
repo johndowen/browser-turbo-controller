@@ -18,6 +18,14 @@ pr="$existing"
 [ -n "$pr" ] || pr="$(gh pr create --base main --head "$branch" --title "$(git log -1 --format=%s origin/main..HEAD | sed 's/^RALPH: //')" --body "$(node "$SELF/../ci/pr-body.mjs" --build origin/main)")"
 echo "$pr"
 DOOR="$SELF/../ci/door.mjs"
+POLL="${SHIP_POLL_SECONDS:-30}"
+notify() {
+  echo "ship result: $1"
+  if [ -n "${SHIP_NOTIFY_CMD:-}" ]; then "$SHIP_NOTIFY_CMD" "$1" || true
+  elif command -v osascript >/dev/null 2>&1; then osascript -e "display notification \"$1\" with title \"Ship\"" || true
+  elif command -v notify-send >/dev/null 2>&1; then notify-send "Ship" "$1" || true
+  fi
+}
 while :; do
   checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true
   [ -n "$checks" ] || checks='[]'
@@ -26,16 +34,18 @@ while :; do
   echo "$verdict"
   case "$verdict" in
     merge:*) break ;;
-    wait:*) sleep 30 ;;
-    *) exit 0 ;;
+    wait:*) sleep "$POLL" ;;
+    block:*) notify "red: $pr. ${verdict#block: }"; exit 0 ;;
+    *) notify "held: $pr. ${verdict#hold: }"; exit 0 ;;
   esac
 done
 gh pr merge "$pr" --merge
 echo "merged $pr; waiting for the release and deploy"
-sleep 20
+sleep "${SHIP_SETTLE_SECONDS:-20}"
 for wf in Release Deploy; do
   run="$(gh run list --workflow "$wf" --branch main --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
   [ -n "$run" ] || continue
-  gh run watch "$run" --exit-status >/dev/null || { echo "production check failed: the $wf run $run failed. Stopping."; exit 1; }
+  gh run watch "$run" --exit-status >/dev/null || { echo "production check failed: the $wf run $run failed. Stopping."; notify "red: the $wf run $run failed after merging $pr"; exit 1; }
   echo "$wf run $run passed"
 done
+notify "merged: $pr, and the release and deploy passed"
