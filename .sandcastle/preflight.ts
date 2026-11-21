@@ -4,6 +4,11 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mainCheckout } from "../scripts/factory/link-settings.mjs";
+import {
+  type BranchPullRequest,
+  lookupPullRequest,
+  mergedProblem,
+} from "./branchPullRequest.ts";
 import { groupingProblems } from "./grouping.ts";
 import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
@@ -40,6 +45,7 @@ export interface Facts {
   filterProblem?: string | null;
   laneProblem?: string | null;
   groupingProblems?: string[];
+  pullRequest?: BranchPullRequest | null;
   mainEnvPath?: string;
 }
 
@@ -147,6 +153,8 @@ export function problemsFor(facts: Facts, image: string): string[] {
   if (facts.filterProblem) problems.push(facts.filterProblem);
   if (facts.laneProblem) problems.push(facts.laneProblem);
   problems.push(...(facts.groupingProblems ?? []));
+  const merged = mergedProblem(facts.branch, facts.pullRequest);
+  if (merged) problems.push(merged);
   return problems;
 }
 
@@ -357,6 +365,7 @@ export async function preflight(image: string): Promise<string[]> {
     filterProblem: filterProblem(configuredFilter()),
     laneProblem: laneProblem(branch, configuredFilter()),
     groupingProblems: groupedTicketProblems(branch, env),
+    pullRequest: lookupPullRequest(branch, env.GH_TOKEN),
     mainEnvPath: mainEnvWithWhatIsMissing(env),
     ...sandboxFacts(sandbox, image),
   };

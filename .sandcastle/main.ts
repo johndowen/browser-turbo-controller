@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
+import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -253,6 +254,14 @@ if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
   process.exit(1);
 }
+const joinNotice = openNotice(
+  lookupPullRequest(
+    execFileSync("git", ["branch", "--show-current"], {
+      encoding: "utf8",
+    }).trim(),
+  ),
+);
+if (joinNotice) console.log(`preflight: ${joinNotice}`);
 const provider = () => newSandbox(chosen.kind, IMAGE);
 console.log(`Sandbox: ${chosen.kind}`);
 const sandboxLimit = resolveLimit(

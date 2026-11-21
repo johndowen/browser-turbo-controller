@@ -7,6 +7,7 @@ verdict_line "$log"
 git fetch -q origin
 kind="$(sandbox_kind || echo "invalid")"
 echo "branch: $(git branch --show-current)   uncommitted files: $(git status --porcelain | wc -l | tr -d ' ')   sandbox: $kind"
+pnpm --silent exec tsx .sandcastle/branchPullRequest.ts || true
 echo "against origin/main: ahead $(git rev-list --count origin/main..HEAD), behind $(git rev-list --count HEAD..origin/main)"
 humans="$(gh issue list --label ready-for-human --assignee @me --state open --limit 200 --json number --jq length)"
 limit="$(node --input-type=module -e 'import { humanLimit } from "./scripts/gardener/plan.mjs"; console.log(humanLimit)')"
