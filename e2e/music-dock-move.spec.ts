@@ -241,3 +241,14 @@ test("with timers frozen and the Simulator open, the player never intercepts a c
     .scrollIntoViewIfNeeded();
   await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
 });
+
+for (const panel of ["closed", "open"] as const) {
+  test(`with the Simulator open and the music panel ${panel}, the player never intercepts a click on a Ride control`, async ({
+    page,
+  }) => {
+    await rideWithDock(page);
+    await simulator(page).locator("summary").click();
+    if (panel === "open") await openMusicPanel(page);
+    await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
+  });
+}
