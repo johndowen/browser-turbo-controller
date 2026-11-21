@@ -7,7 +7,7 @@ Pull in the ticket using `gh issue view <ID>`. Its parent spec is named under "#
 Read these in the repo before writing code, and use their vocabulary exactly:
 
 - `GLOSSARY.md` for the domain language
-- `docs/adr/` for decisions already made. Do not deviate from an ADR.
+- `scripts/checks/guardrails.json` for the rules already decided (each names its check). Do not deviate from them.
 - `.sandcastle/CODING_STANDARDS.md`
 - `.sandcastle/UX_STANDARD.md`. Every screen you build or change must follow it.
 - The throwaway prototype lives on the branch `prototype/workout-builder-and-ride-replay` (files `prototypes/PROTOTYPE-workout-builder-and-ride-replay.html` and `prototypes/calc.test.js`). Read it with `git show` as a reference for behaviour only. Reimplement its rules, do not copy its code.
@@ -34,7 +34,7 @@ Explore the repo to learn what you need for the task, but keep your own context 
 
 - For broad questions ("where is X handled?", "how do the existing tests set up Y?"), ask the Explore subagent (Agent tool, subagent_type "Explore") and use its short answer instead of reading many files yourself.
 - Read in full only the files you will edit or must understand exactly. For anything long, read the relevant range or grep for it.
-- Read the parent spec, the glossary and the ADRs once, and do not re-read them.
+- Read the parent spec, the glossary and the guardrails ledger once, and do not re-read them.
 
 Pay extra attention to test files that touch the relevant parts of the code.
 

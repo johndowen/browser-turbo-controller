@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       skip-tree-checks:
-        description: "Release only: an identical tree already passed the checks that depend on the tree alone (ADR 0007)"
+        description: "Release only: an identical tree already passed the checks that depend on the tree alone"
         type: boolean
         default: false
 

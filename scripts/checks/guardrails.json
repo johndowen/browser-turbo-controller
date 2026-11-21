@@ -12,16 +12,10 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
-    "name": "ADR files are numbered in order",
-    "kind": "mechanical",
-    "check": "adr-numbering",
-    "incident": "#416 (existing check, recorded as it is)"
-  },
-  {
     "name": "The security owner is named",
     "kind": "mechanical",
     "check": "security-owner",
-    "incident": "ADR 0016"
+    "incident": "#531 (formerly an ADR rule)"
   },
   {
     "name": "Comments follow the standard",
@@ -108,10 +102,46 @@
     "incident": "#469"
   },
   {
-    "name": "No new ADRs",
+    "name": "No ADR folder",
     "kind": "mechanical",
-    "check": "new-adrs",
-    "incident": "#531"
+    "check": "no-adr-folder",
+    "incident": "#669"
+  },
+  {
+    "name": "Docs, prompts, checks and the ledger never point at an ADR",
+    "kind": "mechanical",
+    "check": "adr-mentions",
+    "incident": "#669"
+  },
+  {
+    "name": "Error reports carry nothing about the Rider",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#346 (formerly an ADR rule, tested in errorReporting.test.ts)"
+  },
+  {
+    "name": "The Ride File is an append-only log and riding never waits on the network",
+    "kind": "prose",
+    "reason": "A design rule about what code may do with stored Ride lines and the network; no single file shows a breach, and review reads it from CLAUDE.md.",
+    "incident": "#669 (formerly ADRs on the Ride File and offline-first riding)"
+  },
+  {
+    "name": "Outside activity sites are not integrated, except intervals.icu",
+    "kind": "prose",
+    "reason": "Whether a new outside service is acceptable is an owner decision, not something a file can show.",
+    "incident": "#669 (formerly ADRs on activity sites and music services)"
+  },
+  {
+    "name": "The browser suite starts from a saved set-up app",
+    "kind": "prose",
+    "reason": "A speed convention for new browser tests; the suite budget is judged by its wall-time report, not by a failing check.",
+    "incident": "#669 (formerly an ADR rule)"
+  },
+  {
+    "name": "Windows: run from WSL2",
+    "kind": "prose",
+    "reason": "Where a developer runs the factory is their own machine choice; nothing in the repository shows it.",
+    "incident": "#669 (formerly an ADR rule)"
   },
   {
     "name": "Factory tickets are assigned to their own developer",

@@ -89,18 +89,3 @@ export function spacingProblems(file, css, tokenSizes) {
   });
   return problems;
 }
-
-export function adrProblems(names) {
-  const byNumber = new Map();
-  for (const name of names) {
-    const m = name.match(/^(\d+)-.*\.md$/);
-    if (!m) continue;
-    byNumber.set(m[1], [...(byNumber.get(m[1]) ?? []), name]);
-  }
-  return [...byNumber]
-    .filter(([, files]) => files.length > 1)
-    .map(
-      ([number, files]) =>
-        `docs/adr: number ${number} is used by ${files.join(" and ")}`,
-    );
-}

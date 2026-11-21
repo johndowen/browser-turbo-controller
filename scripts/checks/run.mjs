@@ -8,7 +8,6 @@ import {
   devicePortProblems,
 } from "./boundaries.mjs";
 import {
-  adrProblems,
   avoidTerms,
   glossaryProblems,
   newProblems,
@@ -17,7 +16,8 @@ import {
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
 import {
-  newAdrProblems,
+  adrFolderProblems,
+  adrMentionProblems,
   proseRuleProblems,
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
@@ -90,18 +90,11 @@ for (const name of files.filter(
   );
 }
 
-problems.push(...adrProblems(readdirSync("docs/adr")));
-
-problems.push(
-  ...newAdrProblems(
-    readdirSync("docs/adr"),
-    readFileSync("scripts/checks/adr-baseline.txt", "utf8"),
-  ),
-);
+problems.push(...adrFolderProblems(listFiles(".")));
 
 const ownerProblem = existsSync("factory.settings.json")
   ? securityOwnerProblem(readFileSync("factory.settings.json", "utf8"))
-  : "factory.settings.json is missing. It names the security owner (ADR 0016).";
+  : "factory.settings.json is missing. It names the security owner.";
 if (ownerProblem) problems.push(ownerProblem);
 
 for (const path of listFiles(".")) {
@@ -145,15 +138,23 @@ const docFiles = [
 const rootScripts = Object.keys(
   JSON.parse(readFileSync("package.json", "utf8")).scripts,
 );
-const adrNumbers = readdirSync("docs/adr")
-  .map((n) => n.match(/^(\d+)-/)?.[1])
-  .filter(Boolean);
+for (const path of listFiles(".").filter(
+  (f) =>
+    ((/^(?:\.sandcastle|scripts|\.github|docs)\//.test(f) ||
+      /^[\w.-]+\.md$/.test(f)) &&
+      /\.(?:md|mjs|ts|sh|json|ya?ml|example)$/.test(f) &&
+      !/\.test\.(?:mjs|ts)$/.test(f) &&
+      !f.startsWith("scripts/checks/")) ||
+    f === "scripts/checks/guardrails.json",
+)) {
+  problems.push(...adrMentionProblems(path, readFileSync(path, "utf8")));
+}
+
 for (const path of new Set(docFiles)) {
   problems.push(
     ...referenceProblems(path, readFileSync(path, "utf8"), {
       exists: existsSync,
       scripts: rootScripts,
-      adrs: adrNumbers,
     }),
   );
 }
