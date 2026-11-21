@@ -933,7 +933,7 @@ export class Ride {
     if (this.closed || this.s.phase === "finished")
       return refuse("The Ride is over, so music cannot change.");
     const played = this.music?.played ?? new Set<string>();
-    this.endMusic();
+    this.endMusic(!options.provider.connected);
     this.startMusic(options, played);
     this.syncMusic();
     return OK;
@@ -954,8 +954,8 @@ export class Ride {
     return OK;
   }
 
-  private endMusic(): void {
-    this.stopTrack("genre-change");
+  private endMusic(fade = true): void {
+    this.stopTrack("genre-change", fade);
     this.music?.unsubscribe();
     this.music = null;
     this.silence = null;

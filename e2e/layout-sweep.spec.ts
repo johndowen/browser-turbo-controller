@@ -6,6 +6,7 @@ import {
   layoutFaults,
   mainMenu,
   openBlankWorkout,
+  openMusicPanel,
   openSimulatedRide,
   reopenWorkout,
   saveWorkout,
@@ -326,6 +327,7 @@ test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
+  await openMusicPanel(page);
   await page.getByRole("button", { name: "Coach off" }).click();
   await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, Coach on").toEqual([]);
@@ -380,9 +382,23 @@ for (const dock of ["bottom", "top"]) {
     await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
     await openSimulatedRide(page);
     await expect(page.locator(`.control-bar--${dock}`)).toBeVisible();
+    await expect(page.locator(".ride-dock")).toBeVisible();
+    await openMusicPanel(page);
     expect(await layoutFaults(page), `Ride ${dock}`).toEqual([]);
   });
 }
+
+test("the Ride screen keeps a moved music player on screen, panel open, after a corner move", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await page.getByRole("button", { name: "Move music player" }).focus();
+  for (let i = 0; i < 100; i++) await page.keyboard.press("ArrowUp");
+  await openMusicPanel(page);
+  expect(await layoutFaults(page), "Ride, player at the top").toEqual([]);
+});
 
 test("the finished Ride screen fits the width and shows the Ride saved", async ({
   page,
@@ -1380,6 +1396,7 @@ test("the layout sweep: the Ride song list fits the width and never pushes the c
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await openSimulatedRide(page);
+  await openMusicPanel(page);
   const songs = page.getByRole("region", { name: "Soundtrack" });
   await expect(songs).toBeVisible();
   await expect(songs.getByText("left")).toBeVisible();
@@ -1506,6 +1523,8 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   const graph = page
     .getByTestId("wk-graph-legend")
     .locator("xpath=ancestor::*[contains(@class,'wk-graph')][1]");
+  await graph.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await page.evaluate(() => window.scrollBy(0, -200));
   const box = await graph.boundingBox();
   if (!box) throw new Error("graph has no box");
   await expect(async () => {

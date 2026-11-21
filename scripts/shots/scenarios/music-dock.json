@@ -1,0 +1,66 @@
+{
+  "fakeBluetooth": {
+    "devices": [
+      {
+        "kind": "turbo",
+        "name": "Fake Turbo",
+        "watts": 180,
+        "cadence": 88
+      },
+      {
+        "kind": "heart-rate-strap",
+        "name": "Fake Strap",
+        "bpm": 142
+      }
+    ]
+  },
+  "steps": [
+    {
+      "click": "Devices"
+    },
+    {
+      "click": {
+        "css": ".devices__item:nth-child(1) button"
+      }
+    },
+    {
+      "click": {
+        "css": ".devices__item:nth-child(2) button"
+      }
+    },
+    {
+      "click": "Workouts"
+    },
+    {
+      "click": "Mine"
+    },
+    {
+      "click": {
+        "css": ".card--select"
+      }
+    },
+    {
+      "click": "Ride"
+    },
+    {
+      "click": "Start Ride"
+    },
+    {
+      "click": "Ride without music"
+    },
+    {
+      "wait": 8000
+    },
+    {
+      "shot": "music-dock-closed"
+    },
+    {
+      "click": {
+        "css": ".ride-dock__song"
+      }
+    },
+    {
+      "shot": "music-dock-open"
+    }
+  ]
+}
