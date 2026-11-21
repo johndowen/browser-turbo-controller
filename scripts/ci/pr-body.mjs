@@ -5,6 +5,8 @@ import { describeDoor, doorOfFiles } from "./door.mjs";
 export const ATTRIBUTION =
   "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 
+const MAX_LISTED_TESTS = 8;
+
 function section(body, name) {
   const re = new RegExp(`^#{2,3}\\s*${name}\\s*$`, "im");
   const start = body.search(re);
@@ -57,7 +59,6 @@ export function buildPrBody({ branch, commits, files }) {
     door === "one-way"
       ? `${describeDoor(verdict)} A revert does not undo it.`
       : `${files.length} changed file(s); a revert undoes it.`;
-  const MAX_LISTED_TESTS = 8;
   const tests = files.filter((f) => /(\.test\.|\.spec\.|(^|\/)e2e\/)/.test(f));
   const tickets = [...new Set(commits.flatMap((c) => c.match(/#\d+/g) ?? []))];
   const listedTests = tests.slice(0, MAX_LISTED_TESTS).join(", ");
