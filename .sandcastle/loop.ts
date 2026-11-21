@@ -6,6 +6,7 @@ import {
   runGates,
   type Verdict,
 } from "./gates.ts";
+import { isIdleTimeout } from "./idleLimit.ts";
 
 export type Issue = { id: string; title: string; branch: string };
 
@@ -104,4 +105,20 @@ export async function runMerge<Result extends StageResult>(
       ISSUES: issues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),
     },
   });
+}
+
+export async function runMergeSurvivingIdle<Result extends StageResult>(
+  deps: { runStage: (call: StageCall) => Promise<Result> },
+  issues: Issue[],
+  log: (line: string) => void = console.log,
+): Promise<Result | undefined> {
+  try {
+    return await runMerge(deps, issues);
+  } catch (error) {
+    if (!isIdleTimeout(error)) throw error;
+    log(
+      `merger stopped for being idle; the loop goes on to the next round: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return undefined;
+  }
 }

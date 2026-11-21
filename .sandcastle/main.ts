@@ -18,7 +18,8 @@ import {
   latestTraceability,
   type RedRun,
 } from "./gates.ts";
-import { runMerge, runTicket } from "./loop.ts";
+import { idleSecondsFor } from "./idleLimit.ts";
+import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { smokeBlockers } from "./smoke.ts";
@@ -308,6 +309,7 @@ try {
               runStage: async (call) => {
                 const result = await sandbox.run({
                   name: call.name,
+                  idleTimeoutSeconds: idleSecondsFor(call.name),
                   maxIterations:
                     call.name === "implementer"
                       ? IMPLEMENTER_MAX_ITERATIONS
@@ -376,7 +378,7 @@ try {
       continue;
     }
 
-    const merge = await runMerge(
+    const merge = await runMergeSurvivingIdle(
       {
         runStage: async (call) =>
           sandcastle.run({
@@ -384,6 +386,7 @@ try {
             branchStrategy: { type: "merge-to-head" },
             sandbox: await provider(),
             name: call.name,
+            idleTimeoutSeconds: idleSecondsFor(call.name),
             maxIterations: 1,
             agent: sandcastle.claudeCode(WORKER_MODEL),
             promptFile: call.promptFile,
@@ -393,8 +396,10 @@ try {
       completedIssues,
     );
 
-    logUsage("merger", merge);
-    console.log("\nBranches merged.");
+    if (merge) {
+      logUsage("merger", merge);
+      console.log("\nBranches merged.");
+    }
   }
 } catch (error) {
   if (isUsageLimit(error)) stopForUsageLimit();
