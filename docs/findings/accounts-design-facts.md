@@ -71,6 +71,6 @@ Apple (Developer Program License Agreement, https://developer.apple.com/support/
 
 ## Contradictions with the accounts design, and the plan
 
-One refinement, applied to the design: Spotify requires deleting a disconnected Rider's data within five days, while the design kept delete markers 30 days. A disconnect (and account deletion) must delete the stored tokens at once, not leave a marker; the marker rule applies to Workouts, Rides and similar records only. Nothing else contradicts the ADR.
+One refinement, applied to the design: Spotify requires deleting a disconnected Rider's data within five days, while the design kept delete markers 30 days. A disconnect (and account deletion) must delete the stored tokens at once, not leave a marker; the marker rule applies to Workouts, Rides and similar records only. Nothing else contradicts the design.
 
 Does the sliced plan still hold? Yes. (1) sign-in, database, functions and settings sync including connections; (2) Workouts, planned Workouts and the calendar; (3) finished Rides and history. Changes to carry into the tickets: slice 1 includes the key-version scheme above, immediate token deletion on disconnect, and the offline-with-expired-session browser test; account deletion and the privacy statement stay before any other Rider is invited, and the Hobby-terms and Apple token questions should be settled before that point too.

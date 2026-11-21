@@ -94,7 +94,7 @@ problems.push(...adrFolderProblems(listFiles(".")));
 
 const ownerProblem = existsSync("factory.settings.json")
   ? securityOwnerProblem(readFileSync("factory.settings.json", "utf8"))
-  : "factory.settings.json is missing. It names the security owner .";
+  : "factory.settings.json is missing. It names the security owner.";
 if (ownerProblem) problems.push(ownerProblem);
 
 for (const path of listFiles(".")) {
