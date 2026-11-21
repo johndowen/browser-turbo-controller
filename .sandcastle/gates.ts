@@ -247,6 +247,10 @@ export const gates: Gate[] = [
   assumptionsLedgerGate,
 ];
 
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function runGates(
   input: GateInput,
   registered: Gate[] = gates,
@@ -257,8 +261,7 @@ export function runGates(
     try {
       result = gate.check(input);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      result = { pass: false, reason: `gate threw: ${message}` };
+      result = { pass: false, reason: `gate threw: ${messageOf(error)}` };
     }
     verdicts.push({ gate: gate.name, ...result });
     if (!result.pass) break;

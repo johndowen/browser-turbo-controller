@@ -393,7 +393,7 @@ try {
       completedIssues,
     );
 
-    logUsage("merger", merge as Parameters<typeof logUsage>[1]);
+    logUsage("merger", merge);
     console.log("\nBranches merged.");
   }
 } catch (error) {

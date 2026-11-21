@@ -3,6 +3,7 @@ import {
   latestLedger,
   latestScreensSeen,
   latestTraceability,
+  messageOf,
   gates as registeredGates,
 } from "./gates.ts";
 import {
@@ -30,10 +31,6 @@ const fixtureComments = [
   "Traceability:\n- The fixture criterion holds | test: fixture test",
   "Assumptions ledger: none, fixture touches no outside system",
 ];
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export type SmokeOptions = {
   gates?: Gate[];

@@ -92,10 +92,10 @@ export async function runTicket(
   return { commits, verdicts };
 }
 
-export async function runMerge(
-  deps: Pick<LoopDeps, "runStage">,
+export async function runMerge<Result extends StageResult>(
+  deps: { runStage: (call: StageCall) => Promise<Result> },
   issues: Issue[],
-): Promise<StageResult> {
+): Promise<Result> {
   return deps.runStage({
     name: "merger",
     promptFile: "./.sandcastle/merge-prompt.md",
