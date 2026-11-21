@@ -19,6 +19,16 @@ pr="$existing"
 echo "$pr"
 [ "${1:-}" = "--open-only" ] && exit 0
 DOOR="$SELF/../ci/door.mjs"
+POLL="${SHIP_POLL_SECONDS:-30}"
+SHIP_CI_LIMIT_SECONDS="${SHIP_CI_LIMIT_SECONDS:-900}"
+waited=0
+notify() {
+  echo "ship result: $1"
+  if [ -n "${SHIP_NOTIFY_CMD:-}" ]; then "$SHIP_NOTIFY_CMD" "$1" || true
+  elif command -v osascript >/dev/null 2>&1; then osascript -e "display notification \"$1\" with title \"Ship\"" || true
+  elif command -v notify-send >/dev/null 2>&1; then notify-send "Ship" "$1" || true
+  fi
+}
 while :; do
   checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true
   [ -n "$checks" ] || checks='[]'
@@ -27,16 +37,20 @@ while :; do
   echo "$verdict"
   case "$verdict" in
     merge:*) break ;;
-    wait:*) sleep 30 ;;
-    *) exit 0 ;;
+    wait:*)
+      if [ "$waited" -ge "$SHIP_CI_LIMIT_SECONDS" ]; then notify "timed out: CI is still running after ${SHIP_CI_LIMIT_SECONDS}s for $pr. Nothing merged. Run ship again once CI finishes."; exit 1; fi
+      sleep "$POLL"; waited=$((waited + ${SHIP_TICK_SECONDS:-$POLL})) ;;
+    block:*) notify "red: $pr. ${verdict#block: }"; exit 0 ;;
+    *) notify "held: $pr. ${verdict#hold: }"; exit 0 ;;
   esac
 done
 gh pr merge "$pr" --merge
 echo "merged $pr; waiting for the release and deploy"
-sleep 20
+sleep "${SHIP_SETTLE_SECONDS:-20}"
 for wf in Release Deploy; do
   run="$(gh run list --workflow "$wf" --branch main --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
   [ -n "$run" ] || continue
-  gh run watch "$run" --exit-status >/dev/null || { echo "production check failed: the $wf run $run failed. Stopping."; exit 1; }
+  gh run watch "$run" --exit-status >/dev/null || { echo "production check failed: the $wf run $run failed. Stopping."; notify "red: the $wf run $run failed after merging $pr"; exit 1; }
   echo "$wf run $run passed"
 done
+notify "merged: $pr, and the release and deploy passed"
