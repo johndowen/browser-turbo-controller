@@ -260,6 +260,10 @@ describe("documentation references", () => {
     const text = "See `a/real.ts`, run `pnpm check`.";
     assert.deepEqual(referenceProblems("README.md", text, known), []);
   });
+  it("no longer treats ADR numbers or paths as references", () => {
+    const text = "ADR 0042 and docs/adr/0099-y.md";
+    assert.deepEqual(referenceProblems("docs/guide.md", text, known), []);
+  });
   it("names each missing reference and its file and line", () => {
     const text = "ok\n`a/missing.ts` and `pnpm nope`";
     const found = referenceProblems("docs/guide.md", text, known);

@@ -157,6 +157,16 @@ describe("parseFilter", () => {
   });
 });
 
+describe("lane problems point at no decision record", () => {
+  it("never mention an ADR", () => {
+    assert.doesNotMatch(laneProblem("feature/x", "assignee:@me") ?? "", /ADR/);
+    assert.doesNotMatch(
+      laneProblem("security/deps", DEFAULT_FILTER) ?? "",
+      /ADR/,
+    );
+  });
+});
+
 describe("a ticket whose work is already merged (#346 in the Sentry run)", () => {
   const log = [
     "RALPH: Production error reporting to Sentry with privacy rules (#346, spec #343)",
