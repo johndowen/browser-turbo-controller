@@ -255,28 +255,33 @@ function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
 
+function isAncestorOfHead(ref: string): boolean {
+  try {
+    git("merge-base", "--is-ancestor", ref, "HEAD");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function shipFacts() {
-  const branch = git("branch", "--show-current");
   let behindMain = true;
-  let ahead = 0;
+  let commitsAheadOfMain = 0;
   try {
     git("fetch", "-q", "origin");
-    try {
-      git("merge-base", "--is-ancestor", "origin/main", "HEAD");
-      behindMain = false;
-    } catch {
-      behindMain = true;
-    }
-    ahead = Number(git("rev-list", "--count", "origin/main..HEAD"));
+    behindMain = !isAncestorOfHead("origin/main");
+    commitsAheadOfMain = Number(
+      git("rev-list", "--count", "origin/main..HEAD"),
+    );
   } catch {
     behindMain = true;
   }
   return {
     setting: process.env.FACTORY_SHIP,
-    branch,
+    branch: git("branch", "--show-current"),
     loopFailed: loopFailed || !drained,
     behindMain,
-    commitsAhead: ahead,
+    commitsAhead: commitsAheadOfMain,
   };
 }
 
