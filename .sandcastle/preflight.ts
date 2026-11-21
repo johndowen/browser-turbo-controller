@@ -320,13 +320,15 @@ function groupedTicketProblems(
   );
 }
 
+const ENV_PATH = fileURLToPath(new URL(".env", import.meta.url));
+
 function mainEnvWithWhatIsMissing(
   env: Record<string, string>,
 ): string | undefined {
   const main = mainCheckout(process.cwd());
   if (!main) return undefined;
   const path = join(main, ".sandcastle", ".env");
-  if (resolve(path) === resolve(envPathHere()) || !existsSync(path))
+  if (resolve(path) === resolve(ENV_PATH) || !existsSync(path))
     return undefined;
   const theirs = parseEnv(readFileSync(path, "utf8"));
   const gives =
@@ -336,12 +338,9 @@ function mainEnvWithWhatIsMissing(
   return gives ? path : undefined;
 }
 
-const envPathHere = () => fileURLToPath(new URL(".env", import.meta.url));
-
 export async function preflight(image: string): Promise<string[]> {
-  const envPath = fileURLToPath(new URL(".env", import.meta.url));
-  const env = existsSync(envPath)
-    ? parseEnv(readFileSync(envPath, "utf8"))
+  const env = existsSync(ENV_PATH)
+    ? parseEnv(readFileSync(ENV_PATH, "utf8"))
     : {};
   const chosen = configuredSandboxKind();
   const sandbox = "error" in chosen ? chosen : chosen.kind;
