@@ -46,3 +46,5 @@ Here are all the issues:
 {{ISSUES}}
 
 Once you've merged everything you can, output <promise>COMPLETE</promise>.
+
+While waiting on a long command, poll with a loop that prints a line every minute so the sandbox never sees ten silent minutes.
