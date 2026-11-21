@@ -198,3 +198,27 @@ async function controlsCoveredByPlayer(page: Page): Promise<string[]> {
     return out;
   });
 }
+
+test("a saved position over a control is not restored onto it", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Dock ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.locator(".ride-dock")).toBeVisible();
+  const target = await page
+    .getByRole("button", { name: "Hide" })
+    .first()
+    .boundingBox();
+  if (!target) throw new Error("no control");
+  await page.evaluate(
+    ({ k, x, y }) => localStorage.setItem(k, JSON.stringify({ x, y })),
+    { k: KEY, x: target.x, y: target.y },
+  );
+  await page.reload();
+  await completeSetup(page);
+  await saveWorkout(page, "Dock ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.locator(".ride-dock")).toBeVisible();
+  await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
+});
