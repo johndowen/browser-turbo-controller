@@ -116,16 +116,17 @@ function latestStartingWith(commentBodies: string[], prefix: string): string {
 }
 
 export function latestLedger(commentBodies: string[]): string {
-  const found: string[] = [];
-  for (const body of commentBodies) {
+  const found = commentBodies.flatMap((body) => {
     const lines = body.split("\n");
     const at = lines.findIndex((l) => /^\s*Assumptions ledger:/i.test(l));
-    if (at >= 0) found.push(lines.slice(at).join("\n").trimStart());
-  }
+    return at >= 0 ? [lines.slice(at).join("\n").trimStart()] : [];
+  });
   return found[found.length - 1] ?? "";
 }
 
 const CRITERIA_HEADING = /^##\s+(?:Acceptance criteria|Criteria)\s*$/im;
+
+const CRITERION_LINE = /^\s*(?:[-*]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*\S)/;
 
 export function acceptanceCriteria(ticketBody: string): string[] {
   const start = ticketBody.search(CRITERIA_HEADING);
@@ -133,11 +134,7 @@ export function acceptanceCriteria(ticketBody: string): string[] {
   const rest = ticketBody.slice(start).split("\n").slice(1);
   const end = rest.findIndex((line) => /^##\s/.test(line));
   return (end < 0 ? rest : rest.slice(0, end))
-    .map(
-      (line) =>
-        line.match(/^[-*]\s+(?:\[[ xX]\]\s+)?(.*\S)/)?.[1] ??
-        line.match(/^\d+[.)]\s+(?:\[[ xX]\]\s+)?(.*\S)/)?.[1],
-    )
+    .map((line) => line.match(CRITERION_LINE)?.[1])
     .filter((c): c is string => c !== undefined);
 }
 
