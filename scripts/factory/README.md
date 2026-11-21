@@ -11,6 +11,8 @@ Every developer runs their own factory, on their own machine, for the tickets as
 
 Where they run:
 
+**Settings in new worktrees.** A worktree gets `.sandcastle/.env` and `.sandcastle/factory.env` as links to the main checkout's copies from the lefthook `post-checkout` hook (`scripts/factory/link-settings.mjs`, installed by `pnpm install`); a file the worktree already has is kept. Run `node scripts/factory/link-settings.mjs` to link by hand. Preflight names the main checkout's `.env` and an `ln -sf` command when the worktree's lacks a token it has.
+
 - **macOS:** from the checkout the scripts are in, usually a feature worktree made with `scripts/new-worktree.sh feature/<name>`: `scripts/factory/launch.sh`. Launch from a normal terminal (or `! scripts/factory/launch.sh` in Claude Code), not from a shell that is already sandboxed, because macOS cannot nest Seatbelt sandboxes. `launch` keeps the Mac awake (`caffeinate -i`) while the loop runs. Closing the lid still sleeps it unless it is on power with an external display.
 - **Windows:** inside WSL2, against the clone at `~/projects/browser-turbo-controller` (ADR 0004). From Windows, run them through the wrapper: `scripts/factory/wsl.sh <command>`.
 - Set `FACTORY_CLONE` to point any of them at another checkout.

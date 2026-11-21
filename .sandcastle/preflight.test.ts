@@ -30,6 +30,32 @@ const healthySeatbelt: Partial<Facts> = {
   playwrightBrowsers: null,
 };
 
+describe("problemsFor main checkout copy", () => {
+  it("names the main checkout's .env and the link command when a token is missing", () => {
+    const [message] = problems({
+      githubToken: "missing",
+      mainEnvPath: "/main/.sandcastle/.env",
+    });
+    assert.match(message ?? "", /\/main\/\.sandcastle\/\.env/);
+    assert.match(
+      message ?? "",
+      /ln -sf \/main\/\.sandcastle\/\.env \.sandcastle\/\.env/,
+    );
+    const [auth] = problems({
+      claudeAuth: false,
+      mainEnvPath: "/main/.sandcastle/.env",
+    });
+    assert.match(auth ?? "", /ln -sf/);
+  });
+
+  it("gives no link advice when the main checkout has nothing to offer", () => {
+    assert.doesNotMatch(
+      problems({ githubToken: "missing" })[0] ?? "",
+      /ln -sf/,
+    );
+  });
+});
+
 describe("problemsFor", () => {
   it("reports nothing when everything is in place", () => {
     assert.deepEqual(problems({}), []);
