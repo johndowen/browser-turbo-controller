@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { describeDoor, doorOfFiles, GENERATED_MARKER } from "./door.mjs";
+import { describeDoor, doorOfFiles } from "./door.mjs";
 
 export const ATTRIBUTION =
   "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
@@ -57,14 +57,19 @@ export function buildPrBody({ branch, commits, files }) {
     door === "one-way"
       ? `${describeDoor(verdict)} A revert does not undo it.`
       : `${files.length} changed file(s); a revert undoes it.`;
+  const tests = files.filter((f) => /(\.test\.|\.spec\.|(^|\/)e2e\/)/.test(f));
+  const tickets = [...new Set(commits.flatMap((c) => c.match(/#\d+/g) ?? []))];
+  const testLine = tests.length
+    ? `Tests changed or added: ${tests.slice(0, 8).join(", ")}${tests.length > 8 ? `, and ${tests.length - 8} more` : ""}.`
+    : "No test files changed.";
   return [
     "## Summary",
     "",
-    ...commits.map((c) => `- ${c}`),
+    ...commits.map((c) => `- ${c.replace(/^RALPH:\s*/, "")}`),
     "",
     "## Evidence",
     "",
-    `Before: \`main\` without the ${branch} commits. After: ${commits.length} commit(s) on \`${branch}\`, with the checks in CI green before merge.`,
+    `Before: \`main\` without the ${branch} commits. After: ${commits.length} commit(s) on \`${branch}\`${tickets.length ? ` covering ${tickets.join(", ")}` : ""}, touching ${files.length} file(s). ${testLine} CI checks must be green before merge.`,
     "",
     "## Merge Danger",
     "",
@@ -72,7 +77,6 @@ export function buildPrBody({ branch, commits, files }) {
     `- **Blast Radius:** ${blast}`,
     "",
     ATTRIBUTION,
-    GENERATED_MARKER,
     "",
   ].join("\n");
 }
