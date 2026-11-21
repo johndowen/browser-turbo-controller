@@ -4,6 +4,7 @@ import {
   openMusicPanel,
   openSimulatedRide,
   saveWorkout,
+  simulator,
 } from "./helpers";
 
 const KEY = "turbo-ride-music-dock-position";
@@ -127,11 +128,13 @@ test("arrow keys move the player when the handle has focus, the position is reme
     .getByRole("region", { name: "Music and Coach" })
     .boundingBox();
   const v = page.viewportSize();
-  expect(top.y).toBe(0);
-  expect(below?.y).toBeGreaterThanOrEqual(top.y + top.height);
-  expect(below && v && below.y + below.height).toBeLessThanOrEqual(
-    (v?.height ?? 0) + 0.5,
-  );
+  const vh = v?.height ?? 0;
+  if (top.y + top.height / 2 > vh / 2) {
+    expect(below && below.y + below.height).toBeLessThanOrEqual(top.y + 0.5);
+  } else {
+    expect(below?.y).toBeGreaterThanOrEqual(top.y + top.height);
+    expect(below && below.y + below.height).toBeLessThanOrEqual(vh + 0.5);
+  }
 });
 
 test("the player is fully visible after a resize", async ({ page }) => {
@@ -220,5 +223,21 @@ test("a saved position over a control is not restored onto it", async ({
   await saveWorkout(page, "Dock ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
   await expect(page.locator(".ride-dock")).toBeVisible();
+  await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
+});
+
+test("with timers frozen and the Simulator open, the player never intercepts a click on a Ride control", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
+  await saveWorkout(page, "Dock ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.locator(".ride-dock")).toBeVisible();
+  await simulator(page).locator("summary").click();
+  await page
+    .getByRole("button", { name: "Drop Turbo", exact: true })
+    .scrollIntoViewIfNeeded();
   await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
 });

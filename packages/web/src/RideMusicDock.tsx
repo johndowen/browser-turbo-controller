@@ -113,17 +113,20 @@ function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
     const controls = controlRects(node);
     if (!coversControl(at, b, controls)) return;
     const clear = clearOfControls(at, b, controls);
+    if (clear.x === at.x && clear.y === at.y) return;
     setPos(clear);
     if (keep) savePosition(clear);
   };
   useEffect(() => {
-    let frame = 0;
+    let queued = false;
     const run = () => {
-      frame = 0;
+      queued = false;
       if (!grab.current) settle(false);
     };
     const queue = () => {
-      if (frame === 0) frame = window.requestAnimationFrame(run);
+      if (queued) return;
+      queued = true;
+      queueMicrotask(run);
     };
     queue();
     const watcher = new MutationObserver(queue);
@@ -138,7 +141,6 @@ function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
       watcher.disconnect();
       window.removeEventListener("resize", queue);
       window.removeEventListener("scroll", queue, true);
-      window.cancelAnimationFrame(frame);
     };
   });
   const handle = {
@@ -155,7 +157,7 @@ function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
       if (!grab.current) return;
       grab.current = null;
       place(current(), true);
-      window.setTimeout(() => settle(true), 0);
+      queueMicrotask(() => settle(true));
     },
     onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
       const step = arrowStep(e.key);

@@ -12,6 +12,7 @@ export interface DockBounds {
 
 export const DOCK_POSITION_KEY = "turbo-ride-music-dock-position";
 const DOCK_KEY_STEP = 16;
+const GRID_STEP = 8;
 
 export function clampPosition(pos: DockPosition, b: DockBounds): DockPosition {
   const maxX = Math.max(0, b.viewportWidth - b.width);
@@ -119,13 +120,22 @@ export function clearOfControls(
       { x: c.right, y: start.y },
     );
   }
-  const clear = candidates
+  const byDistance = (a: DockPosition, z: DockPosition) =>
+    Math.hypot(a.x - start.x, a.y - start.y) -
+    Math.hypot(z.x - start.x, z.y - start.y);
+  const edgeClear = candidates
     .map((p) => clampPosition(p, b))
     .filter((p) => !coversControl(p, b, controls))
-    .sort(
-      (a, z) =>
-        Math.hypot(a.x - start.x, a.y - start.y) -
-        Math.hypot(z.x - start.x, z.y - start.y),
-    );
-  return clear[0] ?? start;
+    .sort(byDistance);
+  if (edgeClear[0]) return edgeClear[0];
+  const maxX = Math.max(0, b.viewportWidth - b.width);
+  const maxY = Math.max(0, b.viewportHeight - b.height);
+  const grid: DockPosition[] = [];
+  for (let y = 0; y <= maxY + GRID_STEP; y += GRID_STEP) {
+    for (let x = 0; x <= maxX + GRID_STEP; x += GRID_STEP) {
+      const p = { x: Math.min(x, maxX), y: Math.min(y, maxY) };
+      if (!coversControl(p, b, controls)) grid.push(p);
+    }
+  }
+  return grid.sort(byDistance)[0] ?? start;
 }
