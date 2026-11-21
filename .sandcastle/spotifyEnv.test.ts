@@ -87,7 +87,7 @@ describe("Spotify lookup credentials reach the sandbox", () => {
       /^\.sandcastle\/factory\.env$/m,
     );
     const tracked = trackedFiles().filter(
-      (f) => f && !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"),
+      (f) => !f.endsWith(".png") && !f.endsWith("pnpm-lock.yaml"),
     );
     const assigned =
       /SPOTIFY_LOOKUP_CLIENT_(?:ID|SECRET)["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}/;

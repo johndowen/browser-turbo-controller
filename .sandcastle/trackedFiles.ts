@@ -28,7 +28,9 @@ export const trackedFiles = (root = "."): string[] => {
       env: withoutGitEnv(),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-    }).split("\n");
+    })
+      .split("\n")
+      .filter((file) => file !== "");
   } catch {
     return walk(root, "");
   }
