@@ -20,13 +20,11 @@ const SKIPPED_DIRS = new Set([
   "shots",
 ]);
 const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory()
-      ? SKIPPED_DIRS.has(e.name)
-        ? []
-        : walk(`${dir}/${e.name}`)
-      : [`${dir}/${e.name}`.replace(/^\.\//, "")],
-  );
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`.replace(/^\.\//, "");
+    if (!entry.isDirectory()) return [path];
+    return SKIPPED_DIRS.has(entry.name) ? [] : walk(path);
+  });
 const trackedFiles = (): string[] => {
   try {
     return execFileSync("git", ["ls-files"], {
