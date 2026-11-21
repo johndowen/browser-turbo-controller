@@ -253,7 +253,13 @@ export function runGates(
 ): Verdict[] {
   const verdicts: Verdict[] = [];
   for (const gate of registered) {
-    const result = gate.check(input);
+    let result: Omit<Verdict, "gate">;
+    try {
+      result = gate.check(input);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      result = { pass: false, reason: `gate threw: ${message}` };
+    }
     verdicts.push({ gate: gate.name, ...result });
     if (!result.pass) break;
   }

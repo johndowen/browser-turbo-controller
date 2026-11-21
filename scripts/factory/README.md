@@ -68,3 +68,7 @@ The loop runs at most `DEFAULT_MAX_SANDBOXES` (`.sandcastle/concurrency.ts`, 4) 
 ## Spotify song lookup
 
 Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` (git-ignored) to the values of a dedicated Spotify app that can only read the public catalogue. Both reach every sandbox, and an agent runs `node scripts/spotify-lookup.mjs <track id>` to get the track's id and length. With either value missing, no sandbox sees a Spotify variable. Never use a Rider-facing or account app's values.
+
+## Smoke check
+
+`.sandcastle/smoke.ts` drives the loop (plan, implement, review, every registered gate, merge) over a fixture ticket with a stub agent, in `pnpm test:factory` (so in `pnpm check` and CI) and in the loop's own preflight (a failure prints `smoke: stage <name> broke: prompt <file>: argument <X> is empty`). A prompt argument left empty or unpassed, or a gate that throws, fails it by name. Run it alone with `pnpm exec tsx .sandcastle/smoke.ts`.
