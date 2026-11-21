@@ -18,14 +18,20 @@ export interface PlayerMusicProviderOptions {
   readonly describe: (e: unknown) => string;
 }
 
+const chains = new WeakMap<TokenPlayer, { tail: Promise<void> }>();
+
 export class PlayerMusicProvider implements MusicProvider {
   readonly connected = true;
-  private chain: Promise<void> = Promise.resolve();
+  private readonly chain: { tail: Promise<void> };
   private volume = 1;
   private muted = false;
   private readonly listeners = new Set<(message: string) => void>();
 
-  constructor(private readonly o: PlayerMusicProviderOptions) {}
+  constructor(private readonly o: PlayerMusicProviderOptions) {
+    const shared = chains.get(o.player) ?? { tail: Promise.resolve() };
+    chains.set(o.player, shared);
+    this.chain = shared;
+  }
 
   play(trackId: string, offsetSeconds: number): void {
     this.queue(async (token) => {
@@ -94,7 +100,7 @@ export class PlayerMusicProvider implements MusicProvider {
   }
 
   private queue(command: (token: string) => Promise<void>): void {
-    this.chain = this.chain.then(async () => {
+    this.chain.tail = this.chain.tail.then(async () => {
       try {
         const token = await this.o.token();
         if (!token) throw this.o.signedOut();
