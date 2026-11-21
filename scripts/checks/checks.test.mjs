@@ -7,7 +7,6 @@ import {
   devicePortProblems,
 } from "./boundaries.mjs";
 import {
-  adrProblems,
   avoidTerms,
   glossaryProblems,
   newProblems,
@@ -71,17 +70,6 @@ describe("spacing tokens", () => {
     const found = spacingProblems("a.css", "a {\n  gap: 8px;\n}", sizes);
     assert.equal(found.length, 1);
     assert.match(found[0], /a\.css:2: gap uses 8px/);
-  });
-});
-
-describe("ADR numbers", () => {
-  it("passes unique numbers", () => {
-    assert.deepEqual(adrProblems(["0001-a.md", "0002-b.md"]), []);
-  });
-  it("fails a duplicated number", () => {
-    const found = adrProblems(["0008-a.md", "0008-b.md", "0009-c.md"]);
-    assert.equal(found.length, 1);
-    assert.match(found[0], /0008/);
   });
 });
 
@@ -265,24 +253,19 @@ describe("unsafe typing", () => {
 
 describe("documentation references", () => {
   const known = {
-    exists: (path) => path === "docs/adr/0001-x.md" || path === "a/real.ts",
+    exists: (path) => path === "a/real.ts",
     scripts: ["check"],
-    adrs: ["0001"],
   };
   it("passes references that exist", () => {
-    const text =
-      "See `a/real.ts`, run `pnpm check`, read docs/adr/0001-x.md and ADR 0001.";
+    const text = "See `a/real.ts`, run `pnpm check`.";
     assert.deepEqual(referenceProblems("README.md", text, known), []);
   });
   it("names each missing reference and its file and line", () => {
-    const text =
-      "ok\n`a/missing.ts` and `pnpm nope` and ADR 0042 and docs/adr/0099-y.md";
+    const text = "ok\n`a/missing.ts` and `pnpm nope`";
     const found = referenceProblems("docs/guide.md", text, known);
-    assert.equal(found.length, 4);
+    assert.equal(found.length, 2);
     assert.match(found[0], /docs\/guide\.md:2: path "a\/missing\.ts"/);
     assert.match(found.join("\n"), /script "pnpm nope"/);
-    assert.match(found.join("\n"), /ADR 0042/);
-    assert.match(found.join("\n"), /docs\/adr\/0099-y\.md/);
   });
 });
 

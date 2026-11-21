@@ -1,6 +1,6 @@
 # Lactic Lair
 
-A browser app for writing structured Workouts, riding them on a Bluetooth Turbo and reviewing the Ride afterwards. Chromium desktop and Android only (see ADR 0002).
+A browser app for writing structured Workouts, riding them on a Bluetooth Turbo and reviewing the Ride afterwards. Chromium desktop and Android only.
 
 ## Run
 
@@ -38,7 +38,7 @@ It needs `openssl`, makes a self-signed certificate once (in `.dev-cert/`, git-i
 
 ## Apple Music sign-in locally
 
-Apple Music needs a developer token signed with your MusicKit private key (ADR 0012). In the Apple Developer portal, create a Media ID with MusicKit and a key with Media Services for it, download the `.p8` file once and keep it outside this repo. Then sign a token with your Team ID and the Key ID:
+Apple Music needs a developer token signed with your MusicKit private key. In the Apple Developer portal, create a Media ID with MusicKit and a key with Media Services for it, download the `.p8` file once and keep it outside this repo. Then sign a token with your Team ID and the Key ID:
 
 ```sh
 node scripts/apple-music-token.mjs <team-id> <key-id> ~/.keys/AuthKey_XXXX.p8
@@ -82,13 +82,12 @@ The floor is the `thresholds` block in `packages/core/vitest.config.ts` and `pac
 Two jobs, each its own result on GitHub:
 
 - **Dependency audit** runs `pnpm audit --audit-level high` and fails on high or critical vulnerabilities. It reads only the lockfile, so it needs no install. Fix it by upgrading the dependency (Dependabot usually opens that PR), or add a `pnpm.overrides` entry to force a patched version of a transitive dependency. If nothing is patched yet, add the advisory ID to `pnpm.auditConfig.ignoreGhsas` in `package.json` with a note on why it is safe.
-- **Where security tickets come from:** the scheduled gardener run files tickets for vulnerable dependencies, and any ticket labelled `security` goes to the one security owner named in `factory.settings.json`, who works them in the security lane (`security/<name>` branches, ADR 0016).
+- **Where security tickets come from:** the scheduled gardener run files tickets for vulnerable dependencies, and any ticket labelled `security` goes to the one security owner named in `factory.settings.json`, who works them in the security lane (`security/<name>` branches).
 - **Secret scan** runs gitleaks over the full git history and fails on any detected secret. Output is redacted. If it is real: revoke and rotate the secret first (removing it from history does not make it safe again), then remove it. If it is a false positive: add an `[allowlist]` entry (path, regex or commit) in a `.gitleaks.toml` at the repo root, or put the finding's fingerprint on its own line in `.gitleaksignore`. Run it locally with `gitleaks git --redact .`.
 
 ## Domain docs
 
 - `GLOSSARY.md` — the domain vocabulary (Turbo, Rider, Workout, Step, Ride File, ...). Use these terms in code and docs.
-- `docs/adr/` — architecture decisions.
 - The v1 spec is GitHub issue #1.
 
 ## Offline / install check
@@ -97,11 +96,11 @@ Two jobs, each its own result on GitHub:
 
 ## Production
 
-Production is the `release` branch (ADR 0007). After a merge to `main`, `.github/workflows/release.yml` re-runs CI on that commit; only if it is green does the workflow add a release commit to `release` (a merge of the previous `release` and that `main` commit, with the same tree, made by the workflow and authored as the owner from the repository variables `RELEASE_AUTHOR_NAME` and `RELEASE_AUTHOR_EMAIL`, so Vercel does not block a contributor's commit) and dispatch `.github/workflows/deploy.yml`, which builds with the Vercel CLI and deploys to production. A red `main` never reaches production, and the `main` commit's author does not matter. Re-running Release for a commit already in `release` adds nothing and deploys nothing. If a variable is missing, Release stops and names it.
+Production is the `release` branch. After a merge to `main`, `.github/workflows/release.yml` re-runs CI on that commit; only if it is green does the workflow add a release commit to `release` (a merge of the previous `release` and that `main` commit, with the same tree, made by the workflow and authored as the owner from the repository variables `RELEASE_AUTHOR_NAME` and `RELEASE_AUTHOR_EMAIL`, so Vercel does not block a contributor's commit) and dispatch `.github/workflows/deploy.yml`, which builds with the Vercel CLI and deploys to production. A red `main` never reaches production, and the `main` commit's author does not matter. Re-running Release for a commit already in `release` adds nothing and deploys nothing. If a variable is missing, Release stops and names it.
 
 Setup: the `production` GitHub environment (restricted to `release`) holds the secret `VERCEL_TOKEN` (scoped to this team) and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. Build variables such as `VITE_SPOTIFY_CLIENT_ID` are read from the Vercel project's Production environment by `vercel pull`.
 
-Accounts (ADR 0013) stay off until the Owner sets them up: create a Clerk project (Google and email code) and a Neon database on the Vercel Marketplace, set `VITE_CLERK_PUBLISHABLE_KEY` as a build variable, and `CLERK_SECRET_KEY`, `DATABASE_URL` and `TOKEN_KEYS` (the connection-token encryption keys, see `docs/token-key-rotation.md`) as function secrets. Until `VITE_CLERK_PUBLISHABLE_KEY` is set the Account button is hidden and the app behaves as before. Redirect Google sign-in back to `/settings?account=1`. Set `CRON_SECRET` (any long random string) as a function secret too: the daily job `/api/purge-workouts` in `vercel.json` uses it to remove Workout and planned Workout delete markers older than 30 days. Finished Rides need a Vercel Blob store (private) connected to the project, which sets `BLOB_READ_WRITE_TOKEN`; the daily job `/api/purge-ride-files` uses `CRON_SECRET` to remove Ride Files that have no row.
+Accounts stay off until the Owner sets them up: create a Clerk project (Google and email code) and a Neon database on the Vercel Marketplace, set `VITE_CLERK_PUBLISHABLE_KEY` as a build variable, and `CLERK_SECRET_KEY`, `DATABASE_URL` and `TOKEN_KEYS` (the connection-token encryption keys, see `docs/token-key-rotation.md`) as function secrets. Until `VITE_CLERK_PUBLISHABLE_KEY` is set the Account button is hidden and the app behaves as before. Redirect Google sign-in back to `/settings?account=1`. Set `CRON_SECRET` (any long random string) as a function secret too: the daily job `/api/purge-workouts` in `vercel.json` uses it to remove Workout and planned Workout delete markers older than 30 days. Finished Rides need a Vercel Blob store (private) connected to the project, which sets `BLOB_READ_WRITE_TOKEN`; the daily job `/api/purge-ride-files` uses `CRON_SECRET` to remove Ride Files that have no row.
 
 To see which commit is in production, open the latest production deployment in Vercel.
 

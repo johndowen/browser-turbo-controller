@@ -1,4 +1,4 @@
-# Findings: facts behind the accounts design (#353, spec #352, ADR 0013)
+# Findings: facts behind the accounts design (#353, spec #352)
 
 All web pages were read on 2026-11-15. The fetch tool summarises a page, so quotes below are the tool's extracts; re-read the cited page before building on a figure that matters. "Unresolved" means the sources read did not settle it.
 
@@ -38,7 +38,7 @@ Against the volume of about ten Riders each finishing about 200 Rides a year (2,
 - Neon: a Ride row is tens of bytes of metadata, so Rides, Workouts, calendar and settings together stay far under 1 GB. Compute: 100 CU-hours a month is the one to watch if functions keep the database awake; unmeasured (unresolved), revisit when slice 1 runs.
 - Not checked: whether Hobby terms allow this use (Vercel's Hobby plan is for non-commercial personal use). Check before inviting anyone outside the Owner's own group.
 
-Nothing here contradicts ADR 0013. Failure mode to design for: past the Blob or Neon limit, writes fail for up to 30 days. That is what the outbox's retry is for, and it must not affect Riding.
+Nothing here contradicts the accounts design. Failure mode to design for: past the Blob or Neon limit, writes fail for up to 30 days. That is what the outbox's retry is for, and it must not affect Riding.
 
 ## 3. Rotating the token-encryption key
 
@@ -52,7 +52,7 @@ That guide assumes the old credential can simply be invalidated. Our key encrypt
 - Rollout order matters because old deployments keep old values: add the new key to every deployment before anything writes with it.
 - If a key leaks, the stored tokens are not safe: the same script re-encrypts them, and Riders' Spotify, Apple Music and intervals.icu connections are also revoked at the provider.
 
-This is the "tagging each stored token with its key version" the ticket suggested, and it fits ADR 0013 as the "documented rotation step".
+This is the "tagging each stored token with its key version" the ticket suggested, and it fits the accounts design as the "documented rotation step".
 
 ## 4. Spotify and Apple Music terms on storing tokens server-side
 
@@ -67,10 +67,10 @@ Apple (Developer Program License Agreement, https://developer.apple.com/support/
 
 - MusicKit must not be used "for purposes unrelated to facilitating access to Your end users' Apple Music subscriptions"; users' metadata such as playlists "may be used only to provide a service or function that is clearly disclosed to end users"; MusicKit Content may not be downloaded, uploaded or synchronised with other content.
 - The excerpt read has no rule on the Music User Token or on keeping it on a server. **Unresolved.** The remaining 461,172 characters, Attachment 3 and the MusicKit documentation were not read.
-- The Music Source choices (playlist identifiers) are Rider data, not MusicKit Content, but whether storing playlist names or tracks counts as "MusicKit Content" is unresolved; store only identifiers, as ADR 0012 already does if it applies.
+- The Music Source choices (playlist identifiers) are Rider data, not MusicKit Content, but whether storing playlist names or tracks counts as "MusicKit Content" is unresolved; store only identifiers, as the Apple Music design already does if it applies.
 
-## Contradictions with ADR 0013, and the plan
+## Contradictions with the accounts design, and the plan
 
-One refinement, applied to the ADR: Spotify requires deleting a disconnected Rider's data within five days, while ADR 0013 keeps delete markers 30 days. A disconnect (and account deletion) must delete the stored tokens at once, not leave a marker; the marker rule applies to Workouts, Rides and similar records only. Nothing else contradicts the ADR.
+One refinement, applied to the design: Spotify requires deleting a disconnected Rider's data within five days, while the design kept delete markers 30 days. A disconnect (and account deletion) must delete the stored tokens at once, not leave a marker; the marker rule applies to Workouts, Rides and similar records only. Nothing else contradicts the ADR.
 
 Does the sliced plan still hold? Yes. (1) sign-in, database, functions and settings sync including connections; (2) Workouts, planned Workouts and the calendar; (3) finished Rides and history. Changes to carry into the tickets: slice 1 includes the key-version scheme above, immediate token deletion on disconnect, and the offline-with-expired-session browser test; account deletion and the privacy statement stay before any other Rider is invited, and the Hobby-terms and Apple token questions should be settled before that point too.

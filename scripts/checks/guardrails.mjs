@@ -1,7 +1,6 @@
 export const knownChecks = [
   "glossary-terms",
   "spacing-tokens",
-  "adr-numbering",
   "security-owner",
   "comments",
   "doc-references",
@@ -17,7 +16,8 @@ export const knownChecks = [
   "layout-sweep",
   "secret-scan",
   "pr-body",
-  "new-adrs",
+  "no-adr-folder",
+  "adr-mentions",
   "ready-assignee",
   "platforms",
   "secret-rules",

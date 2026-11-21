@@ -15,14 +15,14 @@ Builds and installs per path, before: pull request CI 2 builds (Build, Browser c
 
 ## What changed
 
-| Check                                   | Before                                     | Now                                                                                                       |
-| --------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Type check, lint, unit tests, audit     | own CI job                                 | same job; the factory runs it too                                                                         |
-| Build                                   | Build job and again inside Browser check   | one Build job; its output (`web-dist`) is shared                                                          |
-| Installable-app check, e2e, screenshots | one serial Browser check                   | three parallel jobs on the shared build; Chromium cached                                                  |
-| Secret scan                             | CI job with gitleaks; the sandbox had none | `scripts/ci/secret-scan.mjs` in CI and the factory; gitleaks in the Docker image, checked by preflight    |
-| Release                                 | whole CI again                             | tree-only checks skipped only for a tree that already passed (ADR 0007); audit and secret scan always run |
-| Factory final check                     | `pnpm check`, build, e2e                   | `pnpm check`, then `pnpm ci:all`: all nine checks above                                                   |
+| Check                                   | Before                                     | Now                                                                                                    |
+| --------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Type check, lint, unit tests, audit     | own CI job                                 | same job; the factory runs it too                                                                      |
+| Build                                   | Build job and again inside Browser check   | one Build job; its output (`web-dist`) is shared                                                       |
+| Installable-app check, e2e, screenshots | one serial Browser check                   | three parallel jobs on the shared build; Chromium cached                                               |
+| Secret scan                             | CI job with gitleaks; the sandbox had none | `scripts/ci/secret-scan.mjs` in CI and the factory; gitleaks in the Docker image, checked by preflight |
+| Release                                 | whole CI again                             | tree-only checks skipped only for a tree that already passed; audit and secret scan always run         |
+| Factory final check                     | `pnpm check`, build, e2e                   | `pnpm check`, then `pnpm ci:all`: all nine checks above                                                |
 
 No check was removed, made advisory or skipped for some authors. The list lives in `scripts/ci/checks.mjs`; `scripts/ci/checks.test.mjs` fails when `ci.yml` and the list differ.
 
@@ -30,4 +30,4 @@ Builds on the way to production after: pull request 1; Release 0 (identical tree
 
 ## After the change
 
-Not measured. This work was done in a sandbox that cannot push or run GitHub Actions, so there are no timings from real runs. The targets (pull request CI 5m30 or less; merge to live 2m or less for an identical tree, 7m or less otherwise) are the estimates in the ticket (about 5m, 1m40, 6m30), based on the e2e suite now taking about 46s (ADR 0016), the screenshot suite about 230s running in parallel with it, and the Release skip. Measure after the first pull request and Release run on this change and record the figures here.
+Not measured. This work was done in a sandbox that cannot push or run GitHub Actions, so there are no timings from real runs. The targets (pull request CI 5m30 or less; merge to live 2m or less for an identical tree, 7m or less otherwise) are the estimates in the ticket (about 5m, 1m40, 6m30), based on the e2e suite now taking about 46s, the screenshot suite about 230s running in parallel with it, and the Release skip. Measure after the first pull request and Release run on this change and record the figures here.

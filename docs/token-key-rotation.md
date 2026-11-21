@@ -1,6 +1,6 @@
 # Rotating the connection-token key
 
-Connection tokens (Spotify, Apple Music, intervals.icu) are encrypted by the app before they reach the database ([ADR 0013](adr/0013-a-cloud-database-holds-the-riders-data-and-riding-stays-offline-first.md)). The key lives only in the Vercel environment variable `TOKEN_KEYS`, never in the database, the repository or the build.
+Connection tokens (Spotify, Apple Music, intervals.icu) are encrypted by the app before they reach the database (the accounts design). The key lives only in the Vercel environment variable `TOKEN_KEYS`, never in the database, the repository or the build.
 
 ## Format
 
