@@ -200,5 +200,11 @@
     "kind": "prose",
     "incident": "#660",
     "reason": "What the merger agent runs is its own choice; scripts/factory/stream-run.test.mjs proves the runner it is told to use passes each line on while the command runs, is never silent past the idle limit, and keeps the last lines of a failure."
+  },
+  {
+    "name": "The factory may open a pull request but never push main or release",
+    "kind": "mechanical",
+    "check": "factory-push",
+    "incident": "#405: `scripts/checks/pushRules.mjs` fails when factory code pushes anything but HEAD:refs/heads/$branch, forces a push, or when ship.sh does not refuse release; tested by `scripts/checks/pushRules.test.mjs`"
   }
 ]

@@ -23,6 +23,7 @@ import { idleSecondsFor } from "./idleLimit.ts";
 import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
+import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
 
@@ -248,6 +249,61 @@ function commitsAhead(branch: string): number {
   }
 }
 
+let loopFailed = false;
+let drained = false;
+
+function git(...args: string[]): string {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+function isAncestorOfHead(ref: string): boolean {
+  try {
+    git("merge-base", "--is-ancestor", ref, "HEAD");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function shipFacts() {
+  let behindMain = true;
+  let commitsAheadOfMain = 0;
+  try {
+    git("fetch", "-q", "origin");
+    behindMain = !isAncestorOfHead("origin/main");
+    commitsAheadOfMain = Number(
+      git("rev-list", "--count", "origin/main..HEAD"),
+    );
+  } catch {
+    behindMain = true;
+  }
+  return {
+    setting: process.env.FACTORY_SHIP,
+    branch: git("branch", "--show-current"),
+    loopFailed: loopFailed || !drained,
+    behindMain,
+    commitsAhead: commitsAheadOfMain,
+  };
+}
+
+function shipIfFinished() {
+  const decision = decideShip(shipFacts());
+  console.log(`\nShip: ${decision.reason}`);
+  if (!decision.ship) return;
+  try {
+    const out = execFileSync(
+      "bash",
+      ["scripts/factory/ship.sh", "--open-only"],
+      {
+        encoding: "utf8",
+      },
+    );
+    console.log(out.trim());
+  } catch (error) {
+    console.log(`Ship: failed, nothing more is pushed. ${error}`);
+  }
+}
+
 const blockers = [...(await preflight(IMAGE)), ...(await smokeBlockers())];
 const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
@@ -272,7 +328,10 @@ console.log(`Sandboxes at once: ${sandboxLimit}`);
 
 try {
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
-    if (overBudget()) break;
+    if (overBudget()) {
+      loopFailed = true;
+      break;
+    }
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
     const plan = await sandcastle.run({
@@ -289,6 +348,7 @@ try {
 
     if (issues.length === 0) {
       console.log("No unblocked issues to work on. Exiting.");
+      drained = true;
       break;
     }
 
@@ -362,6 +422,7 @@ try {
     for (const [i, issue] of issues.entries()) {
       const outcome = settled[i];
       if (outcome?.status === "rejected") {
+        loopFailed = true;
         console.error(
           `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
         );
@@ -408,12 +469,16 @@ try {
     if (merge) {
       logUsage("merger", merge);
       console.log("\nBranches merged.");
+    } else {
+      loopFailed = true;
     }
   }
 } catch (error) {
   if (isUsageLimit(error)) stopForUsageLimit();
   throw error;
 }
+
+shipIfFinished();
 
 console.log(
   `\nAll done. REAL usage: ${totals.agentRuns} agent runs, ${totals.iterations} iterations, uncached in ${real.input}, cache read ${real.cacheRead}, cache write ${real.cacheWrite}, out ${real.output}`,
