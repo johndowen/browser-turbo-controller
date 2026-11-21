@@ -62,7 +62,7 @@ export const assumptionsLedgerGate: Gate = {
       return {
         pass: false,
         reason:
-          "no 'Assumptions ledger:' comment found (write 'Assumptions ledger: none, <why no outside system>' if none is touched)",
+          "no line starting 'Assumptions ledger:' found in any ticket comment (every ticket needs one: write 'Assumptions ledger: none, <why no outside system>' if none is touched)",
       };
     }
     if (NONE_PATTERN.test(ledger)) {
@@ -116,16 +116,28 @@ function latestStartingWith(commentBodies: string[], prefix: string): string {
 }
 
 export function latestLedger(commentBodies: string[]): string {
-  return latestStartingWith(commentBodies, "Assumptions ledger:");
+  const found: string[] = [];
+  for (const body of commentBodies) {
+    const lines = body.split("\n");
+    const at = lines.findIndex((l) => /^\s*Assumptions ledger:/i.test(l));
+    if (at >= 0) found.push(lines.slice(at).join("\n").trimStart());
+  }
+  return found[found.length - 1] ?? "";
 }
 
+const CRITERIA_HEADING = /^##\s+(?:Acceptance criteria|Criteria)\s*$/im;
+
 export function acceptanceCriteria(ticketBody: string): string[] {
-  const start = ticketBody.search(/^##\s+Acceptance criteria/im);
+  const start = ticketBody.search(CRITERIA_HEADING);
   if (start < 0) return [];
   const rest = ticketBody.slice(start).split("\n").slice(1);
   const end = rest.findIndex((line) => /^##\s/.test(line));
   return (end < 0 ? rest : rest.slice(0, end))
-    .map((line) => line.match(/^\s*[-*]\s+\[[ xX]\]\s+(.*\S)/)?.[1])
+    .map(
+      (line) =>
+        line.match(/^[-*]\s+(?:\[[ xX]\]\s+)?(.*\S)/)?.[1] ??
+        line.match(/^\d+[.)]\s+(?:\[[ xX]\]\s+)?(.*\S)/)?.[1],
+    )
     .filter((c): c is string => c !== undefined);
 }
 
@@ -145,18 +157,41 @@ export function parseTraceRows(trace: string): TraceRow[] {
 
 const NO_TEST = /^(none|n\/a|-|tbd|unknown|unproven)?$/i;
 
-const norm = (text: string) =>
+const words = (text: string): string[] =>
   text
     .toLowerCase()
+    .replace(/['\u2019]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .split(" ")
+    .filter((w) => w.length > 0)
+    .map((w) => (w.length > 3 ? w.replace(/(?:es|s)$/, "") : w));
+
+const norm = (text: string) => words(text).join(" ");
+
+function sameCriterion(criterion: string, listed: string): boolean {
+  const wanted = norm(criterion);
+  const row = norm(listed);
+  if (row.length === 0) return false;
+  if (wanted.includes(row) || row.includes(wanted)) return true;
+  const a = new Set(words(criterion));
+  const b = new Set(words(listed));
+  const [small, large] = a.size <= b.size ? [a, b] : [b, a];
+  if (small.size < 3) return false;
+  let shared = 0;
+  for (const w of small) if (large.has(w)) shared++;
+  return shared / small.size >= 0.8 && shared / large.size >= 0.6;
+}
 
 export const traceabilityGate: Gate = {
   name: "traceability",
   check({ ticketBody = "", traceComment = "" }) {
     const criteria = acceptanceCriteria(ticketBody);
     if (criteria.length === 0) {
-      return { pass: true, reason: "ticket has no acceptance criteria" };
+      return {
+        pass: true,
+        reason:
+          "ticket lists no criteria under '## Acceptance criteria' or '## Criteria', so there is nothing to trace",
+      };
     }
     if (!traceComment.trim()) {
       return {
@@ -167,14 +202,7 @@ export const traceabilityGate: Gate = {
     }
     const rows = parseTraceRows(traceComment);
     const missing = criteria.filter((criterion) => {
-      const wanted = norm(criterion);
-      const row = rows.find((r) => {
-        const listed = norm(r.criterion);
-        return (
-          listed.length > 0 &&
-          (wanted.includes(listed) || listed.includes(wanted))
-        );
-      });
+      const row = rows.find((r) => sameCriterion(criterion, r.criterion));
       return !row || NO_TEST.test(row.test.trim());
     });
     if (missing.length > 0) {
