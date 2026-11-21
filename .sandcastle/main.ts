@@ -13,16 +13,15 @@ import {
   saveLoad,
 } from "./concurrency.ts";
 import {
-  failureNotes,
-  formatVerdict,
   latestLedger,
   latestScreensSeen,
   latestTraceability,
   type RedRun,
-  runGates,
 } from "./gates.ts";
+import { runMerge, runTicket } from "./loop.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
+import { smokeBlockers } from "./smoke.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
@@ -247,7 +246,7 @@ function commitsAhead(branch: string): number {
   }
 }
 
-const blockers = await preflight(IMAGE);
+const blockers = [...(await preflight(IMAGE)), ...(await smokeBlockers())];
 const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
@@ -302,61 +301,39 @@ try {
         });
 
         try {
-          let notes = "This is the first attempt.";
-          let commits: Array<unknown> = [];
-          for (let attempt = 0; attempt <= GATE_RETRIES; attempt++) {
-            const implement = await sandbox.run({
-              name: "implementer",
-              maxIterations: IMPLEMENTER_MAX_ITERATIONS,
-              agent: sandcastle.claudeCode(WORKER_MODEL),
-              promptFile: "./.sandcastle/implement-prompt.md",
-              promptArgs: {
-                TASK_ID: issue.id,
-                ISSUE_TITLE: issue.title,
-                BRANCH: issue.branch,
-                RETRY_NOTES: notes,
+          return await runTicket(
+            {
+              retries: GATE_RETRIES,
+              log: console.log,
+              runStage: async (call) => {
+                const result = await sandbox.run({
+                  name: call.name,
+                  maxIterations:
+                    call.name === "implementer"
+                      ? IMPLEMENTER_MAX_ITERATIONS
+                      : 1,
+                  agent: sandcastle.claudeCode(WORKER_MODEL),
+                  promptFile: call.promptFile,
+                  promptArgs: call.promptArgs,
+                });
+                logUsage(`${call.name} #${issue.id}`, result);
+                return result;
               },
-            });
-
-            logUsage(`implementer #${issue.id}`, implement);
-            commits = [...commits, ...implement.commits];
-            if (implement.commits.length === 0 && attempt === 0) break;
-
-            const review = await sandbox.run({
-              name: "reviewer",
-              maxIterations: 1,
-              agent: sandcastle.claudeCode(WORKER_MODEL),
-              promptFile: "./.sandcastle/review-prompt.md",
-              promptArgs: {
-                BRANCH: issue.branch,
+              gateInput: () => {
+                const comments = issueComments(issue.id);
+                const ticket = issueData(issue.id);
+                return {
+                  issueId: issue.id,
+                  reviewComment: latestScreensSeen(comments),
+                  ledgerComment: latestLedger(comments),
+                  ticketBody: ticket.body,
+                  traceComment: latestTraceability(ticket.bodies),
+                  redRuns: redRunsFor(issue.branch),
+                };
               },
-            });
-
-            logUsage(`reviewer #${issue.id}`, review);
-            commits = [...commits, ...review.commits];
-
-            const comments = issueComments(issue.id);
-            const ticket = issueData(issue.id);
-            const verdicts = runGates({
-              issueId: issue.id,
-              reviewComment: latestScreensSeen(comments),
-              ledgerComment: latestLedger(comments),
-              ticketBody: ticket.body,
-              traceComment: latestTraceability(ticket.bodies),
-              redRuns: redRunsFor(issue.branch),
-            });
-            for (const verdict of verdicts) {
-              console.log(formatVerdict(issue.id, verdict));
-            }
-            if (verdicts.every((v) => v.pass)) return { commits };
-            if (attempt === GATE_RETRIES) {
-              throw new Error(
-                `verdict #${issue.id} FAILED after ${GATE_RETRIES} retries: ${failureNotes(verdicts)}`,
-              );
-            }
-            notes = `A previous attempt failed its stage gate. Fix this, then finish again:\n${failureNotes(verdicts)}`;
-          }
-          return { commits };
+            },
+            issue,
+          );
         } finally {
           await sandbox.close();
         }
@@ -399,19 +376,22 @@ try {
       continue;
     }
 
-    const merge = await sandcastle.run({
-      hooks,
-      branchStrategy: { type: "merge-to-head" },
-      sandbox: await provider(),
-      name: "merger",
-      maxIterations: 1,
-      agent: sandcastle.claudeCode(WORKER_MODEL),
-      promptFile: "./.sandcastle/merge-prompt.md",
-      promptArgs: {
-        BRANCHES: completedBranches.map((b) => `- ${b}`).join("\n"),
-        ISSUES: completedIssues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),
+    const merge = await runMerge(
+      {
+        runStage: async (call) =>
+          sandcastle.run({
+            hooks,
+            branchStrategy: { type: "merge-to-head" },
+            sandbox: await provider(),
+            name: call.name,
+            maxIterations: 1,
+            agent: sandcastle.claudeCode(WORKER_MODEL),
+            promptFile: call.promptFile,
+            promptArgs: call.promptArgs,
+          }),
       },
-    });
+      completedIssues,
+    );
 
     logUsage("merger", merge);
     console.log("\nBranches merged.");
