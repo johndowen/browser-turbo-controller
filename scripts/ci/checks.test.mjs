@@ -59,12 +59,10 @@ describe("CI and the shared check list", () => {
       assert.ok(gate.includes(c.job), `gate misses ${c.job}`);
   });
 
-  it("the factory's merge step and verify script run the whole list", () => {
-    assert.ok(
-      readFileSync(".sandcastle/merge-prompt.md", "utf8").includes(
-        "pnpm ci:all",
-      ),
-    );
+  it("the merger does not rerun the full serial CI, the verify script does", () => {
+    const merge = readFileSync(".sandcastle/merge-prompt.md", "utf8");
+    assert.ok(merge.includes("Never run `pnpm ci:all`"));
+    assert.ok(!/run `pnpm ci:all` once/.test(merge));
     assert.ok(
       readFileSync("scripts/factory/verify.sh", "utf8").includes("pnpm ci:all"),
     );
