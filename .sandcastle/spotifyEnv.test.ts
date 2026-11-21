@@ -1,39 +1,16 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { lookupTrack } from "../scripts/spotify-lookup.mjs";
 import { sandboxEnv } from "./sandbox.ts";
 import { spotifyEnv } from "./spotifyEnv.ts";
+import { trackedFiles } from "./trackedFiles.ts";
 
 const CANARY_ID = "canary-id-7f3a91c2";
 const CANARY_SECRET = "canary-secret-b81d40e6";
 const credentials = {
   SPOTIFY_LOOKUP_CLIENT_ID: CANARY_ID,
   SPOTIFY_LOOKUP_CLIENT_SECRET: CANARY_SECRET,
-};
-const SKIPPED_DIRS = new Set([
-  "node_modules",
-  ".git",
-  ".next",
-  "dist",
-  "shots",
-]);
-const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = `${dir}/${entry.name}`.replace(/^\.\//, "");
-    if (!entry.isDirectory()) return [path];
-    return SKIPPED_DIRS.has(entry.name) ? [] : walk(path);
-  });
-const trackedFiles = (): string[] => {
-  try {
-    return execFileSync("git", ["ls-files"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).split("\n");
-  } catch {
-    return walk(".");
-  }
 };
 const both = (key: string): string | undefined =>
   key === "SPOTIFY_LOOKUP_CLIENT_ID" || key === "SPOTIFY_LOOKUP_CLIENT_SECRET"
