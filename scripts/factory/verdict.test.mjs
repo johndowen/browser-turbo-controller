@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { factoryVerdict, logSlug } from "./verdict.mjs";
+import {
+  factoryVerdict,
+  logSlug,
+  logsOfBranch,
+  loopRunningIn,
+  previewLabel,
+} from "./verdict.mjs";
 
 const planned = [
   "Sandbox: seatbelt",
@@ -69,5 +75,32 @@ describe("factoryVerdict", () => {
 describe("logSlug", () => {
   it("makes a branch safe for a file name", () => {
     assert.equal(logSlug("feature/music-player"), "feature-music-player");
+  });
+});
+
+describe("two checkouts", () => {
+  it("status in one checkout never reads the other checkout's log", () => {
+    const files = [
+      "/h/sandcastle-run-feature-a-20261121-010101.log",
+      "/h/sandcastle-run-feature-b-20261121-020202.log",
+      "/h/sandcastle-run-feature-a-20261120-010101.log",
+    ];
+    assert.deepEqual(logsOfBranch("feature/a", files), [
+      "/h/sandcastle-run-feature-a-20261121-010101.log",
+      "/h/sandcastle-run-feature-a-20261120-010101.log",
+    ]);
+    assert.deepEqual(logsOfBranch("feature/c", files), []);
+  });
+
+  it("status in one checkout never reports the other's loop as RUNNING", () => {
+    const loops = [{ cwd: "/work/other" }];
+    assert.equal(loopRunningIn("/work/mine", loops), false);
+    assert.equal(loopRunningIn("/work/other", loops), true);
+  });
+});
+
+describe("ticket preview label", () => {
+  it("labels the preview as what the next launch would pick up", () => {
+    assert.equal(previewLabel, "next launch would pick up:");
   });
 });

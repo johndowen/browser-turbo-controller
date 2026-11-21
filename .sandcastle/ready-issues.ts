@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { previewLabel } from "../scripts/factory/verdict.mjs";
 import { startable } from "./grouping.ts";
 import {
   configuredFilter,
@@ -83,7 +84,7 @@ const skipped = selection.skipped;
 
 if (status) {
   console.log(`filter: ${filterText}  (you are ${me})`);
-  console.log("next launch would pick up:");
+  console.log(previewLabel);
   for (const t of picked) console.log(`  #${t.number} ${t.title}`);
   console.log(`branch: ${branch}`);
   console.log(`ready for you but not grouped to this branch: ${held.length}`);

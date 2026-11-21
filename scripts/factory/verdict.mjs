@@ -6,6 +6,22 @@ export function logSlug(branch) {
   return branch.replace(/[^A-Za-z0-9._-]+/g, "-");
 }
 
+export const previewLabel = "next launch would pick up:";
+
+export function logsOfBranch(branch, files) {
+  const pattern = new RegExp(
+    `(^|/)sandcastle-run-${logSlug(branch).replace(/[.]/g, "\\.")}-\\d{8}-\\d{6}\\.log$`,
+  );
+  return files
+    .filter((f) => pattern.test(f))
+    .sort()
+    .reverse();
+}
+
+export function loopRunningIn(checkout, loops) {
+  return loops.some((loop) => loop.cwd === checkout);
+}
+
 function currentWork(text) {
   const seen = [...text.matchAll(usageLine)];
   const last = seen.at(-1);
