@@ -22,10 +22,12 @@ import {
 } from "./gates.ts";
 import { idleSecondsFor } from "./idleLimit.ts";
 import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
+import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
+import { runStageRetryingStall } from "./stall.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
@@ -450,17 +452,25 @@ try {
               commitsAhead: (i) => commitsAhead(i.branch),
               log: console.log,
               runStage: async (call) => {
-                const result = await sandbox.run({
-                  name: call.name,
-                  idleTimeoutSeconds: idleSecondsFor(call.name),
-                  maxIterations:
-                    call.name === "implementer"
-                      ? IMPLEMENTER_MAX_ITERATIONS
-                      : 1,
-                  agent: sandcastle.claudeCode(WORKER_MODEL),
-                  promptFile: call.promptFile,
-                  promptArgs: call.promptArgs,
-                });
+                const result = await runStageRetryingStall(
+                  {
+                    ticket: issue.id,
+                    notify: (m) => notifyOwner(m, issue.id),
+                    run: (c) =>
+                      sandbox.run({
+                        name: c.name,
+                        idleTimeoutSeconds: idleSecondsFor(c.name),
+                        maxIterations:
+                          c.name === "implementer"
+                            ? IMPLEMENTER_MAX_ITERATIONS
+                            : 1,
+                        agent: sandcastle.claudeCode(WORKER_MODEL),
+                        promptFile: c.promptFile,
+                        promptArgs: c.promptArgs,
+                      }),
+                  },
+                  call,
+                );
                 logUsage(`${call.name} #${issue.id}`, result);
                 return result;
               },

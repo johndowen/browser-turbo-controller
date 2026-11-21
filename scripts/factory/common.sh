@@ -17,7 +17,7 @@ latest_log() {
 }
 loop_running() {
   local pid cwd
-  for pid in $(pgrep -f 'tsx .sandcastle/main.ts' || true); do
+  for pid in $(pgrep -f 'tsx .sandcastle/(main|supervise).ts' || true); do
     if [ -e "/proc/$pid/cwd" ]; then cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
     else cwd="$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' || true)"; fi
     if [ "$cwd" = "$(pwd -P)" ]; then return 0; fi

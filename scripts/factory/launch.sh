@@ -4,12 +4,16 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 corepack enable >/dev/null 2>&1 || true
 pnpm install --frozen-lockfile >/dev/null
+if [ "${1:-}" = "--resume" ]; then
+  until docker info >/dev/null 2>&1 || [ "$(sandbox_kind || true)" != "docker" ]; do sleep 10; done
+  if loop_running; then exit 0; fi
+fi
 log="$HOME/sandcastle-run-$(branch_slug)-$(date +%Y%m%d-%H%M%S).log"
 if command -v setsid >/dev/null; then
-  setsid nohup pnpm run sandcastle >"$log" 2>&1 </dev/null &
+  setsid nohup pnpm run supervise >"$log" 2>&1 </dev/null &
 else
   nohup perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die "exec: $!"' \
-    caffeinate -i pnpm run sandcastle >"$log" 2>&1 </dev/null &
+    caffeinate -i pnpm run supervise >"$log" 2>&1 </dev/null &
 fi
 sleep 20
 echo "log: $log"

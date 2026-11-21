@@ -224,5 +224,11 @@
     "kind": "prose",
     "incident": "#548",
     "reason": "The loop's attempt logic is agent-run orchestration, not a file a check can scan; .sandcastle/loop.test.ts proves an implementer run with no new commits on a branch with unmerged commits still runs the reviewer and gates, and that a ticket with nothing ahead is still skipped."
+  },
+  {
+    "name": "The factory restarts itself when the loop stops and tells the owner when it cannot",
+    "kind": "prose",
+    "incident": "#593 (stalls of 2026-11-20 and 2026-11-21)",
+    "reason": "The supervisor runs the loop process, not inside pnpm check:repo; .sandcastle/supervisor.test.ts proves a stopped loop with open tickets is restarted with its reason logged, a branch behind main is merged first, three failed restarts in a row notify the owner, no open tickets ends it, status shows its state and unmerged branches, and a silent agent is retried once then fails only its ticket."
   }
 ]
