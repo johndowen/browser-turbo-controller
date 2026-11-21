@@ -11,7 +11,10 @@ import { Button } from "./components.js";
 import { Icon } from "./icons.js";
 import {
   arrowStep,
+  type ControlRect,
   clampPosition,
+  clearOfControls,
+  coversControl,
   type DockPosition,
   loadPosition,
   panelOpensAbove,
@@ -59,6 +62,20 @@ function useClearBar(active: boolean, dock: RefObject<HTMLDivElement | null>) {
   }, [active, dock]);
 }
 
+function controlRects(dock: HTMLElement | null): ControlRect[] {
+  const out: ControlRect[] = [];
+  const all = document.querySelectorAll(
+    "button, a[href], input, select, textarea, [role='button']",
+  );
+  for (const el of all) {
+    if (dock?.contains(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+  }
+  return out;
+}
+
 function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
   const [pos, setPos] = useState<DockPosition | null>(loadPosition);
   const grab = useRef<DockPosition | null>(null);
@@ -87,6 +104,43 @@ function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
     const r = dock.current?.getBoundingClientRect();
     return pos ?? { x: r?.left ?? 0, y: r?.top ?? 0 };
   };
+  const settle = (keep: boolean) => {
+    const node = dock.current;
+    const r = node?.getBoundingClientRect();
+    if (!node || !r) return;
+    const b = { ...bounds(), width: r.width, height: r.height };
+    const at = { x: r.left, y: r.top };
+    const controls = controlRects(node);
+    if (!coversControl(at, b, controls)) return;
+    const clear = clearOfControls(at, b, controls);
+    setPos(clear);
+    if (keep) savePosition(clear);
+  };
+  useEffect(() => {
+    let frame = 0;
+    const run = () => {
+      frame = 0;
+      if (!grab.current) settle(false);
+    };
+    const queue = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(run);
+    };
+    queue();
+    const watcher = new MutationObserver(queue);
+    watcher.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+    window.addEventListener("resize", queue);
+    window.addEventListener("scroll", queue, true);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener("resize", queue);
+      window.removeEventListener("scroll", queue, true);
+      window.cancelAnimationFrame(frame);
+    };
+  });
   const handle = {
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       const at = current();
@@ -101,6 +155,7 @@ function useDockPosition(dock: RefObject<HTMLDivElement | null>) {
       if (!grab.current) return;
       grab.current = null;
       place(current(), true);
+      window.setTimeout(() => settle(true), 0);
     },
     onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
       const step = arrowStep(e.key);

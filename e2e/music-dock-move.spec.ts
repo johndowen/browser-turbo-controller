@@ -79,7 +79,23 @@ test("dragging past the edge keeps the player on the screen", async ({
   await page.mouse.move(-500, -500, { steps: 3 });
   await page.mouse.up();
   await inView(page);
-  expect((await box(page)).y).toBe(0);
+  await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
+});
+
+test("the player never sits on a button, by default or after a drag to the corner", async ({
+  page,
+}) => {
+  await rideWithDock(page);
+  await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
+  const h = await page
+    .getByRole("button", { name: "Move music player" })
+    .boundingBox();
+  if (!h) throw new Error("no handle");
+  await page.mouse.move(h.x + 10, h.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(2, 2, { steps: 3 });
+  await page.mouse.up();
+  await expect.poll(() => controlsCoveredByPlayer(page)).toEqual([]);
 });
 
 test("arrow keys move the player when the handle has focus, the position is remembered, and the panel opens on the side with room", async ({
@@ -158,3 +174,27 @@ test("a saved position is where the player appears after a reload", async ({
   expect(Math.round(after.x)).toBe(Math.round(placed.x));
   expect(Math.round(after.y)).toBe(Math.round(placed.y));
 });
+
+async function controlsCoveredByPlayer(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const dock = document.querySelector(".ride-dock__pill");
+    if (!dock) return ["no player"];
+    const d = dock.getBoundingClientRect();
+    const out: string[] = [];
+    for (const c of document.querySelectorAll(
+      "button, a[href], input, select, textarea",
+    )) {
+      if (dock.closest(".ride-dock")?.contains(c)) continue;
+      const r = c.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (
+        d.left < r.right - 1 &&
+        r.left < d.right - 1 &&
+        d.top < r.bottom - 1 &&
+        r.top < d.bottom - 1
+      )
+        out.push((c.textContent ?? "").trim());
+    }
+    return out;
+  });
+}

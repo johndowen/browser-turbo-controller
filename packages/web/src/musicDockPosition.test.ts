@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   arrowStep,
   clampPosition,
+  clearOfControls,
+  coversControl,
   DOCK_POSITION_KEY,
   loadPosition,
   panelOpensAbove,
@@ -58,5 +60,22 @@ describe("music dock position", () => {
     expect(panelOpensAbove(null, 56, 800)).toBe(true);
     expect(panelOpensAbove({ x: 0, y: 600 }, 56, 800)).toBe(true);
     expect(panelOpensAbove({ x: 0, y: 100 }, 56, 800)).toBe(false);
+  });
+});
+
+describe("clearOfControls", () => {
+  const b = { width: 100, height: 40, viewportWidth: 400, viewportHeight: 300 };
+  const hide = { left: 300, top: 250, right: 380, bottom: 290 };
+
+  it("moves a player that covers a control clear of it", () => {
+    const moved = clearOfControls({ x: 290, y: 255 }, b, [hide]);
+    expect(coversControl(moved, b, [hide])).toBe(false);
+  });
+
+  it("leaves a clear position alone", () => {
+    expect(clearOfControls({ x: 10, y: 10 }, b, [hide])).toEqual({
+      x: 10,
+      y: 10,
+    });
   });
 });

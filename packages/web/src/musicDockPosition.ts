@@ -78,3 +78,54 @@ export function arrowStep(key: string): DockPosition | null {
       return null;
   }
 }
+
+export interface ControlRect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+function covers(pos: DockPosition, b: DockBounds, c: ControlRect): boolean {
+  return (
+    pos.x < c.right - 1 &&
+    c.left < pos.x + b.width - 1 &&
+    pos.y < c.bottom - 1 &&
+    c.top < pos.y + b.height - 1
+  );
+}
+
+export function coversControl(
+  pos: DockPosition,
+  b: DockBounds,
+  controls: readonly ControlRect[],
+): boolean {
+  return controls.some((c) => covers(pos, b, c));
+}
+
+export function clearOfControls(
+  pos: DockPosition,
+  b: DockBounds,
+  controls: readonly ControlRect[],
+): DockPosition {
+  const start = clampPosition(pos, b);
+  if (!coversControl(start, b, controls)) return start;
+  const candidates: DockPosition[] = [];
+  for (const c of controls) {
+    candidates.push(
+      { x: start.x, y: c.top - b.height },
+      { x: start.x, y: c.bottom },
+      { x: c.left - b.width, y: start.y },
+      { x: c.right, y: start.y },
+    );
+  }
+  const clear = candidates
+    .map((p) => clampPosition(p, b))
+    .filter((p) => !coversControl(p, b, controls))
+    .sort(
+      (a, z) =>
+        Math.hypot(a.x - start.x, a.y - start.y) -
+        Math.hypot(z.x - start.x, z.y - start.y),
+    );
+  return clear[0] ?? start;
+}
