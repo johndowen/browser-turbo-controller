@@ -5,6 +5,17 @@ export interface BranchPullRequest {
   state: "OPEN" | "MERGED" | "CLOSED";
 }
 
+function isBranchPullRequest(value: unknown): value is BranchPullRequest {
+  if (typeof value !== "object" || value === null) return false;
+  if (!("number" in value) || !("state" in value)) return false;
+  return (
+    typeof value.number === "number" &&
+    (value.state === "OPEN" ||
+      value.state === "MERGED" ||
+      value.state === "CLOSED")
+  );
+}
+
 export function pickPullRequest(json: string): BranchPullRequest | null {
   let list: unknown;
   try {
@@ -13,7 +24,7 @@ export function pickPullRequest(json: string): BranchPullRequest | null {
     return null;
   }
   if (!Array.isArray(list)) return null;
-  const prs = list as BranchPullRequest[];
+  const prs = list.filter(isBranchPullRequest);
   return (
     prs.find((p) => p.state === "OPEN") ??
     prs.find((p) => p.state === "MERGED") ??
@@ -38,12 +49,11 @@ export function openNotice(
 
 export function statusLine(pr: BranchPullRequest | null | undefined): string {
   if (!pr) return "pull request: none";
-  const state = pr.state.toLowerCase();
   if (pr.state === "OPEN")
     return `pull request: #${pr.number} open (new tickets will join it)`;
   if (pr.state === "MERGED")
     return `pull request: #${pr.number} merged (start a fresh branch with scripts/new-worktree.sh feature/<name>)`;
-  return `pull request: #${pr.number} ${state}`;
+  return `pull request: #${pr.number} closed`;
 }
 
 export function lookupPullRequest(
