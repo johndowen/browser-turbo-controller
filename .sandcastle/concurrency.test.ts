@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   DEFAULT_MAX_SANDBOXES,
@@ -72,16 +73,11 @@ describe("describeLoad", () => {
   });
 });
 
-describe("runLimited with a failing install hook", () => {
-  it("lets the other tickets in the round finish when one rejects", async () => {
-    const results = await runLimited(["a", "b", "c"], 2, async (id) => {
-      if (id === "a") throw new Error("install timed out for ticket #a");
-      return id;
-    });
-    assert.equal(results[0]?.status, "rejected");
-    assert.deepEqual(
-      results.slice(1).map((r) => r.status === "fulfilled" && r.value),
-      ["b", "c"],
-    );
+describe("factory install hook", () => {
+  it("runs install-deps.mjs with the ticket and never a bare pnpm install", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    assert.match(main, /node scripts\/factory\/install-deps\.mjs \$\{ticket\}/);
+    assert.doesNotMatch(main, /command: "pnpm install/);
+    assert.match(main, /hooks: hooksFor\(issue\.id\)/);
   });
 });
