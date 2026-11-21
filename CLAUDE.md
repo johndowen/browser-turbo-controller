@@ -29,6 +29,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **Stage gates read every criteria heading and match equivalent wording.** The traceability gate traces criteria under `## Acceptance criteria` or `## Criteria`, with or without checkboxes, and the assumptions-ledger gate reads a ledger line inside any comment (incident #439; tests in `.sandcastle/gates.test.ts`).
 - **The merger shows its output as it runs and never hides it behind a buffer.** Long merger commands run through `scripts/factory/stream-run.mjs` (tests in `scripts/factory/stream-run.test.mjs`).
 - **A ticket that failed its gates is never merged unless a later attempt passes them.** An implementer run with no new commits on a branch that is ahead of the feature branch still runs the reviewer and the gates (incident #548; tests in `.sandcastle/loop.test.ts`).
+- **The loop runs the whole browser test suite before it reports a branch done.** The last step runs every shard in parallel as CI does; a red shard goes to an agent, not the owner (tests in `.sandcastle/browserSuite.test.ts`).
 - **Factory tickets are assigned to their own developer.** The factory labels a ticket `ready-for-agent` only when it is assigned to the developer it runs for (check `ready-assignee`).
 
 ## UX standard

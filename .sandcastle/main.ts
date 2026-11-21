@@ -1,12 +1,13 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
+import { runBrowserSuite, type ShardResult } from "./browserSuite.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -286,6 +287,71 @@ function shipFacts() {
   };
 }
 
+function runShard(shard: number, total: number): Promise<ShardResult> {
+  return new Promise((resolve) => {
+    const lines: string[] = [];
+    const child = spawn(
+      "pnpm",
+      ["exec", "playwright", "test", `--shard=${shard}/${total}`],
+      {
+        env: {
+          ...process.env,
+          E2E_REUSE_BUILD: "1",
+          E2E_PORT: String(4200 + shard),
+          PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
+        },
+      },
+    );
+    const keep = (chunk: Buffer) => {
+      lines.push(...chunk.toString().split("\n"));
+      if (lines.length > 80) lines.splice(0, lines.length - 80);
+    };
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    child.on("error", (e) => resolve({ shard, ok: false, tail: String(e) }));
+    child.on("close", (code) =>
+      resolve({ shard, ok: code === 0, tail: lines.join("\n") }),
+    );
+  });
+}
+
+async function runShards(total: number): Promise<ShardResult[]> {
+  execFileSync("pnpm", ["build"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      VITE_SPOTIFY_CLIENT_ID: "e2e-client",
+      VITE_CLERK_PUBLISHABLE_KEY: "pk_test_e2e",
+    },
+  });
+  return Promise.all(
+    Array.from({ length: total }, (_, i) => runShard(i + 1, total)),
+  );
+}
+
+async function finalBrowserSuite() {
+  if (loopFailed || !drained) return;
+  const result = await runBrowserSuite({
+    retries: GATE_RETRIES,
+    log: console.log,
+    runShards,
+    runFixer: async (failures) => {
+      await sandcastle.run({
+        hooks,
+        branchStrategy: { type: "merge-to-head" },
+        sandbox: await provider(),
+        name: "implementer",
+        idleTimeoutSeconds: idleSecondsFor("implementer"),
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(WORKER_MODEL),
+        promptFile: "./.sandcastle/browser-fix-prompt.md",
+        promptArgs: { FAILURES: failures },
+      });
+    },
+  });
+  if (!result.pass) loopFailed = true;
+}
+
 function shipIfFinished() {
   const decision = decideShip(shipFacts());
   console.log(`\nShip: ${decision.reason}`);
@@ -478,6 +544,8 @@ try {
   if (isUsageLimit(error)) stopForUsageLimit();
   throw error;
 }
+
+await finalBrowserSuite();
 
 shipIfFinished();
 

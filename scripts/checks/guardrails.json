@@ -202,6 +202,12 @@
     "reason": "What the merger agent runs is its own choice; scripts/factory/stream-run.test.mjs proves the runner it is told to use passes each line on while the command runs, is never silent past the idle limit, and keeps the last lines of a failure."
   },
   {
+    "name": "The loop runs the whole browser test suite before it reports a branch done",
+    "kind": "prose",
+    "incident": "#663",
+    "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out."
+  },
+  {
     "name": "The factory may open a pull request but never push main or release",
     "kind": "mechanical",
     "check": "factory-push",
