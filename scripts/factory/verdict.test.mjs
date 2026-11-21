@@ -55,6 +55,14 @@ describe("factoryVerdict", () => {
     );
   });
 
+  it("says why the loop did not ship in the DONE verdict", () => {
+    const log = `${planned}\nBranches merged.\n\nShip: not shipped: x is behind origin/main. Merge origin/main into it.\n\nAll done. REAL usage: 3`;
+    assert.equal(
+      factoryVerdict({ log, running: false }),
+      "DONE: not shipped: x is behind origin/main. Merge origin/main into it.",
+    );
+  });
+
   it("says STOPPED with the error line for a failed loop", () => {
     const log = `${planned}\nError: sandbox exploded\n    at run (main.ts:1)\n    at x (y.ts:2)`;
     assert.equal(

@@ -22,6 +22,7 @@ export const knownChecks = [
   "platforms",
   "secret-rules",
   "dead-code",
+  "factory-push",
 ];
 
 function entryProblems(entry, label, checks) {

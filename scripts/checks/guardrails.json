@@ -194,5 +194,11 @@
     "kind": "prose",
     "incident": "#439",
     "reason": "The traceability and assumptions-ledger gates run inside the factory loop, not in pnpm check:repo; .sandcastle/gates.test.ts proves plain-bullet criteria under ## Criteria are traced, equivalent wording matches, and a ledger inside another comment is read."
+  },
+  {
+    "name": "The factory may open a pull request but never push main or release",
+    "kind": "mechanical",
+    "check": "factory-push",
+    "incident": "#405: `scripts/checks/pushRules.mjs` fails when factory code pushes anything but HEAD:refs/heads/$branch, forces a push, or when ship.sh does not refuse release; tested by `scripts/checks/pushRules.test.mjs`"
   }
 ]

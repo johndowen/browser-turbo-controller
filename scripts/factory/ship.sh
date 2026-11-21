@@ -4,7 +4,7 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 git fetch -q origin
 branch="$(git branch --show-current)"
-[ -n "$branch" ] && [ "$branch" != "main" ] || { echo "refusing: ship from a feature branch, not main"; exit 1; }
+[ -n "$branch" ] && [ "$branch" != "main" ] && [ "$branch" != "release" ] || { echo "refusing: ship from a feature branch, not main or release"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "refusing: uncommitted changes"; exit 1; }
 git merge-base --is-ancestor origin/main HEAD || { echo "refusing: $branch is behind origin/main. Merge origin/main into $branch first."; exit 1; }
 count="$(git rev-list --count origin/main..HEAD)"
@@ -17,6 +17,7 @@ git push origin "HEAD:refs/heads/$branch"
 pr="$existing"
 [ -n "$pr" ] || pr="$(gh pr create --base main --head "$branch" --title "$(git log -1 --format=%s origin/main..HEAD | sed 's/^RALPH: //')" --body "$(node "$SELF/../ci/pr-body.mjs" --build origin/main)")"
 echo "$pr"
+[ "${1:-}" = "--open-only" ] && exit 0
 DOOR="$SELF/../ci/door.mjs"
 while :; do
   checks="$(gh pr checks "$pr" --json name,bucket 2>/dev/null)" || true

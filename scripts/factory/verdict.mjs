@@ -61,7 +61,9 @@ export function factoryVerdict({ log, running, pullRequestUrl }) {
     /^All done\./m.test(text) || /^No unblocked issues to work on/m.test(text);
   const failed = /^preflight:/m.test(text) || !finished;
   if (!failed) {
-    return pullRequestUrl ? `DONE: ${pullRequestUrl}` : "DONE: ready to ship";
+    if (pullRequestUrl) return `DONE: ${pullRequestUrl}`;
+    const ship = text.match(/^Ship: (.*)$/m)?.[1];
+    return ship ? `DONE: ${ship}` : "DONE: ready to ship";
   }
   const line = errorText(text.split("\n")).slice(0, 200);
   return `STOPPED: ${line}`;

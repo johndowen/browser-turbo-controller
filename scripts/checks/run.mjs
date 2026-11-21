@@ -23,6 +23,7 @@ import {
 } from "./factoryRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { configProjects, platformProblems } from "./platforms.mjs";
+import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
@@ -117,6 +118,15 @@ for (const path of listFiles(".").filter(
     f !== "scripts/checks/factoryRules.mjs",
 )) {
   problems.push(...readyAssigneeProblems(path, readFileSync(path, "utf8")));
+}
+
+for (const path of listFiles(".").filter(
+  (f) =>
+    /^(?:\.sandcastle\/[^/]+\.ts|scripts\/factory\/[^/]+\.(?:sh|mjs)|\.github\/workflows\/.*\.ya?ml)$/.test(
+      f,
+    ) && !/\.test\.(?:mjs|ts)$/.test(f),
+)) {
+  problems.push(...pushProblems(path, readFileSync(path, "utf8")));
 }
 
 const docFiles = [
