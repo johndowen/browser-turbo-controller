@@ -1,4 +1,4 @@
-export const SHARDS = 4;
+const SHARDS = 4;
 
 export type ShardResult = { shard: number; ok: boolean; tail: string };
 
@@ -9,7 +9,7 @@ export type BrowserSuiteDeps = {
   log?: (line: string) => void;
 };
 
-export function failureSummary(results: ShardResult[]): string {
+function failureSummary(results: ShardResult[]): string {
   return results
     .filter((r) => !r.ok)
     .map((r) => `Shard ${r.shard} of ${results.length} failed:\n${r.tail}`)
