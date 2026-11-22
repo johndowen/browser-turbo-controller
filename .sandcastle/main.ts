@@ -303,19 +303,20 @@ function shipFacts() {
 function runShard(shard: number, total: number): Promise<ShardResult> {
   return new Promise((resolve) => {
     const lines: string[] = [];
+    const port = 4200 + shard;
     const { command, args } = shardCommand(
       chosen.kind,
       IMAGE,
       process.cwd(),
       shard,
       total,
-      4200 + shard,
+      port,
     );
     const child = spawn(command, args, {
       env: {
         ...process.env,
         E2E_REUSE_BUILD: "1",
-        E2E_PORT: String(4200 + shard),
+        E2E_PORT: String(port),
         PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
       },
     });
