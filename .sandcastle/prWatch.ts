@@ -45,14 +45,17 @@ export async function watchPullRequest(deps: WatchDeps): Promise<WatchEnding> {
   const poll = deps.pollSeconds ?? POLL_SECONDS;
   let redRounds = 0;
   let waited = 0;
+  const escalate = async (why: string) => {
+    deps.setStage("needs the owner", why);
+    await deps.notifyOwner(why);
+  };
   deps.setStage("waiting for CI");
   for (;;) {
     const verdict = await deps.decide();
     if (verdict.kind === "wait") {
       if (waited >= limit) {
         const why = `CI hung: still running after ${limit}s. Nothing merged.`;
-        deps.setStage("needs the owner", why);
-        await deps.notifyOwner(why);
+        await escalate(why);
         return "hung";
       }
       await deps.sleep(poll);
@@ -61,15 +64,13 @@ export async function watchPullRequest(deps: WatchDeps): Promise<WatchEnding> {
     }
     if (verdict.kind === "hold") {
       const why = `one-way door, not merged: ${verdict.reason}`;
-      deps.setStage("needs the owner", why);
-      await deps.notifyOwner(why);
+      await escalate(why);
       return "one-way";
     }
     if (verdict.kind === "block") {
       if (redRounds >= maxRounds) {
         const why = `red CI after ${redRounds} fix round(s), stopping: ${verdict.reason}`;
-        deps.setStage("needs the owner", why);
-        await deps.notifyOwner(why);
+        await escalate(why);
         return "red-past-limit";
       }
       redRounds += 1;
@@ -87,8 +88,7 @@ export async function watchPullRequest(deps: WatchDeps): Promise<WatchEnding> {
   const release = await deps.releaseResult();
   if (!release.ok) {
     const why = `release or deploy failed after merging: ${release.detail}`;
-    deps.setStage("needs the owner", why);
-    await deps.notifyOwner(why);
+    await escalate(why);
     return "release-failed";
   }
   deps.setStage("released");
