@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runBrowserSuite, type ShardResult } from "./browserSuite.ts";
+import {
+  runBrowserSuite,
+  type ShardResult,
+  shardCommand,
+} from "./browserSuite.ts";
 
 const green = (n: number): ShardResult[] =>
   Array.from({ length: n }, (_, i) => ({ shard: i + 1, ok: true, tail: "" }));
@@ -63,8 +67,6 @@ describe("runBrowserSuite", () => {
     assert.match(result.summary, /still red/);
   });
 });
-
-import { shardCommand } from "./browserSuite.ts";
 
 describe("final suite environment", () => {
   it("runs each shard inside the sandbox image on docker, not on the host", () => {

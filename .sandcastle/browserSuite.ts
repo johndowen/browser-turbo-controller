@@ -17,15 +17,9 @@ export function shardCommand(
   total: number,
   port: number,
 ): { command: string; args: string[] } {
-  const playwright = [
-    "pnpm",
-    "exec",
-    "playwright",
-    "test",
-    `--shard=${shard}/${total}`,
-  ];
+  const playwrightArgs = ["test", `--shard=${shard}/${total}`];
   if (kind !== "docker")
-    return { command: playwright[0] as string, args: playwright.slice(1) };
+    return { command: "pnpm", args: ["exec", "playwright", ...playwrightArgs] };
   return {
     command: "docker",
     args: [
@@ -42,9 +36,11 @@ export function shardCommand(
       "-e",
       `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report-${shard}`,
       "--entrypoint",
-      playwright[0] as string,
+      "pnpm",
       image,
-      ...playwright.slice(1),
+      "exec",
+      "playwright",
+      ...playwrightArgs,
     ],
   };
 }
