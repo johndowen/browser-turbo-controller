@@ -9,7 +9,7 @@ const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
 
-const SHIP = new URL("./ship.sh", import.meta.url).pathname;
+const FACTORY = new URL("./factory.mjs", import.meta.url).pathname;
 
 function git(cwd, ...args) {
   return execFileSync("git", args, {
@@ -66,7 +66,7 @@ esac
 }
 
 function run(ctx, extra = {}) {
-  return spawnSync("bash", [SHIP], {
+  return spawnSync("node", [FACTORY, "ship"], {
     cwd: ctx.work,
     encoding: "utf8",
     env: {

@@ -12,7 +12,7 @@ For each branch:
 4. If tests fail, fix the issues before proceeding to the next branch
 5. If two branches changed `pnpm-lock.yaml`, regenerate it with `pnpm install` rather than hand-merging it, and make sure it is committed and in sync with the package.json files.
 
-After all branches are merged, run `pnpm check` and `pnpm build` once (run every long command as `node scripts/factory/stream-run.mjs <command>` so its output streams line by line and the last lines of a failure are printed at the end; never pipe a command through a buffer such as `tail` or a file you read afterwards), then the browser tests for the spec files the merged branches added or changed plus `e2e/layout-sweep.spec.ts`: `E2E_REUSE_BUILD=1 pnpm exec playwright test <those spec files> e2e/layout-sweep.spec.ts`. Never run `pnpm ci:all` here: the pull request's remote CI runs the full serial CI again, and `scripts/factory/verify.sh` runs it on request. Fix what fails, then make a single commit summarizing the merge.
+After all branches are merged, run `pnpm check` and `pnpm build` once (run every long command as `node scripts/factory/stream-run.mjs <command>` so its output streams line by line and the last lines of a failure are printed at the end; never pipe a command through a buffer such as `tail` or a file you read afterwards), then the browser tests for the spec files the merged branches added or changed plus `e2e/layout-sweep.spec.ts`: `E2E_REUSE_BUILD=1 pnpm exec playwright test <those spec files> e2e/layout-sweep.spec.ts`. Never run `pnpm ci:all` here: the pull request's remote CI runs the full serial CI again, and `pnpm factory verify` runs it on request. Fix what fails, then make a single commit summarizing the merge.
 
 # CLOSE ISSUES
 

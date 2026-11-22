@@ -124,7 +124,7 @@ for (const path of listFiles(".").filter(
 }
 
 for (const path of listFiles(".").filter((f) =>
-  /^(?:\.sandcastle\/(?:supervise|main|usageLimit)\.ts|scripts\/factory\/ship\.sh)$/.test(
+  /^(?:\.sandcastle\/(?:supervise|main|usageLimit)\.ts|scripts\/factory\/ship\.mjs)$/.test(
     f,
   ),
 )) {

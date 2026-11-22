@@ -416,8 +416,8 @@ function shipIfFinished() {
   if (!decision.ship) return;
   try {
     const out = execFileSync(
-      "bash",
-      ["scripts/factory/ship.sh", "--open-only"],
+      "node",
+      ["scripts/factory/factory.mjs", "ship", "--open-only"],
       {
         encoding: "utf8",
       },
@@ -446,7 +446,7 @@ const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
   notifyOwner(
-    `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run scripts/factory/launch.sh.`,
+    `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run pnpm factory launch.`,
   );
   process.exit(1);
 }

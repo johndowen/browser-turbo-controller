@@ -15,7 +15,7 @@ export function decideShip(facts: ShipFacts): ShipDecision {
     return {
       ship: false,
       reason:
-        "not shipped: FACTORY_SHIP=off. Run scripts/factory/ship.sh when you are ready.",
+        "not shipped: FACTORY_SHIP=off. Run factory ship when you are ready.",
     };
   }
   if (NEVER_PUSHED.includes(facts.branch) || facts.branch === "") {
@@ -34,7 +34,7 @@ export function decideShip(facts: ShipFacts): ShipDecision {
   if (facts.behindMain) {
     return {
       ship: false,
-      reason: `not shipped: ${facts.branch} is behind origin/main. Merge origin/main into it, then run scripts/factory/ship.sh.`,
+      reason: `not shipped: ${facts.branch} is behind origin/main. Run pnpm factory sync, then pnpm factory ship.`,
     };
   }
   if (facts.commitsAhead <= 0) {

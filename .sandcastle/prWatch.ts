@@ -224,7 +224,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
         stdio: "inherit",
         env: { ...process.env, FACTORY_WATCH: "off" },
       });
-      run("bash", ["scripts/factory/ship.sh", "--open-only"]);
+      run("node", ["scripts/factory/factory.mjs", "ship", "--open-only"]);
     },
     notifyOwner: async (m) => {
       await notifyOwner(m);

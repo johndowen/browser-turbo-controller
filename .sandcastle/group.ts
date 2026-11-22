@@ -3,7 +3,7 @@ import { groupingRefusal, groupLabel, groupsOf } from "./grouping.ts";
 
 const [branch, ...numbers] = process.argv.slice(2);
 if (!branch || numbers.length === 0) {
-  console.error("usage: scripts/factory/group.sh <feature/name> <ticket>...");
+  console.error("usage: pnpm factory group <feature/name> <ticket>...");
   process.exit(1);
 }
 const refusal = groupingRefusal(branch);

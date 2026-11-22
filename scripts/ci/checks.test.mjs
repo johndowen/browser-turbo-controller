@@ -64,7 +64,9 @@ describe("CI and the shared check list", () => {
     assert.ok(merge.includes("Never run `pnpm ci:all`"));
     assert.ok(!/run `pnpm ci:all` once/.test(merge));
     assert.ok(
-      readFileSync("scripts/factory/verify.sh", "utf8").includes("pnpm ci:all"),
+      readFileSync("scripts/factory/verify.mjs", "utf8").includes(
+        "pnpm ci:all",
+      ),
     );
   });
 });

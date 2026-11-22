@@ -86,20 +86,20 @@ describe("door check", () => {
   });
   it("ship merges with a merge commit only on a merge verdict", () => {
     const sh = readFileSync(
-      new URL("../factory/ship.sh", import.meta.url),
+      new URL("../factory/ship.mjs", import.meta.url),
       "utf8",
     );
-    assert.match(sh, /merge:\*\) break/);
-    assert.match(sh, /gh pr merge "\$pr" --merge\b/);
+    assert.match(sh, /startsWith\("merge:"\)\) break/);
+    assert.match(sh, /"pr", "merge", pr, "--merge"/);
   });
   it("ship waits for the release and deploy and stops on a failed production check", () => {
     const sh = readFileSync(
-      new URL("../factory/ship.sh", import.meta.url),
+      new URL("../factory/ship.mjs", import.meta.url),
       "utf8",
     );
-    assert.match(sh, /for wf in Release Deploy/);
-    assert.match(sh, /gh run watch .* --exit-status/);
-    assert.match(sh, /production check failed.*exit 1/);
+    assert.match(sh, /\["Release", "Deploy"\]/);
+    assert.match(sh, /"run", "watch", run, "--exit-status"/);
+    assert.match(sh, /production check failed[\s\S]*ok: false/);
   });
   it("CLAUDE.md points at the door rule where it lives", () => {
     const md = readFileSync(

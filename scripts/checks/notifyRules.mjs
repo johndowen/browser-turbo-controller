@@ -1,8 +1,8 @@
 export function ownerNotifyProblems(path, src) {
   const problems = [];
-  if (path === "scripts/factory/ship.sh") {
+  if (path === "scripts/factory/ship.mjs") {
     const lines = src.split("\n");
-    const start = lines.findIndex((l) => /^notify\(\)/.test(l));
+    const start = lines.findIndex((l) => /^\s*const notify = /.test(l));
     if (start < 0) {
       problems.push(`${path}: defines no notify function.`);
     } else if (!/notify\.ts/.test(lines.slice(start, start + 6).join("\n"))) {
@@ -14,8 +14,8 @@ export function ownerNotifyProblems(path, src) {
       if (
         start >= 0 &&
         index > start + 6 &&
-        /\bexit 1\b/.test(line) &&
-        !/\bnotify "/.test(line)
+        /\bok: false\b/.test(line) &&
+        !/\bnotify\(/.test(lines.slice(index - 6, index + 1).join("\n"))
       ) {
         problems.push(
           `${path}:${index + 1}: a stop path exits without notify; the owner must be told.`,
