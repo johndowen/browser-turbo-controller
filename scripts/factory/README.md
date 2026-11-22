@@ -82,3 +82,7 @@ Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastl
 ## The final browser suite and the host
 
 On Docker the loop's final browser suite runs each shard inside the sandbox image, so the host needs no Chromium or its system libraries. If every shard fails to launch the browser, the loop stops with a line naming the environment as the cause, runs no fixer agent and does not retry.
+
+## Writing a fake secret in a test
+
+The pre-commit hook (`lefthook.yml`) runs `node scripts/ci/secret-scan.mjs --staged`: the same scan and `.gitleaks.toml` as CI, over the staged changes, so a token-like value is refused (with its file and line) before it enters history. Write a fake secret as a clearly fake, low-entropy placeholder (`"fake-token"`, `TOKEN_KEYS=1:<base64>`) or build it when the test runs (`randomBytes(32).toString("base64")`). Never type a realistic key next to a key-like name, and never add a `.gitleaksignore` entry or a rule for it.
