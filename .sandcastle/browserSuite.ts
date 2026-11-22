@@ -27,10 +27,10 @@ export function shardCommand(
   total: number,
   port: number,
 ): { command: string; args: string[] } {
-  const dirs = shardDirs(shard);
   const playwrightArgs = ["test", `--shard=${shard}/${total}`];
   if (kind !== "docker")
     return { command: "pnpm", args: ["exec", "playwright", ...playwrightArgs] };
+  const dirs = shardDirs(shard);
   return {
     command: "docker",
     args: [
