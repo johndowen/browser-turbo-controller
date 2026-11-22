@@ -22,6 +22,7 @@ import {
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
+import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { configProjects, platformProblems } from "./platforms.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
@@ -120,6 +121,14 @@ for (const path of listFiles(".").filter(
     ) && !/\.test\.(?:mjs|ts)$/.test(f),
 )) {
   problems.push(...pushProblems(path, readFileSync(path, "utf8")));
+}
+
+for (const path of listFiles(".").filter((f) =>
+  /^(?:\.sandcastle\/(?:supervise|main|usageLimit)\.ts|scripts\/factory\/ship\.sh)$/.test(
+    f,
+  ),
+)) {
+  problems.push(...ownerNotifyProblems(path, readFileSync(path, "utf8")));
 }
 
 const docFiles = [

@@ -25,8 +25,7 @@ waited=0
 notify() {
   echo "ship result: $1"
   if [ -n "${SHIP_NOTIFY_CMD:-}" ]; then "$SHIP_NOTIFY_CMD" "$1" || true
-  elif command -v osascript >/dev/null 2>&1; then osascript -e "display notification \"$1\" with title \"Ship\"" || true
-  elif command -v notify-send >/dev/null 2>&1; then notify-send "Ship" "$1" || true
+  else pnpm --silent exec tsx "$SELF/../../.sandcastle/notify.ts" "$1" || true
   fi
 }
 while :; do

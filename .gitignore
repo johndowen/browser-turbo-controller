@@ -4,8 +4,8 @@ dist/
 .vercel/
 coverage/
 /shots/
-test-results/
-playwright-report/
+test-results*/
+playwright-report*/
 
 # Per-clone factory filter
 .sandcastle/factory.env
@@ -18,3 +18,4 @@ e2e/.state/
 .dev-cert/
 live/result.md
 live/evidence/
+.sandcastle/pr-stage.json

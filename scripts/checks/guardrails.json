@@ -114,6 +114,18 @@
     "incident": "#669"
   },
   {
+    "name": "Every owner-needed event sends a notification through the one function",
+    "kind": "mechanical",
+    "check": "owner-notify",
+    "incident": "#668"
+  },
+  {
+    "name": "The factory never merges on red CI, waits for CI only up to a limit, and retries red a set number of times",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#667"
+  },
+  {
     "name": "Error reports carry nothing about the Rider",
     "kind": "mechanical",
     "check": "unit-tests",
@@ -260,5 +272,11 @@
     "kind": "prose",
     "incident": "#593 (stalls of 2026-11-20 and 2026-11-21)",
     "reason": "The supervisor runs the loop process, not inside pnpm check:repo; .sandcastle/supervisor.test.ts proves a stopped loop with open tickets is restarted with its reason logged, a branch behind main is merged first, three failed restarts in a row notify the owner, no open tickets ends it, status shows its state and unmerged branches, and a silent agent is retried once then fails only its ticket."
+  },
+  {
+    "name": "A fake secret in a test is refused at commit, before it enters git history",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#685 (tests in scripts/ci/secret-scan.test.mjs)"
   }
 ]

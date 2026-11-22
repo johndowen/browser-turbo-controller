@@ -1,13 +1,20 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
+import { CHECKS } from "../scripts/ci/checks.mjs";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
-import { runBrowserSuite, type ShardResult } from "./browserSuite.ts";
+import {
+  runBrowserSuite,
+  type ShardResult,
+  shardCommand,
+  shardDirs,
+} from "./browserSuite.ts";
+import { runCiChecks } from "./ciChecks.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -299,18 +306,25 @@ function shipFacts() {
 function runShard(shard: number, total: number): Promise<ShardResult> {
   return new Promise((resolve) => {
     const lines: string[] = [];
-    const child = spawn(
-      "pnpm",
-      ["exec", "playwright", "test", `--shard=${shard}/${total}`],
-      {
-        env: {
-          ...process.env,
-          E2E_REUSE_BUILD: "1",
-          E2E_PORT: String(4200 + shard),
-          PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
-        },
-      },
+    const port = 4200 + shard;
+    const { command, args } = shardCommand(
+      chosen.kind,
+      IMAGE,
+      process.cwd(),
+      shard,
+      total,
+      port,
     );
+    const dirs = shardDirs(shard);
+    const child = spawn(command, args, {
+      env: {
+        ...process.env,
+        E2E_REUSE_BUILD: "1",
+        E2E_PORT: String(port),
+        PLAYWRIGHT_HTML_OUTPUT_DIR: dirs.report,
+        E2E_OUTPUT_DIR: dirs.results,
+      },
+    });
     const keep = (chunk: Buffer) => {
       lines.push(...chunk.toString().split("\n"));
       if (lines.length > 80) lines.splice(0, lines.length - 80);
@@ -361,6 +375,41 @@ async function finalBrowserSuite() {
   if (!result.pass) loopFailed = true;
 }
 
+async function finalCiChecks() {
+  if (loopFailed || !drained) return;
+  const result = await runCiChecks({
+    checks: CHECKS,
+    skip: ["e2e"],
+    retries: GATE_RETRIES,
+    log: console.log,
+    run: (check) => {
+      const run = spawnSync(check.command, {
+        shell: true,
+        encoding: "utf8",
+        env: { ...process.env, ...check.env },
+      });
+      const tail = `${run.stdout ?? ""}${run.stderr ?? ""}`.slice(-4000);
+      return { ok: run.status === 0, tail };
+    },
+    runFixer: async (check, findings) => {
+      await sandcastle.run({
+        hooks,
+        branchStrategy: { type: "merge-to-head" },
+        sandbox: await provider(),
+        name: "implementer",
+        idleTimeoutSeconds: idleSecondsFor("implementer"),
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(WORKER_MODEL),
+        promptFile: "./.sandcastle/secret-fix-prompt.md",
+        promptArgs: {
+          FAILURES: `${check.name} (${check.command})\n${findings}`,
+        },
+      });
+    },
+  });
+  if (!result.pass) loopFailed = true;
+}
+
 function shipIfFinished() {
   const decision = decideShip(shipFacts());
   console.log(`\nShip: ${decision.reason}`);
@@ -374,6 +423,19 @@ function shipIfFinished() {
       },
     );
     console.log(out.trim());
+    const pr = out.trim().split("\n").pop() ?? "";
+    if (/^https?:/.test(pr) && process.env.FACTORY_WATCH !== "off") {
+      const watched = spawnSync(
+        "pnpm",
+        ["exec", "tsx", ".sandcastle/prWatch.ts", pr],
+        {
+          stdio: "inherit",
+        },
+      );
+      console.log(
+        `Ship: pull request watch ended with status ${watched.status}`,
+      );
+    }
   } catch (error) {
     console.log(`Ship: failed, nothing more is pushed. ${error}`);
   }
@@ -383,6 +445,9 @@ const blockers = [...(await preflight(IMAGE)), ...(await smokeBlockers())];
 const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
+  notifyOwner(
+    `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run scripts/factory/launch.sh.`,
+  );
   process.exit(1);
 }
 const joinNotice = openNotice(
@@ -563,6 +628,8 @@ try {
 }
 
 await finalBrowserSuite();
+
+await finalCiChecks();
 
 shipIfFinished();
 

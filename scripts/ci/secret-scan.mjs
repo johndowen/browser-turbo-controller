@@ -12,9 +12,12 @@ if (found.error) {
   );
   process.exit(2);
 }
-const shallow = spawnSync("git", ["rev-parse", "--is-shallow-repository"], {
-  encoding: "utf8",
-}).stdout.trim();
+const staged = process.argv.includes("--staged");
+const shallow = staged
+  ? ""
+  : spawnSync("git", ["rev-parse", "--is-shallow-repository"], {
+      encoding: "utf8",
+    }).stdout.trim();
 if (shallow === "true") {
   console.error(
     "Secret scan: this clone is shallow, so the full history cannot be scanned. Run: git fetch --unshallow",
@@ -23,7 +26,15 @@ if (shallow === "true") {
 }
 const scan = spawnSync(
   local,
-  ["git", "--config", config, "--redact", "--verbose", "."],
+  [
+    "git",
+    ...(staged ? ["--staged"] : []),
+    "--config",
+    config,
+    "--redact",
+    "--verbose",
+    ".",
+  ],
   {
     stdio: "inherit",
   },
