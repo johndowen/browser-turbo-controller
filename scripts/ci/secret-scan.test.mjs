@@ -140,4 +140,16 @@ describe("secret scan on staged changes (commit check)", {
       assert.equal(sha256(current(f)), sha256(atBase(f)));
     }
   });
+
+  it("the factory README says in one place how to write a fake secret", () => {
+    const readme = readFileSync(
+      new URL("../factory/README.md", import.meta.url),
+      "utf8",
+    );
+    assert.equal(
+      readme.match(/## Writing a fake secret in a test/g)?.length,
+      1,
+    );
+    assert.match(readme, /low-entropy placeholder/);
+  });
 });
