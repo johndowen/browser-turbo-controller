@@ -315,13 +315,14 @@ function runShard(shard: number, total: number): Promise<ShardResult> {
       total,
       port,
     );
+    const dirs = shardDirs(shard);
     const child = spawn(command, args, {
       env: {
         ...process.env,
         E2E_REUSE_BUILD: "1",
         E2E_PORT: String(port),
-        PLAYWRIGHT_HTML_OUTPUT_DIR: shardDirs(shard).report,
-        E2E_OUTPUT_DIR: shardDirs(shard).results,
+        PLAYWRIGHT_HTML_OUTPUT_DIR: dirs.report,
+        E2E_OUTPUT_DIR: dirs.results,
       },
     });
     const keep = (chunk: Buffer) => {
