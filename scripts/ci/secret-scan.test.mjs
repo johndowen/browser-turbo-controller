@@ -112,18 +112,13 @@ describe("secret scan on staged changes (commit check)", {
   });
 
   it("adds no rule or allowlist entry (config and ignore file are unchanged)", () => {
-    const hash = (f) =>
-      createHash("sha256")
-        .update(readFileSync(new URL(`../../${f}`, import.meta.url)))
-        .digest("hex");
-    const base = (f) =>
-      createHash("sha256")
-        .update(
-          spawnSync("git", ["show", `${baseRef}:${f}`], { encoding: "buffer" })
-            .stdout,
-        )
-        .digest("hex");
-    assert.equal(hash(".gitleaks.toml"), base(".gitleaks.toml"));
-    assert.equal(hash(".gitleaksignore"), base(".gitleaksignore"));
+    const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+    const current = (f) => readFileSync(new URL(`../../${f}`, import.meta.url));
+    const atBase = (f) =>
+      spawnSync("git", ["show", `${baseRef}:${f}`], { encoding: "buffer" })
+        .stdout;
+    for (const f of [".gitleaks.toml", ".gitleaksignore"]) {
+      assert.equal(sha256(current(f)), sha256(atBase(f)));
+    }
   });
 });
