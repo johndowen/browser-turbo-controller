@@ -2,3 +2,8 @@ pre-commit:
   commands:
     check:
       run: pnpm check
+
+post-checkout:
+  commands:
+    link-factory-settings:
+      run: node scripts/factory/link-settings.mjs

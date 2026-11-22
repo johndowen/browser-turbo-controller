@@ -11,6 +11,8 @@ export interface DockBounds {
 }
 
 export const DOCK_POSITION_KEY = "turbo-ride-music-dock-position";
+export const DOCK_AVOIDS =
+  "button, a[href], input, select, textarea, [role='button'], .wk-graph";
 const DOCK_KEY_STEP = 16;
 const GRID_STEP = 8;
 

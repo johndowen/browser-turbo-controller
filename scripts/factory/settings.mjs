@@ -9,7 +9,7 @@ export function securityOwnerProblem(text) {
   }
   const owner = settings?.securityOwner;
   if (typeof owner !== "string" || owner.trim() === "") {
-    return "factory.settings.json has no securityOwner. Set it to the GitHub login of the one person who owns security tickets (ADR 0016).";
+    return "factory.settings.json has no securityOwner. Set it to the GitHub login of the one person who owns security tickets.";
   }
   if (!LOGIN.test(owner)) {
     return `factory.settings.json securityOwner "${owner}" is not a GitHub login.`;

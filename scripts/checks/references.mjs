@@ -27,7 +27,7 @@ function looksLikePath(token) {
   return /\/[\w.-]+$/.test(token);
 }
 
-export function referenceProblems(file, text, { exists, scripts, adrs }) {
+export function referenceProblems(file, text, { exists, scripts }) {
   const problems = [];
   const lines = text.split("\n");
   const report = (index, ref, what) =>
@@ -52,11 +52,5 @@ export function referenceProblems(file, text, { exists, scripts, adrs }) {
     }
   }
 
-  for (const m of text.matchAll(/\bADRs? (\d{4})\b/g)) {
-    if (!adrs.includes(m[1])) report(m.index, `ADR ${m[1]}`, "decision record");
-  }
-  for (const m of text.matchAll(/docs\/adr\/(\d{4})-[\w.-]*/g)) {
-    if (!adrs.includes(m[1])) report(m.index, m[0], "decision record");
-  }
   return problems;
 }

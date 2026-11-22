@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { runBrowserSuite, type ShardResult } from "./browserSuite.ts";
+
+const green = (n: number): ShardResult[] =>
+  Array.from({ length: n }, (_, i) => ({ shard: i + 1, ok: true, tail: "" }));
+
+describe("runBrowserSuite", () => {
+  it("runs every shard once and passes without calling an agent", async () => {
+    let totals: number[] = [];
+    let fixes = 0;
+    const result = await runBrowserSuite({
+      retries: 2,
+      runShards: async (n) => {
+        totals = [...totals, n];
+        return green(n);
+      },
+      runFixer: async () => {
+        fixes++;
+      },
+    });
+    assert.equal(result.pass, true);
+    assert.deepEqual(totals, [4]);
+    assert.equal(fixes, 0);
+  });
+
+  it("sends a failing shard's output to an agent, then runs the suite again", async () => {
+    const notes: string[] = [];
+    let runs = 0;
+    const result = await runBrowserSuite({
+      retries: 2,
+      runShards: async (n) => {
+        runs++;
+        const r = green(n);
+        if (runs === 1) r[1] = { shard: 2, ok: false, tail: "boom in ride" };
+        return r;
+      },
+      runFixer: async (n) => {
+        notes.push(n);
+      },
+    });
+    assert.equal(result.pass, true);
+    assert.equal(runs, 2);
+    assert.equal(notes.length, 1);
+    assert.match(notes[0] ?? "", /Shard 2 of 4 failed:\nboom in ride/);
+  });
+
+  it("reports failure after the agent retries run out", async () => {
+    let fixes = 0;
+    const result = await runBrowserSuite({
+      retries: 1,
+      runShards: async (n) => {
+        const r = green(n);
+        r[0] = { shard: 1, ok: false, tail: "still red" };
+        return r;
+      },
+      runFixer: async () => {
+        fixes++;
+      },
+    });
+    assert.equal(result.pass, false);
+    assert.equal(fixes, 1);
+    assert.match(result.summary, /still red/);
+  });
+});

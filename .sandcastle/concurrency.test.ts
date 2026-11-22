@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   DEFAULT_MAX_SANDBOXES,
@@ -69,5 +70,14 @@ describe("describeLoad", () => {
       "sandboxes: 4 running, 6 waiting (limit 4)",
     );
     assert.equal(describeLoad(undefined), "sandboxes: none running");
+  });
+});
+
+describe("factory install hook", () => {
+  it("runs install-deps.mjs with the ticket and never a bare pnpm install", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    assert.match(main, /node scripts\/factory\/install-deps\.mjs \$\{ticket\}/);
+    assert.doesNotMatch(main, /command: "pnpm install/);
+    assert.match(main, /hooks: hooksFor\(issue\.id\)/);
   });
 });

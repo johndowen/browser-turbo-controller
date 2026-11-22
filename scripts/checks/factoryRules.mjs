@@ -31,19 +31,25 @@ export function readyAssigneeProblems(path, src) {
   return problems;
 }
 
-export function newAdrProblems(names, baselineText) {
-  const known = new Set(
-    baselineText
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean),
-  );
-  return names
-    .filter((n) => /^\d+-.*\.md$/.test(n) && !known.has(n))
+export function adrFolderProblems(paths) {
+  return paths
+    .filter((p) => /^docs\/adr(?:\/|$)/.test(p))
     .map(
-      (n) =>
-        `docs/adr/${n}: new ADRs are not allowed. Put the decision in the ticket, the glossary or a check.`,
+      (p) =>
+        `${p}: the ADR folder is gone and must not return. Put the rule in a check, the ledger, the glossary or the ticket.`,
     );
+}
+
+export function adrMentionProblems(file, text) {
+  const problems = [];
+  text.split("\n").forEach((line, index) => {
+    if (/\bADRs? ?\d{2,4}\b|docs\/adr\b|\badr\/\d{4}/.test(line)) {
+      problems.push(
+        `${file}:${index + 1}: points at an ADR; ADRs are not kept. State the rule or name its check instead.`,
+      );
+    }
+  });
+  return problems;
 }
 
 export function proseRuleProblems(ledgerText, claudeMd) {
