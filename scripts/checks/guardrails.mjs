@@ -23,6 +23,7 @@ export const knownChecks = [
   "secret-rules",
   "dead-code",
   "factory-push",
+  "owner-notify",
 ];
 
 function entryProblems(entry, label, checks) {

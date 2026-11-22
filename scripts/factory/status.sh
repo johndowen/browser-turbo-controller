@@ -2,6 +2,7 @@
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SELF/common.sh"
 
+pnpm --silent exec tsx .sandcastle/notify.ts --last || true
 log="$(latest_log)"
 verdict_line "$log"
 git fetch -q origin

@@ -1,3 +1,5 @@
+import { notifyOwner } from "./notify.ts";
+
 const LIMIT_PATTERN =
   /(usage limit|5-hour limit|hit your limit|limit reached|rate limit|rate_limit)/i;
 
@@ -14,5 +16,6 @@ export const USAGE_LIMIT_MESSAGE =
 
 export function stopForUsageLimit(): never {
   console.log(USAGE_LIMIT_MESSAGE);
+  notifyOwner(USAGE_LIMIT_MESSAGE);
   process.exit(0);
 }

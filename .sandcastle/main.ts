@@ -383,6 +383,9 @@ const blockers = [...(await preflight(IMAGE)), ...(await smokeBlockers())];
 const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
+  notifyOwner(
+    `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run scripts/factory/launch.sh.`,
+  );
   process.exit(1);
 }
 const joinNotice = openNotice(

@@ -114,6 +114,12 @@
     "incident": "#669"
   },
   {
+    "name": "Every owner-needed event sends a notification through the one function",
+    "kind": "mechanical",
+    "check": "owner-notify",
+    "incident": "#668"
+  },
+  {
     "name": "Error reports carry nothing about the Rider",
     "kind": "mechanical",
     "check": "unit-tests",
