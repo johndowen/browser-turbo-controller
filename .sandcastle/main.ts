@@ -6,12 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
+import { CHECKS } from "../scripts/ci/checks.mjs";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
   runBrowserSuite,
   type ShardResult,
   shardCommand,
 } from "./browserSuite.ts";
+import { runCiChecks } from "./ciChecks.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -29,7 +31,6 @@ import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
-import { runSecretScan } from "./secretScan.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
 import { runStageRetryingStall } from "./stall.ts";
@@ -371,19 +372,23 @@ async function finalBrowserSuite() {
   if (!result.pass) loopFailed = true;
 }
 
-async function finalSecretScan() {
+async function finalCiChecks() {
   if (loopFailed || !drained) return;
-  const result = await runSecretScan({
+  const result = await runCiChecks({
+    checks: CHECKS,
+    skip: ["e2e"],
     retries: GATE_RETRIES,
     log: console.log,
-    scan: () => {
-      const run = spawnSync("node", ["scripts/ci/secret-scan.mjs"], {
+    run: (check) => {
+      const run = spawnSync(check.command, {
+        shell: true,
         encoding: "utf8",
+        env: { ...process.env, ...check.env },
       });
       const tail = `${run.stdout ?? ""}${run.stderr ?? ""}`.slice(-4000);
       return { ok: run.status === 0, tail };
     },
-    runFixer: async (findings) => {
+    runFixer: async (check, findings) => {
       await sandcastle.run({
         hooks,
         branchStrategy: { type: "merge-to-head" },
@@ -393,7 +398,9 @@ async function finalSecretScan() {
         maxIterations: 1,
         agent: sandcastle.claudeCode(WORKER_MODEL),
         promptFile: "./.sandcastle/secret-fix-prompt.md",
-        promptArgs: { FAILURES: findings },
+        promptArgs: {
+          FAILURES: `${check.name} (${check.command})\n${findings}`,
+        },
       });
     },
   });
@@ -619,7 +626,7 @@ try {
 
 await finalBrowserSuite();
 
-await finalSecretScan();
+await finalCiChecks();
 
 shipIfFinished();
 
