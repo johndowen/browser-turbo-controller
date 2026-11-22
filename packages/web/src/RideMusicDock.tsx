@@ -15,6 +15,7 @@ import {
   clampPosition,
   clearOfControls,
   coversControl,
+  DOCK_AVOIDS,
   type DockPosition,
   loadPosition,
   panelOpensAbove,
@@ -64,9 +65,7 @@ function useClearBar(active: boolean, dock: RefObject<HTMLDivElement | null>) {
 
 function controlRects(dock: HTMLElement | null): ControlRect[] {
   const out: ControlRect[] = [];
-  const all = document.querySelectorAll(
-    "button, a[href], input, select, textarea, [role='button']",
-  );
+  const all = document.querySelectorAll(DOCK_AVOIDS);
   for (const el of all) {
     if (dock?.contains(el)) continue;
     const r = el.getBoundingClientRect();

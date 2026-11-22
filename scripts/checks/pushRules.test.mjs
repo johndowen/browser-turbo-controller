@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { pushProblems } from "./pushRules.mjs";
+
+describe("pushRules", () => {
+  it("allows pushing the own branch", () => {
+    assert.deepEqual(
+      pushProblems("x.sh", 'git push origin "HEAD:refs/heads/$branch"'),
+      [],
+    );
+  });
+  it("fails a push of main or release", () => {
+    assert.equal(pushProblems("x.sh", "git push origin main").length, 1);
+    assert.equal(
+      pushProblems("x.ts", 'execFileSync("git", ["push", "origin", "release"])')
+        .length,
+      1,
+    );
+  });
+  it("fails a forced push", () => {
+    assert.equal(
+      pushProblems("x.sh", "git push --force origin HEAD:refs/heads/$branch")
+        .length,
+      1,
+    );
+  });
+  it("requires ship.sh to refuse release", () => {
+    assert.equal(pushProblems("scripts/factory/ship.sh", "echo hi").length, 1);
+  });
+});

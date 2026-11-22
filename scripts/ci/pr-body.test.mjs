@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { doorOfFiles, GENERATED_MARKER, mergeDecision } from "./door.mjs";
 import {
   ATTRIBUTION,
   buildPrBody,
@@ -75,7 +76,7 @@ describe("pull request body check", () => {
     assert.deepEqual(prBodyProblems(body), []);
     assert.equal(doorOf(body), "two-way");
     assert.ok(body.includes(ATTRIBUTION));
-    assert.ok(body.includes("RALPH: two (#2)"));
+    assert.ok(body.includes("- two (#2)"));
   });
   it("a body made by ship for a migration says one-way and why", () => {
     const body = buildPrBody({
@@ -86,5 +87,35 @@ describe("pull request body check", () => {
     assert.deepEqual(prBodyProblems(body), []);
     assert.equal(doorOf(body), "one-way");
     assert.match(body, /migrates or deletes data/);
+  });
+  it("a body made by ship never carries the generated marker, so ship does not hold it", () => {
+    for (const files of [
+      ["packages/web/src/a.ts"],
+      ["api/migrations/001.sql"],
+    ]) {
+      const body = buildPrBody({
+        branch: "feature/x",
+        commits: ["c (#3)"],
+        files,
+      });
+      assert.ok(!body.includes(GENERATED_MARKER));
+      assert.deepEqual(prBodyProblems(body), []);
+      assert.equal(doorOf(body), doorOfFiles(files).door);
+    }
+  });
+  it("a two-way diff is merged and a one-way diff is held on the body ship wrote", () => {
+    const make = (files) =>
+      buildPrBody({ branch: "feature/x", commits: ["c (#3)"], files });
+    const checks = [{ name: "ci", bucket: "pass" }];
+    const two = ["packages/web/src/a.ts"];
+    const one = ["api/migrations/001.sql"];
+    assert.equal(
+      mergeDecision({ files: two, checks, body: make(two) }).action,
+      "merge",
+    );
+    assert.equal(
+      mergeDecision({ files: one, checks, body: make(one) }).action,
+      "hold",
+    );
   });
 });

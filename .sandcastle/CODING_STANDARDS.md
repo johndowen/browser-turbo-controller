@@ -10,7 +10,7 @@
 - `packages/core` is DOM-free and headless: no `document`, `window`, Web Bluetooth or storage APIs. All Ride, Workout and calculation logic lives there. Its tsconfig must keep excluding the DOM lib. `pnpm check` enforces this.
 - `packages/web` depends on `@turbo/core` as a normal pnpm workspace package. It imports only `@turbo/core` or its declared exports, never internals; `pnpm check` enforces this.
 - Hardware sits behind the device port. Real Bluetooth code is an adapter at the edge; everything else runs against the simulated Turbo. Web Bluetooth is touched only in `webBluetooth.ts`; `pnpm check` enforces this.
-- The Ride File is an append-only event log; Ride state is a fold over it (docs/adr/0001, 0003). Never mutate or rewrite stored lines.
+- The Ride File is an append-only event log; Ride state is a fold over it. Never mutate or rewrite stored lines.
 - One shared calculation module computes planned and ridden numbers.
 
 ## Testing
@@ -28,5 +28,5 @@
 ## Comments
 
 - Do not write comments. `pnpm check` fails on any comment in source, CSS, shell, YAML or Dockerfile.
-- Say it with a name, a type, a test or a lint rule. A decision and its reason belong in `docs/adr`; a term belongs in `GLOSSARY.md`.
+- Say it with a name, a type, a test or a lint rule. A decision and its reason belong in a check, the guardrails ledger or the ticket; a term belongs in `GLOSSARY.md`.
 - Tool directives are allowed: `biome-ignore`, `@ts-expect-error`, `v8 ignore`, triple-slash references, shebangs.

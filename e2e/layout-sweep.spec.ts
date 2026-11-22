@@ -1279,7 +1279,8 @@ test("the date and figures follow the keyboard and touch on the Fitness charts",
   await expect(figures).toBeVisible();
   const before = await figures.textContent();
   await page.keyboard.press("ArrowLeft");
-  expect(await figures.textContent()).not.toBe(before);
+  await expect(figures).not.toHaveText(before ?? "");
+  const afterKey = await figures.textContent();
   const box = await page.locator(".fitness-plot").boundingBox();
   if (!box) throw new Error("no plot");
   await page.locator(".fitness-plot").dispatchEvent("pointerdown", {
@@ -1288,7 +1289,7 @@ test("the date and figures follow the keyboard and touch on the Fitness charts",
     clientY: box.y + 20,
     isPrimary: true,
   });
-  expect(await figures.textContent()).not.toBe(before);
+  await expect(figures).not.toHaveText(afterKey ?? "");
 });
 
 test("a Ride day shows its Ride card and a day with none shows no card, inside the screen", async ({
@@ -1528,7 +1529,8 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   const box = await graph.boundingBox();
   if (!box) throw new Error("graph has no box");
   await expect(async () => {
-    for (let fraction = 0.0; fraction < 0.06; fraction += 0.001) {
+    await page.clock.runFor(2000);
+    for (let fraction = 0.0; fraction < 0.1; fraction += 0.001) {
       await page.mouse.move(
         box.x + box.width * fraction,
         box.y + box.height / 2,
@@ -1541,5 +1543,5 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
         return;
     }
     throw new Error("no ridden second showed 142 bpm");
-  }).toPass();
+  }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });
 });

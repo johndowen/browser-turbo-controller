@@ -1,7 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mainCheckout } from "../scripts/factory/link-settings.mjs";
+import {
+  type BranchPullRequest,
+  lookupPullRequest,
+  mergedProblem,
+} from "./branchPullRequest.ts";
 import { groupingProblems } from "./grouping.ts";
 import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
@@ -38,6 +45,14 @@ export interface Facts {
   filterProblem?: string | null;
   laneProblem?: string | null;
   groupingProblems?: string[];
+  pullRequest?: BranchPullRequest | null;
+  mainEnvPath?: string;
+}
+
+export function linkAdvice(mainEnvPath: string | undefined): string {
+  return mainEnvPath
+    ? ` The main checkout's copy at ${mainEnvPath} has it. Link it: ln -sf ${mainEnvPath} .sandcastle/.env`
+    : "";
 }
 
 const PROTECTED_BRANCHES = ["main", "release"];
@@ -113,7 +128,9 @@ export function problemsFor(facts: Facts, image: string): string[] {
     );
   }
   if (facts.githubToken === "missing") {
-    problems.push("GH_TOKEN is missing from .sandcastle/.env.");
+    problems.push(
+      `GH_TOKEN is missing from .sandcastle/.env.${linkAdvice(facts.mainEnvPath)}`,
+    );
   } else if (facts.githubToken === "rejected") {
     problems.push(
       "GitHub rejected GH_TOKEN in .sandcastle/.env. The loop reads this clone's copy, not another checkout's. Regenerate the token and update this file.",
@@ -129,13 +146,15 @@ export function problemsFor(facts: Facts, image: string): string[] {
   }
   if (!facts.claudeAuth) {
     problems.push(
-      "No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY in .sandcastle/.env.",
+      `No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY in .sandcastle/.env.${linkAdvice(facts.mainEnvPath)}`,
     );
   }
   problems.push(...sandboxProblems(facts, image));
   if (facts.filterProblem) problems.push(facts.filterProblem);
   if (facts.laneProblem) problems.push(facts.laneProblem);
   problems.push(...(facts.groupingProblems ?? []));
+  const merged = mergedProblem(facts.branch, facts.pullRequest);
+  if (merged) problems.push(merged);
   return problems;
 }
 
@@ -309,10 +328,27 @@ function groupedTicketProblems(
   );
 }
 
+const ENV_PATH = fileURLToPath(new URL(".env", import.meta.url));
+
+function mainEnvWithWhatIsMissing(
+  env: Record<string, string>,
+): string | undefined {
+  const main = mainCheckout(process.cwd());
+  if (!main) return undefined;
+  const path = join(main, ".sandcastle", ".env");
+  if (resolve(path) === resolve(ENV_PATH) || !existsSync(path))
+    return undefined;
+  const theirs = parseEnv(readFileSync(path, "utf8"));
+  const gives =
+    (!env.GH_TOKEN && theirs.GH_TOKEN) ||
+    (!(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY) &&
+      (theirs.CLAUDE_CODE_OAUTH_TOKEN || theirs.ANTHROPIC_API_KEY));
+  return gives ? path : undefined;
+}
+
 export async function preflight(image: string): Promise<string[]> {
-  const envPath = fileURLToPath(new URL(".env", import.meta.url));
-  const env = existsSync(envPath)
-    ? parseEnv(readFileSync(envPath, "utf8"))
+  const env = existsSync(ENV_PATH)
+    ? parseEnv(readFileSync(ENV_PATH, "utf8"))
     : {};
   const chosen = configuredSandboxKind();
   const sandbox = "error" in chosen ? chosen : chosen.kind;
@@ -329,6 +365,8 @@ export async function preflight(image: string): Promise<string[]> {
     filterProblem: filterProblem(configuredFilter()),
     laneProblem: laneProblem(branch, configuredFilter()),
     groupingProblems: groupedTicketProblems(branch, env),
+    pullRequest: lookupPullRequest(branch, env.GH_TOKEN),
+    mainEnvPath: mainEnvWithWhatIsMissing(env),
     ...sandboxFacts(sandbox, image),
   };
   return problemsFor(facts, image);
