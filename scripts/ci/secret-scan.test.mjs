@@ -64,6 +64,25 @@ describe("secret scan, TOKEN_KEYS rule", {
   });
 });
 
+describe("secret scan --staged hands the staged diff to gitleaks", () => {
+  it("passes the staged flag and skips the shallow-clone check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "secret-fake-"));
+    dirs.push(dir);
+    const log = join(dir, "args.txt");
+    const fake = join(dir, "gitleaks");
+    writeFileSync(fake, `#!/bin/sh\necho "$@" >> "${log}"\nexit 0\n`, {
+      mode: 0o755,
+    });
+    const r = spawnSync("node", [scan, "--staged"], {
+      cwd: dir,
+      env: { ...env, PATH: `${dir}:${env.PATH}` },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0);
+    assert.match(readFileSync(log, "utf8"), /git --staged --config/);
+  });
+});
+
 describe("secret scan on staged changes (commit check)", {
   skip: !hasGitleaks && "gitleaks not installed",
 }, () => {
