@@ -15,7 +15,7 @@ export function decideShip(facts: ShipFacts): ShipDecision {
     return {
       ship: false,
       reason:
-        "not shipped: FACTORY_SHIP=off. Run factory ship when you are ready.",
+        "not shipped: FACTORY_SHIP=off. Run pnpm factory ship when you are ready.",
     };
   }
   if (NEVER_PUSHED.includes(facts.branch) || facts.branch === "") {

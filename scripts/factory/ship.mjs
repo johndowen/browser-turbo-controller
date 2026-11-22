@@ -21,7 +21,7 @@ export async function ship({ args, out }) {
   if (!git(root, "merge-base", "--is-ancestor", "origin/main", "HEAD").ok) {
     return {
       ok: false,
-      error: `refusing: ${branch} is behind origin/main. Run: factory sync`,
+      error: `refusing: ${branch} is behind origin/main. Run: pnpm factory sync`,
     };
   }
   const count = Number(
