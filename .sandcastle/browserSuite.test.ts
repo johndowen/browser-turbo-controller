@@ -63,3 +63,60 @@ describe("runBrowserSuite", () => {
     assert.match(result.summary, /still red/);
   });
 });
+
+import { shardCommand } from "./browserSuite.ts";
+
+describe("final suite environment", () => {
+  it("runs each shard inside the sandbox image on docker, not on the host", () => {
+    const c = shardCommand("docker", "img:1", "/w", 2, 4, 4202);
+    assert.equal(c.command, "docker");
+    assert.ok(c.args.includes("img:1"));
+    assert.ok(c.args.includes("--shard=2/4"));
+    assert.ok(c.args.includes("/w:/home/agent/workspace"));
+  });
+
+  it("stops with the environment as the cause when every shard fails to launch the browser", async () => {
+    let fixes = 0;
+    let runs = 0;
+    const lines: string[] = [];
+    const result = await runBrowserSuite({
+      retries: 2,
+      log: (l) => lines.push(l),
+      runShards: async (n) => {
+        runs++;
+        return Array.from({ length: n }, (_, i) => ({
+          shard: i + 1,
+          ok: false,
+          tail: "error while loading shared libraries: libnspr4.so: cannot open shared object file",
+        }));
+      },
+      runFixer: async () => {
+        fixes++;
+      },
+    });
+    assert.equal(result.pass, false);
+    assert.equal(fixes, 0);
+    assert.equal(runs, 1);
+    assert.match(lines.join("\n"), /environment is the cause/);
+  });
+
+  it("still sends an assertion failure to the fixer agent", async () => {
+    let fixes = 0;
+    let runs = 0;
+    await runBrowserSuite({
+      retries: 1,
+      runShards: async (n) => {
+        runs++;
+        return Array.from({ length: n }, (_, i) => ({
+          shard: i + 1,
+          ok: runs > 1,
+          tail: "expect(received).toBe(expected)",
+        }));
+      },
+      runFixer: async () => {
+        fixes++;
+      },
+    });
+    assert.equal(fixes, 1);
+  });
+});

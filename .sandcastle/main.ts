@@ -7,7 +7,11 @@ import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
-import { runBrowserSuite, type ShardResult } from "./browserSuite.ts";
+import {
+  runBrowserSuite,
+  type ShardResult,
+  shardCommand,
+} from "./browserSuite.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -299,18 +303,22 @@ function shipFacts() {
 function runShard(shard: number, total: number): Promise<ShardResult> {
   return new Promise((resolve) => {
     const lines: string[] = [];
-    const child = spawn(
-      "pnpm",
-      ["exec", "playwright", "test", `--shard=${shard}/${total}`],
-      {
-        env: {
-          ...process.env,
-          E2E_REUSE_BUILD: "1",
-          E2E_PORT: String(4200 + shard),
-          PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
-        },
-      },
+    const { command, args } = shardCommand(
+      chosen.kind,
+      IMAGE,
+      process.cwd(),
+      shard,
+      total,
+      4200 + shard,
     );
+    const child = spawn(command, args, {
+      env: {
+        ...process.env,
+        E2E_REUSE_BUILD: "1",
+        E2E_PORT: String(4200 + shard),
+        PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
+      },
+    });
     const keep = (chunk: Buffer) => {
       lines.push(...chunk.toString().split("\n"));
       if (lines.length > 80) lines.splice(0, lines.length - 80);

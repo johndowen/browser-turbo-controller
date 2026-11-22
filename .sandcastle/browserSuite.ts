@@ -2,6 +2,53 @@ const SHARDS = 4;
 
 export type ShardResult = { shard: number; ok: boolean; tail: string };
 
+const LAUNCH_ERROR =
+  /error while loading shared libraries|cannot open shared object file|browserType\.launch|Executable doesn't exist|Host system is missing dependencies|Failed to launch/i;
+
+export function isBrowserLaunchFailure(tail: string): boolean {
+  return LAUNCH_ERROR.test(tail);
+}
+
+export function shardCommand(
+  kind: "docker" | "seatbelt" | "bwrap",
+  image: string,
+  workspace: string,
+  shard: number,
+  total: number,
+  port: number,
+): { command: string; args: string[] } {
+  const playwright = [
+    "pnpm",
+    "exec",
+    "playwright",
+    "test",
+    `--shard=${shard}/${total}`,
+  ];
+  if (kind !== "docker")
+    return { command: playwright[0] as string, args: playwright.slice(1) };
+  return {
+    command: "docker",
+    args: [
+      "run",
+      "--rm",
+      "-v",
+      `${workspace}:/home/agent/workspace`,
+      "-w",
+      "/home/agent/workspace",
+      "-e",
+      "E2E_REUSE_BUILD=1",
+      "-e",
+      `E2E_PORT=${port}`,
+      "-e",
+      `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report-${shard}`,
+      "--entrypoint",
+      playwright[0] as string,
+      image,
+      ...playwright.slice(1),
+    ],
+  };
+}
+
 export type BrowserSuiteDeps = {
   runShards: (total: number) => Promise<ShardResult[]>;
   runFixer: (notes: string) => Promise<void>;
@@ -18,7 +65,7 @@ function failureSummary(results: ShardResult[]): string {
 
 export async function runBrowserSuite(
   deps: BrowserSuiteDeps,
-): Promise<{ pass: boolean; summary: string }> {
+): Promise<{ pass: boolean; summary: string; environment?: boolean }> {
   let summary = "";
   for (let attempt = 0; attempt <= deps.retries; attempt++) {
     const results = await deps.runShards(SHARDS);
@@ -28,6 +75,11 @@ export async function runBrowserSuite(
       return { pass: true, summary: "" };
     }
     deps.log?.(`Browser suite: failed\n${summary}`);
+    if (results.every((r) => !r.ok && isBrowserLaunchFailure(r.tail))) {
+      const reason = `Browser suite: the environment is the cause, not a test: every shard failed to launch the browser. No fixer agent was run and nothing is retried.\n${summary}`;
+      deps.log?.(reason);
+      return { pass: false, summary: reason, environment: true };
+    }
     if (attempt === deps.retries) break;
     await deps.runFixer(summary);
   }
