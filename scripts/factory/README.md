@@ -78,3 +78,11 @@ Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastl
 ## Smoke check
 
 `.sandcastle/smoke.ts` drives the loop (plan, implement, review, every registered gate, merge) over a fixture ticket with a stub agent, in `pnpm test:factory` (so in `pnpm check` and CI) and in the loop's own preflight (a failure prints `smoke: stage <name> broke: prompt <file>: argument <X> is empty`). A prompt argument left empty or unpassed, or a gate that throws, fails it by name. Run it alone with `pnpm exec tsx .sandcastle/smoke.ts`.
+
+## The final browser suite and the host
+
+On Docker the loop's final browser suite runs each shard inside the sandbox image, so the host needs no Chromium or its system libraries. If every shard fails to launch the browser, the loop stops with a line naming the environment as the cause, runs no fixer agent and does not retry.
+
+## Writing a fake secret in a test
+
+The pre-commit hook (`lefthook.yml`) runs `node scripts/ci/secret-scan.mjs --staged`: the same scan and `.gitleaks.toml` as CI, over the staged changes, so a token-like value is refused (with its file and line) before it enters history. Write a fake secret as a clearly fake, low-entropy placeholder (`"fake-token"`, `TOKEN_KEYS=1:<base64>`) or build it when the test runs (`randomBytes(32).toString("base64")`). Never type a realistic key next to a key-like name, and never add a `.gitleaksignore` entry or a rule for it.

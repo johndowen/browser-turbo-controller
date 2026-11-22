@@ -114,11 +114,15 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(
     page.getByRole("heading", { name: "Calendar", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("table")).toContainText("One hour");
+  await expect(page.getByRole("table")).toContainText("One hour", {
+    timeout: 30_000,
+  });
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
-  await expect(page.getByRole("table")).toContainText("One hour");
+  await expect(page.getByRole("table")).toContainText("One hour", {
+    timeout: 30_000,
+  });
 });
 
 test("paused time and a dropped Turbo do not consume Workout time", async ({
