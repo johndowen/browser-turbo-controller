@@ -120,6 +120,12 @@
     "incident": "#668"
   },
   {
+    "name": "The factory never merges on red CI, waits for CI only up to a limit, and retries red a set number of times",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#667"
+  },
+  {
     "name": "Error reports carry nothing about the Rider",
     "kind": "mechanical",
     "check": "unit-tests",

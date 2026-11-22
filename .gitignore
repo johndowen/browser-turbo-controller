@@ -18,3 +18,4 @@ e2e/.state/
 .dev-cert/
 live/result.md
 live/evidence/
+.sandcastle/pr-stage.json

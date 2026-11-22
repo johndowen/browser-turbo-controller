@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -374,6 +374,19 @@ function shipIfFinished() {
       },
     );
     console.log(out.trim());
+    const pr = out.trim().split("\n").pop() ?? "";
+    if (/^https?:/.test(pr) && process.env.FACTORY_WATCH !== "off") {
+      const watched = spawnSync(
+        "pnpm",
+        ["exec", "tsx", ".sandcastle/prWatch.ts", pr],
+        {
+          stdio: "inherit",
+        },
+      );
+      console.log(
+        `Ship: pull request watch ended with status ${watched.status}`,
+      );
+    }
   } catch (error) {
     console.log(`Ship: failed, nothing more is pushed. ${error}`);
   }
