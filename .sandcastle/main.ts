@@ -12,6 +12,7 @@ import {
   runBrowserSuite,
   type ShardResult,
   shardCommand,
+  shardDirs,
 } from "./browserSuite.ts";
 import { runCiChecks } from "./ciChecks.ts";
 import {
@@ -319,8 +320,8 @@ function runShard(shard: number, total: number): Promise<ShardResult> {
         ...process.env,
         E2E_REUSE_BUILD: "1",
         E2E_PORT: String(port),
-        PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
-        E2E_OUTPUT_DIR: `test-results-${shard}`,
+        PLAYWRIGHT_HTML_OUTPUT_DIR: shardDirs(shard).report,
+        E2E_OUTPUT_DIR: shardDirs(shard).results,
       },
     });
     const keep = (chunk: Buffer) => {

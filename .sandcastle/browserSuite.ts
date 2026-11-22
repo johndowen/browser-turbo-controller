@@ -9,6 +9,16 @@ export function isBrowserLaunchFailure(tail: string): boolean {
   return LAUNCH_ERROR.test(tail);
 }
 
+export function shardDirs(shard: number): {
+  results: string;
+  report: string;
+} {
+  return {
+    results: `test-results-${shard}`,
+    report: `playwright-report-${shard}`,
+  };
+}
+
 export function shardCommand(
   kind: "docker" | "seatbelt" | "bwrap",
   image: string,
@@ -17,6 +27,7 @@ export function shardCommand(
   total: number,
   port: number,
 ): { command: string; args: string[] } {
+  const dirs = shardDirs(shard);
   const playwrightArgs = ["test", `--shard=${shard}/${total}`];
   if (kind !== "docker")
     return { command: "pnpm", args: ["exec", "playwright", ...playwrightArgs] };
@@ -34,9 +45,9 @@ export function shardCommand(
       "-e",
       `E2E_PORT=${port}`,
       "-e",
-      `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report-${shard}`,
+      `PLAYWRIGHT_HTML_OUTPUT_DIR=${dirs.report}`,
       "-e",
-      `E2E_OUTPUT_DIR=test-results-${shard}`,
+      `E2E_OUTPUT_DIR=${dirs.results}`,
       "--entrypoint",
       "pnpm",
       image,
@@ -57,7 +68,10 @@ export type BrowserSuiteDeps = {
 function failureSummary(results: ShardResult[]): string {
   return results
     .filter((r) => !r.ok)
-    .map((r) => `Shard ${r.shard} of ${results.length} failed:\n${r.tail}`)
+    .map(
+      (r) =>
+        `Shard ${r.shard} of ${results.length} failed (results in ${shardDirs(r.shard).results}):\n${r.tail}`,
+    )
     .join("\n\n");
 }
 

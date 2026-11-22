@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   runBrowserSuite,
   type ShardResult,
   shardCommand,
+  shardDirs,
 } from "./browserSuite.ts";
 
 const green = (n: number): ShardResult[] =>
@@ -46,7 +48,10 @@ describe("runBrowserSuite", () => {
     assert.equal(result.pass, true);
     assert.equal(runs, 2);
     assert.equal(notes.length, 1);
-    assert.match(notes[0] ?? "", /Shard 2 of 4 failed:\nboom in ride/);
+    assert.match(
+      notes[0] ?? "",
+      /Shard 2 of 4 failed \(results in test-results-2\):\nboom in ride/,
+    );
   });
 
   it("reports failure after the agent retries run out", async () => {
@@ -120,5 +125,46 @@ describe("final suite environment", () => {
       },
     });
     assert.equal(fixes, 1);
+  });
+});
+
+describe("shard output folders", () => {
+  const env = (shard: number) => {
+    const a = shardCommand("docker", "img", "/w", shard, 4, 4200 + shard).args;
+    return a.filter(
+      (x) =>
+        x.startsWith("E2E_OUTPUT_DIR=") ||
+        x.startsWith("PLAYWRIGHT_HTML_OUTPUT_DIR="),
+    );
+  };
+
+  it("gives no two shards the same results or artifacts folder", () => {
+    const all = [1, 2, 3, 4].flatMap(env);
+    assert.equal(all.length, 8);
+    assert.equal(new Set(all).size, 8);
+  });
+
+  it("names the shard in its folder and in the report sent to the fixer", async () => {
+    assert.equal(shardDirs(3).results, "test-results-3");
+    assert.ok(env(3).includes("E2E_OUTPUT_DIR=test-results-3"));
+    const notes: string[] = [];
+    await runBrowserSuite({
+      retries: 1,
+      runShards: async (n) => {
+        const r = green(n);
+        if (notes.length === 0) r[2] = { shard: 3, ok: false, tail: "x" };
+        return r;
+      },
+      runFixer: async (n) => {
+        notes.push(n);
+      },
+    });
+    assert.match(notes[0] ?? "", /test-results-3/);
+  });
+
+  it("ignores every shard folder in git so none leaves uncommitted files", () => {
+    const ignore = readFileSync(".gitignore", "utf8").split("\n");
+    assert.ok(ignore.includes("test-results*/"));
+    assert.ok(ignore.includes("playwright-report*/"));
   });
 });
