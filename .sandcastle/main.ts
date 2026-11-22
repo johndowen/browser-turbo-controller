@@ -320,6 +320,7 @@ function runShard(shard: number, total: number): Promise<ShardResult> {
         E2E_REUSE_BUILD: "1",
         E2E_PORT: String(port),
         PLAYWRIGHT_HTML_OUTPUT_DIR: `playwright-report-${shard}`,
+        E2E_OUTPUT_DIR: `test-results-${shard}`,
       },
     });
     const keep = (chunk: Buffer) => {

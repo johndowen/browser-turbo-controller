@@ -35,6 +35,8 @@ export function shardCommand(
       `E2E_PORT=${port}`,
       "-e",
       `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report-${shard}`,
+      "-e",
+      `E2E_OUTPUT_DIR=test-results-${shard}`,
       "--entrypoint",
       "pnpm",
       image,
