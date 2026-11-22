@@ -29,6 +29,7 @@ import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
+import { runSecretScan } from "./secretScan.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
 import { runStageRetryingStall } from "./stall.ts";
@@ -370,6 +371,35 @@ async function finalBrowserSuite() {
   if (!result.pass) loopFailed = true;
 }
 
+async function finalSecretScan() {
+  if (loopFailed || !drained) return;
+  const result = await runSecretScan({
+    retries: GATE_RETRIES,
+    log: console.log,
+    scan: () => {
+      const run = spawnSync("node", ["scripts/ci/secret-scan.mjs"], {
+        encoding: "utf8",
+      });
+      const tail = `${run.stdout ?? ""}${run.stderr ?? ""}`.slice(-4000);
+      return { ok: run.status === 0, tail };
+    },
+    runFixer: async (findings) => {
+      await sandcastle.run({
+        hooks,
+        branchStrategy: { type: "merge-to-head" },
+        sandbox: await provider(),
+        name: "implementer",
+        idleTimeoutSeconds: idleSecondsFor("implementer"),
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(WORKER_MODEL),
+        promptFile: "./.sandcastle/secret-fix-prompt.md",
+        promptArgs: { FAILURES: findings },
+      });
+    },
+  });
+  if (!result.pass) loopFailed = true;
+}
+
 function shipIfFinished() {
   const decision = decideShip(shipFacts());
   console.log(`\nShip: ${decision.reason}`);
@@ -588,6 +618,8 @@ try {
 }
 
 await finalBrowserSuite();
+
+await finalSecretScan();
 
 shipIfFinished();
 

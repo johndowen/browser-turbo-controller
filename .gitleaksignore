@@ -7,3 +7,6 @@
 96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:179
 96980826d2b57c96731c9ea43befb770ae129278:scripts/ci/live-check.test.mjs:stripe-access-token:191
 140cce8282c815b87b64c6c93909e6932c009598:.sandcastle/spotifyEnv.test.ts:generic-api-key:10
+
+# Made-up token in the notification test, proving secrets are redacted (.sandcastle/notify.test.ts). Not a real secret.
+43172e4d2be5b4015e93072f2ee608710746cc12:.sandcastle/notify.test.ts:generic-api-key:83
