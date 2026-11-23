@@ -196,4 +196,18 @@ describe("Port reporter", () => {
     assert.equal(s.logs.length, 1);
     assert.match(s.logs[0] as string, /PORT_CLIENT_SECRET/);
   });
+
+  it("the factory README lists each field sent and why", async () => {
+    const { readFileSync } = await import("node:fs");
+    const readme = readFileSync(
+      new URL("../scripts/factory/README.md", import.meta.url),
+      "utf8",
+    );
+    const section = readme.slice(
+      readme.indexOf("## What the factory sends to Port"),
+    );
+    for (const field of [...TICKET_FIELDS, ...FACTORY_FIELDS, "pullRequest"]) {
+      assert.ok(section.includes(`\`${field}\``), `README missing ${field}`);
+    }
+  });
 });
