@@ -1,10 +1,16 @@
 name: Live check
 
 on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit that was deployed
+        type: string
+        required: false
   workflow_dispatch:
     inputs:
       sha:
-        description: Commit that was deployed (set by the Deploy workflow)
+        description: Commit that was deployed
         required: false
 
 concurrency:

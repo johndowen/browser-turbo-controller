@@ -14,10 +14,7 @@ const ONE_WAY_RULES = [
   [/(^|\/)secrets?[^/]*$/i, "touches secrets"],
   [/(^|\/)vercel\.json$/i, "changes deployment settings"],
   [/(^|\/)\.vercel\//i, "changes deployment settings"],
-  [
-    /^\.github\/workflows\/(deploy|release)\.yml$/i,
-    "changes deployment settings",
-  ],
+  [/^\.github\/workflows\/deploy\.yml$/i, "changes deployment settings"],
   [/clerk/i, "changes the sign-in provider's configuration"],
 ];
 

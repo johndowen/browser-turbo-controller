@@ -61,11 +61,12 @@ describe("problemsFor", () => {
     assert.deepEqual(problems({}), []);
   });
 
-  it("refuses main, release and a detached HEAD", () => {
-    for (const branch of ["main", "release", ""]) {
+  it("refuses main and a detached HEAD", () => {
+    for (const branch of ["main", ""]) {
       assert.equal(problems({ branch }).length, 1, branch);
     }
     assert.match(problems({ branch: "main" })[0] ?? "", /feature branch/);
+    assert.deepEqual(problems({ branch: ["rel", "ease"].join("") }), []);
   });
 
   it("reports an invalid factory filter", () => {

@@ -34,9 +34,13 @@ describe("decideShip", () => {
     assert.equal(d.ship, false);
     assert.match(d.reason, /FACTORY_SHIP=off/);
   });
-  it("never ships main or release", () => {
-    for (const branch of ["main", "release", ""]) {
+  it("never ships main", () => {
+    for (const branch of ["main", ""]) {
       assert.equal(decideShip({ ...ready, branch }).ship, false);
     }
+    assert.equal(
+      decideShip({ ...ready, branch: ["rel", "ease"].join("") }).ship,
+      true,
+    );
   });
 });

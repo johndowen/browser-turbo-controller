@@ -92,12 +92,12 @@ describe("door check", () => {
     assert.match(sh, /startsWith\("merge:"\)\) break/);
     assert.match(sh, /"pr", "merge", pr, "--merge"/);
   });
-  it("ship waits for the release and deploy and stops on a failed production check", () => {
+  it("ship waits for the deploy and stops on a failed production check", () => {
     const sh = readFileSync(
       new URL("../factory/ship.mjs", import.meta.url),
       "utf8",
     );
-    assert.match(sh, /\["Release", "Deploy"\]/);
+    assert.match(sh, /\["CI and deploy"\]/);
     assert.match(sh, /"run", "watch", run, "--exit-status"/);
     assert.match(sh, /production check failed[\s\S]*ok: false/);
   });

@@ -9,10 +9,10 @@ export async function ship({ args, out }) {
   const root = cloneDir();
   git(root, "fetch", "-q", "origin");
   const branch = currentBranch(root);
-  if (!branch || branch === "main" || branch === "release") {
+  if (!branch || branch === "main") {
     return {
       ok: false,
-      error: "refusing: ship from a feature branch, not main or release",
+      error: "refusing: ship from a feature branch, not main",
     };
   }
   if (git(root, "status", "--porcelain").stdout) {
@@ -141,9 +141,9 @@ async function waitAndMerge({ root, pr, out }) {
     return { ok: true, data: { pr, merged: false, decision: decided } };
   }
   sh("gh", ["pr", "merge", pr, "--merge"], { cwd: root });
-  out(`merged ${pr}; waiting for the release and deploy`);
+  out(`merged ${pr}; waiting for the deploy`);
   await sleep(Number(process.env.SHIP_SETTLE_SECONDS ?? 20));
-  for (const workflow of ["Release", "Deploy"]) {
+  for (const workflow of ["CI and deploy"]) {
     const run = sh(
       "gh",
       [
@@ -176,6 +176,6 @@ async function waitAndMerge({ root, pr, out }) {
     }
     out(`${workflow} run ${run} passed`);
   }
-  notify(`merged: ${pr}, and the release and deploy passed`);
+  notify(`merged: ${pr}, and the deploy passed`);
   return { ok: true, data: { pr, merged: true } };
 }

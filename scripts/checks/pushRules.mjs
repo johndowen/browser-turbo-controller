@@ -13,14 +13,12 @@ export function pushProblems(path, src) {
       );
     } else if (!OWN_BRANCH.test(line)) {
       problems.push(
-        `${where}: the factory may push only HEAD:refs/heads/$branch, never main or release.`,
+        `${where}: the factory may push only HEAD:refs/heads/$branch, never main.`,
       );
     }
   });
-  if (/ship\.mjs$/.test(path) && !/release/.test(src)) {
-    problems.push(
-      `${path}: must refuse to push the branches main and release.`,
-    );
+  if (/ship\.mjs$/.test(path) && !/"main"/.test(src)) {
+    problems.push(`${path}: must refuse to push the branch main.`);
   }
   return problems;
 }

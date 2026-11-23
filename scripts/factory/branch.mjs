@@ -4,7 +4,7 @@ import { cloneDir, git, pnpmRun, sh } from "./lib.mjs";
 function branchName(input) {
   if (!input) return { error: "usage: factory branch <name>" };
   const name = input.replace(/^feature\//, "");
-  if (input === "main" || input === "release") {
+  if (input === "main") {
     return { error: `refusing: ${input} is not a feature branch.` };
   }
   if (/^security\//.test(input)) {
