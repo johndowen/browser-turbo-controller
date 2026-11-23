@@ -160,7 +160,7 @@ export async function runMerge<Result extends StageResult>(
   });
 }
 
-export async function runMergeSurvivingIdle<Result extends StageResult>(
+export async function runMergeSurvivingWatchdog<Result extends StageResult>(
   deps: { runStage: (call: StageCall) => Promise<Result> },
   issues: Issue[],
   log: (line: string) => void = console.log,

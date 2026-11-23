@@ -29,7 +29,7 @@ import {
   latestTraceability,
   type RedRun,
 } from "./gates.ts";
-import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
+import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
@@ -653,7 +653,7 @@ try {
       continue;
     }
 
-    const merge = await runMergeSurvivingIdle(
+    const merge = await runMergeSurvivingWatchdog(
       {
         runStage: async (call) =>
           watched("merger", "-", async (signal, logging) =>
