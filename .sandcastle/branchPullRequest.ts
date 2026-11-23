@@ -37,7 +37,7 @@ export function mergedProblem(
   pr: BranchPullRequest | null | undefined,
 ): string | null {
   if (pr?.state !== "MERGED") return null;
-  return `The pull request of ${branch} (#${pr.number}) has already merged, so new work here would never ship. Start a fresh branch: scripts/new-worktree.sh feature/<name>.`;
+  return `The pull request of ${branch} (#${pr.number}) has already merged, so new work here would never ship. Start a fresh branch: pnpm factory branch <name>.`;
 }
 
 export function openNotice(
@@ -52,7 +52,7 @@ export function statusLine(pr: BranchPullRequest | null | undefined): string {
   if (pr.state === "OPEN")
     return `pull request: #${pr.number} open (new tickets will join it)`;
   if (pr.state === "MERGED")
-    return `pull request: #${pr.number} merged (start a fresh branch with scripts/new-worktree.sh feature/<name>)`;
+    return `pull request: #${pr.number} merged (start a fresh branch with pnpm factory branch <name>)`;
   return `pull request: #${pr.number} closed`;
 }
 

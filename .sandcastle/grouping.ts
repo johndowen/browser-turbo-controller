@@ -62,7 +62,7 @@ export function groupingProblems(
   const problems: string[] = [];
   if (mine.length === 0) {
     problems.push(
-      `No ready-for-agent ticket assigned to you is grouped to ${branch}. Group tickets with scripts/factory/group.sh ${branch} <ticket numbers>.`,
+      `No ready-for-agent ticket assigned to you is grouped to ${branch}. Group tickets with pnpm factory group ${branch} <ticket numbers>.`,
     );
   }
   for (const t of mine) {
