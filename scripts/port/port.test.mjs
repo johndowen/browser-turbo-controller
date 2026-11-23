@@ -47,7 +47,7 @@ const oldBlueprint = () => ({
 });
 
 describe("port configuration", () => {
-  it("holds ticketResolution with the existing and the added fields", () => {
+  it("The repo holds Port's configuration for `ticketResolution`, keeping its existing identifier and fields (status, stage, priority, attempt count, machine, duration, started, finished, last heartbeat, error message, build log, links to the pull request, issue and repository) and adding: ticket number, branch, gate retries, failed gates, agent runs, output tokens, first pass (yes or no), last progress time and factory id", () => {
     const names = Object.keys(desired.schema.properties);
     for (const n of [
       "status",
@@ -81,7 +81,7 @@ describe("port configuration", () => {
     assert.equal(desired.identifier, "ticketResolution");
   });
 
-  it("applying to a Port that already has ticketResolution changes only what differs, deletes no entity, and a second apply changes nothing", async () => {
+  it("A test shows applying the configuration to a Port that already has `ticketResolution` changes only what differs, deletes no entity, and applying it twice changes nothing the second time", async () => {
     const { state, client } = fakePort(oldBlueprint());
     const first = await applyBlueprint(client, desired);
     assert.equal(first.action, "updated");
@@ -112,7 +112,7 @@ describe("port configuration", () => {
     assert.equal(state.writes.length, writes);
   });
 
-  it("holds a repository health scorecard with the four rules", () => {
+  it("The repo holds a repository health scorecard: default branch CI green, no open secret-scanning alert, no open code-scanning alert, and no Dependabot alert older than 7 days", () => {
     const card = JSON.parse(readFileSync("port/scorecard.json", "utf8"));
     assert.deepEqual(
       card.rules.map((r) => r.identifier),
@@ -136,7 +136,7 @@ describe("scheduled factory check", () => {
     properties: { factoryId: "f1", ...properties },
   });
 
-  it("flags a heartbeat older than three intervals, stale progress, and a factory never registered", () => {
+  it("The repo holds a scheduled check that flags a factory whose heartbeat is older than three intervals, whose last progress time is older than its limit, or that was requested and never registered", () => {
     const stale = findProblems(
       [entity({ status: "running", lastHeartbeat: ago(200) })],
       limits,
@@ -183,7 +183,7 @@ describe("port credentials", () => {
     PORT_CLIENT_SECRET: "secret-value-456",
   };
 
-  it("fails clearly, naming the missing credential", () => {
+  it("A workflow applies the configuration when it changes on `main`, using Port credentials stored as repo secrets, and fails clearly if a credential is missing", () => {
     assert.throws(
       () => requireCredentials({ PORT_CLIENT_ID: "x" }),
       /PORT_CLIENT_SECRET/,
@@ -191,7 +191,7 @@ describe("port credentials", () => {
     assert.throws(() => createClient({}), /PORT_CLIENT_ID, PORT_CLIENT_SECRET/);
   });
 
-  it("shows no Port credential in output or errors", async () => {
+  it("A test shows no Port credential appears in the repo, in logs or in the workflow output: output and errors", async () => {
     assert.equal(
       redact(`oops ${env.PORT_CLIENT_SECRET} ${env.PORT_CLIENT_ID}`, env),
       "oops [redacted] [redacted]",
