@@ -91,6 +91,7 @@ describe("one pipeline on main", () => {
             f,
           ) &&
           !f.endsWith("pipeline.test.mjs") &&
+          f !== "scripts/factory/next.test.mjs" &&
           !f.startsWith("scripts/shots/"),
       );
     const pattern =

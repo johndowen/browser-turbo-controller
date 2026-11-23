@@ -49,6 +49,12 @@ describe("CI and the shared check list", () => {
       );
   });
 
+  it("ci.yml deploys after the gate in one run and has no Release skip input", () => {
+    assert.ok(!ci.includes("skip-tree-checks"));
+    assert.ok(jobText("deploy").includes("gate"));
+    assert.ok(jobText("live-check").includes("deploy"));
+  });
+
   it("the gate waits for every check", () => {
     const gate = jobText("gate");
     for (const c of CHECKS)

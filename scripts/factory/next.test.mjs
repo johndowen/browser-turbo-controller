@@ -47,14 +47,14 @@ describe("factory next", () => {
     assert.deepEqual(calls.started, ["feature/d"]);
   });
 
-  it("never starts a second branch, main, a security lane or a branch with no ready ticket", async () => {
+  it("never starts a second branch, main, release, a security lane or a branch with no ready ticket", async () => {
     const running = deps({
       isRunning: () => true,
       listTickets: () => [t("feature/a")],
     });
     assert.equal((await runNext(running.d)).action, "busy");
     assert.deepEqual(running.calls.started, []);
-    for (const bad of ["main", "security/x"]) {
+    for (const bad of ["main", "release", "security/x"]) {
       assert.equal(pickNextBranch([t(bad)]), undefined);
     }
     assert.equal(

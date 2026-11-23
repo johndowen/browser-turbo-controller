@@ -313,7 +313,7 @@ describe("the other verbs do what the scripts did", () => {
   });
   it("ship refuses main and a branch behind origin/main", () => {
     const { work } = repo();
-    assert.match(factory(work, ["ship"]).stderr, /not main/);
+    assert.match(factory(work, ["ship"]).stderr, /not main$/m);
     git(work, "checkout", "-qb", "feature/x");
     git(work, "push", "-q", "origin", "HEAD:refs/heads/other");
     writeFileSync(join(work, "z.txt"), "z");

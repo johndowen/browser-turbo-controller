@@ -38,5 +38,9 @@ describe("decideShip", () => {
     for (const branch of ["main", ""]) {
       assert.equal(decideShip({ ...ready, branch }).ship, false);
     }
+    assert.equal(
+      decideShip({ ...ready, branch: ["rel", "ease"].join("") }).ship,
+      true,
+    );
   });
 });

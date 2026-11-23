@@ -26,5 +26,9 @@ describe("pushRules", () => {
   });
   it("requires ship.mjs to refuse main", () => {
     assert.equal(pushProblems("scripts/factory/ship.mjs", "echo hi").length, 1);
+    assert.deepEqual(
+      pushProblems("scripts/factory/ship.mjs", 'branch === "main"'),
+      [],
+    );
   });
 });
