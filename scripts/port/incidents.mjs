@@ -3,7 +3,15 @@ import { createClient, missingCredentials, redact } from "./client.mjs";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEPLOYMENT_BLUEPRINT = "githubDeployment";
 
-export function isFixPullRequest(pr) {
+function updateDeployment(client, deployment, properties) {
+  return client.call(
+    "PATCH",
+    `/blueprints/${DEPLOYMENT_BLUEPRINT}/entities/${deployment}`,
+    { properties },
+  );
+}
+
+function isFixPullRequest(pr) {
   const labels = (pr.labels ?? []).map((l) => l.name ?? l);
   return labels.includes("fix") || /^fix(\(.+\))?!?:/i.test(pr.title ?? "");
 }
@@ -45,14 +53,14 @@ export async function openIncident({
   return { opened: true, issue };
 }
 
-export function minutesToRestore(createdAt, closedAt) {
+function minutesToRestore(createdAt, closedAt) {
   return Math.max(
     0,
     Math.round((Date.parse(closedAt) - Date.parse(createdAt)) / 60000),
   );
 }
 
-export function deploymentFromBody(body) {
+function deploymentFromBody(body) {
   return /^Deployment: (\S+)$/m.exec(body ?? "")?.[1];
 }
 
@@ -60,11 +68,10 @@ export async function recordRestore({ client, issue }) {
   const deployment = deploymentFromBody(issue.body);
   if (!deployment || deployment === "unknown") return { recorded: false };
   const timeToRestore = minutesToRestore(issue.createdAt, issue.closedAt);
-  await client.call(
-    "PATCH",
-    `/blueprints/${DEPLOYMENT_BLUEPRINT}/entities/${deployment}`,
-    { properties: { timeToRestore, restoredAt: issue.closedAt } },
-  );
+  await updateDeployment(client, deployment, {
+    timeToRestore,
+    restoredAt: issue.closedAt,
+  });
   return { recorded: true, timeToRestore };
 }
 
@@ -82,11 +89,7 @@ export async function reportDeployment({
   }
   try {
     const client = createClient(env, fetchImpl);
-    await client.call(
-      "PATCH",
-      `/blueprints/${DEPLOYMENT_BLUEPRINT}/entities/${deployment}`,
-      { properties: { status: result } },
-    );
+    await updateDeployment(client, deployment, { status: result });
     return { reported: true };
   } catch (error) {
     log(`Port deploy report failed: ${redact(error.message, env)}`);
