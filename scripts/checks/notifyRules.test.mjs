@@ -3,14 +3,14 @@ import { describe, it } from "node:test";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 
 const ship = (tail) =>
-  `notify() {\n  node notify.ts "$1"\n}\n\n\n\n\n\n${tail}`;
+  `const notify = (m) => {\n  run("notify.ts", m);\n};\n\n\n\n\n\n${tail}`;
 
 describe("ownerNotifyProblems", () => {
   it("fails a ship stop path that skips notify", () => {
     assert.equal(
       ownerNotifyProblems(
-        "scripts/factory/ship.sh",
-        ship("x || { echo a; exit 1; }"),
+        "scripts/factory/ship.mjs",
+        ship("return { ok: false, error: a };"),
       ).length,
       1,
     );
@@ -18,8 +18,8 @@ describe("ownerNotifyProblems", () => {
   it("accepts a stop path that notifies", () => {
     assert.deepEqual(
       ownerNotifyProblems(
-        "scripts/factory/ship.sh",
-        ship('x || { notify "red"; exit 1; }'),
+        "scripts/factory/ship.mjs",
+        ship('notify("red");\nreturn { ok: false, error: a };'),
       ),
       [],
     );
@@ -27,8 +27,8 @@ describe("ownerNotifyProblems", () => {
   it("fails a notify that bypasses the one function", () => {
     assert.equal(
       ownerNotifyProblems(
-        "scripts/factory/ship.sh",
-        "notify() {\n osascript\n}\n",
+        "scripts/factory/ship.mjs",
+        "const notify = (m) => {\n osascript\n};\n",
       ).length,
       1,
     );

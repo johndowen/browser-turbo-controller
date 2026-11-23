@@ -5,14 +5,19 @@ import { describe, it } from "node:test";
 describe("supervision after a reboot", () => {
   it("supervision resumes by itself after a reboot through an @reboot entry running launch resume", () => {
     const out = execFileSync(
-      "bash",
-      ["scripts/factory/install-supervision.sh", "--print"],
+      "node",
+      [
+        "scripts/factory/factory.mjs",
+        "launch",
+        "--install-supervision",
+        "--print",
+      ],
       {
         encoding: "utf8",
         env: { ...process.env, FACTORY_CLONE: process.cwd() },
       },
     );
     assert.match(out, /^@reboot /);
-    assert.match(out, /scripts\/factory\/launch\.sh --resume/);
+    assert.match(out, /scripts\/factory\/factory\.mjs launch --resume/);
   });
 });

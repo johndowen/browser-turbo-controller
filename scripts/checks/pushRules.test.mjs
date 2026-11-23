@@ -24,7 +24,7 @@ describe("pushRules", () => {
       1,
     );
   });
-  it("requires ship.sh to refuse release", () => {
-    assert.equal(pushProblems("scripts/factory/ship.sh", "echo hi").length, 1);
+  it("requires ship.mjs to refuse release", () => {
+    assert.equal(pushProblems("scripts/factory/ship.mjs", "echo hi").length, 1);
   });
 });

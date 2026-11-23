@@ -17,7 +17,7 @@ export function pushProblems(path, src) {
       );
     }
   });
-  if (/ship\.sh$/.test(path) && !/release/.test(src)) {
+  if (/ship\.mjs$/.test(path) && !/release/.test(src)) {
     problems.push(
       `${path}: must refuse to push the branches main and release.`,
     );

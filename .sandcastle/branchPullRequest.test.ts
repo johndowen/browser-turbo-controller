@@ -33,7 +33,7 @@ describe("branch pull request in preflight", () => {
     );
     assert.equal(found.length, 1);
     assert.match(found[0], /#12.*already merged/);
-    assert.match(found[0], /scripts\/new-worktree\.sh feature\/<name>/);
+    assert.match(found[0], /pnpm factory branch <name>/);
   });
 
   it("lets a branch with an open pull request launch, saying work joins it", () => {
