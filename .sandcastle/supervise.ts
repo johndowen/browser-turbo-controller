@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { logSlug } from "../scripts/factory/verdict.mjs";
+import { createReporter } from "./keeper.ts";
 import { notifyOwner } from "./notify.ts";
 import {
   describeState,
@@ -66,6 +67,16 @@ if (process.argv.includes("--status")) {
 }
 
 mkdirSync(dir, { recursive: true });
+function notifyServiceManager(state: string) {
+  if (process.env.NOTIFY_SOCKET)
+    spawn("systemd-notify", [state], { stdio: "ignore" });
+}
+
+const reporter = createReporter({
+  notifyAlive: () => notifyServiceManager("WATCHDOG=1"),
+});
+notifyServiceManager("--ready");
+setInterval(() => reporter.tick(), 60_000).unref();
 const end = await supervise({
   runLoop: () =>
     new Promise((resolve) => {
@@ -75,6 +86,7 @@ const end = await supervise({
       });
       const keep = (chunk: Buffer) => {
         process.stdout.write(chunk);
+        reporter.sawOutput(chunk.toString());
         tail = (tail + chunk.toString()).split("\n").slice(-30).join("\n");
       };
       child.stdout.on("data", keep);

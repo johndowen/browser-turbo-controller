@@ -97,3 +97,32 @@ The pre-commit hook (`lefthook.yml`) runs `node scripts/ci/secret-scan.mjs --sta
 `pnpm factory next` is what runs when a branch has shipped and the factory is idle. It finds the `feature/*` branch whose grouped tickets are `ready-for-agent`, unblocked and not `security`, picks by priority (P0 first to P3), creates its worktree with `branch` and runs `launch` there. It does nothing while a loop runs, never starts `main`, `release` or a security lane, and ends with one log line when nothing is ready. After three failed starts in a row it stops and notifies the owner once (`pnpm factory next --reset` clears the count).
 
 **Daily cap.** `FACTORY_DAILY_OUTPUT_TOKENS` (in `.sandcastle/factory.env`; default 5000000) caps output tokens per day, read from `~/factory-usage.json`. At the cap no new branch starts and the owner is notified once that day. Logic in `scripts/factory/next.mjs`, tests in `next.test.mjs`.
+
+## The factory log
+
+One log, `~/factory.log` (`FACTORY_LOG` overrides), append only; every line is `<time> <type> <step> <#ticket> [kind] <text>`. Types: `start` (the loop writes one for every step before it launches it, so a step that never begins still shows), `progress` and `output` (anything else). A **progress line** is a `progress` line with a kind: `command` (a command result), `commit`, `test` (a test or gate result) or `end` (the outcome of a step). `pnpm factory logs` prints it, `pnpm factory logs --follow` follows it, and `status` reports the age of the newest progress line. Code in `.sandcastle/factoryLog.ts` and `scripts/factory/factorylog.mjs`.
+
+## Watchdog
+
+The loop stops any step that goes quiet or runs too long. Only progress lines in the factory log reset a step's silence timer; printed text does not. A stopped step has its sandbox removed and is retried once; a second stop fails only that ticket with one log line. Each stop, restart and kill is written to the log with its reason. Gates and the red-before-green test run are steps too.
+
+Defaults in seconds, set by `FACTORY_SILENCE_SECONDS_<STEP>` and `FACTORY_MAX_SECONDS_<STEP>` (for example `FACTORY_SILENCE_SECONDS_IMPLEMENTER`, `FACTORY_MAX_SECONDS_RED_TEST`; STEP is PLANNER, IMPLEMENTER, REVIEWER, MERGER, GATES or RED_TEST):
+
+| step                | silence | maximum |
+| ------------------- | ------- | ------- |
+| planner             | 600     | 1800    |
+| implementer         | 900     | 10800   |
+| reviewer            | 900     | 3600    |
+| merger              | 2400    | 7200    |
+| gates               | 600     | 1800    |
+| red test (per file) | 600     | 900     |
+
+## Host keeper
+
+A systemd user unit (`factory-supervisor.service`) restarts the supervisor when it exits or stops reporting, and replaces the `@reboot` cron entry.
+
+- Install: `pnpm factory launch --install-keeper` (safe to repeat; it leaves one unit and removes the old cron entry).
+- Check: `systemctl --user status factory-supervisor.service`.
+- Remove: `pnpm factory launch --remove-keeper`.
+
+The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progress, and stops when the watchdog finds a stuck step it cannot clear. Under WSL2 a restart needs one manual check: enable systemd in `/etc/wsl.conf`, run `wsl --shutdown`, then confirm the unit is active after the distro starts.

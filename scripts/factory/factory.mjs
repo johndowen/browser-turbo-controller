@@ -12,6 +12,7 @@ const verbs = {
   stop: () => import("./stop.mjs").then((m) => m.stop),
   sync: () => import("./sync.mjs").then((m) => m.sync),
   doctor: () => import("./doctor.mjs").then((m) => m.doctor),
+  logs: () => import("./logs.mjs").then((m) => m.logs),
   next: () => import("./next.mjs").then((m) => m.next),
 };
 
