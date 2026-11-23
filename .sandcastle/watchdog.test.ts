@@ -47,7 +47,7 @@ const hang = (signal: AbortSignal) =>
   );
 
 describe("watchdog", () => {
-  it("stops a step that never starts, removes its sandbox and retries once", async () => {
+  it("a step that never starts, and a step that starts and then writes no progress line within its silence limit (a named setting per step, defaults stated in the README), is stopped, its sandbox is removed, and it is retried once", async () => {
     const s = setup({
       run: async (signal, n) => (n === 0 ? hang(signal) : "ok"),
     });
@@ -55,7 +55,7 @@ describe("watchdog", () => {
     assert.equal(s.removed(), 1);
     assert.ok(s.log.some((e) => /never started/.test(e.text ?? "")));
   });
-  it("fails only that ticket with one line when silent twice", async () => {
+  it("a second silence fails only that ticket with one line saying why", async () => {
     const s = setup({ run: (signal) => hang(signal) });
     await assert.rejects(s.watch(), /ticket #7 marked failed: .* twice/);
     assert.equal(s.removed(), 2);
@@ -105,7 +105,7 @@ describe("watchdog", () => {
     await assert.rejects(s.watch(), /ran past its maximum/);
     assert.equal(s.removed(), 2);
   });
-  it("writes each stop, restart and kill to the log with the reason", async () => {
+  it("the supervisor writes each stop, restart and kill to the log with the reason", async () => {
     const s = setup({
       run: async (signal, n) => (n === 0 ? hang(signal) : "ok"),
     });
@@ -131,7 +131,7 @@ describe("watchdog", () => {
     assert.match(readme, /FACTORY_SILENCE_SECONDS_IMPLEMENTER/);
     assert.match(readme, /FACTORY_MAX_SECONDS_RED_TEST/);
   });
-  it("leaves no second idle timer in the loop", () => {
+  it("the per-step idle limits that exist today are replaced by this rule, with no second timer left in the loop", () => {
     const main = readFileSync(".sandcastle/main.ts", "utf8");
     assert.doesNotMatch(main, /idleTimeoutSeconds|idleSecondsFor/);
   });
@@ -189,7 +189,7 @@ describe("gates as steps", () => {
 });
 
 describe("failure tracking", () => {
-  it("a ticket that failed then passed leaves the run not failed", () => {
+  it("a ticket that failed in one iteration and passes its gates in a later one leaves the run not failed, and the run still runs the final browser suite and ships", () => {
     const t = createFailureTracker();
     t.fail("7");
     assert.equal(t.runFailed, true);
