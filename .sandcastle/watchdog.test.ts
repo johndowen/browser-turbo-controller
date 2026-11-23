@@ -64,10 +64,26 @@ describe("watchdog", () => {
       1,
     );
   });
-  it("only progress lines reset the silence timer, printed text does not", async () => {
+  it("only progress lines reset the silence timer, a step printing text with no progress is still stopped when its silence limit passes", async () => {
     const s = setup({
       progress: () => [0],
-      run: (signal) => hang(signal),
+      run: async (signal) => {
+        const printer = setInterval(
+          () =>
+            s.log.push({
+              time: 0,
+              type: "output",
+              step: "implementer",
+              text: "printing",
+            } as LogEntry),
+          1,
+        );
+        try {
+          return await hang(signal);
+        } finally {
+          clearInterval(printer);
+        }
+      },
     });
     await assert.rejects(s.watch(), /wrote no progress line|never started/);
     const kept = setup({
