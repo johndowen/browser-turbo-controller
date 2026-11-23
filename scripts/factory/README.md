@@ -138,3 +138,9 @@ When `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` are set, each factory sends recor
 Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factoryId` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticketNumber` (what it is doing now), `started`, `finished`, `lastHeartbeat` (is it alive) `lastProgressTime` (is it stuck) and `buildLog` (where to read the factory log, allowed but not yet sent).
 
 Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the title (`#number title`), `ticketNumber`, `branch`, `status` (merged or failed, the outcome), `stage` (last stage reached), `attemptCount` and `gateRetries` and `firstPass` (first-pass rate), `failedGates` (which gate fails most), `agentRuns` and `outputTokens` (cost), `duration` (minutes), `started`, `finished`, `factoryId`, and the `pullRequest` relation when known.
+
+## What counts as a failure
+
+A failure is a Release or deploy run that fails on `main`, or a `fix` pull request (label `fix`, or a title starting `fix:`) merged within 24 hours of a production deploy with a green PR check. A pull request that is red before it merges never shipped and does not count. The deploy workflow reports each production deploy's real result to Port on the deployment Port already created for that merge.
+
+Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-agent`), assigned to the repository owner, by `.github/workflows/incidents.yml` through `scripts/port/incidents-cli.mjs`. One failed run or one `fix` pull request opens one incident, linked to the deployment. Closing the incident records the minutes from failure to close as the time to restore on that deployment in Port. Without Port credentials the deploy step skips with one notice and never fails the deploy.
