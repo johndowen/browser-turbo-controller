@@ -96,7 +96,7 @@ describe("watchdog", () => {
     });
     assert.equal(await kept.watch(), "done0");
   });
-  it("stops a step past its maximum duration even if it keeps writing progress", async () => {
+  it("every step also has a maximum duration, and a step still running past it is stopped and retried by the same rule even if it keeps writing lines", async () => {
     const s = setup({
       progress: () => [Number.MAX_SAFE_INTEGER / 2],
       maxMs: 500,
@@ -138,7 +138,7 @@ describe("watchdog", () => {
 });
 
 describe("gates as steps", () => {
-  it("writes a start line for gates and counts a timed-out test run as failing", () => {
+  it("each gate, including the red-before-green gate run, is a step with its own start line and maximum duration, and a test run that exceeds it is stopped and counted as failing without the change", () => {
     const log: LogEntry[] = [];
     const r = runRedTest(
       () => {
