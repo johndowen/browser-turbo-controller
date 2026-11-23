@@ -68,18 +68,15 @@ export async function launch({ args, out }) {
   const fd = openSync(log, "a");
   const [command, ...lead] = pnpmCommand();
   const run = [...lead, "run", "supervise"];
-  const child =
+  const [program, programArgs] =
     process.platform === "darwin"
-      ? spawn("caffeinate", ["-i", command, ...run], {
-          cwd: root,
-          detached: true,
-          stdio: ["ignore", fd, fd],
-        })
-      : spawn(command, run, {
-          cwd: root,
-          detached: true,
-          stdio: ["ignore", fd, fd],
-        });
+      ? ["caffeinate", ["-i", command, ...run]]
+      : [command, run];
+  const child = spawn(program, programArgs, {
+    cwd: root,
+    detached: true,
+    stdio: ["ignore", fd, fd],
+  });
   child.unref();
   closeSync(fd);
   await new Promise((r) =>
