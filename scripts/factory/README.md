@@ -130,3 +130,11 @@ The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progre
 ## What lives in Port
 
 Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blueprint, adopted from the one already in Port), `scorecard.json` (repository health) and `checks.json` (limits for the scheduled check). Change a file there and merge to `main`; the `Port apply` workflow runs `scripts/port/apply.mjs`, which changes only what differs and deletes no entity. The `Port factory check` workflow runs every 15 minutes and fails when a factory's heartbeat is older than three intervals, its last progress is past its limit, or it was requested and never registered. Both read `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` from repo secrets and stop with a message naming the missing one. Never put the values in the repo or in output.
+
+## What the factory sends to Port
+
+When `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` are set, each factory sends records to the `ticketResolution` blueprint from `.sandcastle/portReporter.ts`. Without them it logs one line at start and sends nothing. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
+
+Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factoryId` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticketNumber` (what it is doing now), `started`, `finished`, `lastHeartbeat` (is it alive) and `lastProgressTime` (is it stuck).
+
+Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the title (`#number title`), `ticketNumber`, `branch`, `status` (merged or failed, the outcome), `stage` (last stage reached), `attemptCount` and `gateRetries` and `firstPass` (first-pass rate), `failedGates` (which gate fails most), `agentRuns` and `outputTokens` (cost), `duration` (minutes), `started`, `finished`, `factoryId`, and the `pullRequest` relation when known.

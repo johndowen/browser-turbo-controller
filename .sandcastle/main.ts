@@ -2,12 +2,13 @@
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { CHECKS } from "../scripts/ci/checks.mjs";
 import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
+import { createClient } from "../scripts/port/client.mjs";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
   runBrowserSuite,
@@ -31,6 +32,7 @@ import {
 } from "./gates.ts";
 import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
+import { createReporter, defaultReporterDeps } from "./portReporter.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
@@ -269,7 +271,7 @@ function logUsage(
       };
     }>;
   },
-) {
+): number {
   let input = 0,
     cacheRead = 0,
     cacheWrite = 0,
@@ -301,6 +303,7 @@ function logUsage(
   console.log(
     `  [usage] ${label}: ${result.iterations.length} iteration(s), in ${input}, cache read ${cacheRead}, cache write ${cacheWrite}, out ${output}  | running: ${totals.agentRuns} runs, ${totals.iterations} iterations | REAL so far: out ${real.output}, cache read ${real.cacheRead}, cache write ${real.cacheWrite} (budget ${TOKEN_BUDGET_OUTPUT} out)`,
   );
+  return output;
 }
 
 function commitsAhead(branch: string): number {
@@ -510,6 +513,16 @@ const joinNotice = openNotice(
 );
 if (joinNotice) console.log(`preflight: ${joinNotice}`);
 const provider = () => newSandbox(chosen.kind, IMAGE);
+const portReporter = createReporter(
+  {
+    factoryId: `${hostname()}-${process.pid}`,
+    branch: git("branch", "--show-current"),
+    tickets: [],
+  },
+  defaultReporterDeps(process.env, () => createClient(process.env).call),
+);
+portReporter.start();
+process.on("exit", () => portReporter.stop());
 console.log(`Sandbox: ${chosen.kind}`);
 const sandboxLimit = resolveLimit(
   process.env.FACTORY_MAX_SANDBOXES,
@@ -565,10 +578,42 @@ try {
           copyToWorktree,
         });
 
+        const startedAt = new Date();
+        const stats = {
+          attempts: 0,
+          gateRetries: 0,
+          failedGates: new Set<string>(),
+          agentRuns: 0,
+          outputTokens: 0,
+          stage: "implementer",
+        };
+        const endTicket = (status: "merged" | "failed") =>
+          portReporter.ticketEnded({
+            ticketNumber: Number(issue.id),
+            title: issue.title,
+            branch: issue.branch,
+            status,
+            stage: stats.stage,
+            attempts: stats.attempts,
+            gateRetries: stats.gateRetries,
+            failedGates: [...stats.failedGates],
+            agentRuns: stats.agentRuns,
+            outputTokens: stats.outputTokens,
+            minutes: Math.round((Date.now() - startedAt.getTime()) / 600) / 100,
+            started: startedAt,
+            finished: new Date(),
+          });
+        portReporter.progress("implementer", Number(issue.id));
         try {
-          return await runTicket(
+          const done = await runTicket(
             {
               retries: GATE_RETRIES,
+              onVerdicts: (verdicts) => {
+                stats.attempts++;
+                const failed = verdicts.filter((v) => !v.pass);
+                if (failed.length > 0) stats.gateRetries++;
+                for (const v of failed) stats.failedGates.add(v.gate);
+              },
               commitsAhead: (i) => commitsAhead(i.branch),
               log: console.log,
               runStage: async (call) => {
@@ -589,7 +634,13 @@ try {
                       promptArgs: call.promptArgs,
                     }),
                 );
-                logUsage(`${call.name} #${issue.id}`, result);
+                stats.stage = call.name;
+                stats.agentRuns++;
+                stats.outputTokens += logUsage(
+                  `${call.name} #${issue.id}`,
+                  result,
+                );
+                portReporter.progress(call.name, Number(issue.id));
                 return result;
               },
               gateInput: () => {
@@ -607,6 +658,11 @@ try {
             },
             issue,
           );
+          endTicket("merged");
+          return done;
+        } catch (error) {
+          endTicket("failed");
+          throw error;
         } finally {
           await sandbox.close();
         }

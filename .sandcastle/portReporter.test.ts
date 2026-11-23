@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  createReporter,
+  FACTORY_FIELDS,
+  type ReporterDeps,
+  TICKET_FIELDS,
+  type TicketRecord,
+} from "./portReporter.ts";
+
+type Body = {
+  identifier: string;
+  title: string;
+  properties: Record<string, unknown>;
+  relations?: unknown;
+};
+const env = { PORT_CLIENT_ID: "id-value", PORT_CLIENT_SECRET: "secret-value" };
+const info = { factoryId: "f1", branch: "feature/x", tickets: [681, 682] };
+
+function setup(
+  over: Partial<ReporterDeps> = {},
+  calls: Array<{ method: string; path: string; body: Body }> = [],
+) {
+  const logs: string[] = [];
+  const ticks: Array<() => void> = [];
+  const intervals: number[] = [];
+  const stopped: boolean[] = [];
+  const deps: ReporterDeps = {
+    env,
+    makeCall: () => async (method, path, body) => {
+      calls.push({ method, path, body });
+      return {};
+    },
+    log: (l) => logs.push(l),
+    now: () => new Date("2026-01-01T00:00:00Z"),
+    machine: "box",
+    schedule: (fn, ms) => {
+      ticks.push(fn);
+      intervals.push(ms);
+      return () => stopped.push(true);
+    },
+    timeoutMs: 20,
+    ...over,
+  };
+  return { deps, logs, ticks, intervals, stopped, calls };
+}
+
+const record: TicketRecord = {
+  ticketNumber: 681,
+  title: "Post records",
+  branch: "sandcastle/issue-681",
+  status: "merged",
+  stage: "reviewer",
+  attempts: 2,
+  gateRetries: 1,
+  failedGates: ["traceability"],
+  agentRuns: 4,
+  outputTokens: 1234,
+  minutes: 12.5,
+  started: new Date("2026-01-01T00:00:00Z"),
+  finished: new Date("2026-01-01T00:12:30Z"),
+  pullRequest: "42",
+};
+const flush = () => new Promise((r) => setTimeout(r, 40));
+
+describe("Port reporter", () => {
+  it("a record is written when a ticket ends, merged or failed, with ticket number, title, branch, status, stage, attempts, gate retries, failed gates, agent runs, output tokens, minutes, the pull request link and the outcome", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.start();
+    r.ticketEnded(record);
+    r.ticketEnded({ ...record, ticketNumber: 5, status: "failed" });
+    await flush();
+    const t = s.calls.filter((c) => c.body.identifier.startsWith("ticket-"));
+    assert.equal(t.length, 2);
+    assert.deepEqual(t[0].body.properties, {
+      ticketNumber: 681,
+      branch: "sandcastle/issue-681",
+      status: "merged",
+      stage: "reviewer",
+      attemptCount: 2,
+      gateRetries: 1,
+      failedGates: ["traceability"],
+      agentRuns: 4,
+      outputTokens: 1234,
+      firstPass: false,
+      duration: 12.5,
+      started: "2026-01-01T00:00:00.000Z",
+      finished: "2026-01-01T00:12:30.000Z",
+      factoryId: "f1",
+    });
+    assert.equal(t[0].body.title, "#681 Post records");
+    assert.deepEqual(t[0].body.relations, { pullRequest: "42" });
+    assert.equal(t[1].body.properties.status, "failed");
+  });
+
+  it("each factory registers itself when it starts (factory id, machine, branch, the tickets it will build, start time), updates its record every 300 seconds (a named setting) with its stage, current ticket, last heartbeat and last progress time, and writes a final state when it stops cleanly", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.start();
+    assert.deepEqual(s.intervals, [300000]);
+    r.progress("implementer", 681);
+    s.ticks[0]?.();
+    r.stop();
+    await flush();
+    const f = s.calls.map((c) => c.body);
+    assert.equal(f.length, 3);
+    assert.equal(f[0].properties.machine, "box");
+    assert.equal(f[0].properties.branch, "feature/x");
+    assert.equal(f[0].properties.factoryId, "f1");
+    assert.equal(f[0].properties.started, "2026-01-01T00:00:00.000Z");
+    assert.match(f[0].title, /#681, #682/);
+    assert.equal(f[1].properties.stage, "implementer");
+    assert.equal(f[1].properties.ticketNumber, 681);
+    assert.ok(f[1].properties.lastHeartbeat);
+    assert.ok(f[1].properties.lastProgressTime);
+    assert.equal(f[2].properties.status, "stopped");
+    assert.ok(f[2].properties.finished);
+    assert.equal(s.stopped.length, 1);
+  });
+
+  it("a Port outage, a bad credential or a timeout never fails or delays a ticket, and is logged once", async () => {
+    const down = setup({
+      makeCall: () => async () => {
+        throw new Error("Port sign-in failed with status 401");
+      },
+    });
+    const r = createReporter(info, down.deps);
+    r.start();
+    r.ticketEnded(record);
+    r.ticketEnded(record);
+    await flush();
+    assert.equal(down.logs.filter((l) => l.startsWith("port:")).length, 1);
+
+    const slow = setup({ makeCall: () => () => new Promise(() => {}) });
+    const r2 = createReporter(info, slow.deps);
+    const began = Date.now();
+    r2.start();
+    r2.ticketEnded(record);
+    assert.ok(Date.now() - began < 15);
+    await flush();
+    assert.equal(slow.logs.length, 1);
+    assert.match(slow.logs[0] as string, /timed out/);
+
+    const throws = setup({
+      makeCall: () => {
+        throw new Error("bad");
+      },
+    });
+    const r3 = createReporter(info, throws.deps);
+    r3.start();
+    r3.ticketEnded(record);
+    assert.equal(throws.logs.length, 1);
+  });
+
+  it("the record is built by allow-listing fields, so a new field needs a deliberate code change, and no Rider data, ticket body text, token or secret is ever included", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.start();
+    r.ticketEnded({
+      ...record,
+      body: "TICKET BODY TEXT",
+      token: "ghp_abcdefghijk",
+      rider: "alice@example.com",
+    } as TicketRecord);
+    await flush();
+    for (const c of s.calls) {
+      const text = JSON.stringify(c.body);
+      for (const bad of [
+        "TICKET BODY TEXT",
+        "ghp_",
+        "alice@",
+        "secret-value",
+        "id-value",
+      ]) {
+        assert.ok(!text.includes(bad), bad);
+      }
+      const allowed = c.body.identifier.startsWith("ticket-")
+        ? TICKET_FIELDS
+        : FACTORY_FIELDS;
+      for (const key of Object.keys(c.body.properties)) {
+        assert.ok((allowed as readonly string[]).includes(key), key);
+      }
+    }
+  });
+
+  it("missing Port credentials turn the sending off with one log line at start and no error", async () => {
+    const s = setup({ env: { PORT_CLIENT_ID: "x" } });
+    const r = createReporter(info, s.deps);
+    r.start();
+    r.progress("planner");
+    r.ticketEnded(record);
+    r.stop();
+    await flush();
+    assert.equal(s.calls.length, 0);
+    assert.equal(s.logs.length, 1);
+    assert.match(s.logs[0] as string, /PORT_CLIENT_SECRET/);
+  });
+});

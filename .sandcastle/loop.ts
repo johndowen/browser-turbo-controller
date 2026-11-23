@@ -26,6 +26,7 @@ export type LoopDeps = {
   commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
   factoryLog?: (entry: LogEntry) => void;
+  onVerdicts?: (verdicts: Verdict[]) => void;
 };
 
 function commitLabel(commit: unknown): string {
@@ -125,6 +126,7 @@ export async function runTicket(
       text: "running gates",
     });
     verdicts = runGates(deps.gateInput(issue));
+    deps.onVerdicts?.(verdicts);
     for (const verdict of verdicts) {
       write({
         type: "progress",
