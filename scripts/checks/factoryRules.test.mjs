@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  newAdrProblems,
+  adrFolderProblems,
+  adrMentionProblems,
   proseRuleProblems,
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
@@ -45,14 +46,24 @@ describe("readyAssigneeProblems", () => {
   });
 });
 
-describe("newAdrProblems", () => {
-  it("reports an ADR missing from the baseline", () => {
-    const found = newAdrProblems(["0001-a.md", "0002-b.md"], "0001-a.md\n");
+describe("adrFolderProblems", () => {
+  it("reports a file in the ADR folder", () => {
+    const found = adrFolderProblems(["README.md", "docs/adr/0001-a.md"]);
     assert.equal(found.length, 1);
-    assert.match(found[0], /0002-b\.md/);
+    assert.match(found[0], /docs\/adr\/0001-a\.md/);
   });
-  it("passes when every ADR is in the baseline", () => {
-    assert.deepEqual(newAdrProblems(["0001-a.md"], "0001-a.md\n"), []);
+  it("passes when no ADR file exists", () => {
+    assert.deepEqual(adrFolderProblems(["docs/glossary.md"]), []);
+  });
+});
+
+describe("adrMentionProblems", () => {
+  it("flags an ADR number and an ADR path", () => {
+    assert.equal(adrMentionProblems("a.md", "see ADR 0007").length, 1);
+    assert.equal(adrMentionProblems("a.md", "x\ndocs/adr/0001-a.md").length, 1);
+  });
+  it("passes text without an ADR pointer", () => {
+    assert.deepEqual(adrMentionProblems("a.md", "a decision in a check"), []);
   });
 });
 

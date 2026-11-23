@@ -42,7 +42,7 @@
       "shot": "ride-music-playing"
     },
     {
-      "click": "Pause"
+      "click": "Pause music"
     },
     {
       "wait": 300
@@ -51,7 +51,7 @@
       "shot": "ride-music-stopped"
     },
     {
-      "click": "Play"
+      "click": "Play music"
     },
     {
       "wait": 300

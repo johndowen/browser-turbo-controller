@@ -13,6 +13,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  outputDir: process.env.E2E_OUTPUT_DIR ?? "test-results",
   workers: process.env.CI ? 2 : 4,
   reporter:
     process.env.CI || !process.stdout.isTTY
@@ -24,7 +25,9 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     serviceWorkers: "block",
-    storageState: "e2e/.state/setup-done.json",
+    storageState: process.env.E2E_PORT
+      ? `e2e/.state/setup-done-${process.env.E2E_PORT}.json`
+      : "e2e/.state/setup-done.json",
   },
   projects: [
     {

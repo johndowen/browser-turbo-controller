@@ -1,29 +1,48 @@
 // biome-ignore-all lint/suspicious/noExplicitAny: typing needed by sandcastle tooling API; separate cleanup
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
+import { CHECKS } from "../scripts/ci/checks.mjs";
+import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
+import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
+import {
+  runBrowserSuite,
+  type ShardResult,
+  shardCommand,
+  shardDirs,
+} from "./browserSuite.ts";
+import { runCiChecks } from "./ciChecks.ts";
 import {
   dockerCpuCount,
   resolveLimit,
   runLimited,
   saveLoad,
 } from "./concurrency.ts";
+import { writeFactoryLog } from "./factoryLog.ts";
 import {
-  failureNotes,
-  formatVerdict,
   latestLedger,
   latestScreensSeen,
   latestTraceability,
   type RedRun,
-  runGates,
 } from "./gates.ts";
+import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
+import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
+import { decideShip } from "./shipDecision.ts";
+import { smokeBlockers } from "./smoke.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
+import {
+  createFailureTracker,
+  progressTimesFor,
+  runRedTest,
+  runWatched,
+  type StepName,
+} from "./watchdog.ts";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
 
@@ -41,6 +60,49 @@ const WORKER_MODEL = "claude-sonnet-5-5";
 const TOKEN_BUDGET_OUTPUT = Number(process.env.TOKEN_BUDGET_OUTPUT ?? 150_000);
 
 const IMPLEMENTER_MAX_ITERATIONS = 40;
+
+const failures = createFailureTracker();
+
+function watched<Result>(
+  step: StepName,
+  ticket: string,
+  start: (
+    signal: AbortSignal,
+    logging: {
+      type: "file";
+      path: string;
+      onAgentStreamEvent: (event: { type: string }) => void;
+    },
+  ) => Promise<Result>,
+  removeSandbox: () => Promise<void> = async () => {},
+): Promise<Result> {
+  let since = Date.now();
+  return runWatched({
+    step,
+    ticket,
+    removeSandbox,
+    write: writeFactoryLog,
+    progressTimes: () =>
+      progressTimesFor(readFactoryLog(), step, ticket, since),
+    run: (signal) => {
+      since = Date.now();
+      return start(signal, {
+        type: "file",
+        path: join(tmpdir(), `factory-${ticket}-${step}.log`),
+        onAgentStreamEvent: (event) => {
+          if (event.type !== "toolCall") return;
+          writeFactoryLog({
+            type: "progress",
+            kind: "command",
+            step,
+            ticket,
+            text: "tool call",
+          });
+        },
+      });
+    },
+  });
+}
 
 const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
 
@@ -61,7 +123,7 @@ function issueData(issueId: string): { bodies: string[]; body: string } {
   }
 }
 
-function redRunsFor(branch: string): RedRun[] {
+function redRunsFor(branch: string, ticket: string): RedRun[] {
   const git = (...args: string[]) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
   const base = git("merge-base", "HEAD", branch);
@@ -81,15 +143,18 @@ function redRunsFor(branch: string): RedRun[] {
       const runner = file.startsWith("packages/")
         ? ["vitest", "run", file]
         : ["tsx", "--test", file];
-      try {
-        execFileSync("pnpm", ["exec", ...runner], {
-          cwd: dir,
-          stdio: "ignore",
-        });
-        return { file, failedWithoutChange: false };
-      } catch {
-        return { file, failedWithoutChange: true };
-      }
+      return runRedTest(
+        (timeout) =>
+          execFileSync("pnpm", ["exec", ...runner], {
+            cwd: dir,
+            stdio: "ignore",
+            timeout,
+            killSignal: "SIGKILL",
+          }),
+        file,
+        ticket,
+        writeFactoryLog,
+      );
     });
   } finally {
     try {
@@ -119,13 +184,20 @@ function issueComments(issueId: string): string[] {
   }
 }
 
-const hooks = {
-  sandbox: {
-    onSandboxReady: [
-      { command: "pnpm install --frozen-lockfile", timeoutMs: 300_000 },
-    ],
-  },
-};
+function hooksFor(ticket: string) {
+  return {
+    sandbox: {
+      onSandboxReady: [
+        {
+          command: `node scripts/factory/install-deps.mjs ${ticket}`,
+          timeoutMs: 330_000,
+        },
+      ],
+    },
+  };
+}
+
+const hooks = hooksFor("fix");
 
 const copyToWorktree: string[] = [];
 
@@ -247,12 +319,196 @@ function commitsAhead(branch: string): number {
   }
 }
 
-const blockers = await preflight(IMAGE);
+let loopFailed = false;
+let drained = false;
+
+function git(...args: string[]): string {
+  return execFileSync("git", args, { encoding: "utf8" }).trim();
+}
+
+function isAncestorOfHead(ref: string): boolean {
+  try {
+    git("merge-base", "--is-ancestor", ref, "HEAD");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function shipFacts() {
+  let behindMain = true;
+  let commitsAheadOfMain = 0;
+  try {
+    git("fetch", "-q", "origin");
+    behindMain = !isAncestorOfHead("origin/main");
+    commitsAheadOfMain = Number(
+      git("rev-list", "--count", "origin/main..HEAD"),
+    );
+  } catch {
+    behindMain = true;
+  }
+  return {
+    setting: process.env.FACTORY_SHIP,
+    branch: git("branch", "--show-current"),
+    loopFailed: loopFailed || failures.runFailed || !drained,
+    behindMain,
+    commitsAhead: commitsAheadOfMain,
+  };
+}
+
+function runShard(shard: number, total: number): Promise<ShardResult> {
+  return new Promise((resolve) => {
+    const lines: string[] = [];
+    const port = 4200 + shard;
+    const { command, args } = shardCommand(
+      chosen.kind,
+      IMAGE,
+      process.cwd(),
+      shard,
+      total,
+      port,
+    );
+    const dirs = shardDirs(shard);
+    const child = spawn(command, args, {
+      env: {
+        ...process.env,
+        E2E_REUSE_BUILD: "1",
+        E2E_PORT: String(port),
+        PLAYWRIGHT_HTML_OUTPUT_DIR: dirs.report,
+        E2E_OUTPUT_DIR: dirs.results,
+      },
+    });
+    const keep = (chunk: Buffer) => {
+      lines.push(...chunk.toString().split("\n"));
+      if (lines.length > 80) lines.splice(0, lines.length - 80);
+    };
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    child.on("error", (e) => resolve({ shard, ok: false, tail: String(e) }));
+    child.on("close", (code) =>
+      resolve({ shard, ok: code === 0, tail: lines.join("\n") }),
+    );
+  });
+}
+
+async function runShards(total: number): Promise<ShardResult[]> {
+  execFileSync("pnpm", ["build"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      VITE_SPOTIFY_CLIENT_ID: "e2e-client",
+      VITE_CLERK_PUBLISHABLE_KEY: "pk_test_e2e",
+    },
+  });
+  return Promise.all(
+    Array.from({ length: total }, (_, i) => runShard(i + 1, total)),
+  );
+}
+
+async function finalBrowserSuite() {
+  if (loopFailed || failures.runFailed || !drained) return;
+  const result = await runBrowserSuite({
+    retries: GATE_RETRIES,
+    log: console.log,
+    runShards,
+    runFixer: async (failures) => {
+      await sandcastle.run({
+        hooks,
+        branchStrategy: { type: "merge-to-head" },
+        sandbox: await provider(),
+        name: "implementer",
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(WORKER_MODEL),
+        promptFile: "./.sandcastle/browser-fix-prompt.md",
+        promptArgs: { FAILURES: failures },
+      });
+    },
+  });
+  if (!result.pass) loopFailed = true;
+}
+
+async function finalCiChecks() {
+  if (loopFailed || failures.runFailed || !drained) return;
+  const result = await runCiChecks({
+    checks: CHECKS,
+    skip: ["e2e"],
+    retries: GATE_RETRIES,
+    log: console.log,
+    run: (check) => {
+      const run = spawnSync(check.command, {
+        shell: true,
+        encoding: "utf8",
+        env: { ...process.env, ...check.env },
+      });
+      const tail = `${run.stdout ?? ""}${run.stderr ?? ""}`.slice(-4000);
+      return { ok: run.status === 0, tail };
+    },
+    runFixer: async (check, findings) => {
+      await sandcastle.run({
+        hooks,
+        branchStrategy: { type: "merge-to-head" },
+        sandbox: await provider(),
+        name: "implementer",
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(WORKER_MODEL),
+        promptFile: "./.sandcastle/secret-fix-prompt.md",
+        promptArgs: {
+          FAILURES: `${check.name} (${check.command})\n${findings}`,
+        },
+      });
+    },
+  });
+  if (!result.pass) loopFailed = true;
+}
+
+function shipIfFinished() {
+  const decision = decideShip(shipFacts());
+  console.log(`\nShip: ${decision.reason}`);
+  if (!decision.ship) return;
+  try {
+    const out = execFileSync(
+      "node",
+      ["scripts/factory/factory.mjs", "ship", "--open-only"],
+      {
+        encoding: "utf8",
+      },
+    );
+    console.log(out.trim());
+    const pr = out.trim().split("\n").pop() ?? "";
+    if (/^https?:/.test(pr) && process.env.FACTORY_WATCH !== "off") {
+      const watched = spawnSync(
+        "pnpm",
+        ["exec", "tsx", ".sandcastle/prWatch.ts", pr],
+        {
+          stdio: "inherit",
+        },
+      );
+      console.log(
+        `Ship: pull request watch ended with status ${watched.status}`,
+      );
+    }
+  } catch (error) {
+    console.log(`Ship: failed, nothing more is pushed. ${error}`);
+  }
+}
+
+const blockers = [...(await preflight(IMAGE)), ...(await smokeBlockers())];
 const chosen = configuredSandboxKind();
 if (blockers.length > 0 || "error" in chosen) {
   for (const blocker of blockers) console.error(`preflight: ${blocker}`);
+  notifyOwner(
+    `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run pnpm factory launch.`,
+  );
   process.exit(1);
 }
+const joinNotice = openNotice(
+  lookupPullRequest(
+    execFileSync("git", ["branch", "--show-current"], {
+      encoding: "utf8",
+    }).trim(),
+  ),
+);
+if (joinNotice) console.log(`preflight: ${joinNotice}`);
 const provider = () => newSandbox(chosen.kind, IMAGE);
 console.log(`Sandbox: ${chosen.kind}`);
 const sandboxLimit = resolveLimit(
@@ -263,23 +519,31 @@ console.log(`Sandboxes at once: ${sandboxLimit}`);
 
 try {
   for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
-    if (overBudget()) break;
+    if (overBudget()) {
+      loopFailed = true;
+      break;
+    }
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
-    const plan = await sandcastle.run({
-      sandbox: await provider(),
-      name: "planner",
-      maxIterations: 1,
-      agent: sandcastle.claudeCode(PLANNER_MODEL),
-      promptFile: "./.sandcastle/plan-prompt.md",
-      output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
-    });
+    const plan = await watched("planner", "-", async (signal, logging) =>
+      sandcastle.run({
+        signal,
+        logging,
+        sandbox: await provider(),
+        name: "planner",
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(PLANNER_MODEL),
+        promptFile: "./.sandcastle/plan-prompt.md",
+        output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
+      }),
+    );
 
     logUsage("planner", plan);
     const issues = plan.output.issues;
 
     if (issues.length === 0) {
       console.log("No unblocked issues to work on. Exiting.");
+      drained = true;
       break;
     }
 
@@ -297,66 +561,52 @@ try {
         const sandbox = await sandcastle.createSandbox({
           branch: issue.branch,
           sandbox: await provider(),
-          hooks,
+          hooks: hooksFor(issue.id),
           copyToWorktree,
         });
 
         try {
-          let notes = "This is the first attempt.";
-          let commits: Array<unknown> = [];
-          for (let attempt = 0; attempt <= GATE_RETRIES; attempt++) {
-            const implement = await sandbox.run({
-              name: "implementer",
-              maxIterations: IMPLEMENTER_MAX_ITERATIONS,
-              agent: sandcastle.claudeCode(WORKER_MODEL),
-              promptFile: "./.sandcastle/implement-prompt.md",
-              promptArgs: {
-                TASK_ID: issue.id,
-                ISSUE_TITLE: issue.title,
-                BRANCH: issue.branch,
-                RETRY_NOTES: notes,
+          return await runTicket(
+            {
+              retries: GATE_RETRIES,
+              commitsAhead: (i) => commitsAhead(i.branch),
+              log: console.log,
+              runStage: async (call) => {
+                const result = await watched(
+                  call.name,
+                  issue.id,
+                  (signal, logging) =>
+                    sandbox.run({
+                      name: call.name,
+                      signal,
+                      logging,
+                      maxIterations:
+                        call.name === "implementer"
+                          ? IMPLEMENTER_MAX_ITERATIONS
+                          : 1,
+                      agent: sandcastle.claudeCode(WORKER_MODEL),
+                      promptFile: call.promptFile,
+                      promptArgs: call.promptArgs,
+                    }),
+                );
+                logUsage(`${call.name} #${issue.id}`, result);
+                return result;
               },
-            });
-
-            logUsage(`implementer #${issue.id}`, implement);
-            commits = [...commits, ...implement.commits];
-            if (implement.commits.length === 0 && attempt === 0) break;
-
-            const review = await sandbox.run({
-              name: "reviewer",
-              maxIterations: 1,
-              agent: sandcastle.claudeCode(WORKER_MODEL),
-              promptFile: "./.sandcastle/review-prompt.md",
-              promptArgs: {
-                BRANCH: issue.branch,
+              gateInput: () => {
+                const comments = issueComments(issue.id);
+                const ticket = issueData(issue.id);
+                return {
+                  issueId: issue.id,
+                  reviewComment: latestScreensSeen(comments),
+                  ledgerComment: latestLedger(comments),
+                  ticketBody: ticket.body,
+                  traceComment: latestTraceability(ticket.bodies),
+                  redRuns: redRunsFor(issue.branch, issue.id),
+                };
               },
-            });
-
-            logUsage(`reviewer #${issue.id}`, review);
-            commits = [...commits, ...review.commits];
-
-            const comments = issueComments(issue.id);
-            const ticket = issueData(issue.id);
-            const verdicts = runGates({
-              issueId: issue.id,
-              reviewComment: latestScreensSeen(comments),
-              ledgerComment: latestLedger(comments),
-              ticketBody: ticket.body,
-              traceComment: latestTraceability(ticket.bodies),
-              redRuns: redRunsFor(issue.branch),
-            });
-            for (const verdict of verdicts) {
-              console.log(formatVerdict(issue.id, verdict));
-            }
-            if (verdicts.every((v) => v.pass)) return { commits };
-            if (attempt === GATE_RETRIES) {
-              throw new Error(
-                `verdict #${issue.id} FAILED after ${GATE_RETRIES} retries: ${failureNotes(verdicts)}`,
-              );
-            }
-            notes = `A previous attempt failed its stage gate. Fix this, then finish again:\n${failureNotes(verdicts)}`;
-          }
-          return { commits };
+            },
+            issue,
+          );
         } finally {
           await sandbox.close();
         }
@@ -374,10 +624,14 @@ try {
     for (const [i, issue] of issues.entries()) {
       const outcome = settled[i];
       if (outcome?.status === "rejected") {
+        failures.fail(issue.id);
         console.error(
           `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
         );
-      } else if (
+      } else if (outcome?.status === "fulfilled") {
+        failures.pass(issue.id);
+      }
+      if (
         outcome?.status === "fulfilled" &&
         (outcome.value.commits.length > 0 || commitsAhead(issue.branch) > 0)
       ) {
@@ -399,27 +653,44 @@ try {
       continue;
     }
 
-    const merge = await sandcastle.run({
-      hooks,
-      branchStrategy: { type: "merge-to-head" },
-      sandbox: await provider(),
-      name: "merger",
-      maxIterations: 1,
-      agent: sandcastle.claudeCode(WORKER_MODEL),
-      promptFile: "./.sandcastle/merge-prompt.md",
-      promptArgs: {
-        BRANCHES: completedBranches.map((b) => `- ${b}`).join("\n"),
-        ISSUES: completedIssues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),
+    const merge = await runMergeSurvivingWatchdog(
+      {
+        runStage: async (call) =>
+          watched("merger", "-", async (signal, logging) =>
+            sandcastle.run({
+              signal,
+              logging,
+              hooks,
+              branchStrategy: { type: "merge-to-head" },
+              sandbox: await provider(),
+              name: call.name,
+              maxIterations: 1,
+              agent: sandcastle.claudeCode(WORKER_MODEL),
+              promptFile: call.promptFile,
+              promptArgs: call.promptArgs,
+            }),
+          ),
       },
-    });
+      completedIssues,
+    );
 
-    logUsage("merger", merge);
-    console.log("\nBranches merged.");
+    if (merge) {
+      logUsage("merger", merge);
+      console.log("\nBranches merged.");
+    } else {
+      loopFailed = true;
+    }
   }
 } catch (error) {
   if (isUsageLimit(error)) stopForUsageLimit();
   throw error;
 }
+
+await finalBrowserSuite();
+
+await finalCiChecks();
+
+shipIfFinished();
 
 console.log(
   `\nAll done. REAL usage: ${totals.agentRuns} agent runs, ${totals.iterations} iterations, uncached in ${real.input}, cache read ${real.cacheRead}, cache write ${real.cacheWrite}, out ${real.output}`,

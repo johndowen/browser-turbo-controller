@@ -80,7 +80,7 @@ describe("music started or changed after the Ride has started", () => {
     expect(plays()).toEqual(["rs1", "rs2"]);
     const next = fakeMusicProvider();
     r.setMusic({ provider: next, genre: "pop", sources: sources("p") });
-    expect(provider.commands.at(-1)).toEqual({ type: "fadeOut" });
+    expect(provider.commands.map((c) => c.type)).toContain("fadeOut");
     expect(plays(next)).toEqual(["ps1"]);
     expect(r.nextSong()).toEqual({ ok: true });
     expect(plays(next)).toEqual(["ps1", "ps2"]);

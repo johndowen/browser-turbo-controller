@@ -206,6 +206,9 @@
 .wk-graph__legend text {
   font-size: calc(var(--text-xs) * 1.5);
 }
+.wk-graph__tip-hr {
+  color: var(--color-chart-hr);
+}
 .wk-graph__legend-hr {
   fill: var(--color-chart-hr);
 }

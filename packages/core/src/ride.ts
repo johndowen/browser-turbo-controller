@@ -943,6 +943,10 @@ export class Ride {
     const played = this.music?.played ?? new Set<string>();
     this.endMusic();
     this.startMusic(options, played);
+    if (this.music?.provider.connected) {
+      this.music.provider.setVolume(this.musicVolume);
+      this.music.provider.setMuted(this.musicMuted);
+    }
     this.syncMusic();
     return OK;
   }
@@ -962,8 +966,8 @@ export class Ride {
     return OK;
   }
 
-  private endMusic(): void {
-    this.stopTrack("genre-change");
+  private endMusic(fade = true): void {
+    this.stopTrack("genre-change", fade);
     this.music?.unsubscribe();
     this.music = null;
     this.silence = null;

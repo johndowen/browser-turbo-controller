@@ -12,16 +12,10 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
-    "name": "ADR files are numbered in order",
-    "kind": "mechanical",
-    "check": "adr-numbering",
-    "incident": "#416 (existing check, recorded as it is)"
-  },
-  {
     "name": "The security owner is named",
     "kind": "mechanical",
     "check": "security-owner",
-    "incident": "ADR 0016"
+    "incident": "#531 (formerly an ADR rule)"
   },
   {
     "name": "Comments follow the standard",
@@ -108,10 +102,58 @@
     "incident": "#469"
   },
   {
-    "name": "No new ADRs",
+    "name": "No ADR folder",
     "kind": "mechanical",
-    "check": "new-adrs",
-    "incident": "#531"
+    "check": "no-adr-folder",
+    "incident": "#669"
+  },
+  {
+    "name": "Docs, prompts, checks and the ledger never point at an ADR",
+    "kind": "mechanical",
+    "check": "adr-mentions",
+    "incident": "#669"
+  },
+  {
+    "name": "Every owner-needed event sends a notification through the one function",
+    "kind": "mechanical",
+    "check": "owner-notify",
+    "incident": "#668"
+  },
+  {
+    "name": "The factory never merges on red CI, waits for CI only up to a limit, and retries red a set number of times",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#667"
+  },
+  {
+    "name": "Error reports carry nothing about the Rider",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#346 (formerly an ADR rule, tested in errorReporting.test.ts)"
+  },
+  {
+    "name": "The Ride File is an append-only log and riding never waits on the network",
+    "kind": "prose",
+    "reason": "A design rule about what code may do with stored Ride lines and the network; no single file shows a breach, and review reads it from CLAUDE.md.",
+    "incident": "#669 (formerly ADRs on the Ride File and offline-first riding)"
+  },
+  {
+    "name": "Outside activity sites are not integrated, except intervals.icu",
+    "kind": "prose",
+    "reason": "Whether a new outside service is acceptable is an owner decision, not something a file can show.",
+    "incident": "#669 (formerly ADRs on activity sites and music services)"
+  },
+  {
+    "name": "The browser suite starts from a saved set-up app",
+    "kind": "prose",
+    "reason": "A speed convention for new browser tests; the suite budget is judged by its wall-time report, not by a failing check.",
+    "incident": "#669 (formerly an ADR rule)"
+  },
+  {
+    "name": "Windows: run from WSL2",
+    "kind": "prose",
+    "reason": "Where a developer runs the factory is their own machine choice; nothing in the repository shows it.",
+    "incident": "#669 (formerly an ADR rule)"
   },
   {
     "name": "Factory tickets are assigned to their own developer",
@@ -188,5 +230,53 @@
     "kind": "prose",
     "incident": "#599",
     "reason": "A machine cannot tell whether a client id and secret belong to an app that can only read the public catalogue; the Owner creates that dedicated app. A mechanical part is covered: `.sandcastle/spotifyEnv.test.ts` proves the values are passed only when both are set, never written to a log or tracked file, and the env file stays git-ignored, and `.gitleaks.toml` rejects a committed SPOTIFY_LOOKUP_CLIENT_SECRET."
+  },
+  {
+    "name": "Stage gates read every criteria heading and match equivalent wording",
+    "kind": "prose",
+    "incident": "#439",
+    "reason": "The traceability and assumptions-ledger gates run inside the factory loop, not in pnpm check:repo; .sandcastle/gates.test.ts proves plain-bullet criteria under ## Criteria are traced, equivalent wording matches, and a ledger inside another comment is read."
+  },
+  {
+    "name": "The merger shows its output as it runs and never hides it behind a buffer",
+    "kind": "prose",
+    "incident": "#660",
+    "reason": "What the merger agent runs is its own choice; scripts/factory/stream-run.test.mjs proves the runner it is told to use passes each line on while the command runs, is never silent past the idle limit, and keeps the last lines of a failure."
+  },
+  {
+    "name": "The loop runs the whole browser test suite before it reports a branch done",
+    "kind": "prose",
+    "incident": "#663",
+    "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out."
+  },
+  {
+    "name": "A factory run after an interrupted one never hangs installing dependencies",
+    "kind": "prose",
+    "incident": "#550 and #552 on 17 November 2026 (ticket #564)",
+    "reason": "The install hook runs inside the factory sandbox, not in pnpm check:repo; scripts/factory/install-deps.test.mjs proves the install never waits for input, a run past its timeout is killed with the ticket named in the log, and uncommitted work is kept; .sandcastle/concurrency.test.ts proves one rejected ticket does not stall its round."
+  },
+  {
+    "name": "The factory may open a pull request but never push main or release",
+    "kind": "mechanical",
+    "check": "factory-push",
+    "incident": "#405: `scripts/checks/pushRules.mjs` fails when factory code pushes anything but HEAD:refs/heads/$branch, forces a push, or when ship.mjs does not refuse release; tested by `scripts/checks/pushRules.test.mjs`"
+  },
+  {
+    "name": "A ticket that failed its gates is never merged unless a later attempt passes them",
+    "kind": "prose",
+    "incident": "#548",
+    "reason": "The loop's attempt logic is agent-run orchestration, not a file a check can scan; .sandcastle/loop.test.ts proves an implementer run with no new commits on a branch with unmerged commits still runs the reviewer and gates, and that a ticket with nothing ahead is still skipped."
+  },
+  {
+    "name": "The factory restarts itself when the loop stops and tells the owner when it cannot",
+    "kind": "prose",
+    "incident": "#593 (stalls of 2026-11-20 and 2026-11-21)",
+    "reason": "The supervisor runs the loop process, not inside pnpm check:repo; .sandcastle/supervisor.test.ts proves a stopped loop with open tickets is restarted with its reason logged, a branch behind main is merged first, three failed restarts in a row notify the owner, no open tickets ends it, status shows its state and unmerged branches, and a silent agent is retried once then fails only its ticket."
+  },
+  {
+    "name": "A fake secret in a test is refused at commit, before it enters git history",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#685 (tests in scripts/ci/secret-scan.test.mjs)"
   }
 ]

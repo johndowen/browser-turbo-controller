@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   completeSetup,
   layoutFaults,
+  openMusicPanel,
   openSimulatedRide,
   saveWorkout,
   simulator,
@@ -112,6 +113,7 @@ test("the Ride screen fits the width with the music notice showing", async ({
   await simulator(page)
     .getByRole("button", { name: "Start pedalling", exact: true })
     .click();
+  await openMusicPanel(page);
   await expect(
     page.getByText(
       "Music stopped. Spotify could not be reached. The Ride carries on.",
@@ -160,6 +162,7 @@ test("the Ride screen fits the width with the music controls, which work by keyb
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await openSimulatedRide(page);
+  await openMusicPanel(page);
   const music = page.getByRole("group", { name: "Music" });
   await expect(music).toBeVisible();
   await music.getByRole("button", { name: "Mute" }).focus();
@@ -180,9 +183,13 @@ test("the Ride screen shows music off, and the genre picker, and both fit the wi
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await openSimulatedRide(page);
-  await expect(page.getByText("Music off", { exact: true })).toBeVisible();
+  await expect(page.locator(".ride-dock__song")).toHaveText("Start music");
+  await openMusicPanel(page);
   expect(await layoutFaults(page), "Ride with music off").toEqual([]);
-  await page.getByRole("button", { name: "Start music" }).click();
+  await page
+    .getByRole("region", { name: "Music and Coach" })
+    .getByRole("button", { name: "Start music", exact: true })
+    .click();
   await expect(page.getByRole("group", { name: "Genre" })).toBeVisible();
   expect(await layoutFaults(page), "Ride choosing a genre").toEqual([]);
 });

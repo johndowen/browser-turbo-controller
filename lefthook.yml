@@ -1,4 +1,11 @@
 pre-commit:
   commands:
+    secret-scan-staged:
+      run: node scripts/ci/secret-scan.mjs --staged
     check:
       run: pnpm check
+
+post-checkout:
+  commands:
+    link-factory-settings:
+      run: node scripts/factory/link-settings.mjs

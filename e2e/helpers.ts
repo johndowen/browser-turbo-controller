@@ -89,7 +89,9 @@ export async function layoutFaults(page: Page): Promise<string[]> {
 export const mainMenu = (page: Page) =>
   page.getByRole("navigation", { name: "Main", exact: true });
 
-export const SETUP_DONE_STATE = "e2e/.state/setup-done.json";
+export const SETUP_DONE_STATE = process.env.E2E_PORT
+  ? `e2e/.state/setup-done-${process.env.E2E_PORT}.json`
+  : "e2e/.state/setup-done.json";
 
 export const FRESH_STATE = { cookies: [], origins: [] };
 
@@ -193,3 +195,11 @@ export const rideTile = (page: Page, label: string) =>
       hasText: new RegExp(`^${label}$`),
     }),
   });
+
+export async function openMusicPanel(page: Page) {
+  const panel = page.getByRole("region", { name: "Music and Coach" });
+  if (!(await panel.isVisible()))
+    await page.locator(".ride-dock__song").click();
+  await panel.waitFor();
+  return panel;
+}

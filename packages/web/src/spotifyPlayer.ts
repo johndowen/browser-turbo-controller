@@ -37,6 +37,7 @@ const readyDeviceId = (data: unknown) =>
 
 const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
 const SDK_WAIT_MS = 10_000;
+const READY_WAIT_MS = 10_000;
 
 function loadSdk(): Promise<Sdk> {
   const present: unknown = Reflect.get(window, "Spotify");
@@ -76,22 +77,52 @@ function failureKind(event: string): SpotifyFailureKind {
   }
 }
 
+interface Shared {
+  token: string;
+  ready: Promise<{ player: SdkPlayer; deviceId: string }> | null;
+  api: SpotifyPlayer | null;
+}
+
+let shared: Shared | null = null;
+let sharedFor: unknown = null;
+
+function sharedState(): Shared {
+  const sdk: unknown = Reflect.get(window, "Spotify");
+  if (shared === null) {
+    shared = { token: "", ready: null, api: null };
+    sharedFor = sdk;
+  } else if (sdk !== undefined && sdk !== sharedFor) {
+    if (sharedFor !== undefined) shared = { token: "", ready: null, api: null };
+    sharedFor = sdk;
+  }
+  return shared;
+}
+
 export function browserSpotifyPlayer(): SpotifyPlayer {
-  let token = "";
-  let ready: Promise<{ player: SdkPlayer; deviceId: string }> | null = null;
+  const state = sharedState();
+  state.api ??= createPlayer(state);
+  return state.api;
+}
+
+function createPlayer(state: Shared): SpotifyPlayer {
   const start = (accessToken: string) => {
-    token = accessToken;
-    ready ??= (async () => {
+    state.token = accessToken;
+    state.ready ??= (async () => {
       const sdk = await loadSdk();
       const player = new sdk.Player({
         name: "Turbo",
-        getOAuthToken: (give) => give(token),
+        getOAuthToken: (give) => give(state.token),
         volume: 1,
       });
       void player.activateElement();
       return new Promise<{ player: SdkPlayer; deviceId: string }>(
         (resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new SpotifyError("unavailable")),
+            READY_WAIT_MS,
+          );
           player.addListener("ready", (data) => {
+            clearTimeout(timer);
             const deviceId = readyDeviceId(data);
             if (deviceId === null) reject(new SpotifyError("unavailable"));
             else resolve({ player, deviceId });
@@ -111,9 +142,9 @@ export function browserSpotifyPlayer(): SpotifyPlayer {
         },
       );
     })();
-    const attempt = ready;
+    const attempt = state.ready;
     attempt.catch(() => {
-      if (ready === attempt) ready = null;
+      if (state.ready === attempt) state.ready = null;
     });
     return attempt;
   };

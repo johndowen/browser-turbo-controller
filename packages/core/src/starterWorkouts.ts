@@ -380,6 +380,26 @@ export const STARTER_WORKOUTS: readonly StarterWorkout[] = Object.freeze(
       sets("Effort", 3, step("3m", 100), easy("3m")) +
         sets("Sprint", 3, step("10s", 200), easy("2m")),
     ),
+    make(
+      "LT1 Intervals 3x20",
+      "Long LT1 intervals, as Norwegian pros ride them. LT1 is estimated at 86 to 89% of Threshold Heart Rate.",
+      repeat("LT1", 3, "20m 86-89% LTHR", easy("5m")),
+    ),
+    make(
+      "LT1 Intervals 5x20",
+      "A long session of LT1 intervals, as Norwegian pros ride them. LT1 is estimated at 86 to 89% of Threshold Heart Rate.",
+      repeat("LT1", 5, "20m 86-89% LTHR", easy("5m")),
+    ),
+    make(
+      "Zone 2 by Heart Rate",
+      "Builds the aerobic base with the Turbo holding heart-rate Zone 2, the polarised-training staple of Seiler and San Millán.",
+      block("Zone 2", "60m Z2 HR"),
+    ),
+    make(
+      "Aerobic Benchmark",
+      "Ride it every four weeks at the same heart rate: more watts than last time means a fitter aerobic engine.",
+      block("Benchmark", "30m Z2 HR"),
+    ),
   ].map((w) => Object.freeze(w)),
 );
 

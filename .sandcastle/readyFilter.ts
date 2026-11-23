@@ -139,10 +139,10 @@ export function laneProblem(branch: string, filter: string): string | null {
         t.negate === negate,
     );
   if (branch.startsWith("feature/") && !labelled(true)) {
-    return `The filter "${filter}" could match security tickets, but this is a feature branch. Add -label:security to FACTORY_FILTER (ADR 0016).`;
+    return `The filter "${filter}" could match security tickets, but this is a feature branch. Add -label:security to FACTORY_FILTER.`;
   }
   if (branch.startsWith("security/") && !labelled(false)) {
-    return `The filter "${filter}" could match tickets that are not security tickets, but this is a security branch. Set FACTORY_FILTER=assignee:@me label:security (ADR 0016).`;
+    return `The filter "${filter}" could match tickets that are not security tickets, but this is a security branch. Set FACTORY_FILTER=assignee:@me label:security.`;
   }
   return null;
 }
