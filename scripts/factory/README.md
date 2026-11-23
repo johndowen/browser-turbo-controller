@@ -126,3 +126,7 @@ A systemd user unit (`factory-supervisor.service`) restarts the supervisor when 
 - Remove: `pnpm factory launch --remove-keeper`.
 
 The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progress, and stops when the watchdog finds a stuck step it cannot clear. Under WSL2 a restart needs one manual check: enable systemd in `/etc/wsl.conf`, run `wsl --shutdown`, then confirm the unit is active after the distro starts.
+
+## What lives in Port
+
+Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blueprint, adopted from the one already in Port), `scorecard.json` (repository health) and `checks.json` (limits for the scheduled check). Change a file there and merge to `main`; the `Port apply` workflow runs `scripts/port/apply.mjs`, which changes only what differs and deletes no entity. The `Port factory check` workflow runs every 15 minutes and fails when a factory's heartbeat is older than three intervals, its last progress is past its limit, or it was requested and never registered. Both read `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` from repo secrets and stop with a message naming the missing one. Never put the values in the repo or in output.

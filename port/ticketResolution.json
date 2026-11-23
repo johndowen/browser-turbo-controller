@@ -1,0 +1,70 @@
+{
+  "identifier": "ticketResolution",
+  "title": "Ticket resolution",
+  "icon": "Deployment",
+  "schema": {
+    "properties": {
+      "status": { "type": "string", "title": "Status" },
+      "stage": { "type": "string", "title": "Stage" },
+      "priority": { "type": "string", "title": "Priority" },
+      "attemptCount": { "type": "number", "title": "Attempt count" },
+      "machine": { "type": "string", "title": "Machine" },
+      "duration": { "type": "number", "title": "Duration" },
+      "started": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Started"
+      },
+      "finished": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Finished"
+      },
+      "lastHeartbeat": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Last heartbeat"
+      },
+      "errorMessage": { "type": "string", "title": "Error message" },
+      "buildLog": { "type": "string", "format": "url", "title": "Build log" },
+      "ticketNumber": { "type": "number", "title": "Ticket number" },
+      "branch": { "type": "string", "title": "Branch" },
+      "gateRetries": { "type": "number", "title": "Gate retries" },
+      "failedGates": {
+        "type": "array",
+        "items": { "type": "string" },
+        "title": "Failed gates"
+      },
+      "agentRuns": { "type": "number", "title": "Agent runs" },
+      "outputTokens": { "type": "number", "title": "Output tokens" },
+      "firstPass": { "type": "boolean", "title": "First pass" },
+      "lastProgressTime": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Last progress time"
+      },
+      "factoryId": { "type": "string", "title": "Factory id" }
+    },
+    "required": []
+  },
+  "relations": {
+    "pullRequest": {
+      "title": "Pull request",
+      "target": "githubPullRequest",
+      "required": false,
+      "many": false
+    },
+    "issue": {
+      "title": "Issue",
+      "target": "githubIssue",
+      "required": false,
+      "many": false
+    },
+    "repository": {
+      "title": "Repository",
+      "target": "githubRepository",
+      "required": false,
+      "many": false
+    }
+  }
+}
