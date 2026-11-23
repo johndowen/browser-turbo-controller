@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { writeFactoryLog } from "./factoryLog.ts";
 import {
   failureNotes,
   formatVerdict,
@@ -24,7 +25,53 @@ export type LoopDeps = {
   retries: number;
   commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
+  factoryLog?: (entry: Parameters<typeof writeFactoryLog>[0]) => void;
 };
+
+export function loggedStage<
+  Deps extends Pick<LoopDeps, "runStage" | "factoryLog">,
+>(deps: Deps, ticket: string): (call: StageCall) => Promise<StageResult> {
+  const write = deps.factoryLog ?? writeFactoryLog;
+  return async (call) => {
+    write({ type: "start", step: call.name, ticket, text: "launching" });
+    try {
+      const result = await deps.runStage(call);
+      write({
+        type: "progress",
+        kind: "command",
+        step: call.name,
+        ticket,
+        text: `${call.name} returned`,
+      });
+      for (const commit of result.commits as { sha?: string }[]) {
+        write({
+          type: "progress",
+          kind: "commit",
+          step: call.name,
+          ticket,
+          text: commit?.sha ?? "commit",
+        });
+      }
+      write({
+        type: "progress",
+        kind: "end",
+        step: call.name,
+        ticket,
+        text: `outcome ok, ${result.commits.length} commits`,
+      });
+      return result;
+    } catch (error) {
+      write({
+        type: "progress",
+        kind: "end",
+        step: call.name,
+        ticket,
+        text: `outcome failed: ${error instanceof Error ? error.message : String(error)}`,
+      });
+      throw error;
+    }
+  };
+}
 
 const BUILT_IN = new Set(["SOURCE_BRANCH", "TARGET_BRANCH"]);
 
@@ -56,8 +103,10 @@ export async function runTicket(
   let notes = "This is the first attempt.";
   let commits: unknown[] = [];
   let verdicts: Verdict[] = [];
+  const write = deps.factoryLog ?? writeFactoryLog;
+  const runStage = loggedStage(deps, issue.id);
   for (let attempt = 0; attempt <= deps.retries; attempt++) {
-    const implement = await deps.runStage({
+    const implement = await runStage({
       name: "implementer",
       promptFile: "./.sandcastle/implement-prompt.md",
       promptArgs: {
@@ -76,7 +125,7 @@ export async function runTicket(
       return { commits, verdicts };
     }
 
-    const review = await deps.runStage({
+    const review = await runStage({
       name: "reviewer",
       promptFile: "./.sandcastle/review-prompt.md",
       promptArgs: { BRANCH: issue.branch },
@@ -85,6 +134,13 @@ export async function runTicket(
 
     verdicts = runGates(deps.gateInput(issue));
     for (const verdict of verdicts) {
+      write({
+        type: "progress",
+        kind: "test",
+        step: "gates",
+        ticket: issue.id,
+        text: formatVerdict(issue.id, verdict),
+      });
       deps.log?.(formatVerdict(issue.id, verdict));
     }
     if (verdicts.every((v) => v.pass)) return { commits, verdicts };

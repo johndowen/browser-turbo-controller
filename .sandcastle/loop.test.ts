@@ -23,6 +23,7 @@ function deps(
 ) {
   return {
     retries: 0,
+    factoryLog: () => {},
     commitsAhead: () => ahead,
     gateInput: () => input,
     runStage: async (call: StageCall) => {
