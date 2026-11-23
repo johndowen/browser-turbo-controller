@@ -23,8 +23,7 @@ export function progressTimesFor(
 }
 
 export function isWatchdogFailure(reason: unknown): boolean {
-  const text = reason instanceof Error ? reason.message : String(reason ?? "");
-  return /marked failed: .* twice/.test(text);
+  return /marked failed: .* twice/.test(messageOf(reason));
 }
 
 export type StepName =
@@ -101,6 +100,19 @@ export class StepStopped extends Error {
   }
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function writeOutput<Result>(deps: WatchdogDeps<Result>, text: string): void {
+  deps.write({
+    type: "output",
+    step: deps.step,
+    ticket: deps.ticket,
+    text,
+  });
+}
+
 async function runOnce<Result>(
   deps: WatchdogDeps<Result>,
 ): Promise<Result | StepStopped> {
@@ -138,27 +150,15 @@ async function runOnce<Result>(
     const outcome = await Promise.race([running, stopped]);
     if (outcome instanceof StepStopped) {
       controller.abort();
-      deps.write({
-        type: "output",
-        step: deps.step,
-        ticket: deps.ticket,
-        text: `watchdog stop: ${outcome.message}`,
-      });
+      writeOutput(deps, `watchdog stop: ${outcome.message}`);
       try {
         await deps.removeSandbox();
-        deps.write({
-          type: "output",
-          step: deps.step,
-          ticket: deps.ticket,
-          text: "watchdog kill: sandbox removed",
-        });
+        writeOutput(deps, "watchdog kill: sandbox removed");
       } catch (error) {
-        deps.write({
-          type: "output",
-          step: deps.step,
-          ticket: deps.ticket,
-          text: `watchdog kill: sandbox removal failed: ${error instanceof Error ? error.message : String(error)}`,
-        });
+        writeOutput(
+          deps,
+          `watchdog kill: sandbox removal failed: ${messageOf(error)}`,
+        );
       }
     }
     return outcome;
@@ -172,21 +172,11 @@ export async function runWatched<Result>(
 ): Promise<Result> {
   const first = await runOnce(deps);
   if (!(first instanceof StepStopped)) return first;
-  deps.write({
-    type: "output",
-    step: deps.step,
-    ticket: deps.ticket,
-    text: `watchdog restart: retrying once after: ${first.message}`,
-  });
+  writeOutput(deps, `watchdog restart: retrying once after: ${first.message}`);
   const second = await runOnce(deps);
   if (!(second instanceof StepStopped)) return second;
   const message = `ticket #${deps.ticket} marked failed: ${second.message} twice`;
-  deps.write({
-    type: "output",
-    step: deps.step,
-    ticket: deps.ticket,
-    text: `watchdog failed: ${message}`,
-  });
+  writeOutput(deps, `watchdog failed: ${message}`);
   throw new Error(message);
 }
 
