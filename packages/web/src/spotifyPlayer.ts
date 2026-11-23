@@ -37,6 +37,7 @@ const readyDeviceId = (data: unknown) =>
 
 const SDK_URL = "https://sdk.scdn.co/spotify-player.js";
 const SDK_WAIT_MS = 10_000;
+const READY_WAIT_MS = 10_000;
 
 function loadSdk(): Promise<Sdk> {
   const present: unknown = Reflect.get(window, "Spotify");
@@ -87,8 +88,11 @@ let sharedFor: unknown = null;
 
 function sharedState(): Shared {
   const sdk: unknown = Reflect.get(window, "Spotify");
-  if (shared === null || (sdk !== undefined && sdk !== sharedFor)) {
+  if (shared === null) {
     shared = { token: "", ready: null, api: null };
+    sharedFor = sdk;
+  } else if (sdk !== undefined && sdk !== sharedFor) {
+    if (sharedFor !== undefined) shared = { token: "", ready: null, api: null };
     sharedFor = sdk;
   }
   return shared;
@@ -113,7 +117,12 @@ function createPlayer(state: Shared): SpotifyPlayer {
       void player.activateElement();
       return new Promise<{ player: SdkPlayer; deviceId: string }>(
         (resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new SpotifyError("unavailable")),
+            READY_WAIT_MS,
+          );
           player.addListener("ready", (data) => {
+            clearTimeout(timer);
             const deviceId = readyDeviceId(data);
             if (deviceId === null) reject(new SpotifyError("unavailable"));
             else resolve({ player, deviceId });
