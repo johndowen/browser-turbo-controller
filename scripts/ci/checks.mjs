@@ -9,28 +9,24 @@ export const CHECKS = [
     job: "typecheck",
     name: "Type check",
     command: "pnpm typecheck",
-    treeOnly: true,
   },
   {
     id: "lint",
     job: "lint",
     name: "Lint",
     command: "pnpm lint",
-    treeOnly: true,
   },
   {
     id: "dead-code",
     job: "dead-code",
     name: "Dead code",
     command: "pnpm dead-code",
-    treeOnly: true,
   },
   {
     id: "unit",
     job: "test",
     name: "Unit tests with coverage",
     command: "pnpm test:coverage",
-    treeOnly: true,
   },
   {
     id: "build",
@@ -38,14 +34,12 @@ export const CHECKS = [
     name: "Build",
     command: "pnpm build",
     env: BUILD_ENV,
-    treeOnly: true,
   },
   {
     id: "pwa",
     job: "browser-shard",
     name: "Installable-app check",
     command: "pnpm verify:pwa",
-    treeOnly: true,
   },
   {
     id: "e2e",
@@ -53,7 +47,6 @@ export const CHECKS = [
     name: "End-to-end suite",
     command: "pnpm test:e2e",
     env: { E2E_REUSE_BUILD: "1" },
-    treeOnly: true,
   },
   {
     id: "shots",
@@ -61,20 +54,17 @@ export const CHECKS = [
     name: "Screenshot suite",
     command: "pnpm shots",
     env: { SHOTS_REUSE_BUILD: "1" },
-    treeOnly: true,
   },
   {
     id: "audit",
     job: "audit",
     name: "Dependency audit",
     command: "node scripts/ci/audit.mjs",
-    treeOnly: false,
   },
   {
     id: "secrets",
     job: "secrets",
     name: "Secret scan",
     command: "node scripts/ci/secret-scan.mjs",
-    treeOnly: false,
   },
 ];

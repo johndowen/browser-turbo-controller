@@ -136,9 +136,15 @@ test("the spec makes loading, setup and Account steps and saves evidence; the wo
   assert.match(wf, /timeout-minutes: 4/);
 });
 
-test("the deploy workflow does not start the live check, which stays a manual run", () => {
-  const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
-  assert.doesNotMatch(deploy, /live-check.yml/);
+test("the live check runs in the same run, after the deploy, and can still be run by hand", () => {
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+  assert.match(
+    ci,
+    /live-check:[\s\S]*needs: deploy[\s\S]*uses: \.\/\.github\/workflows\/live-check\.yml/,
+  );
+  const wf = readFileSync(".github/workflows/live-check.yml", "utf8");
+  assert.match(wf, /workflow_call:/);
+  assert.match(wf, /workflow_dispatch:/);
 });
 
 test("a testing token is obtained from the secret key and appended to Clerk Frontend API requests", async () => {

@@ -3,10 +3,10 @@ import { cloneDir, currentBranch, git } from "./lib.mjs";
 export async function sync({ out }) {
   const root = cloneDir();
   const branch = currentBranch(root);
-  if (!branch || branch === "main" || branch === "release") {
+  if (!branch || branch === "main") {
     return {
       ok: false,
-      error: "refusing: sync runs on a feature branch, not main or release.",
+      error: "refusing: sync runs on a feature branch, not main.",
     };
   }
   if (git(root, "status", "--porcelain").stdout) {

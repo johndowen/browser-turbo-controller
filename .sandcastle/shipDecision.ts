@@ -8,7 +8,7 @@ export type ShipFacts = {
 
 export type ShipDecision = { ship: boolean; reason: string };
 
-const NEVER_PUSHED = ["main", "release"];
+const NEVER_PUSHED = ["main"];
 
 export function decideShip(facts: ShipFacts): ShipDecision {
   if ((facts.setting ?? "").trim().toLowerCase() === "off") {

@@ -1,28 +1,30 @@
 name: Deploy
 
 on:
-  workflow_dispatch:
-
-concurrency:
-  group: deploy
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit of main to deploy
+        type: string
+        required: true
 
 jobs:
-  production:
-    name: Vercel production
-    if: github.ref == 'refs/heads/release'
+  production-build:
+    name: Vercel production build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     permissions:
       contents: read
-      actions: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      COMMIT: ${{ inputs.sha }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -31,6 +33,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
       - run: pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-output
+          path: .vercel/output
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    name: Vercel production
+    needs: production-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      COMMIT: ${{ inputs.sha }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - name: Refuse a commit that is not on main
+        run: git merge-base --is-ancestor "$COMMIT" origin/main
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/download-artifact@v7
+        with:
+          name: vercel-output
+          path: .vercel/output
       - name: Upload source maps to Sentry, then remove them from the deploy
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -42,7 +83,7 @@ jobs:
             echo "Sentry source map upload skipped: SENTRY_AUTH_TOKEN (production secret), SENTRY_ORG or SENTRY_PROJECT (production variables) is not set."
           else
             pnpm dlx @sentry/cli@2 sourcemaps inject "$out"
-            pnpm dlx @sentry/cli@2 sourcemaps upload --release "$GITHUB_SHA" "$out"
+            pnpm dlx @sentry/cli@2 sourcemaps upload --release "$COMMIT" "$out"
           fi
           find "$out" -name '*.map' -delete
           if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi

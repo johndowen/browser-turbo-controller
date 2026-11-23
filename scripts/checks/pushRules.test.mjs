@@ -9,10 +9,10 @@ describe("pushRules", () => {
       [],
     );
   });
-  it("fails a push of main or release", () => {
+  it("fails a push of main", () => {
     assert.equal(pushProblems("x.sh", "git push origin main").length, 1);
     assert.equal(
-      pushProblems("x.ts", 'execFileSync("git", ["push", "origin", "release"])')
+      pushProblems("x.ts", 'execFileSync("git", ["push", "origin", "main"])')
         .length,
       1,
     );
@@ -24,7 +24,7 @@ describe("pushRules", () => {
       1,
     );
   });
-  it("requires ship.mjs to refuse release", () => {
+  it("requires ship.mjs to refuse main", () => {
     assert.equal(pushProblems("scripts/factory/ship.mjs", "echo hi").length, 1);
   });
 });

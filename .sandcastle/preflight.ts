@@ -55,7 +55,7 @@ export function linkAdvice(mainEnvPath: string | undefined): string {
     : "";
 }
 
-const PROTECTED_BRANCHES = ["main", "release"];
+const PROTECTED_BRANCHES = ["main"];
 
 export const HOST_TOOLS = [
   "git",
