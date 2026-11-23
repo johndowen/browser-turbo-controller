@@ -1,5 +1,7 @@
-import { appendFileSync } from "node:fs";
-import { factoryLogFile, formatLine } from "../scripts/factory/factorylog.mjs";
+import {
+  appendFactoryLog,
+  factoryLogFile,
+} from "../scripts/factory/factorylog.mjs";
 
 export type LogEntry = {
   type: "start" | "progress" | "output";
@@ -14,5 +16,5 @@ export function writeFactoryLog(
   entry: LogEntry,
   file: string = factoryLogFile(),
 ): void {
-  appendFileSync(file, `${formatLine(entry)}\n`);
+  appendFactoryLog(entry, file);
 }

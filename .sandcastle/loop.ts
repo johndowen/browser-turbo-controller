@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { writeFactoryLog } from "./factoryLog.ts";
+import { type LogEntry, writeFactoryLog } from "./factoryLog.ts";
 import {
   failureNotes,
   formatVerdict,
@@ -25,49 +25,35 @@ export type LoopDeps = {
   retries: number;
   commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
-  factoryLog?: (entry: Parameters<typeof writeFactoryLog>[0]) => void;
+  factoryLog?: (entry: LogEntry) => void;
 };
+
+function commitLabel(commit: unknown): string {
+  if (typeof commit === "object" && commit !== null && "sha" in commit) {
+    return String(commit.sha);
+  }
+  return "commit";
+}
 
 export function loggedStage<
   Deps extends Pick<LoopDeps, "runStage" | "factoryLog">,
 >(deps: Deps, ticket: string): (call: StageCall) => Promise<StageResult> {
   const write = deps.factoryLog ?? writeFactoryLog;
   return async (call) => {
+    const progress = (kind: LogEntry["kind"], text: string) =>
+      write({ type: "progress", kind, step: call.name, ticket, text });
     write({ type: "start", step: call.name, ticket, text: "launching" });
     try {
       const result = await deps.runStage(call);
-      write({
-        type: "progress",
-        kind: "command",
-        step: call.name,
-        ticket,
-        text: `${call.name} returned`,
-      });
-      for (const commit of result.commits as { sha?: string }[]) {
-        write({
-          type: "progress",
-          kind: "commit",
-          step: call.name,
-          ticket,
-          text: commit?.sha ?? "commit",
-        });
+      progress("command", `${call.name} returned`);
+      for (const commit of result.commits) {
+        progress("commit", commitLabel(commit));
       }
-      write({
-        type: "progress",
-        kind: "end",
-        step: call.name,
-        ticket,
-        text: `outcome ok, ${result.commits.length} commits`,
-      });
+      progress("end", `outcome ok, ${result.commits.length} commits`);
       return result;
     } catch (error) {
-      write({
-        type: "progress",
-        kind: "end",
-        step: call.name,
-        ticket,
-        text: `outcome failed: ${error instanceof Error ? error.message : String(error)}`,
-      });
+      const reason = error instanceof Error ? error.message : String(error);
+      progress("end", `outcome failed: ${reason}`);
       throw error;
     }
   };
