@@ -91,3 +91,9 @@ On Docker the loop's final browser suite runs each shard inside the sandbox imag
 ## Writing a fake secret in a test
 
 The pre-commit hook (`lefthook.yml`) runs `node scripts/ci/secret-scan.mjs --staged`: the same scan and `.gitleaks.toml` as CI, over the staged changes, so a token-like value is refused (with its file and line) before it enters history. Write a fake secret as a clearly fake, low-entropy placeholder (`"fake-token"`, `TOKEN_KEYS=1:<base64>`) or build it when the test runs (`randomBytes(32).toString("base64")`). Never type a realistic key next to a key-like name, and never add a `.gitleaksignore` entry or a rule for it.
+
+## The factory starts the next branch itself
+
+`pnpm factory next` is what runs when a branch has shipped and the factory is idle. It finds the `feature/*` branch whose grouped tickets are `ready-for-agent`, unblocked and not `security`, picks by priority (P0 first to P3), creates its worktree with `branch` and runs `launch` there. It does nothing while a loop runs, never starts `main`, `release` or a security lane, and ends with one log line when nothing is ready. After three failed starts in a row it stops and notifies the owner once (`pnpm factory next --reset` clears the count).
+
+**Daily cap.** `FACTORY_DAILY_OUTPUT_TOKENS` (in `.sandcastle/factory.env`; default 5000000) caps output tokens per day, read from `~/factory-usage.json`. At the cap no new branch starts and the owner is notified once that day. Logic in `scripts/factory/next.mjs`, tests in `next.test.mjs`.
