@@ -67,14 +67,15 @@ if (process.argv.includes("--status")) {
 }
 
 mkdirSync(dir, { recursive: true });
+function notifyServiceManager(state: string) {
+  if (process.env.NOTIFY_SOCKET)
+    spawn("systemd-notify", [state], { stdio: "ignore" });
+}
+
 const reporter = createReporter({
-  notifyAlive: () => {
-    if (process.env.NOTIFY_SOCKET)
-      spawn("systemd-notify", ["WATCHDOG=1"], { stdio: "ignore" });
-  },
+  notifyAlive: () => notifyServiceManager("WATCHDOG=1"),
 });
-if (process.env.NOTIFY_SOCKET)
-  spawn("systemd-notify", ["--ready"], { stdio: "ignore" });
+notifyServiceManager("--ready");
 setInterval(() => reporter.tick(), 60_000).unref();
 const end = await supervise({
   runLoop: () =>
