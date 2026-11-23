@@ -46,9 +46,10 @@ const github = {
 };
 
 function productionDeployment(sha) {
+  const shaFilter = sha ? `&sha=${sha}` : "";
   const out = gh([
     "api",
-    `repos/${repo}/deployments?environment=production&sha=${sha}&per_page=1`,
+    `repos/${repo}/deployments?environment=production${shaFilter}&per_page=1`,
     "--jq",
     ".[0] | [.id, .created_at] | @tsv",
   ]);
@@ -86,12 +87,7 @@ try {
     log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
   } else if (command === "fix-merged") {
     const pr = event.pull_request;
-    const latest = gh([
-      "api",
-      `repos/${repo}/deployments?environment=production&per_page=1`,
-      "--jq",
-      ".[0] | [.id, .created_at] | @tsv",
-    ]).split("\t");
+    const latest = productionDeployment();
     const checks = gh([
       "pr",
       "view",
@@ -110,7 +106,7 @@ try {
       shouldOpenForFix({
         pr: prData,
         checksPassed: checks === "0",
-        lastDeployAt: latest[1],
+        lastDeployAt: latest?.createdAt,
       })
     ) {
       const r = await openIncident({
@@ -119,7 +115,7 @@ try {
         kind: "pr",
         id: pr.number,
         title: `Incident: fix #${pr.number} merged soon after a deploy`,
-        deployment: latest[0],
+        deployment: latest?.id,
         url: pr.html_url,
       });
       log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
