@@ -164,9 +164,10 @@ export function createReporter(info: FactoryInfo, deps: ReporterDeps) {
   let ticket: number | undefined;
   let progress = started;
 
-  function warnOnce(reason: string) {
+  function warnOnce(error: unknown) {
     if (warned) return;
     warned = true;
+    const reason = error instanceof Error ? error.message : String(error);
     deps.log(`port: sending stopped for now (${reason}); the factory goes on`);
   }
 
@@ -184,12 +185,10 @@ export function createReporter(info: FactoryInfo, deps: ReporterDeps) {
         timer.unref?.();
       });
       Promise.race([pending, limit])
-        .catch((error) =>
-          warnOnce(error instanceof Error ? error.message : String(error)),
-        )
+        .catch(warnOnce)
         .finally(() => timer && clearTimeout(timer));
     } catch (error) {
-      warnOnce(error instanceof Error ? error.message : String(error));
+      warnOnce(error);
     }
   }
 
