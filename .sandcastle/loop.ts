@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { type LogEntry, writeFactoryLog } from "./factoryLog.ts";
 import {
   failureNotes,
   formatVerdict,
@@ -6,7 +7,7 @@ import {
   runGates,
   type Verdict,
 } from "./gates.ts";
-import { isIdleTimeout } from "./idleLimit.ts";
+import { isWatchdogFailure } from "./watchdog.ts";
 
 export type Issue = { id: string; title: string; branch: string };
 
@@ -24,7 +25,39 @@ export type LoopDeps = {
   retries: number;
   commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
+  factoryLog?: (entry: LogEntry) => void;
 };
+
+function commitLabel(commit: unknown): string {
+  if (typeof commit === "object" && commit !== null && "sha" in commit) {
+    return String(commit.sha);
+  }
+  return "commit";
+}
+
+export function loggedStage<
+  Deps extends Pick<LoopDeps, "runStage" | "factoryLog">,
+>(deps: Deps, ticket: string): (call: StageCall) => Promise<StageResult> {
+  const write = deps.factoryLog ?? writeFactoryLog;
+  return async (call) => {
+    const progress = (kind: LogEntry["kind"], text: string) =>
+      write({ type: "progress", kind, step: call.name, ticket, text });
+    write({ type: "start", step: call.name, ticket, text: "launching" });
+    try {
+      const result = await deps.runStage(call);
+      progress("command", `${call.name} returned`);
+      for (const commit of result.commits) {
+        progress("commit", commitLabel(commit));
+      }
+      progress("end", `outcome ok, ${result.commits.length} commits`);
+      return result;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      progress("end", `outcome failed: ${reason}`);
+      throw error;
+    }
+  };
+}
 
 const BUILT_IN = new Set(["SOURCE_BRANCH", "TARGET_BRANCH"]);
 
@@ -56,8 +89,10 @@ export async function runTicket(
   let notes = "This is the first attempt.";
   let commits: unknown[] = [];
   let verdicts: Verdict[] = [];
+  const write = deps.factoryLog ?? writeFactoryLog;
+  const runStage = loggedStage(deps, issue.id);
   for (let attempt = 0; attempt <= deps.retries; attempt++) {
-    const implement = await deps.runStage({
+    const implement = await runStage({
       name: "implementer",
       promptFile: "./.sandcastle/implement-prompt.md",
       promptArgs: {
@@ -76,15 +111,28 @@ export async function runTicket(
       return { commits, verdicts };
     }
 
-    const review = await deps.runStage({
+    const review = await runStage({
       name: "reviewer",
       promptFile: "./.sandcastle/review-prompt.md",
       promptArgs: { BRANCH: issue.branch },
     });
     commits = [...commits, ...review.commits];
 
+    write({
+      type: "start",
+      step: "gates",
+      ticket: issue.id,
+      text: "running gates",
+    });
     verdicts = runGates(deps.gateInput(issue));
     for (const verdict of verdicts) {
+      write({
+        type: "progress",
+        kind: "test",
+        step: "gates",
+        ticket: issue.id,
+        text: formatVerdict(issue.id, verdict),
+      });
       deps.log?.(formatVerdict(issue.id, verdict));
     }
     if (verdicts.every((v) => v.pass)) return { commits, verdicts };
@@ -112,7 +160,7 @@ export async function runMerge<Result extends StageResult>(
   });
 }
 
-export async function runMergeSurvivingIdle<Result extends StageResult>(
+export async function runMergeSurvivingWatchdog<Result extends StageResult>(
   deps: { runStage: (call: StageCall) => Promise<Result> },
   issues: Issue[],
   log: (line: string) => void = console.log,
@@ -120,9 +168,9 @@ export async function runMergeSurvivingIdle<Result extends StageResult>(
   try {
     return await runMerge(deps, issues);
   } catch (error) {
-    if (!isIdleTimeout(error)) throw error;
+    if (!isWatchdogFailure(error)) throw error;
     log(
-      `merger stopped for being idle; the loop goes on to the next round: ${error instanceof Error ? error.message : String(error)}`,
+      `merger stopped by the watchdog; the loop goes on to the next round: ${error instanceof Error ? error.message : String(error)}`,
     );
     return undefined;
   }

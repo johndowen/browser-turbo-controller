@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs";
 import {
+  factoryLogFile,
+  newestProgressAgeSeconds,
+  readFactoryLog,
+} from "./factorylog.mjs";
+import {
   cloneDir,
   currentBranch,
   git,
@@ -46,6 +51,12 @@ export async function status({ out }) {
   const note = tsxRun(root, ".sandcastle/notify.ts", ["--last"]);
   if (note.ok && note.stdout) out(note.stdout);
   out(verdict);
+  const age = newestProgressAgeSeconds(readFactoryLog(factoryLogFile()));
+  out(
+    age === undefined
+      ? "newest progress line: none yet"
+      : `newest progress line: ${age}s ago`,
+  );
   for (const line of reportLines(report)) out(line);
   git(root, "fetch", "-q", "origin");
   const kind = sandboxKind(root);
@@ -90,7 +101,7 @@ export async function status({ out }) {
   out(ready.ok ? ready.stdout : "(could not list tickets; see the line above)");
   return {
     ok: true,
-    data: { branch, running, verdict, log, ...report },
+    data: { branch, running, verdict, log, progressAgeSeconds: age, ...report },
   };
 }
 

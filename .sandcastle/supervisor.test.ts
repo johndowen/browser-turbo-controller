@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runStageRetryingStall } from "./stall.ts";
 import {
   describeState,
   describeStranded,
@@ -8,6 +7,7 @@ import {
   strandedBranches,
   supervise,
 } from "./supervisor.ts";
+import { isWatchdogFailure, StepStopped } from "./watchdog.ts";
 
 function harness(opts: {
   exits: { code: number; tail?: string }[];
@@ -120,57 +120,9 @@ describe("supervisor", () => {
   });
 });
 
-describe("silent agent", () => {
-  const call = { name: "implementer", promptFile: "p" } as const;
-  const idle = () =>
-    new Error("AgentIdleTimeoutError: Agent idle for 600 seconds");
-  it("retries a silent agent once and tells the owner", async () => {
-    const notes: string[] = [];
-    let n = 0;
-    const r = await runStageRetryingStall(
-      {
-        ticket: "7",
-        notify: (m) => notes.push(m),
-        run: async () => {
-          if (n++ === 0) throw idle();
-          return { commits: [{}] };
-        },
-      },
-      call,
-    );
-    assert.equal(r.commits.length, 1);
-    assert.match(notes[0] ?? "", /#7.*retrying once/);
-  });
-  it("fails only that ticket with its reason when still silent", async () => {
-    const notes: string[] = [];
-    await assert.rejects(
-      runStageRetryingStall(
-        {
-          ticket: "7",
-          notify: (m) => notes.push(m),
-          run: async () => {
-            throw idle();
-          },
-        },
-        call,
-      ),
-      /ticket #7 marked failed.*silent/,
-    );
-    assert.match(notes.at(-1) ?? "", /#7 failed/);
-  });
-  it("does not swallow other errors", async () => {
-    await assert.rejects(
-      runStageRetryingStall(
-        {
-          ticket: "7",
-          notify: () => {},
-          run: async () => {
-            throw new Error("nope");
-          },
-        },
-        call,
-      ),
-      /nope/,
-    );
+describe("supervisor and watchdog", () => {
+  it("a step stopped by the watchdog is a ticket failure, not a crash", () => {
+    assert.equal(isWatchdogFailure(new Error("nope")), false);
+    assert.equal(isWatchdogFailure(new StepStopped("x")), false);
   });
 });

@@ -23,6 +23,7 @@ function deps(
 ) {
   return {
     retries: 0,
+    factoryLog: () => {},
     commitsAhead: () => ahead,
     gateInput: () => input,
     runStage: async (call: StageCall) => {
@@ -57,5 +58,32 @@ describe("runTicket with unmerged commits from an earlier attempt", () => {
     const result = await runTicket(deps(0, 0, failing, names), issue);
     assert.deepEqual(names, ["implementer"]);
     assert.equal(result.verdicts.length, 0);
+  });
+});
+
+describe("runTicket factory log", () => {
+  it("writes a start line before each step and an end line after it", async () => {
+    const names: string[] = [];
+    const entries: { type: string; step?: string; kind?: string }[] = [];
+    await runTicket(
+      {
+        ...deps(2, 1, passing, names),
+        factoryLog: (entry) => {
+          entries.push(entry);
+        },
+      },
+      issue,
+    );
+    const starts = entries.filter((e) => e.type === "start");
+    assert.deepEqual(
+      starts.map((e) => e.step),
+      ["implementer", "reviewer", "gates"],
+    );
+    const firstStart = entries.findIndex((e) => e.step === "reviewer");
+    assert.equal(entries[firstStart].type, "start");
+    assert.ok(
+      entries.some((e) => e.kind === "end" && e.step === "implementer"),
+    );
+    assert.ok(entries.some((e) => e.kind === "test" && e.step === "gates"));
   });
 });

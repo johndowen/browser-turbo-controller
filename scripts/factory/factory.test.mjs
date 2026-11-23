@@ -398,3 +398,49 @@ describe("one command, nothing host specific", () => {
     }
   });
 });
+
+describe("factory logs verb and status age", () => {
+  it("prints the log and reports the age of the newest progress line", async () => {
+    const { appendFactoryLog, newestProgressAgeSeconds, readFactoryLog } =
+      await import("./factorylog.mjs");
+    const file = join(mkdtempSync(join(tmpdir(), "flog-")), "f.log");
+    appendFactoryLog({ type: "start", step: "implementer", ticket: "1" }, file);
+    appendFactoryLog(
+      {
+        type: "progress",
+        kind: "commit",
+        step: "implementer",
+        ticket: "1",
+        text: "abc",
+        time: new Date(Date.now() - 90_000),
+      },
+      file,
+    );
+    const r = spawnSync("node", [FACTORY, "logs"], {
+      encoding: "utf8",
+      env: { ...CLEAN_ENV, FACTORY_LOG: file },
+    });
+    assert.match(r.stdout, / start implementer #1/);
+    assert.match(r.stdout, / progress implementer #1 commit abc/);
+    const age = newestProgressAgeSeconds(readFactoryLog(file));
+    assert.ok(age >= 89 && age < 100);
+  });
+
+  it("follows the log", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "flog-")), "f.log");
+    writeFileSync(file, "");
+    const child = spawn("node", [FACTORY, "logs", "--follow"], {
+      env: { ...CLEAN_ENV, FACTORY_LOG: file },
+    });
+    let seen = "";
+    child.stdout.on("data", (d) => {
+      seen += d;
+    });
+    await new Promise((r) => setTimeout(r, 500));
+    const { appendFactoryLog } = await import("./factorylog.mjs");
+    appendFactoryLog({ type: "output", step: "x", text: "later" }, file);
+    await new Promise((r) => setTimeout(r, 1000));
+    child.kill();
+    assert.match(seen, /later/);
+  });
+});
