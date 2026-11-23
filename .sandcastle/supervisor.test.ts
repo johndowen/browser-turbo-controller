@@ -7,6 +7,7 @@ import {
   strandedBranches,
   supervise,
 } from "./supervisor.ts";
+import { isWatchdogFailure, StepStopped } from "./watchdog.ts";
 
 function harness(opts: {
   exits: { code: number; tail?: string }[];
@@ -116,5 +117,12 @@ describe("supervisor", () => {
     assert.deepEqual(names, ["a"]);
     assert.match(describeStranded(names), /a/);
     assert.match(describeStranded([]), /none/);
+  });
+});
+
+describe("supervisor and watchdog", () => {
+  it("a step stopped by the watchdog is a ticket failure, not a crash", () => {
+    assert.equal(isWatchdogFailure(new Error("nope")), false);
+    assert.equal(isWatchdogFailure(new StepStopped("x")), false);
   });
 });
