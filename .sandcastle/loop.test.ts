@@ -77,7 +77,7 @@ describe("runTicket factory log", () => {
     const starts = entries.filter((e) => e.type === "start");
     assert.deepEqual(
       starts.map((e) => e.step),
-      ["implementer", "reviewer"],
+      ["implementer", "reviewer", "gates"],
     );
     const firstStart = entries.findIndex((e) => e.step === "reviewer");
     assert.equal(entries[firstStart].type, "start");

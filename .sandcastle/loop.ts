@@ -7,7 +7,7 @@ import {
   runGates,
   type Verdict,
 } from "./gates.ts";
-import { isIdleTimeout } from "./idleLimit.ts";
+import { isWatchdogFailure } from "./watchdog.ts";
 
 export type Issue = { id: string; title: string; branch: string };
 
@@ -118,6 +118,12 @@ export async function runTicket(
     });
     commits = [...commits, ...review.commits];
 
+    write({
+      type: "start",
+      step: "gates",
+      ticket: issue.id,
+      text: "running gates",
+    });
     verdicts = runGates(deps.gateInput(issue));
     for (const verdict of verdicts) {
       write({
@@ -162,9 +168,9 @@ export async function runMergeSurvivingIdle<Result extends StageResult>(
   try {
     return await runMerge(deps, issues);
   } catch (error) {
-    if (!isIdleTimeout(error)) throw error;
+    if (!isWatchdogFailure(error)) throw error;
     log(
-      `merger stopped for being idle; the loop goes on to the next round: ${error instanceof Error ? error.message : String(error)}`,
+      `merger stopped by the watchdog; the loop goes on to the next round: ${error instanceof Error ? error.message : String(error)}`,
     );
     return undefined;
   }

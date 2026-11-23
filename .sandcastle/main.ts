@@ -7,6 +7,7 @@ import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { CHECKS } from "../scripts/ci/checks.mjs";
+import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
   runBrowserSuite,
@@ -21,21 +22,27 @@ import {
   runLimited,
   saveLoad,
 } from "./concurrency.ts";
+import { writeFactoryLog } from "./factoryLog.ts";
 import {
   latestLedger,
   latestScreensSeen,
   latestTraceability,
   type RedRun,
 } from "./gates.ts";
-import { idleSecondsFor } from "./idleLimit.ts";
 import { runMergeSurvivingIdle, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
-import { runStageRetryingStall } from "./stall.ts";
 import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
+import {
+  createFailureTracker,
+  progressTimesFor,
+  runRedTest,
+  runWatched,
+  type StepName,
+} from "./watchdog.ts";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
 
@@ -53,6 +60,49 @@ const WORKER_MODEL = "claude-sonnet-5-5";
 const TOKEN_BUDGET_OUTPUT = Number(process.env.TOKEN_BUDGET_OUTPUT ?? 150_000);
 
 const IMPLEMENTER_MAX_ITERATIONS = 40;
+
+const failures = createFailureTracker();
+
+function watched<Result>(
+  step: StepName,
+  ticket: string,
+  start: (
+    signal: AbortSignal,
+    logging: {
+      type: "file";
+      path: string;
+      onAgentStreamEvent: (event: { type: string }) => void;
+    },
+  ) => Promise<Result>,
+  removeSandbox: () => Promise<void> = async () => {},
+): Promise<Result> {
+  let since = Date.now();
+  return runWatched({
+    step,
+    ticket,
+    removeSandbox,
+    write: writeFactoryLog,
+    progressTimes: () =>
+      progressTimesFor(readFactoryLog(), step, ticket, since),
+    run: (signal) => {
+      since = Date.now();
+      return start(signal, {
+        type: "file",
+        path: join(tmpdir(), `factory-${ticket}-${step}.log`),
+        onAgentStreamEvent: (event) => {
+          if (event.type !== "toolCall") return;
+          writeFactoryLog({
+            type: "progress",
+            kind: "command",
+            step,
+            ticket,
+            text: "tool call",
+          });
+        },
+      });
+    },
+  });
+}
 
 const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
 
@@ -73,7 +123,7 @@ function issueData(issueId: string): { bodies: string[]; body: string } {
   }
 }
 
-function redRunsFor(branch: string): RedRun[] {
+function redRunsFor(branch: string, ticket: string): RedRun[] {
   const git = (...args: string[]) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
   const base = git("merge-base", "HEAD", branch);
@@ -93,15 +143,18 @@ function redRunsFor(branch: string): RedRun[] {
       const runner = file.startsWith("packages/")
         ? ["vitest", "run", file]
         : ["tsx", "--test", file];
-      try {
-        execFileSync("pnpm", ["exec", ...runner], {
-          cwd: dir,
-          stdio: "ignore",
-        });
-        return { file, failedWithoutChange: false };
-      } catch {
-        return { file, failedWithoutChange: true };
-      }
+      return runRedTest(
+        (timeout) =>
+          execFileSync("pnpm", ["exec", ...runner], {
+            cwd: dir,
+            stdio: "ignore",
+            timeout,
+            killSignal: "SIGKILL",
+          }),
+        file,
+        ticket,
+        writeFactoryLog,
+      );
     });
   } finally {
     try {
@@ -297,7 +350,7 @@ function shipFacts() {
   return {
     setting: process.env.FACTORY_SHIP,
     branch: git("branch", "--show-current"),
-    loopFailed: loopFailed || !drained,
+    loopFailed: loopFailed || failures.runFailed || !drained,
     behindMain,
     commitsAhead: commitsAheadOfMain,
   };
@@ -353,7 +406,7 @@ async function runShards(total: number): Promise<ShardResult[]> {
 }
 
 async function finalBrowserSuite() {
-  if (loopFailed || !drained) return;
+  if (loopFailed || failures.runFailed || !drained) return;
   const result = await runBrowserSuite({
     retries: GATE_RETRIES,
     log: console.log,
@@ -364,7 +417,6 @@ async function finalBrowserSuite() {
         branchStrategy: { type: "merge-to-head" },
         sandbox: await provider(),
         name: "implementer",
-        idleTimeoutSeconds: idleSecondsFor("implementer"),
         maxIterations: 1,
         agent: sandcastle.claudeCode(WORKER_MODEL),
         promptFile: "./.sandcastle/browser-fix-prompt.md",
@@ -376,7 +428,7 @@ async function finalBrowserSuite() {
 }
 
 async function finalCiChecks() {
-  if (loopFailed || !drained) return;
+  if (loopFailed || failures.runFailed || !drained) return;
   const result = await runCiChecks({
     checks: CHECKS,
     skip: ["e2e"],
@@ -397,7 +449,6 @@ async function finalCiChecks() {
         branchStrategy: { type: "merge-to-head" },
         sandbox: await provider(),
         name: "implementer",
-        idleTimeoutSeconds: idleSecondsFor("implementer"),
         maxIterations: 1,
         agent: sandcastle.claudeCode(WORKER_MODEL),
         promptFile: "./.sandcastle/secret-fix-prompt.md",
@@ -474,14 +525,18 @@ try {
     }
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
-    const plan = await sandcastle.run({
-      sandbox: await provider(),
-      name: "planner",
-      maxIterations: 1,
-      agent: sandcastle.claudeCode(PLANNER_MODEL),
-      promptFile: "./.sandcastle/plan-prompt.md",
-      output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
-    });
+    const plan = await watched("planner", "-", async (signal, logging) =>
+      sandcastle.run({
+        signal,
+        logging,
+        sandbox: await provider(),
+        name: "planner",
+        maxIterations: 1,
+        agent: sandcastle.claudeCode(PLANNER_MODEL),
+        promptFile: "./.sandcastle/plan-prompt.md",
+        output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
+      }),
+    );
 
     logUsage("planner", plan);
     const issues = plan.output.issues;
@@ -517,24 +572,22 @@ try {
               commitsAhead: (i) => commitsAhead(i.branch),
               log: console.log,
               runStage: async (call) => {
-                const result = await runStageRetryingStall(
-                  {
-                    ticket: issue.id,
-                    notify: (m) => notifyOwner(m, issue.id),
-                    run: (c) =>
-                      sandbox.run({
-                        name: c.name,
-                        idleTimeoutSeconds: idleSecondsFor(c.name),
-                        maxIterations:
-                          c.name === "implementer"
-                            ? IMPLEMENTER_MAX_ITERATIONS
-                            : 1,
-                        agent: sandcastle.claudeCode(WORKER_MODEL),
-                        promptFile: c.promptFile,
-                        promptArgs: c.promptArgs,
-                      }),
-                  },
-                  call,
+                const result = await watched(
+                  call.name,
+                  issue.id,
+                  (signal, logging) =>
+                    sandbox.run({
+                      name: call.name,
+                      signal,
+                      logging,
+                      maxIterations:
+                        call.name === "implementer"
+                          ? IMPLEMENTER_MAX_ITERATIONS
+                          : 1,
+                      agent: sandcastle.claudeCode(WORKER_MODEL),
+                      promptFile: call.promptFile,
+                      promptArgs: call.promptArgs,
+                    }),
                 );
                 logUsage(`${call.name} #${issue.id}`, result);
                 return result;
@@ -548,7 +601,7 @@ try {
                   ledgerComment: latestLedger(comments),
                   ticketBody: ticket.body,
                   traceComment: latestTraceability(ticket.bodies),
-                  redRuns: redRunsFor(issue.branch),
+                  redRuns: redRunsFor(issue.branch, issue.id),
                 };
               },
             },
@@ -571,11 +624,14 @@ try {
     for (const [i, issue] of issues.entries()) {
       const outcome = settled[i];
       if (outcome?.status === "rejected") {
-        loopFailed = true;
+        failures.fail(issue.id);
         console.error(
           `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
         );
-      } else if (
+      } else if (outcome?.status === "fulfilled") {
+        failures.pass(issue.id);
+      }
+      if (
         outcome?.status === "fulfilled" &&
         (outcome.value.commits.length > 0 || commitsAhead(issue.branch) > 0)
       ) {
@@ -600,17 +656,20 @@ try {
     const merge = await runMergeSurvivingIdle(
       {
         runStage: async (call) =>
-          sandcastle.run({
-            hooks,
-            branchStrategy: { type: "merge-to-head" },
-            sandbox: await provider(),
-            name: call.name,
-            idleTimeoutSeconds: idleSecondsFor(call.name),
-            maxIterations: 1,
-            agent: sandcastle.claudeCode(WORKER_MODEL),
-            promptFile: call.promptFile,
-            promptArgs: call.promptArgs,
-          }),
+          watched("merger", "-", async (signal, logging) =>
+            sandcastle.run({
+              signal,
+              logging,
+              hooks,
+              branchStrategy: { type: "merge-to-head" },
+              sandbox: await provider(),
+              name: call.name,
+              maxIterations: 1,
+              agent: sandcastle.claudeCode(WORKER_MODEL),
+              promptFile: call.promptFile,
+              promptArgs: call.promptArgs,
+            }),
+          ),
       },
       completedIssues,
     );
