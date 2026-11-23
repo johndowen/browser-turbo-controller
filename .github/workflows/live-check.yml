@@ -48,7 +48,7 @@ jobs:
           pnpm exec playwright test -c live/playwright.config.ts
       - name: Attach what was on screen
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-check-evidence
           path: live/evidence
