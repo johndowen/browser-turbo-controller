@@ -116,3 +116,13 @@ Defaults in seconds, set by `FACTORY_SILENCE_SECONDS_<STEP>` and `FACTORY_MAX_SE
 | merger              | 2400    | 7200    |
 | gates               | 600     | 1800    |
 | red test (per file) | 600     | 900     |
+
+## Host keeper
+
+A systemd user unit (`factory-supervisor.service`) restarts the supervisor when it exits or stops reporting, and replaces the `@reboot` cron entry.
+
+- Install: `pnpm factory launch --install-keeper` (safe to repeat; it leaves one unit and removes the old cron entry).
+- Check: `systemctl --user status factory-supervisor.service`.
+- Remove: `pnpm factory launch --remove-keeper`.
+
+The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progress, and stops when the watchdog finds a stuck step it cannot clear. Under WSL2 a restart needs one manual check: enable systemd in `/etc/wsl.conf`, run `wsl --shutdown`, then confirm the unit is active after the distro starts.

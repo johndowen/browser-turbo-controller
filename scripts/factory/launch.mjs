@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { installKeeper, removeKeeper } from "./keeper.mjs";
 import {
   cloneDir,
   currentBranch,
@@ -42,6 +43,17 @@ function installSupervision(root, print, out) {
 
 export async function launch({ args, out }) {
   const root = cloneDir();
+  if (args.includes("--install-keeper")) {
+    const done = installKeeper({ root, run: sh });
+    out(`keeper installed: ${done.path}`);
+    if (done.cronRemoved) out("old @reboot cron entry removed");
+    return { ok: true, data: done };
+  }
+  if (args.includes("--remove-keeper")) {
+    removeKeeper({ run: sh });
+    out("keeper removed");
+    return { ok: true, data: {} };
+  }
   if (args.includes("--install-supervision")) {
     return installSupervision(root, args.includes("--print"), out);
   }
