@@ -16,7 +16,7 @@ function job(text, key) {
 }
 
 describe("one pipeline on main", () => {
-  it("one workflow runs on a push to main: the full CI first, then a deploy job that needs it", () => {
+  it("one workflow runs on a push to `main`: the full CI first, then a deploy job that needs it, so a failed check means no deploy", () => {
     assert.match(ci, /push:\n {4}branches: \[main\]/);
     const d = job(ci, "deploy");
     assert.match(d, /needs: gate/);
@@ -27,7 +27,7 @@ describe("one pipeline on main", () => {
     assert.match(d, /uses: \.\/\.github\/workflows\/deploy\.yml/);
   });
 
-  it("the deploy job fails the run when the deploy fails, and the workflow keeps one stable name", () => {
+  it("the deploy job fails the run when the deploy fails, and the run's conclusion is the deploy result. The workflow keeps one stable name so tools that read its runs can find it", () => {
     assert.match(ci, /^name: CI and deploy$/m);
     const d = job(deploy, "deploy");
     assert.doesNotMatch(d, /continue-on-error/);
@@ -36,7 +36,7 @@ describe("one pipeline on main", () => {
     assert.doesNotMatch(ci, /continue-on-error/);
   });
 
-  it("the deploy uses the build made earlier in the run, with no second build step in the deploy job", () => {
+  it("the deploy uses the build made in the CI part of the run, with no second build step in the deploy job", () => {
     const d = job(deploy, "deploy");
     assert.match(d, /download-artifact/);
     assert.doesNotMatch(d, /vercel@latest build|pnpm build|vercel@latest pull/);
@@ -44,7 +44,7 @@ describe("one pipeline on main", () => {
     assert.match(job(deploy, "production-build"), /upload-artifact/);
   });
 
-  it("the deploy job runs only for main, uses the production environment, and the live check runs in the same run", () => {
+  it("the deploy job runs only for `main`, uses the production environment, and the post-deploy live check runs in the same run and fails it when the live site is wrong", () => {
     assert.match(job(ci, "deploy"), /github\.ref == 'refs\/heads\/main'/);
     assert.match(job(ci, "deploy"), /github\.event_name != 'pull_request'/);
     assert.match(job(deploy, "deploy"), /environment: production/);
@@ -65,7 +65,7 @@ describe("one pipeline on main", () => {
     );
   });
 
-  it("a documented manual run can redeploy a chosen earlier commit of main", () => {
+  it("a documented manual run can redeploy a chosen earlier commit of `main`", () => {
     assert.match(ci, /workflow_dispatch:\n {4}inputs:\n {6}sha:/);
     assert.match(ci, /COMMIT: \$\{\{ inputs\.sha \|\| github\.sha \}\}/);
     assert.match(
@@ -77,7 +77,7 @@ describe("one pipeline on main", () => {
     assert.match(readme, /-f sha=/);
   });
 
-  it("no workflow, script, check or document still refers to the release branch, the Release or Promote workflows or the release-commit script", () => {
+  it("no workflow, script, check or document still refers to the `release` branch, the Release or Promote workflows or the release-commit script, and the factory's rule that it never pushes `main` still holds and is tested", () => {
     const files = execFileSync(
       "git",
       ["ls-files", "--cached", "--others", "--exclude-standard"],
@@ -117,7 +117,7 @@ describe("one pipeline on main", () => {
     assert.equal(doorOfFiles([".github/workflows/deploy.yml"]).door, "one-way");
   });
 
-  it("the factory README and CLAUDE.md describe the new flow in one place", () => {
+  it("the factory README and `CLAUDE.md` describe the new flow in one place", () => {
     assert.match(readFileSync("CLAUDE.md", "utf8"), /CI and deploy/);
     assert.match(readFileSync("README.md", "utf8"), /CI and deploy/);
   });
