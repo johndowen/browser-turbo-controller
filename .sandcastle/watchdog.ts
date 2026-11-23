@@ -125,7 +125,8 @@ async function runOnce<Result>(
   const stopped = new Promise<StepStopped>((resolve) => {
     timer = setInterval(() => {
       const at = now();
-      const last = Math.max(startedAt, ...deps.progressTimes());
+      const progress = deps.progressTimes();
+      const last = Math.max(startedAt, ...progress);
       if (at - startedAt >= maxMs) {
         resolve(
           new StepStopped(
@@ -133,7 +134,7 @@ async function runOnce<Result>(
           ),
         );
       } else if (at - last >= silenceMs) {
-        const started = deps.progressTimes().length > 0;
+        const started = progress.length > 0;
         resolve(
           new StepStopped(
             `${deps.step} ${started ? "wrote no progress line" : "never started"} within ${Math.round(silenceMs / 1000)}s`,
