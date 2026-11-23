@@ -36,13 +36,11 @@ export async function openIncident({
     labels: ["incident"],
     assignee: owner,
     body: [
-      url ? `Source: ${url}` : "",
+      ...(url ? [`Source: ${url}`] : []),
       `Deployment: ${deployment ?? "unknown"}`,
       "",
       key,
-    ]
-      .filter((line, i) => line || i === 2)
-      .join("\n"),
+    ].join("\n"),
   });
   return { opened: true, issue };
 }
