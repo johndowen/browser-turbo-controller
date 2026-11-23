@@ -3,12 +3,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { cloneDir, loopPids, sh } from "./lib.mjs";
 
-export const DEFAULT_DAILY_OUTPUT_TOKENS = 5_000_000;
-export const MAX_FAILED_STARTS = 3;
+const DEFAULT_DAILY_OUTPUT_TOKENS = 5_000_000;
+const MAX_FAILED_STARTS = 3;
 
 const PRIORITY = ["P0", "P1", "P2", "P3"];
 
-export function startableBranch(name) {
+function startableBranch(name) {
   return /^feature\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name);
 }
 
@@ -93,16 +93,12 @@ function readJson(file, fallback) {
   }
 }
 
-export function recordOutputTokens(count) {
+function outputTokensToday() {
   const usage = readJson(usageFile(), {});
-  const total = usage.day === day() ? usage.outputTokens : 0;
-  writeFileSync(
-    usageFile(),
-    JSON.stringify({ day: day(), outputTokens: total + count }),
-  );
+  return usage.day === day() ? usage.outputTokens : 0;
 }
 
-export function dailyCapFromEnv(env = process.env) {
+function dailyCapFromEnv(env = process.env) {
   const n = Number(env.FACTORY_DAILY_OUTPUT_TOKENS);
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_DAILY_OUTPUT_TOKENS;
 }
@@ -119,10 +115,7 @@ export async function next({ args, out }) {
     writeState: (s) => writeFileSync(stateFile(), JSON.stringify(s)),
     today: day,
     isRunning: () => loopPids(root).length > 0,
-    outputTokensToday: () => {
-      const usage = readJson(usageFile(), {});
-      return usage.day === day() ? usage.outputTokens : 0;
-    },
+    outputTokensToday,
     dailyCap: dailyCapFromEnv(),
     listTickets: () => {
       const listed = sh("gh", [
