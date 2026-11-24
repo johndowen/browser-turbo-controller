@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "./preflight.ts";
 
-export const PORT_KEYS = ["PORT_CLIENT_ID", "PORT_CLIENT_SECRET"] as const;
+const PORT_KEYS = ["PORT_CLIENT_ID", "PORT_CLIENT_SECRET"] as const;
 
-export const ENV_FILE = fileURLToPath(new URL(".env", import.meta.url));
+const ENV_FILE = fileURLToPath(new URL(".env", import.meta.url));
 
 export function reporterEnv(
   processEnv: Record<string, string | undefined>,
