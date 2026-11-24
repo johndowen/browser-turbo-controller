@@ -2,8 +2,16 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { applyAll, applyBlueprint, keptFormatNotes } from "./apply.mjs";
+import {
+  applyAll,
+  applyBlueprint,
+  applyScorecard,
+  changesIn,
+  dependencyOrder,
+  keptFormatNotes,
+} from "./apply.mjs";
 import { createClient, redact, requireCredentials } from "./client.mjs";
+import { findDrift } from "./drift.mjs";
 import {
   collectExport,
   DORA_SCORECARDS,
@@ -278,10 +286,10 @@ describe("port configuration", () => {
 
   it("applies the scorecard once and then leaves it alone", async () => {
     const { state, client } = fakePort(structuredClone(desired));
-    await applyAll(client, "port");
+    const card = JSON.parse(readFileSync("port/scorecard.json", "utf8"));
+    await applyScorecard(client, card);
     const writes = state.writes.length;
-    const again = await applyAll(client, "port");
-    assert.equal(again.repositoryHealth.action, "unchanged");
+    assert.equal((await applyScorecard(client, card)).action, "unchanged");
     assert.equal(state.writes.length, writes);
   });
 
@@ -585,5 +593,119 @@ describe("port export", () => {
         if (value) assert.equal(text.includes(value), false, file);
       }
     }
+  });
+});
+
+describe("port deploy", () => {
+  const dir = "port";
+  const read = (p) => JSON.parse(readFileSync(`${dir}/${p}`, "utf8"));
+
+  function livePort(seed = {}) {
+    const store = { blueprint: {}, page: {}, scorecard: {}, ...seed };
+    const writes = [];
+    const key = (path) => path.split("/").slice(1);
+    const call = async (method, path, body) => {
+      const [kind, id, sub] = key(path);
+      if (method !== "GET") {
+        writes.push({ method, path });
+        if (kind === "blueprints" && sub === "scorecards")
+          store.scorecard[body.identifier] = { ...body, blueprint: id };
+        else if (kind === "blueprints") store.blueprint[body.identifier] = body;
+        else if (kind === "pages") store.page[body.identifier ?? id] = body;
+        else if (kind === "integration")
+          store.integration = { ...store.integration, ...body };
+        return {};
+      }
+      if (kind === "blueprints" && sub === "scorecards")
+        return {
+          scorecards: Object.values(store.scorecard).filter(
+            (s) => s.blueprint === id || s.on === id,
+          ),
+        };
+      if (kind === "blueprints")
+        return store.blueprint[id] ? { blueprint: store.blueprint[id] } : null;
+      if (kind === "pages")
+        return store.page[id] ? { page: store.page[id] } : null;
+      if (kind === "integration")
+        return {
+          integrations: [
+            { ...read("integrations/github-ocean.json"), ...store.integration },
+          ],
+        };
+      return null;
+    };
+    return { writes, store, client: { call } };
+  }
+
+  it("A test shows apply sends blueprints first, then the integration mapping, then pages and scorecards", async () => {
+    const { writes, client } = livePort();
+    await applyAll(client, dir);
+    const rank = ({ path }) =>
+      path.startsWith("/blueprints") && !path.includes("/scorecards")
+        ? 0
+        : path.startsWith("/integration")
+          ? 1
+          : path.startsWith("/pages")
+            ? 2
+            : 3;
+    const ranks = writes.map(rank);
+    assert.deepEqual(ranks, [...ranks].sort());
+    assert.deepEqual(new Set(ranks), new Set([0, 2, 3]));
+  });
+
+  it("A test shows apply sends blueprints in dependency order", () => {
+    const order = dependencyOrder([
+      { identifier: "a", relations: { r: { target: "b" } } },
+      { identifier: "b", relations: {} },
+    ]).map((b) => b.identifier);
+    assert.deepEqual(order, ["b", "a"]);
+  });
+
+  it("A test shows that on a pull request apply makes no change and reports what it would change", async () => {
+    const { writes, client } = livePort();
+    const result = await applyAll(client, dir, { dryRun: true });
+    assert.equal(writes.length, 0);
+    assert.ok(changesIn(result).includes("githubIssue (created)"));
+    const run = spawnSync("node", ["scripts/port/apply.mjs", "--dry-run"], {
+      env: { PATH: process.env.PATH },
+      encoding: "utf8",
+    });
+    assert.notEqual(run.status, 0);
+    const wf = readFileSync(".github/workflows/port-apply.yml", "utf8");
+    assert.match(wf, /pull_request:/);
+    assert.match(wf, /apply\.mjs --dry-run/);
+  });
+
+  it("A test shows a second apply with no file change sends no change", async () => {
+    const { writes, client } = livePort();
+    await applyAll(client, dir);
+    writes.length = 0;
+    const again = await applyAll(client, dir);
+    assert.deepEqual(writes, []);
+    assert.deepEqual(changesIn(again), []);
+  });
+
+  it("A test shows a scheduled workflow compares live Port with `port/` and fails with the names of the objects that differ", async () => {
+    const { store, client } = livePort();
+    await applyAll(client, dir);
+    store.page.factory_control_room = {
+      ...store.page.factory_control_room,
+      title: "Edited in Port",
+    };
+    assert.deepEqual(await findDrift(client, dir), [
+      "factory_control_room (updated)",
+    ]);
+    const wf = readFileSync(".github/workflows/port-drift.yml", "utf8");
+    assert.match(wf, /schedule:/);
+    assert.match(wf, /drift\.mjs/);
+  });
+
+  it('The Port apply workflow stays separate from the "CI and deploy" workflow and its gate', () => {
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    assert.doesNotMatch(ci, /port-apply|scripts\/port\/apply/);
+    assert.match(
+      readFileSync(".github/workflows/port-apply.yml", "utf8"),
+      /^name: Port apply$/m,
+    );
   });
 });
