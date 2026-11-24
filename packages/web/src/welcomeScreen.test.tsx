@@ -63,10 +63,9 @@ describe("Onboarding popup", () => {
     expect(html).toContain("Skip everything");
   });
 
-  it("Leaving early says what will and will not be kept", async () => {
+  it("Leaving early says the entered values are kept", async () => {
     const html = dialog(await newRider(), "setup");
     expect(html).toContain("the values you have entered are saved");
-    expect(html).toContain("Blank or invalid");
   });
 
   it.each(["close", "escape", "outside"])(

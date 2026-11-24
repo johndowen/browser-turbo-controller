@@ -43,7 +43,7 @@ interface SetupStep {
 const STEPS: readonly SetupStep[] = [
   {
     title: "Your FTP",
-    hint: "Your functional threshold power in watts. It turns percent-of-FTP Workout Steps into watts. Skip it and the Workout preview stays in percent of FTP.",
+    hint: "Your functional threshold power in watts. Skip it and Workouts stay in percent of FTP.",
     fields: [
       {
         key: "ftp",
@@ -85,7 +85,7 @@ const STEPS: readonly SetupStep[] = [
   },
   {
     title: "Your starting Fitness and Fatigue",
-    hint: "Where you were when you began using this app. Find them in intervals.icu (Fitness chart), TrainingPeaks (CTL and ATL) or Zwift. Enter both, or skip to start from zero.",
+    hint: "Where you were when you began using this app. Enter both, or skip to start from zero.",
     fields: [
       {
         key: "startingFitness",
@@ -190,8 +190,7 @@ export function SetupFlow({
       <h2 className="setup__title">{step.title}</h2>
       <p className="note">{step.hint}</p>
       <p className="muted">
-        Leave any time: the values you have entered are saved. Blank or invalid
-        ones are not.
+        Leave any time: the values you have entered are saved.
       </p>
       <form
         className="form-stack"
