@@ -11,7 +11,7 @@ const json = (b, status = 200) => ({
 });
 
 describe("smoke check", () => {
-  it("a smoke check runs after each deploy and fails the run when the live site does not answer successfully within a short time limit", async () => {
+  it("A test shows a smoke check runs after each deploy and fails the run when the live site does not answer successfully within a short time limit", async () => {
     assert.match(ci, /smoke:\n(?:.*\n)*?\s+needs: deploy/);
     assert.match(ci, /smoke-check\.mjs/);
     const down = await smokeCheck({
@@ -43,7 +43,7 @@ describe("smoke check", () => {
     );
   });
 
-  it("the smoke check also confirms the live site is serving the deployed commit when the site exposes one", async () => {
+  it("A test shows the smoke check also confirms the live site is serving the deployed commit when the site exposes one", async () => {
     const serving = (commit) => async (u) =>
       u.endsWith("/version.json") ? json({ commit }) : json({});
     assert.equal(
@@ -75,7 +75,7 @@ describe("smoke check", () => {
     );
   });
 
-  it("the pipeline no longer calls any live Clerk check, and no workflow, script, test or document for the live Clerk check remains", () => {
+  it("A test shows the pipeline no longer calls any live Clerk check, and no workflow, script, test or document for the live Clerk check remains (the live spec, its workflow, its harness and their tests are removed)", () => {
     assert.doesNotMatch(ci, /live-check/);
     for (const f of [
       ".github/workflows/live-check.yml",
@@ -91,7 +91,7 @@ describe("smoke check", () => {
     assert.doesNotMatch(readFileSync("CLAUDE.md", "utf8"), /live check runs/);
   });
 
-  it("the README says in one place how to refresh the recorded responses by hand from Clerk, and what runs after a deploy", () => {
+  it("The README says in one place how to refresh the recorded responses by hand from Clerk, and what runs after a deploy", () => {
     const readme = readFileSync("README.md", "utf8");
     assert.match(readme, /refresh the recorded responses/i);
     assert.match(readme, /smoke check/i);

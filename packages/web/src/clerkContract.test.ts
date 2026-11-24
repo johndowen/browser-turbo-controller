@@ -172,7 +172,7 @@ describe("the calls the app makes to Clerk", () => {
     );
   });
 
-  it("covers a wrong code and a rejected request, and the app shows its plain message for each", async () => {
+  it("A test shows recorded responses cover a wrong code and a rejected request, and the app shows its plain message for each", async () => {
     const wrong = harness({
       ...ok,
       attemptFirst: recorded.wrongCode,
@@ -198,7 +198,7 @@ describe("the calls the app makes to Clerk", () => {
     );
   });
 
-  it("needs no network and no Clerk key", async () => {
+  it("A test shows the contract test needs no network and no Clerk key, and runs in the normal CI checks", async () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     const before = process.env.CLERK_SECRET_KEY;
