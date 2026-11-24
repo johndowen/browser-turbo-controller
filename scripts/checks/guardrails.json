@@ -247,7 +247,7 @@
     "name": "The loop runs the whole browser test suite before it reports a branch done",
     "kind": "prose",
     "incident": "#663",
-    "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out."
+    "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out. The loop no longer runs the CI check list on the host: pnpm check:repo and pnpm test:factory run in the pre-commit hook, the merger and the CI job Repo checks; the browser suite runs in the sandbox image as the loop's final step and in CI; the other CI checks run in ci.yml and the merger (scripts/ci/repoChecks.test.mjs)."
   },
   {
     "name": "A factory run after an interrupted one never hangs installing dependencies",

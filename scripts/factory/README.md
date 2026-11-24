@@ -144,3 +144,13 @@ Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the 
 What counts as a failure: a failing production health check (the live site does not answer successfully within the time limit, or does not serve the deployed commit), or a `fix` pull request merged within 24 hours of a production deploy with a green PR check (a change failure for that deploy, with no incident and no effect on time to restore). A failed "CI and deploy" run is not a failure: a red run never deploys, so production is unaffected and it is rework.
 
 Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-agent`), assigned to the repository owner, through `scripts/port/incidents-cli.mjs`, using only the workflow token and the public site address (no Port credential). The health check is the smoke check's own check. It runs after each deploy (the smoke job of `.github/workflows/ci.yml`) and on a schedule (`.github/workflows/incidents.yml`, every `HEALTH_CHECK_INTERVAL_MINUTES` minutes). The first failing check opens one incident that records the live commit; the first passing check after it adds a comment with the minutes from the first failure to that pass (the time to restore) and closes it. A change failure from a late `fix` pull request is a `change-failure` label and a comment on that pull request.
+
+## Where each check runs
+
+| Check                                                                                         | Pre-commit | Merger | Final browser suite | CI                      |
+| --------------------------------------------------------------------------------------------- | ---------- | ------ | ------------------- | ----------------------- |
+| `pnpm check:repo` and `pnpm test:factory` (the repo's guardrails and the factory's tests)     | yes        | yes    | no                  | yes, job "Repo checks"  |
+| The CI check list in `scripts/ci/checks.mjs` (type check, lint, tests, build, audit, secrets) | no         | yes    | no                  | yes, the deploy gate    |
+| The whole browser suite (`pnpm test:e2e`)                                                     | no         | yes    | yes, in the image   | yes, the browser shards |
+
+The loop no longer runs the CI check list on the host after the final browser suite: those checks ran in the merger and run again in the pull request's CI, and `pnpm verify:pwa` and `pnpm shots` need a browser the host may lack. "Repo checks" is not part of the deploy gate, so a failure in factory-only code or a repo rule never blocks a production deploy.
