@@ -90,3 +90,41 @@ describe("the Lap table", () => {
     expect(lapDescription(row, null, 158)).toBe("Target 158 bpm");
   });
 });
+
+describe("the Lap table average power", () => {
+  it("shows each started Lap's average power in watts and a dash for Laps not started or without readings", () => {
+    const all = rows();
+    const first = all[0];
+    if (!first) throw new Error("no lap");
+    const withPower = {
+      ...first,
+      status: "completed" as const,
+      averagePower: 123.6,
+    };
+    const noPower = {
+      ...first,
+      stepIndex: 5,
+      status: "completed" as const,
+      averagePower: null,
+    };
+    const upcoming = {
+      ...first,
+      stepIndex: 6,
+      status: "upcoming" as const,
+      averagePower: 150,
+    };
+    const html = renderToStaticMarkup(
+      <LapsCard
+        rows={[withPower, noPower, upcoming]}
+        open
+        onToggle={() => undefined}
+        timeLeft={null}
+      />,
+    );
+    expect(html).toContain("Avg W");
+    expect(html).toContain(">124<");
+    const cells = html.match(/<td class="lap-num">[^<]*<\/td>/g) ?? [];
+    expect(cells.filter((c) => c.includes("124"))).toHaveLength(1);
+    expect(html).not.toContain(">150<");
+  });
+});

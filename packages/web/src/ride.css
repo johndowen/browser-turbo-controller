@@ -791,3 +791,8 @@
   line-height: 1;
   color: var(--color-text);
 }
+@media (max-width: 480px) {
+  .lap-table td:nth-child(4) {
+    white-space: normal;
+  }
+}
