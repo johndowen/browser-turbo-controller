@@ -21,10 +21,11 @@ export function mergeBlueprint(existing, desired) {
   }
   if (existing.title !== desired.title) changed.push("title");
   if (!changed.length) return { changed, blueprint: null };
+  const { createdAt, createdBy, updatedAt, updatedBy, ...settable } = existing;
   return {
     changed,
     blueprint: {
-      ...existing,
+      ...settable,
       title: desired.title,
       schema: { ...existing.schema, properties },
       relations,

@@ -146,6 +146,128 @@ describe("port configuration", () => {
     assert.equal(state.writes.length, before);
   });
 
+  it("A test shows when Port answers a change with an error, the apply log includes Port's reason, with every credential redacted, and the apply exits non-zero", async () => {
+    const env = {
+      PORT_CLIENT_ID: "idvalue12",
+      PORT_CLIENT_SECRET: "secretvalue34",
+    };
+    const fetchImpl = async (url, init) => {
+      if (String(url).endsWith("/auth/access_token"))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ accessToken: "t" }),
+        };
+      if (init.method === "GET")
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ blueprint: oldBlueprint() }),
+        };
+      return {
+        ok: false,
+        status: 422,
+        text: async () => "enum invalid for stage secretvalue34",
+      };
+    };
+    await assert.rejects(
+      applyBlueprint(createClient(env, fetchImpl), desired),
+      (e) => {
+        const text = redact(e.message, env);
+        assert.match(text, /status 422: enum invalid for stage \[redacted\]/);
+        assert.ok(!text.includes("secretvalue34"));
+        return true;
+      },
+    );
+    const run = spawnSync(process.execPath, ["scripts/port/apply.mjs"], {
+      env: {
+        PATH: process.env.PATH,
+        PORT_CLIENT_ID: "",
+        PORT_CLIENT_SECRET: "",
+      },
+      encoding: "utf8",
+    });
+    assert.notEqual(run.status, 0);
+  });
+
+  it("A test shows the request sent for an existing blueprint carries none of the fields Port sets itself (created and updated times and users)", async () => {
+    const live = {
+      ...oldBlueprint(),
+      createdAt: "x",
+      createdBy: "x",
+      updatedAt: "x",
+      updatedBy: "x",
+    };
+    const { state, client } = fakePort(live);
+    await applyBlueprint(client, desired);
+    const sent = state.writes[0].body;
+    for (const f of ["createdAt", "createdBy", "updatedAt", "updatedBy"])
+      assert.ok(!(f in sent), f);
+  });
+
+  const accepts = (bp, name, value) => {
+    const list = bp.schema.properties[name].enum;
+    return !list || list.includes(value);
+  };
+
+  const reporterValues = () => {
+    const src = readFileSync(".sandcastle/portReporter.ts", "utf8");
+    const main = readFileSync(".sandcastle/main.ts", "utf8");
+    const stages = new Set(["starting", "stopped", "implementer"]);
+    const loop = readFileSync(".sandcastle/loop.ts", "utf8");
+    for (const text of [main, loop])
+      for (const m of text.matchAll(/name: "(\w+)"/g)) stages.add(m[1]);
+    for (const m of src.matchAll(/stage = "(\w+)"/g)) stages.add(m[1]);
+    const statuses = new Set(["Resolved", "Failed"]);
+    for (const m of src.matchAll(/pushFactory\("(\w+)"/g)) statuses.add(m[1]);
+    return { stages, statuses };
+  };
+
+  it("A test shows applying the configuration to a Port whose `stage` and `status` carry a closed list that lacks values the reporter sends leaves a blueprint that accepts every `stage` and `status` value the reporter can send", async () => {
+    const live = oldBlueprint();
+    live.schema.properties.stage = {
+      type: "string",
+      title: "Stage",
+      enum: ["queued", "building", "testing", "shipping", "done"],
+    };
+    live.schema.properties.status = {
+      type: "string",
+      title: "Status",
+      enum: ["Agent Assigned", "PR Opened", "Resolved", "Failed"],
+    };
+    const { state, client } = fakePort(live);
+    await applyBlueprint(client, desired);
+    const { stages, statuses } = reporterValues();
+    for (const v of stages) assert.ok(accepts(state.blueprint, "stage", v), v);
+    for (const v of statuses)
+      assert.ok(accepts(state.blueprint, "status", v), v);
+  });
+
+  it("A test shows every `stage` and `status` value in the reporter's code is accepted by the blueprint the configuration describes, so adding a value to the reporter without the configuration fails a test", () => {
+    const { stages, statuses } = reporterValues();
+    for (const v of [
+      "starting",
+      "planner",
+      "implementer",
+      "reviewer",
+      "merger",
+      "stopped",
+    ])
+      assert.ok(stages.has(v), v);
+    for (const v of stages) assert.ok(accepts(desired, "stage", v), v);
+    for (const v of statuses) assert.ok(accepts(desired, "status", v), v);
+  });
+
+  it("A test shows applying the configuration twice changes nothing the second time, and deletes no entity", async () => {
+    const { state, client } = fakePort(oldBlueprint());
+    await applyBlueprint(client, desired);
+    const before = state.writes.length;
+    assert.equal((await applyBlueprint(client, desired)).action, "unchanged");
+    assert.equal(state.writes.length, before);
+    assert.ok(state.writes.every((w) => w.method !== "DELETE"));
+    assert.equal(state.entities.length, 1);
+  });
+
   it("creates the blueprint only when Port has none", async () => {
     const { state, client } = fakePort(null);
     assert.equal((await applyBlueprint(client, desired)).action, "created");

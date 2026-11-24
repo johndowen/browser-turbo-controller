@@ -6,11 +6,32 @@
     "properties": {
       "status": {
         "type": "string",
-        "title": "Status"
+        "title": "Status",
+        "enum": [
+          "Agent Assigned",
+          "PR Opened",
+          "Resolved",
+          "Failed",
+          "running",
+          "stopped"
+        ]
       },
       "stage": {
         "type": "string",
-        "title": "Stage"
+        "title": "Stage",
+        "enum": [
+          "queued",
+          "building",
+          "testing",
+          "shipping",
+          "done",
+          "starting",
+          "planner",
+          "implementer",
+          "reviewer",
+          "merger",
+          "stopped"
+        ]
       },
       "priority": {
         "type": "string",
