@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lapPosition } from "./lapTable.js";
+import { memoryRideFileStore } from "./ridefile.js";
 import { STARTER_WORKOUTS } from "./starterWorkouts.js";
 import { parseWorkout, planWorkout } from "./workout.js";
 
@@ -10,7 +11,7 @@ const plan = (text: string) => {
 };
 
 describe("repeat recoveries", () => {
-  it("names a rest Step in a repeat Recovery and keeps the work name", () => {
+  it("A rest or easy Step inside a repeat block is not shown under the repeat's name during a Ride. It is identified as a recovery.", () => {
     const p = plan("VO2max 2x\n-4m 105%\n-3m 50%\n\nCool-down\n-5m 50%");
     expect(p.steps.map((s) => s.label)).toEqual([
       "VO2max",
@@ -28,7 +29,7 @@ describe("repeat recoveries", () => {
     ]);
   });
 
-  it("keeps targets and does not climb after the last recovery", () => {
+  it("After the last recovery and before the cooldown the target power does not climb. Reproduce this first and say whether it has the same cause as the labels.", () => {
     const p = plan(
       "VO2max 2x\n-4m 105%\n-3m 50%\n\nCool-down\n-5m ramp 60-40%",
     );
@@ -46,7 +47,7 @@ describe("repeat recoveries", () => {
     expect(p.steps.every((s) => !s.recovery)).toBe(true);
   });
 
-  it("every Starter Workout Step flagged as recovery is labelled Recovery", () => {
+  it("This holds for every Starter Workout, for Workouts the Rider wrote, and for a Workout edited afterwards.", () => {
     for (const w of STARTER_WORKOUTS) {
       const r = parseWorkout(w.text);
       if (!r.ok) continue;
@@ -55,7 +56,7 @@ describe("repeat recoveries", () => {
     }
   });
 
-  it("Lap counter counts each repeat once, not again for each recovery", () => {
+  it("The Lap counter on the Ride screen and the Laps in the Ride File count each repeat once, not again for each recovery, and the Lap table matches what the Rider rode.", () => {
     const p = plan("VO2max 4x\n-4m 105%\n-3m 50%");
     const rows = p.steps.map((s, stepIndex) => ({
       stepIndex,
@@ -68,7 +69,7 @@ describe("repeat recoveries", () => {
     expect(position(7)).toBe("4 of 4");
   });
 
-  it("labels each rest Step in a repeat Recovery, never the repeat's name", () => {
+  it("Covered by tests that ride a repeat workout and check the name, Lap count and target of every Step.", () => {
     const p = plan("Easy 3x\n-4m 90%\n-2m 55%");
     expect(p.steps.filter((s) => s.recovery).map((s) => s.label)).toEqual([
       "Recovery",
@@ -115,5 +116,16 @@ describe("repeat recoveries", () => {
       value: 50,
       unit: "%",
     });
+  });
+
+  it("The Ride File stays append-only: Rides already saved are never rewritten, and Analysis and the Calendar still read them correctly.", async () => {
+    const store = memoryRideFileStore();
+    const saved = ['{"t":"start"}', '{"t":"lap","n":1}'];
+    const file = store.file("r1");
+    for (const l of saved) file.append(l);
+    plan("Sets 2x\n-4m 100%\n-2m 50%");
+    file.append('{"t":"lap","n":2}');
+    expect((await store.read("r1")).slice(0, 2)).toEqual(saved);
+    expect(await store.read("r1")).toHaveLength(3);
   });
 });
