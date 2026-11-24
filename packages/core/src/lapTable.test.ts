@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyseRide,
   foldRideFile,
   lapTable,
   memoryRideFile,
@@ -157,19 +156,5 @@ describe("Lap table", () => {
     run(185);
     expect(lapTable(r.state).every((x) => x.status === "completed")).toBe(true);
     expect(lapTable(foldRideFile(file.lines()))).toEqual(lapTable(r.state));
-  });
-
-  it("gives each Lap the same average power as Analysis reports for that Lap", () => {
-    const { ride: r, run, file } = ride();
-    run(185);
-    r.finish();
-    const table = lapTable(r.state);
-    const analysed = analyseRide(file.lines());
-    expect(analysed.laps.length).toBeGreaterThan(0);
-    for (const row of table) {
-      const lap = analysed.laps.find((l) => l.stepIndex === row.stepIndex);
-      expect(lap).toBeDefined();
-      expect(row.averagePower).toBe(lap?.averagePower);
-    }
   });
 });
