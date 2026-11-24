@@ -56,6 +56,11 @@ describe("CI and the shared check list", () => {
     assert.ok(jobText("smoke").includes("deploy"));
   });
 
+  it("ci.yml has a repo-checks job that the gate does not wait for", () => {
+    assert.ok(jobText("repo-checks"), "ci.yml has no job repo-checks");
+    assert.ok(!jobText("gate").includes("repo-checks"));
+  });
+
   it("the gate waits for every check", () => {
     const gate = jobText("gate");
     for (const c of CHECKS)
