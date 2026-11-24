@@ -38,7 +38,11 @@ import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
-import { isUsageLimit, stopForUsageLimit } from "./usageLimit.ts";
+import {
+  isUsageLimit,
+  shouldRecordFailure,
+  stopForUsageLimit,
+} from "./usageLimit.ts";
 import {
   createFailureTracker,
   progressTimesFor,
@@ -666,7 +670,7 @@ try {
           endTicket("merged");
           return done;
         } catch (error) {
-          endTicket("failed");
+          if (shouldRecordFailure(error)) endTicket("failed");
           throw error;
         } finally {
           await sandbox.close();
