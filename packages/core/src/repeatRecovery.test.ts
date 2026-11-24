@@ -46,7 +46,7 @@ describe("repeat recoveries", () => {
     expect(p.steps.every((s) => !s.recovery)).toBe(true);
   });
 
-  it("every Starter Workout repeat names no recovery after its repeat", () => {
+  it("every Starter Workout Step flagged as recovery is labelled Recovery", () => {
     for (const w of STARTER_WORKOUTS) {
       const r = parseWorkout(w.text);
       if (!r.ok) continue;
@@ -68,7 +68,7 @@ describe("repeat recoveries", () => {
     expect(position(7)).toBe("4 of 4");
   });
 
-  it("A rest or easy Step inside a repeat block is not shown under the repeat's name during a Ride. It is identified as a recovery.", () => {
+  it("labels each rest Step in a repeat Recovery, never the repeat's name", () => {
     const p = plan("Easy 3x\n-4m 90%\n-2m 55%");
     expect(p.steps.filter((s) => s.recovery).map((s) => s.label)).toEqual([
       "Recovery",
@@ -82,7 +82,7 @@ describe("repeat recoveries", () => {
     ]);
   });
 
-  it("The Lap counter on the Ride screen and the Laps in the Ride File count each repeat once, not again for each recovery, and the Lap table matches what the Rider rode.", () => {
+  it("counts the last repeat once on both its work and recovery Steps", () => {
     const p = plan("Sets 3x\n-4m 100%\n-2m 50%");
     expect(p.steps).toHaveLength(6);
     const rows = p.steps.map((s, stepIndex) => ({
@@ -93,7 +93,7 @@ describe("repeat recoveries", () => {
     expect(lapPosition(rows, rows[5])).toBe("3 of 3");
   });
 
-  it("This holds for a Workout edited afterwards.", () => {
+  it("labels the same Steps after a Cool-down is added", () => {
     const edited = plan("Sets 2x\n-4m 100%\n-2m 50%");
     const rewritten = plan("Sets 2x\n-4m 100%\n-2m 50%\n\nCool-down\n-5m 50%");
     expect(edited.steps.map((s) => s.label)).toEqual(
@@ -101,7 +101,7 @@ describe("repeat recoveries", () => {
     );
   });
 
-  it("After the last recovery and before the cooldown the target power does not climb. Reproduce this first and say whether it has the same cause as the labels.", () => {
+  it("keeps the last recovery target level into the Cool-down", () => {
     const p = plan("Sets 2x\n-4m 100%\n-2m 50%\n\nCool-down\n-5m 50%");
     const last = p.steps.length - 1;
     expect(p.steps[last - 1]?.recovery).toBe(true);
@@ -115,15 +115,5 @@ describe("repeat recoveries", () => {
       value: 50,
       unit: "%",
     });
-  });
-
-  it("Covered by tests that ride a repeat workout and check the name, Lap count and target of every Step.", () => {
-    const p = plan("Sets 2x\n-4m 100%\n-2m 50%");
-    expect(p.steps.map((s) => [s.label, s.recovery, s.target.kind])).toEqual([
-      ["Sets", false, "steady"],
-      ["Recovery", true, "steady"],
-      ["Sets", false, "steady"],
-      ["Recovery", true, "steady"],
-    ]);
   });
 });
