@@ -285,6 +285,7 @@ export type {
 export * from "./spotify.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
+export { STEP_COUNTDOWN_SECONDS, stepCountdown } from "./stepCountdown.js";
 export * from "./suggestedPlaylists.js";
 export * from "./suggestedTracks.js";
 export * from "./textMode.js";

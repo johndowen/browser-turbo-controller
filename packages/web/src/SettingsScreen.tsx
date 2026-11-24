@@ -38,6 +38,10 @@ import {
   localStorageMusicSourceStore,
   localStorageTokenStore,
 } from "./spotifyLink.js";
+import {
+  readStepCountdown,
+  saveStepCountdown,
+} from "./stepCountdownSetting.js";
 import { downloadFile } from "./storage.js";
 import {
   getSyncStatuses,
@@ -163,6 +167,23 @@ function TimerSizeChoice() {
         </label>
       ))}
     </fieldset>
+  );
+}
+
+function StepCountdownChoice() {
+  const [on, setOn] = useState(() => readStepCountdown());
+  return (
+    <label className="settings__choice">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          saveStepCountdown(e.target.checked);
+          setOn(e.target.checked);
+        }}
+      />{" "}
+      Countdown before a hard Step starts or ends
+    </label>
   );
 }
 
@@ -389,6 +410,7 @@ export function SettingsScreen({
                 ))}
               </fieldset>
               <TimerSizeChoice />
+              <StepCountdownChoice />
             </Section>
             <Section title="Connections" open={connectionsOpen}>
               <p className="muted">

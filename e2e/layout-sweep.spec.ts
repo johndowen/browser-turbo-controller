@@ -1572,3 +1572,20 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
     throw new Error("no ridden second showed 142 bpm");
   }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });
 });
+
+test("the Ride screen fits the width while the Step countdown shows", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-6s 50%\n-10m 110%");
+  await openSimulatedRide(page);
+  await page.locator(".ride-statusbar summary").click();
+  await page
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.locator(".ride-step-countdown")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
+  expect(await layoutFaults(page), "Ride, Step countdown").toEqual([]);
+});

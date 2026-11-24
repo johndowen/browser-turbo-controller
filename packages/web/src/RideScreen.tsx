@@ -40,6 +40,7 @@ import {
   shouldOfferMissingPlaylists,
   simulatedHeartRateStrap,
   simulatedTurbo,
+  stepCountdown,
   type Turbo,
   targetPower,
   ZONES,
@@ -105,6 +106,7 @@ import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
+import { readStepCountdown } from "./stepCountdownSetting.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -333,6 +335,12 @@ export function RideScreen({
     update();
     refresh();
   };
+
+  const [countdownOn] = useState(() => readStepCountdown());
+  const countdown =
+    countdownOn && ride && !discarded && ride.state
+      ? stepCountdown(ride.state)
+      : null;
 
   const coachOver = discarded || ride?.state.phase === "finished";
   useEffect(() => {
@@ -875,6 +883,12 @@ export function RideScreen({
       ) : null}
 
       {ride && dock === "top" ? controlBar : null}
+
+      {countdown !== null ? (
+        <p className="ride-step-countdown" aria-hidden="true">
+          {countdown}
+        </p>
+      ) : null}
 
       {ride && !over && coachLine ? (
         <p className="ride-coach-line" role="status" aria-live="polite">

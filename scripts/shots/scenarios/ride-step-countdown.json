@@ -1,0 +1,23 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "New Workout" },
+    { "click": "Blank" },
+    { "click": "Text" },
+    {
+      "type": {
+        "css": "#workout-text",
+        "text": "Warmup\n-8s 50%\n\nMain\n-10m 110%"
+      }
+    },
+    { "click": "Save" },
+    { "click": "Start ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "wait": 5000 },
+    { "shot": "ride-step-countdown" }
+  ]
+}
