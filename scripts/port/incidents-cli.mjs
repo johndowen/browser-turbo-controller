@@ -93,27 +93,24 @@ async function liveCommit(url) {
 
 try {
   if (command === "health" || command === "smoke") {
-    const url = env.LIVE_SITE_URL;
-    const sha = command === "smoke" ? env.SHA : undefined;
-    const result =
-      command === "smoke"
-        ? {
-            ok: env.SMOKE_OUTCOME === "success",
-            reason: `smoke check step ${env.SMOKE_OUTCOME}`,
-          }
-        : await smokeCheck({ url });
+    const isSmoke = command === "smoke";
+    const result = isSmoke
+      ? {
+          ok: env.SMOKE_OUTCOME === "success",
+          reason: `smoke check step ${env.SMOKE_OUTCOME}`,
+        }
+      : await smokeCheck({ url: env.LIVE_SITE_URL });
     const r = await recordHealthCheck({
       github,
       owner: env.INCIDENT_OWNER,
       ok: result.ok,
       reason: result.reason,
-      sha: sha ?? (await liveCommit(url)),
-      source:
-        command === "smoke" ? "post-deploy smoke check" : "scheduled check",
+      sha: isSmoke ? env.SHA : await liveCommit(env.LIVE_SITE_URL),
+      source: isSmoke ? "post-deploy smoke check" : "scheduled check",
     });
     log(`Health check ${result.ok ? "passed" : "FAILED"}: ${result.reason}`);
     log(`Incident: ${r.action}`);
-    if (command === "smoke" && !result.ok) process.exitCode = 1;
+    if (isSmoke && !result.ok) process.exitCode = 1;
   } else if (command === "fix-merged") {
     const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
     const pr = event.pull_request;
