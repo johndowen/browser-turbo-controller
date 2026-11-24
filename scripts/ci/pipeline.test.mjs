@@ -121,9 +121,9 @@ describe("one pipeline on main", () => {
     assert.match(readFileSync("README.md", "utf8"), /CI and deploy/);
   });
 
-  it("the incident workflow reads the runs of the single pipeline named CI and deploy", () => {
-    const incidents = readFileSync(".github/workflows/incidents.yml", "utf8");
-    assert.match(incidents, /workflows: \["CI and deploy"\]/);
+  it("the incident logic reads the deploys of the single pipeline named CI and deploy", () => {
+    const incidents = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
+    assert.match(incidents, /"CI and deploy"/);
     assert.doesNotMatch(incidents, /Release|Promote/);
   });
 });

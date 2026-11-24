@@ -1,171 +1,176 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
-  incidentKey,
+  HEALTH_CHECK_INTERVAL_MINUTES,
+  isChangeFailure,
   latestDeployBefore,
-  openIncident,
-  recordRestore,
-  shouldOpenForFix,
+  recordChangeFailure,
+  recordHealthCheck,
 } from "./incidents.mjs";
 
 function fakeGithub() {
   const issues = [];
   return {
     issues,
-    async findIssueByText(text) {
-      return issues.find((i) => i.body.includes(text))?.number ?? null;
+    comments: [],
+    labelled: [],
+    async findOpenIncident(key) {
+      await Promise.resolve();
+      return issues.find((i) => !i.closed && i.body.includes(key)) ?? null;
     },
     async createIssue(issue) {
-      issues.push({ ...issue, number: issues.length + 1 });
+      await Promise.resolve();
+      issues.push({
+        ...issue,
+        number: issues.length + 1,
+        createdAt: "2026-11-23T10:00:00Z",
+      });
       return issues.length;
     },
-    comments: [],
     async comment(number, body) {
       this.comments.push({ number, body });
+    },
+    async closeIssue(number) {
+      issues.find((i) => i.number === number).closed = true;
+    },
+    async labelPullRequest(number, label) {
+      this.labelled.push({ number, label });
     },
   };
 }
 
-describe("incidents", () => {
-  it('A test shows a failed "CI and deploy" run on `main` opens one `incident` issue linked to that run, and a second report of the same run does not open a duplicate', async () => {
-    const github = fakeGithub();
-    const args = {
-      github,
-      owner: "johndowen",
-      kind: "run",
-      id: 900,
-      title: "Incident: CI and deploy failed on main",
-      url: "https://github.com/o/r/actions/runs/900",
-    };
-    const first = await openIncident(args);
-    const second = await openIncident(args);
-    assert.equal(first.opened, true);
-    assert.equal(second.opened, false);
-    assert.equal(github.issues.length, 1);
-    assert.deepEqual(github.issues[0].labels, ["incident"]);
-    assert.match(github.issues[0].body, /actions\/runs\/900/);
-    assert.match(github.issues[0].body, new RegExp(incidentKey("run", 900)));
-    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
-    assert.match(workflow, /workflows: \["CI and deploy"\]/);
-    assert.match(workflow, /head_branch == 'main'/);
+const fail = (github, extra = {}) =>
+  recordHealthCheck({
+    github,
+    owner: "johndowen",
+    ok: false,
+    reason: "status 503",
+    sha: "abc123",
+    source: "scheduled check",
+    now: "2026-11-23T10:00:00Z",
+    ...extra,
   });
 
-  it("A test shows a `fix` pull request merged within 24 hours of a production deploy opens an `incident` issue linked to that deploy, and one merged later, or with a red PR check, does not", () => {
+describe("incidents", () => {
+  it("A test shows a failing production health check opens exactly one `incident` issue that records the live commit, and further failing checks while it is open add no duplicate, including two checks that overlap", async () => {
+    const github = fakeGithub();
+    const [a, b] = await Promise.all([fail(github), fail(github)]);
+    await fail(github);
+    assert.deepEqual([a.action, b.action], ["opened", "none"]);
+    assert.equal(github.issues.length, 1);
+    assert.deepEqual(github.issues[0].labels, ["incident"]);
+    assert.match(github.issues[0].body, /Live commit: abc123/);
+  });
+
+  it("A test shows the first passing check after a failure closes the incident automatically and writes the time from the first failure to that pass on the issue, so the time to restore can be read from it", async () => {
+    const github = fakeGithub();
+    await fail(github);
+    await fail(github, { now: "2026-11-23T10:20:00Z" });
+    const ok = (now) =>
+      recordHealthCheck({ github, owner: "o", ok: true, now });
+    const r = await ok("2026-11-23T11:30:00Z");
+    assert.equal(r.action, "closed");
+    assert.equal(r.timeToRestore, 90);
+    assert.equal(github.issues[0].closed, true);
+    assert.match(github.comments[0].body, /Time to restore: 90 minutes/);
+    assert.equal((await ok("2026-11-23T11:45:00Z")).action, "none");
+    assert.equal(github.comments.length, 1);
+  });
+
+  it("A test shows a failure of the post-deploy smoke check opens an incident the same way a failing scheduled check does", async () => {
+    const github = fakeGithub();
+    const r = await fail(github, { source: "post-deploy smoke check" });
+    assert.equal(r.action, "opened");
+    assert.match(github.issues[0].body, /post-deploy smoke check/);
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    assert.match(ci, /incidents-cli\.mjs smoke/);
+    const cli = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
+    assert.match(cli, /smokeCheck/);
+  });
+
+  it('A test shows a failed "CI and deploy" run on `main` that did not deploy opens no incident and counts as neither a change failure nor time to restore', () => {
+    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
+    const cli = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
+    assert.doesNotMatch(workflow, /workflow_run/);
+    assert.doesNotMatch(cli, /failed-run|workflow_run/);
+    const runs = [
+      { conclusion: "success", createdAt: "2026-11-22T00:00:00Z", url: "ok" },
+      { conclusion: "failure", createdAt: "2026-11-23T05:00:00Z", url: "red" },
+    ];
+    assert.equal(latestDeployBefore(runs, "2026-11-23T10:00:00Z").url, "ok");
+  });
+
+  it("A test shows a `fix` pull request merged within 24 hours of a production deploy is recorded as a change failure for that deploy and opens no incident, and one merged later, or with a red PR check, is not", async () => {
     const deploy = "2026-11-23T00:00:00Z";
     const fix = {
       title: "fix: crash",
       labels: [],
       mergedAt: "2026-11-23T10:00:00Z",
     };
-    const runs = [
-      { conclusion: "success", createdAt: "2026-11-22T00:00:00Z", url: "old" },
-      { conclusion: "success", createdAt: deploy, url: "deploy" },
-      { conclusion: "failure", createdAt: "2026-11-23T05:00:00Z", url: "red" },
-    ];
-    assert.equal(latestDeployBefore(runs, fix.mergedAt).url, "deploy");
+    const check = (pr, checksPassed = true) =>
+      isChangeFailure({ pr, checksPassed, lastDeployAt: deploy });
+    assert.equal(check(fix), true);
+    assert.equal(check({ ...fix, mergedAt: "2026-11-24T00:00:01Z" }), false);
+    assert.equal(check(fix, false), false);
+    assert.equal(check({ ...fix, title: "feat: new" }), false);
     assert.equal(
-      shouldOpenForFix({ pr: fix, checksPassed: true, lastDeployAt: deploy }),
+      check({ ...fix, title: "x", labels: [{ name: "fix" }] }),
       true,
     );
-    assert.equal(
-      shouldOpenForFix({
-        pr: { ...fix, mergedAt: "2026-11-24T00:00:01Z" },
-        checksPassed: true,
-        lastDeployAt: deploy,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOpenForFix({ pr: fix, checksPassed: false, lastDeployAt: deploy }),
-      false,
-    );
-    assert.equal(
-      shouldOpenForFix({
-        pr: { ...fix, title: "feat: new" },
-        checksPassed: true,
-        lastDeployAt: deploy,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldOpenForFix({
-        pr: { ...fix, title: "x", labels: [{ name: "fix" }] },
-        checksPassed: true,
-        lastDeployAt: deploy,
-      }),
-      true,
-    );
+    const github = fakeGithub();
+    await recordChangeFailure({ github, pr: { number: 7 }, deployUrl: "u" });
+    assert.deepEqual(github.labelled, [{ number: 7, label: "change-failure" }]);
+    assert.equal(github.issues.length, 0);
+    assert.doesNotMatch(github.comments[0].body, /Time to restore/);
   });
 
-  it("A test shows closing the incident records the time from the failure to the close on the issue, so the time to restore can be read from it", async () => {
-    const github = fakeGithub();
-    const r = await recordRestore({
-      github,
-      issue: {
-        number: 5,
-        createdAt: "2026-11-23T10:00:00Z",
-        closedAt: "2026-11-23T11:30:00Z",
-      },
-    });
-    assert.equal(r.timeToRestore, 90);
-    assert.equal(github.comments[0].number, 5);
-    assert.match(github.comments[0].body, /Time to restore: 90 minutes/);
+  it("A test shows the schedule interval is a named setting, and the scheduled workflow uses only the workflow token and the public site address: no Port credential appears in it, and the deploy workflow has no step that reports to Port", () => {
+    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
+    assert.match(
+      workflow,
+      new RegExp(
+        `cron: "\\*/${HEALTH_CHECK_INTERVAL_MINUTES} \\* \\* \\* \\*"`,
+      ),
+    );
+    assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+    assert.match(workflow, /LIVE_SITE_URL/);
+    assert.doesNotMatch(workflow, /PORT_|secrets\./i);
+    const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
+    assert.doesNotMatch(deploy, /port|incidents-cli/i);
   });
 
   it("A test shows an incident is assigned to the owner and carries a label that is not `ready-for-agent`, so the factory does not pick it up by accident", async () => {
     const github = fakeGithub();
-    await openIncident({
-      github,
-      owner: "johndowen",
-      kind: "pr",
-      id: 7,
-      title: "t",
-      url: "u",
-    });
+    await fail(github);
     assert.equal(github.issues[0].assignee, "johndowen");
     assert.ok(github.issues[0].labels.length > 0);
     assert.ok(!github.issues[0].labels.includes("ready-for-agent"));
   });
 
-  it("A test shows the incident workflow uses only the workflow token and references no Port credential", () => {
-    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
-    assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/);
-    assert.doesNotMatch(workflow, /PORT_|secrets\./i);
-  });
-
-  it("A test shows the deploy workflow has no step that reports to Port, and no script, workflow or document still refers to the earlier deploy-reporting script", () => {
-    const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
-    assert.doesNotMatch(deploy, /port/i);
-    assert.doesNotMatch(deploy, /incidents-cli/);
-    const cli = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
-    assert.doesNotMatch(cli, /report/i);
-    for (const dir of [".github/workflows", "scripts/port"]) {
-      for (const f of readdirSync(dir)) {
-        if (f === "incidents.test.mjs") continue;
-        const text = readFileSync(`${dir}/${f}`, "utf8");
-        assert.doesNotMatch(text, /reportDeployment|incidents-cli\.mjs report/);
-      }
-    }
-    assert.ok(existsSync("scripts/port/incidents-cli.mjs"));
-  });
-
-  it("A test shows the incident logic reads the run result and the merged `fix` pull request from the single pipeline's runs, and refers to no `release` branch, Release workflow or Promote workflow", () => {
-    const cli = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
-    const logic = readFileSync("scripts/port/incidents.mjs", "utf8");
-    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
-    assert.match(cli, /"CI and deploy"/);
-    assert.match(workflow, /"CI and deploy"/);
-    for (const text of [cli, logic, workflow])
+  it("A test shows no script, workflow or document still opens incidents from a failed pipeline run, and none refers to the `release` branch or the Release or Promote workflows", () => {
+    const files = [
+      "scripts/port/incidents-cli.mjs",
+      "scripts/port/incidents.mjs",
+      ".github/workflows/incidents.yml",
+      "scripts/factory/README.md",
+    ];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      assert.doesNotMatch(text, /workflow_run|failed-run/);
       assert.doesNotMatch(
         text,
         new RegExp(["rel" + "ease", "pro" + "mote"].join("|"), "i"),
       );
+    }
   });
 
-  it("The factory README says what counts as a failure and where incidents are recorded", () => {
+  it("The factory README says what counts as a failure (a failing production health check or a late `fix` pull request), says a failed CI run is not one, and says where incidents are recorded", () => {
     const readme = readFileSync("scripts/factory/README.md", "utf8");
     assert.match(readme, /What counts as a failure/);
-    assert.match(readme, /`incident`/);
+    assert.match(readme, /failing production health check/);
+    assert.match(readme, /`fix` pull request/);
+    assert.match(readme, /failed "CI and deploy" run is not a failure/);
+    assert.match(readme, /GitHub issues labelled `incident`/);
   });
 });

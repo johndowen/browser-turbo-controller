@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { smokeCheck } from "../ci/smoke-check.mjs";
 import {
+  isChangeFailure,
   latestDeployBefore,
-  openIncident,
-  recordRestore,
-  shouldOpenForFix,
+  recordChangeFailure,
+  recordHealthCheck,
 } from "./incidents.mjs";
 
 const env = process.env;
@@ -12,22 +13,22 @@ const repo = env.GITHUB_REPOSITORY;
 const gh = (args) => execFileSync("gh", args, { encoding: "utf8", env }).trim();
 
 const github = {
-  async findIssueByText(text) {
+  async findOpenIncident(key) {
     const out = gh([
       "issue",
       "list",
       "--label",
       "incident",
       "--state",
-      "all",
+      "open",
       "--search",
-      `"${text}" in:body`,
+      `"${key}" in:body`,
       "--json",
-      "number",
+      "number,body,createdAt",
       "--jq",
-      ".[0].number",
+      ".[0] // empty",
     ]);
-    return out || null;
+    return out ? JSON.parse(out) : null;
   },
   async createIssue({ title, labels, assignee, body }) {
     return gh([
@@ -44,6 +45,12 @@ const github = {
   },
   async comment(number, body) {
     gh(["issue", "comment", String(number), "--body", body]);
+  },
+  async closeIssue(number) {
+    gh(["issue", "close", String(number)]);
+  },
+  async labelPullRequest(number, label) {
+    gh(["pr", "edit", String(number), "--add-label", label]);
   },
 };
 
@@ -73,24 +80,42 @@ function pipelineRuns() {
 }
 
 const command = process.argv[2];
-const event = JSON.parse(
-  readFileSync(env.GITHUB_EVENT_PATH ?? "/dev/null", "utf8") || "{}",
-);
 const log = (m) => console.log(m);
 
+async function liveCommit(url) {
+  try {
+    const res = await fetch(new URL("/version.json", url).href);
+    return (await res.json()).commit ?? null;
+  } catch {
+    return null;
+  }
+}
+
 try {
-  if (command === "failed-run") {
-    const run = event.workflow_run;
-    const r = await openIncident({
+  if (command === "health" || command === "smoke") {
+    const url = env.LIVE_SITE_URL;
+    const sha = command === "smoke" ? env.SHA : undefined;
+    const result =
+      command === "smoke"
+        ? {
+            ok: env.SMOKE_OUTCOME === "success",
+            reason: `smoke check step ${env.SMOKE_OUTCOME}`,
+          }
+        : await smokeCheck({ url });
+    const r = await recordHealthCheck({
       github,
       owner: env.INCIDENT_OWNER,
-      kind: "run",
-      id: run.id,
-      title: `Incident: ${run.name} failed on main`,
-      url: run.html_url,
+      ok: result.ok,
+      reason: result.reason,
+      sha: sha ?? (await liveCommit(url)),
+      source:
+        command === "smoke" ? "post-deploy smoke check" : "scheduled check",
     });
-    log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
+    log(`Health check ${result.ok ? "passed" : "FAILED"}: ${result.reason}`);
+    log(`Incident: ${r.action}`);
+    if (command === "smoke" && !result.ok) process.exitCode = 1;
   } else if (command === "fix-merged") {
+    const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
     const pr = event.pull_request;
     const latest = latestDeployBefore(pipelineRuns(), pr.merged_at);
     const checks = gh([
@@ -102,41 +127,20 @@ try {
       "--jq",
       '[.statusCheckRollup[] | select(.conclusion != "SUCCESS" and .conclusion != "SKIPPED" and .conclusion != "NEUTRAL")] | length',
     ]);
-    const prData = {
-      title: pr.title,
-      labels: pr.labels,
-      mergedAt: pr.merged_at,
-    };
     if (
-      shouldOpenForFix({
-        pr: prData,
+      isChangeFailure({
+        pr: { title: pr.title, labels: pr.labels, mergedAt: pr.merged_at },
         checksPassed: checks === "0",
         lastDeployAt: latest?.createdAt,
       })
     ) {
-      const r = await openIncident({
+      await recordChangeFailure({
         github,
-        owner: env.INCIDENT_OWNER,
-        kind: "pr",
-        id: pr.number,
-        title: `Incident: fix #${pr.number} merged soon after a deploy`,
-        url: latest.url,
+        pr: { number: pr.number },
+        deployUrl: latest.url,
       });
-      log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
-    } else log("Not an incident.");
-  } else if (command === "closed") {
-    const issue = event.issue;
-    if (issue.labels.some((l) => l.name === "incident")) {
-      const r = await recordRestore({
-        github,
-        issue: {
-          number: issue.number,
-          createdAt: issue.created_at,
-          closedAt: issue.closed_at,
-        },
-      });
-      log(`Time to restore: ${r.timeToRestore} minutes`);
-    }
+      log("Recorded a change failure.");
+    } else log("Not a change failure.");
   }
 } catch (error) {
   console.log(error.message);
