@@ -9,11 +9,9 @@ export function mergeBlueprint(existing, desired) {
   const keptFormats = [];
   for (const [name, wanted] of Object.entries(desired.schema.properties)) {
     const live = properties[name];
-    const def =
-      live?.format && !wanted.format
-        ? { ...wanted, format: live.format }
-        : wanted;
-    if (def !== wanted) keptFormats.push(`${name}:${live.format}`);
+    const keepsLiveFormat = Boolean(live?.format) && !wanted.format;
+    const def = keepsLiveFormat ? { ...wanted, format: live.format } : wanted;
+    if (keepsLiveFormat) keptFormats.push(`${name}:${live.format}`);
     if (!same(live, def)) {
       properties[name] = def;
       changed.push(name);
