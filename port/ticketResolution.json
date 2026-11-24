@@ -4,51 +4,109 @@
   "icon": "Deployment",
   "schema": {
     "properties": {
-      "status": { "type": "string", "title": "Status" },
-      "stage": { "type": "string", "title": "Stage" },
-      "priority": { "type": "string", "title": "Priority" },
-      "attemptCount": { "type": "number", "title": "Attempt count" },
-      "machine": { "type": "string", "title": "Machine" },
-      "duration": { "type": "number", "title": "Duration" },
-      "started": {
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "stage": {
+        "type": "string",
+        "title": "Stage"
+      },
+      "priority": {
+        "type": "string",
+        "title": "Priority"
+      },
+      "attempt_count": {
+        "type": "number",
+        "title": "Attempt count"
+      },
+      "machine": {
+        "type": "string",
+        "title": "Machine"
+      },
+      "duration_minutes": {
+        "type": "number",
+        "title": "Duration (minutes)"
+      },
+      "started_at": {
         "type": "string",
         "format": "date-time",
-        "title": "Started"
+        "title": "Started at"
       },
-      "finished": {
+      "finished_at": {
         "type": "string",
         "format": "date-time",
-        "title": "Finished"
+        "title": "Finished at"
       },
-      "lastHeartbeat": {
+      "last_heartbeat": {
         "type": "string",
         "format": "date-time",
         "title": "Last heartbeat"
       },
-      "errorMessage": { "type": "string", "title": "Error message" },
-      "buildLog": { "type": "string", "format": "url", "title": "Build log" },
-      "ticketNumber": { "type": "number", "title": "Ticket number" },
-      "branch": { "type": "string", "title": "Branch" },
-      "gateRetries": { "type": "number", "title": "Gate retries" },
-      "failedGates": {
+      "error_message": {
+        "type": "string",
+        "title": "Error message"
+      },
+      "build_log_url": {
+        "type": "string",
+        "format": "url",
+        "title": "Build log URL"
+      },
+      "pull_request_url": {
+        "type": "string",
+        "format": "url",
+        "title": "Pull request URL"
+      },
+      "github_issue_url": {
+        "type": "string",
+        "format": "url",
+        "title": "GitHub issue URL"
+      },
+      "ticket_number": {
+        "type": "number",
+        "title": "Ticket number"
+      },
+      "branch": {
+        "type": "string",
+        "title": "Branch"
+      },
+      "gate_retries": {
+        "type": "number",
+        "title": "Gate retries"
+      },
+      "failed_gates": {
         "type": "array",
-        "items": { "type": "string" },
+        "items": {
+          "type": "string"
+        },
         "title": "Failed gates"
       },
-      "agentRuns": { "type": "number", "title": "Agent runs" },
-      "outputTokens": { "type": "number", "title": "Output tokens" },
-      "firstPass": { "type": "boolean", "title": "First pass" },
-      "lastProgressTime": {
+      "agent_runs": {
+        "type": "number",
+        "title": "Agent runs"
+      },
+      "output_tokens": {
+        "type": "number",
+        "title": "Output tokens"
+      },
+      "first_pass": {
+        "type": "boolean",
+        "title": "First pass"
+      },
+      "last_progress_time": {
         "type": "string",
         "format": "date-time",
         "title": "Last progress time"
       },
-      "factoryId": { "type": "string", "title": "Factory id" }
+      "factory_id": {
+        "type": "string",
+        "title": "Factory id"
+      }
     },
     "required": []
   },
   "relations": {
-    "pullRequest": {
+    "pull_request": {
       "title": "Pull request",
       "target": "githubPullRequest",
       "required": false,

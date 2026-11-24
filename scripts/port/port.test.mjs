@@ -53,29 +53,29 @@ describe("port configuration", () => {
       "status",
       "stage",
       "priority",
-      "attemptCount",
+      "attempt_count",
       "machine",
-      "duration",
-      "started",
-      "finished",
-      "lastHeartbeat",
-      "errorMessage",
-      "buildLog",
-      "ticketNumber",
+      "duration_minutes",
+      "started_at",
+      "finished_at",
+      "last_heartbeat",
+      "error_message",
+      "build_log_url",
+      "ticket_number",
       "branch",
-      "gateRetries",
-      "failedGates",
-      "agentRuns",
-      "outputTokens",
-      "firstPass",
-      "lastProgressTime",
-      "factoryId",
+      "gate_retries",
+      "failed_gates",
+      "agent_runs",
+      "output_tokens",
+      "first_pass",
+      "last_progress_time",
+      "factory_id",
     ]) {
       assert.ok(names.includes(n), n);
     }
     assert.deepEqual(Object.keys(desired.relations).sort(), [
       "issue",
-      "pullRequest",
+      "pull_request",
       "repository",
     ]);
     assert.equal(desired.identifier, "ticketResolution");
@@ -87,13 +87,62 @@ describe("port configuration", () => {
     assert.equal(first.action, "updated");
     assert.ok(!first.changed.includes("status"));
     assert.ok(first.changed.includes("stage"));
-    assert.ok(first.changed.includes("factoryId"));
+    assert.ok(first.changed.includes("factory_id"));
     assert.ok(state.blueprint.schema.properties.legacy);
     assert.ok(state.writes.every((w) => w.method !== "DELETE"));
     assert.equal(state.entities.length, 1);
     const before = state.writes.length;
     const second = await applyBlueprint(client, desired);
     assert.equal(second.action, "unchanged");
+    assert.equal(state.writes.length, before);
+  });
+
+  const NINE = [
+    "ticket_number",
+    "branch",
+    "gate_retries",
+    "failed_gates",
+    "agent_runs",
+    "output_tokens",
+    "first_pass",
+    "last_progress_time",
+    "factory_id",
+  ];
+
+  it("A test shows every property in `port/ticketResolution.json` and every field the reporter sends is snake_case, and each one that already exists in the live blueprint (listed above) uses that name rather than a second field with another name", () => {
+    for (const n of Object.keys(desired.schema.properties)) {
+      assert.match(n, /^[a-z]+(_[a-z]+)*$/, n);
+    }
+    for (const n of [
+      "started_at",
+      "finished_at",
+      "duration_minutes",
+      "attempt_count",
+      "error_message",
+      "last_heartbeat",
+      "build_log_url",
+      "pull_request_url",
+      "github_issue_url",
+    ]) {
+      assert.ok(desired.schema.properties[n], n);
+    }
+    for (const old of ["started", "finished", "duration", "attemptCount"]) {
+      assert.equal(desired.schema.properties[old], undefined, old);
+    }
+  });
+
+  it("A test shows applying the configuration to a Port that already has `ticketResolution` with the live names adds only the nine new properties, changes no existing property, deletes nothing, and a second apply changes nothing", async () => {
+    const live = structuredClone(desired);
+    for (const n of NINE) delete live.schema.properties[n];
+    const { state, client } = fakePort(live);
+    const first = await applyBlueprint(client, desired);
+    assert.deepEqual([...first.changed].sort(), [...NINE].sort());
+    for (const [n, def] of Object.entries(live.schema.properties)) {
+      assert.deepEqual(state.blueprint.schema.properties[n], def);
+    }
+    assert.ok(state.writes.every((w) => w.method !== "DELETE"));
+    const before = state.writes.length;
+    assert.equal((await applyBlueprint(client, desired)).action, "unchanged");
     assert.equal(state.writes.length, before);
   });
 
@@ -133,12 +182,12 @@ describe("scheduled factory check", () => {
   const entity = (properties, createdAt = ago(10)) => ({
     identifier: "t1",
     createdAt,
-    properties: { factoryId: "f1", ...properties },
+    properties: { factory_id: "f1", ...properties },
   });
 
   it("The repo holds a scheduled check that flags a factory whose heartbeat is older than three intervals, whose last progress time is older than its limit, or that was requested and never registered", () => {
     const stale = findProblems(
-      [entity({ status: "running", lastHeartbeat: ago(200) })],
+      [entity({ status: "running", last_heartbeat: ago(200) })],
       limits,
       now,
     );
@@ -147,8 +196,8 @@ describe("scheduled factory check", () => {
       [
         entity({
           status: "running",
-          lastHeartbeat: ago(5),
-          lastProgressTime: ago(2000),
+          last_heartbeat: ago(5),
+          last_progress_time: ago(2000),
         }),
       ],
       limits,
@@ -167,10 +216,14 @@ describe("scheduled factory check", () => {
     const list = [
       entity({
         status: "running",
-        lastHeartbeat: ago(30),
-        lastProgressTime: ago(100),
+        last_heartbeat: ago(30),
+        last_progress_time: ago(100),
       }),
-      entity({ status: "done", lastHeartbeat: ago(9000), finished: ago(8000) }),
+      entity({
+        status: "Resolved",
+        last_heartbeat: ago(9000),
+        finished_at: ago(8000),
+      }),
       entity({ status: "requested" }, ago(30)),
     ];
     assert.deepEqual(findProblems(list, limits, now), []);

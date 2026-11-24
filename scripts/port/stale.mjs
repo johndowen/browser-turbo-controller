@@ -6,18 +6,18 @@ export function findProblems(entities, limits, now = Date.now()) {
   const age = (value) => (now - Date.parse(value)) / 1000;
   for (const entity of entities) {
     const p = entity.properties ?? {};
-    const who = `${entity.identifier} (factory ${p.factoryId ?? "unknown"})`;
-    if (p.status === "requested" && !p.lastHeartbeat) {
+    const who = `${entity.identifier} (factory ${p.factory_id ?? "unknown"})`;
+    if (p.status === "requested" && !p.last_heartbeat) {
       if (age(entity.createdAt) > limits.registrationGraceSeconds) {
         problems.push(`${who} was requested and never registered`);
       }
       continue;
     }
-    if (p.finished || ["done", "failed", "stopped"].includes(p.status))
+    if (p.finished_at || ["Resolved", "Failed", "stopped"].includes(p.status))
       continue;
     if (
-      p.lastHeartbeat &&
-      age(p.lastHeartbeat) >
+      p.last_heartbeat &&
+      age(p.last_heartbeat) >
         limits.heartbeatIntervalSeconds * limits.heartbeatIntervals
     ) {
       problems.push(
@@ -25,8 +25,8 @@ export function findProblems(entities, limits, now = Date.now()) {
       );
     }
     if (
-      p.lastProgressTime &&
-      age(p.lastProgressTime) > limits.progressLimitSeconds
+      p.last_progress_time &&
+      age(p.last_progress_time) > limits.progressLimitSeconds
     ) {
       problems.push(
         `${who} last progress is older than its limit of ${limits.progressLimitSeconds} seconds`,

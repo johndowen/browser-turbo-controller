@@ -4,34 +4,34 @@ export const HEARTBEAT_SECONDS = 300;
 export const SEND_TIMEOUT_MS = 10000;
 
 export const TICKET_FIELDS = [
-  "ticketNumber",
+  "ticket_number",
   "branch",
   "status",
   "stage",
-  "attemptCount",
-  "gateRetries",
-  "failedGates",
-  "agentRuns",
-  "outputTokens",
-  "firstPass",
-  "duration",
-  "started",
-  "finished",
-  "factoryId",
+  "attempt_count",
+  "gate_retries",
+  "failed_gates",
+  "agent_runs",
+  "output_tokens",
+  "first_pass",
+  "duration_minutes",
+  "started_at",
+  "finished_at",
+  "factory_id",
 ] as const;
 
 export const FACTORY_FIELDS = [
-  "factoryId",
+  "factory_id",
   "machine",
   "branch",
   "status",
   "stage",
-  "ticketNumber",
-  "started",
-  "finished",
-  "lastHeartbeat",
-  "lastProgressTime",
-  "buildLog",
+  "ticket_number",
+  "started_at",
+  "finished_at",
+  "last_heartbeat",
+  "last_progress_time",
+  "build_log_url",
 ] as const;
 
 export type TicketRecord = {
@@ -89,20 +89,20 @@ const iso = (d: Date) => d.toISOString();
 export function ticketEntity(record: TicketRecord, factoryId: string) {
   const properties = pick(
     {
-      ticketNumber: record.ticketNumber,
+      ticket_number: record.ticketNumber,
       branch: record.branch,
-      status: record.status,
+      status: record.status === "merged" ? "Resolved" : "Failed",
       stage: record.stage,
-      attemptCount: record.attempts,
-      gateRetries: record.gateRetries,
-      failedGates: record.failedGates,
-      agentRuns: record.agentRuns,
-      outputTokens: record.outputTokens,
-      firstPass: record.status === "merged" && record.attempts === 1,
-      duration: record.minutes,
-      started: iso(record.started),
-      finished: iso(record.finished),
-      factoryId,
+      attempt_count: record.attempts,
+      gate_retries: record.gateRetries,
+      failed_gates: record.failedGates,
+      agent_runs: record.agentRuns,
+      output_tokens: record.outputTokens,
+      first_pass: record.status === "merged" && record.attempts === 1,
+      duration_minutes: record.minutes,
+      started_at: iso(record.started),
+      finished_at: iso(record.finished),
+      factory_id: factoryId,
     },
     TICKET_FIELDS,
   );
@@ -112,7 +112,7 @@ export function ticketEntity(record: TicketRecord, factoryId: string) {
     properties,
   };
   if (record.pullRequest) {
-    entity.relations = { pullRequest: record.pullRequest };
+    entity.relations = { pull_request: record.pullRequest };
   }
   return entity;
 }
@@ -135,16 +135,16 @@ export function factoryEntity(
     title: `Factory ${info.factoryId} (${info.tickets.map((t) => `#${t}`).join(", ") || "no tickets"})`,
     properties: pick(
       {
-        factoryId: info.factoryId,
+        factory_id: info.factoryId,
         machine,
         branch: info.branch,
         status: state.status,
         stage: state.stage,
-        ticketNumber: state.ticket,
-        started: iso(state.started),
-        finished: state.finished ? iso(state.finished) : undefined,
-        lastHeartbeat: iso(state.heartbeat),
-        lastProgressTime: iso(state.progress),
+        ticket_number: state.ticket,
+        started_at: iso(state.started),
+        finished_at: state.finished ? iso(state.finished) : undefined,
+        last_heartbeat: iso(state.heartbeat),
+        last_progress_time: iso(state.progress),
       },
       FACTORY_FIELDS,
     ),

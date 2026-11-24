@@ -74,24 +74,24 @@ describe("Port reporter", () => {
     const t = s.calls.filter((c) => c.body.identifier.startsWith("ticket-"));
     assert.equal(t.length, 2);
     assert.deepEqual(t[0].body.properties, {
-      ticketNumber: 681,
+      ticket_number: 681,
       branch: "sandcastle/issue-681",
-      status: "merged",
+      status: "Resolved",
       stage: "reviewer",
-      attemptCount: 2,
-      gateRetries: 1,
-      failedGates: ["traceability"],
-      agentRuns: 4,
-      outputTokens: 1234,
-      firstPass: false,
-      duration: 12.5,
-      started: "2026-01-01T00:00:00.000Z",
-      finished: "2026-01-01T00:12:30.000Z",
-      factoryId: "f1",
+      attempt_count: 2,
+      gate_retries: 1,
+      failed_gates: ["traceability"],
+      agent_runs: 4,
+      output_tokens: 1234,
+      first_pass: false,
+      duration_minutes: 12.5,
+      started_at: "2026-01-01T00:00:00.000Z",
+      finished_at: "2026-01-01T00:12:30.000Z",
+      factory_id: "f1",
     });
     assert.equal(t[0].body.title, "#681 Post records");
-    assert.deepEqual(t[0].body.relations, { pullRequest: "42" });
-    assert.equal(t[1].body.properties.status, "failed");
+    assert.deepEqual(t[0].body.relations, { pull_request: "42" });
+    assert.equal(t[1].body.properties.status, "Failed");
   });
 
   it("each factory registers itself when it starts (factory id, machine, branch, the tickets it will build, start time), updates its record every 300 seconds (a named setting) with its stage, current ticket, last heartbeat and last progress time, and writes a final state when it stops cleanly", async () => {
@@ -107,15 +107,15 @@ describe("Port reporter", () => {
     assert.equal(f.length, 3);
     assert.equal(f[0].properties.machine, "box");
     assert.equal(f[0].properties.branch, "feature/x");
-    assert.equal(f[0].properties.factoryId, "f1");
-    assert.equal(f[0].properties.started, "2026-01-01T00:00:00.000Z");
+    assert.equal(f[0].properties.factory_id, "f1");
+    assert.equal(f[0].properties.started_at, "2026-01-01T00:00:00.000Z");
     assert.match(f[0].title, /#681, #682/);
     assert.equal(f[1].properties.stage, "implementer");
-    assert.equal(f[1].properties.ticketNumber, 681);
-    assert.ok(f[1].properties.lastHeartbeat);
-    assert.ok(f[1].properties.lastProgressTime);
+    assert.equal(f[1].properties.ticket_number, 681);
+    assert.ok(f[1].properties.last_heartbeat);
+    assert.ok(f[1].properties.last_progress_time);
     assert.equal(f[2].properties.status, "stopped");
-    assert.ok(f[2].properties.finished);
+    assert.ok(f[2].properties.finished_at);
     assert.equal(s.stopped.length, 1);
   });
 
@@ -197,6 +197,80 @@ describe("Port reporter", () => {
     assert.match(s.logs[0] as string, /PORT_CLIENT_SECRET/);
   });
 
+  it("a finished ticket's record has the status Resolved when it merged and Failed when it did not, and a factory's own record never uses either value", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.start();
+    r.ticketEnded(record);
+    r.ticketEnded({ ...record, status: "failed" });
+    r.stop();
+    await flush();
+    const statuses = s.calls.map((c) => [
+      c.body.identifier.startsWith("ticket-"),
+      c.body.properties.status,
+    ]);
+    assert.deepEqual(
+      statuses.filter(([t]) => t).map(([, v]) => v),
+      ["Resolved", "Failed"],
+    );
+    for (const [, v] of statuses.filter(([t]) => !t)) {
+      assert.ok(v !== "Resolved" && v !== "Failed");
+    }
+  });
+
+  it("the duration is sent in minutes in duration_minutes", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.ticketEnded(record);
+    r.start();
+    await flush();
+    const t = s.calls.find((c) => c.body.identifier.startsWith("ticket-"));
+    assert.equal(t?.body.properties.duration_minutes, 12.5);
+    assert.equal("duration" in (t?.body.properties ?? {}), false);
+  });
+
+  it("the allow-list holds: a field not named in the ticket is never sent, and every field is snake_case", async () => {
+    const s = setup();
+    const r = createReporter(info, s.deps);
+    r.start();
+    r.ticketEnded({
+      ...record,
+      secret: "x",
+      title2: "y",
+    } as unknown as TicketRecord);
+    await flush();
+    for (const c of s.calls) {
+      for (const k of Object.keys(c.body.properties)) {
+        assert.match(k, /^[a-z]+(_[a-z]+)*$/, k);
+        assert.ok(
+          [...TICKET_FIELDS, ...FACTORY_FIELDS].includes(k as never),
+          k,
+        );
+      }
+    }
+  });
+
+  it("the relations the reporter sends are pull_request only, and the configuration names pull_request, issue and repository", async () => {
+    const { readFileSync } = await import("node:fs");
+    const cfg = JSON.parse(
+      readFileSync(
+        new URL("../port/ticketResolution.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(Object.keys(cfg.relations).sort(), [
+      "issue",
+      "pull_request",
+      "repository",
+    ]);
+    const s = setup();
+    createReporter(info, s.deps).ticketEnded(record);
+    await flush();
+    assert.deepEqual(Object.keys(s.calls[0]?.body.relations as object), [
+      "pull_request",
+    ]);
+  });
+
   it("the factory README lists each field sent and why", async () => {
     const { readFileSync } = await import("node:fs");
     const readme = readFileSync(
@@ -206,7 +280,7 @@ describe("Port reporter", () => {
     const section = readme.slice(
       readme.indexOf("## What the factory sends to Port"),
     );
-    for (const field of [...TICKET_FIELDS, ...FACTORY_FIELDS, "pullRequest"]) {
+    for (const field of [...TICKET_FIELDS, ...FACTORY_FIELDS, "pull_request"]) {
       assert.ok(section.includes(`\`${field}\``), `README missing ${field}`);
     }
   });
