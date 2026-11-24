@@ -6,7 +6,6 @@
       "entry": [
         "api/**/*.ts",
         "e2e/**/*.ts",
-        "live/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         "playwright.config.ts",
         ".sandcastle/**/*.ts"
@@ -14,7 +13,6 @@
       "project": [
         "api/**/*.ts",
         "e2e/**/*.ts",
-        "live/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         ".sandcastle/**/*.ts"
       ]

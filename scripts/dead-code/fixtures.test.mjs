@@ -124,9 +124,10 @@ describe("the repository's own dead-code check", () => {
   it("runs knip with the repository configuration", () => {
     const config = JSON.parse(readFileSync("knip.json", "utf8"));
     assert.equal(config.ignoreExportsUsedInFile, false);
-    for (const dir of ["api", "e2e", "live", "scripts"]) {
+    for (const dir of ["api", "e2e", "scripts"]) {
       assert.ok(config.workspaces["."].entry.some((e) => e.startsWith(dir)));
     }
+    assert.ok(!config.workspaces["."].entry.some((e) => e.startsWith("live")));
   });
   it("is part of pnpm check and fails when it finds dead code", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));

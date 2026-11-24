@@ -1,0 +1,64 @@
+{
+  "note": "Recorded by hand from Clerk's Frontend API, trimmed to the fields the app reads. Refresh steps are in the README under Production.",
+  "signInNotFound": {
+    "status": 422,
+    "errors": [
+      {
+        "code": "form_identifier_not_found",
+        "message": "Couldn't find your account.",
+        "long_message": "Couldn't find your account."
+      }
+    ]
+  },
+  "signInCreated": {
+    "status": 200,
+    "response": {
+      "id": "sia_1",
+      "status": "needs_first_factor",
+      "supported_first_factors": [
+        { "strategy": "email_code", "email_address_id": "idn_1" }
+      ],
+      "created_session_id": null
+    }
+  },
+  "signInPrepared": {
+    "status": 200,
+    "response": { "status": "needs_first_factor" }
+  },
+  "signInComplete": {
+    "status": 200,
+    "response": { "status": "complete", "created_session_id": "sess_1" }
+  },
+  "signUpCreated": {
+    "status": 200,
+    "response": { "id": "sua_1", "status": "missing_requirements" }
+  },
+  "signUpPrepared": {
+    "status": 200,
+    "response": { "status": "missing_requirements" }
+  },
+  "signUpComplete": {
+    "status": 200,
+    "response": { "status": "complete", "created_session_id": "sess_2" }
+  },
+  "wrongCode": {
+    "status": 422,
+    "errors": [
+      {
+        "code": "form_code_incorrect",
+        "message": "Incorrect code",
+        "long_message": "Incorrect code"
+      }
+    ]
+  },
+  "rejected": {
+    "status": 422,
+    "errors": [
+      {
+        "code": "form_param_format_invalid",
+        "message": "That email address is not valid.",
+        "long_message": "That email address is not valid."
+      }
+    ]
+  }
+}
