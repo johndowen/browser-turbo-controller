@@ -181,7 +181,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
     },
     releaseResult: async () => {
       await new Promise((r) => setTimeout(r, 20000));
-      for (const wf of ["Release", "Deploy"]) {
+      for (const wf of ["CI and deploy"]) {
         const id = run("gh", [
           "run",
           "list",

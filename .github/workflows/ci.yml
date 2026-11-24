@@ -1,26 +1,31 @@
-name: CI
+name: CI and deploy
 
 on:
   pull_request:
-  workflow_call:
+  push:
+    branches: [main]
+  workflow_dispatch:
     inputs:
-      skip-tree-checks:
-        description: "Release only: an identical tree already passed the checks that depend on the tree alone"
-        type: boolean
-        default: false
+      sha:
+        description: Redeploy this earlier commit of main (full commit hash); leave empty for the tip of main
+        required: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  COMMIT: ${{ inputs.sha || github.sha }}
 
 jobs:
   typecheck:
     name: Type check
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -31,11 +36,12 @@ jobs:
 
   test:
     name: Tests
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -57,11 +63,12 @@ jobs:
 
   build:
     name: Build
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -75,11 +82,12 @@ jobs:
 
   lint:
     name: Lint
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -90,11 +98,12 @@ jobs:
 
   dead-code:
     name: Dead code
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -106,7 +115,7 @@ jobs:
   browser:
     name: Browser check
     needs: browser-shard
-    if: ${{ always() && !inputs.skip-tree-checks }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -114,7 +123,6 @@ jobs:
 
   browser-shard:
     name: Browser tests (shard ${{ matrix.shard }} of 4)
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -123,6 +131,8 @@ jobs:
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -168,6 +178,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
       - run: node scripts/ci/audit.mjs
 
@@ -180,6 +192,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ env.COMMIT }}
           fetch-depth: 0
       - name: Install gitleaks
         run: |
@@ -200,18 +213,37 @@ jobs:
         audit,
         secrets,
       ]
-    if: ${{ !inputs.skip-tree-checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Name the tree
-        run: |
-          tree="$(git rev-parse 'HEAD^{tree}')"
-          mkdir proof && echo "$tree" > proof/tree
-          echo "TREE=$tree" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v7
         with:
-          name: ci-passed-${{ env.TREE }}
-          path: proof/tree
-          retention-days: 14
+          ref: ${{ env.COMMIT }}
+
+  deploy:
+    name: Deploy
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    needs: gate
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    permissions:
+      contents: read
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+
+  smoke:
+    name: Smoke check
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || 'https://browser-turbo-controller.vercel.app' }}
+      SHA: ${{ inputs.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/ci/smoke-check.mjs

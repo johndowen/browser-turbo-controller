@@ -32,8 +32,16 @@ describe("CI and the shared check list", () => {
   }
 
   it("every gating job in ci.yml is in the list, so a new job cannot skip the factory", () => {
-    const jobs = [...ci.matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]);
-    const listed = new Set([...CHECKS.map((c) => c.job), "gate", "browser"]);
+    const jobs = [
+      ...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([a-z-]+):$/gm),
+    ].map((m) => m[1]);
+    const listed = new Set([
+      ...CHECKS.map((c) => c.job),
+      "gate",
+      "browser",
+      "deploy",
+      "smoke",
+    ]);
     for (const job of jobs)
       assert.ok(
         listed.has(job),
@@ -41,16 +49,10 @@ describe("CI and the shared check list", () => {
       );
   });
 
-  it("only checks that depend on the tree alone may be skipped by Release", () => {
-    const text = jobText("audit") + jobText("secrets");
-    assert.ok(!text.includes("skip-tree-checks"));
-    for (const c of CHECKS.filter((c) => c.treeOnly))
-      assert.ok(
-        jobText(c.job).includes(
-          "if: " + "$" + "{{ !inputs.skip-tree-checks }}",
-        ),
-        `${c.job} must be skippable by Release`,
-      );
+  it("ci.yml deploys after the gate in one run and has no Release skip input", () => {
+    assert.ok(!ci.includes("skip-tree-checks"));
+    assert.ok(jobText("deploy").includes("gate"));
+    assert.ok(jobText("smoke").includes("deploy"));
   });
 
   it("the gate waits for every check", () => {

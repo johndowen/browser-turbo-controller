@@ -95,9 +95,9 @@ describe("factory branch", () => {
     assert.equal(git(dir, "branch", "--show-current"), "feature/rides");
     assert.equal(git(dir, "rev-parse", "HEAD"), git(work, "rev-parse", "main"));
   });
-  it("refuses main, release, a security lane and a name that already exists", () => {
+  it("refuses main, a security lane and a name that already exists", () => {
     const { work } = repo();
-    for (const name of ["main", "release", "security/x"]) {
+    for (const name of ["main", "security/x"]) {
       const r = factory(work, ["branch", name]);
       assert.notEqual(r.status, 0, name);
       assert.match(r.stderr, /refusing/);
@@ -313,7 +313,7 @@ describe("the other verbs do what the scripts did", () => {
   });
   it("ship refuses main and a branch behind origin/main", () => {
     const { work } = repo();
-    assert.match(factory(work, ["ship"]).stderr, /not main or release/);
+    assert.match(factory(work, ["ship"]).stderr, /not main$/m);
     git(work, "checkout", "-qb", "feature/x");
     git(work, "push", "-q", "origin", "HEAD:refs/heads/other");
     writeFileSync(join(work, "z.txt"), "z");
@@ -323,12 +323,12 @@ describe("the other verbs do what the scripts did", () => {
     git(work, "reset", "-q", "--hard", "HEAD~1");
     assert.match(factory(work, ["ship"]).stderr, /behind origin\/main/);
   });
-  it("ship never pushes main or release and decides the door from the diff", () => {
+  it("ship never pushes main and decides the door from the diff", () => {
     const src = readFileSync(join(import.meta.dirname, "ship.mjs"), "utf8");
     assert.match(src, /HEAD:refs\/heads\/\$\{branch\}/);
     assert.match(src, /"--decide", "origin\/main"/);
     assert.match(src, /startsWith\("merge:"\)/);
-    assert.doesNotMatch(src, /refs\/heads\/(main|release)/);
+    assert.doesNotMatch(src, /refs\/heads\/main/);
   });
 });
 

@@ -37,11 +37,10 @@ describe("audit exception", () => {
       (Date.parse(list[0].expires) - Date.parse("2026-11-17")) / 864e5;
     assert.ok(days <= 30);
   });
-  it("CI and the Release run both execute the audit script", () => {
+  it("CI, which every push to main runs before the deploy, executes the audit script", () => {
     const ci = readFileSync(".github/workflows/ci.yml", "utf8");
-    const release = readFileSync(".github/workflows/release.yml", "utf8");
     assert.match(ci, /node scripts\/ci\/audit\.mjs/);
-    assert.match(release, /uses: \.\/\.github\/workflows\/ci\.yml/);
+    assert.match(ci, /push:\n {4}branches: \[main\]/);
   });
   it("the exception is recorded in the guardrails ledger", () => {
     const ledger = readFileSync("scripts/checks/guardrails.json", "utf8");
