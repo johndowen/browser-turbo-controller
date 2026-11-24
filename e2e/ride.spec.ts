@@ -86,6 +86,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
     "Lap",
     "Duration",
     "Target",
+    "Avg W",
     "Avg HR",
   ]);
   await expect(page.getByTestId("dial-target")).toHaveCount(0);

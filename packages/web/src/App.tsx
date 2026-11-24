@@ -109,6 +109,15 @@ export function App() {
   const navigate = useNavigate();
   const screen = screenFromPath(location.pathname);
   const setScreen = (next: Screen) => navigate(screenPath(next));
+  const calendarListShown =
+    rideFiles !== null &&
+    screen === "calendar" &&
+    opensCalendarInList(location.state);
+  useEffect(() => {
+    if (calendarListShown) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [calendarListShown, location.pathname, navigate]);
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [account, setAccount] = useState(() =>
