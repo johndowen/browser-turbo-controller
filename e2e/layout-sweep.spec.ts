@@ -873,6 +873,17 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     await expect(popup(page).getByText("Set me up")).toBeVisible();
   });
 
+  test("the setup step of the dialog fits the width", async ({ page }) => {
+    await withFakeAuth(page, false);
+    await page.goto("/");
+    await popup(page).getByRole("button", { name: "Set me up" }).click();
+    await expect(popup(page)).toContainText(
+      "the values you have entered are saved",
+    );
+    expect(await layoutFaults(page), "Welcome, setup step").toEqual([]);
+    expect(await uxFaults(page, "[aria-label='Getting started']")).toEqual([]);
+  });
+
   test("Welcome shows a sign-in failure with a way out and fits the width", async ({
     page,
   }) => {

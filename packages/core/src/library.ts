@@ -14,6 +14,7 @@ import {
   isValidDate,
   type RiderEntry,
   type RiderError,
+  type RiderField,
   validateRider,
 } from "./profile.js";
 import { findStarterWorkout } from "./starterWorkouts.js";
@@ -457,6 +458,53 @@ export class Library {
         : {}),
       ...(values.startingForm ? { startingForm: values.startingForm } : {}),
     });
+  }
+
+  async keepPartialSetup(
+    entry: RiderEntry,
+    today: string,
+  ): Promise<{ readonly kept: readonly RiderField[] }> {
+    const kept: RiderField[] = [];
+    const change: {
+      ftp?: number | null;
+      riderWeight?: number;
+      thresholdHeartRate?: number;
+      startingForm?: StartingForm;
+    } = {};
+    const single = (field: "ftp" | "weight" | "thresholdHeartRate") => {
+      const result = validateRider({ [field]: entry[field] }, today);
+      return result.ok ? result.values[field] : undefined;
+    };
+    const ftp = single("ftp");
+    if (ftp !== undefined) {
+      change.ftp = ftp;
+      kept.push("ftp");
+    }
+    const weight = single("weight");
+    if (weight !== undefined) {
+      change.riderWeight = weight;
+      kept.push("weight");
+    }
+    const threshold = single("thresholdHeartRate");
+    if (threshold !== undefined) {
+      change.thresholdHeartRate = threshold;
+      kept.push("thresholdHeartRate");
+    }
+    const { startingFitness, startingFatigue, startingAsOf } = entry;
+    const form = validateRider(
+      {
+        ...(startingFitness !== undefined ? { startingFitness } : {}),
+        ...(startingFatigue !== undefined ? { startingFatigue } : {}),
+        ...(startingAsOf !== undefined ? { startingAsOf } : {}),
+      },
+      today,
+    );
+    if (form.ok && form.values.startingForm) {
+      change.startingForm = form.values.startingForm;
+      kept.push("startingFitness", "startingFatigue");
+    }
+    if (kept.length > 0) await this.patch(change);
+    return { kept };
   }
 
   private async save(draft: StoredWorkout): Promise<SaveResult> {

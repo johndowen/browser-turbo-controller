@@ -395,3 +395,37 @@ describe("Help removal", () => {
     }
   });
 });
+
+describe("Leaving the setup wizard early", () => {
+  const today = "2026-11-07";
+  it("keeps power, heart-rate and weight entered before leaving, and they survive a reload", async () => {
+    const store = memoryLibraryStore();
+    const library = await Library.open(store, () => "id");
+    const { kept } = await library.keepPartialSetup(
+      { ftp: "250", weight: "70.5", thresholdHeartRate: "170" },
+      today,
+    );
+    expect(kept).toEqual(["ftp", "weight", "thresholdHeartRate"]);
+    const reopened = await Library.open(store, () => "id");
+    expect(reopened.ftp).toBe(250);
+    expect(reopened.riderWeight).toBe(70.5);
+    expect(reopened.thresholdHeartRate).toBe(170);
+  });
+
+  it("drops blank and invalid entries without refusing the valid ones", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    const { kept } = await library.keepPartialSetup(
+      { ftp: "9999", weight: "70", thresholdHeartRate: "" },
+      today,
+    );
+    expect(kept).toEqual(["weight"]);
+    expect(library.ftp).toBeNull();
+    expect(library.riderWeight).toBe(70);
+  });
+
+  it("saves nothing when nothing valid was entered", async () => {
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.keepPartialSetup({ ftp: "" }, today);
+    expect(library.needsSetup).toBe(true);
+  });
+});
