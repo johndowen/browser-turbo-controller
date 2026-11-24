@@ -514,16 +514,17 @@ const joinNotice = openNotice(
 );
 if (joinNotice) console.log(`preflight: ${joinNotice}`);
 const provider = () => newSandbox(chosen.kind, IMAGE);
+const portCredentials = reporterEnv(process.env);
 const portReporter = createReporter(
   {
     factoryId: `${hostname()}-${process.pid}`,
     branch: git("branch", "--show-current"),
     tickets: [],
   },
-  defaultReporterDeps(reporterEnv(process.env), () => {
-    const env = reporterEnv(process.env);
-    return createClient(env).call;
-  }),
+  defaultReporterDeps(
+    portCredentials,
+    () => createClient(portCredentials).call,
+  ),
 );
 portReporter.start();
 process.on("exit", () => portReporter.stop());
