@@ -88,10 +88,3 @@ jobs:
           find "$out" -name '*.map' -delete
           if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
-      - name: Report the deploy result to Port
-        if: always()
-        env:
-          PORT_CLIENT_ID: ${{ secrets.PORT_CLIENT_ID }}
-          PORT_CLIENT_SECRET: ${{ secrets.PORT_CLIENT_SECRET }}
-          DEPLOY_RESULT: ${{ job.status == 'success' && 'success' || 'failure' }}
-        run: node scripts/port/incidents-cli.mjs report

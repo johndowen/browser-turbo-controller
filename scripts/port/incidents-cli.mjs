@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { createClient, redact } from "./client.mjs";
 import {
+  latestDeployBefore,
   openIncident,
   recordRestore,
-  reportDeployment,
   shouldOpenForFix,
 } from "./incidents.mjs";
 
@@ -43,18 +42,34 @@ const github = {
       ...labels.flatMap((l) => ["--label", l]),
     ]);
   },
+  async comment(number, body) {
+    gh(["issue", "comment", String(number), "--body", body]);
+  },
 };
 
-function productionDeployment(sha) {
-  const shaFilter = sha ? `&sha=${sha}` : "";
+function pipelineRuns() {
   const out = gh([
-    "api",
-    `repos/${repo}/deployments?environment=production${shaFilter}&per_page=1`,
-    "--jq",
-    ".[0] | [.id, .created_at] | @tsv",
+    "run",
+    "list",
+    "--repo",
+    repo,
+    "--workflow",
+    "CI and deploy",
+    "--branch",
+    "main",
+    "--event",
+    "push",
+    "--limit",
+    "100",
+    "--json",
+    "databaseId,conclusion,createdAt,url",
   ]);
-  const [id, createdAt] = out.split("\t");
-  return id ? { id, createdAt } : null;
+  return JSON.parse(out || "[]").map((r) => ({
+    id: r.databaseId,
+    conclusion: r.conclusion,
+    createdAt: r.createdAt,
+    url: r.url,
+  }));
 }
 
 const command = process.argv[2];
@@ -64,30 +79,20 @@ const event = JSON.parse(
 const log = (m) => console.log(m);
 
 try {
-  if (command === "report") {
-    const found = productionDeployment(env.GITHUB_SHA);
-    await reportDeployment({
-      env,
-      deployment: found?.id,
-      result: env.DEPLOY_RESULT,
-      log,
-    });
-  } else if (command === "failed-run") {
+  if (command === "failed-run") {
     const run = event.workflow_run;
-    const found = productionDeployment(run.head_sha);
     const r = await openIncident({
       github,
       owner: env.INCIDENT_OWNER,
       kind: "run",
       id: run.id,
       title: `Incident: ${run.name} failed on main`,
-      deployment: found?.id,
       url: run.html_url,
     });
     log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
   } else if (command === "fix-merged") {
     const pr = event.pull_request;
-    const latest = productionDeployment();
+    const latest = latestDeployBefore(pipelineRuns(), pr.merged_at);
     const checks = gh([
       "pr",
       "view",
@@ -115,31 +120,25 @@ try {
         kind: "pr",
         id: pr.number,
         title: `Incident: fix #${pr.number} merged soon after a deploy`,
-        deployment: latest?.id,
-        url: pr.html_url,
+        url: latest.url,
       });
       log(r.opened ? `Opened incident ${r.issue}` : "Incident already open");
     } else log("Not an incident.");
   } else if (command === "closed") {
     const issue = event.issue;
     if (issue.labels.some((l) => l.name === "incident")) {
-      const client = createClient(env);
       const r = await recordRestore({
-        client,
+        github,
         issue: {
-          body: issue.body,
+          number: issue.number,
           createdAt: issue.created_at,
           closedAt: issue.closed_at,
         },
       });
-      log(
-        r.recorded
-          ? `Time to restore: ${r.timeToRestore} minutes`
-          : "No deployment to update.",
-      );
+      log(`Time to restore: ${r.timeToRestore} minutes`);
     }
   }
 } catch (error) {
-  console.log(redact(error.message, env));
-  if (command !== "report") process.exitCode = 1;
+  console.log(error.message);
+  process.exitCode = 1;
 }

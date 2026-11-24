@@ -1,15 +1,4 @@
-import { createClient, missingCredentials, redact } from "./client.mjs";
-
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DEPLOYMENT_BLUEPRINT = "githubDeployment";
-
-function updateDeployment(client, deployment, properties) {
-  return client.call(
-    "PATCH",
-    `/blueprints/${DEPLOYMENT_BLUEPRINT}/entities/${deployment}`,
-    { properties },
-  );
-}
 
 function isFixPullRequest(pr) {
   const labels = (pr.labels ?? []).map((l) => l.name ?? l);
@@ -27,15 +16,18 @@ export function shouldOpenForFix({ pr, checksPassed, lastDeployAt }) {
   return gap >= 0 && gap <= DAY_MS;
 }
 
-export async function openIncident({
-  github,
-  owner,
-  kind,
-  id,
-  title,
-  deployment,
-  url,
-}) {
+export function latestDeployBefore(runs, mergedAt) {
+  const before = runs
+    .filter(
+      (r) =>
+        r.conclusion === "success" &&
+        Date.parse(r.createdAt) <= Date.parse(mergedAt),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return before[0] ?? null;
+}
+
+export async function openIncident({ github, owner, kind, id, title, url }) {
   const key = incidentKey(kind, id);
   const existing = await github.findIssueByText(key);
   if (existing) return { opened: false, issue: existing };
@@ -43,56 +35,23 @@ export async function openIncident({
     title,
     labels: ["incident"],
     assignee: owner,
-    body: [
-      ...(url ? [`Source: ${url}`] : []),
-      `Deployment: ${deployment ?? "unknown"}`,
-      "",
-      key,
-    ].join("\n"),
+    body: [`Source: ${url}`, "", key].join("\n"),
   });
   return { opened: true, issue };
 }
 
-function minutesToRestore(createdAt, closedAt) {
+export function minutesToRestore(createdAt, closedAt) {
   return Math.max(
     0,
     Math.round((Date.parse(closedAt) - Date.parse(createdAt)) / 60000),
   );
 }
 
-function deploymentFromBody(body) {
-  return /^Deployment: (\S+)$/m.exec(body ?? "")?.[1];
-}
-
-export async function recordRestore({ client, issue }) {
-  const deployment = deploymentFromBody(issue.body);
-  if (!deployment || deployment === "unknown") return { recorded: false };
+export async function recordRestore({ github, issue }) {
   const timeToRestore = minutesToRestore(issue.createdAt, issue.closedAt);
-  await updateDeployment(client, deployment, {
-    timeToRestore,
-    restoredAt: issue.closedAt,
-  });
+  await github.comment(
+    issue.number,
+    `Time to restore: ${timeToRestore} minutes (failure ${issue.createdAt}, closed ${issue.closedAt}).`,
+  );
   return { recorded: true, timeToRestore };
-}
-
-export async function reportDeployment({
-  env,
-  deployment,
-  result,
-  fetchImpl,
-  log,
-}) {
-  const missing = missingCredentials(env);
-  if (missing.length) {
-    log(`Port deploy report skipped: ${missing.join(", ")} not set.`);
-    return { reported: false };
-  }
-  try {
-    const client = createClient(env, fetchImpl);
-    await updateDeployment(client, deployment, { status: result });
-    return { reported: true };
-  } catch (error) {
-    log(`Port deploy report failed: ${redact(error.message, env)}`);
-    return { reported: false };
-  }
 }

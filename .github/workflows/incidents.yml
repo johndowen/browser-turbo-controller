@@ -2,7 +2,7 @@ name: Incidents
 
 on:
   workflow_run:
-    workflows: [Release, Deploy]
+    workflows: ["CI and deploy"]
     types: [completed]
   pull_request:
     types: [closed]
@@ -15,6 +15,7 @@ permissions:
   issues: write
   pull-requests: read
   checks: read
+  actions: read
 
 jobs:
   failed-run:
@@ -23,8 +24,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       INCIDENT_OWNER: ${{ github.repository_owner }}
-      PORT_CLIENT_ID: ${{ secrets.PORT_CLIENT_ID }}
-      PORT_CLIENT_SECRET: ${{ secrets.PORT_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -38,8 +37,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       INCIDENT_OWNER: ${{ github.repository_owner }}
-      PORT_CLIENT_ID: ${{ secrets.PORT_CLIENT_ID }}
-      PORT_CLIENT_SECRET: ${{ secrets.PORT_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,8 +50,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       INCIDENT_OWNER: ${{ github.repository_owner }}
-      PORT_CLIENT_ID: ${{ secrets.PORT_CLIENT_ID }}
-      PORT_CLIENT_SECRET: ${{ secrets.PORT_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
