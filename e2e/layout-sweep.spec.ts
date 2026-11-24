@@ -353,6 +353,15 @@ test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
 });
 
+test("the Lap table with its Avg W column fits the width", async ({ page }) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  const laps = page.getByRole("table", { name: "Laps" });
+  await expect(laps.getByRole("columnheader", { name: "Avg W" })).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Lap table").toEqual([]);
+});
+
 test("the Ride screen fits the width with the Laps card hidden", async ({
   page,
 }) => {
