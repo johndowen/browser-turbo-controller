@@ -78,6 +78,8 @@ export async function status({ out }) {
   }
   const queue = humanQueue(root);
   if (queue) out(queue);
+  const port = tsxRun(root, ".sandcastle/portEnv.ts", []);
+  if (port.stdout) out(port.stdout);
   out(running ? "loop: RUNNING" : "loop: not running");
   for (const script of [
     [".sandcastle/supervise.ts", ["--status"]],

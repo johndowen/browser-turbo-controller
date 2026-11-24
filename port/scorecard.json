@@ -1,0 +1,63 @@
+{
+  "identifier": "repositoryHealth",
+  "title": "Repository health",
+  "blueprint": "githubRepository",
+  "levels": [
+    { "color": "red", "title": "Needs attention" },
+    { "color": "green", "title": "Healthy" }
+  ],
+  "rules": [
+    {
+      "identifier": "defaultBranchCiGreen",
+      "title": "Default branch CI is green",
+      "level": "Healthy",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          { "property": "defaultBranchCi", "operator": "=", "value": "success" }
+        ]
+      }
+    },
+    {
+      "identifier": "noOpenSecretScanningAlert",
+      "title": "No open secret-scanning alert",
+      "level": "Healthy",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "property": "openSecretScanningAlerts",
+            "operator": "=",
+            "value": 0
+          }
+        ]
+      }
+    },
+    {
+      "identifier": "noOpenCodeScanningAlert",
+      "title": "No open code-scanning alert",
+      "level": "Healthy",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          { "property": "openCodeScanningAlerts", "operator": "=", "value": 0 }
+        ]
+      }
+    },
+    {
+      "identifier": "noDependabotAlertOlderThan7Days",
+      "title": "No Dependabot alert older than 7 days",
+      "level": "Healthy",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "property": "oldestOpenDependabotAlertDays",
+            "operator": "<=",
+            "value": 7
+          }
+        ]
+      }
+    }
+  ]
+}

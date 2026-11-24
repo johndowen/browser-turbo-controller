@@ -1,0 +1,87 @@
+import { readFileSync } from "node:fs";
+import { createClient, redact } from "./client.mjs";
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+export function mergeBlueprint(existing, desired) {
+  const properties = { ...existing.schema.properties };
+  const changed = [];
+  for (const [name, def] of Object.entries(desired.schema.properties)) {
+    if (!same(properties[name], def)) {
+      properties[name] = def;
+      changed.push(name);
+    }
+  }
+  const relations = { ...(existing.relations ?? {}) };
+  for (const [name, def] of Object.entries(desired.relations ?? {})) {
+    if (!same(relations[name], def)) {
+      relations[name] = def;
+      changed.push(`relation:${name}`);
+    }
+  }
+  if (existing.title !== desired.title) changed.push("title");
+  if (!changed.length) return { changed, blueprint: null };
+  return {
+    changed,
+    blueprint: {
+      ...existing,
+      title: desired.title,
+      schema: { ...existing.schema, properties },
+      relations,
+    },
+  };
+}
+
+export async function applyBlueprint(client, desired) {
+  const path = `/blueprints/${desired.identifier}`;
+  const found = await client.call("GET", path);
+  if (!found?.blueprint) {
+    await client.call("POST", "/blueprints", desired);
+    return {
+      action: "created",
+      changed: Object.keys(desired.schema.properties),
+    };
+  }
+  const { changed, blueprint } = mergeBlueprint(found.blueprint, desired);
+  if (!blueprint) return { action: "unchanged", changed };
+  await client.call("PUT", path, blueprint);
+  return { action: "updated", changed };
+}
+
+export async function applyScorecard(client, desired) {
+  const base = `/blueprints/${desired.blueprint}/scorecards`;
+  const found = await client.call("GET", base);
+  const current = found?.scorecards?.find(
+    (s) => s.identifier === desired.identifier,
+  );
+  const { blueprint: _owner, ...body } = desired;
+  if (!current) {
+    await client.call("POST", base, body);
+    return { action: "created" };
+  }
+  const { createdAt, createdBy, updatedAt, updatedBy, ...rest } = current;
+  if (same(rest, { ...rest, ...body })) return { action: "unchanged" };
+  await client.call("PUT", `${base}/${desired.identifier}`, body);
+  return { action: "updated" };
+}
+
+export async function applyAll(client, dir) {
+  const read = (name) => JSON.parse(readFileSync(`${dir}/${name}`, "utf8"));
+  return {
+    ticketResolution: await applyBlueprint(
+      client,
+      read("ticketResolution.json"),
+    ),
+    repositoryHealth: await applyScorecard(client, read("scorecard.json")),
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  try {
+    const result = await applyAll(createClient(process.env), "port");
+    console.log(JSON.stringify(result, null, 2));
+  } catch (error) {
+    console.error(redact(error.message, process.env));
+    process.exit(1);
+  }
+}

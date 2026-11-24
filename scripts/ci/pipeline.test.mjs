@@ -89,6 +89,7 @@ describe("one pipeline on main", () => {
             f,
           ) &&
           !f.endsWith("pipeline.test.mjs") &&
+          f !== "scripts/port/incidents.test.mjs" &&
           f !== "scripts/factory/next.test.mjs" &&
           !f.startsWith("scripts/shots/"),
       );
@@ -118,5 +119,16 @@ describe("one pipeline on main", () => {
   it("the factory README and `CLAUDE.md` describe the new flow in one place", () => {
     assert.match(readFileSync("CLAUDE.md", "utf8"), /CI and deploy/);
     assert.match(readFileSync("README.md", "utf8"), /CI and deploy/);
+  });
+
+  it("the incident logic reads the deploys of the single pipeline named CI and deploy", () => {
+    const incidents = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
+    assert.match(incidents, /"CI and deploy"/);
+    assert.doesNotMatch(incidents, /Release|Promote/);
+    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
+    assert.doesNotMatch(workflow, /workflow_run/);
+    assert.match(workflow, /schedule:/);
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    assert.match(ci, /incidents-cli\.mjs smoke/);
   });
 });

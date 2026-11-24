@@ -126,3 +126,21 @@ A systemd user unit (`factory-supervisor.service`) restarts the supervisor when 
 - Remove: `pnpm factory launch --remove-keeper`.
 
 The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progress, and stops when the watchdog finds a stuck step it cannot clear. Under WSL2 a restart needs one manual check: enable systemd in `/etc/wsl.conf`, run `wsl --shutdown`, then confirm the unit is active after the distro starts.
+
+## What lives in Port
+
+Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blueprint, adopted from the one already in Port), `scorecard.json` (repository health) and `checks.json` (limits for the scheduled check). Change a file there and merge to `main`; the `Port apply` workflow runs `scripts/port/apply.mjs`, which changes only what differs and deletes no entity. The `Port factory check` workflow runs every 15 minutes and fails when a factory's heartbeat is older than three intervals, its last progress is past its limit, or it was requested and never registered. Both read `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` from repo secrets and stop with a message naming the missing one. Never put the values in the repo or in output.
+
+## What the factory sends to Port
+
+Put `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` in `.sandcastle/.env` (the copy preflight reads, a link included); every launch, restart and resume picks them up, and a value already in the environment wins. When they are set, each factory sends records to the `ticketResolution` blueprint from `.sandcastle/portReporter.ts`. Without them it logs one line at start, sends nothing, and `status` says sending is off. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
+
+Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factory_id` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticket_number` (what it is doing now), `started_at`, `finished_at`, `last_heartbeat` (is it alive) `last_progress_time` (is it stuck) and `build_log_url` (where to read the factory log, allowed but not yet sent).
+
+Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the title (`#number title`), `ticket_number`, `branch`, `status` (`Resolved` when it merged, `Failed` when it did not; a factory record never uses either, so counts of them count tickets only), `stage` (last stage reached), `attempt_count` and `gate_retries` and `first_pass` (first-pass rate), `failed_gates` (which gate fails most), `agent_runs` and `output_tokens` (cost), `duration_minutes`, `started_at`, `finished_at`, `factory_id`, and the `pull_request` relation when known.
+
+## What counts as a failure
+
+What counts as a failure: a failing production health check (the live site does not answer successfully within the time limit, or does not serve the deployed commit), or a `fix` pull request merged within 24 hours of a production deploy with a green PR check (a change failure for that deploy, with no incident and no effect on time to restore). A failed "CI and deploy" run is not a failure: a red run never deploys, so production is unaffected and it is rework.
+
+Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-agent`), assigned to the repository owner, through `scripts/port/incidents-cli.mjs`, using only the workflow token and the public site address (no Port credential). The health check is the smoke check's own check. It runs after each deploy (the smoke job of `.github/workflows/ci.yml`) and on a schedule (`.github/workflows/incidents.yml`, every `HEALTH_CHECK_INTERVAL_MINUTES` minutes). The first failing check opens one incident that records the live commit; the first passing check after it adds a comment with the minutes from the first failure to that pass (the time to restore) and closes it. A change failure from a late `fix` pull request is a `change-failure` label and a comment on that pull request.

@@ -1,0 +1,6 @@
+{
+  "heartbeatIntervalSeconds": 60,
+  "heartbeatIntervals": 3,
+  "progressLimitSeconds": 1800,
+  "registrationGraceSeconds": 600
+}
