@@ -44,14 +44,12 @@ describe("one pipeline on main", () => {
     assert.match(job(deploy, "production-build"), /upload-artifact/);
   });
 
-  it("the deploy job runs only for `main`, uses the production environment, and the post-deploy live check runs in the same run and fails it when the live site is wrong", () => {
+  it("the deploy job runs only for `main`, uses the production environment, and the post-deploy smoke check runs in the same run and fails it when the live site is wrong", () => {
     assert.match(job(ci, "deploy"), /github\.ref == 'refs\/heads\/main'/);
     assert.match(job(ci, "deploy"), /github\.event_name != 'pull_request'/);
     assert.match(job(deploy, "deploy"), /environment: production/);
     assert.match(job(deploy, "deploy"), /merge-base --is-ancestor/);
-    const live = job(ci, "live-check");
-    assert.match(live, /needs: deploy/);
-    assert.match(live, /live-check\.yml/);
+    assert.match(job(ci, "smoke"), /needs: deploy/);
   });
 
   it("two merges in quick succession deploy in order, and a deploy in progress is not cancelled by the next one", () => {

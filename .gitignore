@@ -16,6 +16,4 @@ e2e/.state/
 
 # Self-signed dev certificate (pnpm dev:lan)
 .dev-cert/
-live/result.md
-live/evidence/
 .sandcastle/pr-stage.json
