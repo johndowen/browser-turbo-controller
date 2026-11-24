@@ -1,10 +1,10 @@
-import type { Library } from "@turbo/core";
+import type { Library, RiderEntry } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { SignInOptions } from "./AccountScreen.js";
 import { type AuthClient, loadAuth } from "./auth.js";
 import { Button, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
-import { SetupFlow } from "./SetupFlow.js";
+import { SetupFlow, todayText } from "./SetupFlow.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
 import { type OnboardingStep, trapTab } from "./welcomeFlow.js";
 
@@ -36,7 +36,13 @@ export function OnboardingDialog({
   const opener = useRef(
     typeof document === "undefined" ? null : document.activeElement,
   );
-  useBack(onClose);
+  const draft = useRef<Required<RiderEntry> | null>(null);
+  const leave = () => {
+    const entry = draft.current;
+    if (step !== "setup" || !entry) return onClose();
+    void library.keepPartialSetup(entry, todayText()).then(onClose);
+  };
+  useBack(leave);
   useEffect(() => {
     const before = opener.current;
     return () => {
@@ -70,11 +76,11 @@ export function OnboardingDialog({
       label="Getting started"
       className="onboarding"
       boxRef={box}
-      onBackdropClick={onClose}
+      onBackdropClick={leave}
       onKeyDown={onKeyDown}
     >
       <div className="onboarding__bar">
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={leave}>Close</Button>
       </div>
       {step === "welcome" ? (
         <WelcomeScreen
@@ -89,7 +95,7 @@ export function OnboardingDialog({
           onSignedIn={onSignedIn}
         />
       ) : (
-        <SetupFlow library={library} onDone={onDone} embedded />
+        <SetupFlow library={library} onDone={onDone} embedded draft={draft} />
       )}
     </Dialog>
   );
