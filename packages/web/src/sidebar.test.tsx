@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { sidebarCollapsed } from "./menu.js";
 import { Sidebar } from "./Sidebar.js";
 
 const html = (current: "calendar") =>
@@ -71,8 +72,7 @@ describe("collapsible sidebar", () => {
     expect(open).toContain('aria-label="Hide navigation"');
   });
 
-  it("is collapsed during a Ride until the Rider brings it back, and otherwise follows the remembered choice", async () => {
-    const { sidebarCollapsed } = await import("./menu.js");
+  it("is collapsed during a Ride until the Rider brings it back, and otherwise follows the remembered choice", () => {
     const base = { preference: false, openedForRide: false };
     expect(sidebarCollapsed({ ...base, riding: true })).toBe(true);
     expect(
