@@ -223,7 +223,7 @@ export function RemotePage({
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <RemoteReadouts
-          readings={stale || reconnecting ? null : ride.readings}
+          readings={reconnecting ? null : ride.readings}
           hold={
             heartRateStep && ride.targetHeartRate !== null
               ? {
