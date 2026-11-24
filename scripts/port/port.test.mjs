@@ -640,14 +640,13 @@ describe("port deploy", () => {
   it("A test shows apply sends blueprints first, then the integration mapping, then pages and scorecards", async () => {
     const { writes, client } = livePort();
     await applyAll(client, dir);
-    const rank = ({ path }) =>
-      path.startsWith("/blueprints") && !path.includes("/scorecards")
-        ? 0
-        : path.startsWith("/integration")
-          ? 1
-          : path.startsWith("/pages")
-            ? 2
-            : 3;
+    const rank = ({ path }) => {
+      if (path.startsWith("/blueprints") && !path.includes("/scorecards"))
+        return 0;
+      if (path.startsWith("/integration")) return 1;
+      if (path.startsWith("/pages")) return 2;
+      return 3;
+    };
     const ranks = writes.map(rank);
     assert.deepEqual(ranks, [...ranks].sort());
     assert.deepEqual(new Set(ranks), new Set([0, 2, 3]));
