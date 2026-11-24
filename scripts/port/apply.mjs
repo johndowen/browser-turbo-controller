@@ -6,8 +6,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function mergeBlueprint(existing, desired) {
   const properties = { ...existing.schema.properties };
   const changed = [];
-  for (const [name, def] of Object.entries(desired.schema.properties)) {
-    if (!same(properties[name], def)) {
+  const keptFormats = [];
+  for (const [name, wanted] of Object.entries(desired.schema.properties)) {
+    const live = properties[name];
+    const def =
+      live?.format && !wanted.format
+        ? { ...wanted, format: live.format }
+        : wanted;
+    if (def !== wanted) keptFormats.push(`${name}:${live.format}`);
+    if (!same(live, def)) {
       properties[name] = def;
       changed.push(name);
     }
@@ -20,10 +27,11 @@ export function mergeBlueprint(existing, desired) {
     }
   }
   if (existing.title !== desired.title) changed.push("title");
-  if (!changed.length) return { changed, blueprint: null };
+  if (!changed.length) return { changed, keptFormats, blueprint: null };
   const { createdAt, createdBy, updatedAt, updatedBy, ...settable } = existing;
   return {
     changed,
+    keptFormats,
     blueprint: {
       ...settable,
       title: desired.title,
@@ -43,10 +51,13 @@ export async function applyBlueprint(client, desired) {
       changed: Object.keys(desired.schema.properties),
     };
   }
-  const { changed, blueprint } = mergeBlueprint(found.blueprint, desired);
-  if (!blueprint) return { action: "unchanged", changed };
+  const { changed, keptFormats, blueprint } = mergeBlueprint(
+    found.blueprint,
+    desired,
+  );
+  if (!blueprint) return { action: "unchanged", changed, keptFormats };
   await client.call("PUT", path, blueprint);
-  return { action: "updated", changed };
+  return { action: "updated", changed, keptFormats };
 }
 
 export async function applyScorecard(client, desired) {

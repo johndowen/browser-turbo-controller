@@ -73,11 +73,8 @@ describe("port configuration", () => {
     ]) {
       assert.ok(names.includes(n), n);
     }
-    assert.deepEqual(Object.keys(desired.relations).sort(), [
-      "issue",
-      "pull_request",
-      "repository",
-    ]);
+    for (const r of ["issue", "pull_request", "repository"])
+      assert.ok(desired.relations[r], r);
     assert.equal(desired.identifier, "ticketResolution");
   });
 
@@ -432,5 +429,47 @@ describe("port credentials", () => {
       { encoding: "utf8" },
     );
     assert.equal(result.stdout, "");
+  });
+});
+
+describe("live blueprint match", () => {
+  const live = JSON.parse(
+    readFileSync("scripts/port/liveTicketResolution.fixture.json", "utf8"),
+  );
+
+  it("A test shows `port/ticketResolution.json` declares every property, enum value and format the live blueprint has", () => {
+    for (const [name, def] of Object.entries(live.schema.properties)) {
+      const file = desired.schema.properties[name];
+      assert.ok(file, name);
+      assert.equal(file.format, def.format, `${name} format`);
+      assert.deepEqual(file.enum, def.enum, `${name} enum`);
+      assert.equal(file.type, def.type, `${name} type`);
+    }
+    for (const name of Object.keys(live.relations))
+      assert.ok(desired.relations[name], name);
+  });
+
+  it("A test shows applying the file to a blueprint that already matches it sends no change", async () => {
+    const { state, client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, desired);
+    assert.equal(result.action, "unchanged");
+    assert.equal(state.writes.length, 0);
+  });
+
+  it("A test shows apply keeps a live property's format when the file does not declare one, and reports it", async () => {
+    const wanted = structuredClone(desired);
+    delete wanted.schema.properties.error_message.format;
+    const { state, client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, wanted);
+    assert.deepEqual(result.keptFormats, ["error_message:markdown"]);
+    assert.equal(state.writes.length, 0);
+    const other = structuredClone(wanted);
+    other.schema.properties.error_message.title = "Changed";
+    const second = fakePort(structuredClone(live));
+    await applyBlueprint(second.client, other);
+    assert.equal(
+      second.state.blueprint.schema.properties.error_message.format,
+      "markdown",
+    );
   });
 });

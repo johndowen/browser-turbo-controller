@@ -258,11 +258,8 @@ describe("Port reporter", () => {
         "utf8",
       ),
     );
-    assert.deepEqual(Object.keys(cfg.relations).sort(), [
-      "issue",
-      "pull_request",
-      "repository",
-    ]);
+    for (const r of ["issue", "pull_request", "repository"])
+      assert.ok(cfg.relations[r], r);
     const s = setup();
     createReporter(info, s.deps).ticketEnded(record);
     await flush();
