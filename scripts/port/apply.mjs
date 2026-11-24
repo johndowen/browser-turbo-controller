@@ -88,9 +88,16 @@ export async function applyAll(client, dir) {
   };
 }
 
+export function keptFormatNotes(result) {
+  return (result.ticketResolution?.keptFormats ?? []).map(
+    (k) => `kept live format ${k}; add it to port/ticketResolution.json`,
+  );
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const result = await applyAll(createClient(process.env), "port");
+    for (const note of keptFormatNotes(result)) console.error(note);
     console.log(JSON.stringify(result, null, 2));
   } catch (error) {
     console.error(redact(error.message, process.env));

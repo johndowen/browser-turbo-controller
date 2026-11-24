@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { applyAll, applyBlueprint } from "./apply.mjs";
+import { applyAll, applyBlueprint, keptFormatNotes } from "./apply.mjs";
 import { createClient, redact, requireCredentials } from "./client.mjs";
 import { findProblems } from "./stale.mjs";
 
@@ -470,6 +470,20 @@ describe("live blueprint match", () => {
     assert.equal(
       second.state.blueprint.schema.properties.error_message.format,
       "markdown",
+    );
+  });
+
+  it("A test shows the apply command tells the operator which live formats it kept so the file can be updated", async () => {
+    const wanted = structuredClone(desired);
+    delete wanted.schema.properties.error_message.format;
+    const { client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, wanted);
+    assert.deepEqual(keptFormatNotes({ ticketResolution: result }), [
+      "kept live format error_message:markdown; add it to port/ticketResolution.json",
+    ]);
+    assert.deepEqual(
+      keptFormatNotes({ ticketResolution: { keptFormats: [] } }),
+      [],
     );
   });
 });
