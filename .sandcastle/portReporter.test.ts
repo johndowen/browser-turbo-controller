@@ -218,7 +218,7 @@ describe("Port reporter", () => {
     }
   });
 
-  it("the duration is sent in minutes in duration_minutes", async () => {
+  it("A test shows the duration is sent in minutes in `duration_minutes`", async () => {
     const s = setup();
     const r = createReporter(info, s.deps);
     r.ticketEnded(record);
@@ -229,7 +229,7 @@ describe("Port reporter", () => {
     assert.equal("duration" in (t?.body.properties ?? {}), false);
   });
 
-  it("the allow-list holds: a field not named in the ticket is never sent, and every field is snake_case", async () => {
+  it("A test shows the allow-list holds: a field not named in this ticket is never sent", async () => {
     const s = setup();
     const r = createReporter(info, s.deps);
     r.start();
@@ -250,7 +250,7 @@ describe("Port reporter", () => {
     }
   });
 
-  it("the relations the reporter sends are pull_request only, and the configuration names pull_request, issue and repository", async () => {
+  it("A test shows the relations in the configuration and the reporter are `pull_request`, `issue` and `repository`", async () => {
     const { readFileSync } = await import("node:fs");
     const cfg = JSON.parse(
       readFileSync(
@@ -271,7 +271,7 @@ describe("Port reporter", () => {
     ]);
   });
 
-  it("the factory README lists each field sent and why", async () => {
+  it("The factory README lists each field sent, by its snake_case name, and why", async () => {
     const { readFileSync } = await import("node:fs");
     const readme = readFileSync(
       new URL("../scripts/factory/README.md", import.meta.url),
