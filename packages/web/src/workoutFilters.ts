@@ -1,14 +1,16 @@
 import { useState } from "react";
 
+export type Source = "all" | "starter" | "mine";
+
 export interface WorkoutFilterValues {
-  source: "all" | "starter" | "mine";
+  source: Source;
   query: string;
   zone: string | null;
   heartRate: string | null;
   band: string | null;
 }
 
-const cleared: WorkoutFilterValues = {
+export const CLEARED_FILTERS: WorkoutFilterValues = {
   source: "all",
   query: "",
   zone: null,
@@ -16,7 +18,7 @@ const cleared: WorkoutFilterValues = {
   band: null,
 };
 
-let session: WorkoutFilterValues = { ...cleared };
+let session: WorkoutFilterValues = { ...CLEARED_FILTERS };
 
 export function useSessionFilter<K extends keyof WorkoutFilterValues>(
   key: K,

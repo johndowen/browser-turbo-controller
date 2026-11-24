@@ -21,7 +21,11 @@ import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
-import { useSessionFilter } from "./workoutFilters.js";
+import {
+  CLEARED_FILTERS,
+  type Source,
+  useSessionFilter,
+} from "./workoutFilters.js";
 import "./workouts.css";
 import {
   Button,
@@ -31,15 +35,7 @@ import {
   PageHeader,
 } from "./components.js";
 
-export type Source = "all" | "starter" | "mine";
-
-export const CLEARED_FILTERS = {
-  query: "",
-  source: "all",
-  zone: null,
-  heartRate: null,
-  band: null,
-} as const;
+export { CLEARED_FILTERS, type Source };
 
 interface LibraryCard {
   key: string;
