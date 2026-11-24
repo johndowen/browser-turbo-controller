@@ -501,7 +501,7 @@ describe("port export", () => {
     );
   const read = (rel) => JSON.parse(readFileSync(`${dir}${rel}`, "utf8"));
 
-  it("holds the blueprints, mapping, dashboard and scorecards", () => {
+  it("A test shows `port/` holds a file for each of those blueprints, the mapping, the dashboard page and the scorecards, in the shape Port returns them", () => {
     for (const id of EXPORT_BLUEPRINTS) {
       assert.equal(read(`blueprints/${id}.json`).identifier, id);
     }
@@ -515,7 +515,7 @@ describe("port export", () => {
     assert.ok(existsSync(`${dir}scorecards`));
   });
 
-  it("keeps only DORA scorecards", () => {
+  it("A test shows the scorecards kept are only the four DORA ones (deployment frequency, lead time, change failure rate, time to restore), and the unrelated Port template scorecards are not in `port/`", () => {
     const names = readdirSync(`${dir}scorecards`);
     assert.ok(names.length > 0);
     for (const name of names) {
@@ -569,7 +569,7 @@ describe("port export", () => {
     assert.equal(files["integrations/github-ocean.json"].spec, undefined);
   });
 
-  it("holds no secret or token", () => {
+  it("A test shows no secret or token appears in any file under `port/`", () => {
     const patterns = [
       /-----BEGIN [A-Z ]*PRIVATE KEY/,
       /gh[pousr]_[A-Za-z0-9]{20,}/,
