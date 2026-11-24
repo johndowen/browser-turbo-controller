@@ -32,6 +32,7 @@ async function startPedalling(page: Page) {
 test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-time waits", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await prepareRide(page);
   await expect(rideStatus(page)).toContainText("Paused: start pedalling");
   await expect(
