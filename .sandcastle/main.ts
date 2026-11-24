@@ -6,7 +6,6 @@ import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
-import { CHECKS } from "../scripts/ci/checks.mjs";
 import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
 import { createClient } from "../scripts/port/client.mjs";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
@@ -16,7 +15,6 @@ import {
   shardCommand,
   shardDirs,
 } from "./browserSuite.ts";
-import { runCiChecks } from "./ciChecks.ts";
 import {
   dockerCpuCount,
   resolveLimit,
@@ -431,40 +429,6 @@ async function finalBrowserSuite() {
   if (!result.pass) loopFailed = true;
 }
 
-async function finalCiChecks() {
-  if (loopFailed || failures.runFailed || !drained) return;
-  const result = await runCiChecks({
-    checks: CHECKS,
-    skip: ["e2e"],
-    retries: GATE_RETRIES,
-    log: console.log,
-    run: (check) => {
-      const run = spawnSync(check.command, {
-        shell: true,
-        encoding: "utf8",
-        env: { ...process.env, ...check.env },
-      });
-      const tail = `${run.stdout ?? ""}${run.stderr ?? ""}`.slice(-4000);
-      return { ok: run.status === 0, tail };
-    },
-    runFixer: async (check, findings) => {
-      await sandcastle.run({
-        hooks,
-        branchStrategy: { type: "merge-to-head" },
-        sandbox: await provider(),
-        name: "implementer",
-        maxIterations: 1,
-        agent: sandcastle.claudeCode(WORKER_MODEL),
-        promptFile: "./.sandcastle/secret-fix-prompt.md",
-        promptArgs: {
-          FAILURES: `${check.name} (${check.command})\n${findings}`,
-        },
-      });
-    },
-  });
-  if (!result.pass) loopFailed = true;
-}
-
 function shipIfFinished() {
   const decision = decideShip(shipFacts());
   console.log(`\nShip: ${decision.reason}`);
@@ -748,8 +712,6 @@ try {
 }
 
 await finalBrowserSuite();
-
-await finalCiChecks();
 
 shipIfFinished();
 

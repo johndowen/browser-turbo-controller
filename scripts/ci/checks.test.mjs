@@ -39,6 +39,7 @@ describe("CI and the shared check list", () => {
       ...CHECKS.map((c) => c.job),
       "gate",
       "browser",
+      "repo-checks",
       "deploy",
       "smoke",
     ]);
