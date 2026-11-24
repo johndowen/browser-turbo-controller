@@ -45,6 +45,12 @@ import {
   subscribeSyncStatus,
   syncNow,
 } from "./syncStatus.js";
+import {
+  applyTimerSize,
+  readTimerSize,
+  TIMER_SIZE_LABELS,
+  TIMER_SIZES,
+} from "./timerSize.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -134,6 +140,29 @@ export function Identity({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function TimerSizeChoice() {
+  const [size, setSize] = useState(() => readTimerSize());
+  return (
+    <fieldset className="settings__choices">
+      <legend>Ride timer size</legend>
+      {TIMER_SIZES.map((choice) => (
+        <label key={choice} className="settings__choice">
+          <input
+            type="radio"
+            name="timer-size"
+            checked={size === choice}
+            onChange={() => {
+              applyTimerSize(choice);
+              setSize(choice);
+            }}
+          />{" "}
+          {TIMER_SIZE_LABELS[choice]}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -359,6 +388,7 @@ export function SettingsScreen({
                   </label>
                 ))}
               </fieldset>
+              <TimerSizeChoice />
             </Section>
             <Section title="Connections" open={connectionsOpen}>
               <p className="muted">

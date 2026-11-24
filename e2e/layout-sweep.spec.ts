@@ -323,6 +323,22 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
+test("the Ride screen fits the width with the largest timers and keeps its cards", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await page.evaluate(() => {
+    localStorage.setItem("turbo-timer-size", "largest");
+    document.documentElement.dataset.timerSize = "largest";
+  });
+  await openSimulatedRide(page);
+  await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
+  await expect(page.getByText("Elapsed")).toBeVisible();
+  await expect(page.getByText("To go")).toBeVisible();
+  expect(await layoutFaults(page), "Ride, largest timers").toEqual([]);
+});
+
 test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");

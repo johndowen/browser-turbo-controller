@@ -758,3 +758,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.ride-times .ride-pill b,
+.ride-lap-left b {
+  color: var(--color-text);
+  font-size: var(--timer-size, 2.5rem);
+  font-weight: 700;
+}
+.ride-times .ride-pill-label,
+.ride-lap-left .ride-pill-label {
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+:root[data-timer-size="larger"] {
+  --timer-size: 3.25rem;
+}
+:root[data-timer-size="largest"] {
+  --timer-size: 4rem;
+}
+@media (max-width: 480px) {
+  :root[data-timer-size="largest"] {
+    --timer-size: 3.25rem;
+  }
+}

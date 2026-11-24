@@ -76,6 +76,7 @@ import {
 } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
+import { applyTimerSize, readTimerSize } from "./timerSize.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
@@ -303,6 +304,10 @@ export function App() {
     setScreen("settings");
     sync.current?.trigger(true);
   };
+
+  useEffect(() => {
+    applyTimerSize(readTimerSize());
+  }, []);
 
   const theme = library?.theme;
   useEffect(() => {
