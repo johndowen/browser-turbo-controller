@@ -36,10 +36,13 @@ import { FitnessView } from "./FitnessView.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
+  saveSidebarCollapsed,
   screenFromPath,
   screenPath,
   showsMenu,
+  sidebarCollapsed,
   sidebarDisabled,
+  storedSidebarCollapsed,
 } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { ResumeBanner } from "./ResumeBanner.js";
@@ -360,12 +363,32 @@ export function App() {
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
+  const [navPreference, setNavPreference] = useState(storedSidebarCollapsed);
+  const [navOpenedForRide, setNavOpenedForRide] = useState(false);
+  const navCollapsed = sidebarCollapsed({
+    riding: riding !== null,
+    preference: navPreference,
+    openedForRide: navOpenedForRide,
+  });
+  useEffect(() => {
+    if (riding === null) setNavOpenedForRide(false);
+  }, [riding]);
+  const toggleNav = () => {
+    if (riding !== null) {
+      setNavOpenedForRide(navCollapsed);
+      return;
+    }
+    saveSidebarCollapsed(!navPreference);
+    setNavPreference(!navPreference);
+  };
   let sidebarCurrent: Screen | null = screen;
   if (riding) sidebarCurrent = null;
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
+    <main
+      className={`app-main${library ? " app-main--sidebar" : ""}${library && navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
+    >
       <ConfirmHost />
       {error ? <p role="alert">{error}</p> : null}
       {writeError ? (
@@ -504,6 +527,8 @@ export function App() {
         <Sidebar
           current={sidebarCurrent}
           disabled={sidebarDisabled({ riding: riding !== null })}
+          collapsed={navCollapsed}
+          onToggle={toggleNav}
           onSelect={(s) => {
             setOpenConnections(false);
             setScreen(s);

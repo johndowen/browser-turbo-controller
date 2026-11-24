@@ -185,7 +185,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   await expect(page.getByText("Target 90 W", { exact: true })).toBeVisible();
 });
 
-test("the Ride screen keeps the sidebar with every entry disabled, and no way out skips the confirmation", async ({
+test("the Ride screen keeps the sidebar entries disabled, and no way out skips the confirmation", async ({
   page,
 }) => {
   await prepareRide(page);
@@ -511,4 +511,43 @@ test("following the link does not change the Rider's default Calendar view", asy
   await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
     0,
   );
+});
+
+test("on a laptop the side navigation is collapsed during a Ride and can be brought back, the Workout profile takes the full width, and the Rider's choice to collapse is remembered", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1024,
+    "the sidebar is desktop only",
+  );
+  await prepareRide(page);
+  const sidebar = page.locator(".sidebar");
+  await expect(sidebar).toBeHidden();
+  const profile = page.getByRole("region", { name: "Lap and Workout profile" });
+  const main = await page.locator(".ride-grid").boundingBox();
+  const box = await profile.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan((main?.width ?? 0) - 2);
+  await page.getByRole("button", { name: "Show navigation" }).click();
+  await expect(sidebar).toBeVisible();
+  await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Hide navigation" }).click();
+  await expect(sidebar).toBeHidden();
+});
+
+test("a returning Rider who collapsed the navigation finds it collapsed after a reload, a new Rider finds it open", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1024,
+    "the sidebar is desktop only",
+  );
+  await completeSetup(page);
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await page.getByRole("button", { name: "Hide navigation" }).click();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await page.getByRole("button", { name: "Show navigation" }).click();
+  await page.reload();
+  await expect(page.locator(".sidebar")).toBeVisible();
 });

@@ -46,9 +46,17 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.ride-readouts,
-.ride-side {
+.ride-readouts {
   min-width: 0;
+}
+.ride-side {
+  display: contents;
+}
+@media (min-width: 1024px) {
+  .ride-side > .ride-profile {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 .ride-messages {
   display: grid;

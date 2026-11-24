@@ -47,3 +47,40 @@ describe("rendered sidebar", () => {
     );
   });
 });
+
+describe("collapsible sidebar", () => {
+  it("is hidden when collapsed, with a Show navigation button, and has a Hide navigation button when open", () => {
+    const collapsed = renderToStaticMarkup(
+      <Sidebar
+        current="calendar"
+        collapsed
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(collapsed).toMatch(/<aside[^>]*hidden/);
+    expect(collapsed).toContain('aria-label="Show navigation"');
+    const open = renderToStaticMarkup(
+      <Sidebar
+        current="calendar"
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(open).not.toMatch(/<aside[^>]*hidden/);
+    expect(open).toContain('aria-label="Hide navigation"');
+  });
+
+  it("is collapsed during a Ride until the Rider brings it back, and otherwise follows the remembered choice", async () => {
+    const { sidebarCollapsed } = await import("./menu.js");
+    const base = { preference: false, openedForRide: false };
+    expect(sidebarCollapsed({ ...base, riding: true })).toBe(true);
+    expect(
+      sidebarCollapsed({ ...base, riding: true, openedForRide: true }),
+    ).toBe(false);
+    expect(sidebarCollapsed({ ...base, riding: false })).toBe(false);
+    expect(sidebarCollapsed({ ...base, riding: false, preference: true })).toBe(
+      true,
+    );
+  });
+});
