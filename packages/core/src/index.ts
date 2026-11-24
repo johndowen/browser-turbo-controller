@@ -118,7 +118,7 @@ export {
   syncIntervalsIcu,
   syncRangeFor,
 } from "./intervalsImport.js";
-export { type LapTableRow, lapTable } from "./lapTable.js";
+export { type LapTableRow, lapPosition, lapTable } from "./lapTable.js";
 export {
   type BuilderMode,
   type FtpResult,

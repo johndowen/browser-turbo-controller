@@ -19,6 +19,7 @@ import {
   holdCeilingText,
   holdSettleSecondsLeft,
   holdSettlingText,
+  lapPosition,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -1100,7 +1101,7 @@ function RideStatus({
         </section>
         <div className="ride-side">
           <CurrentLapCard
-            position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
+            position={lapPosition(rows, currentRow)}
             name={currentLapName}
             target={
               currentRow

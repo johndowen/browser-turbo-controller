@@ -90,6 +90,7 @@ export interface WorkoutStep {
     readonly index: number;
     readonly count: number;
   } | null;
+  readonly recovery: boolean;
 }
 
 export interface Workout {
@@ -221,7 +222,27 @@ function parseTarget(isRamp: boolean, text: string): Target | string {
   return { kind: "steady", value: Number(t[1]), unit: unitOf(t[2]!) };
 }
 
-type ParsedStep = Omit<WorkoutStep, "repetition">;
+type ParsedStep = Omit<WorkoutStep, "repetition" | "recovery">;
+
+const RECOVERY_LABEL = "Recovery";
+
+function levelOf(step: ParsedStep): number | null {
+  if (step.heartRate) return null;
+  const t = step.target;
+  return t.kind === "ramp" ? Math.max(t.from, t.to) : t.value;
+}
+
+function recoveryFlags(steps: readonly ParsedStep[]): boolean[] {
+  const first = steps[0];
+  const work = first ? levelOf(first) : null;
+  return steps.map((step, i) => {
+    if (i === 0 || !first || work === null) return false;
+    const level = levelOf(step);
+    return (
+      level !== null && step.target.unit === first.target.unit && level < work
+    );
+  });
+}
 
 export function parseWorkout(
   text: string,
@@ -245,13 +266,18 @@ export function parseWorkout(
         message: `Repeat ${block.count}x has no Steps below it`,
       });
     }
-    for (let index = 1; index <= block.count; index++) {
-      for (const step of block.steps) {
+    const { count, steps: blockSteps } = block;
+    const flags = count > 1 ? recoveryFlags(blockSteps) : [];
+    for (let index = 1; index <= count; index++) {
+      blockSteps.forEach((step, at) => {
+        const recovery = flags[at] === true;
         steps.push({
           ...step,
-          repetition: block.count > 1 ? { index, count: block.count } : null,
+          label: recovery ? RECOVERY_LABEL : step.label,
+          recovery,
+          repetition: count > 1 ? { index, count } : null,
         });
-      }
+      });
     }
     block = null;
   };
@@ -329,7 +355,7 @@ export function parseWorkout(
     }
     const step = { line, label, durationSeconds, ...parsed };
     if (block) block.steps.push(step);
-    else steps.push({ ...step, repetition: null });
+    else steps.push({ ...step, repetition: null, recovery: false });
   });
   closeBlock();
 
