@@ -32,3 +32,29 @@ test("filters set on the Workouts screen survive visiting other screens, clear i
   await page.reload();
   await expect(search).toHaveValue("");
 });
+
+test("new Rider opening the app sees the Workouts screen with cleared filters", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await expect(
+    page.getByRole("searchbox", { name: "Search Workouts by name" }),
+  ).toHaveValue("");
+});
+
+test("returning Rider sees the filters kept after visiting another screen and coming back", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  const search = page.getByRole("searchbox", {
+    name: "Search Workouts by name",
+  });
+  await search.fill("Recovery");
+  await mainMenu(page)
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click();
+  await mainMenu(page)
+    .getByRole("button", { name: "Workouts", exact: true })
+    .click();
+  await expect(search).toHaveValue("Recovery");
+});
