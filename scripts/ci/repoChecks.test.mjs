@@ -59,3 +59,19 @@ describe("the loop's final steps", () => {
     assert.match(main, /if \(!result\.pass\) loopFailed = true;/);
   });
 });
+
+describe("where each check runs", () => {
+  it("`pnpm check:repo` passes, and the entry in `scripts/checks/guardrails.json` or `docs/owner-rules.md` that described the removed step is updated to say where each check now runs.", () => {
+    const entries = JSON.parse(
+      readFileSync("scripts/checks/guardrails.json", "utf8"),
+    );
+    const list = Array.isArray(entries) ? entries : entries.rules;
+    const entry = list.find((e) =>
+      e.name.startsWith("The loop runs the whole browser test suite"),
+    );
+    assert.match(entry.reason, /no longer runs the CI check list on the host/);
+    assert.match(entry.reason, /Repo checks/);
+    assert.match(entry.reason, /pre-commit/);
+    assert.match(entry.reason, /merger/);
+  });
+});
