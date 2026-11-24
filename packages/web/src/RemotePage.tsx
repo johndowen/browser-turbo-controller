@@ -126,6 +126,8 @@ export function RemotePage({
   const [slow, setSlow] = useState(false);
   const staleTimer = useRef<number | undefined>(undefined);
   const linkRef = useRef<Link | null>(null);
+  const heardAt = useRef(0);
+  const usable = useRef(false);
   useEffect(() => {
     if (secret === null) return;
     const link = makeLink(secret);
@@ -138,6 +140,7 @@ export function RemotePage({
     const stopMessages = link.onMessage((text) => {
       const message = parseRemoteMessage(text);
       if (message.kind === "status") {
+        heardAt.current = Date.now();
         setOutOfDate(false);
         setRide(message.status.ride);
         setStale(false);
@@ -153,9 +156,19 @@ export function RemotePage({
     const returning = (event: PageTransitionEvent) => {
       if (event.persisted) link.connect();
     };
+    const visible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (heardAt.current === 0) return;
+      if (Date.now() - heardAt.current <= STALE_AFTER_MS) return;
+      setStale(true);
+      link.close();
+      link.connect();
+    };
+    document.addEventListener("visibilitychange", visible);
     window.addEventListener("pagehide", leaving);
     window.addEventListener("pageshow", returning);
     return () => {
+      document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("pagehide", leaving);
       window.removeEventListener("pageshow", returning);
       window.clearTimeout(staleTimer.current);
@@ -184,6 +197,7 @@ export function RemotePage({
   }, [state, secret]);
   const send = useCallback(
     (command: RemoteCommand, lap?: number, value?: number) => {
+      if (!usable.current) return;
       linkRef.current?.send(encodeRemoteCommand(command, lap, value));
     },
     [],
@@ -191,7 +205,8 @@ export function RemotePage({
   let view: RemoteView = state;
   if (secret === null) view = "not-paired";
   else if (cantReach && state !== "connected") view = "unreachable";
-  const reconnecting = ride !== null && state !== "connected";
+  const reconnecting = ride !== null && (state !== "connected" || stale);
+  usable.current = !reconnecting;
   if (view === "connected" && outOfDate)
     return (
       <main className="remote-page" aria-label="Remote">
@@ -208,7 +223,7 @@ export function RemotePage({
       <main className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <RemoteReadouts
-          readings={stale || reconnecting ? null : ride.readings}
+          readings={reconnecting ? null : ride.readings}
           hold={
             heartRateStep && ride.targetHeartRate !== null
               ? {
