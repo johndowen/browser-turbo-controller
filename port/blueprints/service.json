@@ -1,0 +1,586 @@
+{
+  "identifier": "service",
+  "title": "Service",
+  "icon": "Microservice",
+  "ownership": {
+    "type": "Direct"
+  },
+  "schema": {
+    "properties": {
+      "criticality": {
+        "description": "Service criticality level",
+        "enum": ["low", "medium", "high", "critical"],
+        "enumColors": {
+          "critical": "red",
+          "high": "orange",
+          "low": "turquoise",
+          "medium": "yellow"
+        },
+        "icon": "Alert",
+        "title": "Criticality",
+        "type": "string"
+      }
+    },
+    "required": []
+  },
+  "mirrorProperties": {
+    "github_repository_id": {
+      "title": "Repo ID",
+      "path": "github_repository.$identifier"
+    },
+    "github_codeowners": {
+      "title": "Code Owners",
+      "path": "github_repository.codeowners"
+    },
+    "github_default_branch": {
+      "title": "Default Branch",
+      "path": "github_repository.defaultBranch"
+    },
+    "github_description": {
+      "title": "Description",
+      "path": "github_repository.description"
+    },
+    "github_gitignore": {
+      "title": "Git Ignore",
+      "path": "github_repository.gitignore"
+    },
+    "github_language": {
+      "title": "Programming Language",
+      "path": "github_repository.language"
+    },
+    "github_last_push": {
+      "title": "Last Repository Push",
+      "path": "github_repository.last_push"
+    },
+    "github_pr_template": {
+      "title": "PR Template",
+      "path": "github_repository.pr_template"
+    },
+    "github_readme": {
+      "title": "README",
+      "path": "github_repository.readme"
+    },
+    "github_url": {
+      "title": "Repository URL",
+      "path": "github_repository.url"
+    },
+    "github_visibility": {
+      "title": "Visibility",
+      "path": "github_repository.visibility"
+    }
+  },
+  "calculationProperties": {
+    "deploy_freq_tier": {
+      "title": "Deployment Frequency",
+      "icon": "DefaultProperty",
+      "description": "DORA deployment frequency tier (from production deployments)",
+      "calculation": "if (.properties.total_deployments == null or .properties.total_deployments == 0) then \"Low\" else if (.properties.deployment_frequency // 0) >= 7 then \"Elite\" elif (.properties.deployment_frequency // 0) >= 1 then \"High\" elif (.properties.deployment_frequency // 0) >= 0.25 then \"Medium\" else \"Low\" end end",
+      "type": "string",
+      "colorized": true,
+      "colors": {
+        "Low": "red",
+        "Medium": "orange",
+        "High": "blue",
+        "Elite": "lime"
+      }
+    },
+    "github_days_since_last_push": {
+      "title": "Days Since Last Push",
+      "icon": "Clock",
+      "description": "Number of days since the last code push",
+      "calculation": "if .properties.github_last_push != null then ((now - (.properties.github_last_push[0:19] + \"Z\" | fromdateiso8601)) / 86400 | floor) else 9999 end",
+      "type": "number"
+    },
+    "github_stale_pr_share_percent": {
+      "title": "Stale PR Share (%)",
+      "icon": "DefaultProperty",
+      "description": "Percentage of open PRs that are older than 7 days",
+      "calculation": "if (.properties.github_open_prs != null and .properties.github_open_prs != 0) then (.properties.github_stale_prs_7d / .properties.github_open_prs) * 100 else 0 end",
+      "type": "number"
+    },
+    "github_cycle_time_trend": {
+      "title": "PR Cycle Time Trend",
+      "icon": "DefaultProperty",
+      "description": "Weekly vs monthly PR cycle time",
+      "calculation": "((.properties.github_pr_cycle_time // 0) - (.properties.github_pr_cycle_time_weekly // 0)) as $diff | if $diff > 0 then \"Improving\" elif $diff < 0 then \"Degrading\" else \"Stable\" end",
+      "type": "string",
+      "colorized": true,
+      "colors": {
+        "Improving": "green",
+        "Stable": "blue",
+        "Degrading": "red"
+      }
+    },
+    "github_throughput_trend": {
+      "title": "PR Throughput Trend",
+      "icon": "DefaultProperty",
+      "description": "Weekly vs monthly PR throughput rate",
+      "calculation": "((.properties.github_merged_prs_last_week // 0) * 30 - (.properties.github_merged_prs_last_month // 0) * 7) as $diff | if $diff > 0 then \"Improving\" elif $diff < 0 then \"Degrading\" else \"Stable\" end",
+      "type": "string",
+      "colorized": true,
+      "colors": {
+        "Improving": "green",
+        "Stable": "blue",
+        "Degrading": "red"
+      }
+    },
+    "github_weekly_workflow_failure_rate": {
+      "title": "Weekly Workflow Failure Rate (%)",
+      "icon": "DefaultProperty",
+      "description": "Percentage of workflow runs that failed in the last 7 days",
+      "calculation": "if (.properties.github_workflow_runs_7d != null and .properties.github_workflow_runs_7d != 0) then ((.properties.github_failed_workflow_runs_7d // 0) / .properties.github_workflow_runs_7d) * 100 | floor else 0 end",
+      "type": "number"
+    },
+    "github_monthly_workflow_failure_rate": {
+      "title": "Monthly Workflow Failure Rate (%)",
+      "icon": "DefaultProperty",
+      "description": "Percentage of workflow runs that failed in the last 30 days",
+      "calculation": "if (.properties.github_workflow_runs_30d != null and .properties.github_workflow_runs_30d != 0) then ((.properties.github_failed_workflow_runs_30d // 0) / .properties.github_workflow_runs_30d) * 100 | floor else 0 end",
+      "type": "number"
+    },
+    "github_failure_rate_trend": {
+      "title": "Workflow Failure Rate Trend",
+      "icon": "DefaultProperty",
+      "description": "Weekly failure rate vs monthly average",
+      "calculation": "((if (.properties.github_workflow_runs_30d != null and .properties.github_workflow_runs_30d != 0) then ((.properties.github_failed_workflow_runs_30d // 0) / .properties.github_workflow_runs_30d) * 100 | floor else 0 end) - (if (.properties.github_workflow_runs_7d != null and .properties.github_workflow_runs_7d != 0) then ((.properties.github_failed_workflow_runs_7d // 0) / .properties.github_workflow_runs_7d) * 100 | floor else 0 end)) as $diff | if $diff > 0 then \"Improving\" elif $diff < 0 then \"Degrading\" else \"Stable\" end",
+      "type": "string",
+      "colorized": true,
+      "colors": {
+        "Improving": "green",
+        "Stable": "blue",
+        "Degrading": "red"
+      }
+    },
+    "github_lead_time_tier": {
+      "title": "Lead Time for Changes (GitHub)",
+      "icon": "DefaultProperty",
+      "description": "DORA lead time for changes tier (from GitHub PR cycle time)",
+      "calculation": "if (.properties.github_lead_time_for_change == null) then \"Low\" elif .properties.github_lead_time_for_change <= 24 then \"Elite\" elif .properties.github_lead_time_for_change <= 168 then \"High\" elif .properties.github_lead_time_for_change <= 720 then \"Medium\" else \"Low\" end",
+      "type": "string",
+      "colorized": true,
+      "colors": {
+        "Low": "red",
+        "Medium": "orange",
+        "High": "blue",
+        "Elite": "lime"
+      }
+    }
+  },
+  "aggregationProperties": {
+    "deployment_frequency": {
+      "title": "Deployment Frequency (per week)",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Successful PR Merges per Week",
+      "target": "deployment",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "=",
+            "property": "deploymentStatus",
+            "value": "Success"
+          },
+          {
+            "operator": "=",
+            "property": "environment",
+            "value": "Production"
+          }
+        ]
+      },
+      "calculationSpec": {
+        "averageOf": "week",
+        "calculationBy": "entities",
+        "func": "average",
+        "measureTimeBy": "createdAt"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "deployment",
+          "path": ["service"]
+        }
+      ]
+    },
+    "total_deployments": {
+      "title": "Total Deployments",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Total successful deployments to Production",
+      "target": "deployment",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "=",
+            "property": "deploymentStatus",
+            "value": "Success"
+          },
+          {
+            "operator": "=",
+            "property": "environment",
+            "value": "Production"
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "deployment",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_failed_workflow_runs_30d": {
+      "title": "Monthly Failed Workflow Runs",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Workflow runs that ended in failure in the last 30 days",
+      "target": "githubWorkflowRun",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "createdAt",
+            "value": {
+              "preset": "lastMonth"
+            }
+          },
+          {
+            "operator": "=",
+            "property": "conclusion",
+            "value": "failure"
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubWorkflowRun",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_failed_workflow_runs_7d": {
+      "title": "Weekly Failed Workflow Runs",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Workflow runs that ended in failure in the last 7 days",
+      "target": "githubWorkflowRun",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "createdAt",
+            "value": {
+              "preset": "lastWeek"
+            }
+          },
+          {
+            "operator": "=",
+            "property": "conclusion",
+            "value": "failure"
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubWorkflowRun",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_lead_time_for_change": {
+      "title": "Lead Time for Changes (Hours)",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Average time from PR creation to merge in the last 30 days",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "mergedAt",
+            "value": {
+              "preset": "lastMonth"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "averageOf": "total",
+        "calculationBy": "property",
+        "func": "average",
+        "measureTimeBy": "$createdAt",
+        "property": "cycle_time_hours"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_merged_prs_last_month": {
+      "title": "Monthly PR Throughput",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Pull requests merged in the last 30 days",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "mergedAt",
+            "value": {
+              "preset": "lastMonth"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_merged_prs_last_week": {
+      "title": "Weekly PR Throughput",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Pull requests merged in the last 7 days",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "mergedAt",
+            "value": {
+              "preset": "lastWeek"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_open_prs": {
+      "title": "Open PRs",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Open pull requests",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "=",
+            "property": "status",
+            "value": "open"
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_pr_cycle_time": {
+      "title": "Monthly PR Cycle Time",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Average time from PR creation to merge (last month)",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "mergedAt",
+            "value": {
+              "preset": "lastMonth"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "averageOf": "total",
+        "calculationBy": "property",
+        "func": "average",
+        "measureTimeBy": "$createdAt",
+        "property": "cycle_time_hours"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_pr_cycle_time_weekly": {
+      "title": "Weekly PR Cycle Time",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Average time from PR creation to merge (last week)",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "mergedAt",
+            "value": {
+              "preset": "lastWeek"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "averageOf": "total",
+        "calculationBy": "property",
+        "func": "average",
+        "measureTimeBy": "$createdAt",
+        "property": "cycle_time_hours"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_stale_prs_7d": {
+      "title": "Stale PRs (7d+)",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Open PRs older than 7 days",
+      "target": "githubPullRequest",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "=",
+            "property": "status",
+            "value": "open"
+          },
+          {
+            "operator": "notBetween",
+            "property": "createdAt",
+            "value": {
+              "preset": "lastWeek"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubPullRequest",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_workflow_runs_30d": {
+      "title": "Monthly Workflow Runs",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Total workflow runs in the last 30 days",
+      "target": "githubWorkflowRun",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "createdAt",
+            "value": {
+              "preset": "lastMonth"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubWorkflowRun",
+          "path": ["service"]
+        }
+      ]
+    },
+    "github_workflow_runs_7d": {
+      "title": "Weekly Workflow Runs",
+      "icon": "DefaultProperty",
+      "type": "number",
+      "description": "Total workflow runs in the last 7 days",
+      "target": "githubWorkflowRun",
+      "query": {
+        "combinator": "and",
+        "rules": [
+          {
+            "operator": "between",
+            "property": "createdAt",
+            "value": {
+              "preset": "lastWeek"
+            }
+          }
+        ]
+      },
+      "calculationSpec": {
+        "calculationBy": "entities",
+        "func": "count"
+      },
+      "pathFilter": [
+        {
+          "fromBlueprint": "githubWorkflowRun",
+          "path": ["service"]
+        }
+      ]
+    }
+  },
+  "relations": {
+    "github_repository": {
+      "title": "GitHub Repository",
+      "target": "githubRepository",
+      "required": false,
+      "many": false
+    }
+  }
+}

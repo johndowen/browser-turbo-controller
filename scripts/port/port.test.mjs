@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { applyAll, applyBlueprint, keptFormatNotes } from "./apply.mjs";
 import { createClient, redact, requireCredentials } from "./client.mjs";
+import {
+  collectExport,
+  DORA_SCORECARDS,
+  EXPORT_BLUEPRINTS,
+} from "./export.mjs";
 import { findProblems } from "./stale.mjs";
 
 const desired = JSON.parse(readFileSync("port/ticketResolution.json", "utf8"));
@@ -485,5 +490,100 @@ describe("live blueprint match", () => {
       keptFormatNotes({ ticketResolution: { keptFormats: [] } }),
       [],
     );
+  });
+});
+
+describe("port export", () => {
+  const dir = new URL("../../port/", import.meta.url).pathname;
+  const walk = (d) =>
+    readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`],
+    );
+  const read = (rel) => JSON.parse(readFileSync(`${dir}${rel}`, "utf8"));
+
+  it("holds the blueprints, mapping, dashboard and scorecards", () => {
+    for (const id of EXPORT_BLUEPRINTS) {
+      assert.equal(read(`blueprints/${id}.json`).identifier, id);
+    }
+    const mapping = read("integrations/github-ocean.json");
+    assert.equal(mapping.identifier, "github-ocean");
+    assert.ok(mapping.config.resources.length > 0);
+    assert.equal(
+      read("pages/factory_control_room.json").identifier,
+      "factory_control_room",
+    );
+    assert.ok(existsSync(`${dir}scorecards`));
+  });
+
+  it("keeps only DORA scorecards", () => {
+    const names = readdirSync(`${dir}scorecards`);
+    assert.ok(names.length > 0);
+    for (const name of names) {
+      assert.ok(
+        DORA_SCORECARDS.includes(name.replace(".json", "")),
+        `${name} is not a DORA scorecard`,
+      );
+    }
+    assert.equal(
+      existsSync(`${dir}scorecards/production_readiness.json`),
+      false,
+    );
+    assert.equal(existsSync(`${dir}scorecards/reliability_health.json`), false);
+  });
+
+  it("export drops other scorecards and audit fields", async () => {
+    const client = {
+      async call(_m, path) {
+        if (path === "/integration")
+          return {
+            integrations: [
+              {
+                identifier: "github-ocean",
+                integrationType: "x",
+                config: {},
+                spec: { githubAppPrivateKey: "k" },
+              },
+            ],
+          };
+        if (path.startsWith("/pages/"))
+          return { page: { identifier: "p", updatedAt: "t" } };
+        if (path === "/blueprints/service/scorecards")
+          return {
+            scorecards: [
+              { identifier: "dora_lead_time", createdAt: "t" },
+              { identifier: "production_readiness" },
+            ],
+          };
+        if (path.endsWith("/scorecards")) return { scorecards: [] };
+        return {
+          blueprint: { identifier: path.split("/").pop(), createdAt: "t" },
+        };
+      },
+    };
+    const files = await collectExport(client);
+    assert.deepEqual(
+      Object.keys(files).filter((k) => k.startsWith("scorecards/")),
+      ["scorecards/dora_lead_time.json"],
+    );
+    assert.equal(files["blueprints/service.json"].createdAt, undefined);
+    assert.equal(files["integrations/github-ocean.json"].spec, undefined);
+  });
+
+  it("holds no secret or token", () => {
+    const patterns = [
+      /-----BEGIN [A-Z ]*PRIVATE KEY/,
+      /gh[pousr]_[A-Za-z0-9]{20,}/,
+      /github_pat_/,
+      /ingest\.getport\.io\/\w+\/integration\//,
+      /"(?:clientSecret|accessToken|githubAppPrivateKey|password)"/,
+    ];
+    for (const file of walk(dir)) {
+      const text = readFileSync(file, "utf8");
+      for (const p of patterns) assert.doesNotMatch(text, p, file);
+      for (const name of ["PORT_CLIENT_SECRET", "PORT_CLIENT_ID"]) {
+        const value = process.env[name];
+        if (value) assert.equal(text.includes(value), false, file);
+      }
+    }
   });
 });

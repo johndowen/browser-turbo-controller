@@ -1,0 +1,143 @@
+{
+  "identifier": "githubWorkflowRun",
+  "title": "GitHub Workflow Run",
+  "icon": "Github",
+  "ownership": {
+    "type": "Inherited",
+    "title": "Owning Teams",
+    "path": "service"
+  },
+  "schema": {
+    "properties": {
+      "conclusion": {
+        "enum": [
+          "success",
+          "failure",
+          "cancelled",
+          "skipped",
+          "timed_out",
+          "action_required",
+          "neutral",
+          "stale",
+          "startup_failure"
+        ],
+        "enumColors": {
+          "action_required": "yellow",
+          "cancelled": "lightGray",
+          "failure": "red",
+          "neutral": "lightGray",
+          "skipped": "lightGray",
+          "stale": "darkGray",
+          "startup_failure": "red",
+          "success": "green",
+          "timed_out": "orange"
+        },
+        "title": "Conclusion",
+        "type": "string"
+      },
+      "createdAt": {
+        "format": "date-time",
+        "title": "Created At",
+        "type": "string"
+      },
+      "headBranch": {
+        "title": "Head Branch",
+        "type": "string"
+      },
+      "link": {
+        "format": "url",
+        "title": "Link",
+        "type": "string"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "runAttempt": {
+        "title": "Run Attempt",
+        "type": "number"
+      },
+      "runNumber": {
+        "title": "Run Number",
+        "type": "number"
+      },
+      "runStartedAt": {
+        "format": "date-time",
+        "title": "Run Started At",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "queued",
+          "in_progress",
+          "completed",
+          "waiting",
+          "requested",
+          "pending"
+        ],
+        "enumColors": {
+          "completed": "green",
+          "in_progress": "blue",
+          "pending": "yellow",
+          "queued": "lightGray",
+          "requested": "orange",
+          "waiting": "yellow"
+        },
+        "title": "Status",
+        "type": "string"
+      },
+      "triggeringActor": {
+        "title": "Triggering Actor",
+        "type": "string"
+      },
+      "updatedAt": {
+        "format": "date-time",
+        "title": "Updated At",
+        "type": "string"
+      }
+    },
+    "required": []
+  },
+  "mirrorProperties": {
+    "service_name": {
+      "title": "Service Name",
+      "path": "service.$title"
+    },
+    "workflow_current_result": {
+      "title": "Workflow Current Result",
+      "path": "workflow.result"
+    },
+    "workflow_name": {
+      "title": "Workflow Name",
+      "path": "workflow.path"
+    }
+  },
+  "calculationProperties": {},
+  "aggregationProperties": {},
+  "relations": {
+    "pullRequests": {
+      "title": "Pull Requests",
+      "target": "githubPullRequest",
+      "required": false,
+      "many": true
+    },
+    "repository": {
+      "title": "Repository",
+      "target": "githubRepository",
+      "required": false,
+      "many": false
+    },
+    "service": {
+      "title": "Service",
+      "target": "service",
+      "required": false,
+      "many": false
+    },
+    "workflow": {
+      "title": "Workflow",
+      "target": "githubWorkflow",
+      "required": false,
+      "many": false
+    }
+  }
+}
