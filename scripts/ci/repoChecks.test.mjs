@@ -39,10 +39,7 @@ describe("repo checks in CI", () => {
     for (const c of CHECKS) {
       const body = job(c.job);
       assert.ok(body, `job ${c.job} exists for ${c.id}`);
-      assert.ok(
-        body.includes(c.command.replace("pnpm test:e2e", "pnpm test:e2e")),
-        `${c.id}: ${c.command}`,
-      );
+      assert.ok(body.includes(c.command), `${c.id}: ${c.command}`);
     }
   });
 });
