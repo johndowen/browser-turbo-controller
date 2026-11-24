@@ -1,12 +1,17 @@
 {
   "identifier": "ticketResolution",
-  "title": "Ticket resolution",
-  "icon": "Deployment",
+  "title": "Ticket Resolution",
+  "icon": "Github",
   "schema": {
     "properties": {
-      "status": {
+      "description": {
+        "title": "Description",
         "type": "string",
+        "format": "markdown"
+      },
+      "status": {
         "title": "Status",
+        "type": "string",
         "enum": [
           "Agent Assigned",
           "PR Opened",
@@ -14,11 +19,57 @@
           "Failed",
           "running",
           "stopped"
-        ]
+        ],
+        "enumColors": {
+          "Agent Assigned": "blue",
+          "PR Opened": "purple",
+          "Resolved": "green",
+          "Failed": "red",
+          "running": "turquoise",
+          "stopped": "lightGray"
+        }
+      },
+      "priority": {
+        "title": "Priority",
+        "type": "string",
+        "enum": ["Low", "Medium", "High"],
+        "enumColors": {
+          "Low": "lightGray",
+          "Medium": "yellow",
+          "High": "red"
+        }
+      },
+      "repository_name": {
+        "title": "Repository",
+        "type": "string"
+      },
+      "github_issue_url": {
+        "title": "GitHub Issue",
+        "type": "string",
+        "format": "url"
+      },
+      "pull_request_url": {
+        "title": "Pull Request",
+        "type": "string",
+        "format": "url"
+      },
+      "requested_by": {
+        "title": "Requested By",
+        "type": "string"
+      },
+      "requested_at": {
+        "title": "Requested At",
+        "type": "string",
+        "format": "date-time"
+      },
+      "resolution_time_hours": {
+        "title": "Resolution Time (hours)",
+        "type": "number"
       },
       "stage": {
-        "type": "string",
         "title": "Stage",
+        "description": "Current pipeline stage of the software factory run",
+        "type": "string",
         "enum": [
           "queued",
           "building",
@@ -31,111 +82,116 @@
           "reviewer",
           "merger",
           "stopped"
-        ]
-      },
-      "priority": {
-        "type": "string",
-        "title": "Priority"
-      },
-      "attempt_count": {
-        "type": "number",
-        "title": "Attempt count"
-      },
-      "machine": {
-        "type": "string",
-        "title": "Machine"
-      },
-      "duration_minutes": {
-        "type": "number",
-        "title": "Duration (minutes)"
+        ],
+        "enumColors": {
+          "queued": "lightGray",
+          "building": "blue",
+          "testing": "yellow",
+          "shipping": "purple",
+          "done": "green",
+          "starting": "lightGray",
+          "planner": "paleBlue",
+          "implementer": "blue",
+          "reviewer": "yellow",
+          "merger": "purple",
+          "stopped": "lightGray"
+        }
       },
       "started_at": {
+        "title": "Started At",
         "type": "string",
-        "format": "date-time",
-        "title": "Started at"
+        "format": "date-time"
       },
       "finished_at": {
+        "title": "Finished At",
         "type": "string",
-        "format": "date-time",
-        "title": "Finished at"
+        "format": "date-time"
       },
-      "last_heartbeat": {
-        "type": "string",
-        "format": "date-time",
-        "title": "Last heartbeat"
+      "attempt_count": {
+        "title": "Attempt Count",
+        "type": "number"
       },
       "error_message": {
+        "title": "Error Message",
         "type": "string",
-        "title": "Error message"
+        "format": "markdown"
       },
       "build_log_url": {
+        "title": "Build Log URL",
         "type": "string",
-        "format": "url",
-        "title": "Build log URL"
+        "format": "url"
       },
-      "pull_request_url": {
-        "type": "string",
-        "format": "url",
-        "title": "Pull request URL"
+      "machine": {
+        "title": "Machine",
+        "description": "Dev machine that executed the run",
+        "type": "string"
       },
-      "github_issue_url": {
+      "duration_minutes": {
+        "title": "Duration (minutes)",
+        "type": "number"
+      },
+      "last_heartbeat": {
+        "title": "Last Heartbeat",
+        "description": "Last time the factory reported in for this run",
         "type": "string",
-        "format": "url",
-        "title": "GitHub issue URL"
+        "format": "date-time"
       },
       "ticket_number": {
-        "type": "number",
-        "title": "Ticket number"
+        "title": "Ticket number",
+        "type": "number"
       },
       "branch": {
-        "type": "string",
-        "title": "Branch"
+        "title": "Branch",
+        "type": "string"
       },
       "gate_retries": {
-        "type": "number",
-        "title": "Gate retries"
+        "title": "Gate retries",
+        "type": "number"
       },
       "failed_gates": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        },
-        "title": "Failed gates"
+        "title": "Failed gates",
+        "type": "array"
       },
       "agent_runs": {
-        "type": "number",
-        "title": "Agent runs"
+        "title": "Agent runs",
+        "type": "number"
       },
       "output_tokens": {
-        "type": "number",
-        "title": "Output tokens"
+        "title": "Output tokens",
+        "type": "number"
       },
       "first_pass": {
-        "type": "boolean",
-        "title": "First pass"
+        "title": "First pass",
+        "type": "boolean"
       },
       "last_progress_time": {
+        "title": "Last progress time",
         "type": "string",
-        "format": "date-time",
-        "title": "Last progress time"
+        "format": "date-time"
       },
       "factory_id": {
-        "type": "string",
-        "title": "Factory id"
+        "title": "Factory id",
+        "type": "string"
       }
     },
-    "required": []
+    "required": ["status"]
   },
   "relations": {
-    "pull_request": {
-      "title": "Pull request",
-      "target": "githubPullRequest",
+    "deployment": {
+      "title": "Deployment",
+      "target": "deployment",
       "required": false,
       "many": false
     },
     "issue": {
-      "title": "Issue",
+      "title": "GitHub Issue",
       "target": "githubIssue",
+      "required": false,
+      "many": false
+    },
+    "pull_request": {
+      "title": "Pull Request",
+      "target": "githubPullRequest",
       "required": false,
       "many": false
     },

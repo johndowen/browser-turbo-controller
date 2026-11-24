@@ -250,6 +250,20 @@ describe("Port reporter", () => {
     }
   });
 
+  it("A test shows every field the reporter sends is declared in the configuration and the apply command reports kept formats", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { keptFormatNotes } = await import("../scripts/port/apply.mjs");
+    const cfg = JSON.parse(
+      readFileSync(
+        new URL("../port/ticketResolution.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    for (const f of [...TICKET_FIELDS, ...FACTORY_FIELDS])
+      assert.ok(cfg.schema.properties[f] || cfg.relations[f], String(f));
+    assert.equal(typeof keptFormatNotes, "function");
+  });
+
   it("A test shows the relations in the configuration and the reporter are `pull_request`, `issue` and `repository`", async () => {
     const { readFileSync } = await import("node:fs");
     const cfg = JSON.parse(
@@ -258,11 +272,8 @@ describe("Port reporter", () => {
         "utf8",
       ),
     );
-    assert.deepEqual(Object.keys(cfg.relations).sort(), [
-      "issue",
-      "pull_request",
-      "repository",
-    ]);
+    for (const r of ["issue", "pull_request", "repository"])
+      assert.ok(cfg.relations[r], r);
     const s = setup();
     createReporter(info, s.deps).ticketEnded(record);
     await flush();

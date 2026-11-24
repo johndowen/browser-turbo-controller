@@ -1,0 +1,70 @@
+{
+  "identifier": "githubIssue",
+  "title": "GitHub Issue",
+  "icon": "Github",
+  "schema": {
+    "properties": {
+      "assignees": {
+        "title": "Assignees",
+        "type": "array"
+      },
+      "author": {
+        "title": "Author",
+        "type": "string"
+      },
+      "created_at": {
+        "title": "Created At",
+        "type": "string",
+        "format": "date-time"
+      },
+      "description": {
+        "title": "Description",
+        "type": "string",
+        "format": "markdown"
+      },
+      "issue_number": {
+        "title": "Issue Number",
+        "type": "number"
+      },
+      "labels": {
+        "title": "Labels",
+        "type": "array"
+      },
+      "link": {
+        "title": "Link",
+        "type": "string",
+        "format": "url"
+      },
+      "repository_name": {
+        "title": "Repository Name",
+        "type": "string"
+      },
+      "state": {
+        "title": "State",
+        "type": "string",
+        "enum": ["open", "closed"],
+        "enumColors": {
+          "closed": "purple",
+          "open": "green"
+        }
+      },
+      "updated_at": {
+        "title": "Updated At",
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": []
+  },
+  "mirrorProperties": {},
+  "calculationProperties": {},
+  "aggregationProperties": {},
+  "relations": {
+    "repository": {
+      "title": "Repository",
+      "target": "githubRepository",
+      "required": false,
+      "many": false
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "blueprint": "service",
+  "id": "dora_deploy_freq",
+  "identifier": "dora_deploy_freq",
+  "title": "Deployment Frequency",
+  "levels": [
+    {
+      "color": "paleBlue",
+      "title": "Basic"
+    },
+    {
+      "color": "bronze",
+      "title": "Bronze"
+    },
+    {
+      "color": "silver",
+      "title": "Silver"
+    },
+    {
+      "color": "gold",
+      "title": "Gold"
+    }
+  ],
+  "rules": [
+    {
+      "identifier": "github_svc_df_high",
+      "title": "Deploys at least weekly (>= 1/week)",
+      "level": "Silver",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "value": 1,
+            "operator": ">=",
+            "property": "deployment_frequency"
+          }
+        ]
+      },
+      "description": "DORA High tier"
+    },
+    {
+      "identifier": "github_svc_df_medium",
+      "title": "Deploys at least monthly (>= 0.25/week)",
+      "level": "Bronze",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "value": 0.25,
+            "operator": ">=",
+            "property": "deployment_frequency"
+          }
+        ]
+      },
+      "description": "DORA Medium tier"
+    },
+    {
+      "identifier": "github_svc_df_elite",
+      "title": "Deploys at least daily (>= 7/week)",
+      "level": "Gold",
+      "query": {
+        "combinator": "and",
+        "conditions": [
+          {
+            "value": 7,
+            "operator": ">=",
+            "property": "deployment_frequency"
+          }
+        ]
+      },
+      "description": "DORA Elite tier"
+    }
+  ]
+}

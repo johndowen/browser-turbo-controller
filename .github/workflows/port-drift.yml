@@ -1,0 +1,26 @@
+name: Port drift check
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: port-drift
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    name: Compare live Port with port/
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      PORT_CLIENT_ID: ${{ secrets.PORT_CLIENT_ID }}
+      PORT_CLIENT_SECRET: ${{ secrets.PORT_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/port/drift.mjs

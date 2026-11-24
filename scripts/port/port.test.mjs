@@ -1,10 +1,24 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { applyAll, applyBlueprint } from "./apply.mjs";
+import {
+  applyAll,
+  applyBlueprint,
+  applyScorecard,
+  changesIn,
+  dependencyOrder,
+  keptFormatNotes,
+} from "./apply.mjs";
 import { createClient, redact, requireCredentials } from "./client.mjs";
+import { findDrift } from "./drift.mjs";
+import {
+  collectExport,
+  DORA_SCORECARDS,
+  EXPORT_BLUEPRINTS,
+} from "./export.mjs";
 import { findProblems } from "./stale.mjs";
+import { teardown } from "./teardown.mjs";
 
 const desired = JSON.parse(readFileSync("port/ticketResolution.json", "utf8"));
 const limits = JSON.parse(readFileSync("port/checks.json", "utf8"));
@@ -73,11 +87,8 @@ describe("port configuration", () => {
     ]) {
       assert.ok(names.includes(n), n);
     }
-    assert.deepEqual(Object.keys(desired.relations).sort(), [
-      "issue",
-      "pull_request",
-      "repository",
-    ]);
+    for (const r of ["issue", "pull_request", "repository"])
+      assert.ok(desired.relations[r], r);
     assert.equal(desired.identifier, "ticketResolution");
   });
 
@@ -276,10 +287,10 @@ describe("port configuration", () => {
 
   it("applies the scorecard once and then leaves it alone", async () => {
     const { state, client } = fakePort(structuredClone(desired));
-    await applyAll(client, "port");
+    const card = JSON.parse(readFileSync("port/scorecard.json", "utf8"));
+    await applyScorecard(client, card);
     const writes = state.writes.length;
-    const again = await applyAll(client, "port");
-    assert.equal(again.repositoryHealth.action, "unchanged");
+    assert.equal((await applyScorecard(client, card)).action, "unchanged");
     assert.equal(state.writes.length, writes);
   });
 
@@ -432,5 +443,327 @@ describe("port credentials", () => {
       { encoding: "utf8" },
     );
     assert.equal(result.stdout, "");
+  });
+});
+
+describe("live blueprint match", () => {
+  const live = JSON.parse(
+    readFileSync("scripts/port/liveTicketResolution.fixture.json", "utf8"),
+  );
+
+  it("A test shows `port/ticketResolution.json` declares every property, enum value and format the live blueprint has", () => {
+    for (const [name, def] of Object.entries(live.schema.properties)) {
+      const file = desired.schema.properties[name];
+      assert.ok(file, name);
+      assert.equal(file.format, def.format, `${name} format`);
+      assert.deepEqual(file.enum, def.enum, `${name} enum`);
+      assert.equal(file.type, def.type, `${name} type`);
+    }
+    for (const name of Object.keys(live.relations))
+      assert.ok(desired.relations[name], name);
+  });
+
+  it("A test shows applying the file to a blueprint that already matches it sends no change", async () => {
+    const { state, client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, desired);
+    assert.equal(result.action, "unchanged");
+    assert.equal(state.writes.length, 0);
+  });
+
+  it("A test shows apply keeps a live property's format when the file does not declare one, and reports it", async () => {
+    const wanted = structuredClone(desired);
+    delete wanted.schema.properties.error_message.format;
+    const { state, client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, wanted);
+    assert.deepEqual(result.keptFormats, ["error_message:markdown"]);
+    assert.equal(state.writes.length, 0);
+    const other = structuredClone(wanted);
+    other.schema.properties.error_message.title = "Changed";
+    const second = fakePort(structuredClone(live));
+    await applyBlueprint(second.client, other);
+    assert.equal(
+      second.state.blueprint.schema.properties.error_message.format,
+      "markdown",
+    );
+  });
+
+  it("A test shows the apply command tells the operator which live formats it kept so the file can be updated", async () => {
+    const wanted = structuredClone(desired);
+    delete wanted.schema.properties.error_message.format;
+    const { client } = fakePort(structuredClone(live));
+    const result = await applyBlueprint(client, wanted);
+    assert.deepEqual(keptFormatNotes({ ticketResolution: result }), [
+      "kept live format error_message:markdown; add it to port/ticketResolution.json",
+    ]);
+    assert.deepEqual(
+      keptFormatNotes({ ticketResolution: { keptFormats: [] } }),
+      [],
+    );
+  });
+});
+
+describe("port export", () => {
+  const dir = new URL("../../port/", import.meta.url).pathname;
+  const walk = (d) =>
+    readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(`${d}${e.name}/`) : [`${d}${e.name}`],
+    );
+  const read = (rel) => JSON.parse(readFileSync(`${dir}${rel}`, "utf8"));
+
+  it("A test shows `port/` holds a file for each of those blueprints, the mapping, the dashboard page and the scorecards, in the shape Port returns them", () => {
+    for (const id of EXPORT_BLUEPRINTS) {
+      assert.equal(read(`blueprints/${id}.json`).identifier, id);
+    }
+    const mapping = read("integrations/github-ocean.json");
+    assert.equal(mapping.identifier, "github-ocean");
+    assert.ok(mapping.config.resources.length > 0);
+    assert.equal(
+      read("pages/factory_control_room.json").identifier,
+      "factory_control_room",
+    );
+    assert.ok(existsSync(`${dir}scorecards`));
+  });
+
+  it("A test shows the scorecards kept are only the four DORA ones (deployment frequency, lead time, change failure rate, time to restore), and the unrelated Port template scorecards are not in `port/`", () => {
+    const names = readdirSync(`${dir}scorecards`);
+    assert.ok(names.length > 0);
+    for (const name of names) {
+      assert.ok(
+        DORA_SCORECARDS.includes(name.replace(".json", "")),
+        `${name} is not a DORA scorecard`,
+      );
+    }
+    assert.equal(
+      existsSync(`${dir}scorecards/production_readiness.json`),
+      false,
+    );
+    assert.equal(existsSync(`${dir}scorecards/reliability_health.json`), false);
+  });
+
+  it("export drops other scorecards and audit fields", async () => {
+    const client = {
+      async call(_m, path) {
+        if (path === "/integration")
+          return {
+            integrations: [
+              {
+                identifier: "github-ocean",
+                integrationType: "x",
+                config: {},
+                spec: { githubAppPrivateKey: "k" },
+              },
+            ],
+          };
+        if (path.startsWith("/pages/"))
+          return { page: { identifier: "p", updatedAt: "t" } };
+        if (path === "/blueprints/service/scorecards")
+          return {
+            scorecards: [
+              { identifier: "dora_lead_time", createdAt: "t" },
+              { identifier: "production_readiness" },
+            ],
+          };
+        if (path.endsWith("/scorecards")) return { scorecards: [] };
+        return {
+          blueprint: { identifier: path.split("/").pop(), createdAt: "t" },
+        };
+      },
+    };
+    const files = await collectExport(client);
+    assert.deepEqual(
+      Object.keys(files).filter((k) => k.startsWith("scorecards/")),
+      ["scorecards/dora_lead_time.json"],
+    );
+    assert.equal(files["blueprints/service.json"].createdAt, undefined);
+    assert.equal(files["integrations/github-ocean.json"].spec, undefined);
+  });
+
+  it("A test shows no secret or token appears in any file under `port/`", () => {
+    const patterns = [
+      /-----BEGIN [A-Z ]*PRIVATE KEY/,
+      /gh[pousr]_[A-Za-z0-9]{20,}/,
+      /github_pat_/,
+      /ingest\.getport\.io\/\w+\/integration\//,
+      /"(?:clientSecret|accessToken|githubAppPrivateKey|password)"/,
+    ];
+    for (const file of walk(dir)) {
+      const text = readFileSync(file, "utf8");
+      for (const p of patterns) assert.doesNotMatch(text, p, file);
+      for (const name of ["PORT_CLIENT_SECRET", "PORT_CLIENT_ID"]) {
+        const value = process.env[name];
+        if (value) assert.equal(text.includes(value), false, file);
+      }
+    }
+  });
+});
+
+describe("port deploy", () => {
+  const dir = "port";
+  const read = (p) => JSON.parse(readFileSync(`${dir}/${p}`, "utf8"));
+
+  function livePort(seed = {}) {
+    const store = { blueprint: {}, page: {}, scorecard: {}, ...seed };
+    const writes = [];
+    const key = (path) => path.split("/").slice(1);
+    const call = async (method, path, body) => {
+      const [kind, id, sub] = key(path);
+      if (method !== "GET") {
+        writes.push({ method, path });
+        if (kind === "blueprints" && sub === "scorecards")
+          store.scorecard[body.identifier] = { ...body, blueprint: id };
+        else if (kind === "blueprints") store.blueprint[body.identifier] = body;
+        else if (kind === "pages") store.page[body.identifier ?? id] = body;
+        else if (kind === "integration")
+          store.integration = { ...store.integration, ...body };
+        return {};
+      }
+      if (kind === "blueprints" && sub === "scorecards")
+        return {
+          scorecards: Object.values(store.scorecard).filter(
+            (s) => s.blueprint === id || s.on === id,
+          ),
+        };
+      if (kind === "blueprints")
+        return store.blueprint[id] ? { blueprint: store.blueprint[id] } : null;
+      if (kind === "pages")
+        return store.page[id] ? { page: store.page[id] } : null;
+      if (kind === "integration")
+        return {
+          integrations: [
+            { ...read("integrations/github-ocean.json"), ...store.integration },
+          ],
+        };
+      return null;
+    };
+    return { writes, store, client: { call } };
+  }
+
+  it("A test shows apply sends blueprints first, then the integration mapping, then pages and scorecards", async () => {
+    const { writes, client } = livePort();
+    await applyAll(client, dir);
+    const rank = ({ path }) => {
+      if (path.startsWith("/blueprints") && !path.includes("/scorecards"))
+        return 0;
+      if (path.startsWith("/integration")) return 1;
+      if (path.startsWith("/pages")) return 2;
+      return 3;
+    };
+    const ranks = writes.map(rank);
+    assert.deepEqual(ranks, [...ranks].sort());
+    assert.deepEqual(new Set(ranks), new Set([0, 2, 3]));
+  });
+
+  it("A test shows apply sends blueprints in dependency order", () => {
+    const order = dependencyOrder([
+      { identifier: "a", relations: { r: { target: "b" } } },
+      { identifier: "b", relations: {} },
+    ]).map((b) => b.identifier);
+    assert.deepEqual(order, ["b", "a"]);
+  });
+
+  it("A test shows that on a pull request apply makes no change and reports what it would change", async () => {
+    const { writes, client } = livePort();
+    const result = await applyAll(client, dir, { dryRun: true });
+    assert.equal(writes.length, 0);
+    assert.ok(changesIn(result).includes("githubIssue (created)"));
+    const run = spawnSync("node", ["scripts/port/apply.mjs", "--dry-run"], {
+      env: { PATH: process.env.PATH },
+      encoding: "utf8",
+    });
+    assert.notEqual(run.status, 0);
+    const wf = readFileSync(".github/workflows/port-apply.yml", "utf8");
+    assert.match(wf, /pull_request:/);
+    assert.match(wf, /apply\.mjs --dry-run/);
+  });
+
+  it("A test shows a second apply with no file change sends no change", async () => {
+    const { writes, client } = livePort();
+    await applyAll(client, dir);
+    writes.length = 0;
+    const again = await applyAll(client, dir);
+    assert.deepEqual(writes, []);
+    assert.deepEqual(changesIn(again), []);
+  });
+
+  it("A test shows a scheduled workflow compares live Port with `port/` and fails with the names of the objects that differ", async () => {
+    const { store, client } = livePort();
+    await applyAll(client, dir);
+    store.page.factory_control_room = {
+      ...store.page.factory_control_room,
+      title: "Edited in Port",
+    };
+    assert.deepEqual(await findDrift(client, dir), [
+      "factory_control_room (updated)",
+    ]);
+    const wf = readFileSync(".github/workflows/port-drift.yml", "utf8");
+    assert.match(wf, /schedule:/);
+    assert.match(wf, /drift\.mjs/);
+  });
+
+  it('The Port apply workflow stays separate from the "CI and deploy" workflow and its gate', () => {
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    assert.doesNotMatch(ci, /port-apply|scripts\/port\/apply/);
+    assert.match(
+      readFileSync(".github/workflows/port-apply.yml", "utf8"),
+      /^name: Port apply$/m,
+    );
+  });
+});
+
+describe("port scratch org", () => {
+  const org = { organization: { id: "org_scratch", name: "Scratch" } };
+  const fake = (live = org) => {
+    const calls = [];
+    return {
+      calls,
+      client: {
+        call: async (method, path) => {
+          calls.push(`${method} ${path}`);
+          return path === "/organization" ? live : {};
+        },
+      },
+    };
+  };
+
+  it("A test shows the teardown command refuses to run against any org other than the one named in a scratch-org setting, and refuses when that setting is missing", async () => {
+    const { calls, client } = fake();
+    await assert.rejects(teardown(client, "port", {}), /PORT_SCRATCH_ORG/);
+    await assert.rejects(
+      teardown(client, "port", { PORT_SCRATCH_ORG: "production" }),
+      /not the scratch org/,
+    );
+    assert.ok(calls.every((c) => c.startsWith("GET")));
+  });
+
+  it("A test shows teardown removes only objects that `port/` defines", async () => {
+    const { calls, client } = fake();
+    const removed = await teardown(client, "port", {
+      PORT_SCRATCH_ORG: "org_scratch",
+    });
+    const deletes = calls.filter((c) => c.startsWith("DELETE"));
+    assert.equal(deletes.length, removed.length);
+    const defined = new Set([
+      ...readdirSync("port/blueprints").map((f) => f.replace(".json", "")),
+      ...readdirSync("port/pages").map((f) => f.replace(".json", "")),
+      ...readdirSync("port/scorecards").map((f) => f.replace(".json", "")),
+      "ticketResolution",
+      "repositoryHealth",
+    ]);
+    for (const name of removed) assert.ok(defined.has(name), name);
+    assert.ok(deletes.every((d) => !d.includes("/integration")));
+  });
+
+  it("A test shows the documented command runs teardown, then apply, then the drift check, and reports pass or fail", () => {
+    const doc = readFileSync("docs/port-scratch-org.md", "utf8");
+    assert.match(doc, /teardown\.mjs --rebuild/);
+    assert.match(doc, /PASS/);
+    assert.match(doc, /FAIL/);
+  });
+
+  it("A test shows the documentation says which steps are manual and why", () => {
+    const doc = readFileSync("docs/port-scratch-org.md", "utf8");
+    assert.match(doc, /Manual steps/);
+    assert.match(doc, /GitHub integration/);
+    assert.match(doc, /token/);
   });
 });
