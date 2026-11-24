@@ -105,7 +105,7 @@ vi.stubGlobal("window", {
 });
 
 describe("the calls the app makes to Clerk", () => {
-  it("pins the calls the app makes to Clerk (sign-up, code request, code submission, sign-out, sign-in again) and the response fields the app relies on, from recorded Clerk responses, and fails when a change breaks any of them", async () => {
+  it("A test pins the calls the app makes to Clerk (sign-up, code request, code submission, sign-out, sign-in again) and the response fields the app relies on, from recorded Clerk responses, and fails when a change breaks any of them", async () => {
     const h = harness({ ...ok, signIn: recorded.signInNotFound });
     const auth = await loadClerkAuth("pk", h.make);
     await auth.sendEmailCode("new@example.com");
