@@ -49,10 +49,12 @@ export function createClient(env, fetchImpl = fetch) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (res.status === 404 && method === "GET") return null;
-    if (!res.ok)
+    if (!res.ok) {
+      const reason = redact(await res.text().catch(() => ""), env).trim();
       throw new Error(
-        `Port ${method} ${path} failed with status ${res.status}`,
+        `Port ${method} ${path} failed with status ${res.status}${reason ? `: ${reason.slice(0, 1000)}` : ""}`,
       );
+    }
     return res.json();
   }
   return { call };

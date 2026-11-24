@@ -19,3 +19,7 @@ export function stopForUsageLimit(): never {
   notifyOwner(USAGE_LIMIT_MESSAGE);
   process.exit(0);
 }
+
+export function shouldRecordFailure(error: unknown): boolean {
+  return !isUsageLimit(error);
+}
