@@ -9,7 +9,7 @@ import {
 const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
 const POLL_MS = 2000;
 const OFFER_LIFETIME_MS = 25_000;
-const CONNECT_TIMEOUT_MS = 15_000;
+export const CONNECT_GIVE_UP_MS = 60_000;
 const GATHER_TIMEOUT_MS = 3000;
 
 export interface Handshake {
@@ -231,7 +231,7 @@ export function webrtcLink(
         void handshake.remove("answer");
         void handshake.remove("offer");
         set("connecting");
-        if (await opened(made, signal, CONNECT_TIMEOUT_MS)) {
+        if (await opened(made, signal, CONNECT_GIVE_UP_MS)) {
           channel = made;
           heardAt = Date.now();
           said = false;
@@ -282,9 +282,9 @@ export function webrtcLink(
       if (!posted) return;
       const found = await Promise.race([
         incoming,
-        env.sleep(CONNECT_TIMEOUT_MS, signal).then(() => null),
+        env.sleep(CONNECT_GIVE_UP_MS, signal).then(() => null),
       ]);
-      if (found && (await opened(found, signal, CONNECT_TIMEOUT_MS))) {
+      if (found && (await opened(found, signal, CONNECT_GIVE_UP_MS))) {
         channel = found;
         heardAt = Date.now();
         said = false;

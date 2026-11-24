@@ -17,7 +17,7 @@ import { remotePairing, secretFromFragment } from "./remotePairing.js";
 import { keepAwake } from "./wakeLock.js";
 import "./remote.css";
 
-type RemoteView = "not-paired" | LinkState;
+export type RemoteView = "not-paired" | LinkState;
 
 const COPY: Record<
   RemoteView,
@@ -55,6 +55,41 @@ const COPY: Record<
   },
 };
 
+const SLOW_CONNECT_MS = 8000;
+
+export function RemoteStatus({
+  view,
+  slow,
+  onRetry,
+}: {
+  view: RemoteView;
+  slow: boolean;
+  onRetry: () => void;
+}) {
+  const copy =
+    view === "connecting" && slow
+      ? {
+          title: "Still connecting",
+          text: "This is taking a while. It connects by itself when your computer answers.",
+          tone: "busy" as const,
+        }
+      : COPY[view];
+  return (
+    <Card className="remote-page__status">
+      <StatusPill tone={copy.tone}>{copy.title}</StatusPill>
+      <p>{copy.text}</p>
+      {view === "unreachable" ? (
+        <Button onClick={onRetry}>Try again</Button>
+      ) : null}
+      {view === "not-paired" ? null : (
+        <p className="remote-page__note">
+          Keep your phone on your computer's Wi-Fi.
+        </p>
+      )}
+    </Card>
+  );
+}
+
 export function pairedSecret(
   hash: string,
   pairing = remotePairing(),
@@ -88,6 +123,7 @@ export function RemotePage({
   const [outOfDate, setOutOfDate] = useState(false);
   const [stale, setStale] = useState(false);
   const [cantReach, setCantReach] = useState(false);
+  const [slow, setSlow] = useState(false);
   const staleTimer = useRef<number | undefined>(undefined);
   const linkRef = useRef<Link | null>(null);
   useEffect(() => {
@@ -130,6 +166,19 @@ export function RemotePage({
     };
   }, [secret, makeLink]);
   useEffect(() => {
+    setSlow(false);
+    if (state !== "connecting") return;
+    const timer = window.setTimeout(() => setSlow(true), SLOW_CONNECT_MS);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+  const retry = useCallback(() => {
+    const link = linkRef.current;
+    if (!link) return;
+    setCantReach(false);
+    link.close();
+    link.connect();
+  }, []);
+  useEffect(() => {
     if (state !== "connected" || secret === null) return;
     return keepAwake(navigator, document).stop;
   }, [state, secret]);
@@ -142,7 +191,6 @@ export function RemotePage({
   let view: RemoteView = state;
   if (secret === null) view = "not-paired";
   else if (cantReach && state !== "connected") view = "unreachable";
-  const copy = COPY[view];
   const reconnecting = ride !== null && state !== "connected";
   if (view === "connected" && outOfDate)
     return (
@@ -257,15 +305,7 @@ export function RemotePage({
   return (
     <main className="remote-page" aria-label="Remote">
       <h1>Remote</h1>
-      <Card className="remote-page__status">
-        <StatusPill tone={copy.tone}>{copy.title}</StatusPill>
-        <p>{copy.text}</p>
-        {view === "not-paired" ? null : (
-          <p className="remote-page__note">
-            Keep your phone on your computer's Wi-Fi.
-          </p>
-        )}
-      </Card>
+      <RemoteStatus view={view} slow={slow} onRetry={retry} />
     </main>
   );
 }
