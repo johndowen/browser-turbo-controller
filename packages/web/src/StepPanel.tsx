@@ -8,6 +8,7 @@ import {
   stepAt,
   type WorkoutModel,
 } from "@turbo/core";
+import { CoachCues } from "./CoachCues.js";
 import { Button } from "./components.js";
 import { formatDuration } from "./format.js";
 import { targetText } from "./WorkoutGraph.js";
@@ -59,6 +60,7 @@ export function StepPanel({
           </Button>
         ))}
       </div>
+      <CoachCues model={model} at={at} onTextChange={onTextChange} />
     </section>
   );
 }

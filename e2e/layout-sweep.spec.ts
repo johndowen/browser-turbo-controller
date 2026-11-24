@@ -1079,6 +1079,27 @@ test("the Visual mode editor with a Heart-rate Step fits the width", async ({
   ).toEqual([]);
 });
 
+test("the Visual mode editor with Coach cues fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep coach cues", "-20m 60%\n-5m 100%");
+  await page.getByRole("button", { name: "Visual", exact: true }).click();
+  await page.getByRole("button", { name: "Select Step 2" }).click();
+  await page.locator("summary", { hasText: "Coach" }).click();
+  await page.getByRole("button", { name: "Add a cue" }).click();
+  await page.getByLabel("Cue 1 when").selectOption("every");
+  await page.getByRole("button", { name: "Add a cue" }).click();
+  await page.getByLabel("Cue 2 says").selectOption("lastTen");
+  await page.getByLabel("Talkativeness for this Step").selectOption("chatty");
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Workout notation" }),
+  ).toHaveValue(/> talk chatty\n> every 30s "Go!"\n> start lastTen/);
+  await page.getByRole("button", { name: "Visual", exact: true }).click();
+  expect(await layoutFaults(page), "Visual editor with Coach cues").toEqual([]);
+});
+
 test("the Ride screen fits the width with a Heart-rate Step running", async ({
   page,
 }) => {
@@ -1466,7 +1487,7 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
   await openFitnessWithRides(page);
   await page.evaluate(() => {
     const line = "Next interval in ten seconds. Get ready and stay smooth.";
-    const entries = [0, 1, 2, 3, 4, 5].map((i) => ({
+    const entries: Record<string, unknown>[] = [0, 1, 2, 3, 4, 5].map((i) => ({
       seconds: 52 + i * 40,
       text: line,
       tone: "encouraging",
@@ -1474,6 +1495,15 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
       voice: i % 2 ? "built-in" : "clip",
       clip: i % 2 ? "missing" : "played",
     }));
+    entries.push({
+      seconds: 300,
+      text: "",
+      tone: "encouraging",
+      kind: "praise",
+      voice: "none",
+      clip: "missing",
+      silent: true,
+    });
     localStorage.setItem(
       "turbo-coach-log",
       JSON.stringify([0, 1, 2].map((i) => ({ id: `chart-${i}`, entries }))),

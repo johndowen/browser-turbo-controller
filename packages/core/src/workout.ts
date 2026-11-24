@@ -1,5 +1,12 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 
+import {
+  COACH_LINE_MARK,
+  parseCoachLine,
+  type StepCoach,
+  type TalkLevel,
+} from "./workoutCoach.js";
+
 export type TargetUnit = "%" | "w";
 
 export type Target =
@@ -86,6 +93,7 @@ export interface WorkoutStep {
   readonly durationSeconds: number;
   readonly target: Target;
   readonly heartRate?: HeartRateTarget;
+  readonly coach?: StepCoach;
   readonly repetition: {
     readonly index: number;
     readonly count: number;
@@ -94,6 +102,7 @@ export interface WorkoutStep {
 
 export interface Workout {
   readonly steps: readonly WorkoutStep[];
+  readonly talk?: TalkLevel;
 }
 
 export interface WorkoutError {
@@ -230,6 +239,8 @@ export function parseWorkout(
   const steps: WorkoutStep[] = [];
   const errors: WorkoutError[] = [];
   let label = "";
+  let talk: TalkLevel | undefined;
+  let lastStep: { coach?: StepCoach; durationSeconds: number } | null = null;
   let block: {
     line: number;
     count: number;
@@ -261,10 +272,57 @@ export function parseWorkout(
     const trimmed = raw.trim();
     if (trimmed === "") {
       closeBlock();
+      lastStep = null;
+      return;
+    }
+
+    if (trimmed.startsWith(COACH_LINE_MARK)) {
+      const coachLine = parseCoachLine(trimmed);
+      if (typeof coachLine === "string") {
+        errors.push({ line, message: coachLine });
+        return;
+      }
+      if (coachLine.kind === "talk") {
+        if (lastStep) {
+          lastStep.coach = {
+            cues: lastStep.coach?.cues ?? [],
+            talk: coachLine.talk,
+          };
+        } else if (steps.length === 0 && !block) talk = coachLine.talk;
+        else
+          errors.push({
+            line,
+            message: "A talk line belongs directly under a Step",
+          });
+        return;
+      }
+      if (!lastStep) {
+        errors.push({
+          line,
+          message: "A Coach line belongs directly under a Step",
+        });
+        return;
+      }
+      const when = coachLine.cue.when;
+      if (
+        (when.kind === "after" || when.kind === "before") &&
+        when.seconds >= lastStep.durationSeconds
+      ) {
+        errors.push({
+          line,
+          message: `${when.kind} ${when.seconds}s does not fit inside this ${lastStep.durationSeconds}s Step`,
+        });
+        return;
+      }
+      lastStep.coach = {
+        cues: [...(lastStep.coach?.cues ?? []), coachLine.cue],
+        talk: lastStep.coach?.talk ?? null,
+      };
       return;
     }
 
     if (!trimmed.startsWith("-")) {
+      lastStep = null;
       const repeat = /(^|\s)(\d+)x(?=\s|$)/i.exec(trimmed);
       if (repeat && block && block.steps.length === 0) {
         block.nested = true;
@@ -290,6 +348,7 @@ export function parseWorkout(
       return;
     }
 
+    lastStep = null;
     const parts = /^(\S+)\s+(?:(ramp)\s+)?(.+)$/i.exec(
       trimmed.replace(/^-\s*/, ""),
     );
@@ -327,9 +386,11 @@ export function parseWorkout(
       errors.push({ line, message: parsed });
       return;
     }
-    const step = { line, label, durationSeconds, ...parsed };
+    const step: ParsedStep = { line, label, durationSeconds, ...parsed };
     if (block) block.steps.push(step);
-    else steps.push({ ...step, repetition: null });
+    const single = { ...step, repetition: null };
+    if (!block) steps.push(single);
+    lastStep = block ? step : single;
   });
   closeBlock();
 
@@ -338,7 +399,7 @@ export function parseWorkout(
   }
   if (errors.length > 0)
     return { ok: false, errors: errors.sort((a, b) => a.line - b.line) };
-  return { ok: true, workout: { steps } };
+  return { ok: true, workout: talk ? { steps, talk } : { steps } };
 }
 
 export interface PlannedStep extends WorkoutStep {
@@ -351,6 +412,7 @@ export interface Plan {
   readonly stepAt: readonly number[];
   readonly watts: readonly number[] | null;
   readonly percent: readonly number[] | null;
+  readonly talk: TalkLevel | null;
 }
 
 function endsOf(target: Target): [number, number] {
@@ -386,5 +448,6 @@ export function planWorkout(workout: Workout, ftp: number | null): Plan {
     stepAt,
     watts: ftp === null ? null : watts,
     percent: percentKnown ? percent : null,
+    talk: workout.talk ?? null,
   };
 }

@@ -4,6 +4,7 @@ import {
   COACH_LINES,
   COACH_PHRASES,
   COACH_STYLES,
+  COACH_TUNING,
   type CoachCue,
   type CoachLineKind,
   type CoachStyle,
@@ -45,6 +46,7 @@ function session(options: Options = {}) {
   turbo.setPower(100);
   let history = newCoachHistory();
   const spoken: { at: number; cue: CoachCue }[] = [];
+  const silent: { at: number; cue: CoachCue }[] = [];
   const run = (seconds: number, power?: number) => {
     if (power !== undefined) turbo.setPower(power);
     for (let i = 0; i < seconds; i++) {
@@ -58,11 +60,13 @@ function session(options: Options = {}) {
       );
       if (cue) {
         history = afterCue(history, cue, result.ride.state.workoutSeconds);
-        spoken.push({ at: result.ride.state.workoutSeconds, cue });
+        const at = result.ride.state.workoutSeconds;
+        if (cue.silent) silent.push({ at, cue });
+        else spoken.push({ at, cue });
       }
     }
   };
-  return { run, spoken, ride: result.ride, strap };
+  return { run, spoken, silent, ride: result.ride, strap };
 }
 
 const kinds = (s: { spoken: { cue: CoachCue }[] }) =>
@@ -232,6 +236,43 @@ describe("Coach session position", () => {
     expect(hasKind(s, "sessionWeaker")).toBe(true);
     expect(hasKind(s, "sessionHalfway")).toBe(true);
     expect(hasKind(s, "sessionLast")).toBe(true);
+  });
+});
+
+const LONG = `Warmup\n-2m 50%\n\nMain\n-20m 100%\n\nRecover\n-2m 50%`;
+
+describe("Coach instructor pace and no repeats", () => {
+  it("speaks a cue about every 15 to 20 seconds in a long hard Step", () => {
+    const s = session({ workout: LONG, cadence: 65, bpm: 150 });
+    s.run(120, 100);
+    s.run(120, 200);
+    const inStep = s.spoken.filter((x) => x.at > 120);
+    expect(inStep.length).toBeGreaterThanOrEqual(6);
+  });
+  it("never says a line twice in a Ride while an unused one exists", () => {
+    const s = session({ workout: LONG, cadence: 65, bpm: 150 });
+    s.run(120, 100);
+    s.run(1100, 200);
+    const texts = s.spoken.map((x) => x.cue.text);
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+  it("stays silent and says so when a situation has no unused line left", () => {
+    const s = session({ workout: LONG, cadence: 65, bpm: 150 });
+    s.run(120, 100);
+    s.run(1100, 200);
+    expect(s.silent.length).toBeGreaterThan(0);
+    expect(s.silent.every((x) => x.cue.text === "")).toBe(true);
+  });
+  it("looks ahead before a hard Step starts, earlier than ten seconds", () => {
+    const s = session({ workout: LONG, cadence: 90 });
+    s.run(110, 100);
+    const ahead = s.spoken.find((x) => x.cue.kind === "heads-up");
+    expect(ahead).toBeDefined();
+    expect(ahead?.at).toBeLessThan(120);
+    expect(ahead?.at).toBeGreaterThanOrEqual(100);
+  });
+  it("keeps the gaps in the tuning values", () => {
+    expect(COACH_TUNING.situationGapSeconds).toBeLessThanOrEqual(20);
   });
 });
 

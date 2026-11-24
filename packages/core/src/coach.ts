@@ -7,8 +7,7 @@ import {
 import { COACH_TUNING } from "./coachSettings.js";
 import { type LapTableRow, lapTable } from "./lapTable.js";
 import type { RideSample, RideState } from "./ride.js";
-
-export const HEADS_UP_SECONDS = 10;
+import { type WrittenCue, writtenTimes } from "./workoutCoach.js";
 
 export type CoachCueKind = "heads-up" | CoachLineKind;
 
@@ -17,12 +16,14 @@ export interface CoachCue {
   readonly text: string;
   readonly kind: CoachCueKind;
   readonly key: string;
+  readonly silent?: boolean;
+  readonly own?: boolean;
 }
 
 export interface CoachHistory {
   readonly announced: ReadonlySet<number>;
   readonly said: ReadonlySet<string>;
-  readonly recent: readonly string[];
+  readonly spoken: ReadonlySet<string>;
   readonly lastAt: number | null;
   readonly lastText: string | null;
   readonly count: number;
@@ -33,7 +34,7 @@ export function newCoachHistory(): CoachHistory {
   return {
     announced: new Set(),
     said: new Set(),
-    recent: [],
+    spoken: new Set(),
     lastAt: null,
     lastText: null,
     count: 0,
@@ -52,15 +53,15 @@ export function afterCue(
   cue: CoachCue,
   seconds: number,
 ): CoachHistory {
+  if (cue.silent)
+    return { ...history, said: new Set([...history.said, cue.key]) };
   return {
     announced:
       cue.kind === "heads-up"
         ? new Set([...history.announced, cue.stepIndex])
         : history.announced,
     said: new Set([...history.said, cue.key]),
-    recent: [...history.recent, cue.text].slice(
-      -COACH_TUNING.recentLinesRemembered,
-    ),
+    spoken: new Set([...history.spoken, cue.text]),
     lastAt: seconds,
     lastText: cue.text,
     count: history.count + 1,
@@ -90,10 +91,8 @@ function pick(
   const lines = [
     ...new Set(kinds.flatMap((k) => coachPool(k, style, withQuotes))),
   ];
-  const fresh = lines.filter((l) => !history.recent.includes(l));
-  const pool =
-    fresh.length > 0 ? fresh : lines.filter((l) => l !== history.lastText);
-  return pool[history.count % pool.length] ?? null;
+  const unused = lines.filter((l) => !history.spoken.has(l));
+  return unused[history.count % unused.length] ?? null;
 }
 
 function cueOf(
@@ -106,7 +105,9 @@ function cueOf(
 ): CoachCue | null {
   if (history.said.has(key)) return null;
   const text = pick(kinds, history, style);
-  return text === null ? null : { stepIndex, kind, key, text };
+  return text === null
+    ? { stepIndex, kind, key, text: "", silent: true }
+    : { stepIndex, kind, key, text };
 }
 
 export function coachHeadsUp(
@@ -128,7 +129,7 @@ export function coachHeadsUp(
     return null;
   const left =
     current.startSeconds + current.durationSeconds - state.workoutSeconds;
-  if (left > HEADS_UP_SECONDS || left <= 0) return null;
+  if (left > COACH_TUNING.lookaheadSeconds || left <= 0) return null;
   return cueOf(
     next.stepIndex,
     ["headsUp"],
@@ -207,18 +208,112 @@ const COUNTDOWN_KIND: Record<number, CoachLineKind> = {
   5: "lastFive",
 };
 
+interface DueWritten {
+  readonly time: number;
+  readonly stepIndex: number;
+  readonly index: number;
+  readonly cue: WrittenCue;
+}
+
+function writtenCues(state: RideState, rows: readonly LapTableRow[]) {
+  return rows.flatMap((row) => {
+    if (row.skipped) return [];
+    const cues = state.plan.steps[row.stepIndex]?.coach?.cues ?? [];
+    return cues.flatMap((cue, index): DueWritten[] =>
+      writtenTimes(cue, row.startSeconds, row.durationSeconds).map((time) => ({
+        time,
+        stepIndex: row.stepIndex,
+        index,
+        cue,
+      })),
+    );
+  });
+}
+
+const writtenKey = (w: DueWritten) =>
+  `written:${w.stepIndex}:${w.index}:${w.time}`;
+
+function writtenDue(
+  state: RideState,
+  history: CoachHistory,
+  rows: readonly LapTableRow[],
+  style: CoachStyle,
+): CoachCue | null {
+  const now = state.workoutSeconds;
+  const due = writtenCues(state, rows)
+    .filter(
+      (w) =>
+        w.time <= now &&
+        now - w.time < COACH_TUNING.writtenWindowSeconds &&
+        !history.said.has(writtenKey(w)),
+    )
+    .sort((a, b) => a.time - b.time)[0];
+  if (!due) return null;
+  const key = writtenKey(due);
+  if (due.cue.say.kind === "stock")
+    return cueOf(
+      due.stepIndex,
+      [due.cue.say.line],
+      key,
+      history,
+      style,
+      due.cue.say.line,
+    );
+  const text = due.cue.say.text;
+  if (text === history.lastText)
+    return {
+      stepIndex: due.stepIndex,
+      kind: "praise",
+      key,
+      text: "",
+      silent: true,
+    };
+  return { stepIndex: due.stepIndex, kind: "praise", key, text, own: true };
+}
+
+function writtenAhead(
+  state: RideState,
+  history: CoachHistory,
+  rows: readonly LapTableRow[],
+): boolean {
+  const now = state.workoutSeconds;
+  return writtenCues(state, rows).some(
+    (w) =>
+      w.time > now &&
+      w.time - now <= COACH_TUNING.writtenGuardSeconds &&
+      !history.said.has(writtenKey(w)),
+  );
+}
+
 export function coachCue(
   state: RideState,
   history: CoachHistory,
   thresholdHeartRate: number | null = null,
   style: CoachStyle = DEFAULT_COACH_STYLE,
 ): CoachCue | null {
+  const silences: CoachCue[] = [];
+  const cue = decide(state, history, thresholdHeartRate, style, silences);
+  return cue ?? silences[0] ?? null;
+}
+
+function decide(
+  state: RideState,
+  history: CoachHistory,
+  thresholdHeartRate: number | null,
+  style: CoachStyle,
+  silences: CoachCue[],
+): CoachCue | null {
   if (state.phase !== "riding") return null;
+  const rows = lapTable(state);
+  const written = writtenDue(state, history, rows, style);
+  if (written?.silent) silences.push(written);
+  else if (written) return written;
+  if (writtenAhead(state, history, rows)) return null;
   const headsUp = coachHeadsUp(state, history, style);
-  if (headsUp) return headsUp;
+  if (headsUp?.silent) silences.push(headsUp);
+  else if (headsUp) return headsUp;
   const t = COACH_TUNING;
   const now = state.workoutSeconds;
-  const rows = lapTable(state);
   const recent = state.samples.filter(
     (s) => s.workoutSecond >= now - t.smoothingSeconds,
   );
@@ -240,7 +335,8 @@ export function coachCue(
       style,
       "release",
     );
-    if (cue) return cue;
+    if (cue && !cue.silent) return cue;
+    if (cue) silences.push(cue);
   }
 
   const current = rows.find((r) => r.status === "current");
@@ -250,12 +346,27 @@ export function coachCue(
     history.lastAt === null ? Number.POSITIVE_INFINITY : now - history.lastAt;
   const left = current.startSeconds + current.durationSeconds - now;
   const intoStep = now - current.startSeconds;
-  const say = (kinds: readonly CoachLineKind[], key: string) =>
-    cueOf(i, kinds, key, history, style);
+  const factor =
+    t.talkGapFactor[
+      state.plan.steps[i]?.coach?.talk ?? state.plan.talk ?? "normal"
+    ];
+  const gap = {
+    minimum: t.minimumGapSeconds * factor,
+    situation: t.situationGapSeconds * factor,
+    praise: t.praiseGapSeconds * factor,
+  };
+  const say = (kinds: readonly CoachLineKind[], key: string) => {
+    const cue = cueOf(i, kinds, key, history, style);
+    if (cue?.silent) {
+      silences.push(cue);
+      return null;
+    }
+    return cue;
+  };
 
   if (!isHard(current)) {
     if (
-      sinceLast < t.minimumGapSeconds ||
+      sinceLast < gap.minimum ||
       intoStep < t.quietAtStepStartSeconds ||
       sig.powerRatio === null ||
       sig.powerRatio < t.powerBelowTargetUnder
@@ -263,7 +374,7 @@ export function coachCue(
       return null;
     const zone = say([zoneKind(current.targetToPercent)], `zone:${i}`);
     if (zone && current.targetToPercent >= t.tempoFromPercentOfFtp) return zone;
-    return now - (history.lastAt ?? 0) >= t.praiseGapSeconds
+    return now - (history.lastAt ?? 0) >= gap.praise
       ? say(["praise"], `praise:${now}`)
       : null;
   }
@@ -281,7 +392,7 @@ export function coachCue(
       if (kind) return say([kind], `countdown:${i}:${mark}`);
     }
   }
-  if (sinceLast < t.minimumGapSeconds) return null;
+  if (sinceLast < gap.minimum) return null;
 
   const hardRows = rows.filter(isHard);
   const hardIndex = hardRows.findIndex((r) => r.stepIndex === i);
@@ -295,9 +406,10 @@ export function coachCue(
   }
 
   if (intoStep < t.quietAtStepStartSeconds) return null;
-  if (sinceLast < t.situationGapSeconds) return null;
+  if (sinceLast < gap.situation) return null;
 
   const minute = Math.floor(intoStep / t.repeatAfterSeconds);
+  const belowWindow = Math.floor(minute / t.powerBelowEveryWindows);
   const hasAll =
     sig.cadence !== null &&
     sig.heartPercent !== null &&
@@ -318,7 +430,7 @@ export function coachCue(
       mean(mine.map((s) => s.power)) <
         previous.averagePower * t.weakerIntervalUnder
     ) {
-      const cue = say(["sessionWeaker"], `weaker:${i}`);
+      const cue = say(["sessionWeaker"], `weaker:${i}:${minute}`);
       if (cue) return cue;
     }
   }
@@ -326,9 +438,9 @@ export function coachCue(
   if (sig.powerRatio !== null && sig.powerRatio < t.powerBelowTargetUnder) {
     const cue =
       hasAll && heart !== null
-        ? say(["togetherFading"], `fading:${i}:${minute}`)
+        ? say(["togetherFading"], `fading:${i}:${belowWindow}`)
         : null;
-    const below = cue ?? say(["powerBelow"], `power-below:${i}:${minute}`);
+    const below = cue ?? say(["powerBelow"], `power-below:${i}:${belowWindow}`);
     if (below) return below;
   }
 
@@ -341,7 +453,7 @@ export function coachCue(
   }
 
   if (heart) {
-    const cue = say([heart], `${heart}:${i}`);
+    const cue = say([heart], `${heart}:${i}:${minute}`);
     if (cue) return cue;
   }
 
@@ -369,13 +481,16 @@ export function coachCue(
       ((mean(late) - mean(early)) / thresholdHeartRate) * 100 >=
         t.heartRateDriftPercent
     ) {
-      const cue = say(["heartDrift"], `drift:${i}`);
+      const cue = say(["heartDrift"], `drift:${i}:${minute}`);
       if (cue) return cue;
     }
   }
 
   if (onTarget) {
-    const zone = say([zoneKind(current.targetToPercent)], `zone:${i}`);
+    const zone = say(
+      [zoneKind(current.targetToPercent)],
+      `zone:${i}:${minute}`,
+    );
     if (zone) return zone;
     if (hasAll) {
       const hot = heart !== null;
