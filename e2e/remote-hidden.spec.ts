@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 import {
   completeSetup,
   openSimulatedRide,
@@ -9,11 +9,7 @@ import {
 
 const CONNECT = { timeout: 45_000 };
 
-test("a returning Rider whose Remote was hidden sees it lost contact and cannot send queued commands", async ({
-  page,
-  browser,
-}) => {
-  test.setTimeout(180_000);
+async function pairedRemoteRiding(page: Page, browser: Browser) {
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await page.goto("/devices");
@@ -39,24 +35,44 @@ test("a returning Rider whose Remote was hidden sees it lost contact and cannot 
   const pause = phone.getByRole("button", { name: "Pause", exact: true });
   await expect(pause).toBeVisible(CONNECT);
 
-  await phone.evaluate(() => {
+  return { phone, pause, context };
+}
+
+function setVisibility(phone: Page, state: "hidden" | "visible") {
+  return phone.evaluate((value) => {
     Object.defineProperty(document, "visibilityState", {
       configurable: true,
-      value: "hidden",
+      value,
     });
     document.dispatchEvent(new Event("visibilitychange"));
-  });
+  }, state);
+}
+
+test("the ticket records what the Remote does when its page is hidden or the phone locks, and when the Rider comes back", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { phone, pause, context } = await pairedRemoteRiding(page, browser);
+  await setVisibility(phone, "hidden");
+  await setVisibility(phone, "visible");
+  await expect(pause).toBeEnabled();
+  await expect(phone.getByText("Reconnecting…")).toHaveCount(0);
+  await context.close();
+});
+
+test("a returning Rider whose Remote was hidden sees it lost contact and cannot send queued commands", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { phone, pause, context } = await pairedRemoteRiding(page, browser);
+  await setVisibility(phone, "hidden");
   await phone.evaluate(() => {
     const real = Date.now.bind(Date);
     Date.now = () => real() + 4500;
   });
-  await phone.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", {
-      configurable: true,
-      value: "visible",
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
+  await setVisibility(phone, "visible");
   await expect(phone.getByText("Reconnecting…")).toBeVisible();
   await expect(pause).toBeDisabled();
   await context.close();
