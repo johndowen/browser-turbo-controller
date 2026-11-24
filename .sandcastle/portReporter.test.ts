@@ -197,7 +197,7 @@ describe("Port reporter", () => {
     assert.match(s.logs[0] as string, /PORT_CLIENT_SECRET/);
   });
 
-  it("a finished ticket's record has the status Resolved when it merged and Failed when it did not, and a factory's own record never uses either value", async () => {
+  it("a finished ticket's record has the status `Resolved` when it merged and `Failed` when it did not, and a factory's own record never uses either value, so counts of Resolved and Failed count tickets only", async () => {
     const s = setup();
     const r = createReporter(info, s.deps);
     r.start();
