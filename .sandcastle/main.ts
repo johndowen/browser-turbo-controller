@@ -32,6 +32,7 @@ import {
 } from "./gates.ts";
 import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
+import { reporterEnv } from "./portEnv.ts";
 import { createReporter, defaultReporterDeps } from "./portReporter.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
@@ -519,7 +520,10 @@ const portReporter = createReporter(
     branch: git("branch", "--show-current"),
     tickets: [],
   },
-  defaultReporterDeps(process.env, () => createClient(process.env).call),
+  defaultReporterDeps(reporterEnv(process.env), () => {
+    const env = reporterEnv(process.env);
+    return createClient(env).call;
+  }),
 );
 portReporter.start();
 process.on("exit", () => portReporter.stop());

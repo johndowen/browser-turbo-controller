@@ -133,7 +133,7 @@ Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blu
 
 ## What the factory sends to Port
 
-When `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` are set, each factory sends records to the `ticketResolution` blueprint from `.sandcastle/portReporter.ts`. Without them it logs one line at start and sends nothing. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
+Put `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` in `.sandcastle/.env` (the copy preflight reads, a link included); every launch, restart and resume picks them up, and a value already in the environment wins. Without them nothing is sent, and `status` says sending is off. When they are set, each factory sends records to the `ticketResolution` blueprint from `.sandcastle/portReporter.ts`. Without them it logs one line at start and sends nothing. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
 
 Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factory_id` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticket_number` (what it is doing now), `started_at`, `finished_at`, `last_heartbeat` (is it alive) `last_progress_time` (is it stuck) and `build_log_url` (where to read the factory log, allowed but not yet sent).
 
