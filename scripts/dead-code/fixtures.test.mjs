@@ -127,6 +127,7 @@ describe("the repository's own dead-code check", () => {
     for (const dir of ["api", "e2e", "scripts"]) {
       assert.ok(config.workspaces["."].entry.some((e) => e.startsWith(dir)));
     }
+    assert.ok(!config.workspaces["."].entry.some((e) => e.startsWith("live")));
   });
   it("is part of pnpm check and fails when it finds dead code", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
