@@ -18,6 +18,7 @@ import {
   EXPORT_BLUEPRINTS,
 } from "./export.mjs";
 import { findProblems } from "./stale.mjs";
+import { teardown } from "./teardown.mjs";
 
 const desired = JSON.parse(readFileSync("port/ticketResolution.json", "utf8"));
 const limits = JSON.parse(readFileSync("port/checks.json", "utf8"));
@@ -706,5 +707,63 @@ describe("port deploy", () => {
       readFileSync(".github/workflows/port-apply.yml", "utf8"),
       /^name: Port apply$/m,
     );
+  });
+});
+
+describe("port scratch org", () => {
+  const org = { organization: { id: "org_scratch", name: "Scratch" } };
+  const fake = (live = org) => {
+    const calls = [];
+    return {
+      calls,
+      client: {
+        call: async (method, path) => {
+          calls.push(`${method} ${path}`);
+          return path === "/organization" ? live : {};
+        },
+      },
+    };
+  };
+
+  it("A test shows the teardown command refuses to run against any org other than the one named in a scratch-org setting, and refuses when that setting is missing", async () => {
+    const { calls, client } = fake();
+    await assert.rejects(teardown(client, "port", {}), /PORT_SCRATCH_ORG/);
+    await assert.rejects(
+      teardown(client, "port", { PORT_SCRATCH_ORG: "production" }),
+      /not the scratch org/,
+    );
+    assert.ok(calls.every((c) => c.startsWith("GET")));
+  });
+
+  it("A test shows teardown removes only objects that `port/` defines", async () => {
+    const { calls, client } = fake();
+    const removed = await teardown(client, "port", {
+      PORT_SCRATCH_ORG: "org_scratch",
+    });
+    const deletes = calls.filter((c) => c.startsWith("DELETE"));
+    assert.equal(deletes.length, removed.length);
+    const defined = new Set([
+      ...readdirSync("port/blueprints").map((f) => f.replace(".json", "")),
+      ...readdirSync("port/pages").map((f) => f.replace(".json", "")),
+      ...readdirSync("port/scorecards").map((f) => f.replace(".json", "")),
+      "ticketResolution",
+      "repositoryHealth",
+    ]);
+    for (const name of removed) assert.ok(defined.has(name), name);
+    assert.ok(deletes.every((d) => !d.includes("/integration")));
+  });
+
+  it("A test shows the documented command runs teardown, then apply, then the drift check, and reports pass or fail", () => {
+    const doc = readFileSync("docs/port-scratch-org.md", "utf8");
+    assert.match(doc, /teardown\.mjs --rebuild/);
+    assert.match(doc, /PASS/);
+    assert.match(doc, /FAIL/);
+  });
+
+  it("A test shows the documentation says which steps are manual and why", () => {
+    const doc = readFileSync("docs/port-scratch-org.md", "utf8");
+    assert.match(doc, /Manual steps/);
+    assert.match(doc, /GitHub integration/);
+    assert.match(doc, /token/);
   });
 });

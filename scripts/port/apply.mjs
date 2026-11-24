@@ -81,7 +81,7 @@ const settable = (value) =>
 const covers = (live, desired) =>
   same(settable(live), { ...settable(live), ...desired });
 
-const listDir = (dir, sub) => {
+export const listDir = (dir, sub) => {
   const path = `${dir}/${sub}`;
   if (!existsSync(path)) return [];
   return readdirSync(path)
