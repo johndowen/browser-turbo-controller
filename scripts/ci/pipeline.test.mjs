@@ -125,5 +125,10 @@ describe("one pipeline on main", () => {
     const incidents = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
     assert.match(incidents, /"CI and deploy"/);
     assert.doesNotMatch(incidents, /Release|Promote/);
+    const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
+    assert.doesNotMatch(workflow, /workflow_run/);
+    assert.match(workflow, /schedule:/);
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    assert.match(ci, /incidents-cli\.mjs smoke/);
   });
 });
