@@ -50,10 +50,7 @@ const ok: Script = {
 
 const harness = (script: Script) => {
   const calls: Call[] = [];
-  const state: { user: { id: string } | null; active: string } = {
-    user: null,
-    active: "",
-  };
+  const state: { user: { id: string } | null } = { user: null };
   const post = (path: string, body: Record<string, unknown>, r: Recorded) => {
     calls.push({ path, body });
     return camel(reply(r));
@@ -91,7 +88,6 @@ const harness = (script: Script) => {
     },
     setActive: async ({ session }: { session: string }) => {
       calls.push({ path: "sessions/activate", body: { session } });
-      state.active = session;
       state.user = { id: "u1" };
     },
     signOut: async () => {
