@@ -86,6 +86,15 @@ import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+function opensCalendarInList(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "calendarList" in state &&
+    state.calendarList === true
+  );
+}
+
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
@@ -391,7 +400,7 @@ export function App() {
           }}
           onOpenCalendar={() => {
             setRiding(null);
-            setScreen("calendar");
+            navigate(screenPath("calendar"), { state: { calendarList: true } });
           }}
           onClose={close}
         />
@@ -453,6 +462,7 @@ export function App() {
                   library={library}
                   refreshKey={viewRefreshKey}
                   startingForm={library.startingForm}
+                  startInList={opensCalendarInList(location.state)}
                   onOpenSettings={() => setScreen("settings")}
                   onStartRide={showWorkouts}
                   onRidePlan={(plan) =>

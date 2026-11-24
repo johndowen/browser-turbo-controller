@@ -452,3 +452,63 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await page.clock.runFor("00:40");
   await expect(rideTile(page, "Power").locator("b")).not.toHaveText("130");
 });
+
+async function finishAndOpenCalendar(page: Page) {
+  await prepareRide(page);
+  await startPedalling(page);
+  await page.clock.fastForward("01:00");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
+  await page.getByRole("button", { name: "View on Calendar" }).click();
+}
+
+test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  const download = page.getByRole("button", { name: "Download .fit" }).first();
+  await expect(download).toBeInViewport();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    download.click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/\.fit$/);
+  await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page
+      .getByRole("radio", { name: "Weeks" })
+      .or(page.getByRole("button", { name: "Weeks" })),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
+    0,
+  );
+});
+
+test("the Ride just finished is in view in the List with its Download .fit button visible", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await expect(
+    page.getByRole("button", { name: "Download .fit" }).first(),
+  ).toBeInViewport();
+});
+
+test("following the link does not change the Rider's default Calendar view", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await expect(
+    page.getByRole("button", { name: "Download .fit" }).first(),
+  ).toBeVisible();
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page
+      .getByRole("radio", { name: "Weeks" })
+      .or(page.getByRole("button", { name: "Weeks" })),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
+    0,
+  );
+});
