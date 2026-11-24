@@ -52,6 +52,13 @@ export {
 } from "./deviceSearch.js";
 export { type Devices, devices } from "./devices.js";
 export * from "./editHistory.js";
+export {
+  CALORIES_ESTIMATE_NOTE,
+  caloriesFromWorkKj,
+  ENERGY_UNITS,
+  type EnergyUnit,
+  formatEnergy,
+} from "./energy.js";
 export { exportFit } from "./fit.js";
 export {
   type FitImportResult,

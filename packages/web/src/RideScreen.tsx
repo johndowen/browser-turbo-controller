@@ -76,6 +76,7 @@ import {
 } from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
+import { readEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
@@ -1156,7 +1157,8 @@ function RideStatus({
       </div>
       <SummaryStrip
         averagePower={number(live.averagePower)}
-        work={live.averagePower === null ? PLACEHOLDER : number(live.workKj)}
+        workKj={live.averagePower === null ? null : live.workKj}
+        energyUnit={readEnergyUnit()}
         load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
         plannedLoad={
           live.plannedLoad === null

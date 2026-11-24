@@ -28,6 +28,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { lineStartOffset } from "./builderMode.js";
 import { Button, Card, FilterBar, Section, StatPill } from "./components.js";
+import { energyText } from "./energySetting.js";
 import { formatDuration } from "./format.js";
 import { PatternPanel } from "./PatternPanel.js";
 import { StepPanel } from "./StepPanel.js";
@@ -362,13 +363,10 @@ export function WorkoutEditor({
                 />
                 {ftp !== null ? (
                   <>
-                    <StatPill
-                      label="Work"
-                      value={`${Math.round(stats.workKj)} kJ`}
-                    />
+                    <StatPill label="Work" value={energyText(stats.workKj)} />
                     <StatPill
                       label="Work above FTP"
-                      value={`${Math.round(stats.workAboveFtpKj)} kJ`}
+                      value={energyText(stats.workAboveFtpKj)}
                     />
                   </>
                 ) : null}

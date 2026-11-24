@@ -362,6 +362,17 @@ test("the Lap table with its Avg W column fits the width", async ({ page }) => {
   expect(await layoutFaults(page), "Ride screen, Lap table").toEqual([]);
 });
 
+test("the Ride summary fits the width showing kJ and calories together", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await page.evaluate(() => localStorage.setItem("turbo-energy-unit", "both"));
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.getByText("kJ / kcal (est.)")).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, kJ and kcal").toEqual([]);
+});
+
 test("the Ride screen fits the width with the Laps card hidden", async ({
   page,
 }) => {

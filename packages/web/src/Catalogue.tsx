@@ -202,11 +202,11 @@ export function Catalogue() {
       <Section name="Summary strip">
         <SummaryStrip
           averagePower="187"
-          work="112"
+          workKj={112}
           load="24"
           plannedLoad="of 60 planned"
         />
-        <SummaryStrip averagePower="–" work="–" load="–" plannedLoad="" />
+        <SummaryStrip averagePower="–" workKj={null} load="–" plannedLoad="" />
       </Section>
       <Section name="Current Lap card">
         <CurrentLapCard
