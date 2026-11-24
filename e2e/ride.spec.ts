@@ -453,15 +453,19 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await expect(rideTile(page, "Power").locator("b")).not.toHaveText("130");
 });
 
-test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({
-  page,
-}) => {
+async function finishAndOpenCalendar(page: Page) {
   await prepareRide(page);
   await startPedalling(page);
   await page.clock.fastForward("01:00");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
   await page.getByRole("button", { name: "View on Calendar" }).click();
+}
+
+test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
   const download = page.getByRole("button", { name: "Download .fit" }).first();
   await expect(download).toBeInViewport();
   const [file] = await Promise.all([
@@ -480,15 +484,6 @@ test("a finished Ride's Calendar link opens the List with Download .fit, other r
     0,
   );
 });
-
-async function finishAndOpenCalendar(page: Page) {
-  await prepareRide(page);
-  await startPedalling(page);
-  await page.clock.fastForward("01:00");
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
-  await page.getByRole("button", { name: "View on Calendar" }).click();
-}
 
 test("the Ride just finished is in view in the List with its Download .fit button visible", async ({
   page,
