@@ -1,3 +1,4 @@
+import { type EnergyUnit, formatEnergy } from "@turbo/core";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { Button } from "./components.js";
@@ -35,16 +36,23 @@ export function ReadoutTile({
 
 export interface SummaryStripProps {
   readonly averagePower: string;
-  readonly work: string;
+  readonly workKj: number | null;
+  readonly energyUnit?: EnergyUnit;
   readonly load: string;
   readonly plannedLoad: string;
 }
 
 export function SummaryStrip(p: SummaryStripProps) {
+  const work =
+    p.workKj === null ? null : formatEnergy(p.workKj, p.energyUnit ?? "kj");
   return (
     <section className="ride-pills ride-summary" aria-label="Ride summary">
       <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
-      <ReadoutTile label="Work" value={p.work} unit="kJ" />
+      <ReadoutTile
+        label="Work"
+        value={work === null ? PLACEHOLDER : work.value}
+        unit={work === null ? "kJ" : work.unit}
+      />
       <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
     </section>
   );

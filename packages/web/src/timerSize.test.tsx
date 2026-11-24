@@ -1,0 +1,46 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CurrentLapCard } from "./RideReadouts.js";
+import { applyTimerSize, readTimerSize } from "./timerSize.js";
+
+const memory = () => {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+  };
+};
+const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
+
+describe("Ride timer size", () => {
+  it("a new Rider gets the large size and a returning Rider's choice is remembered across Rides", () => {
+    const store = memory();
+    expect(readTimerSize(store)).toBe("large");
+    const root: { dataset: DOMStringMap } = { dataset: {} };
+    applyTimerSize("largest", store, root);
+    expect(root.dataset.timerSize).toBe("largest");
+    expect(readTimerSize(store)).toBe("largest");
+    store.setItem("turbo-timer-size", "junk");
+    expect(readTimerSize(store)).toBe("large");
+  });
+
+  it("the Lap card timers use full-contrast text and a size scale for each setting", () => {
+    const html = renderToStaticMarkup(
+      <CurrentLapCard
+        position="1 of 2"
+        name="Warm up"
+        target={null}
+        timeLeft="1:00"
+        elapsed="2:00"
+        toGo="3:00"
+      />,
+    );
+    expect(html).toContain("ride-times");
+    expect(css).toMatch(
+      /\.ride-times \.ride-pill b[^}]*color: var\(--color-text\)/,
+    );
+    expect(css).toContain('[data-timer-size="largest"]');
+    expect(css).toContain('[data-timer-size="larger"]');
+  });
+});

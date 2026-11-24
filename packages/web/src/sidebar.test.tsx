@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { sidebarCollapsed } from "./menu.js";
 import { Sidebar } from "./Sidebar.js";
 
 const html = (current: "calendar") =>
@@ -44,6 +45,42 @@ describe("rendered sidebar", () => {
     expect(css).toMatch(/\.sidebar\s*\{\s*display:\s*none/);
     expect(css).toMatch(
       /@media \(min-width: 1024px\)[\s\S]*\.bottom-menu\s*\{\s*display:\s*none/,
+    );
+  });
+});
+
+describe("collapsible sidebar", () => {
+  it("is hidden when collapsed, with a Show navigation button, and has a Hide navigation button when open", () => {
+    const collapsed = renderToStaticMarkup(
+      <Sidebar
+        current="calendar"
+        collapsed
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(collapsed).toMatch(/<aside[^>]*hidden/);
+    expect(collapsed).toContain('aria-label="Show navigation"');
+    const open = renderToStaticMarkup(
+      <Sidebar
+        current="calendar"
+        onToggle={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    expect(open).not.toMatch(/<aside[^>]*hidden/);
+    expect(open).toContain('aria-label="Hide navigation"');
+  });
+
+  it("is collapsed during a Ride until the Rider brings it back, and otherwise follows the remembered choice", () => {
+    const base = { preference: false, openedForRide: false };
+    expect(sidebarCollapsed({ ...base, riding: true })).toBe(true);
+    expect(
+      sidebarCollapsed({ ...base, riding: true, openedForRide: true }),
+    ).toBe(false);
+    expect(sidebarCollapsed({ ...base, riding: false })).toBe(false);
+    expect(sidebarCollapsed({ ...base, riding: false, preference: true })).toBe(
+      true,
     );
   });
 });

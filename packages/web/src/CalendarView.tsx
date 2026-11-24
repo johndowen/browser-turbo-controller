@@ -37,6 +37,7 @@ export function CalendarView({
   library,
   refreshKey,
   startingForm,
+  startInList,
   onOpenSettings,
   onStartRide,
   onRidePlan,
@@ -45,6 +46,7 @@ export function CalendarView({
   library: Library;
   refreshKey: unknown;
   startingForm: StartingForm | null;
+  startInList?: boolean | undefined;
   onOpenSettings: () => void;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
@@ -55,7 +57,9 @@ export function CalendarView({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [mode, setMode] = useState<"weeks" | "list">("weeks");
+  const [mode, setMode] = useState<"weeks" | "list">(
+    startInList ? "list" : "weeks",
+  );
   const [listOpen, setListOpen] = useState(false);
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);

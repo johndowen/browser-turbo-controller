@@ -38,3 +38,27 @@ export const SIDEBAR_ITEMS: readonly MenuItem[] = [
   { screen: "devices", icon: "turbo", label: "Devices" },
   { screen: "settings", icon: "settings", label: "Settings" },
 ];
+
+const COLLAPSED_KEY = "sidebar-collapsed";
+
+export function storedSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function saveSidebarCollapsed(collapsed: boolean): void {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {}
+}
+
+export function sidebarCollapsed(state: {
+  riding: boolean;
+  preference: boolean;
+  openedForRide: boolean;
+}): boolean {
+  return state.riding ? !state.openedForRide : state.preference;
+}

@@ -161,4 +161,7 @@ body {
     margin-right: auto;
     padding-bottom: var(--space-6);
   }
+  .app-main--sidebar-collapsed {
+    margin-left: auto;
+  }
 }

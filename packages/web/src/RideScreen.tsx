@@ -19,6 +19,7 @@ import {
   holdCeilingText,
   holdSettleSecondsLeft,
   holdSettlingText,
+  lapPosition,
   lapTable,
   liveStats,
   MAX_INTENSITY_ADJUSTMENT,
@@ -39,6 +40,7 @@ import {
   shouldOfferMissingPlaylists,
   simulatedHeartRateStrap,
   simulatedTurbo,
+  stepCountdown,
   type Turbo,
   targetPower,
   ZONES,
@@ -74,6 +76,7 @@ import {
 } from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
+import { readEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
@@ -104,6 +107,7 @@ import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
+import { readStepCountdown } from "./stepCountdownSetting.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -332,6 +336,12 @@ export function RideScreen({
     update();
     refresh();
   };
+
+  const [countdownOn] = useState(() => readStepCountdown());
+  const countdown =
+    countdownOn && ride && !discarded && ride.state
+      ? stepCountdown(ride.state)
+      : null;
 
   const coachOver = discarded || ride?.state.phase === "finished";
   useEffect(() => {
@@ -875,6 +885,12 @@ export function RideScreen({
 
       {ride && dock === "top" ? controlBar : null}
 
+      {countdown !== null ? (
+        <p className="ride-step-countdown" aria-hidden="true">
+          {countdown}
+        </p>
+      ) : null}
+
       {ride && !over && coachLine ? (
         <p className="ride-coach-line" role="status" aria-live="polite">
           {coachLine}
@@ -1100,7 +1116,7 @@ function RideStatus({
         </section>
         <div className="ride-side">
           <CurrentLapCard
-            position={`${currentRow ? currentRow.stepIndex + 1 : rows.length} of ${rows.length}`}
+            position={lapPosition(rows, currentRow)}
             name={currentLapName}
             target={
               currentRow
@@ -1141,7 +1157,8 @@ function RideStatus({
       </div>
       <SummaryStrip
         averagePower={number(live.averagePower)}
-        work={live.averagePower === null ? PLACEHOLDER : number(live.workKj)}
+        workKj={live.averagePower === null ? null : live.workKj}
+        energyUnit={readEnergyUnit()}
         load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
         plannedLoad={
           live.plannedLoad === null

@@ -36,10 +36,13 @@ import { FitnessView } from "./FitnessView.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
+  saveSidebarCollapsed,
   screenFromPath,
   screenPath,
   showsMenu,
+  sidebarCollapsed,
   sidebarDisabled,
+  storedSidebarCollapsed,
 } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { ResumeBanner } from "./ResumeBanner.js";
@@ -73,6 +76,7 @@ import {
 } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
+import { applyTimerSize, readTimerSize } from "./timerSize.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
@@ -86,6 +90,15 @@ import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+function opensCalendarInList(state: unknown): boolean {
+  return (
+    typeof state === "object" &&
+    state !== null &&
+    "calendarList" in state &&
+    state.calendarList === true
+  );
+}
+
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
@@ -96,6 +109,15 @@ export function App() {
   const navigate = useNavigate();
   const screen = screenFromPath(location.pathname);
   const setScreen = (next: Screen) => navigate(screenPath(next));
+  const calendarListShown =
+    rideFiles !== null &&
+    screen === "calendar" &&
+    opensCalendarInList(location.state);
+  useEffect(() => {
+    if (calendarListShown) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [calendarListShown, location.pathname, navigate]);
   const showWorkouts = () => setScreen("workouts");
   const [dataVersion, setDataVersion] = useState(0);
   const [account, setAccount] = useState(() =>
@@ -292,6 +314,10 @@ export function App() {
     sync.current?.trigger(true);
   };
 
+  useEffect(() => {
+    applyTimerSize(readTimerSize());
+  }, []);
+
   const theme = library?.theme;
   useEffect(() => {
     if (theme) applyTheme(theme);
@@ -351,12 +377,32 @@ export function App() {
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
+  const [navPreference, setNavPreference] = useState(storedSidebarCollapsed);
+  const [navOpenedForRide, setNavOpenedForRide] = useState(false);
+  const navCollapsed = sidebarCollapsed({
+    riding: riding !== null,
+    preference: navPreference,
+    openedForRide: navOpenedForRide,
+  });
+  useEffect(() => {
+    if (riding === null) setNavOpenedForRide(false);
+  }, [riding]);
+  const toggleNav = () => {
+    if (riding !== null) {
+      setNavOpenedForRide(navCollapsed);
+      return;
+    }
+    saveSidebarCollapsed(!navPreference);
+    setNavPreference(!navPreference);
+  };
   let sidebarCurrent: Screen | null = screen;
   if (riding) sidebarCurrent = null;
 
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <main className={`app-main${library ? " app-main--sidebar" : ""}`}>
+    <main
+      className={`app-main${library ? " app-main--sidebar" : ""}${library && navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
+    >
       <ConfirmHost />
       {error ? <p role="alert">{error}</p> : null}
       {writeError ? (
@@ -391,7 +437,7 @@ export function App() {
           }}
           onOpenCalendar={() => {
             setRiding(null);
-            setScreen("calendar");
+            navigate(screenPath("calendar"), { state: { calendarList: true } });
           }}
           onClose={close}
         />
@@ -453,6 +499,7 @@ export function App() {
                   library={library}
                   refreshKey={viewRefreshKey}
                   startingForm={library.startingForm}
+                  startInList={opensCalendarInList(location.state)}
                   onOpenSettings={() => setScreen("settings")}
                   onStartRide={showWorkouts}
                   onRidePlan={(plan) =>
@@ -494,6 +541,8 @@ export function App() {
         <Sidebar
           current={sidebarCurrent}
           disabled={sidebarDisabled({ riding: riding !== null })}
+          collapsed={navCollapsed}
+          onToggle={toggleNav}
           onSelect={(s) => {
             setOpenConnections(false);
             setScreen(s);

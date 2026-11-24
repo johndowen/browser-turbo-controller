@@ -46,9 +46,17 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
-.ride-readouts,
-.ride-side {
+.ride-readouts {
   min-width: 0;
+}
+.ride-side {
+  display: contents;
+}
+@media (min-width: 1024px) {
+  .ride-side > .ride-profile {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 .ride-messages {
   display: grid;
@@ -749,4 +757,42 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ride-times .ride-pill b,
+.ride-lap-left b {
+  color: var(--color-text);
+  font-size: var(--timer-size, 2.5rem);
+  font-weight: 700;
+}
+.ride-times .ride-pill-label,
+.ride-lap-left .ride-pill-label {
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+:root[data-timer-size="larger"] {
+  --timer-size: 3.25rem;
+}
+:root[data-timer-size="largest"] {
+  --timer-size: 4rem;
+}
+@media (max-width: 480px) {
+  :root[data-timer-size="largest"] {
+    --timer-size: 3.25rem;
+  }
+}
+
+.ride-step-countdown {
+  margin: 0;
+  flex-basis: 100%;
+  text-align: center;
+  font-size: calc(var(--timer-size, 2.5rem) * 2);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-text);
+}
+@media (max-width: 480px) {
+  .lap-table td:nth-child(4) {
+    white-space: normal;
+  }
 }

@@ -96,10 +96,12 @@ describe("repeats", () => {
     expect(loadOf(repeated)).toBeCloseTo(loadOf(unrolled), 9);
   });
 
-  it('"Sets 10x" labels the repeated Steps "Sets"', () => {
+  it('"Sets 10x" labels the work Steps "Sets" and the rest Steps "Recovery"', () => {
     const p = plan("Sets 10x\n-20s 150%\n-40s 40%");
     expect(p.steps).toHaveLength(20);
-    expect(new Set(p.steps.map((s) => s.label))).toEqual(new Set(["Sets"]));
+    expect(new Set(p.steps.map((s) => s.label))).toEqual(
+      new Set(["Sets", "Recovery"]),
+    );
   });
 
   it('"Sets" followed by a separate "10x" keeps the label "Sets"', () => {

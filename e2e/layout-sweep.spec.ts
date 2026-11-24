@@ -323,6 +323,22 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
+test("the Ride screen fits the width with the largest timers and keeps its cards", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await page.evaluate(() => {
+    localStorage.setItem("turbo-timer-size", "largest");
+    document.documentElement.dataset.timerSize = "largest";
+  });
+  await openSimulatedRide(page);
+  await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
+  await expect(page.getByText("Elapsed")).toBeVisible();
+  await expect(page.getByText("To go")).toBeVisible();
+  expect(await layoutFaults(page), "Ride, largest timers").toEqual([]);
+});
+
 test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
@@ -335,6 +351,26 @@ test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Coach off" })).toBeVisible();
   await page.keyboard.press("c");
   await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
+});
+
+test("the Lap table with its Avg W column fits the width", async ({ page }) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  const laps = page.getByRole("table", { name: "Laps" });
+  await expect(laps.getByRole("columnheader", { name: "Avg W" })).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, Lap table").toEqual([]);
+});
+
+test("the Ride summary fits the width showing kJ and calories together", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await page.evaluate(() => localStorage.setItem("turbo-energy-unit", "both"));
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await expect(page.getByText("Work", { exact: true })).toBeVisible();
+  expect(await layoutFaults(page), "Ride screen, kJ and kcal").toEqual([]);
 });
 
 test("the Ride screen fits the width with the Laps card hidden", async ({
@@ -871,6 +907,17 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     expect(await layoutFaults(page), "Welcome, sign-in step").toEqual([]);
     await popup(page).getByRole("button", { name: "Back" }).click();
     await expect(popup(page).getByText("Set me up")).toBeVisible();
+  });
+
+  test("the setup step of the dialog fits the width", async ({ page }) => {
+    await withFakeAuth(page, false);
+    await page.goto("/");
+    await popup(page).getByRole("button", { name: "Set me up" }).click();
+    await expect(popup(page)).toContainText(
+      "the values you have entered are saved",
+    );
+    expect(await layoutFaults(page), "Welcome, setup step").toEqual([]);
+    expect(await uxFaults(page, "[aria-label='Getting started']")).toEqual([]);
   });
 
   test("Welcome shows a sign-in failure with a way out and fits the width", async ({
@@ -1544,4 +1591,21 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
     }
     throw new Error("no ridden second showed 142 bpm");
   }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });
+});
+
+test("the Ride screen fits the width while the Step countdown shows", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-6s 50%\n-10m 110%");
+  await openSimulatedRide(page);
+  await page.locator(".ride-statusbar summary").click();
+  await page
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await expect(page.locator(".ride-step-countdown")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
+  expect(await layoutFaults(page), "Ride, Step countdown").toEqual([]);
 });

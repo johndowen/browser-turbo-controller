@@ -182,6 +182,7 @@ test.describe("first-run setup", () => {
       popup.getByRole("button", { name: "Sign in", exact: true }),
     ).toBeFocused();
     await popup.getByRole("button", { name: "Set me up", exact: true }).click();
+    await expect(popup).toContainText("the values you have entered are saved");
     await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
@@ -189,7 +190,9 @@ test.describe("first-run setup", () => {
     await expect(mainMenu(page)).toBeVisible();
     await expect(popup).toHaveCount(0);
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-    await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue("");
+    await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue(
+      "333",
+    );
   });
 });
 

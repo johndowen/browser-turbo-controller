@@ -86,6 +86,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
     "Lap",
     "Duration",
     "Target",
+    "Avg W",
     "Avg HR",
   ]);
   await expect(page.getByTestId("dial-target")).toHaveCount(0);
@@ -185,7 +186,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   await expect(page.getByText("Target 90 W", { exact: true })).toBeVisible();
 });
 
-test("the Ride screen keeps the sidebar with every entry disabled, and no way out skips the confirmation", async ({
+test("the Ride screen keeps the sidebar entries disabled, and no way out skips the confirmation", async ({
   page,
 }) => {
   await prepareRide(page);
@@ -451,4 +452,103 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
   await page.clock.runFor("00:40");
   await expect(rideTile(page, "Power").locator("b")).not.toHaveText("130");
+});
+
+async function finishAndOpenCalendar(page: Page) {
+  await prepareRide(page);
+  await startPedalling(page);
+  await page.clock.fastForward("01:00");
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
+  await page.getByRole("button", { name: "View on Calendar" }).click();
+}
+
+test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  const download = page.getByRole("button", { name: "Download .fit" }).first();
+  await expect(download).toBeInViewport();
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    download.click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/\.fit$/);
+  await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page
+      .getByRole("radio", { name: "Weeks" })
+      .or(page.getByRole("button", { name: "Weeks" })),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
+    0,
+  );
+});
+
+test("the Ride just finished is in view in the List with its Download .fit button visible", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await expect(
+    page.getByRole("button", { name: "Download .fit" }).first(),
+  ).toBeInViewport();
+});
+
+test("following the link does not change the Rider's default Calendar view", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await expect(
+    page.getByRole("button", { name: "Download .fit" }).first(),
+  ).toBeVisible();
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page
+      .getByRole("radio", { name: "Weeks" })
+      .or(page.getByRole("button", { name: "Weeks" })),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
+    0,
+  );
+});
+
+test("on a laptop the side navigation is collapsed during a Ride and can be brought back, the Workout profile takes the full width, and the Rider's choice to collapse is remembered", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1024,
+    "the sidebar is desktop only",
+  );
+  await prepareRide(page);
+  const sidebar = page.locator(".sidebar");
+  await expect(sidebar).toBeHidden();
+  const profile = page.getByRole("region", { name: "Lap and Workout profile" });
+  const main = await page.locator(".ride-grid").boundingBox();
+  const box = await profile.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan((main?.width ?? 0) - 2);
+  await page.getByRole("button", { name: "Show navigation" }).click();
+  await expect(sidebar).toBeVisible();
+  await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
+  await page.getByRole("button", { name: "Hide navigation" }).click();
+  await expect(sidebar).toBeHidden();
+});
+
+test("a returning Rider who collapsed the navigation finds it collapsed after a reload, a new Rider finds it open", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 0) < 1024,
+    "the sidebar is desktop only",
+  );
+  await completeSetup(page);
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await page.getByRole("button", { name: "Hide navigation" }).click();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".sidebar")).toBeHidden();
+  await page.getByRole("button", { name: "Show navigation" }).click();
+  await page.reload();
+  await expect(page.locator(".sidebar")).toBeVisible();
 });

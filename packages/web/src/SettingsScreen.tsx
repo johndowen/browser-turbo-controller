@@ -1,8 +1,10 @@
 import {
   AppleMusicAccount,
   backupChunks,
+  CALORIES_ESTIMATE_NOTE,
   type Devices,
   deleteAllData,
+  ENERGY_UNITS,
   type Library,
   type MusicSourceStore,
   parseBackup,
@@ -23,6 +25,11 @@ import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, PageHeader, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
+  ENERGY_LABELS,
+  readEnergyUnit,
+  saveEnergyUnit,
+} from "./energySetting.js";
+import {
   crashReportsEnabled,
   setCrashReportsEnabled,
 } from "./errorReporting.js";
@@ -38,6 +45,10 @@ import {
   localStorageMusicSourceStore,
   localStorageTokenStore,
 } from "./spotifyLink.js";
+import {
+  readStepCountdown,
+  saveStepCountdown,
+} from "./stepCountdownSetting.js";
 import { downloadFile } from "./storage.js";
 import {
   getSyncStatuses,
@@ -45,6 +56,12 @@ import {
   subscribeSyncStatus,
   syncNow,
 } from "./syncStatus.js";
+import {
+  applyTimerSize,
+  readTimerSize,
+  TIMER_SIZE_LABELS,
+  TIMER_SIZES,
+} from "./timerSize.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -134,6 +151,70 @@ export function Identity({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function TimerSizeChoice() {
+  const [size, setSize] = useState(() => readTimerSize());
+  return (
+    <fieldset className="settings__choices">
+      <legend>Ride timer size</legend>
+      {TIMER_SIZES.map((choice) => (
+        <label key={choice} className="settings__choice">
+          <input
+            type="radio"
+            name="timer-size"
+            checked={size === choice}
+            onChange={() => {
+              applyTimerSize(choice);
+              setSize(choice);
+            }}
+          />{" "}
+          {TIMER_SIZE_LABELS[choice]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function EnergyUnitChoice() {
+  const [unit, setUnit] = useState(() => readEnergyUnit());
+  return (
+    <fieldset className="settings__choices">
+      <legend>Show work as</legend>
+      {ENERGY_UNITS.map((choice) => (
+        <label key={choice} className="settings__choice">
+          <input
+            type="radio"
+            name="energy-unit"
+            checked={unit === choice}
+            onChange={() => {
+              saveEnergyUnit(choice);
+              setUnit(choice);
+            }}
+          />{" "}
+          {ENERGY_LABELS[choice]}
+        </label>
+      ))}
+      <p className="muted">{CALORIES_ESTIMATE_NOTE}</p>
+    </fieldset>
+  );
+}
+
+function StepCountdownChoice() {
+  const [on, setOn] = useState(() => readStepCountdown());
+  return (
+    <label className="settings__choice">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          saveStepCountdown(e.target.checked);
+          setOn(e.target.checked);
+        }}
+      />{" "}
+      Countdown before a hard Step starts or ends
+    </label>
   );
 }
 
@@ -359,6 +440,9 @@ export function SettingsScreen({
                   </label>
                 ))}
               </fieldset>
+              <TimerSizeChoice />
+              <StepCountdownChoice />
+              <EnergyUnitChoice />
             </Section>
             <Section title="Connections" open={connectionsOpen}>
               <p className="muted">

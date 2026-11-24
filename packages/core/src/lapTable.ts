@@ -7,6 +7,7 @@ export interface LapTableRow extends HeartRateLapStats {
   readonly stepIndex: number;
   readonly label: string;
   readonly repetition: PlannedStep["repetition"];
+  readonly recovery: boolean;
   readonly startSeconds: number;
   readonly durationSeconds: number;
   readonly elapsedSeconds: number | null;
@@ -65,6 +66,7 @@ export function lapTable(state: RideState): LapTableRow[] {
       stepIndex,
       label: step.label,
       repetition: step.repetition,
+      recovery: step.recovery,
       startSeconds: step.startSeconds,
       durationSeconds: step.durationSeconds,
       elapsedSeconds:
@@ -90,4 +92,15 @@ export function lapTable(state: RideState): LapTableRow[] {
       ),
     };
   });
+}
+
+export function lapPosition(
+  rows: readonly Pick<LapTableRow, "recovery" | "stepIndex">[],
+  current: Pick<LapTableRow, "recovery" | "stepIndex"> | null | undefined,
+): string {
+  const counted = rows.filter((row) => !row.recovery);
+  const at = current
+    ? rows.slice(0, current.stepIndex + 1).filter((row) => !row.recovery).length
+    : counted.length;
+  return `${Math.max(at, 1)} of ${counted.length}`;
 }

@@ -4,6 +4,7 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
+import { energyText } from "./energySetting.js";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
@@ -346,6 +347,14 @@ export function AnalysisView({
           <StatPill
             label="Normalized power"
             value={`${num(r.normalizedPower)} W`}
+          />
+          <StatPill
+            label="Work"
+            value={
+              r.averagePower === null
+                ? "-"
+                : energyText((r.averagePower * r.durationSeconds) / 1000)
+            }
           />
           <StatPill label="IF" value={num(r.intensityFactor, 2)} />
           <StatPill label="Load" value={num(r.load)} />

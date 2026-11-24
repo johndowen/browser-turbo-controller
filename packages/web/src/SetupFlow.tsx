@@ -18,7 +18,7 @@ import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
 
-function todayText(): string {
+export function todayText(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -43,7 +43,7 @@ interface SetupStep {
 const STEPS: readonly SetupStep[] = [
   {
     title: "Your FTP",
-    hint: "Your functional threshold power in watts. It turns percent-of-FTP Workout Steps into watts. Skip it and the Workout preview stays in percent of FTP.",
+    hint: "Your functional threshold power in watts. Skip it and Workouts stay in percent of FTP.",
     fields: [
       {
         key: "ftp",
@@ -85,7 +85,7 @@ const STEPS: readonly SetupStep[] = [
   },
   {
     title: "Your starting Fitness and Fatigue",
-    hint: "Where you were when you began using this app. Find them in intervals.icu (Fitness chart), TrainingPeaks (CTL and ATL) or Zwift. Enter both, or skip to start from zero.",
+    hint: "Where you were when you began using this app. Enter both, or skip to start from zero.",
     fields: [
       {
         key: "startingFitness",
@@ -110,17 +110,22 @@ export function SetupFlow({
   library,
   onDone,
   embedded = false,
+  draft,
 }: {
   library: Library;
   onDone: () => void;
   embedded?: boolean;
+  draft?: { current: Required<RiderEntry> | null };
 }) {
   const [index, setIndex] = useState(0);
   const baseline = (): Required<RiderEntry> => {
     const saved = !library.needsSetup;
     return {
       ftp: library.ftp === null ? "" : String(library.ftp),
-      weight: saved ? String(library.riderWeight) : "",
+      weight:
+        saved && library.profileData.riderWeight !== undefined
+          ? String(library.riderWeight)
+          : "",
       thresholdHeartRate:
         library.thresholdHeartRate === null
           ? ""
@@ -135,6 +140,7 @@ export function SetupFlow({
     };
   };
   const [entry, setEntry] = useState<Required<RiderEntry>>(baseline);
+  if (draft) draft.current = entry;
   const [errors, setErrors] = useState<readonly string[]>([]);
   const step = STEPS[index] as SetupStep;
   const last = index === STEPS.length - 1;
@@ -168,7 +174,13 @@ export function SetupFlow({
   };
 
   const skipAll = () => void finish(baseline());
-  useBack(() => (index === 0 ? skipAll() : setIndex(index - 1)), !embedded);
+  useBack(
+    () =>
+      index === 0
+        ? void library.keepPartialSetup(entry, todayText()).then(onDone)
+        : setIndex(index - 1),
+    !embedded,
+  );
 
   const body = (
     <>
@@ -177,6 +189,9 @@ export function SetupFlow({
       </p>
       <h2 className="setup__title">{step.title}</h2>
       <p className="note">{step.hint}</p>
+      <p className="muted">
+        Leave any time: the values you have entered are saved.
+      </p>
       <form
         className="form-stack"
         onSubmit={(e) => {

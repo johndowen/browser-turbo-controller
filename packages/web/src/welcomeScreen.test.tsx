@@ -63,6 +63,11 @@ describe("Onboarding popup", () => {
     expect(html).toContain("Skip everything");
   });
 
+  it("Leaving early says the entered values are kept", async () => {
+    const html = dialog(await newRider(), "setup");
+    expect(html).toContain("the values you have entered are saved");
+  });
+
   it.each(["close", "escape", "outside"])(
     "dismissing by %s means Welcome never comes back, even after a reload",
     async () => {

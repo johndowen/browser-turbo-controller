@@ -52,6 +52,13 @@ export {
 } from "./deviceSearch.js";
 export { type Devices, devices } from "./devices.js";
 export * from "./editHistory.js";
+export {
+  CALORIES_ESTIMATE_NOTE,
+  caloriesFromWorkKj,
+  ENERGY_UNITS,
+  type EnergyUnit,
+  formatEnergy,
+} from "./energy.js";
 export { exportFit } from "./fit.js";
 export {
   type FitImportResult,
@@ -118,7 +125,7 @@ export {
   syncIntervalsIcu,
   syncRangeFor,
 } from "./intervalsImport.js";
-export { type LapTableRow, lapTable } from "./lapTable.js";
+export { type LapTableRow, lapPosition, lapTable } from "./lapTable.js";
 export {
   type BuilderMode,
   type FtpResult,
@@ -285,6 +292,7 @@ export type {
 export * from "./spotify.js";
 export * from "./starterWorkouts.js";
 export * from "./stepAdjust.js";
+export { STEP_COUNTDOWN_SECONDS, stepCountdown } from "./stepCountdown.js";
 export * from "./suggestedPlaylists.js";
 export * from "./suggestedTracks.js";
 export * from "./textMode.js";
