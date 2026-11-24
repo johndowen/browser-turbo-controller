@@ -21,6 +21,7 @@ import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
+import { useSessionFilter } from "./workoutFilters.js";
 import "./workouts.css";
 import {
   Button,
@@ -94,10 +95,10 @@ export function WorkoutsScreen({
   onChange,
   onRide,
   onOpenSettings,
-  initialSource = "all",
-  initialQuery = "",
-  initialZone = null,
-  initialBand = null,
+  initialSource,
+  initialQuery,
+  initialZone,
+  initialBand,
   initialView = { kind: "list" },
   initialPlanning = false,
   today = localDay(Date.now()),
@@ -115,13 +116,11 @@ export function WorkoutsScreen({
   onRide: (workout: { name: string; text: string }) => void;
   onOpenSettings: () => void;
 }) {
-  const [source, setSource] = useState<Source>(initialSource);
-  const [query, setQuery] = useState(initialQuery);
-  const [zoneId, setZoneId] = useState<string | null>(initialZone);
-  const [heartRateOnly, setHeartRateOnly] = useState<string | null>(
-    CLEARED_FILTERS.heartRate,
-  );
-  const [bandId, setBandId] = useState<string | null>(initialBand);
+  const [source, setSource] = useSessionFilter("source", initialSource);
+  const [query, setQuery] = useSessionFilter("query", initialQuery);
+  const [zoneId, setZoneId] = useSessionFilter("zone", initialZone);
+  const [heartRateOnly, setHeartRateOnly] = useSessionFilter("heartRate");
+  const [bandId, setBandId] = useSessionFilter("band", initialBand);
   const [view, setView] = useState<View>(initialView);
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
