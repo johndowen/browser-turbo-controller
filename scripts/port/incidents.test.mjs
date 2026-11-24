@@ -51,7 +51,7 @@ describe("incidents", () => {
     assert.match(workflow, /head_branch == 'main'/);
   });
 
-  it("A test shows a `fix` pull request merged within 24 hours of a production deploy opens an `incident` issue linked to that deploy, and one merged later or with a red PR check does not", () => {
+  it("A test shows a `fix` pull request merged within 24 hours of a production deploy opens an `incident` issue linked to that deploy, and one merged later, or with a red PR check, does not", () => {
     const deploy = "2026-11-23T00:00:00Z";
     const fix = {
       title: "fix: crash",
@@ -150,7 +150,7 @@ describe("incidents", () => {
     assert.ok(existsSync("scripts/port/incidents-cli.mjs"));
   });
 
-  it("A test shows the incident logic reads the run result and the merged `fix` pull request from the single pipeline's runs, and refers to no earlier branch or workflow of a split pipeline", () => {
+  it("A test shows the incident logic reads the run result and the merged `fix` pull request from the single pipeline's runs, and refers to no `release` branch, Release workflow or Promote workflow", () => {
     const cli = readFileSync("scripts/port/incidents-cli.mjs", "utf8");
     const logic = readFileSync("scripts/port/incidents.mjs", "utf8");
     const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");

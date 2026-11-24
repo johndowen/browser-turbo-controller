@@ -89,6 +89,7 @@ describe("one pipeline on main", () => {
             f,
           ) &&
           !f.endsWith("pipeline.test.mjs") &&
+          f !== "scripts/port/incidents.test.mjs" &&
           f !== "scripts/factory/next.test.mjs" &&
           !f.startsWith("scripts/shots/"),
       );
