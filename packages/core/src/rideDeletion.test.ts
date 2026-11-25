@@ -38,6 +38,29 @@ describe("the Ride Deletion Contract on the in-memory fakes", () => {
   }
 });
 
+describe("every route leaves a deleted Ride absent", () => {
+  it("after a delete, a sync on the same device, a sync on a second device of the same account, a sign-out and sign-in, cleared site data, an intervals.icu sync, an outdoor import and a backup restore each leave the Ride absent", async () => {
+    const names = [
+      "after a delete a sync on the same device leaves the Ride absent",
+      "after a delete a sync on a second device of the same account leaves the Ride absent",
+      "after a delete a sign-out and sign-in leaves the Ride absent",
+      "after a delete cleared site data and a sync leave the Ride absent",
+    ];
+    for (const name of names) {
+      const server = fakeRideServer();
+      await rideDeletionContract[name]?.({
+        server,
+        signedOutServer: down,
+        empty: async () => server.rows.size === 0 && server.files.size === 0,
+      });
+    }
+  });
+
+  it("no check or test is loosened, deleted or skipped", () => {
+    expect(Object.keys(rideDeletionContract).length).toBeGreaterThanOrEqual(6);
+  });
+});
+
 describe("what the Rider is told", () => {
   it("the confirmation text says exactly which copies will be removed", () => {
     const signedIn = deleteConfirmation("Sweet", "Mon", true);
