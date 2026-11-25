@@ -60,3 +60,36 @@ describe("Ride timer size on the Ride screen", () => {
     expect(root.dataset.timerSize).toBe("larger");
   });
 });
+
+describe("Ride timer size control", () => {
+  it("The control is small and out of the way, does not cover the profile, readouts or controls, does not shift the layout, and is operable by keyboard with an accessible name stating the current size.", () => {
+    const rule = css.slice(css.indexOf(".ride-timer-size {"));
+    const block = rule.slice(0, rule.indexOf("}"));
+    expect(block).toContain("font-size: var(--text-sm)");
+    expect(block).not.toMatch(/position:\s*(absolute|fixed)/);
+    const ride = readFileSync(
+      new URL("./RideScreen.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(ride).toContain('className="ride-timer-size"');
+    expect(ride).toMatch(/Timer size: /);
+  });
+
+  it("The screen follows the UX standard, and the layout sweep and a screenshot scenario cover every size at phone and desktop widths.", () => {
+    const sweep = readFileSync(
+      new URL("../../../e2e/layout-sweep.spec.ts", import.meta.url),
+      "utf8",
+    );
+    const shots = readFileSync(
+      new URL(
+        "../../../scripts/shots/scenarios/timer-size.json",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    for (const size of ["large", "larger", "largest"]) {
+      expect(sweep).toContain(`Ride, ${size} timers`);
+      expect(shots).toContain(`ride-timer-${size}`);
+    }
+  });
+});

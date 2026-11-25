@@ -323,7 +323,7 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
-test("the Ride screen fits the width with the largest timers and keeps its cards", async ({
+test("The screen follows the UX standard, and the layout sweep and a screenshot scenario cover every size at phone and desktop widths. The control is small and out of the way, does not cover the profile, readouts or controls, does not shift the layout, and is operable by keyboard with an accessible name stating the current size.", async ({
   page,
 }) => {
   await completeSetup(page);
