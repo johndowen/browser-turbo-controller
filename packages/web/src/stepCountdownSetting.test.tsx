@@ -30,7 +30,7 @@ describe("Step countdown setting", () => {
     expect(src).toContain(`className="ride-step-countdown"`);
     expect(src).toContain(`aria-hidden="true"`);
   });
-  it("applies a change at once: saving announces it and the Ride screen listens", () => {
+  it("turning the setting off hides it, applied immediately: saving announces it and the Ride screen listens", () => {
     const src = readFileSync(
       new URL("./RideScreen.tsx", import.meta.url),
       "utf8",

@@ -60,7 +60,9 @@ test("the Step countdown is a centred 80% overlay; the number does not intercept
   ).toBeVisible();
 });
 
-test("the Step countdown does not move the readouts", async ({ page }) => {
+test("the number is centred over the display at 80% opacity, 3 times the height of the watts gauge digits, and the layout does not shift when it appears or disappears", async ({
+  page,
+}) => {
   await rideToBoundary(page);
   await expect(countdown(page)).toBeVisible({ timeout: 15000 });
   const tile = page.locator(".ride-dial");

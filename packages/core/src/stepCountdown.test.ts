@@ -43,7 +43,7 @@ const shows = (
 };
 
 describe("Step countdown", () => {
-  it("shows before each Tempo starts and ends but not for warm-up, recovery or cool-down events at FTP 276 W", () => {
+  it("for a Warm-up, Tempo, Recovery, Tempo, Cool-down workout at FTP 276 W, a countdown shows before each Tempo starts and before each Tempo ends, and does not show for the warm-up, recovery or cool-down; the boundary shows once as the interval starting", () => {
     const { ride, run } = start(WORKOUT);
     expect(shows(run, ride, 54)).toBeNull();
     expect(shows(run, ride, 55)).toBe(5);
@@ -67,7 +67,7 @@ describe("Step countdown", () => {
     const { ride, run } = start("Warmup\n-60s 50%\n\nMain\n-30s 110%");
     expect(shows(run, ride, 40)).toBeNull();
   });
-  it("shows the frozen number while Paused and continues on resume", () => {
+  it("a Ride paused inside the last 5 seconds shows the frozen number and resuming continues it", () => {
     const { ride, run } = start("Warmup\n-60s 50%\n\nMain\n-30s 110%");
     run(58 - ride.state.workoutSeconds);
     ride.pause();
@@ -78,14 +78,14 @@ describe("Step countdown", () => {
     run(1);
     expect(stepCountdown(ride.state)).toBe(1);
   });
-  it("follows a skipped Step", () => {
+  it("a skipped Step still gives the right number", () => {
     const { ride, run } = start("Warmup\n-60s 50%\n\nMain\n-30s 110%");
     run(10);
     ride.skip();
     expect(ride.state.workoutSeconds).toBe(60);
     expect(stepCountdown(ride.state)).toBeNull();
   });
-  it("follows an Intensity Adjustment without a threshold", () => {
+  it("an Intensity Adjustment still gives the right number", () => {
     const { ride, run } = start("Main\n-30s 85%\n-30s 50%");
     run(25 - ride.state.workoutSeconds);
     expect(stepCountdown(ride.state)).toBe(5);
