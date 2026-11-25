@@ -406,17 +406,43 @@ button.ride-pill--button {
   touch-action: none;
   cursor: grab;
 }
-.control-bar__intensity {
+.control-bar__intensity,
+.control-bar__free-ride {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
-.control-bar__intensity output {
+.control-bar__free-ride {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: center;
+  gap: var(--space-1);
+}
+.control-bar__free-ride output b {
+  white-space: nowrap;
+}
+.control-bar__free-ride output {
+  min-width: 6em;
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+@media (min-width: 1024px) {
+  .control-bar__free-ride {
+    display: inline-flex;
+    gap: var(--space-2);
+  }
+  .control-bar__free-ride output {
+    order: 0;
+  }
+}
+.control-bar__intensity output,
+.control-bar__free-ride output {
   display: block;
   text-align: center;
   min-width: 4em;
 }
-.control-bar__intensity output b {
+.control-bar__intensity output b,
+.control-bar__free-ride output b {
   display: block;
   font-size: var(--text-xl);
   font-weight: 600;

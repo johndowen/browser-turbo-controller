@@ -506,6 +506,26 @@ test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Di
   }
 });
 
+test("the post-Workout target power controls fit the width", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
+  await saveWorkout(page, "Short", "-1m 60%");
+  await openSimulatedRide(page);
+  await page.locator(".ride-sim summary, details summary").first().click();
+  await page
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await page.clock.runFor(250);
+  await page.clock.fastForward("01:10");
+  await expect(
+    page.getByRole("region", { name: "Target power" }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "post-Workout Ride screen").toEqual([]);
+});
+
 test("the crash screen fits the width, with every control inside it", async ({
   page,
 }) => {

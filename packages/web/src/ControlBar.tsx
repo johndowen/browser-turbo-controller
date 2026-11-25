@@ -4,6 +4,7 @@ import { type Dock, dockFromPointer } from "./controlBarDock.js";
 import { Icon } from "./icons.js";
 
 const DRAG_THRESHOLD_PX = 12;
+const FREE_RIDE_STEPS = [-50, -10, 10, 50];
 
 export interface ControlBarProps {
   dock: Dock;
@@ -13,6 +14,8 @@ export interface ControlBarProps {
   over: boolean;
   discardDisabled?: boolean;
   intensity: number;
+  freeRideWatts?: number | null;
+  onFreeRide?: (deltaWatts: number) => void;
   targetBpm?: number | null;
   lowerDisabled: boolean;
   raiseDisabled: boolean;
@@ -79,29 +82,56 @@ export function ControlBar(p: ControlBarProps) {
           <Icon name={p.paused ? "play" : "pause"} />
           {p.paused ? "Resume" : "Pause"}
         </Button>
-        <section
-          className="control-bar__intensity"
-          aria-label={bpm ? "Target heart rate" : "Intensity"}
-        >
-          <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
-            {bpm ? "−1 bpm" : "−1%"}
-          </Button>
-          <output
-            aria-label={
-              bpm
-                ? "Target heart rate in bpm"
-                : "Intensity as percent of Target"
-            }
+        {typeof p.freeRideWatts === "number" ? (
+          <section className="control-bar__free-ride" aria-label="Target power">
+            {FREE_RIDE_STEPS.slice(0, 2).map((d) => (
+              <Button
+                key={d}
+                disabled={p.over}
+                onClick={() => p.onFreeRide?.(d)}
+              >
+                {`−${-d} W`}
+              </Button>
+            ))}
+            <output aria-label="Target power in watts">
+              <span className="ride-pill-label">Target power</span>
+              <b>{`${p.freeRideWatts} W`}</b>
+            </output>
+            {FREE_RIDE_STEPS.slice(2).map((d) => (
+              <Button
+                key={d}
+                disabled={p.over}
+                onClick={() => p.onFreeRide?.(d)}
+              >
+                {`+${d} W`}
+              </Button>
+            ))}
+          </section>
+        ) : (
+          <section
+            className="control-bar__intensity"
+            aria-label={bpm ? "Target heart rate" : "Intensity"}
           >
-            <span className="ride-pill-label">
-              {bpm ? "Target heart rate" : "Intensity"}
-            </span>
-            <b>{bpm ? `${p.targetBpm} bpm` : `${p.intensity}%`}</b>
-          </output>
-          <Button disabled={p.over || p.raiseDisabled} onClick={p.onRaise}>
-            {bpm ? "+1 bpm" : "+1%"}
-          </Button>
-        </section>
+            <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
+              {bpm ? "−1 bpm" : "−1%"}
+            </Button>
+            <output
+              aria-label={
+                bpm
+                  ? "Target heart rate in bpm"
+                  : "Intensity as percent of Target"
+              }
+            >
+              <span className="ride-pill-label">
+                {bpm ? "Target heart rate" : "Intensity"}
+              </span>
+              <b>{bpm ? `${p.targetBpm} bpm` : `${p.intensity}%`}</b>
+            </output>
+            <Button disabled={p.over || p.raiseDisabled} onClick={p.onRaise}>
+              {bpm ? "+1 bpm" : "+1%"}
+            </Button>
+          </section>
+        )}
         <Button disabled={p.over} onClick={p.onSkip}>
           <Icon name="skip" />
           Skip step

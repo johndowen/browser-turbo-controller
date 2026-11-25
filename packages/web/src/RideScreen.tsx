@@ -10,6 +10,8 @@ import {
   encodeRemoteStatus,
   encodeUpdateNeeded,
   focusWarning,
+  freeRideActive,
+  freeRideTarget,
   type Gap,
   type Genre,
   type HeartRateProblem,
@@ -782,6 +784,10 @@ export function RideScreen({
         over={over}
         discardDisabled={discarded}
         intensity={100 + ride.state.adjustment}
+        freeRideWatts={
+          freeRideActive(ride.state) ? freeRideTarget(ride.state) : null
+        }
+        onFreeRide={(d) => act("Target power changed", ride.adjustFreeRide(d))}
         targetBpm={bpmHold?.targetBpm ?? null}
         lowerDisabled={lowerDisabled}
         raiseDisabled={raiseDisabled}
