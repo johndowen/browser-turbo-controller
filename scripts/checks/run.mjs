@@ -24,6 +24,7 @@ import {
 import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
+import { outcomeTextProblems } from "./outcomeRules.mjs";
 import { configProjects, platformProblems } from "./platforms.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
@@ -130,6 +131,14 @@ for (const path of listFiles(".").filter((f) =>
   ),
 )) {
   problems.push(...ownerNotifyProblems(path, readFileSync(path, "utf8")));
+}
+
+for (const path of [
+  ".sandcastle/supervisor.ts",
+  ".sandcastle/usageLimit.ts",
+  ".sandcastle/main.ts",
+]) {
+  problems.push(...outcomeTextProblems(path, readFileSync(path, "utf8")));
 }
 
 problems.push(

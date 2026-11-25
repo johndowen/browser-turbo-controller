@@ -1,7 +1,54 @@
+import {
+  assertNever,
+  describeOutcome,
+  type FactoryOutcome,
+} from "./outcome.ts";
+
 export const MAX_FAILED_RESTARTS = 3;
+export const FIRST_LIMIT_WAIT_MS = 5 * 60_000;
+export const MAX_LIMIT_WAIT_MS = 60 * 60_000;
+
+export function limitResetAt(outcome: FactoryOutcome): Date | undefined {
+  if (outcome.kind !== "usage-limit" || outcome.resetAt === undefined)
+    return undefined;
+  const d = new Date(outcome.resetAt);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+export type Decision = "wait-for-limit" | "stop-for-owner" | "count-as-run";
+
+export function decide(outcome: FactoryOutcome): Decision {
+  switch (outcome.kind) {
+    case "usage-limit":
+      return "wait-for-limit";
+    case "needs-owner":
+      return "stop-for-owner";
+    case "all-done":
+    case "tickets-failed":
+    case "interrupted":
+      return "count-as-run";
+    default:
+      return assertNever(outcome);
+  }
+}
+
+export function nextLimitWait(previousMs: number | undefined): number {
+  return Math.min(
+    previousMs === undefined ? FIRST_LIMIT_WAIT_MS : previousMs * 2,
+    MAX_LIMIT_WAIT_MS,
+  );
+}
 
 export type SupervisorState = {
-  state: "running" | "restarting" | "finished" | "gave-up";
+  state:
+    | "running"
+    | "restarting"
+    | "finished"
+    | "gave-up"
+    | "needs-owner"
+    | "waiting-usage-limit";
+  waitingUntil?: string;
+  lastOutcome?: FactoryOutcome;
   restarts: number;
   failuresInARow: number;
   lastRestartAt?: string;
@@ -10,13 +57,18 @@ export type SupervisorState = {
 };
 
 export type SupervisorDeps = {
-  runLoop: () => Promise<{ code: number; tail: string }>;
+  runLoop: () => Promise<{
+    code: number;
+    tail: string;
+    outcome: FactoryOutcome;
+  }>;
   openTickets: () => Promise<number>;
   behindMain: () => Promise<boolean>;
   mergeMain: () => Promise<void>;
   notify: (message: string) => Promise<void>;
   save: (state: SupervisorState) => void;
   log: (line: string) => void;
+  sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
   maxFailures?: number;
 };
@@ -29,6 +81,9 @@ export function restartReason(code: number, tail: string): string {
     .at(-1);
   return `loop exited with code ${code}${line ? `: ${line.slice(0, 200)}` : ""}`;
 }
+
+const defaultSleep = (ms: number) =>
+  new Promise<void>((r) => setTimeout(r, ms));
 
 export async function supervise(
   deps: SupervisorDeps,
@@ -45,15 +100,57 @@ export async function supervise(
     Object.assign(current, patch, { updatedAt: now().toISOString() });
     deps.save({ ...current });
   };
+  let waitMs: number | undefined;
+  let limitNotified = false;
   update({});
   for (;;) {
     const before = await deps.openTickets();
-    const { code, tail } = await deps.runLoop();
+    const { code, tail, outcome } = await deps.runLoop();
     const left = await deps.openTickets();
     if (left === 0) {
       deps.log("supervisor: no open tickets left, ending");
       update({ state: "finished", failuresInARow: 0 });
       return current;
+    }
+    update({ lastOutcome: outcome });
+    const decision = decide(outcome);
+    if (decision === "stop-for-owner") {
+      const message = `The factory needs you: ${outcome.kind === "needs-owner" ? outcome.reason : ""}`;
+      deps.log(`supervisor: ${message}`);
+      update({ state: "needs-owner", lastRestartReason: message });
+      await deps.notify(message);
+      return current;
+    }
+    if (decision === "wait-for-limit") {
+      const resetAt = limitResetAt(outcome);
+      const untilReset =
+        resetAt === undefined ? 0 : resetAt.getTime() - now().getTime();
+      const known = untilReset > 0;
+      const ms = known ? untilReset : nextLimitWait(waitMs);
+      waitMs = known ? undefined : ms;
+      const until = new Date(now().getTime() + ms).toISOString();
+      update({ state: "waiting-usage-limit", waitingUntil: until });
+      deps.log(`supervisor: usage limit reached, waiting until ${until}`);
+      if (!limitNotified) {
+        limitNotified = true;
+        await deps.notify(
+          `The factory is waiting for the usage limit to reset (until ${until}) and will resume by itself.`,
+        );
+      }
+      await (deps.sleep ?? defaultSleep)(ms);
+      if (known) {
+        limitNotified = false;
+        await deps.notify(
+          "The usage limit has reset: the factory is resuming.",
+        );
+      }
+      update({ state: "running", waitingUntil: undefined });
+      continue;
+    }
+    waitMs = undefined;
+    if (limitNotified) {
+      limitNotified = false;
+      await deps.notify("The factory is resuming after the usage limit.");
     }
     const progressed = code === 0 && left < before;
     const reason = restartReason(code, tail);
@@ -84,10 +181,13 @@ export async function supervise(
 
 export function describeState(s: SupervisorState | undefined): string {
   if (!s) return "supervisor: not started";
+  const outcome = s.lastOutcome ? `; ${describeOutcome(s.lastOutcome)}` : "";
+  if (s.state === "waiting-usage-limit")
+    return `supervisor: waiting for the usage limit${s.waitingUntil ? ` until ${s.waitingUntil}` : ""}, ${s.restarts} restart(s)${outcome}`;
   const last = s.lastRestartAt
     ? `; last restart ${s.lastRestartAt}: ${s.lastRestartReason}`
     : "; no restarts yet";
-  return `supervisor: ${s.state}, ${s.restarts} restart(s)${last}`;
+  return `supervisor: ${s.state}, ${s.restarts} restart(s)${last}${outcome}`;
 }
 
 export function strandedBranches(

@@ -1,29 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isUsageLimit, shouldRecordFailure } from "./usageLimit.ts";
-
-describe("isUsageLimit", () => {
-  it("recognises the usage-limit message", () => {
-    assert.equal(
-      isUsageLimit(new Error("Claude AI usage limit reached|1760000000")),
-      true,
-    );
-    assert.equal(isUsageLimit("You've hit your limit"), true);
-  });
-  it("does not treat other failures as a usage limit", () => {
-    assert.equal(isUsageLimit(new Error("docker: image not found")), false);
-    assert.equal(isUsageLimit(undefined), false);
-  });
-});
+import { createLimitWatch } from "./outcome.ts";
 
 describe("usage limit and the Port record", () => {
-  it("A test shows a ticket interrupted by an agent usage limit is not recorded as `Failed`, and its record is left as it was, so the later run that finishes it overwrites it", () => {
-    assert.equal(
-      shouldRecordFailure(
-        new Error("Claude AI usage limit reached|1760000000"),
-      ),
-      false,
+  it("A ticket interrupted by an agent usage limit is not recorded as `Failed`: the limit comes from the agent's structured event", () => {
+    const w = createLimitWatch();
+    assert.equal(w.limit(), undefined);
+    w.observe(
+      JSON.stringify({
+        type: "rate_limit_event",
+        rate_limit_info: { status: "rejected" },
+      }),
     );
-    assert.equal(shouldRecordFailure(new Error("gate failed")), true);
+    assert.notEqual(w.limit(), undefined);
+  });
+  it("a gate failure that quotes ticket text about limits is a failure, not a limit", () => {
+    const w = createLimitWatch();
+    w.observe(
+      "Error: gate failed: A run that ends early (usage limit, rate limit, limit reached)",
+    );
+    assert.equal(w.limit(), undefined);
   });
 });
