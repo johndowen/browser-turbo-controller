@@ -805,3 +805,7 @@
     white-space: normal;
   }
 }
+.ride-statusbar .preride-sim[open] {
+  max-width: 100%;
+  min-width: 0;
+}

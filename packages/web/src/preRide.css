@@ -144,3 +144,13 @@
 .preride-music .preride-actions {
   margin-bottom: var(--space-2);
 }
+.preride-sim__body [role="radiogroup"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.preride-sim__body .btn {
+  max-width: 100%;
+  white-space: normal;
+}
