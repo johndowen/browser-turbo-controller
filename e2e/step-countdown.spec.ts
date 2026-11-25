@@ -26,7 +26,7 @@ async function rideToBoundary(page: Page) {
 
 const countdown = (page: Page) => page.locator(".ride-step-countdown");
 
-test("the Step countdown is a centred 80% overlay; the number does not intercept taps: every control stays reachable and operable while it shows", async ({
+test("The number does not intercept taps: every control stays reachable and operable while it shows.", async ({
   page,
 }) => {
   await rideToBoundary(page);

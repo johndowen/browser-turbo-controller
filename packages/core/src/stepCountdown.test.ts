@@ -59,7 +59,7 @@ describe("Step countdown", () => {
     expect(shows(run, ride, 150)).toBeNull();
     expect(shows(run, ride, 205)).toBeNull();
   });
-  it("no percent-of-FTP threshold is used by the countdown: a test fails on the old 91% rule for a Step at 83% of FTP", () => {
+  it("No percent-of-FTP threshold is used by the countdown. A test fails on the old 91% rule for a Step at 83% of FTP.", () => {
     const { ride, run } = start("Tempo\n-30s 83%\n\nRecovery\n-30s 50%");
     expect(shows(run, ride, 25)).toBe(5);
   });
