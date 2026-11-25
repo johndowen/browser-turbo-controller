@@ -5,6 +5,8 @@ import {
   ImportedRideSync,
   importedServerId,
   listRides,
+  markRideDeleted,
+  memoryDeletedRides,
   memoryRideFileStore,
   outdoorRideId,
   type RideServer,
@@ -185,5 +187,37 @@ describe("imported Rides follow the Rider", () => {
       expect((await listRides(second)).length).toBe(2);
       expect(server.rows.size).toBe(2);
     });
+  });
+});
+
+describe("a deleted Ride stays deleted", () => {
+  it("a later sync does not bring a deleted Ride back", async () => {
+    const server = fakeRideServer();
+    const a = device(lines(ride));
+    const deleted = memoryDeletedRides();
+    await new ImportedRideSync(a, deleted).sync(server);
+    a.file(id, await a.read(id)).clear();
+    markRideDeleted(deleted, id);
+    await new ImportedRideSync(a, deleted).sync(server);
+    await new RideSync(a, deleted).sync(server);
+    expect(await a.ids()).toEqual([]);
+  });
+
+  it("a later sync does not bring a deleted recorded Ride back", async () => {
+    const server = fakeRideServer();
+    server.rows.set("r1", {
+      id: "r1",
+      startedAt: 5,
+      durationSeconds: 60,
+      load: 10,
+      source: "power",
+      name: "x",
+    });
+    server.files.set("r1", []);
+    const store = memoryRideFileStore();
+    const deleted = memoryDeletedRides();
+    markRideDeleted(deleted, "r1");
+    await new RideSync(store, deleted).sync(server);
+    expect(await store.ids()).toEqual([]);
   });
 });

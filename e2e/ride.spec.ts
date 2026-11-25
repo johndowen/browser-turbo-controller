@@ -495,6 +495,35 @@ test("the Ride just finished is in view in the List with its Download .fit butto
   ).toBeInViewport();
 });
 
+test("a Ride deleted in the Calendar List stays gone from the Calendar weeks and the List after the old delay", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await page.getByRole("button", { name: "Delete…" }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "OK", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+  await page
+    .getByRole("radio", { name: "Weeks" })
+    .or(page.getByRole("button", { name: "Weeks" }))
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+  await page.clock.fastForward(30_000);
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+});
+
 test("each Ride's actions in the Calendar List are visible without sideways scrolling at phone width", async ({
   page,
 }) => {

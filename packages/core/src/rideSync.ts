@@ -6,7 +6,7 @@ import {
   type RideFingerprint,
 } from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
-import type { RideFileStore } from "./ridefile.js";
+import type { DeletedRides, RideFileStore } from "./ridefile.js";
 import { backoffMs } from "./settingsSync.js";
 
 export interface RideInfo {
@@ -79,7 +79,10 @@ export class RideSync {
   private failures = 0;
   private readonly refused = new Set<string>();
 
-  constructor(private readonly store: RideFileStore) {}
+  constructor(
+    private readonly store: RideFileStore,
+    private readonly deleted?: DeletedRides,
+  ) {}
 
   get retryInMs(): number {
     return backoffMs(this.failures);
@@ -136,7 +139,8 @@ export class RideSync {
     }
     for (const info of listed) {
       const id = info.id;
-      if (!remote.has(id) || localIds.has(id)) continue;
+      if (!remote.has(id) || localIds.has(id) || this.deleted?.has(id))
+        continue;
       const incoming = rideInfoFingerprint(info);
       if (seen.some((r) => isSameRide(r, incoming))) continue;
       try {

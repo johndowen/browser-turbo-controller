@@ -5,6 +5,7 @@ import {
   type RideServer,
   RideSync,
 } from "@turbo/core";
+import { deletedRides } from "./deletedRides.js";
 import type { RunnerOptions } from "./workoutSync.js";
 import { runner } from "./workoutSync.js";
 
@@ -71,7 +72,7 @@ export const httpRideServer = (
 export function startRideSync(
   options: RunnerOptions & { store: RideFileStore },
 ): { trigger(fresh?: boolean): void } {
-  const sync = new RideSync(options.store);
+  const sync = new RideSync(options.store, deletedRides);
   const trigger = runner<RideServer>(options, {
     kind: "rides",
     sync: {
@@ -89,7 +90,7 @@ export function startRideSync(
 export function startImportedRideSync(
   options: RunnerOptions & { store: RideFileStore },
 ): { trigger(fresh?: boolean): void } {
-  const sync = new ImportedRideSync(options.store);
+  const sync = new ImportedRideSync(options.store, deletedRides);
   const trigger = runner<RideServer>(options, {
     kind: "imported",
     sync: {

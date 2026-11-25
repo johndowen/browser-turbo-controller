@@ -263,8 +263,10 @@ export {
   targetPower,
 } from "./ride.js";
 export {
+  type DeletedRides,
   findInterruptedRide,
   type InterruptedRide,
+  memoryDeletedRides,
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
