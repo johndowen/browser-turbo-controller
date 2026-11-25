@@ -158,9 +158,7 @@ function TimerSizeChoice() {
             type="radio"
             name="timer-size"
             checked={size === choice}
-            onChange={() => {
-              applyTimerSize(choice);
-            }}
+            onChange={() => applyTimerSize(choice)}
           />{" "}
           {TIMER_SIZE_LABELS[choice]}
         </label>
