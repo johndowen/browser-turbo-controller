@@ -514,8 +514,8 @@ test("The controls follow the UX standard, are operable by keyboard, do not shif
   await page.clock.pauseAt(new Date("2026-11-11T11:00:00Z"));
   await saveWorkout(page, "Short", "-1m 60%");
   await openSimulatedRide(page);
-  await page.locator(".ride-sim summary, details summary").first().click();
-  await page
+  await simulator(page).locator("summary").click();
+  await simulator(page)
     .getByRole("button", { name: "Start pedalling", exact: true })
     .click();
   await page.clock.runFor(250);
