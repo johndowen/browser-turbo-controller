@@ -647,7 +647,7 @@ try {
                 const result = await measured(
                   issue.id,
                   call.name,
-                  Math.max(stats.attempts, 0) + 1,
+                  stats.attempts + 1,
                   WORKER_MODEL,
                   () =>
                     watched(call.name, issue.id, (signal, logging) =>
