@@ -91,6 +91,9 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+:root {
+  --dial-digit-size: min(26vw, 7.5rem, 10dvh);
+}
 .ride-dial {
   position: relative;
   width: min(86vw, 460px, 30dvh);
@@ -110,7 +113,7 @@
 }
 .ride-dial-text b,
 .ride-dial-text output {
-  font-size: min(26vw, 7.5rem, 10dvh);
+  font-size: var(--dial-digit-size);
   font-weight: 300;
   line-height: 1;
 }
@@ -783,11 +786,17 @@
 }
 
 .ride-step-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
-  flex-basis: 100%;
-  text-align: center;
-  font-size: calc(var(--timer-size, 2.5rem) * 2);
-  font-weight: 800;
+  pointer-events: none;
+  opacity: 0.8;
+  font-size: calc(3 * var(--dial-digit-size));
+  font-weight: 700;
   line-height: 1;
   color: var(--color-text);
 }

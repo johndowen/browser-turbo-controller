@@ -1,4 +1,5 @@
 const STORAGE_KEY = "turbo-step-countdown";
+export const STEP_COUNTDOWN_CHANGED = "turbo-step-countdown-changed";
 
 export interface StepCountdownStorage {
   getItem(key: string): string | null;
@@ -29,5 +30,8 @@ export function saveStepCountdown(
 ): void {
   try {
     storage?.setItem(STORAGE_KEY, on ? "on" : "off");
+  } catch {}
+  try {
+    window.dispatchEvent(new Event(STEP_COUNTDOWN_CHANGED));
   } catch {}
 }

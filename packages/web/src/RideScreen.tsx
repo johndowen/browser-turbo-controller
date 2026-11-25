@@ -37,6 +37,7 @@ import {
   type RideState,
   remoteStatus,
   type SpotifyAccount,
+  STEP_COUNTDOWN_SECONDS,
   shouldOfferMissingPlaylists,
   simulatedHeartRateStrap,
   simulatedTurbo,
@@ -107,7 +108,10 @@ import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
-import { readStepCountdown } from "./stepCountdownSetting.js";
+import {
+  readStepCountdown,
+  STEP_COUNTDOWN_CHANGED,
+} from "./stepCountdownSetting.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -331,13 +335,35 @@ export function RideScreen({
     setSpeed(next);
   };
 
+  const jumpBeforeBoundary = () => {
+    if (!ride) return;
+    const rows = lapTable(ride.state);
+    const at = ride.state.workoutSeconds;
+    const ends = rows
+      .map((r) => r.startSeconds + r.durationSeconds)
+      .filter((end) => end - at > STEP_COUNTDOWN_SECONDS + 1);
+    const next = ends[0];
+    if (next !== undefined) run(next - at - (STEP_COUNTDOWN_SECONDS + 1));
+  };
+
   const run = (seconds: number) => {
     sim.skip(seconds * 1000);
     update();
     refresh();
   };
 
-  const [countdownOn] = useState(() => readStepCountdown());
+  const [countdownOn, setCountdownOn] = useState(() => readStepCountdown());
+  useEffect(() => {
+    const sync = () => setCountdownOn(readStepCountdown());
+    window.addEventListener(STEP_COUNTDOWN_CHANGED, sync);
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener(STEP_COUNTDOWN_CHANGED, sync);
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
   const countdown =
     countdownOn && ride && !discarded && ride.state
       ? stepCountdown(ride.state)
@@ -726,6 +752,7 @@ export function RideScreen({
       turboSimulated
       onSpeed={changeSpeed}
       onSkip={run}
+      onJumpBeforeStep={jumpBeforeBoundary}
       onDevice={device}
     />
   );

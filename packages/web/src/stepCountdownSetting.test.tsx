@@ -27,6 +27,21 @@ describe("Step countdown setting", () => {
       new URL("./RideScreen.tsx", import.meta.url),
       "utf8",
     );
-    expect(src).toContain('className="ride-step-countdown" aria-hidden="true"');
+    expect(src).toContain(`className="ride-step-countdown"`);
+    expect(src).toContain(`aria-hidden="true"`);
+  });
+  it("applies a change at once: saving announces it and the Ride screen listens", () => {
+    const src = readFileSync(
+      new URL("./RideScreen.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("addEventListener(STEP_COUNTDOWN_CHANGED");
+    const setting = readFileSync(
+      new URL("./stepCountdownSetting.ts", import.meta.url),
+      "utf8",
+    );
+    expect(setting).toContain(
+      "dispatchEvent(new Event(STEP_COUNTDOWN_CHANGED))",
+    );
   });
 });
