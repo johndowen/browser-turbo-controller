@@ -4,7 +4,13 @@
 <script>
   const p = new URLSearchParams(location.search);
   opener?.postMessage(
-    { spotify: { code: p.get("code") ?? undefined, state: p.get("state") } },
+    {
+      spotify: {
+        code: p.get("code") ?? undefined,
+        error: p.get("error") ?? undefined,
+        state: p.get("state"),
+      },
+    },
     location.origin,
   );
   close();
