@@ -55,7 +55,11 @@ const record: TicketRecord = {
   gateRetries: 1,
   failedGates: ["traceability"],
   agentRuns: 4,
+  inputTokens: 10,
   outputTokens: 1234,
+  cacheReadTokens: 500,
+  cacheWriteTokens: 50,
+  costUsd: 1.5,
   minutes: 12.5,
   started: new Date("2026-01-01T00:00:00Z"),
   finished: new Date("2026-01-01T00:12:30Z"),
@@ -64,7 +68,7 @@ const record: TicketRecord = {
 const flush = () => new Promise((r) => setTimeout(r, 40));
 
 describe("Port reporter", () => {
-  it("a record is written when a ticket ends, merged or failed, with ticket number, title, branch, status, stage, attempts, gate retries, failed gates, agent runs, output tokens, minutes, the pull request link and the outcome", async () => {
+  it("The figures #731 shows come from these records: a record is written when a ticket ends, merged or failed, with ticket number, title, branch, status, stage, attempts, gate retries, failed gates, agent runs, output tokens, minutes, the pull request link and the outcome", async () => {
     const s = setup();
     const r = createReporter(info, s.deps);
     r.start();
@@ -82,7 +86,11 @@ describe("Port reporter", () => {
       gate_retries: 1,
       failed_gates: ["traceability"],
       agent_runs: 4,
+      input_tokens: 10,
       output_tokens: 1234,
+      cache_read_tokens: 500,
+      cache_write_tokens: 50,
+      cost_usd: 1.5,
       first_pass: false,
       duration_minutes: 12.5,
       started_at: "2026-01-01T00:00:00.000Z",

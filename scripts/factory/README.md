@@ -137,7 +137,7 @@ Put `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` in `.sandcastle/.env` (the copy pr
 
 Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factory_id` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticket_number` (what it is doing now), `started_at`, `finished_at`, `last_heartbeat` (is it alive) `last_progress_time` (is it stuck) and `build_log_url` (where to read the factory log, allowed but not yet sent).
 
-Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the title (`#number title`), `ticket_number`, `branch`, `status` (`Resolved` when it merged, `Failed` when it did not; a factory record never uses either, so counts of them count tickets only), `stage` (last stage reached), `attempt_count` and `gate_retries` and `first_pass` (first-pass rate), `failed_gates` (which gate fails most), `agent_runs` and `output_tokens` (cost), `duration_minutes`, `started_at`, `finished_at`, `factory_id`, and the `pull_request` relation when known.
+Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the title (`#number title`), `ticket_number`, `branch`, `status` (`Resolved` when it merged, `Failed` when it did not; a factory record never uses either, so counts of them count tickets only), `stage` (last stage reached), `attempt_count` and `gate_retries` and `first_pass` (first-pass rate), `failed_gates` (which gate fails most), `agent_runs`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens` and `cost_usd` (cost, summed from the agent run records, see below), `duration_minutes`, `started_at`, `finished_at`, `factory_id`, and the `pull_request` relation when known.
 
 ## What counts as a failure
 
@@ -154,3 +154,7 @@ Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-ag
 | The whole browser suite (`pnpm test:e2e`)                                                     | no         | yes    | yes, in the image   | yes, the browser shards |
 
 The loop no longer runs the CI check list on the host after the final browser suite: those checks ran in the merger and run again in the pull request's CI, and `pnpm verify:pwa` and `pnpm shots` need a browser the host may lack. "Repo checks" is not part of the deploy gate, so a failure in factory-only code or a repo rule never blocks a production deploy.
+
+## Agent run records
+
+Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) appends one line to `~/factory-runs.jsonl` (`FACTORY_AGENT_RUNS` overrides): ticket (or null), role, attempt, input, output, cache read and cache write tokens summed from the agent's own session file, cost in USD (tokens times the per-model rate in `.sandcastle/agentRuns.ts`), duration, outcome. A run that fails, times out or hits the usage limit is recorded with what its session spent. No Rider data and no secrets are in a record. `pnpm factory status` and the end-of-run summary print the totals per ticket, per role, and per no-ticket role; the Port ticket record reads the same totals.

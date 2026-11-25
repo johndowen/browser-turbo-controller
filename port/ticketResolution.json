@@ -156,8 +156,24 @@
         "title": "Agent runs",
         "type": "number"
       },
+      "input_tokens": {
+        "title": "Input tokens",
+        "type": "number"
+      },
       "output_tokens": {
         "title": "Output tokens",
+        "type": "number"
+      },
+      "cache_read_tokens": {
+        "title": "Cache read tokens",
+        "type": "number"
+      },
+      "cache_write_tokens": {
+        "title": "Cache write tokens",
+        "type": "number"
+      },
+      "cost_usd": {
+        "title": "Cost (USD)",
         "type": "number"
       },
       "first_pass": {

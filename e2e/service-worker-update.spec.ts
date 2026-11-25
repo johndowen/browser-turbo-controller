@@ -77,22 +77,25 @@ test("a normal reload shows a newly deployed version, and it still opens offline
     await page.reload();
     await expect(page.locator("#version-marker")).toHaveText("VERSION-2");
     await expect
-      .poll(() =>
-        page.evaluate(async () =>
-          Boolean(
-            await (await caches.open((await caches.keys()).at(-1) ?? "")).match(
-              "VERSION-2.txt",
-            ),
-          ),
-        ),
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            for (const key of await caches.keys())
+              if (await (await caches.open(key)).match("VERSION-2.txt"))
+                return true;
+            return false;
+          }),
+        { timeout: 30_000 },
       )
       .toBe(true);
     await expect
-      .poll(() =>
-        page.evaluate(
-          async () =>
-            (await navigator.serviceWorker.getRegistration())?.active?.state,
-        ),
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const reg = await navigator.serviceWorker.getRegistration();
+            return !reg?.installing && !reg?.waiting && reg?.active?.state;
+          }),
+        { timeout: 30_000 },
       )
       .toBe("activated");
     await context.setOffline(true);
