@@ -3,6 +3,8 @@ import { formatClock } from "./format.js";
 
 export interface RideMusicQueueProps {
   readonly queue: SoundtrackQueue;
+  readonly audioBlocked?: boolean;
+  readonly onStartSound?: () => void;
 }
 
 const UPCOMING_SHOWN = 5;
@@ -12,12 +14,23 @@ const songName = (s: { title: string | null; artist: string | null }) => ({
   artist: s.artist ?? "Unknown artist",
 });
 
-export function RideMusicQueue({ queue }: RideMusicQueueProps) {
+export function RideMusicQueue({
+  queue,
+  audioBlocked = false,
+  onStartSound,
+}: RideMusicQueueProps) {
   const { now, upcoming } = queue;
   const nowName = now ? songName(now) : null;
   return (
     <section className="ride-queue" aria-label="Soundtrack">
-      {now && nowName ? (
+      {audioBlocked ? (
+        <div className="ride-queue__blocked" role="alert">
+          <p>Your browser is blocking the music. Tap to start the sound.</p>
+          <button type="button" onClick={onStartSound}>
+            Start the sound
+          </button>
+        </div>
+      ) : now && nowName ? (
         <p className="ride-queue__now">
           <span className="ride-queue__label">Now playing</span>
           <strong>{nowName.title}</strong>

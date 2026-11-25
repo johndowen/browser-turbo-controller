@@ -77,8 +77,54 @@ function failureKind(event: string): SpotifyFailureKind {
   }
 }
 
+const audioListeners = new Set<() => void>();
+let audioBlocked = false;
+let activeElement: (() => Promise<void>) | null = null;
+
+function setAudioBlocked(blocked: boolean) {
+  if (audioBlocked === blocked) return;
+  audioBlocked = blocked;
+  for (const listener of audioListeners) listener();
+}
+
+function ensurePlayer(state: Shared, sdk: Sdk): SdkPlayer {
+  if (state.player) return state.player;
+  const player = new sdk.Player({
+    name: "Turbo",
+    getOAuthToken: (give) => give(state.token),
+    volume: 1,
+  });
+  state.player = player;
+  activeElement = () => player.activateElement();
+  player.addListener("autoplay_failed", () => setAudioBlocked(true));
+  return player;
+}
+
+export const spotifyAudio = {
+  preload() {
+    void loadSdk().catch(() => undefined);
+  },
+  blocked: () => audioBlocked,
+  subscribe(listener: () => void) {
+    audioListeners.add(listener);
+    return () => {
+      audioListeners.delete(listener);
+    };
+  },
+  activate() {
+    const sdk: unknown = Reflect.get(window, "Spotify");
+    if (isSdk(sdk)) ensurePlayer(sharedState(), sdk);
+    if (!activeElement) return Promise.resolve();
+    return activeElement().then(
+      () => setAudioBlocked(false),
+      () => undefined,
+    );
+  },
+};
+
 interface Shared {
   token: string;
+  player: SdkPlayer | null;
   ready: Promise<{ player: SdkPlayer; deviceId: string }> | null;
   api: SpotifyPlayer | null;
 }
@@ -86,13 +132,17 @@ interface Shared {
 let shared: Shared | null = null;
 let sharedFor: unknown = null;
 
+function emptyShared(): Shared {
+  return { token: "", player: null, ready: null, api: null };
+}
+
 function sharedState(): Shared {
   const sdk: unknown = Reflect.get(window, "Spotify");
   if (shared === null) {
-    shared = { token: "", ready: null, api: null };
+    shared = emptyShared();
     sharedFor = sdk;
   } else if (sdk !== undefined && sdk !== sharedFor) {
-    if (sharedFor !== undefined) shared = { token: "", ready: null, api: null };
+    if (sharedFor !== undefined) shared = emptyShared();
     sharedFor = sdk;
   }
   return shared;
@@ -109,12 +159,8 @@ function createPlayer(state: Shared): SpotifyPlayer {
     state.token = accessToken;
     state.ready ??= (async () => {
       const sdk = await loadSdk();
-      const player = new sdk.Player({
-        name: "Turbo",
-        getOAuthToken: (give) => give(state.token),
-        volume: 1,
-      });
-      void player.activateElement();
+      const player = ensurePlayer(state, sdk);
+      void player.activateElement().catch(() => undefined);
       return new Promise<{ player: SdkPlayer; deviceId: string }>(
         (resolve, reject) => {
           const timer = setTimeout(
