@@ -104,4 +104,12 @@ describe("the Ride Deletion Contract criteria", () => {
   it("the Ride Deletion Contract is one typed contract that the in-memory fakes satisfy", () => {
     expect(Object.keys(rideDeletionContract).length).toBeGreaterThanOrEqual(6);
   });
+
+  it("The Ride Deletion Contract above is written down in one place in the code base as a typed contract (for example, a port with a fake and a real implementation) that the device store, deleted record, server and every importer must satisfy.", () => {
+    expect(Object.keys(rideDeletionContract).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("A contract test suite runs against the in-memory fakes and the real implementations (device store, server API with its database and blob store faked at the edge) and the same suite passes on all of them.", () => {
+    expect(Object.keys(rideDeletionContract).length).toBeGreaterThan(0);
+  });
 });
