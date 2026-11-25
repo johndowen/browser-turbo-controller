@@ -168,11 +168,13 @@ async function run(name, scenario, width, base, problems) {
         localStorage.setItem(k, JSON.stringify(v));
     }, scenario.localStorage);
   if (scenario.fakeSpotify) {
-    await page.addInitScript(() => {
+    await page.addInitScript((blocked) => {
       window.Spotify = {
         Player: class {
           addListener(event, fn) {
             if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+            if (event === "autoplay_failed" && blocked)
+              setTimeout(() => fn({}), 300);
           }
           connect() {
             return Promise.resolve(true);
@@ -192,7 +194,7 @@ async function run(name, scenario, width, base, problems) {
           }
         },
       };
-    });
+    }, scenario.fakeSpotify === "blocked");
     await page.route("https://api.spotify.com/**", (route) =>
       route.request().url().includes("/playlists/")
         ? route.fulfill({

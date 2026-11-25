@@ -57,6 +57,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { ControlBar } from "./ControlBar.js";
 import {
@@ -109,7 +110,7 @@ import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
-import { browserSpotifyPlayer } from "./spotifyPlayer.js";
+import { browserSpotifyPlayer, spotifyAudio } from "./spotifyPlayer.js";
 import {
   readStepCountdown,
   STEP_COUNTDOWN_CHANGED,
@@ -238,6 +239,11 @@ export function RideScreen({
   );
   const strapToPair = rideStrap(realStrap, useSimulated, sim.strap);
   const [discarded, setDiscarded] = useState(false);
+  const audioBlocked = useSyncExternalStore(
+    spotifyAudio.subscribe,
+    spotifyAudio.blocked,
+    () => false,
+  );
   const [dock, setDock] = useState<Dock>(() => readDock());
   const [dockMoved, setDockMoved] = useState(false);
   const moveDock = (next: Dock) => {
@@ -462,6 +468,9 @@ export function RideScreen({
   }>({ busy: false, problem: null, addError: null });
 
   const service = connectedMusicService({ spotify, appleMusic });
+  useEffect(() => {
+    if (service === "spotify") spotifyAudio.preload();
+  }, [service]);
   const musicStatus = (): PreRideMusicStatus | null => {
     if (!spotify && !appleMusic) return null;
     if (!service) return "not-connected";
@@ -555,6 +564,7 @@ export function RideScreen({
 
   const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
+    if (withMusic) void spotifyAudio.activate();
     let music: RideOptions["music"];
     const unheard = withMusic && status ? silentAtStart() : null;
     if (unheard) {
@@ -940,6 +950,8 @@ export function RideScreen({
           barDock={dock}
           playback={ride.musicPlayback ?? null}
           now={ride.soundtrackQueue?.now ?? null}
+          audioBlocked={audioBlocked && ride.musicState.status === "on"}
+          onStartSound={() => void spotifyAudio.activate()}
           musicOn={ride.musicState.status === "on"}
           onPlay={() => act("Music playing", ride.playMusic())}
           onPause={() => act("Music paused", ride.pauseMusic())}
@@ -964,7 +976,11 @@ export function RideScreen({
           />
 
           {ride.musicState.status === "on" && ride.soundtrackQueue ? (
-            <RideMusicQueue queue={ride.soundtrackQueue} />
+            <RideMusicQueue
+              queue={ride.soundtrackQueue}
+              audioBlocked={audioBlocked}
+              onStartSound={() => void spotifyAudio.activate()}
+            />
           ) : null}
 
           {ride.musicPlayback ? (

@@ -1486,6 +1486,64 @@ test("the layout sweep: the Ride song list fits the width and never pushes the c
   expect(await layoutFaults(page), "Ride with the song list").toEqual([]);
 });
 
+test("the layout sweep: the Ride screen fits the width when the browser blocks the music, and one tap starts the sound", async ({
+  page,
+}) => {
+  await seedStorage(page, {
+    "spotify-sign-in": SIGN_IN,
+    "spotify-music-sources": SOURCES,
+    "music-genre": "rock",
+  });
+  await page.addInitScript(() => {
+    const ok = () => Promise.resolve();
+    Object.assign(window, {
+      Spotify: {
+        Player: class {
+          addListener(event: string, fn: (d: unknown) => void) {
+            if (event === "ready") setTimeout(() => fn({ device_id: "d" }), 0);
+            if (event === "autoplay_failed") setTimeout(() => fn({}), 300);
+          }
+          connect = () => Promise.resolve(true);
+          disconnect = () => {};
+          pause = ok;
+          resume = ok;
+          setVolume = ok;
+          activateElement = ok;
+        },
+      },
+    });
+  });
+  await page.route("https://api.spotify.com/**", (r) => {
+    const url = r.request().url();
+    if (!url.includes("/playlists/"))
+      return r.fulfill({ status: 204, body: "" });
+    const list = url.split("/playlists/")[1]?.split("/")[0];
+    return r.fulfill({
+      json: {
+        items: [1, 2, 3, 4, 5, 6].map((n) => ({
+          item: {
+            id: `${list}-${n}`,
+            name: `Song ${n}`,
+            duration_ms: 120_000,
+            artists: [{ name: `Artist ${n}` }],
+          },
+        })),
+        next: null,
+      },
+    });
+  });
+  await completeSetup(page);
+  await saveWorkout(page, "Short", "Main set\n-30m 60%");
+  await openSimulatedRide(page);
+  const start = page.getByRole("button", { name: "Start sound" });
+  await expect(start).toBeVisible();
+  await expect(page.getByText("Sound is blocked")).toBeVisible();
+  await expect(page.getByText("Now playing")).toHaveCount(0);
+  expect(await layoutFaults(page), "Ride with blocked music").toEqual([]);
+  await start.click();
+  await expect(start).toHaveCount(0);
+});
+
 test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
   page,
 }) => {

@@ -31,6 +31,8 @@ export interface RideMusicDockProps {
   } | null;
   readonly musicOn: boolean;
   readonly disabled?: boolean;
+  readonly audioBlocked?: boolean;
+  readonly onStartSound?: () => void;
   readonly startOpen?: boolean;
   readonly onPlay: () => void;
   readonly onPause: () => void;
@@ -39,6 +41,7 @@ export interface RideMusicDockProps {
 }
 
 function songLine(p: RideMusicDockProps): string {
+  if (p.audioBlocked) return "Sound is blocked";
   if (p.now)
     return `${p.now.title ?? "Song"} · ${p.now.artist ?? "Unknown artist"}`;
   return p.musicOn ? "No song playing" : "Music off";
@@ -210,7 +213,7 @@ export function RideMusicDock(p: RideMusicDockProps) {
         >
           <Icon name="grip" />
         </button>
-        {p.playback ? (
+        {p.playback && !p.audioBlocked ? (
           <Button
             className="ride-dock__btn"
             disabled={p.disabled}
@@ -228,7 +231,16 @@ export function RideMusicDock(p: RideMusicDockProps) {
         >
           {p.playback || p.musicOn ? songLine(p) : "Start music"}
         </button>
-        {p.playback && !stopped ? (
+        {p.audioBlocked ? (
+          <Button
+            className="ride-dock__btn"
+            disabled={p.disabled}
+            onClick={p.onStartSound}
+          >
+            Start sound
+          </Button>
+        ) : null}
+        {p.playback && !stopped && !p.audioBlocked ? (
           <Button
             className="ride-dock__btn"
             disabled={p.disabled}

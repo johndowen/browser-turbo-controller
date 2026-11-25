@@ -153,3 +153,52 @@ describe("the Spotify script loading after the first request", () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 });
+
+describe("iOS Safari blocks audio until a Rider tap", () => {
+  it("shows blocked when autoplay fails and clears it once a tap activates the element", async () => {
+    vi.resetModules();
+    let tapped = false;
+    const listeners = new Map<string, (d: unknown) => void>();
+    class StrictPlayer {
+      connect() {
+        queueMicrotask(() => listeners.get("ready")?.({ device_id: "d" }));
+        return Promise.resolve(true);
+      }
+      disconnect() {}
+      pause() {
+        return Promise.resolve();
+      }
+      resume() {
+        return Promise.resolve();
+      }
+      setVolume() {
+        return Promise.resolve();
+      }
+      activateElement() {
+        tapped = true;
+        return Promise.resolve();
+      }
+      addListener(event: string, l: (d: unknown) => void) {
+        listeners.set(event, l);
+      }
+    }
+    vi.stubGlobal("window", { Spotify: { Player: StrictPlayer } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        listeners.get("autoplay_failed")?.({});
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const { browserSpotifyPlayer: get, spotifyAudio } = await import(
+      "./spotifyPlayer.js"
+    );
+    await spotifyAudio.activate();
+    expect(tapped).toBe(true);
+    await get().play("t", "a", 0);
+    expect(spotifyAudio.blocked()).toBe(true);
+    await spotifyAudio.activate();
+    expect(spotifyAudio.blocked()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
