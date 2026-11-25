@@ -337,13 +337,12 @@ export function RideScreen({
 
   const jumpBeforeBoundary = () => {
     if (!ride) return;
-    const rows = lapTable(ride.state);
+    const leadSeconds = STEP_COUNTDOWN_SECONDS + 1;
     const at = ride.state.workoutSeconds;
-    const ends = rows
-      .map((r) => r.startSeconds + r.durationSeconds)
-      .filter((end) => end - at > STEP_COUNTDOWN_SECONDS + 1);
-    const next = ends[0];
-    if (next !== undefined) run(next - at - (STEP_COUNTDOWN_SECONDS + 1));
+    const next = lapTable(ride.state)
+      .map((row) => row.startSeconds + row.durationSeconds)
+      .find((end) => end - at > leadSeconds);
+    if (next !== undefined) run(next - at - leadSeconds);
   };
 
   const run = (seconds: number) => {
