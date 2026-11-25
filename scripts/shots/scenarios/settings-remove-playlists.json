@@ -4,7 +4,7 @@
       "accessToken": "a",
       "refreshToken": "r",
       "expiresAt": 4102444800000,
-      "scope": "streaming playlist-modify-private playlist-read-private"
+      "scope": "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private"
     },
     "spotify-music-sources": {
       "rock/easy": "p1",
