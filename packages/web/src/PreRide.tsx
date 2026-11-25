@@ -236,6 +236,7 @@ export interface SimulatorProps {
   readonly turboSimulated: boolean;
   readonly onSpeed: (speed: Speed) => void;
   readonly onSkip: (seconds: number) => void;
+  readonly onJumpBeforeStep?: () => void;
   readonly onDevice: (label: string, change: () => void) => void;
   readonly overlay?: boolean;
 }
@@ -267,6 +268,11 @@ export function Simulator(p: SimulatorProps) {
                 </label>
               ))}
               <Button onClick={() => p.onSkip(60)}>+1 min</Button>
+              {p.onJumpBeforeStep ? (
+                <Button onClick={p.onJumpBeforeStep}>
+                  Jump to 6 seconds before the next Step
+                </Button>
+              ) : null}
             </div>
             <Button
               onClick={() =>

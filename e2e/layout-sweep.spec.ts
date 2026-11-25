@@ -1593,7 +1593,7 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });
 });
 
-test("the Ride screen fits the width while the Step countdown shows", async ({
+test("the screen follows the UX standard: the Ride screen fits the width while the Step countdown shows at phone and desktop widths", async ({
   page,
 }) => {
   await completeSetup(page);
