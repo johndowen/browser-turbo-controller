@@ -5,7 +5,10 @@ import {
   type RideServer,
   remainingCopiesNote,
 } from "./index.js";
-import { rideDeletionContract } from "./rideDeletionContract.js";
+import {
+  type ContractWorld,
+  rideDeletionContract,
+} from "./rideDeletionContract.js";
 
 const down: RideServer = {
   upload: async () => {
@@ -25,26 +28,24 @@ const down: RideServer = {
   },
 };
 
-const runScenario = async (name: string) => {
+const freshWorld = (): ContractWorld => {
   const server = fakeRideServer();
-  await rideDeletionContract[name]?.({
+  return {
     server,
     signedOutServer: down,
     empty: async () => server.rows.size === 0 && server.files.size === 0,
-  });
+  };
+};
+
+const runScenario = async (name: string) => {
+  await rideDeletionContract[name]?.(freshWorld());
 };
 
 describe("the Ride Deletion Contract on the in-memory fakes", () => {
-  for (const [name, scenario] of Object.entries(rideDeletionContract)) {
+  for (const [name, scenario] of Object.entries(rideDeletionContract))
     it(name, async () => {
-      const server = fakeRideServer();
-      await scenario({
-        server,
-        signedOutServer: down,
-        empty: async () => server.rows.size === 0 && server.files.size === 0,
-      });
+      await scenario(freshWorld());
     });
-  }
 });
 
 describe("every route leaves a deleted Ride absent", () => {
