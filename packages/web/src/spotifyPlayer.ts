@@ -132,14 +132,17 @@ interface Shared {
 let shared: Shared | null = null;
 let sharedFor: unknown = null;
 
+function emptyShared(): Shared {
+  return { token: "", player: null, ready: null, api: null };
+}
+
 function sharedState(): Shared {
   const sdk: unknown = Reflect.get(window, "Spotify");
   if (shared === null) {
-    shared = { token: "", player: null, ready: null, api: null };
+    shared = emptyShared();
     sharedFor = sdk;
   } else if (sdk !== undefined && sdk !== sharedFor) {
-    if (sharedFor !== undefined)
-      shared = { token: "", player: null, ready: null, api: null };
+    if (sharedFor !== undefined) shared = emptyShared();
     sharedFor = sdk;
   }
   return shared;

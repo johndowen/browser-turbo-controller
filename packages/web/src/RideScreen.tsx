@@ -244,6 +244,7 @@ export function RideScreen({
     spotifyAudio.blocked,
     () => false,
   );
+  const startSound = () => void spotifyAudio.activate();
   const [dock, setDock] = useState<Dock>(() => readDock());
   const [dockMoved, setDockMoved] = useState(false);
   const moveDock = (next: Dock) => {
@@ -564,7 +565,7 @@ export function RideScreen({
 
   const start = async (withMusic = true) => {
     if (source.kind !== "new") return;
-    if (withMusic) void spotifyAudio.activate();
+    if (withMusic) startSound();
     let music: RideOptions["music"];
     const unheard = withMusic && status ? silentAtStart() : null;
     if (unheard) {
@@ -951,7 +952,7 @@ export function RideScreen({
           playback={ride.musicPlayback ?? null}
           now={ride.soundtrackQueue?.now ?? null}
           audioBlocked={audioBlocked && ride.musicState.status === "on"}
-          onStartSound={() => void spotifyAudio.activate()}
+          onStartSound={startSound}
           musicOn={ride.musicState.status === "on"}
           onPlay={() => act("Music playing", ride.playMusic())}
           onPause={() => act("Music paused", ride.pauseMusic())}
@@ -979,7 +980,7 @@ export function RideScreen({
             <RideMusicQueue
               queue={ride.soundtrackQueue}
               audioBlocked={audioBlocked}
-              onStartSound={() => void spotifyAudio.activate()}
+              onStartSound={startSound}
             />
           ) : null}
 
