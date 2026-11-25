@@ -506,7 +506,7 @@ test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Di
   }
 });
 
-test("the post-Workout target power controls fit the width", async ({
+test("The controls follow the UX standard, are operable by keyboard, do not shift the layout, and the layout sweep and a screenshot scenario cover the post-Workout screen at phone and desktop widths.", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });

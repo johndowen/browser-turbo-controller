@@ -20,7 +20,7 @@ async function endWorkout(page: Page) {
   await page.clock.fastForward("01:10");
 }
 
-test("after the Workout the Rider sets any target power and the Simulator receives it", async ({
+test("Works with the Simulator in developer mode: a browser test finishes a short Workout with the Simulator, then raises the target well above 25% of 50 W and checks the Simulator receives it.", async ({
   page,
 }) => {
   await endWorkout(page);

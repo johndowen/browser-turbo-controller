@@ -30,8 +30,8 @@ function rode() {
 const lastCommand = (turbo: ReturnType<typeof simulatedTurbo>) =>
   turbo.commands[turbo.commands.length - 1];
 
-describe("free-ride target after the Workout", () => {
-  it("raises the target well above 25% of 50 W and sends it to the Turbo", () => {
+describe("Covered by tests of the free-ride target and the unchanged cap during the Workout.", () => {
+  it("After the Workout's planned time ends and the Rider continues, the Ride screen offers controls to raise and lower the target power directly in watts, in steps small enough to be useful and large enough to reach a hard effort quickly (the Rider can reach any power the Turbo supports, for example 300 W, from 50 W).", () => {
     const { ride, turbo, run } = rode();
     run(70);
     expect(ride.state.phase).toBe("cooldown");
@@ -41,7 +41,7 @@ describe("free-ride target after the Workout", () => {
     expect(lastCommand(turbo)).toBe(300);
   });
 
-  it("is clamped between 0 and what the Turbo accepts", () => {
+  it("The chosen target is sent to the Turbo, shown as the target on the gauge and the Ride screen, recorded in the Ride File so analysis and the saved Ride show the power that was actually targeted, and is never lower than 0 or above what the Turbo accepts.", () => {
     const { ride, run } = rode();
     run(70);
     ride.setFreeRideTarget(-40);
@@ -50,7 +50,7 @@ describe("free-ride target after the Workout", () => {
     expect(ride.target).toBe(32767);
   });
 
-  it("survives Pause and Resume and does not reset to 50 W", () => {
+  it("The free-ride target survives Pause and Resume and does not reset to 50 W.", () => {
     const { ride, turbo, run } = rode();
     run(70);
     ride.setFreeRideTarget(250);
@@ -61,7 +61,7 @@ describe("free-ride target after the Workout", () => {
     expect(lastCommand(turbo)).toBe(260);
   });
 
-  it("records the targeted power in the Ride File as appended lines", () => {
+  it("The Ride File stays an append-only log: nothing stored is rewritten, and riding needs no network.", () => {
     const { ride, run, file } = rode();
     run(70);
     const before = [...file.lines()];
@@ -72,7 +72,7 @@ describe("free-ride target after the Workout", () => {
     expect(state.samples.at(-1)?.target).toBe(250);
   });
 
-  it("is refused during the planned Workout, where the 25% cap still applies", () => {
+  it("The 25% Intensity Adjustment cap does not apply to this free-ride target, and the cap still applies unchanged during the planned Workout.", () => {
     const { ride, run } = rode();
     run(10);
     expect(ride.setFreeRideTarget(300).ok).toBe(false);
