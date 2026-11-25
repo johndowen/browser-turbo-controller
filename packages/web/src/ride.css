@@ -142,6 +142,12 @@
   padding: var(--space-2) var(--space-3);
   text-align: center;
 }
+button.ride-pill--button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  width: 100%;
+}
 .ride-pill b {
   display: block;
   font-size: var(--text-xl);

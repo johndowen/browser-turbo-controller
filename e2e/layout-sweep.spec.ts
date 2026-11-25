@@ -369,6 +369,9 @@ test("the Ride summary fits the width showing kJ and calories together", async (
   await page.evaluate(() => localStorage.setItem("turbo-energy-unit", "both"));
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
+  await expect(
+    page.getByRole("button", { name: /^Work in kJ \/ kcal/ }),
+  ).toBeVisible();
   await expect(page.getByText("Work", { exact: true })).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, kJ and kcal").toEqual([]);
 });

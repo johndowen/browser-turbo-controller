@@ -58,6 +58,7 @@ export {
   ENERGY_UNITS,
   type EnergyUnit,
   formatEnergy,
+  nextEnergyUnit,
 } from "./energy.js";
 export { exportFit } from "./fit.js";
 export {

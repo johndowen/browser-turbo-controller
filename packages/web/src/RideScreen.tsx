@@ -77,7 +77,7 @@ import {
 } from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
-import { readEnergyUnit } from "./energySetting.js";
+import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
@@ -1022,6 +1022,7 @@ function RideStatus({
   simulator: ReactNode;
   thresholdHeartRate: number | null;
 }) {
+  const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
   const total = state.plan.durationSeconds;
@@ -1184,7 +1185,11 @@ function RideStatus({
       <SummaryStrip
         averagePower={number(live.averagePower)}
         workKj={live.averagePower === null ? null : live.workKj}
-        energyUnit={readEnergyUnit()}
+        energyUnit={energyUnit}
+        onCycleEnergy={(next) => {
+          saveEnergyUnit(next);
+          setEnergyUnit(next);
+        }}
         load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
         plannedLoad={
           live.plannedLoad === null

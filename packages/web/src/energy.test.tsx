@@ -29,13 +29,28 @@ describe("energy setting", () => {
     const both = renderToStaticMarkup(
       <SummaryStrip {...base} workKj={500} energyUnit="both" />,
     );
-    expect(both).toContain("500 / 498");
+    expect(both).toContain("500 / 543");
     expect(both).toContain("est.");
     const kcal = renderToStaticMarkup(
       <SummaryStrip {...base} workKj={500} energyUnit="kcal" />,
     );
-    expect(kcal).toContain("498");
+    expect(kcal).toContain("543");
     expect(kcal).not.toContain(">kJ<");
+  });
+
+  it("the Work tile is a button naming the unit and that it changes", () => {
+    const html = renderToStaticMarkup(
+      <SummaryStrip
+        averagePower="200"
+        load="50"
+        plannedLoad=""
+        workKj={500}
+        energyUnit="kcal"
+        onCycleEnergy={() => {}}
+      />,
+    );
+    expect(html).toContain("<button");
+    expect(html).toContain("Work in kcal (est.). Activate to change the unit.");
   });
 
   it("editor and history text defaults to kJ", () => {

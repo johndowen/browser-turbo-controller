@@ -1,4 +1,4 @@
-import { type EnergyUnit, formatEnergy } from "@turbo/core";
+import { type EnergyUnit, formatEnergy, nextEnergyUnit } from "@turbo/core";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { Button } from "./components.js";
@@ -38,21 +38,33 @@ export interface SummaryStripProps {
   readonly averagePower: string;
   readonly workKj: number | null;
   readonly energyUnit?: EnergyUnit;
+  readonly onCycleEnergy?: (next: EnergyUnit) => void;
   readonly load: string;
   readonly plannedLoad: string;
 }
 
 export function SummaryStrip(p: SummaryStripProps) {
-  const work =
-    p.workKj === null ? null : formatEnergy(p.workKj, p.energyUnit ?? "kj");
+  const work = formatEnergy(p.workKj ?? 0, p.energyUnit ?? "kj");
+  const workValue = p.workKj === null ? PLACEHOLDER : work.value;
   return (
     <section className="ride-pills ride-summary" aria-label="Ride summary">
       <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
-      <ReadoutTile
-        label="Work"
-        value={work === null ? PLACEHOLDER : work.value}
-        unit={work === null ? "kJ" : work.unit}
-      />
+      {p.onCycleEnergy === undefined ? (
+        <ReadoutTile label="Work" value={workValue} unit={work.unit} />
+      ) : (
+        <button
+          type="button"
+          className="ride-pill ride-pill--button"
+          aria-label={`Work in ${work.unit}. Activate to change the unit.`}
+          onClick={() =>
+            p.onCycleEnergy?.(nextEnergyUnit(p.energyUnit ?? "kj"))
+          }
+        >
+          <span className="ride-pill-label">Work</span>
+          <b>{workValue}</b>
+          <span className="ride-pill-unit">{work.unit}</span>
+        </button>
+      )}
       <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
     </section>
   );
