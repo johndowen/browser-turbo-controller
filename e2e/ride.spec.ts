@@ -495,6 +495,24 @@ test("the Ride just finished is in view in the List with its Download .fit butto
   ).toBeInViewport();
 });
 
+test("each Ride's actions in the Calendar List are visible without sideways scrolling at phone width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await finishAndOpenCalendar(page);
+  const list = page.locator(".history").first();
+  const sideways = await list.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(sideways).toBeLessThanOrEqual(0);
+  for (const name of ["Open", "Download .fit", "Delete…"]) {
+    const box = await page
+      .getByRole("button", { name, exact: true })
+      .first()
+      .boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    expect(box && box.x >= 0 && box.x + box.width <= width, name).toBe(true);
+  }
+});
+
 test("following the link does not change the Rider's default Calendar view", async ({
   page,
 }) => {

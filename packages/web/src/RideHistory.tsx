@@ -176,7 +176,7 @@ export function RideHistory({
         </EmptyState>
       ) : null}
       {rides && rides.length > 0 ? (
-        <table>
+        <table className="history-rides">
           <thead>
             <tr>
               <th align="left">Date</th>
@@ -194,15 +194,21 @@ export function RideHistory({
                 uploadState && uploadState !== "busy" ? uploadState : null;
               return (
                 <tr key={r.id}>
-                  <td>{when(r.startedAt)}</td>
-                  <td>
+                  <td data-label="Date">{when(r.startedAt)}</td>
+                  <td data-label="Workout">
                     {r.name}
                     <DuplicateNote ride={r} rides={rides} />
                   </td>
-                  <td align="right">{formatDuration(r.durationSeconds)}</td>
-                  <td align="right">{num(r.load)}</td>
-                  <td align="right">{num(r.plannedLoad)}</td>
-                  <td>
+                  <td align="right" data-label="Duration">
+                    {formatDuration(r.durationSeconds)}
+                  </td>
+                  <td align="right" data-label="Load">
+                    {num(r.load)}
+                  </td>
+                  <td align="right" data-label="Planned Load">
+                    {num(r.plannedLoad)}
+                  </td>
+                  <td className="history-actions">
                     <button type="button" onClick={() => void show(r.id)}>
                       Open
                     </button>{" "}
