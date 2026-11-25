@@ -1,17 +1,20 @@
 import {
   type Analysis,
+  deleteConfirmation,
   deleteOutdoorRide,
   enterOutdoorLoad,
   type Library,
   type LoadSource,
   MAX_ENTERED_LOAD,
-  markRideDeleted,
   type RideFileStore,
+  rideDeletion,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { deletedRides } from "./deletedRides.js";
+import { isSignedIn } from "./signedIn.js";
+import { syncNow } from "./syncStatus.js";
 
 export const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;
@@ -53,13 +56,16 @@ export function OutdoorRidePanel({
   const remove = async () => {
     if (
       !(await askConfirm(
-        `Delete the Ride "${analysis.name}"? It will be removed from the Calendar and Fitness and cannot be recovered.`,
+        deleteConfirmation(analysis.name, "this date", await isSignedIn()),
       ))
     )
       return;
     const result = await deleteOutdoorRide(rideFiles, id);
     if (result.ok) {
-      markRideDeleted(deletedRides, id);
+      await rideDeletion({ store: rideFiles, deleted: deletedRides }).remove(
+        id,
+      );
+      syncNow();
       onDeleted();
     } else setError(result.message);
   };

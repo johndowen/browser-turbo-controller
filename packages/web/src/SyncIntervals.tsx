@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
+import { deletedRides } from "./deletedRides.js";
 import { BrowserStorageError, getFromIntervals } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
 
@@ -140,7 +141,7 @@ export function SyncIntervals({
           source,
           { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
           rideFiles,
-          { cancel: token, onProgress: setProgress },
+          { cancel: token, onProgress: setProgress, deleted: deletedRides },
         ),
       );
       onSynced();

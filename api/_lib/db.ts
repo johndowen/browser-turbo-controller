@@ -161,6 +161,12 @@ export const neonRidesDb = (url: string): RidesDb => {
     pointer text not null,
     primary key (user_id, id)
   )`;
+  const deletedReady = sql`create table if not exists rider_deleted_rides (
+    user_id text not null,
+    id text not null,
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
   const toRow = (r: Record<string, unknown>) => ({
     id: String(r.id),
     startedAt: Number(r.started_at),
@@ -194,6 +200,23 @@ export const neonRidesDb = (url: string): RidesDb => {
           ${row.load}, ${row.source}, ${row.name}, ${row.pointer})
         on conflict (user_id, id) do nothing`;
     },
+    async deleteRide(userId, id) {
+      await ready;
+      await sql`delete from rider_rides where user_id = ${userId} and id = ${id}`;
+    },
+    async markDeleted(userId, id, at) {
+      await deletedReady;
+      await sql`
+        insert into rider_deleted_rides (user_id, id, at)
+        values (${userId}, ${id}, ${at})
+        on conflict (user_id, id) do nothing`;
+    },
+    async listDeleted(userId) {
+      await deletedReady;
+      const rows = await sql`
+        select id from rider_deleted_rides where user_id = ${userId}`;
+      return rows.map((r) => String(r.id));
+    },
     async allPointers() {
       await ready;
       const rows = await sql`select pointer from rider_rides`;
@@ -207,6 +230,7 @@ const RIDER_TABLES = [
   "rider_workouts",
   "rider_plans",
   "rider_rides",
+  "rider_deleted_rides",
   "riders",
 ] as const;
 

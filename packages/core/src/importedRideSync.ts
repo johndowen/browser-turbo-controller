@@ -7,34 +7,22 @@ import {
   type RideFingerprint,
   readOutdoorRide,
 } from "./outdoorStore.js";
-import type { DeletedRides, RideFileStore } from "./ridefile.js";
+import {
+  type DeletedRides,
+  importedServerId,
+  isImportedServerId,
+  isRideDeleted,
+  type RideFileStore,
+} from "./ridefile.js";
 import {
   type RideInfo,
   type RideServer,
+  reconcileDeletions,
   rideInfoFingerprint,
 } from "./rideSync.js";
 import { backoffMs } from "./settingsSync.js";
 
-export const IMPORTED_PREFIX = "imp_";
 const MAX_NAME = 200;
-
-export function importedServerId(localId: string): string {
-  let a = 0x811c9dc5;
-  let b = 5381;
-  let c = 0x9747b28c;
-  for (let i = 0; i < localId.length; i++) {
-    const code = localId.charCodeAt(i);
-    a = Math.imul(a ^ code, 0x01000193) >>> 0;
-    b = (Math.imul(b, 33) ^ code) >>> 0;
-    c = Math.imul(c ^ code, 0x85ebca6b) >>> 0;
-    c = (c ^ (c >>> 13)) >>> 0;
-  }
-  const hex = (n: number) => n.toString(16).padStart(8, "0");
-  return `${IMPORTED_PREFIX}${hex(a)}${hex(b)}${hex(c)}`;
-}
-
-export const isImportedServerId = (id: string): boolean =>
-  id.startsWith(IMPORTED_PREFIX);
 
 export class ImportedRideSync {
   private running: Promise<boolean> | null = null;
@@ -65,17 +53,26 @@ export class ImportedRideSync {
   }
 
   private async run(server: RideServer): Promise<boolean> {
-    const listed = await server.list();
+    let ok = true;
+    if (this.deleted)
+      ok = await reconcileDeletions(this.store, this.deleted, server);
+    const listed = (await server.list()).filter(
+      (r) => !this.deleted?.has(r.id),
+    );
     const remote = new Set(listed.map((r) => r.id).filter(isImportedServerId));
     const seen: RideFingerprint[] = await listRides(this.store);
     const localIds = (await this.store.ids()).filter(isOutdoorRideId);
     const stored = new Set(localIds);
     const known = new Set<string>();
-    let ok = true;
     for (const id of localIds) {
       const serverId = importedServerId(id);
       known.add(serverId);
-      if (remote.has(serverId) || this.refused.has(serverId)) continue;
+      if (
+        remote.has(serverId) ||
+        this.refused.has(serverId) ||
+        (this.deleted && isRideDeleted(this.deleted, id))
+      )
+        continue;
       const lines = await this.store.read(id);
       const ride = readOutdoorRide(lines);
       if (!ride) continue;
@@ -128,9 +125,4 @@ export class ImportedRideSync {
     }
     return ok;
   }
-}
-
-export function markRideDeleted(deleted: DeletedRides, id: string): void {
-  deleted.add(id);
-  deleted.add(importedServerId(id));
 }

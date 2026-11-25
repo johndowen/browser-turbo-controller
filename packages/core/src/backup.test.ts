@@ -4,6 +4,8 @@ import {
   backupChunks,
   deleteAllData,
   Library,
+  markRideDeleted,
+  memoryDeletedRides,
   memoryLibraryStore,
   memoryRideFileStore,
   parseBackup,
@@ -115,6 +117,16 @@ describe("restore", () => {
     if (!r.ok) throw new Error(r.message);
     return r.backup;
   };
+
+  it("a backup restore does not bring a deleted Ride back", async () => {
+    const text = await backup(await setup());
+    const library = await Library.open(memoryLibraryStore(), () => "x");
+    const rides = memoryRideFileStore();
+    const deleted = memoryDeletedRides();
+    markRideDeleted(deleted, "r1");
+    await restoreBackup(parse(text), { library, rides, deleted });
+    expect(await rides.ids()).toEqual(["r2"]);
+  });
 
   it("a backup then restore round trip loses nothing", async () => {
     const source = await setup();

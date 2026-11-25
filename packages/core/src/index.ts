@@ -266,10 +266,15 @@ export {
   type TrackEnd,
   targetPower,
 } from "./ride.js";
+export * from "./rideDeletion.js";
 export {
   type DeletedRides,
   findInterruptedRide,
   type InterruptedRide,
+  importedServerId,
+  isImportedServerId,
+  isRideDeleted,
+  markRideDeleted,
   memoryDeletedRides,
   memoryRideFileStore,
   type RideFileStore,
