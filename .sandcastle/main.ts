@@ -628,12 +628,10 @@ try {
                 portReporter.progress(call.name, Number(issue.id));
                 return result;
               },
-              gateInput: () => {
-                return {
-                  issueId: issue.id,
-                  redRuns: redRunsFor(issue.branch, issue.id),
-                };
-              },
+              gateInput: () => ({
+                issueId: issue.id,
+                redRuns: redRunsFor(issue.branch, issue.id),
+              }),
             },
             issue,
           );
