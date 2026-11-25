@@ -13,8 +13,8 @@ export const WORKOUT_TYPES: readonly Zone[] = [
   ...ZONES.slice(3),
 ];
 
-export function starterType(starter: { readonly type: string }): Zone | null {
-  return WORKOUT_TYPES.find((t) => t.id === starter.type) ?? null;
+export function workoutType(typeId: string): Zone | null {
+  return WORKOUT_TYPES.find((t) => t.id === typeId) ?? null;
 }
 
 const MAIN_ZONE_SHARE = 0.1;

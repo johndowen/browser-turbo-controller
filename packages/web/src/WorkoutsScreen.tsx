@@ -11,8 +11,8 @@ import {
   planWorkout,
   STARTER_WORKOUTS,
   type StoredWorkout,
-  starterType,
   WORKOUT_TYPES,
+  workoutType,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
@@ -428,7 +428,7 @@ export function WorkoutsScreen({
             const s = summarise(c.text, ftp, thresholdHeartRate);
             const zone =
               c.typeId !== undefined
-                ? starterType({ type: c.typeId })
+                ? workoutType(c.typeId)
                 : mainZone(c.text, ftp, thresholdHeartRate);
             const heartRate = hasHeartRateStep(c.text, thresholdHeartRate);
             return (
