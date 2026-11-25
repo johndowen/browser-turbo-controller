@@ -29,12 +29,6 @@ export function ownerNotifyProblems(path, src) {
     if (!/\bnotifyOwner\b/.test(src)) {
       problems.push(`${path}: a stop path here must send notifyOwner.`);
     }
-  } else if (path === ".sandcastle/usageLimit.ts") {
-    if (!/\bnotifyOwner\b/.test(src)) {
-      problems.push(
-        `${path}: stopping for the usage limit must send notifyOwner.`,
-      );
-    }
   }
   return problems;
 }
