@@ -66,10 +66,7 @@
     text-align: left;
     overflow-wrap: anywhere;
   }
-  .history-rides
-    td[data-label]:not([data-label="Date"]):not(
-      [data-label="Workout"]
-    )::before {
+  .history-rides td[data-label]::before {
     content: attr(data-label) ": ";
     color: var(--color-muted);
   }

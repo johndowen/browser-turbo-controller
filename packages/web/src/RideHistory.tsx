@@ -194,8 +194,8 @@ export function RideHistory({
                 uploadState && uploadState !== "busy" ? uploadState : null;
               return (
                 <tr key={r.id}>
-                  <td data-label="Date">{when(r.startedAt)}</td>
-                  <td data-label="Workout">
+                  <td>{when(r.startedAt)}</td>
+                  <td>
                     {r.name}
                     <DuplicateNote ride={r} rides={rides} />
                   </td>
