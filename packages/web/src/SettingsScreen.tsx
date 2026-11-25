@@ -1,10 +1,8 @@
 import {
   AppleMusicAccount,
   backupChunks,
-  CALORIES_ESTIMATE_NOTE,
   type Devices,
   deleteAllData,
-  ENERGY_UNITS,
   type Library,
   type MusicSourceStore,
   parseBackup,
@@ -24,11 +22,6 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, PageHeader, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
-import {
-  ENERGY_LABELS,
-  readEnergyUnit,
-  saveEnergyUnit,
-} from "./energySetting.js";
 import {
   crashReportsEnabled,
   setCrashReportsEnabled,
@@ -173,30 +166,6 @@ function TimerSizeChoice() {
           {TIMER_SIZE_LABELS[choice]}
         </label>
       ))}
-    </fieldset>
-  );
-}
-
-function EnergyUnitChoice() {
-  const [unit, setUnit] = useState(() => readEnergyUnit());
-  return (
-    <fieldset className="settings__choices">
-      <legend>Show work as</legend>
-      {ENERGY_UNITS.map((choice) => (
-        <label key={choice} className="settings__choice">
-          <input
-            type="radio"
-            name="energy-unit"
-            checked={unit === choice}
-            onChange={() => {
-              saveEnergyUnit(choice);
-              setUnit(choice);
-            }}
-          />{" "}
-          {ENERGY_LABELS[choice]}
-        </label>
-      ))}
-      <p className="muted">{CALORIES_ESTIMATE_NOTE}</p>
     </fieldset>
   );
 }
@@ -442,7 +411,6 @@ export function SettingsScreen({
               </fieldset>
               <TimerSizeChoice />
               <StepCountdownChoice />
-              <EnergyUnitChoice />
             </Section>
             <Section title="Connections" open={connectionsOpen}>
               <p className="muted">

@@ -44,3 +44,36 @@
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
+
+@media (max-width: 600px) {
+  .history-rides,
+  .history-rides tbody,
+  .history-rides tr,
+  .history-rides td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .history-rides thead {
+    display: none;
+  }
+  .history-rides tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-track);
+  }
+  .history-rides td {
+    border-bottom: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .history-rides td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--color-muted);
+  }
+  .history-rides td.history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+}

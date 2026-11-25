@@ -16,6 +16,7 @@ import {
   isOutdoorRideId,
   type Library,
   listRides,
+  markRideDeleted,
   type RideFileStore,
   type RideSummary,
   uploadRide,
@@ -28,6 +29,7 @@ import {
 } from "./coachLog.js";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
+import { deletedRides } from "./deletedRides.js";
 import {
   formatClock,
   formatDuration,
@@ -70,12 +72,14 @@ export function RideHistory({
   refreshKey,
   onStartRide,
   onOpenChange,
+  onChanged,
 }: {
   rideFiles: RideFileStore;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
   onOpenChange?: (open: boolean) => void;
+  onChanged?: () => void;
 }) {
   const [rides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -143,11 +147,13 @@ export function RideHistory({
       ))
     )
       return;
+    markRideDeleted(deletedRides, ride.id);
     rideFiles.file(ride.id).clear();
     clearCoachLog(ride.id);
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
     setVersion((v) => v + 1);
+    onChanged?.();
   };
 
   if (open)
@@ -176,7 +182,7 @@ export function RideHistory({
         </EmptyState>
       ) : null}
       {rides && rides.length > 0 ? (
-        <table>
+        <table className="history-rides">
           <thead>
             <tr>
               <th align="left">Date</th>
@@ -199,10 +205,16 @@ export function RideHistory({
                     {r.name}
                     <DuplicateNote ride={r} rides={rides} />
                   </td>
-                  <td align="right">{formatDuration(r.durationSeconds)}</td>
-                  <td align="right">{num(r.load)}</td>
-                  <td align="right">{num(r.plannedLoad)}</td>
-                  <td>
+                  <td align="right" data-label="Duration">
+                    {formatDuration(r.durationSeconds)}
+                  </td>
+                  <td align="right" data-label="Load">
+                    {num(r.load)}
+                  </td>
+                  <td align="right" data-label="Planned Load">
+                    {num(r.plannedLoad)}
+                  </td>
+                  <td className="history-actions">
                     <button type="button" onClick={() => void show(r.id)}>
                       Open
                     </button>{" "}

@@ -7,7 +7,7 @@ import {
   type RideFingerprint,
   readOutdoorRide,
 } from "./outdoorStore.js";
-import type { RideFileStore } from "./ridefile.js";
+import type { DeletedRides, RideFileStore } from "./ridefile.js";
 import {
   type RideInfo,
   type RideServer,
@@ -41,7 +41,10 @@ export class ImportedRideSync {
   private failures = 0;
   private readonly refused = new Set<string>();
 
-  constructor(private readonly store: RideFileStore) {}
+  constructor(
+    private readonly store: RideFileStore,
+    private readonly deleted?: DeletedRides,
+  ) {}
 
   get retryInMs(): number {
     return backoffMs(this.failures);
@@ -101,7 +104,12 @@ export class ImportedRideSync {
     }
     for (const info of listed) {
       const serverId = info.id;
-      if (!remote.has(serverId) || known.has(serverId)) continue;
+      if (
+        !remote.has(serverId) ||
+        known.has(serverId) ||
+        this.deleted?.has(serverId)
+      )
+        continue;
       const incoming = rideInfoFingerprint(info);
       if (seen.some((t) => isSameRide(t, incoming))) continue;
       try {
@@ -109,7 +117,7 @@ export class ImportedRideSync {
         const ride = lines && readOutdoorRide(lines);
         if (!lines || !ride) continue;
         const id = outdoorRideId(ride);
-        if (stored.has(id)) continue;
+        if (stored.has(id) || this.deleted?.has(id)) continue;
         const file = this.store.file(id);
         for (const line of lines) file.append(line);
         stored.add(id);
@@ -120,4 +128,9 @@ export class ImportedRideSync {
     }
     return ok;
   }
+}
+
+export function markRideDeleted(deleted: DeletedRides, id: string): void {
+  deleted.add(id);
+  deleted.add(importedServerId(id));
 }

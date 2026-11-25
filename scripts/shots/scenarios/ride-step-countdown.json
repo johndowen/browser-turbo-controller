@@ -7,7 +7,7 @@
     {
       "type": {
         "css": "#workout-text",
-        "text": "Warmup\n-8s 50%\n\nMain\n-10m 110%"
+        "text": "Warmup\n-10m 50%\n\nTempo\n-10m 83%"
       }
     },
     { "click": "Save" },
@@ -17,7 +17,9 @@
     { "click": "Ride without music" },
     { "click": { "css": ".ride-statusbar summary" } },
     { "click": "Start pedalling" },
-    { "wait": 5000 },
+    { "wait": 3000 },
+    { "click": "Jump to 6 seconds before the next Step" },
+    { "wait": 2000 },
     { "shot": "ride-step-countdown" }
   ]
 }

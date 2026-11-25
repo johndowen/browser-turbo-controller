@@ -1,44 +1,15 @@
 {
   "steps": [
-    {
-      "click": "Settings"
-    },
-    {
-      "click": {
-        "css": "summary:has(h3:text-is('Appearance'))"
-      }
-    },
-    {
-      "click": { "css": "label:has-text(\"Both\")" }
-    },
-    {
-      "shot": "settings-energy-unit"
-    },
-    {
-      "click": "Workouts"
-    },
-    {
-      "click": "Mine"
-    },
-    {
-      "click": {
-        "css": ".card--select"
-      }
-    },
-    {
-      "click": "Ride"
-    },
-    {
-      "click": "Use simulated Turbo"
-    },
-    {
-      "click": "Start Ride"
-    },
-    {
-      "click": "Ride without music"
-    },
-    {
-      "shot": "ride-energy-both"
-    }
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "shot": "ride-energy-kj" },
+    { "click": { "css": "button.ride-pill--button" } },
+    { "click": { "css": "button.ride-pill--button" } },
+    { "shot": "ride-energy-both" }
   ]
 }

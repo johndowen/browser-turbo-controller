@@ -58,6 +58,7 @@ export {
   ENERGY_UNITS,
   type EnergyUnit,
   formatEnergy,
+  nextEnergyUnit,
 } from "./energy.js";
 export { exportFit } from "./fit.js";
 export {
@@ -263,8 +264,10 @@ export {
   targetPower,
 } from "./ride.js";
 export {
+  type DeletedRides,
   findInterruptedRide,
   type InterruptedRide,
+  memoryDeletedRides,
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";

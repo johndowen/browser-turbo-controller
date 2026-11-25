@@ -37,6 +37,7 @@ import {
   type RideState,
   remoteStatus,
   type SpotifyAccount,
+  STEP_COUNTDOWN_SECONDS,
   shouldOfferMissingPlaylists,
   simulatedHeartRateStrap,
   simulatedTurbo,
@@ -76,7 +77,7 @@ import {
 } from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
-import { readEnergyUnit } from "./energySetting.js";
+import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
@@ -107,7 +108,10 @@ import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer } from "./spotifyPlayer.js";
-import { readStepCountdown } from "./stepCountdownSetting.js";
+import {
+  readStepCountdown,
+  STEP_COUNTDOWN_CHANGED,
+} from "./stepCountdownSetting.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -331,13 +335,34 @@ export function RideScreen({
     setSpeed(next);
   };
 
+  const jumpBeforeBoundary = () => {
+    if (!ride) return;
+    const leadSeconds = STEP_COUNTDOWN_SECONDS + 1;
+    const at = ride.state.workoutSeconds;
+    const next = lapTable(ride.state)
+      .map((row) => row.startSeconds + row.durationSeconds)
+      .find((end) => end - at > leadSeconds);
+    if (next !== undefined) run(next - at - leadSeconds);
+  };
+
   const run = (seconds: number) => {
     sim.skip(seconds * 1000);
     update();
     refresh();
   };
 
-  const [countdownOn] = useState(() => readStepCountdown());
+  const [countdownOn, setCountdownOn] = useState(() => readStepCountdown());
+  useEffect(() => {
+    const sync = () => setCountdownOn(readStepCountdown());
+    window.addEventListener(STEP_COUNTDOWN_CHANGED, sync);
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener(STEP_COUNTDOWN_CHANGED, sync);
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
   const countdown =
     countdownOn && ride && !discarded && ride.state
       ? stepCountdown(ride.state)
@@ -726,6 +751,7 @@ export function RideScreen({
       turboSimulated
       onSpeed={changeSpeed}
       onSkip={run}
+      onJumpBeforeStep={jumpBeforeBoundary}
       onDevice={device}
     />
   );
@@ -996,6 +1022,7 @@ function RideStatus({
   simulator: ReactNode;
   thresholdHeartRate: number | null;
 }) {
+  const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
   const total = state.plan.durationSeconds;
@@ -1158,7 +1185,11 @@ function RideStatus({
       <SummaryStrip
         averagePower={number(live.averagePower)}
         workKj={live.averagePower === null ? null : live.workKj}
-        energyUnit={readEnergyUnit()}
+        energyUnit={energyUnit}
+        onCycleEnergy={(next) => {
+          saveEnergyUnit(next);
+          setEnergyUnit(next);
+        }}
         load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
         plannedLoad={
           live.plannedLoad === null

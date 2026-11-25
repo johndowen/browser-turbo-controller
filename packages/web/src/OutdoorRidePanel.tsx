@@ -5,11 +5,13 @@ import {
   type Library,
   type LoadSource,
   MAX_ENTERED_LOAD,
+  markRideDeleted,
   type RideFileStore,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
+import { deletedRides } from "./deletedRides.js";
 
 export const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;
@@ -56,8 +58,10 @@ export function OutdoorRidePanel({
     )
       return;
     const result = await deleteOutdoorRide(rideFiles, id);
-    if (result.ok) onDeleted();
-    else setError(result.message);
+    if (result.ok) {
+      markRideDeleted(deletedRides, id);
+      onDeleted();
+    } else setError(result.message);
   };
 
   return (

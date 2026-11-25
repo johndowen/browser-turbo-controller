@@ -7,12 +7,6 @@ export interface EnergyStorage {
   setItem(key: string, value: string): void;
 }
 
-export const ENERGY_LABELS: Record<EnergyUnit, string> = {
-  kj: "Kilojoules",
-  kcal: "Calories (estimate)",
-  both: "Both",
-};
-
 function deviceStorage(): EnergyStorage | null {
   try {
     return localStorage;

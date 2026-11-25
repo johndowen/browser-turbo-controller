@@ -153,6 +153,7 @@ export function CalendarView({
           refreshKey={`${String(refreshKey)}:${version}`}
           onStartRide={onStartRide}
           onOpenChange={setListOpen}
+          onChanged={() => setVersion((v) => v + 1)}
         />
       ) : (
         <>

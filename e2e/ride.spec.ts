@@ -495,6 +495,59 @@ test("the Ride just finished is in view in the List with its Download .fit butto
   ).toBeInViewport();
 });
 
+test("a browser test deletes a duplicate Ride in the list, switches to the calendar, waits past the previous delay, and asserts the Ride is still absent, in the calendar list mode and weeks mode", async ({
+  page,
+}) => {
+  await finishAndOpenCalendar(page);
+  await page.getByRole("button", { name: "Delete…" }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "OK", exact: true })
+    .click();
+  await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+  await page
+    .getByRole("radio", { name: "Weeks" })
+    .or(page.getByRole("button", { name: "Weeks" }))
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+  await page.clock.fastForward(30_000);
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+  await page
+    .getByRole("radio", { name: "List" })
+    .or(page.getByRole("button", { name: "List", exact: true }))
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+  await page.reload();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(page.getByRole("region", { name: "This week" })).toContainText(
+    "0 Rides",
+  );
+});
+
+test("each Ride's actions in the Calendar List are visible without sideways scrolling at phone width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await finishAndOpenCalendar(page);
+  const list = page.locator(".history").first();
+  const sideways = await list.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(sideways).toBeLessThanOrEqual(0);
+  for (const name of ["Open", "Download .fit", "Delete…"]) {
+    const box = await page
+      .getByRole("button", { name, exact: true })
+      .first()
+      .boundingBox();
+    const width = page.viewportSize()?.width ?? 0;
+    expect(box && box.x >= 0 && box.x + box.width <= width, name).toBe(true);
+  }
+});
+
 test("following the link does not change the Rider's default Calendar view", async ({
   page,
 }) => {

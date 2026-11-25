@@ -7,6 +7,16 @@ export interface RideFileStore {
   file(id: string, lines?: readonly string[]): RideFile;
 }
 
+export interface DeletedRides {
+  has(id: string): boolean;
+  add(id: string): void;
+}
+
+export function memoryDeletedRides(): DeletedRides {
+  const ids = new Set<string>();
+  return { has: (id) => ids.has(id), add: (id) => void ids.add(id) };
+}
+
 export function memoryRideFileStore(): RideFileStore {
   const files = new Map<string, string[]>();
   return {
