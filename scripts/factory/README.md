@@ -70,7 +70,7 @@ To declare an export intentionally public or an entry point once, add it to `kni
 
 ## Stage gates
 
-After a ticket's review, `.sandcastle/gates.ts` runs each registered stage gate over the reviewer's `Screens seen:` comment and gives the ticket a verdict. The first gate, `screens-seen`, fails a review that lists any screen state as "not rendered" or "covered by code reading only". A failed ticket goes back to the implementer with the reasons, up to `FACTORY_GATE_RETRIES` times (default 2), then is reported as failed and not merged. Verdicts (`verdict #<ticket> <gate> PASS|FAIL: <reason>`) appear in the loop log and under `verdicts:` in `status`. To add a gate, add a `{ name, check }` object to the `gates` list in `gates.ts`; the loop needs no change.
+After a ticket's review, `.sandcastle/gates.ts` runs each registered stage gate and gives the ticket a verdict. Gates decide only from verifiable facts, never from matching wording in text (check `gate-facts`). The one gate, `red-before-green`, runs every new or changed test file against the code before the change and fails if one passes there; its message names how many files it checked and which passed. A failed ticket goes back to the implementer with the reasons, up to `FACTORY_GATE_RETRIES` times (default 2), then is reported as failed and not merged. Verdicts (`verdict #<ticket> <gate> PASS|FAIL: <reason>`) appear in the loop log and under `verdicts:` in `status`. To add a gate, add a `{ name, check }` object to the `gates` list in `gates.ts`; the loop needs no change.
 
 ## Sandbox limit
 

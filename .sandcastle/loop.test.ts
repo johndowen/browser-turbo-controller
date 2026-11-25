@@ -7,13 +7,12 @@ const issue: Issue = { id: "548", title: "t", branch: "sandcastle/issue-548" };
 
 const passing: GateInput = {
   issueId: "548",
-  reviewComment: "Screens seen: none",
-  ticketBody: "## Acceptance criteria\n\n- [ ] It works\n",
-  traceComment: "Traceability:\n- It works | test: works",
-  ledgerComment: "Assumptions ledger: none, no outside system",
   redRuns: [],
 };
-const failing: GateInput = { ...passing, traceComment: "" };
+const failing: GateInput = {
+  ...passing,
+  redRuns: [{ file: "a.test.ts", failedWithoutChange: false }],
+};
 
 function deps(
   ahead: number,

@@ -65,7 +65,7 @@ If `pnpm shots` itself fails for a reason that is not your change, say so in the
 
 # TRACEABILITY
 
-Before finishing, leave a comment on the issue starting with `Traceability:`, one line per acceptance criterion: `- <criterion> | test: <named test>`. A criterion with no named test fails the gate. For a feature Riders see, add `Rider-facing: yes` and include a test for a new Rider and one for a returning Rider (say "new Rider" / "returning Rider" in those lines). Every new or changed test file is run against the code before your change and must fail there.
+Before finishing, leave a comment on the issue starting with `Traceability:`, one line per acceptance criterion: `- <criterion> | test: <named test>`. No gate reads this comment; it is a record for the owner. For a feature Riders see, add `Rider-facing: yes` and include a test for a new Rider and one for a returning Rider (say "new Rider" / "returning Rider" in those lines). Every new or changed test file is run against the code before your change and must fail there.
 
 # FEEDBACK LOOPS
 
@@ -85,7 +85,7 @@ Keep it concise. Do not commit line-ending-only changes.
 
 # THE ISSUE
 
-Every ticket gets a line starting `Assumptions ledger:`, in its own comment or at the start of a line inside another comment (such as the `Traceability:` comment); the gate reads from that line to the end of that comment. If the ticket touches an outside system (identity, storage, payments, any vendor), it lists `Touches: <systems>` and one bullet per assumption about it, each ending `| test: <named test>` or `| live check: <what a person runs>`; an entry marked `unproven` fails the gate. For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state. If no outside system is touched, write `Assumptions ledger: none, <why>`; the gate fails a ticket with no such line.
+Every ticket gets a line starting `Assumptions ledger:`, in its own comment or at the start of a line inside another comment (such as the `Traceability:` comment); no gate reads it; it is a record for the owner. If the ticket touches an outside system (identity, storage, payments, any vendor), it lists `Touches: <systems>` and one bullet per assumption about it, each ending `| test: <named test>` or `| live check: <what a person runs>`; mark any entry you could not prove `unproven`. For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state. If no outside system is touched, write `Assumptions ledger: none, <why>`.
 
 If the task is not complete, leave a comment on the issue with what was done.
 

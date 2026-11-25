@@ -32,12 +32,7 @@ import {
   saveLoad,
 } from "./concurrency.ts";
 import { writeFactoryLog } from "./factoryLog.ts";
-import {
-  latestLedger,
-  latestScreensSeen,
-  latestTraceability,
-  type RedRun,
-} from "./gates.ts";
+import type { RedRun } from "./gates.ts";
 import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
 import { reporterEnv } from "./portEnv.ts";
@@ -121,23 +116,6 @@ function watched<Result>(
 
 const GATE_RETRIES = Number(process.env.FACTORY_GATE_RETRIES ?? 2);
 
-function issueData(issueId: string): { bodies: string[]; body: string } {
-  try {
-    const out = execFileSync(
-      "gh",
-      ["issue", "view", issueId, "--json", "body,comments"],
-      { encoding: "utf8" },
-    );
-    const data = JSON.parse(out) as {
-      body: string;
-      comments: Array<{ body: string }>;
-    };
-    return { body: data.body, bodies: data.comments.map((c) => c.body) };
-  } catch {
-    return { body: "", bodies: [] };
-  }
-}
-
 function redRunsFor(branch: string, ticket: string): RedRun[] {
   const git = (...args: string[]) =>
     execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -175,27 +153,6 @@ function redRunsFor(branch: string, ticket: string): RedRun[] {
     try {
       git("worktree", "remove", "--force", dir);
     } catch {}
-  }
-}
-
-function issueComments(issueId: string): string[] {
-  try {
-    const out = execFileSync(
-      "gh",
-      [
-        "issue",
-        "view",
-        issueId,
-        "--json",
-        "comments",
-        "--jq",
-        "[.comments[].body]",
-      ],
-      { encoding: "utf8" },
-    );
-    return z.array(z.string()).parse(JSON.parse(out));
-  } catch {
-    return [];
   }
 }
 
@@ -671,18 +628,10 @@ try {
                 portReporter.progress(call.name, Number(issue.id));
                 return result;
               },
-              gateInput: () => {
-                const comments = issueComments(issue.id);
-                const ticket = issueData(issue.id);
-                return {
-                  issueId: issue.id,
-                  reviewComment: latestScreensSeen(comments),
-                  ledgerComment: latestLedger(comments),
-                  ticketBody: ticket.body,
-                  traceComment: latestTraceability(ticket.bodies),
-                  redRuns: redRunsFor(issue.branch, issue.id),
-                };
-              },
+              gateInput: () => ({
+                issueId: issue.id,
+                redRuns: redRunsFor(issue.branch, issue.id),
+              }),
             },
             issue,
           );
