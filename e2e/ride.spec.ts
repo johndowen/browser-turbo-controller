@@ -495,7 +495,7 @@ test("the Ride just finished is in view in the List with its Download .fit butto
   ).toBeInViewport();
 });
 
-test("a Ride deleted in the Calendar List stays gone from the Calendar weeks and the List after the old delay", async ({
+test("a browser test deletes a duplicate Ride in the list, switches to the calendar, waits past the previous delay, and asserts the Ride is still absent, in the calendar list mode and weeks mode", async ({
   page,
 }) => {
   await finishAndOpenCalendar(page);
@@ -517,6 +517,12 @@ test("a Ride deleted in the Calendar List stays gone from the Calendar weeks and
   await expect(page.getByRole("region", { name: "This week" })).toContainText(
     "0 Rides",
   );
+  await page
+    .getByRole("radio", { name: "List" })
+    .or(page.getByRole("button", { name: "List", exact: true }))
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await expect(page.getByRole("region", { name: "This week" })).toContainText(
