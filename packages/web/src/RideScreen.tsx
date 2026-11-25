@@ -112,6 +112,12 @@ import {
   readStepCountdown,
   STEP_COUNTDOWN_CHANGED,
 } from "./stepCountdownSetting.js";
+import {
+  applyTimerSize,
+  nextTimerSize,
+  TIMER_SIZE_LABELS,
+  useTimerSize,
+} from "./timerSize.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -1022,6 +1028,7 @@ function RideStatus({
   simulator: ReactNode;
   thresholdHeartRate: number | null;
 }) {
+  const timerSize = useTimerSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [lapsOpen, setLapsOpen] = useState(true);
   const live = liveStats(state);
@@ -1216,6 +1223,14 @@ function RideStatus({
             {describeGap(lastGap)}
           </details>
         ) : null}
+        <button
+          type="button"
+          className="ride-timer-size"
+          aria-label={`Timer size: ${TIMER_SIZE_LABELS[timerSize]}. Activate to change it.`}
+          onClick={() => applyTimerSize(nextTimerSize(timerSize))}
+        >
+          Timer size: {TIMER_SIZE_LABELS[timerSize]}
+        </button>
         {simulator}
       </div>
     </>

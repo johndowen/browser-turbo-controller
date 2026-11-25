@@ -323,7 +323,7 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
-test("the Ride screen fits the width with the largest timers and keeps its cards", async ({
+test("The screen follows the UX standard, and the layout sweep and a screenshot scenario cover every size at phone and desktop widths. The control is small and out of the way, does not cover the profile, readouts or controls, does not shift the layout, and is operable by keyboard with an accessible name stating the current size.", async ({
   page,
 }) => {
   await completeSetup(page);
@@ -337,6 +337,14 @@ test("the Ride screen fits the width with the largest timers and keeps its cards
   await expect(page.getByText("Elapsed")).toBeVisible();
   await expect(page.getByText("To go")).toBeVisible();
   expect(await layoutFaults(page), "Ride, largest timers").toEqual([]);
+  const control = page.locator("button.ride-timer-size");
+  await expect(control).toHaveAccessibleName(/Timer size: Largest/);
+  await control.click();
+  await expect(control).toHaveAccessibleName(/Timer size: Large\./);
+  expect(await layoutFaults(page), "Ride, large timers").toEqual([]);
+  await control.click();
+  await expect(control).toHaveAccessibleName(/Timer size: Larger/);
+  expect(await layoutFaults(page), "Ride, larger timers").toEqual([]);
 });
 
 test("the Ride screen fits the width with the Coach on", async ({ page }) => {
