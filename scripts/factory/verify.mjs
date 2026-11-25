@@ -3,15 +3,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { cloneDir, git, IMAGE, sandboxKind, sh } from "./lib.mjs";
-
-const steps = `
-    pnpm install --frozen-lockfile >/dev/null 2>&1 || { echo "install FAILED"; exit 1; }
-    pnpm check > "$LOGS/check.log" 2>&1; c=$?
-    grep -E "Test Files|Tests |Found [0-9]+ warning|rror" "$LOGS/check.log" | tail -8
-    echo "check exit=$c"; [ "$c" = 0 ] || exit 1
-    pnpm ci:all --skip secrets > "$LOGS/ci.log" 2>&1; e=$?
-    sed -n "/^CI checks:/,\\$p" "$LOGS/ci.log"; echo "ci:all exit=$e"; exit $e
-  `;
+import { exportCheckout, steps } from "./verify-export.mjs";
 
 function stream(command, args, options) {
   const r = spawnSync(command, args, { stdio: "inherit", ...options });
@@ -27,13 +19,8 @@ export async function verify({ args, out }) {
   );
   const cleanup = [dir];
   try {
-    const archive = spawnSync("git", ["archive", ref], {
-      cwd: root,
-      maxBuffer: 1 << 30,
-    });
-    if (archive.status !== 0)
-      return { ok: false, error: `git archive ${ref} failed` };
-    spawnSync("tar", ["-x", "-C", dir], { input: archive.stdout });
+    const exported = exportCheckout(root, ref, dir);
+    if (!exported.ok) return { ok: false, error: exported.error };
     out("secret scan over the full history");
     let path = process.env.PATH;
     const needsImageBinary =

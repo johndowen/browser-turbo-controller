@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  fixTicketBody,
   type Stage,
   type Verdict,
   type WatchDeps,
@@ -84,5 +85,38 @@ describe("watchPullRequest", () => {
     assert.equal(await watchPullRequest(deps), "release-failed");
     assert.equal(stages.at(-1), "needs the owner");
     assert.ok(log.at(-1)?.includes("Deploy run 9"));
+  });
+
+  it("hands the failing job's name and error to the fixer, then waits again; past the limit the owner is told which job is red", async () => {
+    const redErr: Verdict = {
+      kind: "block",
+      reason: "e2e-phone",
+      error: "expected 1 got 2",
+    };
+    const { deps, log } = stub([redErr, redErr, redErr, redErr], {
+      fixAndShip: async (name, error) => {
+        log.push(`fix:${name}:${error}`);
+      },
+    });
+    assert.equal(await watchPullRequest(deps), "red-past-limit");
+    assert.equal(
+      log.filter((l) => l === "fix:e2e-phone:expected 1 got 2").length,
+      3,
+    );
+    assert.ok(!log.includes("merge"));
+    assert.ok(log.at(-1)?.includes("e2e-phone"));
+  });
+
+  it("never merges while a job is pending", async () => {
+    const { deps, log } = stub([], { ciLimitSeconds: 60, pollSeconds: 30 });
+    await watchPullRequest(deps);
+    assert.ok(!log.includes("merge"));
+  });
+
+  it("the fix ticket carries the error and forbids skipping, deleting or weakening a test", () => {
+    const body = fixTicketBody("pr/1", "e2e-phone", "boom");
+    assert.ok(body.includes("boom"));
+    assert.ok(body.includes("e2e-phone"));
+    assert.match(body, /without skipping, deleting or weakening any test/);
   });
 });

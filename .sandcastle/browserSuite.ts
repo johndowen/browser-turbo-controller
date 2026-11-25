@@ -1,5 +1,12 @@
 const SHARDS = 4;
 
+export function browserSuiteEnabled(setting: string | undefined): boolean {
+  return /^(on|1|true|yes)$/i.test((setting ?? "").trim());
+}
+
+export const CI_IS_THE_GATE =
+  "Browser suite: not run here, the pull request's CI is the gate.";
+
 export type ShardResult = { shard: number; ok: boolean; tail: string };
 
 const LAUNCH_ERROR =

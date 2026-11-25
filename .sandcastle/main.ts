@@ -20,6 +20,8 @@ import {
 } from "./agentRuns.ts";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
+  browserSuiteEnabled,
+  CI_IS_THE_GATE,
   runBrowserSuite,
   type ShardResult,
   shardCommand,
@@ -32,6 +34,7 @@ import {
   saveLoad,
 } from "./concurrency.ts";
 import { writeFactoryLog } from "./factoryLog.ts";
+import { factorySetting } from "./factorySetting.ts";
 import type { RedRun } from "./gates.ts";
 import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
@@ -421,6 +424,10 @@ async function runShards(total: number): Promise<ShardResult[]> {
 
 async function finalBrowserSuite() {
   if (loopFailed || failures.runFailed || !drained) return;
+  if (!browserSuiteEnabled(factorySetting("FACTORY_BROWSER_SUITE"))) {
+    console.log(CI_IS_THE_GATE);
+    return;
+  }
   const result = await runBrowserSuite({
     retries: GATE_RETRIES,
     log: console.log,

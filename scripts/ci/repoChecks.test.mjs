@@ -67,7 +67,7 @@ describe("where each check runs", () => {
     );
     const list = Array.isArray(entries) ? entries : entries.rules;
     const entry = list.find((e) =>
-      e.name.startsWith("The loop runs the whole browser test suite"),
+      e.name.startsWith("The pull request's CI is the browser-suite gate"),
     );
     assert.match(entry.reason, /no longer runs the CI check list on the host/);
     assert.match(entry.reason, /Repo checks/);

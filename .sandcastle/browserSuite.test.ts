@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
+  browserSuiteEnabled,
+  CI_IS_THE_GATE,
   runBrowserSuite,
   type ShardResult,
   shardCommand,
@@ -166,5 +168,16 @@ describe("shard output folders", () => {
     const ignore = readFileSync(".gitignore", "utf8").split("\n");
     assert.ok(ignore.includes("test-results*/"));
     assert.ok(ignore.includes("playwright-report*/"));
+  });
+});
+
+describe("the final browser suite setting", () => {
+  it("is off by default and says CI is the gate", () => {
+    assert.equal(browserSuiteEnabled(undefined), false);
+    assert.equal(browserSuiteEnabled("off"), false);
+    assert.match(CI_IS_THE_GATE, /CI is the gate/);
+  });
+  it("turns on with FACTORY_BROWSER_SUITE=on", () => {
+    assert.equal(browserSuiteEnabled("on"), true);
   });
 });
