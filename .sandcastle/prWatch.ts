@@ -16,14 +16,15 @@ export type Stage =
 export type Verdict = {
   kind: "merge" | "wait" | "block" | "hold";
   reason: string;
+  error?: string;
 };
 
 export type WatchDeps = {
   decide: () => Promise<Verdict>;
   merge: () => Promise<void>;
   releaseResult: () => Promise<{ ok: boolean; detail: string }>;
-  fileTicket: (failingCheck: string) => Promise<void>;
-  fixAndShip: () => Promise<void>;
+  fileTicket: (failingCheck: string, error: string) => Promise<void>;
+  fixAndShip: (failingCheck: string, error: string) => Promise<void>;
   notifyOwner: (message: string) => Promise<void>;
   setStage: (stage: Stage, detail?: string) => void;
   sleep: (seconds: number) => Promise<void>;
@@ -75,8 +76,9 @@ export async function watchPullRequest(deps: WatchDeps): Promise<WatchEnding> {
       }
       redRounds += 1;
       deps.setStage("fixing red", verdict.reason);
-      await deps.fileTicket(verdict.reason);
-      await deps.fixAndShip();
+      const error = verdict.error ?? "";
+      await deps.fileTicket(verdict.reason, error);
+      await deps.fixAndShip(verdict.reason, error);
       waited = 0;
       deps.setStage("waiting for CI");
       continue;
@@ -136,6 +138,28 @@ export function failingCheckName(checksJson: string): string {
   }
 }
 
+export function fixTicketBody(
+  pr: string,
+  failing: string,
+  error: string,
+): string {
+  return `## What to build\n\nThe check ${failing} fails on ${pr}. Make it pass without skipping, deleting or weakening any test.\n\n## Error\n\n\`\`\`\n${error.slice(-4000)}\n\`\`\`\n\n## Acceptance criteria\n\n- [ ] ${failing} passes on the pull request.\n- [ ] No test is skipped, deleted or weakened.\n`;
+}
+
+function failedLog(pr: string): string {
+  const link = run("gh", [
+    "pr",
+    "checks",
+    pr,
+    "--json",
+    "bucket,link",
+    "--jq",
+    '[.[] | select(.bucket=="fail")][0].link // empty',
+  ]).out;
+  const id = /runs\/(\d+)/.exec(link)?.[1];
+  return id ? run("gh", ["run", "view", id, "--log-failed"]).out : "";
+}
+
 export async function realDeps(pr: string): Promise<WatchDeps> {
   const { notifyOwner } = await import("./notify.ts");
   let lastChecks = "[]";
@@ -172,6 +196,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
         return {
           kind,
           reason: kind === "block" ? failingCheckName(lastChecks) : reason,
+          error: kind === "block" ? failedLog(pr) : undefined,
         };
       return { kind: "hold", reason: line || "no verdict" };
     },
@@ -202,7 +227,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
       }
       return { ok: true, detail: pr };
     },
-    fileTicket: async (failing) => {
+    fileTicket: async (failing, error) => {
       const branch = run("git", ["branch", "--show-current"]).out;
       run("gh", [
         "issue",
@@ -216,7 +241,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
         "--title",
         `CI is red on ${branch}: ${failing}`.slice(0, 120),
         "--body",
-        `## What to build\n\nThe check ${failing} fails on ${pr}. Make it pass without weakening it.\n\n## Acceptance criteria\n\n- [ ] ${failing} passes on the pull request.\n`,
+        fixTicketBody(pr, failing, error),
       ]);
     },
     fixAndShip: async () => {

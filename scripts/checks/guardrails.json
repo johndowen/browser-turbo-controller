@@ -245,10 +245,10 @@
     "reason": "What the merger agent runs is its own choice; scripts/factory/stream-run.test.mjs proves the runner it is told to use passes each line on while the command runs, is never silent past the idle limit, and keeps the last lines of a failure."
   },
   {
-    "name": "The loop runs the whole browser test suite before it reports a branch done",
+    "name": "The pull request's CI is the browser-suite gate; a red CI goes to a fixer agent",
     "kind": "prose",
-    "incident": "#663",
-    "reason": "The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves every shard runs in parallel, a failing shard goes to an agent with its output, and the loop fails only when the agent retries run out. The loop no longer runs the CI check list on the host: pnpm check:repo and pnpm test:factory run in the pre-commit hook, the merger and the CI job Repo checks; the browser suite runs in the sandbox image as the loop's final step and in CI; the other CI checks run in ci.yml and the merger (scripts/ci/repoChecks.test.mjs)."
+    "incident": "#764",
+    "reason": "Reason: the local final suite repeated CI, loaded the laptop and started fixers for failures that were not real. The loop runs inside the factory, not in pnpm check:repo; .sandcastle/browserSuite.test.ts proves the final suite is off by default (FACTORY_BROWSER_SUITE=on turns it on), .sandcastle/prWatch.test.ts proves a red CI job goes with its name and error to a fixer, the owner hears after the attempt limit, and nothing merges on red or pending CI, and scripts/factory/verify-export.test.mjs proves verify exports a real git checkout. The loop no longer runs the CI check list on the host: pnpm check:repo and pnpm test:factory run in the pre-commit hook, the merger and the CI job Repo checks; the browser suite runs in the sandbox image as the loop's final step and in CI; the other CI checks run in ci.yml and the merger (scripts/ci/repoChecks.test.mjs)."
   },
   {
     "name": "A factory run after an interrupted one never hangs installing dependencies",
