@@ -59,7 +59,7 @@ describe("agent run records", () => {
     });
   });
 
-  it("falls back to the iteration usage when the session file is unreadable", () => {
+  it("Each agent run leaves one record with its ticket (or none), role, attempt, token counts, cost and duration. falls back to the iteration usage when the session file is unreadable", () => {
     const t = tokensOfIterations(
       [
         {
@@ -79,7 +79,7 @@ describe("agent run records", () => {
     expect(t).toEqual({ input: 1, cacheWrite: 2, cacheRead: 3, output: 4 });
   });
 
-  it("A test with a faked agent report shows the totals are correct when two tickets run at the same time", () => {
+  it("A ticket's total is the sum of its runs, including retries after a failed gate, and is shown in factory status and in the end-of-run summary; a faked agent report shows the totals are correct when two tickets run at the same time", () => {
     const file = tempFile();
     recordRun(run({ ticket: "1", output: 100, costUsd: 1 }), file);
     recordRun(run({ ticket: "2", output: 7, costUsd: 0.5 }), file);
@@ -105,7 +105,7 @@ describe("agent run records", () => {
     expect(text).toContain("no ticket, merger");
   });
 
-  it("records a run that ended early with what it spent", () => {
+  it("A run that ends early (usage limit, timeout, kill) still records what it spent.", () => {
     const error = Object.assign(new Error("usage limit"), {
       iterations: [
         {
@@ -121,7 +121,7 @@ describe("agent run records", () => {
     expect(tokensOfIterations(iterationsOf(error)).output).toBe(42);
   });
 
-  it("The records contain nothing about a Rider and no secrets", () => {
+  it("Each agent run leaves one record with its ticket (or none), role, attempt, token counts, cost and duration; The records contain nothing about a Rider and no secrets", () => {
     const file = tempFile();
     recordRun(run({}), file);
     expect(Object.keys(JSON.parse(readFileSync(file, "utf8"))).sort()).toEqual([

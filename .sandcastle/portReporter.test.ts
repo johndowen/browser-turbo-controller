@@ -68,7 +68,7 @@ const record: TicketRecord = {
 const flush = () => new Promise((r) => setTimeout(r, 40));
 
 describe("Port reporter", () => {
-  it("a record is written when a ticket ends, merged or failed, with ticket number, title, branch, status, stage, attempts, gate retries, failed gates, agent runs, output tokens, minutes, the pull request link and the outcome", async () => {
+  it("The figures #731 shows come from these records: a record is written when a ticket ends, merged or failed, with ticket number, title, branch, status, stage, attempts, gate retries, failed gates, agent runs, output tokens, minutes, the pull request link and the outcome", async () => {
     const s = setup();
     const r = createReporter(info, s.deps);
     r.start();
