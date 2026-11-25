@@ -79,7 +79,7 @@ describe("agent run records", () => {
     expect(t).toEqual({ input: 1, cacheWrite: 2, cacheRead: 3, output: 4 });
   });
 
-  it("totals two tickets running at the same time from a faked agent report", () => {
+  it("A test with a faked agent report shows the totals are correct when two tickets run at the same time", () => {
     const file = tempFile();
     recordRun(run({ ticket: "1", output: 100, costUsd: 1 }), file);
     recordRun(run({ ticket: "2", output: 7, costUsd: 0.5 }), file);
@@ -121,7 +121,7 @@ describe("agent run records", () => {
     expect(tokensOfIterations(iterationsOf(error)).output).toBe(42);
   });
 
-  it("holds nothing but counts, role, ticket and timing", () => {
+  it("The records contain nothing about a Rider and no secrets", () => {
     const file = tempFile();
     recordRun(run({}), file);
     expect(Object.keys(JSON.parse(readFileSync(file, "utf8"))).sort()).toEqual([
