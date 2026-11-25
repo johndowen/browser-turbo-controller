@@ -12,7 +12,11 @@ export const TICKET_FIELDS = [
   "gate_retries",
   "failed_gates",
   "agent_runs",
+  "input_tokens",
   "output_tokens",
+  "cache_read_tokens",
+  "cache_write_tokens",
+  "cost_usd",
   "first_pass",
   "duration_minutes",
   "started_at",
@@ -44,7 +48,11 @@ export type TicketRecord = {
   gateRetries: number;
   failedGates: string[];
   agentRuns: number;
+  inputTokens: number;
   outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number;
   minutes: number;
   started: Date;
   finished: Date;
@@ -97,7 +105,11 @@ export function ticketEntity(record: TicketRecord, factoryId: string) {
       gate_retries: record.gateRetries,
       failed_gates: record.failedGates,
       agent_runs: record.agentRuns,
+      input_tokens: record.inputTokens,
       output_tokens: record.outputTokens,
+      cache_read_tokens: record.cacheReadTokens,
+      cache_write_tokens: record.cacheWriteTokens,
+      cost_usd: record.costUsd,
       first_pass: record.status === "merged" && record.attempts === 1,
       duration_minutes: record.minutes,
       started_at: iso(record.started),

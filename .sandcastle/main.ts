@@ -8,6 +8,16 @@ import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
 import { createClient } from "../scripts/port/client.mjs";
+import {
+  costOf,
+  iterationsOf,
+  type Role,
+  readRuns,
+  recordRun,
+  summaryLines,
+  tokensOfIterations,
+  totalsFor,
+} from "./agentRuns.ts";
 import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
 import {
   runBrowserSuite,
@@ -253,6 +263,47 @@ function sessionUsage(path: string | undefined) {
   return sum;
 }
 
+async function measured<T>(
+  ticket: string | null,
+  role: Role,
+  attempt: number,
+  model: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const started = Date.now();
+  const save = (source: unknown, outcome: "ok" | "failed") => {
+    const tokens = tokensOfIterations(iterationsOf(source));
+    recordRun({
+      ticket,
+      role,
+      attempt,
+      ...tokens,
+      costUsd: costOf(model, tokens),
+      durationSeconds: Math.round((Date.now() - started) / 1000),
+      outcome,
+    });
+  };
+  try {
+    const result = await fn();
+    save(result, "ok");
+    return result;
+  } catch (error) {
+    save(error, "failed");
+    throw error;
+  }
+}
+
+function ticketTokens(ticket: string) {
+  const t = totalsFor(readRuns(), ticket);
+  return {
+    inputTokens: t.input,
+    outputTokens: t.output,
+    cacheReadTokens: t.cacheRead,
+    cacheWriteTokens: t.cacheWrite,
+    costUsd: t.costUsd,
+  };
+}
+
 function overBudget(): boolean {
   if (real.output < TOKEN_BUDGET_OUTPUT) return false;
   console.log(
@@ -418,16 +469,18 @@ async function finalBrowserSuite() {
     log: console.log,
     runShards,
     runFixer: async (failures) => {
-      await sandcastle.run({
-        hooks,
-        branchStrategy: { type: "merge-to-head" },
-        sandbox: await provider(),
-        name: "implementer",
-        maxIterations: 1,
-        agent: sandcastle.claudeCode(WORKER_MODEL),
-        promptFile: "./.sandcastle/browser-fix-prompt.md",
-        promptArgs: { FAILURES: failures },
-      });
+      await measured(null, "fixer", 1, WORKER_MODEL, async () =>
+        sandcastle.run({
+          hooks,
+          branchStrategy: { type: "merge-to-head" },
+          sandbox: await provider(),
+          name: "implementer",
+          maxIterations: 1,
+          agent: sandcastle.claudeCode(WORKER_MODEL),
+          promptFile: "./.sandcastle/browser-fix-prompt.md",
+          promptArgs: { FAILURES: failures },
+        }),
+      );
     },
   });
   if (!result.pass) loopFailed = true;
@@ -511,17 +564,19 @@ try {
     }
     console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
-    const plan = await watched("planner", "-", async (signal, logging) =>
-      sandcastle.run({
-        signal,
-        logging,
-        sandbox: await provider(),
-        name: "planner",
-        maxIterations: 1,
-        agent: sandcastle.claudeCode(PLANNER_MODEL),
-        promptFile: "./.sandcastle/plan-prompt.md",
-        output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
-      }),
+    const plan = await measured(null, "planner", iteration, PLANNER_MODEL, () =>
+      watched("planner", "-", async (signal, logging) =>
+        sandcastle.run({
+          signal,
+          logging,
+          sandbox: await provider(),
+          name: "planner",
+          maxIterations: 1,
+          agent: sandcastle.claudeCode(PLANNER_MODEL),
+          promptFile: "./.sandcastle/plan-prompt.md",
+          output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
+        }),
+      ),
     );
 
     logUsage("planner", plan);
@@ -557,7 +612,6 @@ try {
           gateRetries: 0,
           failedGates: new Set<string>(),
           agentRuns: 0,
-          outputTokens: 0,
           stage: "implementer",
         };
         const endTicket = (status: "merged" | "failed") =>
@@ -571,7 +625,7 @@ try {
             gateRetries: stats.gateRetries,
             failedGates: [...stats.failedGates],
             agentRuns: stats.agentRuns,
-            outputTokens: stats.outputTokens,
+            ...ticketTokens(issue.id),
             minutes: Math.round((Date.now() - startedAt.getTime()) / 600) / 100,
             started: startedAt,
             finished: new Date(),
@@ -590,29 +644,30 @@ try {
               commitsAhead: (i) => commitsAhead(i.branch),
               log: console.log,
               runStage: async (call) => {
-                const result = await watched(
-                  call.name,
+                const result = await measured(
                   issue.id,
-                  (signal, logging) =>
-                    sandbox.run({
-                      name: call.name,
-                      signal,
-                      logging,
-                      maxIterations:
-                        call.name === "implementer"
-                          ? IMPLEMENTER_MAX_ITERATIONS
-                          : 1,
-                      agent: sandcastle.claudeCode(WORKER_MODEL),
-                      promptFile: call.promptFile,
-                      promptArgs: call.promptArgs,
-                    }),
+                  call.name,
+                  Math.max(stats.attempts, 0) + 1,
+                  WORKER_MODEL,
+                  () =>
+                    watched(call.name, issue.id, (signal, logging) =>
+                      sandbox.run({
+                        name: call.name,
+                        signal,
+                        logging,
+                        maxIterations:
+                          call.name === "implementer"
+                            ? IMPLEMENTER_MAX_ITERATIONS
+                            : 1,
+                        agent: sandcastle.claudeCode(WORKER_MODEL),
+                        promptFile: call.promptFile,
+                        promptArgs: call.promptArgs,
+                      }),
+                    ),
                 );
                 stats.stage = call.name;
                 stats.agentRuns++;
-                stats.outputTokens += logUsage(
-                  `${call.name} #${issue.id}`,
-                  result,
-                );
+                logUsage(`${call.name} #${issue.id}`, result);
                 portReporter.progress(call.name, Number(issue.id));
                 return result;
               },
@@ -685,19 +740,21 @@ try {
     const merge = await runMergeSurvivingWatchdog(
       {
         runStage: async (call) =>
-          watched("merger", "-", async (signal, logging) =>
-            sandcastle.run({
-              signal,
-              logging,
-              hooks,
-              branchStrategy: { type: "merge-to-head" },
-              sandbox: await provider(),
-              name: call.name,
-              maxIterations: 1,
-              agent: sandcastle.claudeCode(WORKER_MODEL),
-              promptFile: call.promptFile,
-              promptArgs: call.promptArgs,
-            }),
+          measured(null, "merger", 1, WORKER_MODEL, () =>
+            watched("merger", "-", async (signal, logging) =>
+              sandcastle.run({
+                signal,
+                logging,
+                hooks,
+                branchStrategy: { type: "merge-to-head" },
+                sandbox: await provider(),
+                name: call.name,
+                maxIterations: 1,
+                agent: sandcastle.claudeCode(WORKER_MODEL),
+                promptFile: call.promptFile,
+                promptArgs: call.promptArgs,
+              }),
+            ),
           ),
       },
       completedIssues,
@@ -722,3 +779,5 @@ shipIfFinished();
 console.log(
   `\nAll done. REAL usage: ${totals.agentRuns} agent runs, ${totals.iterations} iterations, uncached in ${real.input}, cache read ${real.cacheRead}, cache write ${real.cacheWrite}, out ${real.output}`,
 );
+
+for (const l of summaryLines(readRuns())) console.log(l);
