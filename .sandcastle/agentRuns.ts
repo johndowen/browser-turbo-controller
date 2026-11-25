@@ -85,7 +85,7 @@ export function sessionTokens(text: string): Tokens {
       continue;
     }
     const usage = entry?.message?.usage;
-    if (!entry.message || entry?.type !== "assistant" || !usage) continue;
+    if (!entry?.message || entry.type !== "assistant" || !usage) continue;
     byMessage.set(entry.message.id ?? entry.uuid ?? line, {
       input: usage.input_tokens ?? 0,
       cacheRead: usage.cache_read_input_tokens ?? 0,
@@ -174,9 +174,8 @@ const line = (label: string, t: Totals) =>
 
 export function summaryLines(runs: AgentRun[]): string[] {
   const lines: string[] = ["agent cost by ticket:"];
-  const tickets = [
-    ...new Set(runs.filter((r) => r.ticket).map((r) => r.ticket as string)),
-  ];
+  const tickets = new Set<string>();
+  for (const r of runs) if (r.ticket) tickets.add(r.ticket);
   for (const ticket of tickets) {
     const own = runs.filter((r) => r.ticket === ticket);
     lines.push(line(`#${ticket} total`, sumRuns(own)));
