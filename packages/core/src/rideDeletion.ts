@@ -66,11 +66,11 @@ export const deleteConfirmation = (
   when: string,
   signedIn: boolean,
 ): string =>
-  `Delete the Ride "${rideName}" from ${when}? It will be removed from this device${
+  `Delete the Ride "${rideName}" from ${when}? It is removed from this device${
     signedIn
-      ? " and from your account on the server"
-      : ", and from your account on the server the next time you sign in"
-  }, and from the Calendar, Fitness and your coach log. It cannot be recovered. Any copy on intervals.icu stays there: this app does not delete anything on intervals.icu.`;
+      ? ", your account on the server"
+      : " and, the next time you sign in, from your account on the server"
+  }, the Calendar, Fitness and your coach log. It cannot be recovered. A copy on intervals.icu stays there.`;
 
 export const remainingCopiesNote = (intervalsConnected: boolean): string =>
   intervalsConnected
