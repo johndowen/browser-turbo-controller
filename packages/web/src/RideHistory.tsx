@@ -10,15 +10,17 @@ import "./history.css";
 import {
   type Analysis,
   analyseRide,
+  deleteConfirmation,
   exportFit,
   type HeartRateLapStats,
   intervalsIcuUploader,
   isOutdoorRideId,
   type Library,
   listRides,
-  markRideDeleted,
   type RideFileStore,
   type RideSummary,
+  remainingCopiesNote,
+  rideDeletion,
   uploadRide,
 } from "@turbo/core";
 import {
@@ -37,7 +39,9 @@ import {
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
+import { isSignedIn } from "./signedIn.js";
 import { downloadFile, postToIntervals, shownError } from "./storage.js";
+import { syncNow } from "./syncStatus.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -87,6 +91,7 @@ export function RideHistory({
   );
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
@@ -143,13 +148,17 @@ export function RideHistory({
   const remove = async (ride: RideSummary) => {
     if (
       !(await askConfirm(
-        `Delete the Ride "${ride.name}" from ${when(ride.startedAt)}? Its Ride File will be deleted and cannot be recovered.`,
+        deleteConfirmation(ride.name, when(ride.startedAt), await isSignedIn()),
       ))
     )
       return;
-    markRideDeleted(deletedRides, ride.id);
-    rideFiles.file(ride.id).clear();
-    clearCoachLog(ride.id);
+    await rideDeletion({
+      store: rideFiles,
+      deleted: deletedRides,
+      clearTraces: clearCoachLog,
+    }).remove(ride.id);
+    syncNow();
+    setNotice(remainingCopiesNote(library.intervalsCredentials !== null));
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
     setVersion((v) => v + 1);
@@ -167,6 +176,7 @@ export function RideHistory({
   return (
     <section className="history">
       {error ? <p role="alert">{error}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
       {rides && rides.length === 0 ? (
         <EmptyState
           icon={<Icon name="history" />}

@@ -66,6 +66,24 @@ export const httpRideServer = (
         ? lines
         : null;
     },
+    async remove(id) {
+      const response = await fetcher(
+        `/api/rides?id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers,
+        },
+      );
+      if (!response.ok) throw new Error(`/api/rides ${response.status}`);
+    },
+    async deleted() {
+      const response = await fetcher("/api/rides", { headers });
+      if (!response.ok) throw new Error(`/api/rides ${response.status}`);
+      const ids = field(await response.json(), "deleted");
+      return Array.isArray(ids)
+        ? ids.filter((x): x is string => typeof x === "string")
+        : [];
+    },
   };
 };
 

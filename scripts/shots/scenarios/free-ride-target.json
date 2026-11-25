@@ -1,0 +1,27 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "click": { "css": ".ride-statusbar summary" } },
+    { "click": "Start pedalling" },
+    { "wait": 1500 },
+    { "shot": "free-ride-during-workout" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "Skip step" },
+    { "click": "+50 W" },
+    { "click": "+50 W" },
+    { "click": "+10 W" },
+    { "shot": "free-ride-target-raised" }
+  ]
+}

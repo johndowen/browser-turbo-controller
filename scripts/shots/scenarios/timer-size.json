@@ -1,0 +1,16 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "shot": "ride-timer-large" },
+    { "click": { "css": "button.ride-timer-size" } },
+    { "shot": "ride-timer-larger" },
+    { "click": { "css": "button.ride-timer-size" } },
+    { "shot": "ride-timer-largest" }
+  ]
+}

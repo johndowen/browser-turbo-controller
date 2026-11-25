@@ -22,6 +22,7 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, PageHeader, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
+import { deletedRides } from "./deletedRides.js";
 import {
   crashReportsEnabled,
   setCrashReportsEnabled,
@@ -51,9 +52,9 @@ import {
 } from "./syncStatus.js";
 import {
   applyTimerSize,
-  readTimerSize,
   TIMER_SIZE_LABELS,
   TIMER_SIZES,
+  useTimerSize,
 } from "./timerSize.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
@@ -148,7 +149,7 @@ export function Identity({
 }
 
 function TimerSizeChoice() {
-  const [size, setSize] = useState(() => readTimerSize());
+  const size = useTimerSize();
   return (
     <fieldset className="settings__choices">
       <legend>Ride timer size</legend>
@@ -158,10 +159,7 @@ function TimerSizeChoice() {
             type="radio"
             name="timer-size"
             checked={size === choice}
-            onChange={() => {
-              applyTimerSize(choice);
-              setSize(choice);
-            }}
+            onChange={() => applyTimerSize(choice)}
           />{" "}
           {TIMER_SIZE_LABELS[choice]}
         </label>
@@ -311,7 +309,11 @@ export function SettingsScreen({
       return;
     }
     try {
-      await restoreBackup(parsed.backup, { library, rides: rideFiles });
+      await restoreBackup(parsed.backup, {
+        library,
+        rides: rideFiles,
+        deleted: deletedRides,
+      });
       onDataChanged();
       setBackup({
         text: "Restored. Backups never include your intervals.icu key: enter it again under Connections.",

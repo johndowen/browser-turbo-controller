@@ -168,3 +168,87 @@ describe("Starter Workouts", () => {
     expect(library.workouts).toEqual([]);
   });
 });
+
+describe("Starter Workout type", () => {
+  const INTENDED: Record<string, string> = {
+    "Ramp Test": "Z4",
+    "20-Minute FTP Test": "Z4",
+    "Norwegian 4x4": "Z5",
+    "Threshold Surges": "Z4",
+    "Sprint Repeats": "Z7",
+    "Neuromuscular Sprints": "Z7",
+    "Pre-Race Openers": "Z7",
+    "Sweet Spot 4x10": "SS",
+    "Sweet Spot 3x15": "SS",
+    "Sweet Spot 2x20": "SS",
+    "Sweet Spot 2x30": "SS",
+    "Sweet Spot Ladder": "SS",
+  };
+  it("Every Starter Workout shows a type that matches its purpose in the approved list on #592", () => {
+    for (const [name, type] of Object.entries(INTENDED))
+      expect(STARTER_WORKOUTS.find((w) => w.name === name)?.type, name).toBe(
+        type,
+      );
+  });
+  const ALL: Record<string, string> = {
+    "Recovery Spin": "Z1",
+    "Zone 2 Endurance": "Z2",
+    "Long Endurance Ride": "Z2",
+    "Progressive Endurance": "Z2",
+    "Endurance Cadence Pick-ups": "Z2",
+    "Endurance with Sprints": "Z2",
+    "Fatigue Resistance": "Z2",
+    "Tempo 2x20": "Z3",
+    "Tempo 1x60": "Z3",
+    "Sweet Spot 4x10": "SS",
+    "Sweet Spot 3x15": "SS",
+    "Sweet Spot 2x20": "SS",
+    "Sweet Spot 2x30": "SS",
+    "Over-Unders 3x12": "Z4",
+    "Long Over-Unders": "Z4",
+    "Sweet Spot Ladder": "SS",
+    "Threshold 2x20": "Z4",
+    "Threshold 3x10": "Z4",
+    "Cruise Intervals": "Z4",
+    "Threshold 1x30": "Z4",
+    "Threshold Ladder": "Z4",
+    "Threshold Surges": "Z4",
+    "20-Minute FTP Test": "Z4",
+    "Ramp Test": "Z4",
+    "Norwegian 4x4": "Z5",
+    "VO2max 5x5": "Z5",
+    "VO2max 3x8": "Z5",
+    "Billat 30/30": "Z5",
+    "Rønnestad 30/15": "Z5",
+    "40/20s": "Z5",
+    "Tabata 20/10": "Z5",
+    "15/15 Micro-Intervals": "Z5",
+    "Descending Pyramid": "Z5",
+    "1-Minute Repeats": "Z5",
+    "Anaerobic Capacity": "Z6",
+    "Sprint Repeats": "Z7",
+    "Standing Starts": "Z7",
+    "Neuromuscular Sprints": "Z7",
+    "Pyramid Intervals": "Z6",
+    "Race Surges": "Z6",
+    "Crit Simulation": "Z6",
+    "Breakaway Simulation": "Z4",
+    "Low Cadence Strength": "Z3",
+    "Big Gear Hill Repeats": "Z4",
+    "High Cadence Drills": "Z2",
+    "Single-Leg Drills": "Z2",
+    "Climb Simulation": "Z4",
+    "Seated-Standing Climbs": "Z4",
+    "Pre-Race Openers": "Z7",
+    "Taper Tune-Up": "Z4",
+    "LT1 Intervals 3x20": "Z2",
+    "LT1 Intervals 5x20": "Z2",
+    "Zone 2 by Heart Rate": "Z2",
+    "Aerobic Benchmark": "Z2",
+  };
+  it("A test fails if a Starter Workout's type is changed without the intended type being named", () => {
+    expect(
+      Object.fromEntries(STARTER_WORKOUTS.map((w) => [w.name, w.type])),
+    ).toEqual(ALL);
+  });
+});

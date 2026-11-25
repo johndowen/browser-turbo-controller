@@ -222,6 +222,8 @@ export {
   type Clock,
   type ConnectionState,
   foldRideFile,
+  freeRideActive,
+  freeRideTarget,
   type Gap,
   type HeartRateHoldView,
   type HeartRateProblem,
@@ -243,6 +245,7 @@ export {
   type Lap,
   LOW_DEFAULT_WATTS,
   MAX_INTENSITY_ADJUSTMENT,
+  MAX_TARGET_WATTS,
   MIN_TARGET_HEART_RATE,
   type MusicState,
   type MusicStopReason,
@@ -263,10 +266,15 @@ export {
   type TrackEnd,
   targetPower,
 } from "./ride.js";
+export * from "./rideDeletion.js";
 export {
   type DeletedRides,
   findInterruptedRide,
   type InterruptedRide,
+  importedServerId,
+  isImportedServerId,
+  isRideDeleted,
+  markRideDeleted,
   memoryDeletedRides,
   memoryRideFileStore,
   type RideFileStore,

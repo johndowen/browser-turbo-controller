@@ -406,18 +406,38 @@ button.ride-pill--button {
   touch-action: none;
   cursor: grab;
 }
-.control-bar__intensity {
+.control-bar__intensity,
+.control-bar__free-ride {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
-.control-bar__intensity output {
+.control-bar__free-ride {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: center;
+  gap: var(--space-1);
+}
+@media (min-width: 1024px) {
+  .control-bar__free-ride {
+    display: inline-flex;
+    gap: var(--space-2);
+  }
+}
+.control-bar__intensity output,
+.control-bar__free-ride output {
   display: block;
   text-align: center;
   min-width: 4em;
 }
-.control-bar__intensity output b {
+.control-bar__free-ride output {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+.control-bar__intensity output b,
+.control-bar__free-ride output b {
   display: block;
+  white-space: nowrap;
   font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.2;
@@ -814,4 +834,14 @@ button.ride-pill--button {
 .ride-statusbar .preride-sim[open] {
   max-width: 100%;
   min-width: 0;
+}
+.ride-timer-size {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  cursor: pointer;
 }

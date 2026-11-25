@@ -29,6 +29,7 @@ import {
 export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
 export const MAX_INTENSITY_ADJUSTMENT = 25;
+export const MAX_TARGET_WATTS = 32767;
 export const HOLD_SETTLE_SECONDS = 60;
 export const HOLD_INTERVAL_SECONDS = 30;
 export const HOLD_BAND_BPM = 2;
@@ -120,6 +121,11 @@ export type RideEvent =
     }
   | { readonly type: "resume"; readonly ts: number }
   | { readonly type: "adjust"; readonly ts: number; readonly delta: number }
+  | {
+      readonly type: "free-ride-target";
+      readonly ts: number;
+      readonly watts: number;
+    }
   | {
       readonly type: "hr-adjust";
       readonly ts: number;
@@ -243,6 +249,7 @@ export interface RideState {
   readonly cooldownSeconds: number;
   readonly pedalled: boolean;
   readonly adjustment: number;
+  readonly freeRideWatts: number | null;
   readonly hold: HeartRateHold | null;
   readonly heartRateAdjustment: HeartRateAdjustment | null;
   readonly turbo: ConnectionState;
@@ -305,6 +312,7 @@ function begin(event: Extract<RideEvent, { type: "ride-start" }>): State {
     cooldownSeconds: 0,
     pedalled: false,
     adjustment: 0,
+    freeRideWatts: null,
     hold: null,
     heartRateAdjustment: null,
     turbo: "connected",
@@ -403,6 +411,9 @@ function apply(s: State, event: RideEvent): void {
     case "adjust":
       s.adjustment += event.delta;
       break;
+    case "free-ride-target":
+      s.freeRideWatts = event.watts;
+      break;
     case "hr-adjust": {
       const held = s.heartRateAdjustment;
       const before = held?.stepIndex === event.stepIndex ? held.bpm : 0;
@@ -500,6 +511,7 @@ const EVENT_TYPES: ReadonlySet<string> = new Set<RideEvent["type"]>([
   "pause",
   "resume",
   "adjust",
+  "free-ride-target",
   "hr-adjust",
   "skip",
   "lap",
@@ -641,7 +653,19 @@ function holdDirection(average: number, targetBpm: number): -1 | 0 | 1 {
   return 0;
 }
 
+export function freeRideActive(s: RideState): boolean {
+  return (
+    s.phase === "cooldown" ||
+    (s.phase === "paused" && s.workoutSeconds >= s.plan.durationSeconds)
+  );
+}
+
+export function freeRideTarget(s: RideState): number {
+  return s.freeRideWatts ?? LOW_DEFAULT_WATTS;
+}
+
 export function targetPower(s: RideState): number {
+  if (s.phase === "cooldown") return freeRideTarget(s);
   if (s.phase !== "riding") return LOW_DEFAULT_WATTS;
   const planned =
     s.plan.watts![Math.min(s.workoutSeconds, s.plan.durationSeconds - 1)]!;
@@ -1120,6 +1144,25 @@ export class Ride {
     return this.s.plan.steps[currentStep(this.s)]?.heartRate
       ? this.adjustHeartRate(delta)
       : this.adjustIntensity(delta);
+  }
+
+  setFreeRideTarget(watts: number): ActionResult {
+    this.catchUp();
+    if (this.closed || !freeRideActive(this.s))
+      return refuse("The target power can be set after the Workout ends.");
+    if (!Number.isFinite(watts))
+      return refuse("The target power is not a number.");
+    const clamped = Math.min(MAX_TARGET_WATTS, Math.max(0, Math.round(watts)));
+    return this.act({
+      type: "free-ride-target",
+      ts: this.now(),
+      watts: clamped,
+    });
+  }
+
+  adjustFreeRide(deltaWatts: number): ActionResult {
+    this.catchUp();
+    return this.setFreeRideTarget(freeRideTarget(this.s) + deltaWatts);
   }
 
   adjustHeartRate(delta: number): ActionResult {

@@ -18,6 +18,7 @@ const auth: Auth = {
 const NOW = 1_000_000_000_000;
 const fakes = (opts: { failRow?: boolean } = {}) => {
   const rows = new Map<string, RideRow>();
+  const tombstones = new Set<string>();
   const files = new Map<string, { data: Uint8Array; at: number }>();
   const db: RidesDb = {
     listRides: async (u) =>
@@ -28,6 +29,16 @@ const fakes = (opts: { failRow?: boolean } = {}) => {
       if (!rows.has(`${u}/${row.id}`)) rows.set(`${u}/${row.id}`, row);
     },
     allPointers: async () => [...rows.values()].map((r) => r.pointer),
+    deleteRide: async (u, id) => {
+      rows.delete(`${u}/${id}`);
+    },
+    markDeleted: async (u, id) => {
+      tombstones.add(`${u}/${id}`);
+    },
+    listDeleted: async (u) =>
+      [...tombstones]
+        .filter((k) => k.startsWith(`${u}/`))
+        .map((k) => k.slice(u.length + 1)),
   };
   const blobs: RideBlobs = {
     put: async (p, data) => {
@@ -40,7 +51,7 @@ const fakes = (opts: { failRow?: boolean } = {}) => {
       for (const p of ps) files.delete(p);
     },
   };
-  return { rows, files, db, blobs };
+  return { rows, files, tombstones, db, blobs };
 };
 const req = (
   method: string,
@@ -94,6 +105,7 @@ test("an uploaded Ride lists and downloads its full file", async () => {
         name: "Sweet",
       },
     ],
+    deleted: [],
   });
   const file = await handleRides(req("GET", "a", null, "r1"), d);
   assert.deepEqual(file.body, { lines: ['{"ts":1}', '{"ts":2}'] });
@@ -142,6 +154,7 @@ test("a Rider cannot reach another Rider's Ride or file", async () => {
   assert.equal((await handleRides(req("GET", "b", null, "r1"), d)).status, 404);
   assert.deepEqual((await handleRides(req("GET", "b", null), d)).body, {
     rides: [],
+    deleted: [],
   });
   await handleRides(req("PUT", "b", ride({ name: "Theirs" })), d);
   assert.equal(f.rows.size, 2);
@@ -194,4 +207,65 @@ test("the cleanup removes old orphan files and no file that has a row", async ()
     "rides/u1/fresh.json.gz",
     "rides/u1/r1.json.gz",
   ]);
+});
+
+test("the Rider's delete removes the row and the blob, records the deletion, and repeating it changes nothing", async () => {
+  const f = fakes();
+  await handleRides(req("PUT", "a", ride()), { auth, ...f });
+  const first = await handleRides(req("DELETE", "a", undefined, "r1"), {
+    auth,
+    ...f,
+  });
+  const again = await handleRides(req("DELETE", "a", undefined, "r1"), {
+    auth,
+    ...f,
+  });
+  assert.equal(first.status, 200);
+  assert.deepEqual(again, first);
+  assert.equal(f.rows.size, 0);
+  assert.equal(f.files.size, 0);
+  assert.deepEqual([...f.tombstones], ["u1/r1"]);
+});
+
+test("A test shows the server's delete refuses a signed-out caller and another account's caller, and does not reveal whether the Ride exists", async () => {
+  const f = fakes();
+  await handleRides(req("PUT", "a", ride()), { auth, ...f });
+  const signedOut = await handleRides(
+    req("DELETE", undefined, undefined, "r1"),
+    { auth, ...f },
+  );
+  const badToken = await handleRides(req("DELETE", "zzz", undefined, "r1"), {
+    auth,
+    ...f,
+  });
+  const other = await handleRides(req("DELETE", "b", undefined, "r1"), {
+    auth,
+    ...f,
+  });
+  const missing = await handleRides(req("DELETE", "b", undefined, "nope"), {
+    auth,
+    ...f,
+  });
+  assert.equal(signedOut.status, 401);
+  assert.equal(badToken.status, 401);
+  assert.deepEqual(other, missing);
+  assert.equal(f.rows.size, 1);
+  assert.equal(f.files.size, 1);
+});
+
+test("a deleted Ride is listed as deleted, not listed as a Ride, not downloadable and not stored again by an upload", async () => {
+  const f = fakes();
+  await handleRides(req("PUT", "a", ride()), { auth, ...f });
+  await handleRides(req("DELETE", "a", undefined, "r1"), { auth, ...f });
+  const list = await handleRides(req("GET", "a", undefined), { auth, ...f });
+  assert.deepEqual(list.body, { rides: [], deleted: ["r1"] });
+  assert.equal(
+    (await handleRides(req("GET", "a", undefined, "r1"), { auth, ...f }))
+      .status,
+    404,
+  );
+  const put = await handleRides(req("PUT", "a", ride()), { auth, ...f });
+  assert.equal(put.status, 200);
+  assert.equal(f.rows.size, 0);
+  assert.equal(f.files.size, 0);
 });

@@ -15,6 +15,7 @@ const read = (): string[] => {
 
 export const deletedRides: DeletedRides = {
   has: (id) => read().includes(id),
+  all: read,
   add(id) {
     const ids = read();
     if (ids.includes(id)) return;

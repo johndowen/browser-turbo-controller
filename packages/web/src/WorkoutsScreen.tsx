@@ -11,7 +11,8 @@ import {
   planWorkout,
   STARTER_WORKOUTS,
   type StoredWorkout,
-  ZONES,
+  WORKOUT_TYPES,
+  workoutType,
 } from "@turbo/core";
 import { useState } from "react";
 import { askConfirm } from "./confirm.js";
@@ -43,6 +44,7 @@ interface LibraryCard {
   name: string;
   text: string;
   purpose?: string;
+  typeId?: string | undefined;
 }
 export type View =
   | { kind: "list" }
@@ -270,11 +272,12 @@ export function WorkoutsScreen({
   }
 
   const needle = query.trim().toLowerCase();
-  const zonesInUse = new Set(
-    [...STARTER_WORKOUTS, ...library.workouts].map(
+  const zonesInUse = new Set([
+    ...STARTER_WORKOUTS.map((w) => w.type),
+    ...library.workouts.map(
       (w) => mainZone(w.text, ftp, thresholdHeartRate)?.id,
     ),
-  );
+  ]);
   const cards: LibraryCard[] = [
     ...(source === "mine"
       ? []
@@ -284,6 +287,7 @@ export function WorkoutsScreen({
           name: w.name,
           text: w.text,
           purpose: w.purpose,
+          typeId: w.type,
         }))),
     ...(source === "starter"
       ? []
@@ -292,12 +296,13 @@ export function WorkoutsScreen({
           view: { kind: "detail", source: "saved", id: w.id } as const,
           name: w.name,
           text: w.text,
+          typeId: undefined,
         }))),
   ].filter((c) => {
     if (needle !== "" && !c.name.toLowerCase().includes(needle)) return false;
     if (
       zoneId !== null &&
-      mainZone(c.text, ftp, thresholdHeartRate)?.id !== zoneId
+      (c.typeId ?? mainZone(c.text, ftp, thresholdHeartRate)?.id) !== zoneId
     )
       return false;
     if (heartRateOnly !== null && !hasHeartRateStep(c.text, thresholdHeartRate))
@@ -364,7 +369,7 @@ export function WorkoutsScreen({
           heading="TYPE"
           value={zoneId}
           onChange={(v) => setZoneId(v === zoneId ? null : v)}
-          options={ZONES.map((z) => ({
+          options={WORKOUT_TYPES.map((z) => ({
             value: z.id as string | null,
             label: z.name,
             disabled: !zonesInUse.has(z.id),
@@ -421,7 +426,10 @@ export function WorkoutsScreen({
         <ul className="wk-grid">
           {cards.map((c) => {
             const s = summarise(c.text, ftp, thresholdHeartRate);
-            const zone = mainZone(c.text, ftp, thresholdHeartRate);
+            const zone =
+              c.typeId !== undefined
+                ? workoutType(c.typeId)
+                : mainZone(c.text, ftp, thresholdHeartRate);
             const heartRate = hasHeartRateStep(c.text, thresholdHeartRate);
             return (
               <li key={c.key}>

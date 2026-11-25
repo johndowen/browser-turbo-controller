@@ -4,6 +4,7 @@ import {
   fakeSpotifyLink,
   memoryTokenStore,
   PREMIUM_MESSAGE,
+  REQUIRED_SCOPES,
   SpotifyAccount,
   SpotifyError,
 } from "./index.js";
@@ -139,8 +140,48 @@ describe("Spotify adapter contract (fake link)", () => {
     await account.connect();
     expect(account.hasAllPermissions).toBe(true);
     link.grantedScope = "streaming playlist-modify-private";
-    await account.connect();
+    expect((await account.connect()).ok).toBe(false);
     expect(account.hasAllPermissions).toBe(false);
+  });
+
+  it("recovers from a missing-permission error: error, retry, success", async () => {
+    const { account, link, store } = setup();
+    link.signInError = new SpotifyError("forbidden", "insufficient_scope");
+    const failed = await account.connect();
+    expect(failed).toEqual({
+      ok: false,
+      message: failureMessage(new SpotifyError("forbidden")),
+    });
+    expect(account.status).toBe("not-connected");
+    expect(account.needsConsent).toBe(true);
+    link.signInError = null;
+    const retried = await account.connect();
+    expect(retried.ok).toBe(true);
+    expect(link.consentForced).toBe(1);
+    expect(account.status).toBe("connected");
+    expect(account.needsConsent).toBe(false);
+    expect(store.load()).not.toBeNull();
+  });
+
+  it("treats a connection granted fewer permissions than the app needs as not connected", async () => {
+    const { account, link, store } = setup();
+    link.grantedScope = "streaming playlist-modify-private";
+    const result = await account.connect();
+    expect(result.ok).toBe(false);
+    expect(account.status).toBe("not-connected");
+    expect(account.needsConsent).toBe(true);
+    expect(store.load()).toBeNull();
+    link.grantedScope = REQUIRED_SCOPES.join(" ");
+    expect((await account.connect()).ok).toBe(true);
+  });
+
+  it("shows a cancelled sign-in as not connected and lets the Rider try again", async () => {
+    const { account, link } = setup();
+    link.signInError = new SpotifyError("denied");
+    expect((await account.connect()).ok).toBe(false);
+    expect(account.status).toBe("not-connected");
+    link.signInError = null;
+    expect((await account.connect()).ok).toBe(true);
   });
 
   it("says a missing permission is not an expired sign-in", async () => {

@@ -495,16 +495,21 @@ test("the Ride just finished is in view in the List with its Download .fit butto
   ).toBeInViewport();
 });
 
-test("a browser test deletes a duplicate Ride in the list, switches to the calendar, waits past the previous delay, and asserts the Ride is still absent, in the calendar list mode and weeks mode", async ({
+test("A browser test in the Simulator rides a short Ride, deletes it, waits longer than the sync interval, and checks the Ride is absent from the list and the calendar, with the server fake empty", async ({
   page,
 }) => {
   await finishAndOpenCalendar(page);
   await page.getByRole("button", { name: "Delete…" }).first().click();
+  await expect(page.getByRole("dialog")).toContainText("from this device");
+  await expect(page.getByRole("dialog")).toContainText("stays there");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "OK", exact: true })
     .click();
   await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Deleted" }),
+  ).toBeVisible();
   await page
     .getByRole("radio", { name: "Weeks" })
     .or(page.getByRole("button", { name: "Weeks" }))
