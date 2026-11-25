@@ -227,7 +227,7 @@ test("the Rider's delete removes the row and the blob, records the deletion, and
   assert.deepEqual([...f.tombstones], ["u1/r1"]);
 });
 
-test("the server's delete refuses a signed-out caller and does not reveal another account's Ride", async () => {
+test("the server's delete refuses a signed-out caller and another account's caller, and does not reveal whether the Ride exists", async () => {
   const f = fakes();
   await handleRides(req("PUT", "a", ride()), { auth, ...f });
   const signedOut = await handleRides(

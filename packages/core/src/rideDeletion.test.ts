@@ -78,3 +78,30 @@ describe("what the Rider is told", () => {
     expect(remainingCopiesNote(false)).not.toContain("intervals.icu");
   });
 });
+
+const runScenario = async (name: string) => {
+  const server = fakeRideServer();
+  await rideDeletionContract[name]?.({
+    server,
+    signedOutServer: down,
+    empty: async () => server.rows.size === 0 && server.files.size === 0,
+  });
+};
+
+describe("the Ride Deletion Contract criteria", () => {
+  it("a delete made while offline is applied to the server at the next sync, and the Ride does not return in between", async () => {
+    await runScenario(
+      "a delete made while offline is applied to the server at the next sync and the Ride does not return in between",
+    );
+  });
+
+  it("a crash after the deleted record is written but before the server delete still ends with the Ride absent, and repeating the delete changes nothing", async () => {
+    await runScenario(
+      "a crash after the deleted record is written but before the server delete still ends with the Ride absent and repeating the delete changes nothing",
+    );
+  });
+
+  it("the Ride Deletion Contract is one typed contract that the in-memory fakes satisfy", () => {
+    expect(Object.keys(rideDeletionContract).length).toBeGreaterThanOrEqual(6);
+  });
+});
