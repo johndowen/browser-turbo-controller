@@ -39,6 +39,23 @@ describe("energy setting", () => {
     expect(kcal).not.toContain(">kJ<");
   });
 
+  it("Tapping the Work tile cycles kJ, kcal, then kJ / kcal, and the tile's label always names the unit shown.", () => {
+    const base = {
+      averagePower: "200",
+      load: "50",
+      plannedLoad: "",
+      workKj: 500,
+    };
+    const label = (u: "kj" | "kcal" | "both") =>
+      renderToStaticMarkup(
+        <SummaryStrip {...base} energyUnit={u} onCycleEnergy={() => {}} />,
+      );
+    expect(label("kj")).toContain("Work in kJ.");
+    expect(label("kcal")).toContain("Work in kcal (est.).");
+    expect(label("both")).toContain("kJ");
+    expect(label("both")).toContain("kcal");
+  });
+
   it("The tile is a real button: reachable and operable by keyboard, with an accessible name that says the current unit and that it changes on activation.", () => {
     const html = renderToStaticMarkup(
       <SummaryStrip

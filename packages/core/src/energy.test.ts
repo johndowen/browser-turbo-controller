@@ -10,6 +10,15 @@ describe("energy", () => {
     expect(nextEnergyUnit("kcal")).toBe("both");
     expect(nextEnergyUnit("both")).toBe("kj");
   });
+  it("Tapping the Work tile cycles kJ, kcal, then kJ / kcal, and the tile's label always names the unit shown.", () => {
+    expect(nextEnergyUnit("kj")).toBe("kcal");
+    expect(nextEnergyUnit("kcal")).toBe("both");
+    expect(nextEnergyUnit("both")).toBe("kj");
+    expect(formatEnergy(500, "kj").unit).toContain("kJ");
+    expect(formatEnergy(500, "kcal").unit).toContain("kcal");
+    expect(formatEnergy(500, "both").unit).toContain("kJ");
+    expect(formatEnergy(500, "both").unit).toContain("kcal");
+  });
   it("The conversion is stated in one place and labelled as an estimate.", () => {
     expect(Math.round(caloriesFromWorkKj(1000))).toBe(1086);
   });
