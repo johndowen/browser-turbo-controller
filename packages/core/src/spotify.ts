@@ -36,8 +36,12 @@ export class SpotifyError extends Error {
   }
 }
 
+export interface SpotifySignInOptions {
+  readonly forceConsent?: boolean;
+}
+
 export interface SpotifyLink {
-  signIn(): Promise<SpotifyTokens>;
+  signIn(options?: SpotifySignInOptions): Promise<SpotifyTokens>;
   refresh(refreshToken: string): Promise<SpotifyTokens>;
   product(accessToken: string): Promise<string>;
   ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
@@ -98,8 +102,14 @@ export const PREMIUM_MESSAGE = "Music needs Spotify Premium.";
 
 const REFRESH_MARGIN_MS = 60_000;
 
+function grantsAll(scope: string | undefined): boolean {
+  const granted = scope?.split(" ") ?? [];
+  return REQUIRED_SCOPES.every((s) => granted.includes(s));
+}
+
 export class SpotifyAccount {
   private status_: SpotifyStatus;
+  private needsConsent_ = false;
   private readonly failureListeners = new Set<(message: string) => void>();
 
   constructor(
@@ -107,12 +117,16 @@ export class SpotifyAccount {
     private readonly store: SpotifyTokenStore,
     private readonly now: () => number = Date.now,
   ) {
-    this.status_ = store.load() ? "connected" : "not-connected";
+    this.status_ = "not-connected";
+    this.refresh();
   }
 
   get hasAllPermissions(): boolean {
-    const granted = this.store.load()?.scope?.split(" ") ?? [];
-    return REQUIRED_SCOPES.every((s) => granted.includes(s));
+    return grantsAll(this.store.load()?.scope);
+  }
+
+  get needsConsent(): boolean {
+    return this.needsConsent_;
   }
 
   get spotifyLink(): SpotifyLink {
@@ -120,8 +134,12 @@ export class SpotifyAccount {
   }
 
   refresh(): void {
-    if (!this.store.load()) this.status_ = "not-connected";
-    else if (this.status_ === "not-connected") this.status_ = "connected";
+    const tokens = this.store.load();
+    if (!tokens) this.status_ = "not-connected";
+    else if (tokens.scope !== undefined && !grantsAll(tokens.scope)) {
+      this.needsConsent_ = true;
+      this.status_ = "not-connected";
+    } else if (this.status_ === "not-connected") this.status_ = "connected";
   }
 
   get status(): SpotifyStatus {
@@ -134,7 +152,13 @@ export class SpotifyAccount {
 
   async connect(): Promise<ConnectResult> {
     try {
-      const tokens = await this.link.signIn();
+      const tokens = await this.link.signIn(
+        this.needsConsent_ ||
+          (this.store.load() !== null && !this.hasAllPermissions)
+          ? { forceConsent: true }
+          : undefined,
+      );
+      if (!grantsAll(tokens.scope)) throw new SpotifyError("forbidden");
       const product = await this.link.product(tokens.accessToken);
       if (product !== "premium") {
         this.drop();
@@ -143,9 +167,11 @@ export class SpotifyAccount {
       }
       this.store.save(tokens);
       this.status_ = "connected";
+      this.needsConsent_ = false;
       return { ok: true, status: "connected" };
     } catch (e) {
       this.drop();
+      this.needsConsent_ = e instanceof SpotifyError && e.kind === "forbidden";
       return { ok: false, message: failureMessage(e) };
     }
   }
@@ -213,6 +239,7 @@ export function failureMessage(e: unknown): string {
 export interface FakeSpotifyLink extends SpotifyLink {
   plan: string;
   signInError: SpotifyError | null;
+  consentForced: number;
   refreshError: SpotifyError | null;
   refreshes: string[];
   signIns: number;
@@ -236,6 +263,7 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
   const link: FakeSpotifyLink = {
     plan: "premium",
     signInError: null,
+    consentForced: 0,
     refreshError: null,
     refreshes: [],
     signIns: 0,
@@ -245,8 +273,9 @@ export function fakeSpotifyLink(now: () => number = Date.now): FakeSpotifyLink {
     playlistError: null,
     failAddTracksAfter: null,
     failUnfollow: new Set(),
-    async signIn() {
+    async signIn(options) {
       link.signIns++;
+      if (options?.forceConsent) link.consentForced++;
       if (link.signInError) throw link.signInError;
       return issue();
     },

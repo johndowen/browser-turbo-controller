@@ -3,7 +3,10 @@ import { completeSetup, mainMenu } from "./helpers";
 
 test.use({ serviceWorkers: "allow" });
 
-async function fakeSpotify(page: Page, answer: "approve" | "cancel") {
+async function fakeSpotify(
+  page: Page,
+  answer: "approve" | "cancel" | "insufficient",
+) {
   await page.context().route("https://api.spotify.com/v1/me", (route) =>
     route.fulfill({
       json: { product: "premium" },
@@ -27,6 +30,8 @@ async function fakeSpotify(page: Page, answer: "approve" | "cancel") {
     const redirect = new URL(url.searchParams.get("redirect_uri") ?? "");
     const state = url.searchParams.get("state") ?? "";
     if (answer === "approve") redirect.searchParams.set("code", "fake-code");
+    else if (answer === "insufficient")
+      redirect.searchParams.set("error", "insufficient_scope");
     else redirect.searchParams.set("error", "access_denied");
     redirect.searchParams.set("state", state);
     return route.fulfill({
@@ -90,4 +95,25 @@ test("cancelling in the popup shows Not connected while the service worker is ac
   await expect(
     page.getByRole("button", { name: "Connect Spotify" }),
   ).toBeEnabled();
+});
+
+test("a missing-permission error offers Connect again, and the retry keeps the dialog open until it finishes", async ({
+  page,
+}) => {
+  await fakeSpotify(page, "insufficient");
+  await openSettingsWithWorkerActive(page);
+  await signInThroughPopup(page);
+  const spotify = page.getByRole("region", { name: "Spotify" });
+  await expect(spotify.getByRole("alert")).toContainText(
+    "Spotify needs more permission",
+  );
+  await expect(spotify.getByRole("status")).toHaveText("Not connected");
+  await fakeSpotify(page, "approve");
+  const popupOpened = page.waitForEvent("popup", { timeout: 5000 });
+  await spotify.getByRole("button", { name: "Connect again" }).click();
+  const popup = await popupOpened;
+  expect(popup.url()).not.toBe("");
+  await expect(spotify.getByRole("status")).toHaveText("Connected", {
+    timeout: 5000,
+  });
 });

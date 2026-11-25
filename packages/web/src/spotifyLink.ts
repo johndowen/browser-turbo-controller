@@ -170,7 +170,7 @@ export function browserSpotifyLink(
   const redirectUri = () =>
     redirectUriOverride ?? `${location.origin}/spotify-callback.html`;
   return {
-    async signIn() {
+    async signIn(options) {
       if (!clientId) throw new SpotifyError("not-configured");
       const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
       const challenge = b64url(
@@ -191,10 +191,11 @@ export function browserSpotifyLink(
         code_challenge: challenge,
         scope: SCOPES,
         state,
+        ...(options?.forceConsent ? { show_dialog: "true" } : {}),
       }).toString();
       const popup = window.open(
         url.toString(),
-        "spotify-sign-in",
+        `spotify-sign-in-${state}`,
         "width=480,height=700",
       );
       if (!popup) throw new SpotifyError("blocked");
@@ -208,8 +209,12 @@ export function browserSpotifyLink(
           if (!isRecord(d) || !isRecord(d.spotify)) return;
           if (d.spotify.state !== state) return;
           const received = asString(d.spotify.code);
+          const error = asString(d.spotify.error) ?? "";
+          const missing = /insufficient|scope/i.test(error);
           done(() =>
-            received ? resolve(received) : reject(new SpotifyError("denied")),
+            received
+              ? resolve(received)
+              : reject(new SpotifyError(missing ? "forbidden" : "denied")),
           );
         };
         const done = (finish: () => void) => {

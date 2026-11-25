@@ -151,7 +151,11 @@ export function SpotifyConnection({
           </Button>
         ) : (
           <Button onClick={connect} disabled={busy}>
-            {busy ? "Connecting…" : "Connect Spotify"}
+            {busy
+              ? "Connecting…"
+              : account.needsConsent
+                ? "Connect again"
+                : "Connect Spotify"}
           </Button>
         )}
       </div>

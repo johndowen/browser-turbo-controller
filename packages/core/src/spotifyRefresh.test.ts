@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { fakeSpotifyLink, memoryTokenStore, SpotifyAccount } from "./index.js";
+import {
+  fakeSpotifyLink,
+  memoryTokenStore,
+  REQUIRED_SCOPES,
+  SpotifyAccount,
+} from "./index.js";
 
 describe("SpotifyAccount.refresh", () => {
   it("follows tokens a sync wrote or removed after it was created", () => {
@@ -10,7 +15,7 @@ describe("SpotifyAccount.refresh", () => {
       accessToken: "a",
       refreshToken: "r",
       expiresAt: 1,
-      scope: "",
+      scope: REQUIRED_SCOPES.join(" "),
     });
     account.refresh();
     expect(account.connected).toBe(true);
