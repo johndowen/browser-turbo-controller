@@ -337,6 +337,14 @@ test("the Ride screen fits the width with the largest timers and keeps its cards
   await expect(page.getByText("Elapsed")).toBeVisible();
   await expect(page.getByText("To go")).toBeVisible();
   expect(await layoutFaults(page), "Ride, largest timers").toEqual([]);
+  const control = page.locator("button.ride-timer-size");
+  await expect(control).toHaveAccessibleName(/Timer size: Largest/);
+  await control.click();
+  await expect(control).toHaveAccessibleName(/Timer size: Large\./);
+  expect(await layoutFaults(page), "Ride, large timers").toEqual([]);
+  await control.click();
+  await expect(control).toHaveAccessibleName(/Timer size: Larger/);
+  expect(await layoutFaults(page), "Ride, larger timers").toEqual([]);
 });
 
 test("the Ride screen fits the width with the Coach on", async ({ page }) => {
