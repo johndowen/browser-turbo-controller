@@ -7,14 +7,44 @@ export interface RideFileStore {
   file(id: string, lines?: readonly string[]): RideFile;
 }
 
+const IMPORTED_PREFIX = "imp_";
+
+export function importedServerId(localId: string): string {
+  let a = 0x811c9dc5;
+  let b = 5381;
+  let c = 0x9747b28c;
+  for (let i = 0; i < localId.length; i++) {
+    const code = localId.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    b = (Math.imul(b, 33) ^ code) >>> 0;
+    c = Math.imul(c ^ code, 0x85ebca6b) >>> 0;
+    c = (c ^ (c >>> 13)) >>> 0;
+  }
+  const hex = (n: number) => n.toString(16).padStart(8, "0");
+  return `${IMPORTED_PREFIX}${hex(a)}${hex(b)}${hex(c)}`;
+}
+
+export const isImportedServerId = (id: string): boolean =>
+  id.startsWith(IMPORTED_PREFIX);
+
 export interface DeletedRides {
   has(id: string): boolean;
   add(id: string): void;
+  all(): readonly string[];
+}
+
+export function markRideDeleted(deleted: DeletedRides, id: string): void {
+  deleted.add(id);
+  deleted.add(importedServerId(id));
 }
 
 export function memoryDeletedRides(): DeletedRides {
   const ids = new Set<string>();
-  return { has: (id) => ids.has(id), add: (id) => void ids.add(id) };
+  return {
+    has: (id) => ids.has(id),
+    add: (id) => void ids.add(id),
+    all: () => [...ids],
+  };
 }
 
 export function memoryRideFileStore(): RideFileStore {

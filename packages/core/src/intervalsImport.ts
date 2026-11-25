@@ -8,7 +8,7 @@ import {
   readOutdoorRide,
   startsSameRide,
 } from "./outdoorStore.js";
-import type { RideFileStore } from "./ridefile.js";
+import type { DeletedRides, RideFileStore } from "./ridefile.js";
 import type { IntervalsCredentials } from "./upload.js";
 
 export interface RemoteActivity {
@@ -134,6 +134,7 @@ export async function syncIntervalsIcu(
     readonly cancel?: CancelToken;
     readonly concurrency?: number;
     readonly onProgress?: (progress: SyncProgress) => void;
+    readonly deleted?: DeletedRides;
   } = {},
 ): Promise<SyncResult> {
   if (!credentials) {
@@ -228,6 +229,7 @@ export async function syncIntervalsIcu(
         ],
         thresholds,
         store,
+        options.deleted,
       );
       if (!r) return;
       outcomes.set(

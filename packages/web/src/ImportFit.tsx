@@ -6,18 +6,10 @@ import {
   type RideFileStore,
 } from "@turbo/core";
 import { useRef, useState } from "react";
-import { accountEnabled, loadAuth } from "./auth.js";
 import { Button } from "./components.js";
+import { deletedRides } from "./deletedRides.js";
+import { isSignedIn } from "./signedIn.js";
 import { syncNow, syncRidesNow } from "./syncStatus.js";
-
-const isSignedIn = async () => {
-  if (!accountEnabled()) return false;
-  try {
-    return (await loadAuth()).user() !== null;
-  } catch {
-    return false;
-  }
-};
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -72,6 +64,7 @@ export function ImportFit({
           read,
           { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
           rideFiles,
+          deletedRides,
         ),
       );
       onImported();

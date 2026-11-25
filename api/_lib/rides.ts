@@ -19,6 +19,9 @@ export interface RidesDb {
   listRides(userId: string): Promise<RideRow[]>;
   getRide(userId: string, id: string): Promise<RideRow | null>;
   insertRide(userId: string, row: RideRow): Promise<void>;
+  deleteRide(userId: string, id: string): Promise<void>;
+  markDeleted(userId: string, id: string, at: number): Promise<void>;
+  listDeleted(userId: string): Promise<string[]>;
   allPointers(): Promise<string[]>;
 }
 export interface RideBlobs {
@@ -50,12 +53,17 @@ export async function handleRides(
   try {
     if (request.method === "GET") {
       if (request.query.id === undefined) {
-        const rides = await deps.db.listRides(userId);
+        const deleted = await deps.db.listDeleted(userId);
+        const rides = (await deps.db.listRides(userId)).filter(
+          (r) => !deleted.includes(r.id),
+        );
         return {
           status: 200,
-          body: { rides: rides.map(({ pointer: _, ...r }) => r) },
+          body: { rides: rides.map(({ pointer: _, ...r }) => r), deleted },
         };
       }
+      if ((await deps.db.listDeleted(userId)).includes(request.query.id))
+        return { status: 404, body: { error: "No such Ride." } };
       const row = await deps.db.getRide(userId, request.query.id);
       const file = row && (await deps.blobs.get(row.pointer));
       if (!file) return { status: 404, body: { error: "No such Ride." } };
@@ -63,6 +71,16 @@ export async function handleRides(
         status: 200,
         body: { lines: JSON.parse(gunzipSync(file).toString("utf8")) },
       };
+    }
+    if (request.method === "DELETE") {
+      const target = request.query.id;
+      if (target === undefined || !ID.test(target))
+        return { status: 400, body: { error: "Bad Ride." } };
+      await deps.db.markDeleted(userId, target, request.now);
+      const row = await deps.db.getRide(userId, target);
+      if (row) await deps.blobs.remove([row.pointer]);
+      await deps.db.deleteRide(userId, target);
+      return { status: 200, body: { ok: true } };
     }
     if (request.method !== "PUT")
       return { status: 405, body: { error: "Not allowed." } };
@@ -90,7 +108,10 @@ export async function handleRides(
       return { status: 400, body: { error: "Bad Ride." } };
     if (startedAt > request.now + MAX_FUTURE_MS)
       return { status: 422, body: { error: "That time is in the future." } };
-    if (await deps.db.getRide(userId, id))
+    if (
+      (await deps.db.getRide(userId, id)) ||
+      (await deps.db.listDeleted(userId)).includes(id)
+    )
       return { status: 200, body: { ok: true } };
     const pointer = pointerFor(userId, id);
     await deps.blobs.put(pointer, gzipSync(JSON.stringify(lines)));

@@ -22,6 +22,7 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, PageHeader, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
+import { deletedRides } from "./deletedRides.js";
 import {
   crashReportsEnabled,
   setCrashReportsEnabled,
@@ -311,7 +312,11 @@ export function SettingsScreen({
       return;
     }
     try {
-      await restoreBackup(parsed.backup, { library, rides: rideFiles });
+      await restoreBackup(parsed.backup, {
+        library,
+        rides: rideFiles,
+        deleted: deletedRides,
+      });
       onDataChanged();
       setBackup({
         text: "Restored. Backups never include your intervals.icu key: enter it again under Connections.",

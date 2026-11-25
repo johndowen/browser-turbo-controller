@@ -500,11 +500,16 @@ test("a browser test deletes a duplicate Ride in the list, switches to the calen
 }) => {
   await finishAndOpenCalendar(page);
   await page.getByRole("button", { name: "Delete…" }).first().click();
+  await expect(page.getByRole("dialog")).toContainText("from this device");
+  await expect(page.getByRole("dialog")).toContainText("stays there");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "OK", exact: true })
     .click();
   await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Deleted" }),
+  ).toBeVisible();
   await page
     .getByRole("radio", { name: "Weeks" })
     .or(page.getByRole("button", { name: "Weeks" }))

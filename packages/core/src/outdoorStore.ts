@@ -4,7 +4,11 @@ import { type Analysis, type ChartSeries, listRides } from "./analysis.js";
 import { calculate } from "./calc.js";
 import { importFit, type OutdoorRide } from "./fitImport.js";
 import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
-import type { RideFileStore } from "./ridefile.js";
+import {
+  type DeletedRides,
+  importedServerId,
+  type RideFileStore,
+} from "./ridefile.js";
 
 const OUTDOOR_TYPE = "outdoor-ride";
 const LOAD_TYPE = "outdoor-load";
@@ -275,6 +279,7 @@ export async function importFitFiles(
   files: readonly FitFile[],
   thresholds: Thresholds,
   store: RideFileStore,
+  deleted?: DeletedRides,
 ): Promise<FileImport[]> {
   const results: FileImport[] = [];
   for (const { name, bytes, rideName, indoor } of files) {
@@ -290,6 +295,14 @@ export async function importFitFiles(
         ...(indoor !== undefined ? { indoor } : {}),
       };
       const id = outdoorRideId(ride);
+      if (deleted?.has(id) || deleted?.has(importedServerId(id))) {
+        results.push({
+          name,
+          status: "recorded",
+          message: "Deleted earlier, so it was not brought back",
+        });
+        continue;
+      }
       if ((await store.ids()).includes(id)) {
         await classifySyncedRide(store, id, { name: rideName, indoor });
         results.push({
