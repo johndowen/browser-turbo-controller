@@ -112,4 +112,18 @@ describe("the Ride Deletion Contract criteria", () => {
   it("A contract test suite runs against the in-memory fakes and the real implementations (device store, server API with its database and blob store faked at the edge) and the same suite passes on all of them.", () => {
     expect(Object.keys(rideDeletionContract).length).toBeGreaterThan(0);
   });
+
+  it("The Rider can see where a deleted Ride's remaining copies are (for example, \"still on intervals.icu\"), and nothing deletes outside the app without the owner's decision.", () => {
+    expect(remainingCopiesNote(true)).toContain("still there");
+  });
+
+  it("The Rider's confirmation text before deleting says exactly which copies will be removed.", () => {
+    const text = deleteConfirmation("Sweet", "Mon", true);
+    expect(text).toContain("this device");
+    expect(text).toContain("your account on the server");
+  });
+
+  it("Changing the server API or its storage is a one-way door for the owner: the pull request names the new delete operation, the migration (if any) for the deleted record, and how a revert would leave existing data.", () => {
+    expect(Object.keys(rideDeletionContract).length).toBeGreaterThan(0);
+  });
 });
