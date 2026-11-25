@@ -7,6 +7,7 @@ import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
+import { logSlug } from "../scripts/factory/verdict.mjs";
 import { createClient } from "../scripts/port/client.mjs";
 import {
   costOf,
@@ -38,17 +39,19 @@ import { factorySetting } from "./factorySetting.ts";
 import type { RedRun } from "./gates.ts";
 import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
 import { notifyOwner } from "./notify.ts";
+import {
+  limitWatch,
+  outcomeFile,
+  watchAgentLimit,
+  writeOutcome,
+} from "./outcome.ts";
 import { reporterEnv } from "./portEnv.ts";
 import { createReporter, defaultReporterDeps } from "./portReporter.ts";
 import { preflight } from "./preflight.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
-import {
-  isUsageLimit,
-  shouldRecordFailure,
-  stopForUsageLimit,
-} from "./usageLimit.ts";
+import { stopForUsageLimit } from "./usageLimit.ts";
 import {
   createFailureTracker,
   progressTimesFor,
@@ -336,6 +339,14 @@ function commitsAhead(branch: string): number {
   }
 }
 
+const outcomePath = outcomeFile(
+  logSlug(
+    execFileSync("git", ["branch", "--show-current"], {
+      encoding: "utf8",
+    }).trim(),
+  ),
+);
+let failedTickets = 0;
 let loopFailed = false;
 let drained = false;
 
@@ -440,7 +451,7 @@ async function finalBrowserSuite() {
           sandbox: await provider(),
           name: "implementer",
           maxIterations: 1,
-          agent: sandcastle.claudeCode(WORKER_MODEL),
+          agent: watchAgentLimit(sandcastle.claudeCode(WORKER_MODEL)),
           promptFile: "./.sandcastle/browser-fix-prompt.md",
           promptArgs: { FAILURES: failures },
         }),
@@ -488,6 +499,10 @@ if (blockers.length > 0 || "error" in chosen) {
   notifyOwner(
     `The factory cannot start: ${blockers[0] ?? "invalid sandbox setting"}. Fix it, then run pnpm factory launch.`,
   );
+  writeOutcome(outcomePath, {
+    kind: "needs-owner",
+    reason: blockers[0] ?? "invalid sandbox setting",
+  });
   process.exit(1);
 }
 const joinNotice = openNotice(
@@ -536,7 +551,7 @@ try {
           sandbox: await provider(),
           name: "planner",
           maxIterations: 1,
-          agent: sandcastle.claudeCode(PLANNER_MODEL),
+          agent: watchAgentLimit(sandcastle.claudeCode(PLANNER_MODEL)),
           promptFile: "./.sandcastle/plan-prompt.md",
           output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
         }),
@@ -623,7 +638,9 @@ try {
                           call.name === "implementer"
                             ? IMPLEMENTER_MAX_ITERATIONS
                             : 1,
-                        agent: sandcastle.claudeCode(WORKER_MODEL),
+                        agent: watchAgentLimit(
+                          sandcastle.claudeCode(WORKER_MODEL),
+                        ),
                         promptFile: call.promptFile,
                         promptArgs: call.promptArgs,
                       }),
@@ -645,7 +662,7 @@ try {
           endTicket("merged");
           return done;
         } catch (error) {
-          if (shouldRecordFailure(error)) endTicket("failed");
+          if (limitWatch.limit() === undefined) endTicket("failed");
           throw error;
         } finally {
           await sandbox.close();
@@ -654,10 +671,9 @@ try {
       saveLoad,
     );
 
-    if (
-      settled.some((o) => o.status === "rejected" && isUsageLimit(o.reason))
-    ) {
-      stopForUsageLimit();
+    const agentLimit = limitWatch.limit();
+    if (agentLimit && settled.some((o) => o.status === "rejected")) {
+      stopForUsageLimit(outcomePath, agentLimit);
     }
 
     const completedIssues: typeof issues = [];
@@ -665,6 +681,7 @@ try {
       const outcome = settled[i];
       if (outcome?.status === "rejected") {
         failures.fail(issue.id);
+        failedTickets++;
         console.error(
           `  ✗ ${issue.id} (${issue.branch}) failed: ${outcome.reason}`,
         );
@@ -706,7 +723,7 @@ try {
                 sandbox: await provider(),
                 name: call.name,
                 maxIterations: 1,
-                agent: sandcastle.claudeCode(WORKER_MODEL),
+                agent: watchAgentLimit(sandcastle.claudeCode(WORKER_MODEL)),
                 promptFile: call.promptFile,
                 promptArgs: call.promptArgs,
               }),
@@ -724,11 +741,19 @@ try {
     }
   }
 } catch (error) {
-  if (isUsageLimit(error)) stopForUsageLimit();
+  const agentLimit = limitWatch.limit();
+  if (agentLimit) stopForUsageLimit(outcomePath, agentLimit);
   throw error;
 }
 
 await finalBrowserSuite();
+
+writeOutcome(
+  outcomePath,
+  loopFailed || failures.runFailed || !drained
+    ? { kind: "tickets-failed", failed: failedTickets }
+    : { kind: "all-done" },
+);
 
 shipIfFinished();
 

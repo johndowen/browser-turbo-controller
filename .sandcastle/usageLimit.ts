@@ -1,22 +1,15 @@
-const LIMIT_PATTERN =
-  /(usage limit|5-hour limit|hit your limit|limit reached|rate limit|rate_limit)/i;
+import { writeOutcome } from "./outcome.ts";
 
-export function isUsageLimit(reason: unknown): boolean {
-  const text =
-    reason instanceof Error
-      ? `${reason.name} ${reason.message}`
-      : String(reason ?? "");
-  return LIMIT_PATTERN.test(text);
-}
-
-export const USAGE_LIMIT_MESSAGE =
-  "Usage limit reached: stopping cleanly. The supervisor waits for the limit to reset and restarts it; unfinished tickets are picked up again.";
-
-export function stopForUsageLimit(): never {
-  console.log(USAGE_LIMIT_MESSAGE);
+export function stopForUsageLimit(
+  path: string,
+  limit: { resetAt?: string },
+): never {
+  writeOutcome(path, {
+    kind: "usage-limit",
+    ...(limit.resetAt ? { resetAt: limit.resetAt } : {}),
+  });
+  console.log(
+    "Usage limit reported by the agent: stopping cleanly. The supervisor waits for the limit to reset and restarts it; unfinished tickets are picked up again.",
+  );
   process.exit(0);
-}
-
-export function shouldRecordFailure(error: unknown): boolean {
-  return !isUsageLimit(error);
 }

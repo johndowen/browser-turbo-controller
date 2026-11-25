@@ -239,6 +239,13 @@
     "reason": "The traceability, Rider-scenarios, assumptions-ledger and screens-seen gates decided by matching phrases in ticket, agent or comment text (false failures on #758 and #756, passable by copying a criterion into a test field) and are removed; only red-before-green, which runs the changed tests against the old code, remains. scripts/checks/gateRules.mjs fails when .sandcastle/gates.ts matches text or its input carries free text; tests in scripts/checks/gateRules.test.mjs and .sandcastle/gates.test.ts. The earlier #439 rule is retired with the gates it described."
   },
   {
+    "name": "The factory reports its state to the supervisor as a typed outcome, never by searching text",
+    "kind": "mechanical",
+    "check": "outcome-facts",
+    "incident": "#754",
+    "reason": "The loop matched phrases such as \"usage limit\" in a gate error that quoted ticket text, stopped, and the owner was told a limit was hit. The loop now writes a closed FactoryOutcome record (.sandcastle/outcome.ts), the real limit comes from the agent's rejected rate_limit_event, and the supervisor switches exhaustively on the outcome. scripts/checks/outcomeRules.mjs fails when main.ts, supervisor.ts or usageLimit.ts match phrases in error, agent or ticket text; tests in scripts/checks/outcomeRules.test.mjs, .sandcastle/outcome.test.ts and .sandcastle/supervisor.test.ts."
+  },
+  {
     "name": "The merger shows its output as it runs and never hides it behind a buffer",
     "kind": "prose",
     "incident": "#660",

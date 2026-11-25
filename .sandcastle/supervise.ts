@@ -1,10 +1,11 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { logSlug } from "../scripts/factory/verdict.mjs";
 import { createReporter } from "./keeper.ts";
 import { notifyOwner } from "./notify.ts";
+import { describeOutcome, outcomeFile, readOutcome } from "./outcome.ts";
 import {
   describeState,
   describeStranded,
@@ -18,6 +19,7 @@ const git = (...args: string[]) =>
 const branch = git("branch", "--show-current");
 const dir = join(homedir(), ".factory-supervisor");
 const stateFile = join(dir, `${logSlug(branch)}.json`);
+const outcomePath = outcomeFile(logSlug(branch));
 
 function readState(): SupervisorState | undefined {
   try {
@@ -62,6 +64,7 @@ function openTickets(): number {
 
 if (process.argv.includes("--status")) {
   console.log(describeState(readState()));
+  console.log(describeOutcome(readOutcome(outcomePath)));
   console.log(describeStranded(stranded()));
   process.exit(0);
 }
@@ -81,6 +84,7 @@ const end = await supervise({
   runLoop: () =>
     new Promise((resolve) => {
       let tail = "";
+      rmSync(outcomePath, { force: true });
       const child = spawn("pnpm", ["run", "sandcastle"], {
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -91,7 +95,9 @@ const end = await supervise({
       };
       child.stdout.on("data", keep);
       child.stderr.on("data", keep);
-      child.on("close", (code) => resolve({ code: code ?? 1, tail }));
+      child.on("close", (code) =>
+        resolve({ code: code ?? 1, tail, outcome: readOutcome(outcomePath) }),
+      );
     }),
   openTickets: async () => openTickets(),
   behindMain: async () => {
