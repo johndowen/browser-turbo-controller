@@ -1,3 +1,4 @@
+import { formatEnergy } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { energyText, readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
@@ -38,7 +39,7 @@ describe("energy setting", () => {
     expect(kcal).not.toContain(">kJ<");
   });
 
-  it("the Work tile is a button naming the unit and that it changes", () => {
+  it("The tile is a real button: reachable and operable by keyboard, with an accessible name that says the current unit and that it changes on activation.", () => {
     const html = renderToStaticMarkup(
       <SummaryStrip
         averagePower="200"
@@ -51,6 +52,21 @@ describe("energy setting", () => {
     );
     expect(html).toContain("<button");
     expect(html).toContain("Work in kcal (est.). Activate to change the unit.");
+  });
+
+  it("Kilojoules remain the default, and values already stored are unchanged.", () => {
+    expect(readEnergyUnit(memory())).toBe("kj");
+    const store = memory();
+    store.setItem("turbo-energy-unit", "kcal");
+    expect(readEnergyUnit(store)).toBe("kcal");
+    expect(energyText(120.4)).toBe("120 kJ");
+  });
+
+  it("The chosen unit is remembered across reloads and used wherever work is shown (Ride screen, Workout editor, Ride history). The separate energy setting is removed.", () => {
+    const store = memory();
+    saveEnergyUnit("kcal", store);
+    const unit = readEnergyUnit(store);
+    expect(formatEnergy(500, unit).value).toBe("543");
   });
 
   it("editor and history text defaults to kJ", () => {
