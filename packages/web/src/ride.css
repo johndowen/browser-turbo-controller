@@ -414,25 +414,14 @@ button.ride-pill--button {
 }
 .control-bar__free-ride {
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   justify-content: center;
   gap: var(--space-1);
-}
-.control-bar__free-ride output b {
-  white-space: nowrap;
-}
-.control-bar__free-ride output {
-  min-width: 6em;
-  grid-row: 1;
-  grid-column: 1 / -1;
 }
 @media (min-width: 1024px) {
   .control-bar__free-ride {
     display: inline-flex;
     gap: var(--space-2);
-  }
-  .control-bar__free-ride output {
-    order: 0;
   }
 }
 .control-bar__intensity output,
@@ -441,9 +430,14 @@ button.ride-pill--button {
   text-align: center;
   min-width: 4em;
 }
+.control-bar__free-ride output {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
 .control-bar__intensity output b,
 .control-bar__free-ride output b {
   display: block;
+  white-space: nowrap;
   font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.2;

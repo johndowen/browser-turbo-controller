@@ -4,7 +4,8 @@ import { type Dock, dockFromPointer } from "./controlBarDock.js";
 import { Icon } from "./icons.js";
 
 const DRAG_THRESHOLD_PX = 12;
-const FREE_RIDE_STEPS = [-50, -10, 10, 50];
+const FREE_RIDE_LOWER_STEPS = [-50, -10];
+const FREE_RIDE_RAISE_STEPS = [10, 50];
 
 export interface ControlBarProps {
   dock: Dock;
@@ -84,7 +85,7 @@ export function ControlBar(p: ControlBarProps) {
         </Button>
         {typeof p.freeRideWatts === "number" ? (
           <section className="control-bar__free-ride" aria-label="Target power">
-            {FREE_RIDE_STEPS.slice(0, 2).map((d) => (
+            {FREE_RIDE_LOWER_STEPS.map((d) => (
               <Button
                 key={d}
                 disabled={p.over}
@@ -97,7 +98,7 @@ export function ControlBar(p: ControlBarProps) {
               <span className="ride-pill-label">Target power</span>
               <b>{`${p.freeRideWatts} W`}</b>
             </output>
-            {FREE_RIDE_STEPS.slice(2).map((d) => (
+            {FREE_RIDE_RAISE_STEPS.map((d) => (
               <Button
                 key={d}
                 disabled={p.over}
