@@ -150,14 +150,17 @@ export class SpotifyAccount {
     return this.status_ === "connected";
   }
 
+  private consentOptions(): SpotifySignInOptions | undefined {
+    const storedWithoutAllPermissions =
+      this.store.load() !== null && !this.hasAllPermissions;
+    return this.needsConsent_ || storedWithoutAllPermissions
+      ? { forceConsent: true }
+      : undefined;
+  }
+
   async connect(): Promise<ConnectResult> {
     try {
-      const tokens = await this.link.signIn(
-        this.needsConsent_ ||
-          (this.store.load() !== null && !this.hasAllPermissions)
-          ? { forceConsent: true }
-          : undefined,
-      );
+      const tokens = await this.link.signIn(this.consentOptions());
       if (!grantsAll(tokens.scope)) throw new SpotifyError("forbidden");
       const product = await this.link.product(tokens.accessToken);
       if (product !== "premium") {

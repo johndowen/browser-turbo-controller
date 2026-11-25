@@ -151,11 +151,7 @@ export function SpotifyConnection({
           </Button>
         ) : (
           <Button onClick={connect} disabled={busy}>
-            {busy
-              ? "Connecting…"
-              : account.needsConsent
-                ? "Connect again"
-                : "Connect Spotify"}
+            {connectLabel(busy, account.needsConsent)}
           </Button>
         )}
       </div>
@@ -209,4 +205,10 @@ export function SpotifyConnection({
       {connected && !offer ? <MusicSourcesSettings actions={actions} /> : null}
     </section>
   );
+}
+
+function connectLabel(busy: boolean, needsConsent: boolean): string {
+  if (busy) return "Connecting…";
+  if (needsConsent) return "Connect again";
+  return "Connect Spotify";
 }
