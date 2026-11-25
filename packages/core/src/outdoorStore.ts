@@ -6,7 +6,7 @@ import { importFit, type OutdoorRide } from "./fitImport.js";
 import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
 import {
   type DeletedRides,
-  importedServerId,
+  isRideDeleted,
   type RideFileStore,
 } from "./ridefile.js";
 
@@ -295,7 +295,7 @@ export async function importFitFiles(
         ...(indoor !== undefined ? { indoor } : {}),
       };
       const id = outdoorRideId(ride);
-      if (deleted?.has(id) || deleted?.has(importedServerId(id))) {
+      if (deleted && isRideDeleted(deleted, id)) {
         results.push({
           name,
           status: "recorded",

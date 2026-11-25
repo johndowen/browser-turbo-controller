@@ -9,7 +9,7 @@ import type { PlannedWorkout } from "./plannedWorkouts.js";
 import { isValidDate } from "./profile.js";
 import {
   type DeletedRides,
-  importedServerId,
+  isRideDeleted,
   type RideFileStore,
 } from "./ridefile.js";
 import { isThemeChoice } from "./theme.js";
@@ -224,11 +224,7 @@ export async function restoreBackup(
 ): Promise<void> {
   await clearRides(target.rides);
   for (const ride of backup.rides) {
-    if (
-      target.deleted?.has(ride.id) ||
-      target.deleted?.has(importedServerId(ride.id))
-    )
-      continue;
+    if (target.deleted && isRideDeleted(target.deleted, ride.id)) continue;
     const file = target.rides.file(ride.id);
     for (const line of ride.lines) file.append(line);
   }

@@ -11,6 +11,7 @@ import {
   type DeletedRides,
   importedServerId,
   isImportedServerId,
+  isRideDeleted,
   type RideFileStore,
 } from "./ridefile.js";
 import {
@@ -69,8 +70,7 @@ export class ImportedRideSync {
       if (
         remote.has(serverId) ||
         this.refused.has(serverId) ||
-        this.deleted?.has(serverId) ||
-        this.deleted?.has(id)
+        (this.deleted && isRideDeleted(this.deleted, id))
       )
         continue;
       const lines = await this.store.read(id);

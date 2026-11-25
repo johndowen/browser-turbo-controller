@@ -270,6 +270,7 @@ export {
   type InterruptedRide,
   importedServerId,
   isImportedServerId,
+  isRideDeleted,
   markRideDeleted,
   memoryDeletedRides,
   memoryRideFileStore,

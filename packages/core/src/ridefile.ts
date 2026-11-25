@@ -33,6 +33,9 @@ export interface DeletedRides {
   all(): readonly string[];
 }
 
+export const isRideDeleted = (deleted: DeletedRides, id: string): boolean =>
+  deleted.has(id) || deleted.has(importedServerId(id));
+
 export function markRideDeleted(deleted: DeletedRides, id: string): void {
   deleted.add(id);
   deleted.add(importedServerId(id));

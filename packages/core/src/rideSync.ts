@@ -7,8 +7,8 @@ import {
 import { foldRideFile } from "./ride.js";
 import {
   type DeletedRides,
-  importedServerId,
   isImportedServerId,
+  isRideDeleted,
   type RideFileStore,
 } from "./ridefile.js";
 import { backoffMs } from "./settingsSync.js";
@@ -102,8 +102,7 @@ export async function reconcileDeletions(
   const onServer = new Set(await server.deleted());
   for (const id of onServer) deleted.add(id);
   for (const id of await store.ids())
-    if (deleted.has(id) || deleted.has(importedServerId(id)))
-      store.file(id).clear();
+    if (isRideDeleted(deleted, id)) store.file(id).clear();
   let ok = true;
   for (const id of deleted.all()) {
     if (onServer.has(id)) continue;
