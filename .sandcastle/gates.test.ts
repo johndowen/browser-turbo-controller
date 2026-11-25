@@ -49,7 +49,7 @@ describe("registered gates decide from running things only", () => {
       traceComment: "Traceability: nothing",
       ticketBody: "## Acceptance criteria\n- [ ] anything",
     };
-    assert.deepEqual(runGates(facts), runGates(worded as typeof facts));
+    assert.deepEqual(runGates(facts), runGates(worded));
   });
   it("cannot be passed by copying text into a field", () => {
     const copied = {
