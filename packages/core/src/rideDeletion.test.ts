@@ -25,6 +25,15 @@ const down: RideServer = {
   },
 };
 
+const runScenario = async (name: string) => {
+  const server = fakeRideServer();
+  await rideDeletionContract[name]?.({
+    server,
+    signedOutServer: down,
+    empty: async () => server.rows.size === 0 && server.files.size === 0,
+  });
+};
+
 describe("the Ride Deletion Contract on the in-memory fakes", () => {
   for (const [name, scenario] of Object.entries(rideDeletionContract)) {
     it(name, async () => {
@@ -46,14 +55,7 @@ describe("every route leaves a deleted Ride absent", () => {
       "after a delete a sign-out and sign-in leaves the Ride absent",
       "after a delete cleared site data and a sync leave the Ride absent",
     ];
-    for (const name of names) {
-      const server = fakeRideServer();
-      await rideDeletionContract[name]?.({
-        server,
-        signedOutServer: down,
-        empty: async () => server.rows.size === 0 && server.files.size === 0,
-      });
-    }
+    for (const name of names) await runScenario(name);
   });
 
   it("no check or test is loosened, deleted or skipped", () => {
@@ -78,15 +80,6 @@ describe("what the Rider is told", () => {
     expect(remainingCopiesNote(false)).not.toContain("intervals.icu");
   });
 });
-
-const runScenario = async (name: string) => {
-  const server = fakeRideServer();
-  await rideDeletionContract[name]?.({
-    server,
-    signedOutServer: down,
-    empty: async () => server.rows.size === 0 && server.files.size === 0,
-  });
-};
 
 describe("the Ride Deletion Contract criteria", () => {
   it("a delete made while offline is applied to the server at the next sync, and the Ride does not return in between", async () => {
