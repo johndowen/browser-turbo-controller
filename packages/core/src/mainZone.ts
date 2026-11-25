@@ -1,6 +1,22 @@
 import { parseWorkout, planWorkout } from "./workout.js";
 import { ZONES, type Zone, zoneOf } from "./zones.js";
 
+export const SWEET_SPOT: Zone = {
+  id: "SS",
+  name: "Sweet Spot",
+  colour: "#ad6c17",
+};
+
+export const WORKOUT_TYPES: readonly Zone[] = [
+  ...ZONES.slice(0, 3),
+  SWEET_SPOT,
+  ...ZONES.slice(3),
+];
+
+export function starterType(starter: { readonly type: string }): Zone | null {
+  return WORKOUT_TYPES.find((t) => t.id === starter.type) ?? null;
+}
+
 const MAIN_ZONE_SHARE = 0.1;
 
 export function mainZone(

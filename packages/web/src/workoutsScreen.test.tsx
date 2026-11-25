@@ -182,6 +182,21 @@ describe("Workouts Type and Duration filters", () => {
     expect(renderF(lib, "Z5", null, "mine")).not.toContain("Zed Tempo");
   });
 
+  it("A Rider can filter for Sweet Spot workouts", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    const html = renderF(lib, "SS", null, "starter");
+    expect(html).toContain("Sweet Spot 4x10");
+    expect(html).not.toContain("Threshold 2x20");
+    expect(html).not.toContain("Ramp Test");
+  });
+
+  it("The Rider's own saved workouts keep the type they have today unless the Rider changes it", async () => {
+    const lib = await Library.open(memoryLibraryStore(), () => "w1");
+    await lib.create("Zed Sweet", "Main\n-10m 90%");
+    expect(renderF(lib, "Z3", null, "mine")).toContain("Zed Sweet");
+    expect(renderF(lib, "SS", null, "mine")).not.toContain("Zed Sweet");
+  });
+
   it("a Duration band shows only Workouts in that band", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "w1");
     await lib.create("Zed Tempo", "Main\n-10m 80%");
