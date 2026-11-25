@@ -174,10 +174,6 @@ describe("gates as steps", () => {
         factoryLog: (e) => log.push(e),
         gateInput: () => ({
           issueId: "7",
-          reviewComment: "Screens seen: none",
-          ticketBody: "## Acceptance criteria\n\n- [ ] It works\n",
-          traceComment: "Traceability:\n- It works | test: works",
-          ledgerComment: "Assumptions ledger: none, no outside system",
           redRuns: [],
         }),
         runStage: async (_c: StageCall) => ({ commits: [{}] }),

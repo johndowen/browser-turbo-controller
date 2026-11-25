@@ -1,11 +1,4 @@
-import {
-  type Gate,
-  latestLedger,
-  latestScreensSeen,
-  latestTraceability,
-  messageOf,
-  gates as registeredGates,
-} from "./gates.ts";
+import { type Gate, messageOf, gates as registeredGates } from "./gates.ts";
 import {
   checkPrompt,
   type Issue,
@@ -20,17 +13,6 @@ export const fixtureIssue: Issue = {
   title: "Fixture ticket",
   branch: "sandcastle/issue-0",
 };
-
-const fixtureBody = `## Acceptance criteria
-
-- [ ] The fixture criterion holds
-`;
-
-const fixtureComments = [
-  "Screens seen: none, the fixture has no screen",
-  "Traceability:\n- The fixture criterion holds | test: fixture test",
-  "Assumptions ledger: none, fixture touches no outside system",
-];
 
 export type SmokeOptions = {
   gates?: Gate[];
@@ -54,10 +36,6 @@ export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
     retries: 0,
     gateInput: (issue) => ({
       issueId: issue.id,
-      reviewComment: latestScreensSeen(fixtureComments),
-      ledgerComment: latestLedger(fixtureComments),
-      ticketBody: fixtureBody,
-      traceComment: latestTraceability(fixtureComments),
       redRuns: [{ file: "fixture.test.ts", failedWithoutChange: true }],
     }),
   };

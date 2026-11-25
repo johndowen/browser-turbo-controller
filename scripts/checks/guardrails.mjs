@@ -24,6 +24,7 @@ export const knownChecks = [
   "dead-code",
   "factory-push",
   "owner-notify",
+  "gate-facts",
 ];
 
 function entryProblems(entry, label, checks) {

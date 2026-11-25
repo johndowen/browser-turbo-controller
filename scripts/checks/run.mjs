@@ -21,6 +21,7 @@ import {
   proseRuleProblems,
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
+import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { configProjects, platformProblems } from "./platforms.mjs";
@@ -130,6 +131,13 @@ for (const path of listFiles(".").filter((f) =>
 )) {
   problems.push(...ownerNotifyProblems(path, readFileSync(path, "utf8")));
 }
+
+problems.push(
+  ...gateTextProblems(
+    ".sandcastle/gates.ts",
+    readFileSync(".sandcastle/gates.ts", "utf8"),
+  ),
+);
 
 const docFiles = [
   "CLAUDE.md",

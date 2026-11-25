@@ -9,10 +9,6 @@ import { type Issue, runTicket, type StageCall } from "./loop.ts";
 const issue: Issue = { id: "692", title: "t", branch: "sandcastle/issue-692" };
 const gateInput = {
   issueId: "692",
-  reviewComment: "Screens seen: none",
-  ticketBody: "## Acceptance criteria\n\n- [ ] It works\n",
-  traceComment: "Traceability:\n- It works | test: works",
-  ledgerComment: "Assumptions ledger: none, no outside system",
   redRuns: [],
 };
 
