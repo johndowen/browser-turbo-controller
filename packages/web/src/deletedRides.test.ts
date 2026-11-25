@@ -1,14 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deletedRides } from "./deletedRides.js";
 
 const store = new Map<string, string>();
 
 beforeEach(() => {
   store.clear();
-  (globalThis as { localStorage?: unknown }).localStorage = {
+  vi.stubGlobal("localStorage", {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
-  };
+  });
 });
 
 describe("deletedRides", () => {
