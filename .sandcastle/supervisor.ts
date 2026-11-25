@@ -87,11 +87,10 @@ export async function supervise(
     }
     if (isUsageLimit(tail)) {
       const resetAt = limitResetAt(tail);
-      const known =
-        resetAt !== undefined && resetAt.getTime() > now().getTime();
-      const ms = known
-        ? (resetAt as Date).getTime() - now().getTime()
-        : nextLimitWait(waitMs);
+      const untilReset =
+        resetAt === undefined ? 0 : resetAt.getTime() - now().getTime();
+      const known = untilReset > 0;
+      const ms = known ? untilReset : nextLimitWait(waitMs);
       waitMs = known ? undefined : ms;
       const until = new Date(now().getTime() + ms).toISOString();
       update({ state: "waiting-usage-limit", waitingUntil: until });
