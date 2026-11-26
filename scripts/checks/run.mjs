@@ -15,6 +15,7 @@ import {
   spacingTokens,
 } from "./checks.mjs";
 import { commentProblems } from "./comments.mjs";
+import { factoryManifestProblems } from "./factoryManifest.mjs";
 import {
   adrFolderProblems,
   adrMentionProblems,
@@ -258,6 +259,8 @@ problems.push(
     readFileSync("scripts/checks/guardrails.json", "utf8"),
   ),
 );
+
+problems.push(...factoryManifestProblems());
 
 for (const p of problems) console.error(`check: ${p}`);
 process.exit(problems.length > 0 ? 1 : 0);

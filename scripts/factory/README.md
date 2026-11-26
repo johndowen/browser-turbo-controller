@@ -158,3 +158,317 @@ The loop no longer runs the CI check list on the host after the final browser su
 ## Agent run records
 
 Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) appends one line to `~/factory-runs.jsonl` (`FACTORY_AGENT_RUNS` overrides): ticket (or null), role, attempt, input, output, cache read and cache write tokens summed from the agent's own session file, cost in USD (tokens times the per-model rate in `.sandcastle/agentRuns.ts`), duration, outcome. A run that fails, times out or hits the usage limit is recorded with what its session spent. No Rider data and no secrets are in a record. `pnpm factory status` and the end-of-run summary print the totals per ticket, per role, and per no-ticket role; the Port ticket record reads the same totals.
+
+## File classes
+
+Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
+
+<!-- factory-manifest:start -->
+#### factory (156)
+
+| File                                             | Reason               |
+| ------------------------------------------------ | -------------------- |
+| `.github/triage/PROMPT.md`                       | factory process only |
+| `.github/workflows/gardener.yml`                 | factory process only |
+| `.github/workflows/pr-body.yml`                  | factory process only |
+| `.github/workflows/triage-idea.yml`              | factory process only |
+| `.gitleaksignore`                                | factory process only |
+| `.sandcastle/.env.example`                       | factory process only |
+| `.sandcastle/.gitignore`                         | factory process only |
+| `.sandcastle/agentRuns.ts`                       | factory process only |
+| `.sandcastle/branchPullRequest.test.ts`          | factory process only |
+| `.sandcastle/branchPullRequest.ts`               | factory process only |
+| `.sandcastle/browser-fix-prompt.md`              | factory process only |
+| `.sandcastle/browserSuite.test.ts`               | factory process only |
+| `.sandcastle/browserSuite.ts`                    | factory process only |
+| `.sandcastle/concurrency.test.ts`                | factory process only |
+| `.sandcastle/concurrency.ts`                     | factory process only |
+| `.sandcastle/Dockerfile`                         | factory process only |
+| `.sandcastle/factoryLog.test.ts`                 | factory process only |
+| `.sandcastle/factoryLog.ts`                      | factory process only |
+| `.sandcastle/factorySetting.ts`                  | factory process only |
+| `.sandcastle/gates.ts`                           | factory process only |
+| `.sandcastle/group.ts`                           | factory process only |
+| `.sandcastle/grouping.test.ts`                   | factory process only |
+| `.sandcastle/grouping.ts`                        | factory process only |
+| `.sandcastle/keeper.test.ts`                     | factory process only |
+| `.sandcastle/keeper.ts`                          | factory process only |
+| `.sandcastle/loop.test.ts`                       | factory process only |
+| `.sandcastle/loop.ts`                            | factory process only |
+| `.sandcastle/notify.test.ts`                     | factory process only |
+| `.sandcastle/notify.ts`                          | factory process only |
+| `.sandcastle/outcome.test.ts`                    | factory process only |
+| `.sandcastle/outcome.ts`                         | factory process only |
+| `.sandcastle/portEnv.test.ts`                    | factory process only |
+| `.sandcastle/portEnv.ts`                         | factory process only |
+| `.sandcastle/portReporter.ts`                    | factory process only |
+| `.sandcastle/preflight.test.ts`                  | factory process only |
+| `.sandcastle/preflight.ts`                       | factory process only |
+| `.sandcastle/prWatch.test.ts`                    | factory process only |
+| `.sandcastle/prWatch.ts`                         | factory process only |
+| `.sandcastle/ready-issues.sh`                    | factory process only |
+| `.sandcastle/ready-issues.ts`                    | factory process only |
+| `.sandcastle/readyFilter.test.ts`                | factory process only |
+| `.sandcastle/readyFilter.ts`                     | factory process only |
+| `.sandcastle/sandbox-kind.ts`                    | factory process only |
+| `.sandcastle/sandbox.test.ts`                    | factory process only |
+| `.sandcastle/sandbox.ts`                         | factory process only |
+| `.sandcastle/secretScan.test.ts`                 | factory process only |
+| `.sandcastle/secretScan.ts`                      | factory process only |
+| `.sandcastle/shipDecision.test.ts`               | factory process only |
+| `.sandcastle/shipDecision.ts`                    | factory process only |
+| `.sandcastle/smoke.test.ts`                      | factory process only |
+| `.sandcastle/smoke.ts`                           | factory process only |
+| `.sandcastle/spotifyEnv.test.ts`                 | factory process only |
+| `.sandcastle/spotifyEnv.ts`                      | factory process only |
+| `.sandcastle/supervise.ts`                       | factory process only |
+| `.sandcastle/supervisor.test.ts`                 | factory process only |
+| `.sandcastle/supervisor.ts`                      | factory process only |
+| `.sandcastle/trackedFiles.test.ts`               | factory process only |
+| `.sandcastle/trackedFiles.ts`                    | factory process only |
+| `.sandcastle/usageLimit.test.ts`                 | factory process only |
+| `.sandcastle/usageLimit.ts`                      | factory process only |
+| `.sandcastle/watchdog.test.ts`                   | factory process only |
+| `.sandcastle/watchdog.ts`                        | factory process only |
+| `factory.settings.json`                          | factory process only |
+| `lefthook.yml`                                   | factory process only |
+| `patches/@ai-hero__sandcastle@0.14.0.patch`      | factory process only |
+| `scripts/checks/boundaries.mjs`                  | factory process only |
+| `scripts/checks/checks.mjs`                      | factory process only |
+| `scripts/checks/checks.test.mjs`                 | factory process only |
+| `scripts/checks/comments.mjs`                    | factory process only |
+| `scripts/checks/factoryRules.mjs`                | factory process only |
+| `scripts/checks/factoryRules.test.mjs`           | factory process only |
+| `scripts/checks/gateRules.mjs`                   | factory process only |
+| `scripts/checks/glossary-baseline.txt`           | factory process only |
+| `scripts/checks/guardrails.mjs`                  | factory process only |
+| `scripts/checks/notifyRules.mjs`                 | factory process only |
+| `scripts/checks/notifyRules.test.mjs`            | factory process only |
+| `scripts/checks/outcomeRules.mjs`                | factory process only |
+| `scripts/checks/outcomeRules.test.mjs`           | factory process only |
+| `scripts/checks/platforms.mjs`                   | factory process only |
+| `scripts/checks/platforms.test.mjs`              | factory process only |
+| `scripts/checks/pushRules.mjs`                   | factory process only |
+| `scripts/checks/pushRules.test.mjs`              | factory process only |
+| `scripts/checks/references.mjs`                  | factory process only |
+| `scripts/checks/run.mjs`                         | factory process only |
+| `scripts/checks/secretRules.mjs`                 | factory process only |
+| `scripts/checks/secretRules.test.mjs`            | factory process only |
+| `scripts/checks/storageRules.mjs`                | factory process only |
+| `scripts/checks/storageRules.test.mjs`           | factory process only |
+| `scripts/checks/unsafe-baseline.txt`             | factory process only |
+| `scripts/checks/unsafe.mjs`                      | factory process only |
+| `scripts/ci/audit-exceptions.json`               | factory process only |
+| `scripts/ci/audit.mjs`                           | factory process only |
+| `scripts/ci/audit.test.mjs`                      | factory process only |
+| `scripts/ci/checks.mjs`                          | factory process only |
+| `scripts/ci/checks.test.mjs`                     | factory process only |
+| `scripts/ci/door.mjs`                            | factory process only |
+| `scripts/ci/door.test.mjs`                       | factory process only |
+| `scripts/ci/pipeline.test.mjs`                   | factory process only |
+| `scripts/ci/pr-body.mjs`                         | factory process only |
+| `scripts/ci/repoChecks.test.mjs`                 | factory process only |
+| `scripts/ci/run.mjs`                             | factory process only |
+| `scripts/ci/secret-scan.mjs`                     | factory process only |
+| `scripts/ci/secret-scan.test.mjs`                | factory process only |
+| `scripts/ci/smoke-check.mjs`                     | factory process only |
+| `scripts/ci/smoke-check.test.mjs`                | factory process only |
+| `scripts/dead-code/findings.mjs`                 | factory process only |
+| `scripts/dead-code/findings.test.mjs`            | factory process only |
+| `scripts/dead-code/fixtures.test.mjs`            | factory process only |
+| `scripts/dead-code/knip.mjs`                     | factory process only |
+| `scripts/dead-code/report.mjs`                   | factory process only |
+| `scripts/factory/branch.mjs`                     | factory process only |
+| `scripts/factory/doctor.mjs`                     | factory process only |
+| `scripts/factory/factory.mjs`                    | factory process only |
+| `scripts/factory/factorylog.mjs`                 | factory process only |
+| `scripts/factory/factorylog.test.mjs`            | factory process only |
+| `scripts/factory/group.mjs`                      | factory process only |
+| `scripts/factory/install-deps.mjs`               | factory process only |
+| `scripts/factory/install-deps.test.mjs`          | factory process only |
+| `scripts/factory/install-supervision.test.mjs`   | factory process only |
+| `scripts/factory/keeper.mjs`                     | factory process only |
+| `scripts/factory/keeper.test.mjs`                | factory process only |
+| `scripts/factory/launch.mjs`                     | factory process only |
+| `scripts/factory/link-settings.mjs`              | factory process only |
+| `scripts/factory/link-settings.test.mjs`         | factory process only |
+| `scripts/factory/logs.mjs`                       | factory process only |
+| `scripts/factory/next.mjs`                       | factory process only |
+| `scripts/factory/next.test.mjs`                  | factory process only |
+| `scripts/factory/report.mjs`                     | factory process only |
+| `scripts/factory/settings.mjs`                   | factory process only |
+| `scripts/factory/settings.test.mjs`              | factory process only |
+| `scripts/factory/ship.mjs`                       | factory process only |
+| `scripts/factory/ship.test.mjs`                  | factory process only |
+| `scripts/factory/status.mjs`                     | factory process only |
+| `scripts/factory/stop.mjs`                       | factory process only |
+| `scripts/factory/stream-run.mjs`                 | factory process only |
+| `scripts/factory/stream-run.test.mjs`            | factory process only |
+| `scripts/factory/sync.mjs`                       | factory process only |
+| `scripts/factory/verdict.mjs`                    | factory process only |
+| `scripts/factory/verdict.test.mjs`               | factory process only |
+| `scripts/factory/verify-export.mjs`              | factory process only |
+| `scripts/factory/verify-export.test.mjs`         | factory process only |
+| `scripts/factory/verify.mjs`                     | factory process only |
+| `scripts/gardener/plan.mjs`                      | factory process only |
+| `scripts/gardener/plan.test.mjs`                 | factory process only |
+| `scripts/gardener/run.mjs`                       | factory process only |
+| `scripts/port/apply.mjs`                         | factory process only |
+| `scripts/port/client.mjs`                        | factory process only |
+| `scripts/port/drift.mjs`                         | factory process only |
+| `scripts/port/export.mjs`                        | factory process only |
+| `scripts/port/incidents-cli.mjs`                 | factory process only |
+| `scripts/port/incidents.mjs`                     | factory process only |
+| `scripts/port/incidents.test.mjs`                | factory process only |
+| `scripts/port/liveTicketResolution.fixture.json` | factory process only |
+| `scripts/port/port.test.mjs`                     | factory process only |
+| `scripts/port/stale.mjs`                         | factory process only |
+| `scripts/port/teardown.mjs`                      | factory process only |
+
+#### project (115)
+
+| File                                                      | Reason                                        |
+| --------------------------------------------------------- | --------------------------------------------- |
+| `.github/dependabot.yml`                                  | belongs to the app's own product and delivery |
+| `.github/ISSUE_TEMPLATE/idea.yml`                         | belongs to the app's own product and delivery |
+| `.github/workflows/deploy.yml`                            | belongs to the app's own product and delivery |
+| `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery |
+| `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery |
+| `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery |
+| `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery |
+| `port/blueprints/deployment.json`                         | belongs to the app's own product and delivery |
+| `port/blueprints/githubIssue.json`                        | belongs to the app's own product and delivery |
+| `port/blueprints/githubPullRequest.json`                  | belongs to the app's own product and delivery |
+| `port/blueprints/githubWorkflowRun.json`                  | belongs to the app's own product and delivery |
+| `port/blueprints/service.json`                            | belongs to the app's own product and delivery |
+| `port/checks.json`                                        | belongs to the app's own product and delivery |
+| `port/integrations/github-ocean.json`                     | belongs to the app's own product and delivery |
+| `port/pages/factory_control_room.json`                    | belongs to the app's own product and delivery |
+| `port/scorecard.json`                                     | belongs to the app's own product and delivery |
+| `port/scorecards/dora_deploy_freq.json`                   | belongs to the app's own product and delivery |
+| `port/scorecards/dora_lead_time.json`                     | belongs to the app's own product and delivery |
+| `port/ticketResolution.json`                              | belongs to the app's own product and delivery |
+| `scripts/apple-music-match.mjs`                           | belongs to the app's own product and delivery |
+| `scripts/apple-music-match.test.mjs`                      | belongs to the app's own product and delivery |
+| `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery |
+| `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery |
+| `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery |
+| `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery |
+| `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery |
+| `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery |
+| `scripts/m.tmp`                                           | belongs to the app's own product and delivery |
+| `scripts/shots.mjs`                                       | belongs to the app's own product and delivery |
+| `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery |
+| `scripts/shots/fakeBluetooth.mjs`                         | belongs to the app's own product and delivery |
+| `scripts/shots/fixture.json`                              | belongs to the app's own product and delivery |
+| `scripts/shots/README.md`                                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-signed-in.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-signed-out.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-sync-status.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/bluetooth-not-responding.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/bluetooth-strap.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-no-ftp.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-ride-menu-delete.json`  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-ride-menu.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-sync-no-ftp.json`       | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-sync-range.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-synced-indoor.json`     | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/catalogue.json`                  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/coach-log.json`                  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/crash.json`                      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/devices-remote.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/devices-tab.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/energy-unit.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fake-ride-drop.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/first-screen.json`               | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fitness-next-month.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fitness.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/free-ride-target.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-adjustment.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-analysis.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-library.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-line.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-ride.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-step.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-visual.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-warnings.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/lap-average-power.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/music-dock.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/new-workout.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/no-help.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/notation-help.json`              | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/onboarding-setup.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/onboarding.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/pairing-failure.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/plan-picker.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-genre.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-link.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-new-genres.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-warning.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music.json`              | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-heart-rate.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-not-paired.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-ride.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-coach.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-delete-confirm.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-live-chart.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-live-grid.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-blocked.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-off.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-play-pause.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-saved-calendar-list.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-saved.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-step-countdown.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-timer-size.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride.json`                       | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-autosave.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-music-sources.json`     | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-privacy.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-remove-playlists.json`  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-signed-in.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-signed-out.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-spotify-playlists.json` | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-stored.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/sidebar-nav.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/starter-workouts.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/storage-warning.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/timer-size.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/welcome-sign-in.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/workout-editor.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/workouts.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/shard.mjs`                                 | belongs to the app's own product and delivery |
+| `scripts/shots/shard.test.mjs`                            | belongs to the app's own product and delivery |
+| `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
+| `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
+
+#### split (22)
+
+| File                                      | Reason                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`                | factory process mixed with app-specific wording; divide before moving            |
+| `.github/workflows/incidents.yml`         | factory process mixed with app-specific wording; divide before moving            |
+| `.gitleaks.toml`                          | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/agentRuns.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/CODING_STANDARDS.md`         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/factory.env.example`         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/gates.test.ts`               | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/implement-prompt.md`         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/main.ts`                     | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/merge-prompt.md`             | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/plan-prompt.md`              | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/portReporter.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/review-prompt.md`            | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.mjs`      | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/gateRules.test.mjs`       | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/guardrails.json`          | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/ci/pr-body.test.mjs`             | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/factory.test.mjs`        | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/lib.mjs`                 | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/manifest.json`           | its file list names the app's own files, so the list stays while the checks move |
+| `scripts/factory/README.md`               | factory process mixed with app-specific wording; divide before moving            |
+<!-- factory-manifest:end -->
