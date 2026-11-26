@@ -117,7 +117,12 @@ export function Identity({
         <p className="muted">Your account could not be checked right now.</p>
         {onOpenAccount ? (
           <div className="form-actions">
-            <Button onClick={onOpenAccount}>Account</Button>
+            <Button
+              variant={primary ? "primary" : "secondary"}
+              onClick={onOpenAccount}
+            >
+              Account
+            </Button>
           </div>
         ) : null}
       </div>
