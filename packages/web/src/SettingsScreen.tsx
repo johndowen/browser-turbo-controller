@@ -365,7 +365,7 @@ export function SettingsScreen({
           <Identity
             who={who}
             onOpenAccount={onOpenAccount}
-            primary={settingsLoading}
+            primary={!settingsFailed}
           />
         ) : null}
         {settingsLoading ? (
