@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   precommitCommands,
@@ -22,6 +22,8 @@ import { stepsFor } from "../scripts/factory/verify-export.mjs";
 import { type Gate, gates, runGates } from "./gates.ts";
 import { type Issue, runTicket, type StageCall } from "./loop.ts";
 import { readOutcome, writeOutcome } from "./outcome.ts";
+
+type ProjectConfig = ReturnType<typeof readProjectConfig>;
 
 const fixtureDir = fileURLToPath(
   new URL("../scripts/config/fixtures/npm-project/", import.meta.url),
@@ -64,44 +66,55 @@ type Tracker = {
 };
 
 describe("the core runs a ticket on a fixture project from its config alone", () => {
-  const config = readProjectConfig(fixtureConfigFile);
+  let config: ProjectConfig;
+  let root: string;
+  let origin: string;
+  let work: string;
+  let ghLog: string;
+  let picked: Tracker["issues"];
 
-  const root = mkdtempSync(join(tmpdir(), "fixture-project-"));
-  const origin = join(root, "origin.git");
-  const work = join(root, "work");
-  const bin = join(root, "bin");
-  const ghLog = join(root, "gh.log");
-  git(root, "init", "-q", "--bare", "-b", "main", origin);
-  git(root, "clone", "-q", origin, work);
-  git(work, "config", "user.email", "t@example.com");
-  git(work, "config", "user.name", "t");
-  for (const f of ["package.json", "factory.settings.json"])
-    copyFileSync(join(fixtureDir, f), join(work, f));
-  git(work, "add", ".");
-  git(work, "commit", "-qm", "base");
-  git(work, "push", "-q", "origin", "main");
-  git(work, "checkout", "-qb", "feature/fixture");
-  mkdirSync(bin);
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/usr/bin/env bash
+  before(() => {
+    config = readProjectConfig(fixtureConfigFile);
+    root = mkdtempSync(join(tmpdir(), "fixture-project-"));
+    origin = join(root, "origin.git");
+    work = join(root, "work");
+    const bin = join(root, "bin");
+    ghLog = join(root, "gh.log");
+    git(root, "init", "-q", "--bare", "-b", "main", origin);
+    git(root, "clone", "-q", origin, work);
+    git(work, "config", "user.email", "t@example.com");
+    git(work, "config", "user.name", "t");
+    for (const f of ["package.json", "factory.settings.json"])
+      copyFileSync(join(fixtureDir, f), join(work, f));
+    git(work, "add", ".");
+    git(work, "commit", "-qm", "base");
+    git(work, "push", "-q", "origin", "main");
+    git(work, "checkout", "-qb", "feature/fixture");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "gh"),
+      `#!/usr/bin/env bash
 echo "$*" >> "${ghLog}"
 case "$1 $2" in
   "pr create") echo https://tracker.test/fixture/pull/1 ;;
 esac
 `,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
-
-  const tracker: Tracker = {
-    issues: [
-      { number: 7, title: "Add a greeting", labels: [config.labels.agent] },
-      { number: 8, title: "Needs a person", labels: [config.labels.human] },
-    ],
-  };
-  const picked = tracker.issues.filter((i) =>
-    i.labels.includes(config.labels.agent),
-  );
+    );
+    chmodSync(join(bin, "gh"), 0o755);
+    const tracker: Tracker = {
+      issues: [
+        { number: 7, title: "Add a greeting", labels: [config.labels.agent] },
+        { number: 8, title: "Needs a person", labels: [config.labels.human] },
+      ],
+    };
+    picked = tracker.issues.filter((i) =>
+      i.labels.includes(config.labels.agent),
+    );
+    for (const key of Object.keys(process.env))
+      if (key.startsWith("GIT_")) delete process.env[key];
+    process.env.FACTORY_CLONE = work;
+    process.env.PATH = `${bin}:${process.env.PATH}`;
+  });
 
   it("picks up only the ticket carrying the fixture's own agent label", () => {
     assert.deepEqual(
@@ -195,23 +208,22 @@ esac
       ],
     );
   });
-
-  for (const key of Object.keys(process.env))
-    if (key.startsWith("GIT_")) delete process.env[key];
-  process.env.FACTORY_CLONE = work;
-  process.env.PATH = `${bin}:${process.env.PATH}`;
 });
 
 describe("the same core runs this app and the fixture with different gates and package managers", () => {
-  const own = readProjectConfig(ownConfigFile);
-  const fixture = readProjectConfig(fixtureConfigFile);
+  let own: ProjectConfig;
+  let fixture: ProjectConfig;
+  before(() => {
+    own = readProjectConfig(ownConfigFile);
+    fixture = readProjectConfig(fixtureConfigFile);
+  });
   const extra: Gate = {
     name: "build-passes",
     check: () => ({ pass: true, reason: "" }),
   };
 
   it("selects different gates from the one list the core offers", () => {
-    const names = (c: typeof own) =>
+    const names = (c: ProjectConfig) =>
       selectGates(c, [...gates, extra]).map((g) => g.name);
     assert.deepEqual(names(own), ["red-before-green"]);
     assert.deepEqual(names(fixture), ["red-before-green", "build-passes"]);
