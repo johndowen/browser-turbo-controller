@@ -1,7 +1,7 @@
 const SHOWN_KEY = "turbo.storageWarningShown";
 
 export const STORAGE_WARNING_MESSAGE =
-  "This browser may not keep your data. It is in private mode, a throwaway profile, or it will not promise to keep this app's storage. Rides saved here can disappear when the browser clears its data, and Rides you deleted can come back. Download your Rides from time to time, or sign in so your account keeps a copy.";
+  "This browser may not keep your data: saved Rides can vanish and deleted Rides can return. Download your Rides now and then, or sign in to keep a copy.";
 
 export interface StorageWarningEnv {
   storage?: {
