@@ -76,6 +76,14 @@ describe("All checks passed", () => {
   });
 });
 
+describe("All checks passed when the scope job fails", () => {
+  it("fails instead of treating the skipped jobs as untouched", () => {
+    const s = { factory: false, app: false };
+    const r = { ...all(s, "success"), scope: "failure" };
+    assert.match(gateProblems(s, r).join("\n"), /scope.*failure/);
+  });
+});
+
 describe("pre-commit", () => {
   it("runs only the half a change touches", () => {
     const f = precommitCommands([".sandcastle/loop.ts"]);

@@ -71,8 +71,11 @@ export function gateProblems(scope, results) {
   const problems = [];
   const expected = new Set(expectedJobs(scope));
   for (const [job, result] of Object.entries(results)) {
-    if (job === "scope") continue;
-    if (expected.has(job)) {
+    if (job === "scope") {
+      if (result !== "success") {
+        problems.push(`scope: its result was ${result}, not success.`);
+      }
+    } else if (expected.has(job)) {
       if (result !== "success") {
         problems.push(
           `${job}: should have run and its result was ${result}, not success.`,
