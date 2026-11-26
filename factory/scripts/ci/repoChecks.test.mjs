@@ -61,7 +61,7 @@ describe("the loop's final steps", () => {
 
   it("A test shows a failed final browser suite still goes to a fixer agent, as before.", () => {
     assert.match(main, /runFixer: async \(failures\) =>/);
-    assert.match(main, /browser-fix-prompt\.md/);
+    assert.match(main, /promptPath\("browser-fix"\)/);
     assert.match(main, /if \(!result\.pass\) loopFailed = true;/);
   });
 });

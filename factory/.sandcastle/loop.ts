@@ -7,6 +7,7 @@ import {
   runGates,
   type Verdict,
 } from "./gates.ts";
+import { promptPath } from "./promptSlots.ts";
 import { isWatchdogFailure } from "./watchdog.ts";
 
 export type Issue = { id: string; title: string; branch: string };
@@ -95,7 +96,7 @@ export async function runTicket(
   for (let attempt = 0; attempt <= deps.retries; attempt++) {
     const implement = await runStage({
       name: "implementer",
-      promptFile: "./.sandcastle/implement-prompt.md",
+      promptFile: promptPath("implement"),
       promptArgs: {
         TASK_ID: issue.id,
         ISSUE_TITLE: issue.title,
@@ -114,7 +115,7 @@ export async function runTicket(
 
     const review = await runStage({
       name: "reviewer",
-      promptFile: "./.sandcastle/review-prompt.md",
+      promptFile: promptPath("review"),
       promptArgs: { BRANCH: issue.branch },
     });
     commits = [...commits, ...review.commits];
@@ -154,7 +155,7 @@ export async function runMerge<Result extends StageResult>(
 ): Promise<Result> {
   return deps.runStage({
     name: "merger",
-    promptFile: "./.sandcastle/merge-prompt.md",
+    promptFile: promptPath("merge"),
     promptArgs: {
       BRANCHES: issues.map((i) => `- ${i.branch}`).join("\n"),
       ISSUES: issues.map((i) => `- ${i.id}: ${i.title}`).join("\n"),

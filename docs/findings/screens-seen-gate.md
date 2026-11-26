@@ -51,6 +51,6 @@ So:
 
 1. Keep the look and `Screens seen:` for changes to rendered output (screen, markup or text, applied CSS).
 2. Do not require it for a component file touched for logic, types, tests or error handling. The reviewer records `Screens seen: none, nothing a Rider sees changed` with one line of why, and the ticket closes in the normal way.
-3. The reviewer and the merger use the same test (done in `.sandcastle/review-prompt.md` and `.sandcastle/merge-prompt.md`).
+3. The reviewer and the merger use the same test (done in `factory/.sandcastle/prompts/review.md` and `merge.md`, with the project slots in `.sandcastle/project/prompts/`).
 4. A merged ticket that is not closed leaves `ready-for-agent` at once, and the planner never picks a ticket whose work is already in the branch (`mergedTicketNumbers` in `factory/.sandcastle/readyFilter.ts`).
 5. Reviewers must file a ticket for every defect they cannot fix (#186 did not).

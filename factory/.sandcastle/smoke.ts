@@ -7,6 +7,7 @@ import {
   runTicket,
   type StageCall,
 } from "./loop.ts";
+import { promptPath, renderAllPrompts } from "./promptSlots.ts";
 
 export const fixtureIssue: Issue = {
   id: "0",
@@ -20,6 +21,7 @@ export type SmokeOptions = {
 };
 
 export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
+  renderAllPrompts();
   const stages: string[] = [];
   const gateList = options.gates ?? registeredGates;
   const runStage = async (call: StageCall) => {
@@ -42,7 +44,7 @@ export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
 
   await runStage({
     name: "planner",
-    promptFile: "./.sandcastle/plan-prompt.md",
+    promptFile: promptPath("plan"),
   });
   const { commits, verdicts } = await runTicket(deps, fixtureIssue).catch(
     (error: unknown) => {

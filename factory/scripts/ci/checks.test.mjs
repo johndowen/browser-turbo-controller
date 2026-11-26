@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { renderProjectPrompt } from "../../.sandcastle/promptSlots.ts";
 import { CHECKS } from "./checks.mjs";
 
 const ci = readFileSync(".github/workflows/ci.yml", "utf8");
@@ -80,7 +81,7 @@ describe("CI and the shared check list", () => {
   });
 
   it("the merger does not rerun the full serial CI, the verify script does", () => {
-    const merge = readFileSync(".sandcastle/merge-prompt.md", "utf8");
+    const merge = renderProjectPrompt("merge");
     assert.ok(merge.includes("Never run `pnpm ci:all`"));
     assert.ok(!/run `pnpm ci:all` once/.test(merge));
     assert.ok(

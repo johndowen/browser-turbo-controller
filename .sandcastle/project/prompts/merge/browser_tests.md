@@ -1,0 +1,1 @@
+then the browser tests for the spec files the merged branches added or changed plus `e2e/layout-sweep.spec.ts`: `E2E_REUSE_BUILD=1 pnpm exec playwright test <those spec files> e2e/layout-sweep.spec.ts`. Never run `pnpm ci:all` here: the pull request's remote CI runs the full serial CI again, and `pnpm factory verify` runs it on request.

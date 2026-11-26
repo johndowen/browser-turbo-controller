@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (158)
+#### factory (163)
 
 | File                                                     | Reason               |
 | -------------------------------------------------------- | -------------------- |
@@ -188,7 +188,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/agentRuns.ts`                       | factory process only |
 | `factory/.sandcastle/branchPullRequest.test.ts`          | factory process only |
 | `factory/.sandcastle/branchPullRequest.ts`               | factory process only |
-| `factory/.sandcastle/browser-fix-prompt.md`              | factory process only |
 | `factory/.sandcastle/browserSuite.test.ts`               | factory process only |
 | `factory/.sandcastle/browserSuite.ts`                    | factory process only |
 | `factory/.sandcastle/concurrency.test.ts`                | factory process only |
@@ -215,6 +214,12 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/preflight.test.ts`                  | factory process only |
 | `factory/.sandcastle/preflight.ts`                       | factory process only |
 | `factory/.sandcastle/projectHooks.ts`                    | factory process only |
+| `factory/.sandcastle/prompts/browser-fix.md`             | factory process only |
+| `factory/.sandcastle/prompts/implement.md`               | factory process only |
+| `factory/.sandcastle/prompts/merge.md`                   | factory process only |
+| `factory/.sandcastle/prompts/plan.md`                    | factory process only |
+| `factory/.sandcastle/prompts/review.md`                  | factory process only |
+| `factory/.sandcastle/promptSlots.ts`                     | factory process only |
 | `factory/.sandcastle/prWatch.test.ts`                    | factory process only |
 | `factory/.sandcastle/prWatch.ts`                         | factory process only |
 | `factory/.sandcastle/ready-issues.sh`                    | factory process only |
@@ -337,7 +342,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                           | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`              | factory process only |
 
-#### project (118)
+#### project (135)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -347,7 +352,24 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery |
 | `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery |
 | `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/browser-fix-prompt.md`     | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/implement-prompt.md`       | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/merge-prompt.md`           | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/plan-prompt.md`            | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/review-prompt.md`          | belongs to the app's own product and delivery |
 | `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/browser-fix/rerun.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/feedback_loops.md` | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/lifecycle.md`      | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/look.md`           | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/reading.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/traceability.md`   | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/browser_tests.md`      | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/layout_note.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/visible_change.md`     | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/plan/clash_rules.md`         | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/review/look_at_app.md`       | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/review/standards.md`         | belongs to the app's own product and delivery |
 | `.sandcastle/project/spotifyEnv.test.ts`                  | belongs to the app's own product and delivery |
 | `.sandcastle/project/spotifyEnv.ts`                       | belongs to the app's own product and delivery |
 | `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery |
@@ -460,7 +482,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (23)
+#### split (20)
 
 | File                                      | Reason                                                                           |
 | ----------------------------------------- | -------------------------------------------------------------------------------- |
@@ -471,13 +493,10 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.sandcastle/CODING_STANDARDS.md`         | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/factory.env.example`         | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/gates.test.ts`               | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/implement-prompt.md`         | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/main.ts`                     | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/merge-prompt.md`             | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/plan-prompt.md`              | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/portReporter.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/projectHooks.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/review-prompt.md`            | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/promptSlots.test.ts`         | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.mjs`      | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/gateRules.test.mjs`       | factory process mixed with app-specific wording; divide before moving            |

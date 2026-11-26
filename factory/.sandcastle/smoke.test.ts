@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { gates } from "./gates.ts";
 import { checkPrompt } from "./loop.ts";
+import { promptPath } from "./promptSlots.ts";
 import { smoke } from "./smoke.ts";
 
 describe("factory loop smoke check", () => {
@@ -23,7 +24,7 @@ describe("factory loop smoke check", () => {
   it("fails and names the prompt when an argument value is empty", async () => {
     assert.throws(
       () =>
-        checkPrompt("./.sandcastle/merge-prompt.md", {
+        checkPrompt(promptPath("merge"), {
           BRANCHES: "",
           ISSUES: "x",
         }),

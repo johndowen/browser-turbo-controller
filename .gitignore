@@ -20,3 +20,4 @@ e2e/.state/
 .sandcastle/.env
 .sandcastle/logs/
 .sandcastle/worktrees/
+.sandcastle/rendered/

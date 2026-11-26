@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { renderProjectPrompt } from "../../.sandcastle/promptSlots.ts";
 import {
   checkViolations,
   deadCodeViolations,
@@ -75,11 +76,8 @@ test("CLAUDE.md states the same human ticket limit as humanLimit", () => {
 });
 
 test("the merge and review prompts state the same human ticket limit as humanLimit", () => {
-  for (const name of ["merge-prompt.md", "review-prompt.md"]) {
-    const doc = readFileSync(
-      new URL(`../../../.sandcastle/${name}`, import.meta.url),
-      "utf8",
-    );
+  for (const name of ["merge", "review"]) {
+    const doc = renderProjectPrompt(name);
     const stated = [
       ...doc.matchAll(/(?:fewer than|at) (\d+)(?: open| or more)/gi),
     ];

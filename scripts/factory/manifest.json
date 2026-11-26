@@ -72,23 +72,31 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    ".sandcastle/fixtures/rendered/browser-fix-prompt.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/fixtures/rendered/implement-prompt.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/fixtures/rendered/merge-prompt.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/fixtures/rendered/plan-prompt.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/fixtures/rendered/review-prompt.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
     ".sandcastle/gates.test.ts": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/implement-prompt.md": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
     ".sandcastle/main.ts": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/merge-prompt.md": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/plan-prompt.md": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
@@ -97,6 +105,54 @@
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     ".sandcastle/project/hooks.ts": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/browser-fix/rerun.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/implement/feedback_loops.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/implement/lifecycle.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/implement/look.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/implement/reading.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/implement/traceability.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/merge/browser_tests.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/merge/layout_note.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/merge/visible_change.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/plan/clash_rules.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/review/look_at_app.md": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/prompts/review/standards.md": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
@@ -112,7 +168,7 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/review-prompt.md": {
+    ".sandcastle/promptSlots.test.ts": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
@@ -137,10 +193,6 @@
       "reason": "factory process only"
     },
     "factory/.sandcastle/branchPullRequest.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/.sandcastle/browser-fix-prompt.md": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -249,6 +301,30 @@
       "reason": "factory process only"
     },
     "factory/.sandcastle/projectHooks.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/promptSlots.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prompts/browser-fix.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prompts/implement.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prompts/merge.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prompts/plan.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prompts/review.md": {
       "class": "factory",
       "reason": "factory process only"
     },

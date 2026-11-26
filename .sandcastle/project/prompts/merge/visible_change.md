@@ -1,0 +1,8 @@
+A ticket **changes what a Rider sees** when the merged diff changes rendered output: a screen, a component's markup or text, or CSS that is applied. A component file touched only for logic, types, tests, error handling or comments does not count, and neither does a change a Rider cannot see. The reviewer uses this same test (see the review prompt).
+
+- It changes what a Rider sees: the issue must have a comment starting with `Screens seen:`.
+- It does not: the issue must have a comment starting with `Screens seen: none, nothing a Rider sees changed` followed by one line saying why. If the reviewer left none, add that comment yourself when you agree with the test above. This is a recorded outcome, so the ticket is closed in the normal way and no extra round is needed.
+
+If a ticket changes what a Rider sees and has no `Screens seen:` comment, do not close it. The work is merged, so it must also leave the agent queue at once: `gh issue edit <ID> --remove-label ready-for-agent --add-label ready-for-human` (only while that developer has fewer than 8 open ready-for-human tickets and add a `P1` to `P3` label; at 8 or more, remove `ready-for-agent` and add no label), and comment `Merged, but not closed: no Screens seen review was recorded, so this was not verified by looking. Needs a person (or a new ready-for-agent ticket for a review-only pass) to run the shots and leave a Screens seen: comment, then close.`
+
+The same applies to any merged ticket you decline to close for another reason: remove `ready-for-agent` and say in a comment why it is open and what is needed. A merged ticket must never stay labelled `ready-for-agent`.

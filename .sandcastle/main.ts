@@ -55,6 +55,7 @@ import {
 } from "../factory/.sandcastle/portReporter.ts";
 import { preflight } from "../factory/.sandcastle/preflight.ts";
 import { projectHooks } from "../factory/.sandcastle/projectHooks.ts";
+import { promptPath } from "../factory/.sandcastle/promptSlots.ts";
 import {
   configuredSandboxKind,
   newSandbox,
@@ -464,7 +465,7 @@ async function finalBrowserSuite() {
           name: "implementer",
           maxIterations: 1,
           agent: watchAgentLimit(sandcastle.claudeCode(WORKER_MODEL)),
-          promptFile: "./.sandcastle/browser-fix-prompt.md",
+          promptFile: promptPath("browser-fix"),
           promptArgs: { FAILURES: failures },
         }),
       );
@@ -564,7 +565,7 @@ try {
           name: "planner",
           maxIterations: 1,
           agent: watchAgentLimit(sandcastle.claudeCode(PLANNER_MODEL)),
-          promptFile: "./.sandcastle/plan-prompt.md",
+          promptFile: promptPath("plan"),
           output: sandcastle.Output.object({ tag: "plan", schema: planSchema }),
         }),
       ),
