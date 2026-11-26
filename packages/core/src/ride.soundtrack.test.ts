@@ -99,14 +99,14 @@ describe("the Soundtrack follows the Workout", () => {
     expect(plays()[0]).toBe("e1");
   });
 
-  it("On a Ramp, the song for the next intensity starts blending in before the effort rises into it", () => {
+  it("the song for the next intensity starts when the interval starts, not at its countdown", () => {
     const { run, lines, plays } = ride(FOUR_TIERS);
-    run(234);
+    run(239);
     expect(plays()).toEqual(["e1", "e2", "e3"]);
     run(1);
     expect(plays()).toEqual(["e1", "e2", "e3", "s1"]);
     const start = lines().filter((l) => l.type === "track-start")[3];
-    expect(start).toMatchObject({ trackId: "s1", workoutSecond: 235 });
+    expect(start).toMatchObject({ trackId: "s1", workoutSecond: 240 });
     const natural = ride("-4m 50%\n-4m 80%");
     natural.run(99);
     expect(natural.plays()).toEqual(["e1"]);
@@ -245,6 +245,40 @@ describe("the Soundtrack follows the Workout", () => {
   });
 });
 
+describe("the countdown never changes the track", () => {
+  it("keeps the old track through the whole countdown and changes it at the interval start", () => {
+    const { run, plays } = ride(FOUR_TIERS);
+    run(234);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(5);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(1);
+    expect(plays()).toEqual(["e1", "e2", "e3", "s1"]);
+  });
+
+  it("a pause and resume during the countdown changes nothing, and the change still happens at the start", () => {
+    const { r, run, plays } = ride(FOUR_TIERS);
+    run(236);
+    r.pause();
+    run(10);
+    r.resume();
+    run(1);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(2);
+    expect(plays()).toEqual(["e1", "e2", "e3"]);
+    run(2);
+    expect(plays()).toEqual(["e1", "e2", "e3", "s1"]);
+  });
+
+  it("very short intervals start each track once, never early", () => {
+    const { run, plays } = ride("-3m 50%\n-8s 130%\n-8s 50%\n-3m 50%");
+    run(200);
+    const list = plays();
+    expect(new Set(list).size).toBe(list.length);
+    expect(list.filter((id) => id.startsWith("a"))).toEqual([]);
+  });
+});
+
 describe("skip, Next song and crash Resume keep the music in step", () => {
   it("records that a skip into another tier cut the track", () => {
     const { r, run, lines } = ride("-2m 50%\n-2m 55%\n-2m 100%");
@@ -270,7 +304,7 @@ describe("skip, Next song and crash Resume keep the music in step", () => {
     run(300);
     expect(plays().slice(0, 5)).toEqual(["e1", "e2", "e3", "e4", "s1"]);
     const starts = lines().filter((l) => l.type === "track-start");
-    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 235 });
+    expect(starts[4]).toMatchObject({ trackId: "s1", workoutSecond: 240 });
   });
 
   it("Next song is refused when Paused or when the tier has no other track", () => {
