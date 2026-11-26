@@ -14,6 +14,8 @@ const FIXED_LOCATION = new Set([
   ".github/workflows/pr-body.yml",
   ".github/workflows/triage-idea.yml",
   ".gitleaksignore",
+  ".sandcastle/main.ts",
+  "scripts/factory/lib.mjs",
   "lefthook.yml",
   "patches/@ai-hero__sandcastle@0.14.0.patch",
 ]);

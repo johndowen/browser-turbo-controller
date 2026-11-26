@@ -27,5 +27,28 @@
       "repoChecks": "pnpm check:repo",
       "factoryTests": "pnpm test:factory"
     }
+  },
+  "project": {
+    "packageManager": "pnpm",
+    "image": "sandcastle:browser-turbo-controller",
+    "commands": {
+      "install": "pnpm install --frozen-lockfile",
+      "check": "pnpm check",
+      "ci": "pnpm ci:all --skip secrets",
+      "precommit": ["pnpm typecheck", "pnpm lint", "pnpm dead-code"],
+      "precommitFactory": ["pnpm test:factory", "pnpm check:repo"],
+      "precommitApp": ["pnpm test:coverage"]
+    },
+    "gates": ["red-before-green"],
+    "labels": {
+      "agent": "ready-for-agent",
+      "human": "ready-for-human"
+    },
+    "filter": "assignee:@me -label:security",
+    "humanLimit": 8,
+    "standards": [
+      ".sandcastle/CODING_STANDARDS.md",
+      ".sandcastle/UX_STANDARD.md"
+    ]
   }
 }

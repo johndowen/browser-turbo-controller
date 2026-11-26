@@ -39,16 +39,9 @@ describe("factory loop smoke check", () => {
         throw new Error("kaput");
       },
     };
-    const original = [...gates];
-    gates.push(throwing);
-    try {
-      await assert.rejects(
-        smoke(),
-        /stage gates broke.*boom.*gate threw: kaput/s,
-      );
-    } finally {
-      gates.length = 0;
-      gates.push(...original);
-    }
+    await assert.rejects(
+      smoke({ gates: [...gates, throwing] }),
+      /stage gates broke.*boom.*gate threw: kaput/s,
+    );
   });
 });

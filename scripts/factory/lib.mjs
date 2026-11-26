@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
 import { logsOfBranch } from "../../factory/scripts/factory/verdict.mjs";
 
 export function sh(command, args = [], options = {}) {
@@ -98,4 +99,6 @@ export function sandboxKind(checkout) {
   return process.platform === "darwin" ? "seatbelt" : "docker";
 }
 
-export const IMAGE = "sandcastle:browser-turbo-controller";
+export const IMAGE = readProjectConfig(
+  new URL("../../factory.settings.json", import.meta.url).pathname,
+).image;

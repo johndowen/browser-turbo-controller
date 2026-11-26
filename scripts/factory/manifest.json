@@ -113,8 +113,8 @@
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     ".sandcastle/main.ts": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     ".sandcastle/portReporter.test.ts": {
       "class": "split",
@@ -660,6 +660,18 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/config/fixtures/python-project/factory.settings.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/projectConfig.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/projectConfig.test.mjs": {
+      "class": "split",
+      "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
     "factory/scripts/dead-code/findings.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -985,8 +997,8 @@
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     "scripts/factory/lib.mjs": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     "scripts/factory/manifest.json": {
       "class": "split",

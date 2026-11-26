@@ -4,6 +4,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import {
@@ -70,11 +71,14 @@ import {
   runWatched,
   type StepName,
 } from "../factory/.sandcastle/watchdog.ts";
+import { readProjectConfig } from "../factory/scripts/config/projectConfig.mjs";
 import { readFactoryLog } from "../factory/scripts/factory/factorylog.mjs";
 import { logSlug } from "../factory/scripts/factory/verdict.mjs";
 import { createClient } from "../factory/scripts/port/client.mjs";
 
-const IMAGE = "sandcastle:browser-turbo-controller";
+const IMAGE = readProjectConfig(
+  fileURLToPath(new URL("../factory.settings.json", import.meta.url)),
+).image;
 
 const planSchema = z.object({
   issues: z.array(

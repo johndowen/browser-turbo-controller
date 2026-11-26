@@ -1,4 +1,4 @@
-import { type Gate, messageOf, gates as registeredGates } from "./gates.ts";
+import { configuredGates, type Gate, messageOf } from "./gates.ts";
 import {
   checkPrompt,
   type Issue,
@@ -23,7 +23,7 @@ export type SmokeOptions = {
 export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
   renderAllPrompts();
   const stages: string[] = [];
-  const gateList = options.gates ?? registeredGates;
+  const gateList = options.gates ?? configuredGates();
   const runStage = async (call: StageCall) => {
     try {
       checkPrompt(call.promptFile, call.promptArgs, options.readPrompt);
@@ -36,6 +36,7 @@ export async function smoke(options: SmokeOptions = {}): Promise<string[]> {
   const deps: LoopDeps = {
     runStage,
     retries: 0,
+    gates: gateList,
     gateInput: (issue) => ({
       issueId: issue.id,
       redRuns: [{ file: "fixture.test.ts", failedWithoutChange: true }],

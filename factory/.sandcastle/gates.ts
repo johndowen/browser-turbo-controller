@@ -1,3 +1,8 @@
+import {
+  readProjectConfig,
+  selectGates,
+} from "../scripts/config/projectConfig.mjs";
+
 export type Verdict = { gate: string; pass: boolean; reason: string };
 
 export type RedRun = { file: string; failedWithoutChange: boolean };
@@ -34,13 +39,17 @@ export const redBeforeGreenGate: Gate = {
 
 export const gates: Gate[] = [redBeforeGreenGate];
 
+export function configuredGates(configFile?: string): Gate[] {
+  return selectGates(readProjectConfig(configFile), gates);
+}
+
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 export function runGates(
   input: GateInput,
-  registered: Gate[] = gates,
+  registered: Gate[] = configuredGates(),
 ): Verdict[] {
   const verdicts: Verdict[] = [];
   for (const gate of registered) {

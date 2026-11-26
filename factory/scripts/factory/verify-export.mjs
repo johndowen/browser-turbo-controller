@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { readProjectConfig } from "../config/projectConfig.mjs";
 
 const cleanEnv = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
@@ -27,24 +28,29 @@ export function exportCheckout(root, ref, dir) {
 export const FAILURE_LINES =
   "(^[[:space:]]*(not ok|✖|×|FAIL )|AssertionError|Error:|fatal:|error TS|Found [0-9]+ error)";
 
-export const steps = `
+export function stepsFor(config) {
+  const { install, check, ci } = config.commands;
+  return `
     git config --global --add safe.directory '*' 2>/dev/null
     installed=0
     for try in 1 2; do
-      if pnpm install --frozen-lockfile > "$LOGS/install.log" 2>&1; then installed=1; break; fi
+      if ${install} > "$LOGS/install.log" 2>&1; then installed=1; break; fi
       echo "dependency install FAILED (attempt $try of 2)"
       tail -5 "$LOGS/install.log"
     done
     [ "$installed" = 1 ] || { echo "verify failed: dependency install failed twice, no test was run"; exit 1; }
-    pnpm check > "$LOGS/check.log" 2>&1; c=$?
+    ${check} > "$LOGS/check.log" 2>&1; c=$?
     grep -E "Test Files|Tests |Found [0-9]+ warning|rror" "$LOGS/check.log" | tail -8
     if [ "$c" != 0 ]; then
       echo "Failing tests and errors:"
       grep -E '${FAILURE_LINES}' "$LOGS/check.log" | sort -u | head -40
     fi
     echo "check exit=$c"; [ "$c" = 0 ] || exit 1
-    pnpm ci:all --skip secrets > "$LOGS/ci.log" 2>&1; e=$?
+    ${ci} > "$LOGS/ci.log" 2>&1; e=$?
     sed -n "/^CI checks:/,\\$p" "$LOGS/ci.log"
     if [ "$e" != 0 ]; then grep -E '${FAILURE_LINES}' "$LOGS/ci.log" | sort -u | head -40; fi
     echo "ci:all exit=$e"; exit $e
   `;
+}
+
+export const steps = stepsFor(readProjectConfig());

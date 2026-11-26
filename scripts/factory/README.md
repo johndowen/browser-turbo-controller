@@ -174,188 +174,192 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (178)
+#### factory (182)
 
-| File                                                              | Reason               |
-| ----------------------------------------------------------------- | -------------------- |
-| `.github/triage/PROMPT.md`                                        | factory process only |
-| `.github/workflows/ci.yml`                                        | factory process only |
-| `.github/workflows/factory-ci.yml`                                | factory process only |
-| `.github/workflows/factory-gardener.yml`                          | factory process only |
-| `.github/workflows/factory-pr-body.yml`                           | factory process only |
-| `.github/workflows/factory-smoke.yml`                             | factory process only |
-| `.github/workflows/gardener.yml`                                  | factory process only |
-| `.github/workflows/pr-body.yml`                                   | factory process only |
-| `.github/workflows/triage-idea.yml`                               | factory process only |
-| `.gitleaksignore`                                                 | factory process only |
-| `factory/.sandcastle/.env.example`                                | factory process only |
-| `factory/.sandcastle/agentRuns.ts`                                | factory process only |
-| `factory/.sandcastle/branchPullRequest.test.ts`                   | factory process only |
-| `factory/.sandcastle/branchPullRequest.ts`                        | factory process only |
-| `factory/.sandcastle/browserSuite.test.ts`                        | factory process only |
-| `factory/.sandcastle/browserSuite.ts`                             | factory process only |
-| `factory/.sandcastle/concurrency.test.ts`                         | factory process only |
-| `factory/.sandcastle/concurrency.ts`                              | factory process only |
-| `factory/.sandcastle/factoryLog.test.ts`                          | factory process only |
-| `factory/.sandcastle/factoryLog.ts`                               | factory process only |
-| `factory/.sandcastle/factorySetting.ts`                           | factory process only |
-| `factory/.sandcastle/gates.ts`                                    | factory process only |
-| `factory/.sandcastle/group.ts`                                    | factory process only |
-| `factory/.sandcastle/grouping.test.ts`                            | factory process only |
-| `factory/.sandcastle/grouping.ts`                                 | factory process only |
-| `factory/.sandcastle/image/agent.Dockerfile`                      | factory process only |
-| `factory/.sandcastle/image/base.Dockerfile`                       | factory process only |
-| `factory/.sandcastle/image/compose.mjs`                           | factory process only |
-| `factory/.sandcastle/image/stacks/node.Dockerfile`                | factory process only |
-| `factory/.sandcastle/keeper.test.ts`                              | factory process only |
-| `factory/.sandcastle/keeper.ts`                                   | factory process only |
-| `factory/.sandcastle/loop.test.ts`                                | factory process only |
-| `factory/.sandcastle/loop.ts`                                     | factory process only |
-| `factory/.sandcastle/notify.test.ts`                              | factory process only |
-| `factory/.sandcastle/notify.ts`                                   | factory process only |
-| `factory/.sandcastle/outcome.test.ts`                             | factory process only |
-| `factory/.sandcastle/outcome.ts`                                  | factory process only |
-| `factory/.sandcastle/portEnv.test.ts`                             | factory process only |
-| `factory/.sandcastle/portEnv.ts`                                  | factory process only |
-| `factory/.sandcastle/portReporter.ts`                             | factory process only |
-| `factory/.sandcastle/preflight.test.ts`                           | factory process only |
-| `factory/.sandcastle/preflight.ts`                                | factory process only |
-| `factory/.sandcastle/projectHooks.ts`                             | factory process only |
-| `factory/.sandcastle/prompts/browser-fix.md`                      | factory process only |
-| `factory/.sandcastle/prompts/implement.md`                        | factory process only |
-| `factory/.sandcastle/prompts/merge.md`                            | factory process only |
-| `factory/.sandcastle/prompts/plan.md`                             | factory process only |
-| `factory/.sandcastle/prompts/review.md`                           | factory process only |
-| `factory/.sandcastle/promptSlots.ts`                              | factory process only |
-| `factory/.sandcastle/prWatch.test.ts`                             | factory process only |
-| `factory/.sandcastle/prWatch.ts`                                  | factory process only |
-| `factory/.sandcastle/ready-issues.sh`                             | factory process only |
-| `factory/.sandcastle/ready-issues.ts`                             | factory process only |
-| `factory/.sandcastle/readyFilter.test.ts`                         | factory process only |
-| `factory/.sandcastle/readyFilter.ts`                              | factory process only |
-| `factory/.sandcastle/sandbox-kind.ts`                             | factory process only |
-| `factory/.sandcastle/sandbox.test.ts`                             | factory process only |
-| `factory/.sandcastle/sandbox.ts`                                  | factory process only |
-| `factory/.sandcastle/secretScan.test.ts`                          | factory process only |
-| `factory/.sandcastle/secretScan.ts`                               | factory process only |
-| `factory/.sandcastle/shipDecision.test.ts`                        | factory process only |
-| `factory/.sandcastle/shipDecision.ts`                             | factory process only |
-| `factory/.sandcastle/smoke.test.ts`                               | factory process only |
-| `factory/.sandcastle/smoke.ts`                                    | factory process only |
-| `factory/.sandcastle/supervise.ts`                                | factory process only |
-| `factory/.sandcastle/supervisor.test.ts`                          | factory process only |
-| `factory/.sandcastle/supervisor.ts`                               | factory process only |
-| `factory/.sandcastle/trackedFiles.test.ts`                        | factory process only |
-| `factory/.sandcastle/trackedFiles.ts`                             | factory process only |
-| `factory/.sandcastle/usageLimit.test.ts`                          | factory process only |
-| `factory/.sandcastle/usageLimit.ts`                               | factory process only |
-| `factory/.sandcastle/watchdog.test.ts`                            | factory process only |
-| `factory/.sandcastle/watchdog.ts`                                 | factory process only |
-| `factory/scripts/checks/boundaries.mjs`                           | factory process only |
-| `factory/scripts/checks/checks.mjs`                               | factory process only |
-| `factory/scripts/checks/checks.test.mjs`                          | factory process only |
-| `factory/scripts/checks/comments.mjs`                             | factory process only |
-| `factory/scripts/checks/factoryBoundary.test.mjs`                 | factory process only |
-| `factory/scripts/checks/factoryLayer.mjs`                         | factory process only |
-| `factory/scripts/checks/factoryRules.mjs`                         | factory process only |
-| `factory/scripts/checks/factoryRules.test.mjs`                    | factory process only |
-| `factory/scripts/checks/gateRules.mjs`                            | factory process only |
-| `factory/scripts/checks/glossary-baseline.txt`                    | factory process only |
-| `factory/scripts/checks/guardrails.mjs`                           | factory process only |
-| `factory/scripts/checks/notifyRules.mjs`                          | factory process only |
-| `factory/scripts/checks/notifyRules.test.mjs`                     | factory process only |
-| `factory/scripts/checks/outcomeRules.mjs`                         | factory process only |
-| `factory/scripts/checks/outcomeRules.test.mjs`                    | factory process only |
-| `factory/scripts/checks/platforms.mjs`                            | factory process only |
-| `factory/scripts/checks/platforms.test.mjs`                       | factory process only |
-| `factory/scripts/checks/pushRules.mjs`                            | factory process only |
-| `factory/scripts/checks/pushRules.test.mjs`                       | factory process only |
-| `factory/scripts/checks/references.mjs`                           | factory process only |
-| `factory/scripts/checks/run.mjs`                                  | factory process only |
-| `factory/scripts/checks/runner.mjs`                               | factory process only |
-| `factory/scripts/checks/runner.test.mjs`                          | factory process only |
-| `factory/scripts/checks/secretRules.mjs`                          | factory process only |
-| `factory/scripts/checks/secretRules.test.mjs`                     | factory process only |
-| `factory/scripts/checks/storageRules.mjs`                         | factory process only |
-| `factory/scripts/checks/storageRules.test.mjs`                    | factory process only |
-| `factory/scripts/checks/unsafe-baseline.txt`                      | factory process only |
-| `factory/scripts/checks/unsafe.mjs`                               | factory process only |
-| `factory/scripts/ci/audit-exceptions.json`                        | factory process only |
-| `factory/scripts/ci/audit.mjs`                                    | factory process only |
-| `factory/scripts/ci/audit.test.mjs`                               | factory process only |
-| `factory/scripts/ci/checks.mjs`                                   | factory process only |
-| `factory/scripts/ci/checks.test.mjs`                              | factory process only |
-| `factory/scripts/ci/config.mjs`                                   | factory process only |
-| `factory/scripts/ci/coverage-summary.mjs`                         | factory process only |
-| `factory/scripts/ci/door.mjs`                                     | factory process only |
-| `factory/scripts/ci/door.test.mjs`                                | factory process only |
-| `factory/scripts/ci/fixtures/other-project/factory.settings.json` | factory process only |
-| `factory/scripts/ci/pipeline.test.mjs`                            | factory process only |
-| `factory/scripts/ci/pr-body.mjs`                                  | factory process only |
-| `factory/scripts/ci/precommit.mjs`                                | factory process only |
-| `factory/scripts/ci/repoChecks.test.mjs`                          | factory process only |
-| `factory/scripts/ci/reusableWorkflows.test.mjs`                   | factory process only |
-| `factory/scripts/ci/run.mjs`                                      | factory process only |
-| `factory/scripts/ci/scope.mjs`                                    | factory process only |
-| `factory/scripts/ci/scope.test.mjs`                               | factory process only |
-| `factory/scripts/ci/secret-scan.mjs`                              | factory process only |
-| `factory/scripts/ci/secret-scan.test.mjs`                         | factory process only |
-| `factory/scripts/ci/smoke-check.mjs`                              | factory process only |
-| `factory/scripts/ci/smoke-check.test.mjs`                         | factory process only |
-| `factory/scripts/ci/workflowText.mjs`                             | factory process only |
-| `factory/scripts/dead-code/findings.mjs`                          | factory process only |
-| `factory/scripts/dead-code/findings.test.mjs`                     | factory process only |
-| `factory/scripts/dead-code/fixtures.test.mjs`                     | factory process only |
-| `factory/scripts/dead-code/knip.mjs`                              | factory process only |
-| `factory/scripts/dead-code/report.mjs`                            | factory process only |
-| `factory/scripts/factory/branch.mjs`                              | factory process only |
-| `factory/scripts/factory/doctor.mjs`                              | factory process only |
-| `factory/scripts/factory/factory.mjs`                             | factory process only |
-| `factory/scripts/factory/factorylog.mjs`                          | factory process only |
-| `factory/scripts/factory/factorylog.test.mjs`                     | factory process only |
-| `factory/scripts/factory/group.mjs`                               | factory process only |
-| `factory/scripts/factory/install-deps.mjs`                        | factory process only |
-| `factory/scripts/factory/install-deps.test.mjs`                   | factory process only |
-| `factory/scripts/factory/install-supervision.test.mjs`            | factory process only |
-| `factory/scripts/factory/keeper.mjs`                              | factory process only |
-| `factory/scripts/factory/keeper.test.mjs`                         | factory process only |
-| `factory/scripts/factory/launch.mjs`                              | factory process only |
-| `factory/scripts/factory/link-settings.mjs`                       | factory process only |
-| `factory/scripts/factory/link-settings.test.mjs`                  | factory process only |
-| `factory/scripts/factory/logs.mjs`                                | factory process only |
-| `factory/scripts/factory/next.mjs`                                | factory process only |
-| `factory/scripts/factory/next.test.mjs`                           | factory process only |
-| `factory/scripts/factory/report.mjs`                              | factory process only |
-| `factory/scripts/factory/settings.mjs`                            | factory process only |
-| `factory/scripts/factory/settings.test.mjs`                       | factory process only |
-| `factory/scripts/factory/ship.mjs`                                | factory process only |
-| `factory/scripts/factory/ship.test.mjs`                           | factory process only |
-| `factory/scripts/factory/status.mjs`                              | factory process only |
-| `factory/scripts/factory/stop.mjs`                                | factory process only |
-| `factory/scripts/factory/stream-run.mjs`                          | factory process only |
-| `factory/scripts/factory/stream-run.test.mjs`                     | factory process only |
-| `factory/scripts/factory/sync.mjs`                                | factory process only |
-| `factory/scripts/factory/verdict.mjs`                             | factory process only |
-| `factory/scripts/factory/verdict.test.mjs`                        | factory process only |
-| `factory/scripts/factory/verify-export.mjs`                       | factory process only |
-| `factory/scripts/factory/verify-export.test.mjs`                  | factory process only |
-| `factory/scripts/factory/verify.mjs`                              | factory process only |
-| `factory/scripts/gardener/plan.mjs`                               | factory process only |
-| `factory/scripts/gardener/plan.test.mjs`                          | factory process only |
-| `factory/scripts/gardener/run.mjs`                                | factory process only |
-| `factory/scripts/port/apply.mjs`                                  | factory process only |
-| `factory/scripts/port/client.mjs`                                 | factory process only |
-| `factory/scripts/port/drift.mjs`                                  | factory process only |
-| `factory/scripts/port/export.mjs`                                 | factory process only |
-| `factory/scripts/port/incidents-cli.mjs`                          | factory process only |
-| `factory/scripts/port/incidents.mjs`                              | factory process only |
-| `factory/scripts/port/incidents.test.mjs`                         | factory process only |
-| `factory/scripts/port/liveTicketResolution.fixture.json`          | factory process only |
-| `factory/scripts/port/port.test.mjs`                              | factory process only |
-| `factory/scripts/port/stale.mjs`                                  | factory process only |
-| `factory/scripts/port/teardown.mjs`                               | factory process only |
-| `lefthook.yml`                                                    | factory process only |
-| `patches/@ai-hero__sandcastle@0.14.0.patch`                       | factory process only |
+| File                                                                   | Reason               |
+| ---------------------------------------------------------------------- | -------------------- |
+| `.github/triage/PROMPT.md`                                             | factory process only |
+| `.github/workflows/ci.yml`                                             | factory process only |
+| `.github/workflows/factory-ci.yml`                                     | factory process only |
+| `.github/workflows/factory-gardener.yml`                               | factory process only |
+| `.github/workflows/factory-pr-body.yml`                                | factory process only |
+| `.github/workflows/factory-smoke.yml`                                  | factory process only |
+| `.github/workflows/gardener.yml`                                       | factory process only |
+| `.github/workflows/pr-body.yml`                                        | factory process only |
+| `.github/workflows/triage-idea.yml`                                    | factory process only |
+| `.gitleaksignore`                                                      | factory process only |
+| `.sandcastle/main.ts`                                                  | factory process only |
+| `factory/.sandcastle/.env.example`                                     | factory process only |
+| `factory/.sandcastle/agentRuns.ts`                                     | factory process only |
+| `factory/.sandcastle/branchPullRequest.test.ts`                        | factory process only |
+| `factory/.sandcastle/branchPullRequest.ts`                             | factory process only |
+| `factory/.sandcastle/browserSuite.test.ts`                             | factory process only |
+| `factory/.sandcastle/browserSuite.ts`                                  | factory process only |
+| `factory/.sandcastle/concurrency.test.ts`                              | factory process only |
+| `factory/.sandcastle/concurrency.ts`                                   | factory process only |
+| `factory/.sandcastle/factoryLog.test.ts`                               | factory process only |
+| `factory/.sandcastle/factoryLog.ts`                                    | factory process only |
+| `factory/.sandcastle/factorySetting.ts`                                | factory process only |
+| `factory/.sandcastle/gates.ts`                                         | factory process only |
+| `factory/.sandcastle/group.ts`                                         | factory process only |
+| `factory/.sandcastle/grouping.test.ts`                                 | factory process only |
+| `factory/.sandcastle/grouping.ts`                                      | factory process only |
+| `factory/.sandcastle/image/agent.Dockerfile`                           | factory process only |
+| `factory/.sandcastle/image/base.Dockerfile`                            | factory process only |
+| `factory/.sandcastle/image/compose.mjs`                                | factory process only |
+| `factory/.sandcastle/image/stacks/node.Dockerfile`                     | factory process only |
+| `factory/.sandcastle/keeper.test.ts`                                   | factory process only |
+| `factory/.sandcastle/keeper.ts`                                        | factory process only |
+| `factory/.sandcastle/loop.test.ts`                                     | factory process only |
+| `factory/.sandcastle/loop.ts`                                          | factory process only |
+| `factory/.sandcastle/notify.test.ts`                                   | factory process only |
+| `factory/.sandcastle/notify.ts`                                        | factory process only |
+| `factory/.sandcastle/outcome.test.ts`                                  | factory process only |
+| `factory/.sandcastle/outcome.ts`                                       | factory process only |
+| `factory/.sandcastle/portEnv.test.ts`                                  | factory process only |
+| `factory/.sandcastle/portEnv.ts`                                       | factory process only |
+| `factory/.sandcastle/portReporter.ts`                                  | factory process only |
+| `factory/.sandcastle/preflight.test.ts`                                | factory process only |
+| `factory/.sandcastle/preflight.ts`                                     | factory process only |
+| `factory/.sandcastle/projectHooks.ts`                                  | factory process only |
+| `factory/.sandcastle/prompts/browser-fix.md`                           | factory process only |
+| `factory/.sandcastle/prompts/implement.md`                             | factory process only |
+| `factory/.sandcastle/prompts/merge.md`                                 | factory process only |
+| `factory/.sandcastle/prompts/plan.md`                                  | factory process only |
+| `factory/.sandcastle/prompts/review.md`                                | factory process only |
+| `factory/.sandcastle/promptSlots.ts`                                   | factory process only |
+| `factory/.sandcastle/prWatch.test.ts`                                  | factory process only |
+| `factory/.sandcastle/prWatch.ts`                                       | factory process only |
+| `factory/.sandcastle/ready-issues.sh`                                  | factory process only |
+| `factory/.sandcastle/ready-issues.ts`                                  | factory process only |
+| `factory/.sandcastle/readyFilter.test.ts`                              | factory process only |
+| `factory/.sandcastle/readyFilter.ts`                                   | factory process only |
+| `factory/.sandcastle/sandbox-kind.ts`                                  | factory process only |
+| `factory/.sandcastle/sandbox.test.ts`                                  | factory process only |
+| `factory/.sandcastle/sandbox.ts`                                       | factory process only |
+| `factory/.sandcastle/secretScan.test.ts`                               | factory process only |
+| `factory/.sandcastle/secretScan.ts`                                    | factory process only |
+| `factory/.sandcastle/shipDecision.test.ts`                             | factory process only |
+| `factory/.sandcastle/shipDecision.ts`                                  | factory process only |
+| `factory/.sandcastle/smoke.test.ts`                                    | factory process only |
+| `factory/.sandcastle/smoke.ts`                                         | factory process only |
+| `factory/.sandcastle/supervise.ts`                                     | factory process only |
+| `factory/.sandcastle/supervisor.test.ts`                               | factory process only |
+| `factory/.sandcastle/supervisor.ts`                                    | factory process only |
+| `factory/.sandcastle/trackedFiles.test.ts`                             | factory process only |
+| `factory/.sandcastle/trackedFiles.ts`                                  | factory process only |
+| `factory/.sandcastle/usageLimit.test.ts`                               | factory process only |
+| `factory/.sandcastle/usageLimit.ts`                                    | factory process only |
+| `factory/.sandcastle/watchdog.test.ts`                                 | factory process only |
+| `factory/.sandcastle/watchdog.ts`                                      | factory process only |
+| `factory/scripts/checks/boundaries.mjs`                                | factory process only |
+| `factory/scripts/checks/checks.mjs`                                    | factory process only |
+| `factory/scripts/checks/checks.test.mjs`                               | factory process only |
+| `factory/scripts/checks/comments.mjs`                                  | factory process only |
+| `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
+| `factory/scripts/checks/factoryLayer.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
+| `factory/scripts/checks/glossary-baseline.txt`                         | factory process only |
+| `factory/scripts/checks/guardrails.mjs`                                | factory process only |
+| `factory/scripts/checks/notifyRules.mjs`                               | factory process only |
+| `factory/scripts/checks/notifyRules.test.mjs`                          | factory process only |
+| `factory/scripts/checks/outcomeRules.mjs`                              | factory process only |
+| `factory/scripts/checks/outcomeRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/platforms.mjs`                                 | factory process only |
+| `factory/scripts/checks/platforms.test.mjs`                            | factory process only |
+| `factory/scripts/checks/pushRules.mjs`                                 | factory process only |
+| `factory/scripts/checks/pushRules.test.mjs`                            | factory process only |
+| `factory/scripts/checks/references.mjs`                                | factory process only |
+| `factory/scripts/checks/run.mjs`                                       | factory process only |
+| `factory/scripts/checks/runner.mjs`                                    | factory process only |
+| `factory/scripts/checks/runner.test.mjs`                               | factory process only |
+| `factory/scripts/checks/secretRules.mjs`                               | factory process only |
+| `factory/scripts/checks/secretRules.test.mjs`                          | factory process only |
+| `factory/scripts/checks/storageRules.mjs`                              | factory process only |
+| `factory/scripts/checks/storageRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/unsafe-baseline.txt`                           | factory process only |
+| `factory/scripts/checks/unsafe.mjs`                                    | factory process only |
+| `factory/scripts/ci/audit-exceptions.json`                             | factory process only |
+| `factory/scripts/ci/audit.mjs`                                         | factory process only |
+| `factory/scripts/ci/audit.test.mjs`                                    | factory process only |
+| `factory/scripts/ci/checks.mjs`                                        | factory process only |
+| `factory/scripts/ci/checks.test.mjs`                                   | factory process only |
+| `factory/scripts/ci/config.mjs`                                        | factory process only |
+| `factory/scripts/ci/coverage-summary.mjs`                              | factory process only |
+| `factory/scripts/ci/door.mjs`                                          | factory process only |
+| `factory/scripts/ci/door.test.mjs`                                     | factory process only |
+| `factory/scripts/ci/fixtures/other-project/factory.settings.json`      | factory process only |
+| `factory/scripts/ci/pipeline.test.mjs`                                 | factory process only |
+| `factory/scripts/ci/pr-body.mjs`                                       | factory process only |
+| `factory/scripts/ci/precommit.mjs`                                     | factory process only |
+| `factory/scripts/ci/repoChecks.test.mjs`                               | factory process only |
+| `factory/scripts/ci/reusableWorkflows.test.mjs`                        | factory process only |
+| `factory/scripts/ci/run.mjs`                                           | factory process only |
+| `factory/scripts/ci/scope.mjs`                                         | factory process only |
+| `factory/scripts/ci/scope.test.mjs`                                    | factory process only |
+| `factory/scripts/ci/secret-scan.mjs`                                   | factory process only |
+| `factory/scripts/ci/secret-scan.test.mjs`                              | factory process only |
+| `factory/scripts/ci/smoke-check.mjs`                                   | factory process only |
+| `factory/scripts/ci/smoke-check.test.mjs`                              | factory process only |
+| `factory/scripts/ci/workflowText.mjs`                                  | factory process only |
+| `factory/scripts/config/fixtures/python-project/factory.settings.json` | factory process only |
+| `factory/scripts/config/projectConfig.mjs`                             | factory process only |
+| `factory/scripts/dead-code/findings.mjs`                               | factory process only |
+| `factory/scripts/dead-code/findings.test.mjs`                          | factory process only |
+| `factory/scripts/dead-code/fixtures.test.mjs`                          | factory process only |
+| `factory/scripts/dead-code/knip.mjs`                                   | factory process only |
+| `factory/scripts/dead-code/report.mjs`                                 | factory process only |
+| `factory/scripts/factory/branch.mjs`                                   | factory process only |
+| `factory/scripts/factory/doctor.mjs`                                   | factory process only |
+| `factory/scripts/factory/factory.mjs`                                  | factory process only |
+| `factory/scripts/factory/factorylog.mjs`                               | factory process only |
+| `factory/scripts/factory/factorylog.test.mjs`                          | factory process only |
+| `factory/scripts/factory/group.mjs`                                    | factory process only |
+| `factory/scripts/factory/install-deps.mjs`                             | factory process only |
+| `factory/scripts/factory/install-deps.test.mjs`                        | factory process only |
+| `factory/scripts/factory/install-supervision.test.mjs`                 | factory process only |
+| `factory/scripts/factory/keeper.mjs`                                   | factory process only |
+| `factory/scripts/factory/keeper.test.mjs`                              | factory process only |
+| `factory/scripts/factory/launch.mjs`                                   | factory process only |
+| `factory/scripts/factory/link-settings.mjs`                            | factory process only |
+| `factory/scripts/factory/link-settings.test.mjs`                       | factory process only |
+| `factory/scripts/factory/logs.mjs`                                     | factory process only |
+| `factory/scripts/factory/next.mjs`                                     | factory process only |
+| `factory/scripts/factory/next.test.mjs`                                | factory process only |
+| `factory/scripts/factory/report.mjs`                                   | factory process only |
+| `factory/scripts/factory/settings.mjs`                                 | factory process only |
+| `factory/scripts/factory/settings.test.mjs`                            | factory process only |
+| `factory/scripts/factory/ship.mjs`                                     | factory process only |
+| `factory/scripts/factory/ship.test.mjs`                                | factory process only |
+| `factory/scripts/factory/status.mjs`                                   | factory process only |
+| `factory/scripts/factory/stop.mjs`                                     | factory process only |
+| `factory/scripts/factory/stream-run.mjs`                               | factory process only |
+| `factory/scripts/factory/stream-run.test.mjs`                          | factory process only |
+| `factory/scripts/factory/sync.mjs`                                     | factory process only |
+| `factory/scripts/factory/verdict.mjs`                                  | factory process only |
+| `factory/scripts/factory/verdict.test.mjs`                             | factory process only |
+| `factory/scripts/factory/verify-export.mjs`                            | factory process only |
+| `factory/scripts/factory/verify-export.test.mjs`                       | factory process only |
+| `factory/scripts/factory/verify.mjs`                                   | factory process only |
+| `factory/scripts/gardener/plan.mjs`                                    | factory process only |
+| `factory/scripts/gardener/plan.test.mjs`                               | factory process only |
+| `factory/scripts/gardener/run.mjs`                                     | factory process only |
+| `factory/scripts/port/apply.mjs`                                       | factory process only |
+| `factory/scripts/port/client.mjs`                                      | factory process only |
+| `factory/scripts/port/drift.mjs`                                       | factory process only |
+| `factory/scripts/port/export.mjs`                                      | factory process only |
+| `factory/scripts/port/incidents-cli.mjs`                               | factory process only |
+| `factory/scripts/port/incidents.mjs`                                   | factory process only |
+| `factory/scripts/port/incidents.test.mjs`                              | factory process only |
+| `factory/scripts/port/liveTicketResolution.fixture.json`               | factory process only |
+| `factory/scripts/port/port.test.mjs`                                   | factory process only |
+| `factory/scripts/port/stale.mjs`                                       | factory process only |
+| `factory/scripts/port/teardown.mjs`                                    | factory process only |
+| `lefthook.yml`                                                         | factory process only |
+| `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
+| `scripts/factory/lib.mjs`                                              | factory process only |
 
 #### project (137)
 
@@ -499,29 +503,71 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (21)
+#### split (20)
 
-| File                                         | Reason                                                                           |
-| -------------------------------------------- | -------------------------------------------------------------------------------- |
-| `.github/workflows/incidents.yml`            | factory process mixed with app-specific wording; divide before moving            |
-| `.gitleaks.toml`                             | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/agentRuns.test.ts`              | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/CODING_STANDARDS.md`            | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/factory.env.example`            | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/gates.test.ts`                  | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/main.ts`                        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/portReporter.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/projectHooks.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/promptSlots.test.ts`            | factory process mixed with app-specific wording; divide before moving            |
-| `factory.settings.json`                      | factory process mixed with app-specific wording; divide before moving            |
-| `factory/.sandcastle/image/compose.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.mjs`         | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.test.mjs`    | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/gateRules.test.mjs`          | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/guardrails.json`             | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/ci/pr-body.test.mjs`                | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/factory.test.mjs`           | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/lib.mjs`                    | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/manifest.json`              | its file list names the app's own files, so the list stays while the checks move |
-| `scripts/factory/README.md`                  | factory process mixed with app-specific wording; divide before moving            |
+| File                                            | Reason                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/workflows/incidents.yml`               | factory process mixed with app-specific wording; divide before moving            |
+| `.gitleaks.toml`                                | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/agentRuns.test.ts`                 | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/CODING_STANDARDS.md`               | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/factory.env.example`               | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/gates.test.ts`                     | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/portReporter.test.ts`              | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/projectHooks.test.ts`              | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/promptSlots.test.ts`               | factory process mixed with app-specific wording; divide before moving            |
+| `factory.settings.json`                         | factory process mixed with app-specific wording; divide before moving            |
+| `factory/.sandcastle/image/compose.test.mjs`    | factory process mixed with app-specific wording; divide before moving            |
+| `factory/scripts/config/projectConfig.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.mjs`            | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.test.mjs`       | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/gateRules.test.mjs`             | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/guardrails.json`                | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/ci/pr-body.test.mjs`                   | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/factory.test.mjs`              | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/manifest.json`                 | its file list names the app's own files, so the list stays while the checks move |
+| `scripts/factory/README.md`                     | factory process mixed with app-specific wording; divide before moving            |
 <!-- factory-manifest:end -->
+
+## The project config
+
+Everything project-specific comes from one file, the `project` section of `factory.settings.json`, validated by `factory/scripts/config/projectConfig.mjs`. A missing or invalid field stops the factory with one line naming it, for example `factory.settings.json project.gates must be a list of gate names.` The core reads nothing else about the project, and no file under `factory/` names this app (a test scans it).
+
+| Field                                                    | Holds                                                                                           |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `packageManager`                                         | The tool the project uses (`pnpm`, `npm`, `uv`).                                                |
+| `image`                                                  | The sandbox image name.                                                                         |
+| `commands.install`, `commands.check`, `commands.ci`      | What `verify` runs on a clean export.                                                           |
+| `commands.precommit`, `precommitFactory`, `precommitApp` | Pre-commit commands: always, when factory paths change, when app paths change.                  |
+| `gates`                                                  | Names of the gates a ticket must pass, in order (a name the factory does not have is an error). |
+| `labels.agent`, `labels.human`                           | The ticket labels for agent work and human checks.                                              |
+| `filter`                                                 | GitHub search terms for the tickets this checkout picks up.                                     |
+| `humanLimit`                                             | The most open human tickets per developer.                                                      |
+| `standards`                                              | Paths of the standards documents the prompt slots name.                                         |
+
+The `ci` section (commands, Node version, shards) and the prompt slots are read from the same file and `.sandcastle/project/`.
+
+Example for a second stack (a Python project with `uv`; a runnable copy is `factory/scripts/config/fixtures/python-project/factory.settings.json`, tested in `projectConfig.test.mjs`):
+
+```json
+{
+  "securityOwner": "your-login",
+  "project": {
+    "packageManager": "uv",
+    "image": "sandcastle:my-python-project",
+    "commands": {
+      "install": "uv sync --frozen",
+      "check": "uv run pytest",
+      "ci": "uv run python -m ci --skip secrets",
+      "precommit": ["uv run ruff check ."],
+      "precommitFactory": ["uv run pytest tests/factory"],
+      "precommitApp": ["uv run pytest tests/app"]
+    },
+    "gates": [],
+    "labels": { "agent": "agent-ready", "human": "needs-human" },
+    "filter": "assignee:@me",
+    "humanLimit": 3,
+    "standards": ["docs/STYLE.md"]
+  }
+}
+```

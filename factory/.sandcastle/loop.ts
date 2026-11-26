@@ -3,6 +3,7 @@ import { type LogEntry, writeFactoryLog } from "./factoryLog.ts";
 import {
   failureNotes,
   formatVerdict,
+  type Gate,
   type GateInput,
   runGates,
   type Verdict,
@@ -23,6 +24,7 @@ export type StageResult = { commits: unknown[] };
 export type LoopDeps = {
   runStage: (call: StageCall) => Promise<StageResult>;
   gateInput: (issue: Issue) => GateInput;
+  gates?: Gate[];
   retries: number;
   commitsAhead?: (issue: Issue) => number;
   log?: (line: string) => void;
@@ -126,7 +128,7 @@ export async function runTicket(
       ticket: issue.id,
       text: "running gates",
     });
-    verdicts = runGates(deps.gateInput(issue));
+    verdicts = runGates(deps.gateInput(issue), deps.gates);
     deps.onVerdicts?.(verdicts);
     for (const verdict of verdicts) {
       write({
