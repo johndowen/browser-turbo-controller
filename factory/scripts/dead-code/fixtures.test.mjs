@@ -144,7 +144,7 @@ describe("the repository's own dead-code check", () => {
 
   it("records the correction in the guardrail ledger with its check", () => {
     const ledger = JSON.parse(
-      readFileSync("scripts/checks/guardrails.json", "utf8"),
+      readFileSync("factory/scripts/checks/guardrails.json", "utf8"),
     );
     const entry = ledger.find((e) => e.check === "dead-code");
     assert.equal(entry.kind, "mechanical");
