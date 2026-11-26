@@ -85,19 +85,16 @@ export function runChecks({
   const disabled = config?.disabledChecks ?? {};
   const ran = [];
   const factoryNames = new Set(factoryChecks.map((c) => c.name));
-  const all = [
-    ...factoryChecks.map((c) => ({ ...c, layer: "factory" })),
-    ...projectChecks
-      .filter((c) => !factoryNames.has(c.name))
-      .map((c) => ({ ...c, layer: "project" })),
+  const isSwitchedOff = (name) =>
+    !NON_SWITCHABLE.includes(name) &&
+    typeof disabled[name] === "string" &&
+    disabled[name].trim() !== "";
+  const projectOnly = projectChecks.filter((c) => !factoryNames.has(c.name));
+  const enabled = [
+    ...factoryChecks.filter((c) => !isSwitchedOff(c.name)),
+    ...projectOnly,
   ];
-  for (const check of all) {
-    const off =
-      check.layer === "factory" &&
-      !NON_SWITCHABLE.includes(check.name) &&
-      typeof disabled[check.name] === "string" &&
-      disabled[check.name].trim() !== "";
-    if (off) continue;
+  for (const check of enabled) {
     ran.push(check.name);
     problems.push(...check.run(ctx));
   }
