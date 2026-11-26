@@ -26,6 +26,7 @@ export const knownChecks = [
   "owner-notify",
   "gate-facts",
   "outcome-facts",
+  "storage-inventory",
 ];
 
 function entryProblems(entry, label, checks) {

@@ -1,0 +1,8 @@
+{
+  "refuseStoragePersistence": true,
+  "steps": [
+    { "shot": "storage-warning" },
+    { "click": "Dismiss" },
+    { "shot": "storage-warning-dismissed" }
+  ]
+}

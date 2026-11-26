@@ -29,6 +29,7 @@ import { configProjects, platformProblems } from "./platforms.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
+import { storageDocProblems } from "./storageRules.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
 const webSrc = "packages/web/src";
@@ -217,6 +218,15 @@ problems.push(
   ...unsafeProblems(
     unsafeFound,
     readFileSync("scripts/checks/unsafe-baseline.txt", "utf8"),
+  ),
+);
+
+problems.push(
+  ...storageDocProblems(
+    readFileSync("docs/storage.md", "utf8"),
+    listFiles("packages")
+      .filter((f) => /\/src\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => [f, readFileSync(f, "utf8")]),
   ),
 );
 
