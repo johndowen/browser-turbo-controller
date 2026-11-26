@@ -167,6 +167,18 @@ async function run(name, scenario, width, base, problems) {
       for (const [k, v] of Object.entries(items))
         localStorage.setItem(k, JSON.stringify(v));
     }, scenario.localStorage);
+  if (scenario.refuseStoragePersistence) {
+    await page.addInitScript(() => {
+      localStorage.removeItem("turbo.storageWarningShown");
+      Object.defineProperty(navigator, "storage", {
+        value: {
+          persisted: async () => false,
+          persist: async () => false,
+          estimate: async () => ({ quota: 1e12 }),
+        },
+      });
+    });
+  }
   if (scenario.fakeSpotify) {
     await page.addInitScript((blocked) => {
       window.Spotify = {
