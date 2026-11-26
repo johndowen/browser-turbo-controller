@@ -240,6 +240,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/.sandcastle/fixtureProject.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/.sandcastle/gates.ts": {
       "class": "factory",
       "reason": "factory process only"
@@ -677,6 +681,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/workflowText.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/fixtures/npm-project/factory.settings.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/fixtures/npm-project/package.json": {
       "class": "factory",
       "reason": "factory process only"
     },

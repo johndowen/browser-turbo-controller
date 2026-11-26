@@ -174,8 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-
-#### factory (186)
+#### factory (189)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -201,6 +200,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/factoryLog.test.ts`                               | factory process only |
 | `factory/.sandcastle/factoryLog.ts`                                    | factory process only |
 | `factory/.sandcastle/factorySetting.ts`                                | factory process only |
+| `factory/.sandcastle/fixtureProject.test.ts`                           | factory process only |
 | `factory/.sandcastle/gates.ts`                                         | factory process only |
 | `factory/.sandcastle/group.ts`                                         | factory process only |
 | `factory/.sandcastle/grouping.test.ts`                                 | factory process only |
@@ -309,6 +309,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/ci/smoke-check.mjs`                                   | factory process only |
 | `factory/scripts/ci/smoke-check.test.mjs`                              | factory process only |
 | `factory/scripts/ci/workflowText.mjs`                                  | factory process only |
+| `factory/scripts/config/fixtures/npm-project/factory.settings.json`    | factory process only |
+| `factory/scripts/config/fixtures/npm-project/package.json`             | factory process only |
 | `factory/scripts/config/fixtures/python-project/factory.settings.json` | factory process only |
 | `factory/scripts/config/projectConfig.mjs`                             | factory process only |
 | `factory/scripts/dead-code/findings.mjs`                               | factory process only |
@@ -533,7 +535,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
 | `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
-
 <!-- factory-manifest:end -->
 
 ## The project config
