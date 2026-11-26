@@ -49,7 +49,10 @@ describe("audit exception", () => {
     assert.match(ci, /push:\n {4}branches: \[main\]/);
   });
   it("the exception is recorded in the guardrails ledger", () => {
-    const ledger = readFileSync("scripts/checks/guardrails.json", "utf8");
+    const ledger = readFileSync(
+      "factory/scripts/checks/guardrails.json",
+      "utf8",
+    );
     assert.match(ledger, /audit-exceptions\.json/);
     assert.match(ledger, /#562/);
   });

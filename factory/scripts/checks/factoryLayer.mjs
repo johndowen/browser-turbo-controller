@@ -4,18 +4,20 @@ import { commentProblems } from "./comments.mjs";
 import {
   adrFolderProblems,
   adrMentionProblems,
-  proseRuleProblems,
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
 import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { outcomeTextProblems } from "./outcomeRules.mjs";
+import { ownerRuleProblems } from "./ownerRules.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
 
-const LEDGER = "scripts/checks/guardrails.json";
+const FACTORY_LEDGER = "factory/scripts/checks/guardrails.json";
+const PROJECT_LEDGER = "scripts/checks/guardrails.json";
+const LEDGER = FACTORY_LEDGER;
 
 export const factoryChecks = [
   {
@@ -112,7 +114,8 @@ export const factoryChecks = [
               !/\.test\.(?:mjs|ts)$/.test(f) &&
               !f.startsWith("scripts/checks/") &&
               !f.startsWith("factory/scripts/checks/")) ||
-            f === LEDGER,
+            f === LEDGER ||
+            f === PROJECT_LEDGER,
         )
         .flatMap((path) => adrMentionProblems(path, ctx.read(path))),
   },
@@ -146,10 +149,27 @@ export const factoryChecks = [
   },
   {
     name: "guardrail-ledger",
-    run: (ctx) => [
-      ...guardrailProblems(ctx.read(LEDGER), knownChecks),
-      ...proseRuleProblems(ctx.read(LEDGER), ctx.read("CLAUDE.md")),
-    ],
+    run: (ctx) => {
+      const projectLedger = ctx.exists(PROJECT_LEDGER)
+        ? ctx.read(PROJECT_LEDGER)
+        : "[]";
+      const merged = JSON.stringify([
+        ...JSON.parse(ctx.read(FACTORY_LEDGER)),
+        ...JSON.parse(projectLedger),
+      ]);
+      return [
+        ...guardrailProblems(merged, knownChecks),
+        ...ownerRuleProblems({
+          factoryRules: ctx.read("factory/OWNER_RULES.md"),
+          projectInstructions: ctx.read("CLAUDE.md"),
+          factoryLedger: ctx.read(FACTORY_LEDGER),
+          projectLedger,
+          factoryCheckNames: factoryChecks.map((c) => c.name),
+          projectCheckNames: [],
+          knownChecks,
+        }),
+      ];
+    },
   },
   {
     name: "secret-rules",

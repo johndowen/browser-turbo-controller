@@ -452,6 +452,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/OWNER_RULES.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/boundaries.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -484,11 +488,19 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/fixtures/rules-before-split.json": {
+      "class": "split",
+      "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
     "factory/scripts/checks/glossary-baseline.txt": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/guardrails.json": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -509,6 +521,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/outcomeRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/ownerRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/ownerRules.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
