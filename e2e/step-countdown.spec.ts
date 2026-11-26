@@ -81,3 +81,77 @@ test("the number is centred over the display at 80% opacity, 3 times the height 
   const without = await place();
   expect(withIt).toEqual(without);
 });
+
+const SIGN_IN = {
+  accessToken: "a",
+  refreshToken: "r",
+  expiresAt: 4_102_444_800_000,
+  scope:
+    "streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state playlist-read-private playlist-modify-private",
+};
+const SOURCES = {
+  "rock/easy": "p1",
+  "rock/steady": "p2",
+  "rock/hard": "p3",
+  "rock/all-out": "p4",
+};
+
+test("the track does not change when the countdown appears and changes when the next interval starts", async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ([signIn, sources]) => {
+      localStorage.setItem("spotify-sign-in", JSON.stringify(signIn));
+      localStorage.setItem("spotify-music-sources", JSON.stringify(sources));
+      localStorage.setItem("music-genre", JSON.stringify("rock"));
+      const ok = () => Promise.resolve();
+      Object.assign(window, {
+        Spotify: {
+          Player: class {
+            addListener(event: string, fn: (d: unknown) => void) {
+              if (event === "ready")
+                setTimeout(() => fn({ device_id: "d" }), 0);
+            }
+            connect = () => Promise.resolve(true);
+            disconnect = () => {};
+            pause = ok;
+            resume = ok;
+            setVolume = ok;
+            activateElement = ok;
+          },
+        },
+      });
+    },
+    [SIGN_IN, SOURCES] as const,
+  );
+  const played: string[] = [];
+  await page.route("https://api.spotify.com/**", (route) => {
+    const url = route.request().url();
+    const playlist = /\/playlists\/(p\d)/.exec(url);
+    if (playlist)
+      return route.fulfill({
+        json: {
+          items: [
+            { item: { id: `track-${playlist[1]}`, duration_ms: 600_000 } },
+          ],
+          next: null,
+        },
+      });
+    if (url.includes("/me/player/play")) {
+      const body: { uris?: string[] } = route.request().postDataJSON();
+      played.push(body.uris?.[0] ?? "");
+    }
+    return route.fulfill({ status: 204, body: "" });
+  });
+  await rideToBoundary(page);
+  const before = played.length;
+  expect(before).toBeGreaterThan(0);
+  const first = played[before - 1];
+  await expect(countdown(page)).toBeVisible({ timeout: 15000 });
+  expect(played.length).toBe(before);
+  await page.waitForTimeout(2000);
+  expect(played.length).toBe(before);
+  await expect(countdown(page)).toBeHidden({ timeout: 15000 });
+  await expect.poll(() => played.length).toBeGreaterThan(before);
+  expect(played[played.length - 1]).not.toBe(first);
+});
