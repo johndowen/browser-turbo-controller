@@ -51,6 +51,17 @@ describe("CI and the shared check list", () => {
       );
   });
 
+  it("every check job runs only when the Scope job says its half changed", () => {
+    for (const job of ["test", "build", "browser-shard", "repo-checks"])
+      assert.match(
+        jobText(job),
+        /needs\.scope\.outputs\.(app|factory) == 'true'/,
+        `${job} is not gated by the Scope job`,
+      );
+    assert.ok(jobText("scope"), "ci.yml has no scope job");
+    assert.ok(jobText("gate").includes("scripts/ci/scope.mjs gate"));
+  });
+
   it("ci.yml deploys after the gate in one run and has no Release skip input", () => {
     assert.ok(!ci.includes("skip-tree-checks"));
     assert.ok(jobText("deploy").includes("gate"));
