@@ -108,7 +108,7 @@ for (const size of [
     await completeSetup(page);
     const start = new Date().setHours(8, 0, 0, 0);
     await seed(page, "del-a", start);
-    await seed(page, "del-b", start - 86_400_000 * 0);
+    await seed(page, "del-b", start);
     await page.reload();
     await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
     const buttons = page.getByRole("button", { name: "Actions for Sweet" });
