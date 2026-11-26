@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (159)
+#### factory (158)
 
 | File                                             | Reason               |
 | ------------------------------------------------ | -------------------- |
@@ -214,6 +214,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.sandcastle/portReporter.ts`                    | factory process only |
 | `.sandcastle/preflight.test.ts`                  | factory process only |
 | `.sandcastle/preflight.ts`                       | factory process only |
+| `.sandcastle/projectHooks.ts`                    | factory process only |
 | `.sandcastle/prWatch.test.ts`                    | factory process only |
 | `.sandcastle/prWatch.ts`                         | factory process only |
 | `.sandcastle/ready-issues.sh`                    | factory process only |
@@ -229,8 +230,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.sandcastle/shipDecision.ts`                    | factory process only |
 | `.sandcastle/smoke.test.ts`                      | factory process only |
 | `.sandcastle/smoke.ts`                           | factory process only |
-| `.sandcastle/spotifyEnv.test.ts`                 | factory process only |
-| `.sandcastle/spotifyEnv.ts`                      | factory process only |
 | `.sandcastle/supervise.ts`                       | factory process only |
 | `.sandcastle/supervisor.test.ts`                 | factory process only |
 | `.sandcastle/supervisor.ts`                      | factory process only |
@@ -338,7 +337,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/port/stale.mjs`                         | factory process only |
 | `scripts/port/teardown.mjs`                      | factory process only |
 
-#### project (115)
+#### project (118)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -348,6 +347,9 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery |
 | `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery |
 | `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery |
+| `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery |
+| `.sandcastle/project/spotifyEnv.test.ts`                  | belongs to the app's own product and delivery |
+| `.sandcastle/project/spotifyEnv.ts`                       | belongs to the app's own product and delivery |
 | `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery |
 | `port/blueprints/deployment.json`                         | belongs to the app's own product and delivery |
 | `port/blueprints/githubIssue.json`                        | belongs to the app's own product and delivery |
@@ -458,7 +460,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (22)
+#### split (23)
 
 | File                                      | Reason                                                                           |
 | ----------------------------------------- | -------------------------------------------------------------------------------- |
@@ -474,6 +476,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.sandcastle/merge-prompt.md`             | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/plan-prompt.md`              | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/portReporter.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/projectHooks.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
 | `.sandcastle/review-prompt.md`            | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.mjs`      | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
