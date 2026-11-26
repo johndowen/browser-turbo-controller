@@ -1,3 +1,4 @@
 {
-  "securityOwner": "johndowen"
+  "securityOwner": "johndowen",
+  "projectHooks": ".sandcastle/project/hooks.ts"
 }

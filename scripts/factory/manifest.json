@@ -228,6 +228,26 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    ".sandcastle/project/hooks.ts": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/spotifyEnv.test.ts": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/project/spotifyEnv.ts": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    ".sandcastle/projectHooks.test.ts": {
+      "class": "split",
+      "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
+    ".sandcastle/projectHooks.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     ".sandcastle/ready-issues.sh": {
       "class": "factory",
       "reason": "factory process only"
@@ -281,14 +301,6 @@
       "reason": "factory process only"
     },
     ".sandcastle/smoke.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/spotifyEnv.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/spotifyEnv.ts": {
       "class": "factory",
       "reason": "factory process only"
     },

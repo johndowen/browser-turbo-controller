@@ -136,6 +136,7 @@ const PROJECT = [
   /^\.github\/ISSUE_TEMPLATE\//,
   /^\.github\/dependabot/,
   /^\.sandcastle\/(CODING|UX)_STANDARD\.md$/,
+  /^\.sandcastle\/project\//,
   /^port\//,
 ];
 

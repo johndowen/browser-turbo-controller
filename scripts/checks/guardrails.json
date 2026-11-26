@@ -229,7 +229,7 @@
     "name": "Only a lookup-only Spotify app's values may be passed to factory sandboxes",
     "kind": "prose",
     "incident": "#599",
-    "reason": "A machine cannot tell whether a client id and secret belong to an app that can only read the public catalogue; the Owner creates that dedicated app. A mechanical part is covered: `.sandcastle/spotifyEnv.test.ts` proves the values are passed only when both are set, never written to a log or tracked file, and the env file stays git-ignored, and `.gitleaks.toml` rejects a committed SPOTIFY_LOOKUP_CLIENT_SECRET."
+    "reason": "A machine cannot tell whether a client id and secret belong to an app that can only read the public catalogue; the Owner creates that dedicated app. A mechanical part is covered: `.sandcastle/project/spotifyEnv.test.ts` proves the values are passed only when both are set, never written to a log or tracked file, and the env file stays git-ignored, and `.gitleaks.toml` rejects a committed SPOTIFY_LOOKUP_CLIENT_SECRET."
   },
   {
     "name": "Stage gates decide from verifiable facts, never from matching wording",

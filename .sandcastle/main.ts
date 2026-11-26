@@ -48,6 +48,7 @@ import {
 import { reporterEnv } from "./portEnv.ts";
 import { createReporter, defaultReporterDeps } from "./portReporter.ts";
 import { preflight } from "./preflight.ts";
+import { projectHooks } from "./projectHooks.ts";
 import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
 import { decideShip } from "./shipDecision.ts";
 import { smokeBlockers } from "./smoke.ts";
@@ -424,8 +425,7 @@ async function runShards(total: number): Promise<ShardResult[]> {
     stdio: "inherit",
     env: {
       ...process.env,
-      VITE_SPOTIFY_CLIENT_ID: "e2e-client",
-      VITE_CLERK_PUBLISHABLE_KEY: "pk_test_e2e",
+      ...projectHooks.buildEnv?.(),
     },
   });
   return Promise.all(
