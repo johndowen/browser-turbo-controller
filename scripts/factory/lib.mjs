@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
 import { logsOfBranch } from "../../factory/scripts/factory/verdict.mjs";
 
@@ -100,5 +101,5 @@ export function sandboxKind(checkout) {
 }
 
 export const IMAGE = readProjectConfig(
-  new URL("../../factory.settings.json", import.meta.url).pathname,
+  fileURLToPath(new URL("../../factory.settings.json", import.meta.url)),
 ).image;
