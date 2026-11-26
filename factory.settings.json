@@ -1,6 +1,8 @@
 {
   "securityOwner": "johndowen",
   "projectHooks": ".sandcastle/project/hooks.ts",
+  "imageStack": "node",
+  "imageProjectLayer": ".sandcastle/project/Dockerfile",
   "ci": {
     "nodeVersion": 22,
     "install": "pnpm install --frozen-lockfile",

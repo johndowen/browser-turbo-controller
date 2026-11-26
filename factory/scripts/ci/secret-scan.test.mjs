@@ -83,6 +83,16 @@ describe("secret scan --staged hands the staged diff to gitleaks", () => {
   });
 });
 
+describe("sandbox image base layer", () => {
+  it("installs gitleaks", () => {
+    const docker = readFileSync(
+      new URL("../../.sandcastle/image/base.Dockerfile", import.meta.url),
+      "utf8",
+    );
+    assert.match(docker, /gitleaks/);
+  });
+});
+
 describe("secret scan on staged changes (commit check)", {
   skip: !hasGitleaks && "gitleaks not installed",
 }, () => {
@@ -117,17 +127,12 @@ describe("secret scan on staged changes (commit check)", {
     assert.equal(stagedRun(dir).status, 0);
   });
 
-  it("is the pre-commit hook and the sandbox image has gitleaks", () => {
+  it("is the pre-commit hook", () => {
     const hook = readFileSync(
       new URL("../../../lefthook.yml", import.meta.url),
       "utf8",
     );
     assert.match(hook, /pre-commit:[\s\S]*secret-scan\.mjs --staged/);
-    const docker = readFileSync(
-      new URL("../../.sandcastle/Dockerfile", import.meta.url),
-      "utf8",
-    );
-    assert.match(docker, /gitleaks/);
   });
 
   it("adds no rule or allowlist entry (config and ignore file are unchanged)", () => {

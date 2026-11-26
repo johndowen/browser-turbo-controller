@@ -42,11 +42,11 @@ A factory-only change skips the app unit tests, the build, the browser shards an
 
 Agents run in the sandbox the [Sandcastle docs](https://github.com/mattpocock/sandcastle/blob/main/docs/guide/sandbox-providers.md) describe. The default depends on the OS, and `FACTORY_SANDBOX` in `.sandcastle/factory.env` overrides it:
 
-| Sandbox    | Default on | What it needs on the host                                                                                                                                                                                                                          |
-| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `seatbelt` | macOS      | macOS 14+, and the tools the agents use: Node 22, pnpm via corepack (`corepack enable pnpm`), `claude`, `gh`, `jq`, `git`, and Playwright's Chromium (`pnpm exec playwright install chromium`).                                                    |
-| `bwrap`    | (opt in)   | Bubblewrap (`sudo apt install bubblewrap`; on Ubuntu 24.04+ the AppArmor fix preflight prints) and the same tools as `seatbelt`.                                                                                                                   |
-| `docker`   | elsewhere  | Docker Desktop (with WSL integration on Windows) and the image `sandcastle:browser-turbo-controller`, built from `factory/.sandcastle/Dockerfile` with `pnpm exec sandcastle docker build-image --image-name sandcastle:browser-turbo-controller`. |
+| Sandbox    | Default on | What it needs on the host                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seatbelt` | macOS      | macOS 14+, and the tools the agents use: Node 22, pnpm via corepack (`corepack enable pnpm`), `claude`, `gh`, `jq`, `git`, and Playwright's Chromium (`pnpm exec playwright install chromium`).                                                                                                                                                                                                                                                 |
+| `bwrap`    | (opt in)   | Bubblewrap (`sudo apt install bubblewrap`; on Ubuntu 24.04+ the AppArmor fix preflight prints) and the same tools as `seatbelt`.                                                                                                                                                                                                                                                                                                                |
+| `docker`   | elsewhere  | Docker Desktop (with WSL integration on Windows) and the image `sandcastle:browser-turbo-controller`, built from the layers under `factory/.sandcastle/image` (base, the stack named by `imageStack` in `factory.settings.json`, and the optional `imageProjectLayer`; compose with `node factory/.sandcastle/image/compose.mjs > Dockerfile`) with `pnpm exec sandcastle docker build-image --image-name sandcastle:browser-turbo-controller`. |
 
 A native sandbox (`seatbelt`, `bwrap`) runs your own tools with a fresh, private home, so the agents cannot see your `claude` or `gh` logins: they use the tokens in `.sandcastle/.env`. Each agent gets its own pnpm store and its own browser-test port. The Playwright browsers are shared read-only. Two Seatbelt fixes live in the repo: a pnpm patch to Sandcastle lets Chromium register its own Mach services, and each sandbox gets a writable temp dir for Claude Code (`CLAUDE_CODE_TMPDIR`). Docker on a Mac does not work (the planner sees the Mac's `node_modules`), so keep `seatbelt` there. Homebrew's pnpm cannot switch to the pinned version inside the sandbox, so corepack's pnpm must come first on `PATH`; `launch` runs `corepack enable`, and preflight says so if it is wrong.
 
@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (175)
+#### factory (178)
 
 | File                                                              | Reason               |
 | ----------------------------------------------------------------- | -------------------- |
@@ -196,7 +196,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/browserSuite.ts`                             | factory process only |
 | `factory/.sandcastle/concurrency.test.ts`                         | factory process only |
 | `factory/.sandcastle/concurrency.ts`                              | factory process only |
-| `factory/.sandcastle/Dockerfile`                                  | factory process only |
 | `factory/.sandcastle/factoryLog.test.ts`                          | factory process only |
 | `factory/.sandcastle/factoryLog.ts`                               | factory process only |
 | `factory/.sandcastle/factorySetting.ts`                           | factory process only |
@@ -204,6 +203,10 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/group.ts`                                    | factory process only |
 | `factory/.sandcastle/grouping.test.ts`                            | factory process only |
 | `factory/.sandcastle/grouping.ts`                                 | factory process only |
+| `factory/.sandcastle/image/agent.Dockerfile`                      | factory process only |
+| `factory/.sandcastle/image/base.Dockerfile`                       | factory process only |
+| `factory/.sandcastle/image/compose.mjs`                           | factory process only |
+| `factory/.sandcastle/image/stacks/node.Dockerfile`                | factory process only |
 | `factory/.sandcastle/keeper.test.ts`                              | factory process only |
 | `factory/.sandcastle/keeper.ts`                                   | factory process only |
 | `factory/.sandcastle/loop.test.ts`                                | factory process only |
@@ -354,7 +357,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                                    | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                       | factory process only |
 
-#### project (136)
+#### project (137)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -369,6 +372,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.sandcastle/fixtures/rendered/merge-prompt.md`           | belongs to the app's own product and delivery |
 | `.sandcastle/fixtures/rendered/plan-prompt.md`            | belongs to the app's own product and delivery |
 | `.sandcastle/fixtures/rendered/review-prompt.md`          | belongs to the app's own product and delivery |
+| `.sandcastle/project/Dockerfile`                          | belongs to the app's own product and delivery |
 | `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery |
 | `.sandcastle/project/prompts/browser-fix/rerun.md`        | belongs to the app's own product and delivery |
 | `.sandcastle/project/prompts/implement/feedback_loops.md` | belongs to the app's own product and delivery |
@@ -495,28 +499,29 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (20)
+#### split (21)
 
-| File                                      | Reason                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| `.github/workflows/incidents.yml`         | factory process mixed with app-specific wording; divide before moving            |
-| `.gitleaks.toml`                          | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/agentRuns.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/CODING_STANDARDS.md`         | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/factory.env.example`         | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/gates.test.ts`               | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/main.ts`                     | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/portReporter.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/projectHooks.test.ts`        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/promptSlots.test.ts`         | factory process mixed with app-specific wording; divide before moving            |
-| `factory.settings.json`                   | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.mjs`      | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/gateRules.test.mjs`       | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/guardrails.json`          | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/ci/pr-body.test.mjs`             | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/factory.test.mjs`        | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/lib.mjs`                 | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/manifest.json`           | its file list names the app's own files, so the list stays while the checks move |
-| `scripts/factory/README.md`               | factory process mixed with app-specific wording; divide before moving            |
+| File                                         | Reason                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/workflows/incidents.yml`            | factory process mixed with app-specific wording; divide before moving            |
+| `.gitleaks.toml`                             | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/agentRuns.test.ts`              | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/CODING_STANDARDS.md`            | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/factory.env.example`            | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/gates.test.ts`                  | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/main.ts`                        | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/portReporter.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/projectHooks.test.ts`           | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/promptSlots.test.ts`            | factory process mixed with app-specific wording; divide before moving            |
+| `factory.settings.json`                      | factory process mixed with app-specific wording; divide before moving            |
+| `factory/.sandcastle/image/compose.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.mjs`         | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.test.mjs`    | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/gateRules.test.mjs`          | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/guardrails.json`             | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/ci/pr-body.test.mjs`                | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/factory.test.mjs`           | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/lib.mjs`                    | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/manifest.json`              | its file list names the app's own files, so the list stays while the checks move |
+| `scripts/factory/README.md`                  | factory process mixed with app-specific wording; divide before moving            |
 <!-- factory-manifest:end -->

@@ -77,12 +77,12 @@ function sandboxProblems(facts: Facts, image: string): string[] {
       ];
     if (facts.image && facts.imageHasGitleaks === false)
       return [
-        `Image ${image} has no gitleaks, which the secret scan (a check CI gates on) needs. Rebuild it from factory/.sandcastle/Dockerfile (pnpm exec sandcastle docker build-image --image-name ${image}).`,
+        `Image ${image} has no gitleaks, which the secret scan (a check CI gates on) needs. Rebuild it from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
       ];
     return facts.image
       ? []
       : [
-          `Image ${image} is missing. Build it from factory/.sandcastle/Dockerfile (pnpm exec sandcastle docker build-image --image-name ${image}).`,
+          `Image ${image} is missing. Build it from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
         ];
   }
   const problems: string[] = [];

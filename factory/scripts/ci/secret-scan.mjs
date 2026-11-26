@@ -10,7 +10,7 @@ const local = existsSync("./gitleaks") ? "./gitleaks" : "gitleaks";
 const found = spawnSync(local, ["--version"], { stdio: "ignore" });
 if (found.error) {
   console.error(
-    "Secret scan: gitleaks is not installed. In CI it is downloaded by the job; in the sandbox it comes from factory/.sandcastle/Dockerfile (or install it on the host).",
+    "Secret scan: gitleaks is not installed. In CI it is downloaded by the job; in the sandbox it comes from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (or install it on the host).",
   );
   process.exit(2);
 }
