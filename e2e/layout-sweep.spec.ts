@@ -1666,12 +1666,9 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   if (!box) throw new Error("graph has no box");
   await expect(async () => {
     await page.clock.runFor(2000);
-    for (const row of [0.5, 0.1, 0.3, 0.7, 0.9]) {
-      for (let fraction = 0.0; fraction < 0.1; fraction += 0.001) {
-        await page.mouse.move(
-          box.x + box.width * fraction,
-          box.y + box.height * row,
-        );
+    for (let row = 0.02; row < 1; row += 0.06) {
+      for (let offset = 34; offset < 64; offset += 1) {
+        await page.mouse.move(box.x + offset, box.y + box.height * row);
         if (
           (await page.getByRole("tooltip").allInnerTexts())
             .join()

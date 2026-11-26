@@ -17,25 +17,25 @@ const memory = (initial: Record<string, string> = {}) => {
 };
 
 describe("control bar dock position", () => {
-  it("defaults to the bottom when nothing is stored", () => {
-    expect(readDock(memory())).toBe("bottom");
+  it("defaults to the top when nothing is stored", () => {
+    expect(readDock(memory())).toBe("top");
   });
   it("reads a stored top or bottom", () => {
     expect(readDock(memory({ [DOCK_STORAGE_KEY]: "top" }))).toBe("top");
     expect(readDock(memory({ [DOCK_STORAGE_KEY]: "bottom" }))).toBe("bottom");
   });
-  it("falls back to the bottom for an unknown value", () => {
-    expect(readDock(memory({ [DOCK_STORAGE_KEY]: "left" }))).toBe("bottom");
+  it("falls back to the top for an unknown value", () => {
+    expect(readDock(memory({ [DOCK_STORAGE_KEY]: "left" }))).toBe("top");
   });
-  it("falls back to the bottom when storage throws or is missing", () => {
+  it("falls back to the top when storage throws or is missing", () => {
     const broken = {
       getItem: () => {
         throw new Error("denied");
       },
       setItem: () => undefined,
     };
-    expect(readDock(broken)).toBe("bottom");
-    expect(readDock(null)).toBe("bottom");
+    expect(readDock(broken)).toBe("top");
+    expect(readDock(null)).toBe("top");
   });
   it("remembers a choice, and survives storage that refuses writes", () => {
     const m = memory();

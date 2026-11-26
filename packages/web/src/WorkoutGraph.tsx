@@ -15,14 +15,13 @@ import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
 import { formatClock } from "./format.js";
 import "./workouts.css";
 
-const W = 760;
-const H = 200;
+const DEFAULT_W = 760;
+const DEFAULT_H = 200;
 const PAD_LEFT_FULL = 40;
 const PAD_LEFT_COMPACT = 36;
 const PAD_RIGHT = 12;
 const PAD_TOP = 8;
 const PAD_BOTTOM = 20;
-const GRAPH_H = H - PAD_TOP - PAD_BOTTOM;
 
 export interface StepDrag {
   readonly step: number;
@@ -102,6 +101,7 @@ export function WorkoutGraph({
   onDragStep,
   compact = false,
   backdrop = false,
+  fit = null,
 }: {
   plan: Plan;
   percent: readonly number[];
@@ -112,7 +112,11 @@ export function WorkoutGraph({
   onDragStep?: (drag: StepDrag | null) => void;
   compact?: boolean;
   backdrop?: boolean;
+  fit?: { width: number; height: number } | null;
 }) {
+  const W = fit ? Math.max(fit.width, 120) : DEFAULT_W;
+  const H = fit ? Math.max(fit.height, 80) : DEFAULT_H;
+  const GRAPH_H = H - PAD_TOP - PAD_BOTTOM;
   const {
     padLeft: PAD_LEFT,
     tickCount,
@@ -337,7 +341,7 @@ export function WorkoutGraph({
         role="img"
         aria-label="Workout graph"
         className="wk-graph__svg"
-        preserveAspectRatio={backdrop ? "none" : undefined}
+        preserveAspectRatio={backdrop && !fit ? "none" : undefined}
       >
         {gridLines.map((g) => (
           <g key={g}>
