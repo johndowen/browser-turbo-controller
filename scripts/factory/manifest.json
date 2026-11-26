@@ -360,6 +360,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/factoryLayer.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/factoryRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -417,6 +421,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/runner.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/runner.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -811,6 +823,10 @@
     "scripts/checks/guardrails.json": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
+    "scripts/checks/projectLayer.mjs": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
     },
     "scripts/ci/pr-body.test.mjs": {
       "class": "split",

@@ -1,0 +1,104 @@
+import { join } from "node:path";
+import {
+  coreEntryPoints,
+  coreHeadlessProblems,
+  coreImportProblems,
+  devicePortProblems,
+} from "../../factory/scripts/checks/boundaries.mjs";
+import {
+  avoidTerms,
+  glossaryProblems,
+  newProblems,
+  spacingProblems,
+  spacingTokens,
+} from "../../factory/scripts/checks/checks.mjs";
+import {
+  configProjects,
+  platformProblems,
+} from "../../factory/scripts/checks/platforms.mjs";
+import { storageDocProblems } from "../../factory/scripts/checks/storageRules.mjs";
+import {
+  unsafeFindings,
+  unsafeProblems,
+} from "../../factory/scripts/checks/unsafe.mjs";
+
+const webSrc = "packages/web/src";
+const BASELINE = "factory/scripts/checks/glossary-baseline.txt";
+const UNSAFE_BASELINE = "factory/scripts/checks/unsafe-baseline.txt";
+const LEDGER = "scripts/checks/guardrails.json";
+
+export function glossaryFound(ctx) {
+  const terms = avoidTerms(ctx.read("GLOSSARY.md"));
+  return ctx
+    .list(webSrc)
+    .filter((f) => f.endsWith(".tsx") && !f.includes(".test."))
+    .flatMap((path) => glossaryProblems(path, ctx.read(path), terms));
+}
+
+export function unsafeFound(ctx) {
+  return [...ctx.list("packages"), ...ctx.list("e2e")]
+    .filter((f) => /\.(?:ts|tsx)$/.test(f))
+    .flatMap((path) => unsafeFindings(path, ctx.read(path)));
+}
+
+export const projectChecks = [
+  {
+    name: "glossary-terms",
+    run: (ctx) =>
+      newProblems(glossaryFound(ctx), ctx.read(BASELINE)).map((p) => p.message),
+  },
+  {
+    name: "spacing-tokens",
+    run: (ctx) => {
+      const sizes = spacingTokens(ctx.read(join(webSrc, "tokens.css")));
+      return ctx
+        .list(webSrc)
+        .filter((f) => f.endsWith(".css") && !f.endsWith("/tokens.css"))
+        .flatMap((path) => spacingProblems(path, ctx.read(path), sizes));
+    },
+  },
+  {
+    name: "core-boundaries",
+    run: (ctx) => {
+      const entryPoints = coreEntryPoints(ctx.read("packages/core/package.json"));
+      const problems = [];
+      for (const path of ctx.list("packages").filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+        const source = ctx.read(path);
+        const isTest = /\.test\.tsx?$/.test(path);
+        if (path.startsWith("packages/core/src/") && !isTest) {
+          problems.push(...coreHeadlessProblems(path, source));
+        }
+        if (path.startsWith("packages/web/")) {
+          if (path.startsWith("packages/web/src/")) {
+            problems.push(...coreImportProblems(path, source, entryPoints));
+          }
+          problems.push(...devicePortProblems(path, source));
+        }
+      }
+      return problems;
+    },
+  },
+  {
+    name: "unsafe-typing",
+    run: (ctx) => unsafeProblems(unsafeFound(ctx), ctx.read(UNSAFE_BASELINE)),
+  },
+  {
+    name: "storage-inventory",
+    run: (ctx) =>
+      storageDocProblems(
+        ctx.read("docs/storage.md"),
+        ctx
+          .list("packages")
+          .filter((f) => /\/src\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "platforms",
+    run: (ctx) =>
+      platformProblems(
+        ctx.read(LEDGER),
+        configProjects(ctx.read("playwright.config.ts")),
+      ),
+  },
+];
