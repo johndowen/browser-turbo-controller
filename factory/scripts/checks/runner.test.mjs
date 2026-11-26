@@ -90,7 +90,10 @@ describe("check runner layers", () => {
         config: { disabledChecks: { [name]: "we want to" } },
       });
       assert.equal(result.problems.includes("held"), true, name);
-      assert.equal(disabledProblems({ disabledChecks: { [name]: "x" } }).length, 1);
+      assert.equal(
+        disabledProblems({ disabledChecks: { [name]: "x" } }).length,
+        1,
+      );
     }
   });
 
@@ -113,7 +116,10 @@ describe("check runner layers", () => {
     try {
       const ran = runChecks({
         factoryChecks: factoryChecks.filter(
-          (c) => !["factory-manifest", "guardrail-ledger", "secret-rules"].includes(c.name),
+          (c) =>
+            !["factory-manifest", "guardrail-ledger", "secret-rules"].includes(
+              c.name,
+            ),
         ),
         config: { securityOwner: "someone" },
         ctx: createContext(),

@@ -60,9 +60,14 @@ export const projectChecks = [
   {
     name: "core-boundaries",
     run: (ctx) => {
-      const entryPoints = coreEntryPoints(ctx.read("packages/core/package.json"));
+      const entryPoints = coreEntryPoints(
+        ctx.read("packages/core/package.json"),
+      );
       const problems = [];
-      for (const path of ctx.list("packages").filter((f) => /\.(?:ts|tsx)$/.test(f))) {
+      const sources = ctx
+        .list("packages")
+        .filter((f) => /\.(?:ts|tsx)$/.test(f));
+      for (const path of sources) {
         const source = ctx.read(path);
         const isTest = /\.test\.tsx?$/.test(path);
         if (path.startsWith("packages/core/src/") && !isTest) {
