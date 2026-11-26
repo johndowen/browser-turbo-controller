@@ -124,6 +124,7 @@ export function factoryManifestProblems() {
 }
 
 const PROJECT = [
+  /^scripts\/checks\/projectLayer\.mjs$/,
   /^scripts\/shots\//,
   /^scripts\/shots\.mjs$/,
   /^scripts\/coach-clips\//,

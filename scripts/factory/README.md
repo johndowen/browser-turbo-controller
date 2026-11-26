@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (163)
+#### factory (166)
 
 | File                                                     | Reason               |
 | -------------------------------------------------------- | -------------------- |
@@ -249,6 +249,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/checks.test.mjs`                 | factory process only |
 | `factory/scripts/checks/comments.mjs`                    | factory process only |
 | `factory/scripts/checks/factoryBoundary.test.mjs`        | factory process only |
+| `factory/scripts/checks/factoryLayer.mjs`                | factory process only |
 | `factory/scripts/checks/factoryRules.mjs`                | factory process only |
 | `factory/scripts/checks/factoryRules.test.mjs`           | factory process only |
 | `factory/scripts/checks/gateRules.mjs`                   | factory process only |
@@ -264,6 +265,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/pushRules.test.mjs`              | factory process only |
 | `factory/scripts/checks/references.mjs`                  | factory process only |
 | `factory/scripts/checks/run.mjs`                         | factory process only |
+| `factory/scripts/checks/runner.mjs`                      | factory process only |
+| `factory/scripts/checks/runner.test.mjs`                 | factory process only |
 | `factory/scripts/checks/secretRules.mjs`                 | factory process only |
 | `factory/scripts/checks/secretRules.test.mjs`            | factory process only |
 | `factory/scripts/checks/storageRules.mjs`                | factory process only |
@@ -342,7 +345,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                           | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`              | factory process only |
 
-#### project (135)
+#### project (136)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -390,6 +393,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery |
 | `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery |
 | `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery |
+| `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery |
 | `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery |
 | `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery |
