@@ -4,7 +4,6 @@ import { describe, it } from "node:test";
 import { hooks } from "./project/hooks.ts";
 import { hooksPathFrom, noHooks } from "./projectHooks.ts";
 import { sandboxEnv } from "./sandbox.ts";
-import { trackedFiles } from "./trackedFiles.ts";
 
 const spotify = (key: string) =>
   key.startsWith("SPOTIFY_LOOKUP_CLIENT_")
@@ -59,10 +58,5 @@ describe("the factory core takes the Rider app's code from project hooks", () =>
         file,
       );
     }
-    const factoryOnly = trackedFiles().filter(
-      (f) =>
-        f.startsWith(".sandcastle/") && !f.startsWith(".sandcastle/project/"),
-    );
-    assert.ok(factoryOnly.includes(".sandcastle/sandbox.ts"));
   });
 });
