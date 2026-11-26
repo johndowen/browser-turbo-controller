@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { pipelineText } from "../ci/workflowText.mjs";
 import {
   applyAll,
   applyBlueprint,
@@ -716,7 +717,7 @@ describe("port deploy", () => {
   });
 
   it('The Port apply workflow stays separate from the "CI and deploy" workflow and its gate', () => {
-    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    const ci = pipelineText();
     assert.doesNotMatch(ci, /port-apply|factory\/scripts\/port\/apply/);
     assert.match(
       readFileSync(".github/workflows/port-apply.yml", "utf8"),

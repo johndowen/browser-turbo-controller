@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { pipelineText } from "../ci/workflowText.mjs";
 import {
   HEALTH_CHECK_INTERVAL_MINUTES,
   isChangeFailure,
@@ -83,7 +84,7 @@ describe("incidents", () => {
     const r = await fail(github, { source: "post-deploy smoke check" });
     assert.equal(r.action, "opened");
     assert.match(github.issues[0].body, /post-deploy smoke check/);
-    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    const ci = pipelineText();
     assert.match(ci, /incidents-cli\.mjs smoke/);
     const cli = readFileSync("factory/scripts/port/incidents-cli.mjs", "utf8");
     assert.match(cli, /smokeCheck/);

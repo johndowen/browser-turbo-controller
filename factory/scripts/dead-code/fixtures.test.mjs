@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
+import { pipelineText } from "../ci/workflowText.mjs";
 import { findingFix } from "./findings.mjs";
 import { deadCodeFindings } from "./knip.mjs";
 
@@ -133,7 +134,7 @@ describe("the repository's own dead-code check", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.match(pkg.scripts.check, /dead-code/);
     assert.ok(pkg.scripts["dead-code"]);
-    assert.match(readFileSync(".github/workflows/ci.yml", "utf8"), /dead-code/);
+    assert.match(pipelineText(), /dead-code/);
   });
 
   it("starts from a clean state with no findings", () => {

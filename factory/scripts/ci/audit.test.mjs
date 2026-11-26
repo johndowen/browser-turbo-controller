@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { auditVerdict } from "./audit.mjs";
+import { callerText, factoryCi } from "./workflowText.mjs";
 
 const pico = {
   id: "GHSA-fc5q-39xc-vjpf",
@@ -38,8 +39,13 @@ describe("audit exception", () => {
     assert.ok(days <= 30);
   });
   it("CI, which every push to main runs before the deploy, executes the audit script", () => {
-    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
-    assert.match(ci, /node factory\/scripts\/ci\/audit\.mjs/);
+    const ci = callerText();
+    assert.match(
+      JSON.parse(readFileSync("factory.settings.json", "utf8")).ci.commands
+        .audit,
+      /node factory\/scripts\/ci\/audit\.mjs/,
+    );
+    assert.match(factoryCi(), /commands\.audit/);
     assert.match(ci, /push:\n {4}branches: \[main\]/);
   });
   it("the exception is recorded in the guardrails ledger", () => {

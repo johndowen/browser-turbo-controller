@@ -1,0 +1,25 @@
+name: Factory pull request body
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: Path of the project config the settings are read from
+        type: string
+        required: false
+        default: factory.settings.json
+
+jobs:
+  pr-body:
+    name: Pull request body follows the template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: config
+        run: node factory/scripts/ci/config.mjs outputs "${{ inputs.config }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.config.outputs.nodeVersion }}
+      - run: node factory/scripts/ci/pr-body.mjs --check
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

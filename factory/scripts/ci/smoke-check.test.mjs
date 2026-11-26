@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { smokeCheck } from "./smoke-check.mjs";
+import { pipelineText } from "./workflowText.mjs";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const ci = pipelineText();
 const json = (b, status = 200) => ({
   ok: status < 400,
   status,

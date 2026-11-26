@@ -8,12 +8,6 @@ on:
 jobs:
   pr-body:
     name: Pull request body follows the template
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: node factory/scripts/ci/pr-body.mjs --check
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
+    uses: ./.github/workflows/factory-pr-body.yml
+    with:
+      config: factory.settings.json

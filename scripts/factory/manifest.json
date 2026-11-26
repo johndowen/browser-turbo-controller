@@ -13,12 +13,28 @@
       "reason": "factory process only"
     },
     ".github/workflows/ci.yml": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     ".github/workflows/deploy.yml": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
+    },
+    ".github/workflows/factory-ci.yml": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    ".github/workflows/factory-gardener.yml": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    ".github/workflows/factory-pr-body.yml": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    ".github/workflows/factory-smoke.yml": {
+      "class": "factory",
+      "reason": "factory process only"
     },
     ".github/workflows/gardener.yml": {
       "class": "factory",
@@ -173,8 +189,8 @@
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     "factory.settings.json": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "split",
+      "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     "factory/.sandcastle/.env.example": {
       "class": "factory",
@@ -540,11 +556,23 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/ci/config.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/coverage-summary.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/ci/door.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
     "factory/scripts/ci/door.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/fixtures/other-project/factory.settings.json": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -561,6 +589,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/repoChecks.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/reusableWorkflows.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -589,6 +621,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/smoke-check.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/workflowText.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },

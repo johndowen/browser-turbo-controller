@@ -1,4 +1,29 @@
 {
   "securityOwner": "johndowen",
-  "projectHooks": ".sandcastle/project/hooks.ts"
+  "projectHooks": ".sandcastle/project/hooks.ts",
+  "ci": {
+    "nodeVersion": 22,
+    "install": "pnpm install --frozen-lockfile",
+    "liveSiteUrl": "https://browser-turbo-controller.vercel.app",
+    "browserShards": 4,
+    "buildEnv": {
+      "VITE_SPOTIFY_CLIENT_ID": "e2e-client",
+      "VITE_CLERK_PUBLISHABLE_KEY": "pk_test_e2e"
+    },
+    "commands": {
+      "typecheck": "pnpm typecheck",
+      "lint": "pnpm lint",
+      "deadCode": "pnpm dead-code",
+      "unit": "pnpm test:coverage",
+      "coverageSummary": "node factory/scripts/ci/coverage-summary.mjs packages/core packages/web",
+      "build": "pnpm build",
+      "pwa": "pnpm verify:pwa",
+      "e2e": "pnpm test:e2e",
+      "shots": "pnpm shots",
+      "audit": "node factory/scripts/ci/audit.mjs",
+      "secrets": "node factory/scripts/ci/secret-scan.mjs",
+      "repoChecks": "pnpm check:repo",
+      "factoryTests": "pnpm test:factory"
+    }
+  }
 }
