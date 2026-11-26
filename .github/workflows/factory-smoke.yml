@@ -1,0 +1,48 @@
+name: Factory smoke check
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit that was deployed
+        type: string
+        required: true
+      config:
+        description: Path of the project config the live site address is read from
+        type: string
+        required: false
+        default: factory.settings.json
+
+jobs:
+  smoke:
+    name: Smoke check
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: incidents-health
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - id: config
+        run: node factory/scripts/ci/config.mjs outputs "${{ inputs.config }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.config.outputs.nodeVersion }}
+      - id: smoke
+        run: node factory/scripts/ci/smoke-check.mjs
+        env:
+          LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || steps.config.outputs.liveSiteUrl }}
+          SHA: ${{ inputs.sha }}
+      - if: always()
+        run: node factory/scripts/port/incidents-cli.mjs smoke
+        env:
+          LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || steps.config.outputs.liveSiteUrl }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
+          GH_TOKEN: ${{ github.token }}
+          INCIDENT_OWNER: ${{ github.repository_owner }}
+          SHA: ${{ inputs.sha }}

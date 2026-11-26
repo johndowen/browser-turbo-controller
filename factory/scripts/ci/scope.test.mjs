@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { doorOfFiles } from "./door.mjs";
 import { precommitCommands } from "./precommit.mjs";
@@ -10,8 +9,9 @@ import {
   gateProblems,
   scopeOfFiles,
 } from "./scope.mjs";
+import { pipelineText } from "./workflowText.mjs";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const ci = pipelineText();
 const all = (scope, result) =>
   Object.fromEntries(
     [

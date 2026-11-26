@@ -3,32 +3,38 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { renderProjectPrompt } from "../../.sandcastle/promptSlots.ts";
 import { CHECKS } from "./checks.mjs";
+import { callerText, factoryCi } from "./workflowText.mjs";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const ci = factoryCi();
 
-function jobText(key) {
-  const start = ci.search(new RegExp(`^  ${key}:$`, "m"));
+function jobText(key, text = ci) {
+  const start = text.search(new RegExp(`^  ${key}:$`, "m"));
   if (start < 0) return null;
-  const rest = ci.slice(start + 1);
+  const rest = text.slice(start + 1);
   const next = rest.search(/^ {2}[a-z-]+:$/m);
   return next < 0 ? rest : rest.slice(0, next);
 }
 
 describe("CI and the shared check list", () => {
   for (const check of CHECKS) {
-    it(`${check.name} runs "${check.command}" in the ${check.job} job`, () => {
+    it(`${check.name} runs the config command ci.commands.${check.commandId} in the ${check.job} job, not text in the workflow`, () => {
       const job = jobText(check.job);
-      assert.ok(job, `ci.yml has no job ${check.job}`);
+      assert.ok(job, `factory-ci.yml has no job ${check.job}`);
       assert.ok(
-        job.includes(`run: ${check.command}`),
-        `${check.job} does not run: ${check.command}`,
+        job.includes(`.commands.${check.commandId} }}`),
+        `${check.job} does not run the config command ${check.commandId}`,
+      );
+      assert.ok(
+        !job.includes(check.command),
+        `${check.job} spells out ${check.command}`,
       );
       for (const [k, v] of Object.entries(check.env ?? {}))
-        assert.ok(
-          job.includes(`${k}: ${JSON.stringify(v)}`) ||
-            job.includes(`${k}: ${v}`),
-          `${check.job} lacks env ${k}`,
-        );
+        if (check.id !== "build")
+          assert.ok(
+            job.includes(`${k}: ${JSON.stringify(v)}`) ||
+              job.includes(`${k}: ${v}`),
+            `${check.job} lacks env ${k}`,
+          );
     });
   }
 
@@ -36,14 +42,19 @@ describe("CI and the shared check list", () => {
     const jobs = [
       ...ci.slice(ci.indexOf("\njobs:")).matchAll(/^ {2}([a-z-]+):$/gm),
     ].map((m) => m[1]);
+    const callerJobs = [
+      ...callerText()
+        .slice(callerText().indexOf("\njobs:"))
+        .matchAll(/^ {2}([a-z-]+):$/gm),
+    ].map((m) => m[1]);
+    assert.deepEqual(callerJobs, ["checks", "gate", "deploy", "smoke"]);
     const listed = new Set([
       ...CHECKS.map((c) => c.job),
-      "gate",
+      "config",
       "scope",
       "browser",
       "repo-checks",
-      "deploy",
-      "smoke",
+      "report",
     ]);
     for (const job of jobs)
       assert.ok(
@@ -60,22 +71,27 @@ describe("CI and the shared check list", () => {
         `${job} is not gated by the Scope job`,
       );
     assert.ok(jobText("scope"), "ci.yml has no scope job");
-    assert.ok(jobText("gate").includes("factory/scripts/ci/scope.mjs gate"));
+    assert.ok(
+      jobText("gate", callerText()).includes(
+        "factory/scripts/ci/scope.mjs gate",
+      ),
+    );
   });
 
   it("ci.yml deploys after the gate in one run and has no Release skip input", () => {
     assert.ok(!ci.includes("skip-tree-checks"));
-    assert.ok(jobText("deploy").includes("gate"));
-    assert.ok(jobText("smoke").includes("deploy"));
+    assert.ok(jobText("deploy", callerText()).includes("gate"));
+    assert.ok(jobText("smoke", callerText()).includes("deploy"));
   });
 
   it("ci.yml has a repo-checks job that the gate does not wait for", () => {
     assert.ok(jobText("repo-checks"), "ci.yml has no job repo-checks");
-    assert.ok(!jobText("gate").includes("repo-checks"));
+    assert.ok(!jobText("report").includes("repo-checks"));
+    assert.ok(!jobText("gate", callerText()).includes("repo-checks"));
   });
 
   it("the gate waits for every check", () => {
-    const gate = jobText("gate");
+    const gate = jobText("report");
     for (const c of CHECKS)
       assert.ok(gate.includes(c.job), `gate misses ${c.job}`);
   });

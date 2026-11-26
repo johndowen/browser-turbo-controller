@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { CHECKS } from "./checks.mjs";
+import { callerText, factoryCi } from "./workflowText.mjs";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const ci = factoryCi();
+const caller = callerText();
 const main = readFileSync(".sandcastle/main.ts", "utf8");
 
-function job(id) {
-  const m = ci.match(
+function job(id, text = ci) {
+  const m = text.match(
     new RegExp(`\\n  ${id}:\\n([\\s\\S]*?)(?=\\n  [a-z-]+:\\n|$)`),
   );
   return m ? m[1] : null;
@@ -18,31 +20,34 @@ describe("repo checks in CI", () => {
     const body = job("repo-checks");
     assert.ok(body, "job repo-checks exists");
     assert.match(body, /name: Repo checks/);
-    assert.match(body, /run: pnpm check:repo/);
-    assert.match(body, /run: pnpm test:factory/);
+    assert.match(body, /commands\.repoChecks/);
+    assert.match(body, /commands\.factoryTests/);
     assert.match(
       body,
       /\n {4}if: \$\{\{ needs\.scope\.outputs\.factory == 'true' \}\}/,
     );
     assert.match(
-      ci,
+      caller,
       /\non:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]/,
     );
   });
 
   it('A test shows the "Repo checks" job is not a dependency of the deploy job or of the job the deploy waits on, so a failure in it cannot block a deploy.', () => {
-    const deploy = job("deploy");
-    assert.match(deploy, /needs: \[scope, gate\]/);
+    const deploy = job("deploy", caller);
+    assert.match(deploy, /needs: \[checks, gate\]/);
     assert.doesNotMatch(deploy, /repo-checks/);
-    assert.doesNotMatch(job("gate"), /repo-checks/);
-    assert.doesNotMatch(job("smoke"), /repo-checks/);
+    assert.doesNotMatch(job("gate", caller), /repo-checks/);
+    assert.doesNotMatch(job("smoke", caller), /repo-checks/);
   });
 
   it("A test shows every check in the CI check list is still run by `ci.yml`, so removing the loop step dropped no check from CI.", () => {
     for (const c of CHECKS) {
       const body = job(c.job);
       assert.ok(body, `job ${c.job} exists for ${c.id}`);
-      assert.ok(body.includes(c.command), `${c.id}: ${c.command}`);
+      assert.ok(
+        body.includes(`.commands.${c.commandId} }}`),
+        `${c.id}: ${c.commandId}`,
+      );
     }
   });
 });

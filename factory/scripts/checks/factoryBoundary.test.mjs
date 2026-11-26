@@ -5,11 +5,15 @@ import { describe, it } from "node:test";
 const BOUNDARY = "factory/";
 const FIXED_LOCATION = new Set([
   ".github/triage/PROMPT.md",
+  ".github/workflows/ci.yml",
+  ".github/workflows/factory-ci.yml",
+  ".github/workflows/factory-gardener.yml",
+  ".github/workflows/factory-smoke.yml",
+  ".github/workflows/factory-pr-body.yml",
   ".github/workflows/gardener.yml",
   ".github/workflows/pr-body.yml",
   ".github/workflows/triage-idea.yml",
   ".gitleaksignore",
-  "factory.settings.json",
   "lefthook.yml",
   "patches/@ai-hero__sandcastle@0.14.0.patch",
 ]);

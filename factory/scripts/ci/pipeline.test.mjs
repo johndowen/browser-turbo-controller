@@ -3,8 +3,10 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { doorOfFiles } from "./door.mjs";
+import { callerText, factoryCi, pipelineText } from "./workflowText.mjs";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const ci = callerText();
+const factory = factoryCi();
 const deploy = readFileSync(".github/workflows/deploy.yml", "utf8");
 
 function job(text, key) {
@@ -19,9 +21,9 @@ describe("one pipeline on main", () => {
   it("one workflow runs on a push to `main`: the full CI first, then a deploy job that needs it, so a failed check means no deploy", () => {
     assert.match(ci, /push:\n {4}branches: \[main\]/);
     const d = job(ci, "deploy");
-    assert.match(d, /needs: \[scope, gate\]/);
+    assert.match(d, /needs: \[checks, gate\]/);
     assert.match(
-      job(ci, "gate"),
+      job(factory, "report"),
       /needs:[\s\S]*typecheck[\s\S]*browser[\s\S]*audit/,
     );
     assert.match(d, /uses: \.\/\.github\/workflows\/deploy\.yml/);
@@ -65,7 +67,7 @@ describe("one pipeline on main", () => {
 
   it("a documented manual run can redeploy a chosen earlier commit of `main`", () => {
     assert.match(ci, /workflow_dispatch:\n {4}inputs:\n {6}sha:/);
-    assert.match(ci, /COMMIT: \$\{\{ inputs\.sha \|\| github\.sha \}\}/);
+    assert.match(ci, /sha: \$\{\{ inputs\.sha \|\| github\.sha \}\}/);
     assert.match(
       job(ci, "deploy"),
       /sha: \$\{\{ inputs\.sha \|\| github\.sha \}\}/,
@@ -131,7 +133,6 @@ describe("one pipeline on main", () => {
     const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
     assert.doesNotMatch(workflow, /workflow_run/);
     assert.match(workflow, /schedule:/);
-    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
-    assert.match(ci, /incidents-cli\.mjs smoke/);
+    assert.match(pipelineText(), /incidents-cli\.mjs smoke/);
   });
 });
