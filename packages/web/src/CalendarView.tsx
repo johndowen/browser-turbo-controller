@@ -17,12 +17,15 @@ import {
 } from "@turbo/core";
 import { useEffect, useState } from "react";
 import { EmptyCalendar } from "./calendarGuide.js";
+import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
+import { RideMenu } from "./RideMenu.js";
+import { useRideActions } from "./rideActions.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
@@ -70,9 +73,26 @@ export function CalendarView({
     );
   }, [rideFiles, refreshKey, version]);
 
+  const [menuRide, setMenuRide] = useState<string | null>(null);
+  const actionsFor = useRideActions(rideFiles, library, setError);
   const show = async (id: string) => {
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+    } catch (e) {
+      setError(shownError(e));
+    }
+  };
+
+  const remove = async (ride: RideSummary) => {
+    try {
+      const note = await deleteRideWithApproval(
+        ride,
+        rideFiles,
+        library.intervalsCredentials !== null,
+      );
+      if (note === null) return;
+      setRides((list) => list?.filter((r) => r.id !== ride.id) ?? null);
+      setVersion((v) => v + 1);
     } catch (e) {
       setError(shownError(e));
     }
@@ -248,46 +268,61 @@ export function CalendarView({
                             Plan
                           </Button>
                         ) : null}
-                        {d.rides.map((r) => (
-                          <Card
-                            compact
-                            key={r.id}
-                            onSelect={() => void show(r.id)}
-                          >
-                            <b>{r.name}</b>
-                            {percentText(d) ? (
-                              <span className="calendar-achieved">
-                                {percentText(d)}
-                              </span>
-                            ) : null}
-                            {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                            <PowerGraph ride={r} />
-                            <dl className="card__facts">
-                              <dt>Time</dt>
-                              <dd>{formatDuration(r.durationSeconds)}</dd>
-                              <dt>Distance</dt>
-                              <dd>{km(r.distanceMeters)}</dd>
-                              <dt>Avg power</dt>
-                              <dd>
-                                {r.averagePower === null
-                                  ? "–"
-                                  : `${num(r.averagePower)} W`}
-                              </dd>
-                              <dt>Avg HR</dt>
-                              <dd>
-                                {r.averageHeartRate === null
-                                  ? "–"
-                                  : `${num(r.averageHeartRate)} bpm`}
-                              </dd>
-                              <dt>Load</dt>
-                              <dd>
-                                {r.loadSource === "none" ? "–" : num(r.load)}
-                              </dd>
-                              <dt>Load source</dt>
-                              <dd>{loadSourceText(r.loadSource)}</dd>
-                            </dl>
-                          </Card>
-                        ))}
+                        {d.rides.map((r) => {
+                          const { actions, message } = actionsFor(
+                            r,
+                            () => void show(r.id),
+                            () => void remove(r),
+                          );
+                          return (
+                            <RideMenu
+                              key={r.id}
+                              ride={r}
+                              open={menuRide === r.id}
+                              onOpenChange={(o) => setMenuRide(o ? r.id : null)}
+                              actions={actions}
+                              message={message}
+                              card={(openMenu) => (
+                                <Card compact onSelect={openMenu}>
+                                  <b>{r.name}</b>
+                                  {percentText(d) ? (
+                                    <span className="calendar-achieved">
+                                      {percentText(d)}
+                                    </span>
+                                  ) : null}
+                                  {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                  <PowerGraph ride={r} />
+                                  <dl className="card__facts">
+                                    <dt>Time</dt>
+                                    <dd>{formatDuration(r.durationSeconds)}</dd>
+                                    <dt>Distance</dt>
+                                    <dd>{km(r.distanceMeters)}</dd>
+                                    <dt>Avg power</dt>
+                                    <dd>
+                                      {r.averagePower === null
+                                        ? "–"
+                                        : `${num(r.averagePower)} W`}
+                                    </dd>
+                                    <dt>Avg HR</dt>
+                                    <dd>
+                                      {r.averageHeartRate === null
+                                        ? "–"
+                                        : `${num(r.averageHeartRate)} bpm`}
+                                    </dd>
+                                    <dt>Load</dt>
+                                    <dd>
+                                      {r.loadSource === "none"
+                                        ? "–"
+                                        : num(r.load)}
+                                    </dd>
+                                    <dt>Load source</dt>
+                                    <dd>{loadSourceText(r.loadSource)}</dd>
+                                  </dl>
+                                </Card>
+                              )}
+                            />
+                          );
+                        })}
                       </div>
                     ))}
                   </div>

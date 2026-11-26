@@ -29,9 +29,11 @@ export type IconName =
   | "grip"
   | "info"
   | "warning"
-  | "remote";
+  | "remote"
+  | "menu";
 
 const PATHS: Record<IconName, ReactNode> = {
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
   calendar: (
     <>
