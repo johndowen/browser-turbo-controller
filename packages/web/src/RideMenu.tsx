@@ -119,7 +119,7 @@ export function RideMenu({
                 key={a.key}
                 type="button"
                 role="menuitem"
-                disabled={"disabled" in a ? a.disabled : false}
+                disabled={a.disabled}
                 onClick={() => {
                   if (a.key === "open") onOpenChange(false);
                   a.run();

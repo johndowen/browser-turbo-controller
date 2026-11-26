@@ -18,12 +18,11 @@ export const fitName = (ride: RideSummary) =>
 export type UploadState = { text: string; failed: boolean } | "busy";
 
 export type RideAction =
-  | { key: "open" | "download"; kind: "button"; label: string; run: () => void }
   | {
-      key: "upload";
+      key: "open" | "download" | "upload";
       kind: "button";
       label: string;
-      disabled: boolean;
+      disabled?: boolean;
       run: () => void;
     }
   | { key: "uploaded"; kind: "status"; label: string }

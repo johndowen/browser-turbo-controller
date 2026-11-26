@@ -190,7 +190,7 @@ export function RideHistory({
                         <span key={a.key}>
                           <button
                             type="button"
-                            disabled={"disabled" in a ? a.disabled : false}
+                            disabled={a.disabled}
                             onClick={a.run}
                           >
                             {a.label}

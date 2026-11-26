@@ -4,6 +4,7 @@
 }
 .ride-menu-host > .card--select {
   margin-bottom: 0;
+  padding-right: calc(var(--space-6) + var(--space-5));
 }
 .ride-menu-button {
   position: absolute;
@@ -15,9 +16,6 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-}
-.ride-menu-host > .card--select {
-  padding-right: calc(var(--space-6) + var(--space-5));
 }
 .ride-menu {
   position: absolute;
