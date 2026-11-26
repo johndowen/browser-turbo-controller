@@ -141,9 +141,9 @@ describe("Settings Spotify entry", () => {
 });
 
 describe("Settings primary action", () => {
-  it("has Save as the only primary button", () => {
-    expect(settings.match(/btn--primary/g)).toHaveLength(1);
-    expect(settings).toMatch(/btn--primary[^>]*>\s*Save\s*</);
+  it("has no Save button, because the profile saves as the Rider types", () => {
+    expect(settings).not.toMatch(/>\s*Save\s*</);
+    expect(settings).not.toContain("btn--primary");
   });
 });
 
