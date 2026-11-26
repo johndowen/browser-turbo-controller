@@ -11,9 +11,9 @@ import {
   type RiderEntry,
   type RiderError,
   type RiderField,
+  validateRider,
 } from "@turbo/core";
-import { type FormEvent, useState } from "react";
-import { Button } from "./components.js";
+import { useRef, useState } from "react";
 
 function todayText(): string {
   const d = new Date();
@@ -21,14 +21,8 @@ function todayText(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-export function RiderForm({
-  library,
-  onChange,
-}: {
-  library: Library;
-  onChange: () => void;
-}) {
-  const [entry, setEntry] = useState<Required<RiderEntry>>(() => ({
+function savedEntry(library: Library): Required<RiderEntry> {
+  return {
     ftp: library.ftp === null ? "" : String(library.ftp),
     weight: String(library.riderWeight),
     thresholdHeartRate:
@@ -42,33 +36,84 @@ export function RiderForm({
       ? String(library.startingForm.fatigue)
       : "",
     startingAsOf: library.startingForm?.asOf ?? todayText(),
-  }));
+  };
+}
+
+export function RiderForm({
+  library,
+  onChange,
+}: {
+  library: Library;
+  onChange: () => void;
+}) {
+  const [entry, setEntry] = useState(() => savedEntry(library));
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
+  const latest = useRef(0);
+
+  const apply = async (next: Required<RiderEntry>) => {
+    const turn = ++latest.current;
+    const checked = validateRider(next, todayText());
+    const bad = new Set<RiderField>(
+      checked.ok ? [] : checked.errors.map((e) => e.field),
+    );
+    const notApplied: RiderError[] = checked.ok ? [] : [...checked.errors];
+    const base = savedEntry(library);
+    for (const field of ["weight", "thresholdHeartRate"] as const) {
+      if (next[field].trim() === "" && base[field] !== "" && !bad.has(field)) {
+        bad.add(field);
+        notApplied.push({
+          field,
+          message: "Empty, so the saved value is kept",
+        });
+      }
+    }
+    const group = [
+      "startingFitness",
+      "startingFatigue",
+      "startingAsOf",
+    ] as const;
+    const groupBad = group.some((f) => bad.has(f));
+    const pick = (f: RiderField): string =>
+      bad.has(f) || (groupBad && group.some((g) => g === f))
+        ? base[f]
+        : next[f];
+    const send: Required<RiderEntry> = {
+      ftp: pick("ftp"),
+      weight: pick("weight"),
+      thresholdHeartRate: pick("thresholdHeartRate"),
+      startingFitness: pick("startingFitness"),
+      startingFatigue: pick("startingFatigue"),
+      startingAsOf: pick("startingAsOf"),
+    };
+    const result = await library.setRider(send, todayText());
+    if (turn !== latest.current) return;
+    if (result.ok) onChange();
+    setErrors(notApplied);
+    setSaved(result.ok && notApplied.length === 0);
+  };
 
   const set = (field: RiderField) => (e: { target: { value: string } }) => {
-    setEntry({ ...entry, [field]: e.target.value });
+    const next = { ...entry, [field]: e.target.value };
+    setEntry(next);
     setSaved(false);
+    void apply(next);
   };
   const messages = (field: RiderField) =>
     errors
       .filter((e) => e.field === field)
       .map((e) => (
         <p key={e.message} role="alert" className="msg--error field__message">
-          {e.message}
+          Not applied yet: {e.message}
         </p>
       ));
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const result = await library.setRider(entry, todayText());
-    setErrors(result.ok ? [] : result.errors);
-    setSaved(result.ok);
-    if (result.ok) onChange();
-  };
-
   return (
-    <form onSubmit={submit} aria-label="Rider profile" className="form-stack">
+    <form
+      onSubmit={(e) => e.preventDefault()}
+      aria-label="Rider profile"
+      className="form-stack"
+    >
       <div className="field">
         <label className="field__label">
           FTP
@@ -190,16 +235,11 @@ export function RiderForm({
           {messages("startingAsOf")}
         </div>
       </fieldset>
-      <div className="form-actions">
-        <Button type="submit" variant="primary">
-          Save
-        </Button>
-        {saved ? (
-          <span role="status" className="msg--ok">
-            Saved
-          </span>
-        ) : null}
-      </div>
+      {saved ? (
+        <p role="status" className="msg--ok">
+          Saved
+        </p>
+      ) : null}
     </form>
   );
 }

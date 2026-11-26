@@ -67,7 +67,7 @@ test.describe("without an FTP", () => {
       .click();
     const profile = page.getByRole("form", { name: "Rider profile" });
     await profile.getByRole("spinbutton", { name: "FTP" }).fill("200");
-    await profile.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(profile.getByRole("button")).toHaveCount(0);
     await expect(profile.getByRole("status")).toHaveText("Saved");
     await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
     await reopenWorkout(page, "Percent only");

@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "click": "Settings" },
+    { "type": { "css": "input[type=number][step='0.1']", "text": "" } },
+    { "shot": "settings-autosave" }
+  ]
+}
