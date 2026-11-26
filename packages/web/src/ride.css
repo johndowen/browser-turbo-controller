@@ -49,15 +49,6 @@
 .ride-readouts {
   min-width: 0;
 }
-.ride-side {
-  display: contents;
-}
-@media (min-width: 1024px) {
-  .ride-side > .ride-profile {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
 .ride-messages {
   display: grid;
   gap: var(--space-2);
@@ -865,7 +856,6 @@ button.ride-pill--button {
 }
 .ride-live .ride-grid,
 .ride-live .ride-readouts,
-.ride-live .ride-side,
 .ride-live .ride-card {
   pointer-events: none;
 }
@@ -889,4 +879,71 @@ button.ride-pill--button {
 .ride-live__chart .wk-graph__ftp-label,
 .ride-live__chart [data-testid="wk-graph-watt-scale"] {
   display: none;
+}
+
+.ride-live .ride-grid {
+  display: block;
+}
+.ride-live .ride-readouts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.ride-live .ride-dial {
+  margin: 0 auto;
+  background: var(--color-card);
+  border-radius: 50%;
+  opacity: 0.9;
+}
+.ride-lapline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+  width: min(100%, 36rem);
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.ride-lapline__where,
+.ride-lapline__target {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.ride-lapline__name {
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+.ride-live .ride-grid9 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 36rem);
+  margin: 0;
+  pointer-events: none;
+}
+.ride-live .ride-grid9 .ride-pill {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  opacity: 0.9;
+  pointer-events: auto;
+}
+.ride-live .ride-grid9 .ride-pill-label,
+.ride-live .ride-grid9 .ride-pill-unit {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ride-live .ride-grid9 .ride-pill b {
+  font-size: var(--text-lg);
 }

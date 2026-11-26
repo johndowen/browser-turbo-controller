@@ -1,0 +1,18 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "shot": "ride-live-grid-paused" },
+    { "click": { "css": ".ride-statusbar details summary" } },
+    { "click": "Start pedalling" },
+    { "wait": 2500 },
+    { "shot": "ride-live-grid" },
+    { "click": { "css": ".ride-grid9 .ride-pill--button" } },
+    { "shot": "ride-live-grid-distance" }
+  ]
+}

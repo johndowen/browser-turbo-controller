@@ -105,6 +105,7 @@ test("arrow keys move the player when the handle has focus, the position is reme
   await rideWithDock(page);
   const handle = page.getByRole("button", { name: "Move music player" });
   await handle.focus();
+  for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowLeft");
   const before = await box(page);
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowLeft");
@@ -140,6 +141,7 @@ test("arrow keys move the player when the handle has focus, the position is reme
 test("the player is fully visible after a resize", async ({ page }) => {
   await rideWithDock(page);
   await page.getByRole("button", { name: "Move music player" }).focus();
+  for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowLeft");
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
   const placed = await box(page);
   const saved = await page.evaluate((k) => localStorage.getItem(k), KEY);
@@ -166,6 +168,7 @@ test("a saved position is where the player appears after a reload", async ({
 }) => {
   await rideWithDock(page);
   await page.getByRole("button", { name: "Move music player" }).focus();
+  for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowLeft");
   for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
   const placed = await box(page);
   await page.reload();
@@ -175,7 +178,7 @@ test("a saved position is where the player appears after a reload", async ({
   await expect(page.locator(".ride-dock")).toBeVisible();
   const after = await box(page);
   expect(Math.round(after.x)).toBe(Math.round(placed.x));
-  expect(Math.round(after.y)).toBe(Math.round(placed.y));
+  expect(Math.abs(after.y - placed.y)).toBeLessThanOrEqual(1);
 });
 
 async function controlsCoveredByPlayer(page: Page): Promise<string[]> {

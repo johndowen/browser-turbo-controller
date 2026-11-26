@@ -10,6 +10,7 @@ import {
   RING_SWEEP_DEGREES,
   targetAngle,
 } from "./dial.js";
+import { type DistanceView, nextDistanceView } from "./distanceSetting.js";
 import { Icon } from "./icons.js";
 
 export const PLACEHOLDER = "–";
@@ -34,6 +35,33 @@ export function ReadoutTile({
   );
 }
 
+function WorkPill({
+  workKj,
+  energyUnit,
+  onCycleEnergy,
+}: {
+  workKj: number | null;
+  energyUnit: EnergyUnit;
+  onCycleEnergy?: ((next: EnergyUnit) => void) | undefined;
+}) {
+  const work = formatEnergy(workKj ?? 0, energyUnit);
+  const workValue = workKj === null ? PLACEHOLDER : work.value;
+  if (onCycleEnergy === undefined)
+    return <ReadoutTile label="Work" value={workValue} unit={work.unit} />;
+  return (
+    <button
+      type="button"
+      className="ride-pill ride-pill--button"
+      aria-label={`Work in ${work.unit}. Activate to change the unit.`}
+      onClick={() => onCycleEnergy(nextEnergyUnit(energyUnit))}
+    >
+      <span className="ride-pill-label">Work</span>
+      <b>{workValue}</b>
+      <span className="ride-pill-unit">{work.unit}</span>
+    </button>
+  );
+}
+
 export interface SummaryStripProps {
   readonly averagePower: string;
   readonly workKj: number | null;
@@ -44,28 +72,92 @@ export interface SummaryStripProps {
 }
 
 export function SummaryStrip(p: SummaryStripProps) {
-  const work = formatEnergy(p.workKj ?? 0, p.energyUnit ?? "kj");
-  const workValue = p.workKj === null ? PLACEHOLDER : work.value;
   return (
     <section className="ride-pills ride-summary" aria-label="Ride summary">
       <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
-      {p.onCycleEnergy === undefined ? (
-        <ReadoutTile label="Work" value={workValue} unit={work.unit} />
-      ) : (
-        <button
-          type="button"
-          className="ride-pill ride-pill--button"
-          aria-label={`Work in ${work.unit}. Activate to change the unit.`}
-          onClick={() =>
-            p.onCycleEnergy?.(nextEnergyUnit(p.energyUnit ?? "kj"))
-          }
-        >
-          <span className="ride-pill-label">Work</span>
-          <b>{workValue}</b>
-          <span className="ride-pill-unit">{work.unit}</span>
-        </button>
-      )}
+      <WorkPill
+        workKj={p.workKj}
+        energyUnit={p.energyUnit ?? "kj"}
+        onCycleEnergy={p.onCycleEnergy}
+      />
       <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
+    </section>
+  );
+}
+
+export interface LapLineProps {
+  readonly position: string;
+  readonly name: string;
+  readonly target: string | null;
+  readonly finished?: boolean;
+}
+
+export function LapLine(p: LapLineProps) {
+  return (
+    <section className="ride-lapline" aria-label="Lap and Workout profile">
+      <span className="ride-lapline__where">
+        {p.finished ? "Ride finished" : `Current Lap · ${p.position}`}
+      </span>
+      <b className="ride-lapline__name">{p.name}</b>
+      {p.target === null ? null : (
+        <span className="ride-lapline__target">{p.target}</span>
+      )}
+    </section>
+  );
+}
+
+export interface PillGridProps {
+  readonly heartRate: { label: string; value: string; unit: string };
+  readonly cadence: string;
+  readonly speed: string;
+  readonly distance: string;
+  readonly distanceView: DistanceView;
+  readonly onCycleDistanceView: (next: DistanceView) => void;
+  readonly averagePower: string;
+  readonly workKj: number | null;
+  readonly energyUnit: EnergyUnit;
+  readonly onCycleEnergy: (next: EnergyUnit) => void;
+  readonly load: string;
+  readonly plannedLoad: string;
+  readonly elapsed: string;
+  readonly toGo: string;
+  readonly lapLeft: string;
+}
+
+export function PillGrid(p: PillGridProps) {
+  const showSpeed = p.distanceView === "speed";
+  const label = showSpeed ? "Speed" : "Distance";
+  const value = showSpeed ? p.speed : p.distance;
+  const unit = showSpeed ? "km/h" : "km";
+  return (
+    <section
+      className="ride-pills ride-tiles ride-grid9"
+      aria-label="Ride numbers"
+    >
+      <ReadoutTile {...p.heartRate} />
+      <ReadoutTile label="Cadence" value={p.cadence} unit="rpm" />
+      <button
+        type="button"
+        className="ride-pill ride-pill--button"
+        aria-label={`${label} in ${unit}. Activate to change the view.`}
+        onClick={() => p.onCycleDistanceView(nextDistanceView(p.distanceView))}
+      >
+        <span className="ride-pill-label">{label}</span>
+        <b>{value}</b>
+        <span className="ride-pill-unit">
+          {value === PLACEHOLDER ? "" : unit}
+        </span>
+      </button>
+      <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
+      <WorkPill
+        workKj={p.workKj}
+        energyUnit={p.energyUnit}
+        onCycleEnergy={p.onCycleEnergy}
+      />
+      <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
+      <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
+      <ReadoutTile label="To go" value={p.toGo} unit="" />
+      <ReadoutTile label="Lap left" value={p.lapLeft} unit="" />
     </section>
   );
 }

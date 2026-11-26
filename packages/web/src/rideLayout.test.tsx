@@ -48,34 +48,54 @@ vi.unstubAllGlobals();
 const intensityGroup = (h: string) =>
   h.match(/<section class="control-bar__intensity"[\s\S]*?<\/section>/)?.[0] ??
   "";
-const card =
-  html.match(/<section[^>]*ride-profile[\s\S]*?<\/section>/)?.[0] ?? "";
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 
 describe("Ride screen layout", () => {
-  it("holds the current Lap, profile, Elapsed, To go and Load in one card", () => {
-    expect(html.match(/ride-profile/g)).toHaveLength(1);
-    for (const text of ["Current Lap · 1 of 2", "Elapsed", "To go"])
-      expect(card).toContain(text);
-    expect(card).not.toContain("<svg");
+  it("shows the Lap line under the gauge and above nine pills in one grid", () => {
     const live = html.match(/<div class="ride-live"[\s\S]*$/)?.[0] ?? "";
-    expect(live.indexOf("ride-live__chart")).toBeLessThan(
-      live.indexOf("ride-readouts"),
+    const lapLine =
+      live.match(/<section[^>]*ride-lapline[\s\S]*?<\/section>/)?.[0] ?? "";
+    for (const text of ["Current Lap · 1 of 2", "Warmup"])
+      expect(lapLine).toContain(text);
+    expect(live.indexOf("ride-dial")).toBeLessThan(
+      live.indexOf("ride-lapline"),
     );
-    expect(live.indexOf("<svg")).toBeLessThan(live.indexOf("ride-profile"));
-    expect(live.indexOf("ride-profile")).toBeLessThan(
-      live.indexOf("lap-table"),
+    expect(live.indexOf("ride-lapline")).toBeLessThan(
+      live.indexOf("ride-grid9"),
     );
+    expect(live.indexOf("ride-grid9")).toBeLessThan(live.indexOf("lap-table"));
+    expect(live).not.toContain("ride-profile");
+    const grid =
+      live.match(/<section[^>]*ride-grid9[\s\S]*?<\/section>/)?.[0] ?? "";
+    const labels = [...grid.matchAll(/ride-pill-label">([^<]+)</g)].map(
+      (m) => m[1],
+    );
+    expect(labels).toEqual([
+      "Heart rate",
+      "Cadence",
+      "Speed",
+      "Average power",
+      "Work",
+      "Load",
+      "Elapsed",
+      "To go",
+      "Lap left",
+    ]);
+    expect(html.match(/ride-pill-label">/g)?.length).toBe(10);
+    expect(css).toMatch(/\.ride-grid9 \{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
   });
 
-  it("shows Load as a tile with the planned Load, not in the Lap card", () => {
-    expect(card).not.toContain("Load");
-    const tile =
-      html.match(
-        /<div class="ride-pill"><span class="ride-pill-label">Load<\/span>[\s\S]*?<\/div>/,
-      )?.[0] ?? "";
-    expect(tile).toMatch(/<b>(–|\d+)<\/b>/);
-    expect(html.match(/ride-pill-label">Intensity/g)).toHaveLength(1);
+  it("draws the gauge and every pill at 90% opacity", () => {
+    expect(css).toMatch(/\.ride-live \.ride-dial \{[^}]*opacity: 0\.9/);
+    expect(css).toMatch(/\.ride-grid9 \.ride-pill \{[^}]*opacity: 0\.9/);
+    expect(css).toMatch(/\.ride-lapline \{[^}]*opacity: 0\.9/);
+  });
+
+  it("puts the ride controls at the top by default", () => {
+    expect(html).toContain("control-bar--top");
+    expect(html.indexOf("control-bar--top")).toBeLessThan(
+      html.indexOf("ride-live"),
+    );
   });
 
   it("shows Intensity as 100% unadjusted beside the lower and raise buttons", () => {

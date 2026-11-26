@@ -53,6 +53,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -80,6 +81,7 @@ import {
 } from "./coachSpeaker.js";
 import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
+import { readDistanceView, saveDistanceView } from "./distanceSetting.js";
 import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
@@ -97,12 +99,11 @@ import { RideMusicDock } from "./RideMusicDock.js";
 import { RideMusicPanel } from "./RideMusicPanel.js";
 import { RideMusicQueue } from "./RideMusicQueue.js";
 import {
-  CurrentLapCard,
+  LapLine,
+  PillGrid,
   PLACEHOLDER,
   PowerDial,
-  ReadoutTile,
   RideSaved,
-  SummaryStrip,
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
@@ -1038,6 +1039,37 @@ export function RideScreen({
   );
 }
 
+function useElementSize() {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(
+    null,
+  );
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const next = {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      };
+      setSize((old) =>
+        old && old.width === next.width && old.height === next.height
+          ? old
+          : next.width > 0 && next.height > 0
+            ? next
+            : old,
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [size, ref] as const;
+}
+
 function RideStatus({
   state,
   discarded,
@@ -1053,7 +1085,9 @@ function RideStatus({
 }) {
   const timerSize = useTimerSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
+  const [distanceView, setDistanceView] = useState(() => readDistanceView());
   const [lapsOpen, setLapsOpen] = useState(true);
+  const [chartSize, chartRef] = useElementSize();
   const live = liveStats(state);
   const total = state.plan.durationSeconds;
   const inWorkout = state.workoutSeconds < total && state.phase !== "finished";
@@ -1106,7 +1140,11 @@ function RideStatus({
   return (
     <>
       <div className="ride-live">
-        <div className="ride-live__chart" data-testid="ride-live-chart">
+        <div
+          className="ride-live__chart"
+          data-testid="ride-live-chart"
+          ref={chartRef}
+        >
           {state.plan.percent ? (
             <WorkoutGraph
               plan={state.plan}
@@ -1118,6 +1156,7 @@ function RideStatus({
               }}
               compact
               backdrop
+              fit={chartSize}
             />
           ) : null}
         </div>
@@ -1156,39 +1195,7 @@ function RideStatus({
                 {holdCeilingText(hold.ceilingWatts)}
               </p>
             ) : null}
-            <div className="ride-pills ride-tiles">
-              {hold ? (
-                <ReadoutTile label="Power" value={number(power)} unit="W" />
-              ) : (
-                <ReadoutTile
-                  label="Heart rate"
-                  value={number(current?.heartRate)}
-                  unit="bpm"
-                />
-              )}
-              <ReadoutTile
-                label="Cadence"
-                value={number(current?.cadence)}
-                unit="rpm"
-              />
-              <ReadoutTile
-                label="Speed"
-                value={number(speedKmh, 1)}
-                unit="km/h"
-              />
-              <ReadoutTile
-                label="Distance"
-                value={
-                  state.distance > 0 || last?.distance != null
-                    ? (state.distance / 1000).toFixed(2)
-                    : PLACEHOLDER
-                }
-                unit="km"
-              />
-            </div>
-          </section>
-          <div className="ride-side">
-            <CurrentLapCard
+            <LapLine
               position={lapPosition(rows, currentRow)}
               name={currentLapName}
               target={
@@ -1202,12 +1209,48 @@ function RideStatus({
                     )
                   : null
               }
-              timeLeft={timeLeft}
               finished={state.phase === "finished" && !discarded}
+            />
+            <PillGrid
+              heartRate={
+                hold
+                  ? { label: "Power", value: number(power), unit: "W" }
+                  : {
+                      label: "Heart rate",
+                      value: number(current?.heartRate),
+                      unit: "bpm",
+                    }
+              }
+              cadence={number(current?.cadence)}
+              speed={number(speedKmh, 1)}
+              distance={
+                state.distance > 0 || last?.distance != null
+                  ? (state.distance / 1000).toFixed(2)
+                  : PLACEHOLDER
+              }
+              distanceView={distanceView}
+              onCycleDistanceView={(next) => {
+                saveDistanceView(next);
+                setDistanceView(next);
+              }}
+              averagePower={number(live.averagePower)}
+              workKj={live.averagePower === null ? null : live.workKj}
+              energyUnit={energyUnit}
+              onCycleEnergy={(next) => {
+                saveEnergyUnit(next);
+                setEnergyUnit(next);
+              }}
+              load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
+              plannedLoad={
+                live.plannedLoad === null
+                  ? ""
+                  : `of ${Math.round(live.plannedLoad)} planned`
+              }
               elapsed={formatClock(live.elapsedSeconds)}
               toGo={formatClock(live.remainingSeconds)}
+              lapLeft={timeLeft ?? PLACEHOLDER}
             />
-          </div>
+          </section>
         </div>
       </div>
       <LapsCard
@@ -1215,21 +1258,6 @@ function RideStatus({
         open={lapsOpen}
         onToggle={() => setLapsOpen((o) => !o)}
         timeLeft={timeLeft}
-      />
-      <SummaryStrip
-        averagePower={number(live.averagePower)}
-        workKj={live.averagePower === null ? null : live.workKj}
-        energyUnit={energyUnit}
-        onCycleEnergy={(next) => {
-          saveEnergyUnit(next);
-          setEnergyUnit(next);
-        }}
-        load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
-        plannedLoad={
-          live.plannedLoad === null
-            ? ""
-            : `of ${Math.round(live.plannedLoad)} planned`
-        }
       />
       <div className="ride-statusbar">
         <p className="ride-status" role="status">
