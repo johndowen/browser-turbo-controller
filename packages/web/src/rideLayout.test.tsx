@@ -55,8 +55,17 @@ const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 describe("Ride screen layout", () => {
   it("holds the current Lap, profile, Elapsed, To go and Load in one card", () => {
     expect(html.match(/ride-profile/g)).toHaveLength(1);
-    for (const text of ["Current Lap · 1 of 2", "<svg", "Elapsed", "To go"])
+    for (const text of ["Current Lap · 1 of 2", "Elapsed", "To go"])
       expect(card).toContain(text);
+    expect(card).not.toContain("<svg");
+    const live = html.match(/<div class="ride-live"[\s\S]*$/)?.[0] ?? "";
+    expect(live.indexOf("ride-live__chart")).toBeLessThan(
+      live.indexOf("ride-readouts"),
+    );
+    expect(live.indexOf("<svg")).toBeLessThan(live.indexOf("ride-profile"));
+    expect(live.indexOf("ride-profile")).toBeLessThan(
+      live.indexOf("lap-table"),
+    );
   });
 
   it("shows Load as a tile with the planned Load, not in the Lap card", () => {

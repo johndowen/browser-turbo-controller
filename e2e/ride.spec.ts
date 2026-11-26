@@ -255,8 +255,8 @@ test("the control bar docks at the bottom, moves to the top by keyboard, and sta
   await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--top/);
   const barBox = await bar.boundingBox();
-  const gridBox = await page.locator(".ride-grid").boundingBox();
-  expect((barBox?.y ?? 1e9) < (gridBox?.y ?? 0)).toBe(true);
+  const viewport = page.viewportSize();
+  expect(barBox?.y ?? 1e9).toBeLessThan((viewport?.height ?? 0) / 4);
   await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--bottom/);
   await page.keyboard.press("Enter");
@@ -609,4 +609,30 @@ test("a returning Rider who collapsed the navigation finds it collapsed after a 
   await page.getByRole("button", { name: "Show navigation" }).click();
   await page.reload();
   await expect(page.locator(".sidebar")).toBeVisible();
+});
+
+test("the chart sits behind the dial and every live number, and the Laps table is below the live view", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const live = page.locator(".ride-live");
+  const chart = page.getByTestId("ride-live-chart");
+  const liveBox = await live.boundingBox();
+  const chartBox = await chart.boundingBox();
+  expect(chartBox?.height).toBeGreaterThanOrEqual((liveBox?.height ?? 1) - 1);
+  for (const name of ["Ride readouts", "Lap and Workout profile"]) {
+    const box = await page.getByRole("region", { name }).boundingBox();
+    expect((box?.y ?? 0) >= (liveBox?.y ?? 1e9) - 1).toBe(true);
+    expect(
+      (box?.y ?? 1e9) + (box?.height ?? 0) <=
+        (liveBox?.y ?? 0) + (liveBox?.height ?? 0) + 1,
+    ).toBe(true);
+  }
+  const lapsBox = await page
+    .getByRole("region", { name: "Laps", exact: true })
+    .boundingBox();
+  expect(
+    (lapsBox?.y ?? 0) >= (liveBox?.y ?? 0) + (liveBox?.height ?? 0) - 1,
+  ).toBe(true);
+  await expect(live.getByLabel("Workout graph")).toHaveCount(1);
 });
