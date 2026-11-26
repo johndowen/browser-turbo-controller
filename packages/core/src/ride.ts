@@ -1514,11 +1514,7 @@ export class Ride {
     if (entry) this.startTrack(m, entry);
   }
 
-  private startTrack(
-    m: Music,
-    entry: SoundtrackEntry,
-    anchorSecond = entry.startSecond,
-  ): void {
+  private startTrack(m: Music, entry: SoundtrackEntry): void {
     const length =
       m.sources[entry.tier].find((track) => track.id === entry.trackId)
         ?.durationSeconds ?? entry.endSecond - entry.startSecond;
@@ -1529,7 +1525,7 @@ export class Ride {
       tier: entry.tier,
       length,
       offset: 0,
-      anchorSecond,
+      anchorSecond: entry.startSecond,
       endSecond: entry.endSecond,
       cut: entry.cut,
       paused: false,
