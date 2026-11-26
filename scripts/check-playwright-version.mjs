@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const dockerfile = readFileSync("factory/.sandcastle/Dockerfile", "utf8");
+const dockerfile = readFileSync("factory/.sandcastle/image/stacks/node.Dockerfile", "utf8");
 
 const versions = {
   "@playwright/test (package.json)": pkg.devDependencies["@playwright/test"],
   "playwright-core (package.json)": pkg.devDependencies["playwright-core"],
-  "PLAYWRIGHT_VERSION (factory/.sandcastle/Dockerfile)":
+  "PLAYWRIGHT_VERSION (factory/.sandcastle/image/stacks/node.Dockerfile)":
     /^ARG PLAYWRIGHT_VERSION=(\S+)/m.exec(dockerfile)?.[1],
 };
 

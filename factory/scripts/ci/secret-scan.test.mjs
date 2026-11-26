@@ -124,7 +124,7 @@ describe("secret scan on staged changes (commit check)", {
     );
     assert.match(hook, /pre-commit:[\s\S]*secret-scan\.mjs --staged/);
     const docker = readFileSync(
-      new URL("../../.sandcastle/Dockerfile", import.meta.url),
+      new URL("../../.sandcastle/image/base.Dockerfile", import.meta.url),
       "utf8",
     );
     assert.match(docker, /gitleaks/);

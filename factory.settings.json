@@ -1,4 +1,6 @@
 {
   "securityOwner": "johndowen",
-  "projectHooks": ".sandcastle/project/hooks.ts"
+  "projectHooks": ".sandcastle/project/hooks.ts",
+  "imageStack": "node",
+  "imageProjectLayer": ".sandcastle/project/Dockerfile"
 }

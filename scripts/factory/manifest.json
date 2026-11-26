@@ -96,6 +96,10 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    ".sandcastle/project/Dockerfile": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
     ".sandcastle/project/hooks.ts": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
@@ -121,10 +125,6 @@
       "reason": "factory process only"
     },
     "factory/.sandcastle/.env.example": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/.sandcastle/Dockerfile": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -185,6 +185,26 @@
       "reason": "factory process only"
     },
     "factory/.sandcastle/grouping.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/image/agent.Dockerfile": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/image/base.Dockerfile": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/image/compose.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/image/compose.test.mjs": {
+      "class": "split",
+      "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
+    "factory/.sandcastle/image/stacks/node.Dockerfile": {
       "class": "factory",
       "reason": "factory process only"
     },
