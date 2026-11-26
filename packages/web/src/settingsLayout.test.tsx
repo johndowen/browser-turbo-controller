@@ -63,10 +63,10 @@ describe("Settings layout", () => {
 
   it("keeps the Ride History link to the manual upload page", () => {
     const history = readFileSync(
-      new URL("./RideHistory.tsx", import.meta.url),
+      new URL("./rideActions.tsx", import.meta.url),
       "utf8",
     );
-    expect(history).toContain('href="https://www.strava.com/upload/select"');
+    expect(history).toContain("https://www.strava.com/upload/select");
   });
 
   it("does not describe an upload to Strava", () => {

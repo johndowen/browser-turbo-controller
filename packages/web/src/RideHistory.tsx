@@ -11,17 +11,13 @@ import {
   type Analysis,
   analyseRide,
   deleteConfirmation,
-  exportFit,
   type HeartRateLapStats,
-  intervalsIcuUploader,
-  isOutdoorRideId,
   type Library,
   listRides,
   type RideFileStore,
   type RideSummary,
   remainingCopiesNote,
   rideDeletion,
-  uploadRide,
 } from "@turbo/core";
 import {
   builtInMoments,
@@ -39,14 +35,14 @@ import {
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
+import { RideMenuMessage } from "./RideMenu.js";
+import { useRideActions } from "./rideActions.js";
 import { isSignedIn } from "./signedIn.js";
-import { downloadFile, postToIntervals, shownError } from "./storage.js";
+import { shownError } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
-const fitName = (ride: RideSummary) =>
-  `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
 const chartColour = (token: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 const when = (ms: number) => new Date(ms).toLocaleString();
@@ -109,41 +105,7 @@ export function RideHistory({
     }
   };
 
-  const downloadFit = async (ride: RideSummary) => {
-    try {
-      const bytes = exportFit(await rideFiles.read(ride.id));
-      downloadFile(fitName(ride), bytes, "application/octet-stream");
-    } catch (e) {
-      setError(shownError(e));
-    }
-  };
-
-  const [uploads, setUploads] = useState<
-    Record<string, { text: string; failed: boolean } | "busy">
-  >({});
-  const upload = async (ride: RideSummary) => {
-    setUploads((u) => ({ ...u, [ride.id]: "busy" }));
-    let outcome: { text: string; failed: boolean };
-    try {
-      const result = await uploadRide(
-        ride.id,
-        await rideFiles.read(ride.id),
-        fitName(ride),
-        library.intervalsCredentials,
-        intervalsIcuUploader(postToIntervals),
-        library,
-      );
-      outcome = result.ok
-        ? { text: "Uploaded to intervals.icu.", failed: false }
-        : { text: result.message, failed: result.reason !== "duplicate" };
-    } catch (e) {
-      outcome = {
-        text: e instanceof Error ? e.message : String(e),
-        failed: true,
-      };
-    }
-    setUploads((u) => ({ ...u, [ride.id]: outcome }));
-  };
+  const actionsFor = useRideActions(rideFiles, library, setError);
 
   const remove = async (ride: RideSummary) => {
     if (
@@ -205,9 +167,7 @@ export function RideHistory({
           </thead>
           <tbody>
             {rides.map((r) => {
-              const uploadState = uploads[r.id];
-              const uploadMessage =
-                uploadState && uploadState !== "busy" ? uploadState : null;
+              const { actions, message } = actionsFor(r, () => void show(r.id));
               return (
                 <tr key={r.id}>
                   <td>{when(r.startedAt)}</td>
@@ -225,52 +185,35 @@ export function RideHistory({
                     {num(r.plannedLoad)}
                   </td>
                   <td className="history-actions">
-                    <button type="button" onClick={() => void show(r.id)}>
-                      Open
-                    </button>{" "}
-                    {isOutdoorRideId(r.id) ? null : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void downloadFit(r)}
-                        >
-                          Download .fit
-                        </button>{" "}
-                        {library.isUploaded(r.id) ? (
-                          <span>
-                            <Icon name="check" /> Uploaded
-                          </span>
-                        ) : (
+                    {actions.map((a) =>
+                      a.kind === "button" ? (
+                        <span key={a.key}>
                           <button
                             type="button"
-                            disabled={uploadState === "busy"}
-                            onClick={() => void upload(r)}
+                            disabled={"disabled" in a ? a.disabled : false}
+                            onClick={a.run}
                           >
-                            {uploadState === undefined || uploadState === "busy"
-                              ? "Upload to intervals.icu"
-                              : "Retry Upload"}
-                          </button>
-                        )}{" "}
-                        <a
-                          href="https://www.strava.com/upload/select"
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Strava upload page
-                        </a>{" "}
-                      </>
+                            {a.label}
+                          </button>{" "}
+                        </span>
+                      ) : a.kind === "link" ? (
+                        <span key={a.key}>
+                          <a href={a.href} target="_blank" rel="noreferrer">
+                            {a.label}
+                          </a>{" "}
+                        </span>
+                      ) : (
+                        <span key={a.key}>
+                          <span>
+                            <Icon name="check" /> {a.label}
+                          </span>{" "}
+                        </span>
+                      ),
                     )}
                     <Button variant="danger" onClick={() => void remove(r)}>
                       Delete…
                     </Button>
-                    {uploadMessage ? (
-                      <div
-                        role={uploadMessage.failed ? "alert" : "status"}
-                        className={uploadMessage.failed ? "danger" : "success"}
-                      >
-                        {uploadMessage.text}
-                      </div>
-                    ) : null}
+                    {message ? <RideMenuMessage message={message} /> : null}
                   </td>
                 </tr>
               );

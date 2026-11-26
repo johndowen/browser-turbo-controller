@@ -1,0 +1,129 @@
+import {
+  exportFit,
+  intervalsIcuUploader,
+  isOutdoorRideId,
+  type Library,
+  type RideFileStore,
+  type RideSummary,
+  uploadRide,
+} from "@turbo/core";
+import { useState } from "react";
+import { downloadFile, postToIntervals, shownError } from "./storage.js";
+
+export const STRAVA_UPLOAD_URL = "https://www.strava.com/upload/select";
+
+export const fitName = (ride: RideSummary) =>
+  `${ride.name.replace(/[^\w-]+/g, "_")}-${new Date(ride.startedAt).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.fit`;
+
+export type UploadState = { text: string; failed: boolean } | "busy";
+
+export type RideAction =
+  | { key: "open" | "download"; kind: "button"; label: string; run: () => void }
+  | {
+      key: "upload";
+      kind: "button";
+      label: string;
+      disabled: boolean;
+      run: () => void;
+    }
+  | { key: "uploaded"; kind: "status"; label: string }
+  | { key: "strava"; kind: "link"; label: string; href: string };
+
+export interface RideActionMessage {
+  text: string;
+  failed: boolean;
+}
+
+export function rideActionsFor(
+  ride: RideSummary,
+  state: {
+    isUploaded: boolean;
+    upload: UploadState | undefined;
+    open: () => void;
+    download: () => void;
+    startUpload: () => void;
+  },
+): { actions: RideAction[]; message: RideActionMessage | null } {
+  const actions: RideAction[] = [
+    { key: "open", kind: "button", label: "Open", run: state.open },
+  ];
+  if (!isOutdoorRideId(ride.id)) {
+    actions.push({
+      key: "download",
+      kind: "button",
+      label: "Download .fit",
+      run: state.download,
+    });
+    if (state.isUploaded)
+      actions.push({ key: "uploaded", kind: "status", label: "Uploaded" });
+    else
+      actions.push({
+        key: "upload",
+        kind: "button",
+        disabled: state.upload === "busy",
+        label:
+          state.upload === undefined || state.upload === "busy"
+            ? "Upload to intervals.icu"
+            : "Retry Upload",
+        run: state.startUpload,
+      });
+    actions.push({
+      key: "strava",
+      kind: "link",
+      label: "Strava upload page",
+      href: STRAVA_UPLOAD_URL,
+    });
+  }
+  const message = state.upload && state.upload !== "busy" ? state.upload : null;
+  return { actions, message };
+}
+
+export function useRideActions(
+  rideFiles: RideFileStore,
+  library: Library,
+  onError: (message: string) => void,
+) {
+  const [uploads, setUploads] = useState<Record<string, UploadState>>({});
+
+  const download = async (ride: RideSummary) => {
+    try {
+      const bytes = exportFit(await rideFiles.read(ride.id));
+      downloadFile(fitName(ride), bytes, "application/octet-stream");
+    } catch (e) {
+      onError(shownError(e));
+    }
+  };
+
+  const upload = async (ride: RideSummary) => {
+    setUploads((u) => ({ ...u, [ride.id]: "busy" }));
+    let outcome: { text: string; failed: boolean };
+    try {
+      const result = await uploadRide(
+        ride.id,
+        await rideFiles.read(ride.id),
+        fitName(ride),
+        library.intervalsCredentials,
+        intervalsIcuUploader(postToIntervals),
+        library,
+      );
+      outcome = result.ok
+        ? { text: "Uploaded to intervals.icu.", failed: false }
+        : { text: result.message, failed: result.reason !== "duplicate" };
+    } catch (e) {
+      outcome = {
+        text: e instanceof Error ? e.message : String(e),
+        failed: true,
+      };
+    }
+    setUploads((u) => ({ ...u, [ride.id]: outcome }));
+  };
+
+  return (ride: RideSummary, open: () => void) =>
+    rideActionsFor(ride, {
+      isUploaded: library.isUploaded(ride.id),
+      upload: uploads[ride.id],
+      open,
+      download: () => void download(ride),
+      startUpload: () => void upload(ride),
+    });
+}
