@@ -800,6 +800,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/factory/rehearse.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/rehearse.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/factory/report.mjs": {
       "class": "factory",
       "reason": "factory process only"

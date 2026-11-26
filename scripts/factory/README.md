@@ -174,7 +174,8 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (191)
+
+#### factory (193)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -337,6 +338,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/factory/logs.mjs`                                     | factory process only |
 | `factory/scripts/factory/next.mjs`                                     | factory process only |
 | `factory/scripts/factory/next.test.mjs`                                | factory process only |
+| `factory/scripts/factory/rehearse.mjs`                                 | factory process only |
+| `factory/scripts/factory/rehearse.test.mjs`                            | factory process only |
 | `factory/scripts/factory/report.mjs`                                   | factory process only |
 | `factory/scripts/factory/settings.mjs`                                 | factory process only |
 | `factory/scripts/factory/settings.test.mjs`                            | factory process only |
@@ -537,7 +540,12 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
 | `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
+
 <!-- factory-manifest:end -->
+
+## Extraction rehearsal
+
+`pnpm factory:rehearse` is the step before the real extraction. It builds the standalone factory tree from the factory-class files in the manifest alone (as the factory repository would hold it, with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, installs the tree into a copy of this app (the app's own files, the factory's files from the tree) and runs the factory's own tests there, which include the fixture project's ticket end to end. It publishes nothing and changes no repository. When it passes, copying the boundary to the factory repository is a clean extraction; until then it names each outside dependency (today `factoryManifest.mjs`, still a split file). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
 
 ## The project config
 
