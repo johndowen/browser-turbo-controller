@@ -176,11 +176,7 @@ esac
     writeOutcome(outcomePath, { kind: "all-done" });
     assert.deepEqual(readOutcome(outcomePath), { kind: "all-done" });
 
-    const lines: string[] = [];
-    const shipped = await ship({
-      args: ["--open-only"],
-      out: (l: string) => lines.push(l),
-    });
+    const shipped = await ship({ args: ["--open-only"], out: () => {} });
     assert.equal(shipped.ok, true, JSON.stringify(shipped));
     assert.equal(shipped.data.pr, "https://tracker.test/fixture/pull/1");
     const calls = readFileSync(ghLog, "utf8");
@@ -197,9 +193,10 @@ esac
       name: "build-passes",
       check: () => ({ pass: false, reason: "build broke" }),
     };
-    const verdicts = runGates({ issueId: "7", redRuns: [] }, [
-      ...selectGates(config, [...gates, failing]),
-    ]);
+    const verdicts = runGates(
+      { issueId: "7", redRuns: [] },
+      selectGates(config, [...gates, failing]),
+    );
     assert.deepEqual(
       verdicts.map((v) => [v.gate, v.pass]),
       [
