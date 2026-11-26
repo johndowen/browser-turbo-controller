@@ -120,8 +120,10 @@ export function RideMenu({
                 type="button"
                 role="menuitem"
                 disabled={a.disabled}
+                className={a.apart ? "ride-menu__apart" : undefined}
                 onClick={() => {
-                  if (a.key === "open") onOpenChange(false);
+                  if (a.key === "open" || a.key === "delete")
+                    onOpenChange(false);
                   a.run();
                 }}
               >

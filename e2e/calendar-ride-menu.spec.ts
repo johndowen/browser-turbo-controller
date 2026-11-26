@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
@@ -43,11 +43,7 @@ const RIDE_LINES = (start: number) => [
   { type: "finish", ts: start + 6000 },
 ];
 
-test("a Calendar Ride card opens a menu of the list's actions that works from the keyboard and fits the width", async ({
-  page,
-}) => {
-  await completeSetup(page);
-  const start = new Date().setHours(8, 0, 0, 0);
+const seed = async (page: Page, id: string, start: number) => {
   await page.evaluate(
     async ({ id, lines }: { id: string; lines: unknown[] }) => {
       const db = await new Promise<IDBDatabase>((res, rej) => {
@@ -63,8 +59,16 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
         tx.oncomplete = res;
       });
     },
-    { id: "menu-a", lines: RIDE_LINES(start) },
+    { id, lines: RIDE_LINES(start) },
   );
+};
+
+test("a Calendar Ride card opens a menu of the list's actions that works from the keyboard and fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  const start = new Date().setHours(8, 0, 0, 0);
+  await seed(page, "menu-a", start);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   const button = page.getByRole("button", { name: "Actions for Sweet" });
@@ -92,3 +96,41 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
 });
+
+for (const size of [
+  { name: "phone", width: 390, height: 800 },
+  { name: "desktop", width: 1280, height: 800 },
+]) {
+  test(`Delete… in the Calendar Ride menu asks first, Cancel keeps the Ride, approval removes only that Ride and it stays gone at ${size.name} width`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await completeSetup(page);
+    const start = new Date().setHours(8, 0, 0, 0);
+    await seed(page, "del-a", start);
+    await seed(page, "del-b", start - 86_400_000 * 0);
+    await page.reload();
+    await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+    const buttons = page.getByRole("button", { name: "Actions for Sweet" });
+    await expect(buttons).toHaveCount(2);
+    await buttons.first().click();
+    const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+    const del = menu.getByRole("menuitem", { name: "Delete…" });
+    await expect(del).toBeVisible();
+    await del.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("from this device");
+    expect(await layoutFaults(page), "approval from menu").toEqual([]);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(buttons).toHaveCount(2);
+    await buttons.first().click();
+    await menu.getByRole("menuitem", { name: "Delete…" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "OK", exact: true })
+      .click();
+    await expect(buttons).toHaveCount(1);
+    await page.waitForTimeout(21_000);
+    await expect(buttons).toHaveCount(1);
+  });
+}

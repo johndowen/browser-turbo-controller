@@ -10,24 +10,20 @@ import "./history.css";
 import {
   type Analysis,
   analyseRide,
-  deleteConfirmation,
   type HeartRateLapStats,
   type Library,
   listRides,
   type RideFileStore,
   type RideSummary,
-  remainingCopiesNote,
-  rideDeletion,
 } from "@turbo/core";
 import {
   builtInMoments,
   type CoachDelivery,
-  clearCoachLog,
   readCoachLog,
 } from "./coachLog.js";
 import { Button, EmptyState, StatPill } from "./components.js";
-import { askConfirm, useBack } from "./confirm.js";
-import { deletedRides } from "./deletedRides.js";
+import { useBack } from "./confirm.js";
+import { deleteRideWithApproval } from "./deleteRide.js";
 import {
   formatClock,
   formatDuration,
@@ -37,9 +33,7 @@ import {
 import { Icon } from "./icons.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { isSignedIn } from "./signedIn.js";
 import { shownError } from "./storage.js";
-import { syncNow } from "./syncStatus.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -108,19 +102,13 @@ export function RideHistory({
   const actionsFor = useRideActions(rideFiles, library, setError);
 
   const remove = async (ride: RideSummary) => {
-    if (
-      !(await askConfirm(
-        deleteConfirmation(ride.name, when(ride.startedAt), await isSignedIn()),
-      ))
-    )
-      return;
-    await rideDeletion({
-      store: rideFiles,
-      deleted: deletedRides,
-      clearTraces: clearCoachLog,
-    }).remove(ride.id);
-    syncNow();
-    setNotice(remainingCopiesNote(library.intervalsCredentials !== null));
+    const note = await deleteRideWithApproval(
+      ride,
+      rideFiles,
+      library.intervalsCredentials !== null,
+    );
+    if (note === null) return;
+    setNotice(note);
     if (open?.id === ride.id) setOpen(null);
     setRides((list) => list && list.filter((r) => r.id !== ride.id));
     setVersion((v) => v + 1);

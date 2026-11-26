@@ -17,6 +17,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useState } from "react";
 import { EmptyCalendar } from "./calendarGuide.js";
+import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
@@ -77,6 +78,21 @@ export function CalendarView({
   const show = async (id: string) => {
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+    } catch (e) {
+      setError(shownError(e));
+    }
+  };
+
+  const remove = async (ride: RideSummary) => {
+    try {
+      const note = await deleteRideWithApproval(
+        ride,
+        rideFiles,
+        library.intervalsCredentials !== null,
+      );
+      if (note === null) return;
+      setRides((list) => list?.filter((r) => r.id !== ride.id) ?? null);
+      setVersion((v) => v + 1);
     } catch (e) {
       setError(shownError(e));
     }
@@ -256,6 +272,7 @@ export function CalendarView({
                           const { actions, message } = actionsFor(
                             r,
                             () => void show(r.id),
+                            () => void remove(r),
                           );
                           return (
                             <RideMenu
