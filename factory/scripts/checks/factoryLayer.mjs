@@ -10,14 +10,14 @@ import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { outcomeTextProblems } from "./outcomeRules.mjs";
-import { ownerRuleProblems } from "./ownerRules.mjs";
+import {
+  FACTORY_LEDGER,
+  ownerRuleProblems,
+  PROJECT_LEDGER,
+} from "./ownerRules.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
-
-const FACTORY_LEDGER = "factory/scripts/checks/guardrails.json";
-const PROJECT_LEDGER = "scripts/checks/guardrails.json";
-const LEDGER = FACTORY_LEDGER;
 
 export const factoryChecks = [
   {
@@ -114,7 +114,7 @@ export const factoryChecks = [
               !/\.test\.(?:mjs|ts)$/.test(f) &&
               !f.startsWith("scripts/checks/") &&
               !f.startsWith("factory/scripts/checks/")) ||
-            f === LEDGER ||
+            f === FACTORY_LEDGER ||
             f === PROJECT_LEDGER,
         )
         .flatMap((path) => adrMentionProblems(path, ctx.read(path))),
@@ -177,7 +177,7 @@ export const factoryChecks = [
       secretRuleProblems(
         ctx.read("README.md"),
         ctx.read(".gitleaks.toml"),
-        ctx.read(LEDGER),
+        ctx.read(FACTORY_LEDGER),
       ),
   },
   {
