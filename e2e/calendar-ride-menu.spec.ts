@@ -80,6 +80,7 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
     "Download .fit",
     "Upload to intervals.icu",
     "Strava upload page",
+    "Delete…",
   ]);
   await expect(items.first()).toBeFocused();
   expect(await layoutFaults(page), "Calendar Ride menu").toEqual([]);
