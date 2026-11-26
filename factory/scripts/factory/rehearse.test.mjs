@@ -94,7 +94,7 @@ describe("the extraction rehearsal", () => {
   });
 
   it("installs into an app that keeps its own files and passes the tests", () => {
-    const root = mkRoot();
+    const root = miniRepo();
     const seen = [];
     const result = rehearse({
       root,
@@ -154,7 +154,7 @@ describe("the extraction rehearsal", () => {
 
   it("fails when the installed factory fails its own tests", () => {
     const result = rehearse({
-      root: mkRoot(),
+      root: miniRepo(),
       out: () => {},
       runTests: () => ({ status: 1, out: "boom" }),
     });
@@ -162,7 +162,3 @@ describe("the extraction rehearsal", () => {
     assert.match(result.error, /boom/);
   });
 });
-
-function mkRoot() {
-  return miniRepo();
-}
