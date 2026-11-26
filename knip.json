@@ -8,13 +8,15 @@
         "e2e/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         "playwright.config.ts",
-        ".sandcastle/**/*.ts"
+        ".sandcastle/**/*.ts",
+        "factory/**/*.{ts,mjs}"
       ],
       "project": [
         "api/**/*.ts",
         "e2e/**/*.ts",
         "scripts/**/*.{ts,mjs}",
-        ".sandcastle/**/*.ts"
+        ".sandcastle/**/*.ts",
+        "factory/**/*.{ts,mjs}"
       ]
     },
     "packages/core": {

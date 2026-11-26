@@ -5,6 +5,7 @@ export const MANIFEST_PATH = "scripts/factory/manifest.json";
 export const CLASSES = ["factory", "project", "split"];
 export const AREAS = [
   ".sandcastle/",
+  "factory/",
   "scripts/",
   ".github/",
   "port/",

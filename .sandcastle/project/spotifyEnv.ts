@@ -1,4 +1,4 @@
-import { factorySetting } from "../factorySetting.ts";
+import { factorySetting } from "../../factory/.sandcastle/factorySetting.ts";
 
 export const SPOTIFY_KEYS = [
   "SPOTIFY_LOOKUP_CLIENT_ID",

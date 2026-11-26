@@ -6,7 +6,7 @@ import {
   gates,
   redBeforeGreenGate,
   runGates,
-} from "./gates.ts";
+} from "../factory/.sandcastle/gates.ts";
 
 describe("red-before-green gate", () => {
   it("fails a test that passes without the change, naming the file and counts", () => {

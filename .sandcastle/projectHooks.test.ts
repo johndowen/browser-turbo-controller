@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { hooksPathFrom, noHooks } from "../factory/.sandcastle/projectHooks.ts";
+import { sandboxEnv } from "../factory/.sandcastle/sandbox.ts";
 import { hooks } from "./project/hooks.ts";
-import { hooksPathFrom, noHooks } from "./projectHooks.ts";
-import { sandboxEnv } from "./sandbox.ts";
 
 const spotify = (key: string) =>
   key.startsWith("SPOTIFY_LOOKUP_CLIENT_")
@@ -46,10 +46,10 @@ describe("the factory core takes the Rider app's code from project hooks", () =>
 
   it("no core file imports the project hooks, Spotify or Apple Music code", () => {
     const core = [
-      ".sandcastle/sandbox.ts",
-      ".sandcastle/projectHooks.ts",
-      ".sandcastle/smoke.ts",
-      ".sandcastle/loop.ts",
+      "factory/.sandcastle/sandbox.ts",
+      "factory/.sandcastle/projectHooks.ts",
+      "factory/.sandcastle/smoke.ts",
+      "factory/.sandcastle/loop.ts",
     ];
     for (const file of core) {
       assert.doesNotMatch(

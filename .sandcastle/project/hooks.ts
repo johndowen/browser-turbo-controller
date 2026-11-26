@@ -1,4 +1,4 @@
-import type { ProjectHooks } from "../projectHooks.ts";
+import type { ProjectHooks } from "../../factory/.sandcastle/projectHooks.ts";
 import { spotifyEnv } from "./spotifyEnv.ts";
 
 export const hooks: ProjectHooks = {

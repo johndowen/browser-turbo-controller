@@ -41,7 +41,7 @@ jobs:
             workflow_dispatch) BASE="" ;;
             *) BASE="$BEFORE" ;;
           esac
-          node scripts/ci/scope.mjs outputs "$BASE" "$COMMIT" >> "$GITHUB_OUTPUT"
+          node factory/scripts/ci/scope.mjs outputs "$BASE" "$COMMIT" >> "$GITHUB_OUTPUT"
 
   typecheck:
     name: Type check
@@ -212,7 +212,7 @@ jobs:
         with:
           ref: ${{ env.COMMIT }}
       - uses: pnpm/action-setup@v6
-      - run: node scripts/ci/audit.mjs
+      - run: node factory/scripts/ci/audit.mjs
 
   secrets:
     name: Secret scan
@@ -228,7 +228,7 @@ jobs:
       - name: Install gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
-      - run: node scripts/ci/secret-scan.mjs
+      - run: node factory/scripts/ci/secret-scan.mjs
 
   repo-checks:
     name: Repo checks
@@ -275,7 +275,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/ci/scope.mjs gate "${{ needs.scope.outputs.app }}" "${{ needs.scope.outputs.factory }}"
+      - run: node factory/scripts/ci/scope.mjs gate "${{ needs.scope.outputs.app }}" "${{ needs.scope.outputs.factory }}"
         env:
           NEEDS: ${{ toJSON(needs) }}
 
@@ -312,9 +312,9 @@ jobs:
         with:
           node-version: 22
       - id: smoke
-        run: node scripts/ci/smoke-check.mjs
+        run: node factory/scripts/ci/smoke-check.mjs
       - if: always()
-        run: node scripts/port/incidents-cli.mjs smoke
+        run: node factory/scripts/port/incidents-cli.mjs smoke
         env:
           SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
           GH_TOKEN: ${{ github.token }}

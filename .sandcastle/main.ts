@@ -6,9 +6,6 @@ import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
-import { readFactoryLog } from "../scripts/factory/factorylog.mjs";
-import { logSlug } from "../scripts/factory/verdict.mjs";
-import { createClient } from "../scripts/port/client.mjs";
 import {
   costOf,
   iterationsOf,
@@ -18,8 +15,11 @@ import {
   summaryLines,
   tokensOfIterations,
   totalsFor,
-} from "./agentRuns.ts";
-import { lookupPullRequest, openNotice } from "./branchPullRequest.ts";
+} from "../factory/.sandcastle/agentRuns.ts";
+import {
+  lookupPullRequest,
+  openNotice,
+} from "../factory/.sandcastle/branchPullRequest.ts";
 import {
   browserSuiteEnabled,
   CI_IS_THE_GATE,
@@ -27,39 +27,51 @@ import {
   type ShardResult,
   shardCommand,
   shardDirs,
-} from "./browserSuite.ts";
+} from "../factory/.sandcastle/browserSuite.ts";
 import {
   dockerCpuCount,
   resolveLimit,
   runLimited,
   saveLoad,
-} from "./concurrency.ts";
-import { writeFactoryLog } from "./factoryLog.ts";
-import { factorySetting } from "./factorySetting.ts";
-import type { RedRun } from "./gates.ts";
-import { runMergeSurvivingWatchdog, runTicket } from "./loop.ts";
-import { notifyOwner } from "./notify.ts";
+} from "../factory/.sandcastle/concurrency.ts";
+import { writeFactoryLog } from "../factory/.sandcastle/factoryLog.ts";
+import { factorySetting } from "../factory/.sandcastle/factorySetting.ts";
+import type { RedRun } from "../factory/.sandcastle/gates.ts";
+import {
+  runMergeSurvivingWatchdog,
+  runTicket,
+} from "../factory/.sandcastle/loop.ts";
+import { notifyOwner } from "../factory/.sandcastle/notify.ts";
 import {
   limitWatch,
   outcomeFile,
   watchAgentLimit,
   writeOutcome,
-} from "./outcome.ts";
-import { reporterEnv } from "./portEnv.ts";
-import { createReporter, defaultReporterDeps } from "./portReporter.ts";
-import { preflight } from "./preflight.ts";
-import { projectHooks } from "./projectHooks.ts";
-import { configuredSandboxKind, newSandbox } from "./sandbox.ts";
-import { decideShip } from "./shipDecision.ts";
-import { smokeBlockers } from "./smoke.ts";
-import { stopForUsageLimit } from "./usageLimit.ts";
+} from "../factory/.sandcastle/outcome.ts";
+import { reporterEnv } from "../factory/.sandcastle/portEnv.ts";
+import {
+  createReporter,
+  defaultReporterDeps,
+} from "../factory/.sandcastle/portReporter.ts";
+import { preflight } from "../factory/.sandcastle/preflight.ts";
+import { projectHooks } from "../factory/.sandcastle/projectHooks.ts";
+import {
+  configuredSandboxKind,
+  newSandbox,
+} from "../factory/.sandcastle/sandbox.ts";
+import { decideShip } from "../factory/.sandcastle/shipDecision.ts";
+import { smokeBlockers } from "../factory/.sandcastle/smoke.ts";
+import { stopForUsageLimit } from "../factory/.sandcastle/usageLimit.ts";
 import {
   createFailureTracker,
   progressTimesFor,
   runRedTest,
   runWatched,
   type StepName,
-} from "./watchdog.ts";
+} from "../factory/.sandcastle/watchdog.ts";
+import { readFactoryLog } from "../factory/scripts/factory/factorylog.mjs";
+import { logSlug } from "../factory/scripts/factory/verdict.mjs";
+import { createClient } from "../factory/scripts/port/client.mjs";
 
 const IMAGE = "sandcastle:browser-turbo-controller";
 
@@ -168,7 +180,7 @@ function hooksFor(ticket: string) {
     sandbox: {
       onSandboxReady: [
         {
-          command: `node scripts/factory/install-deps.mjs ${ticket}`,
+          command: `node factory/scripts/factory/install-deps.mjs ${ticket}`,
           timeoutMs: 330_000,
         },
       ],
@@ -468,7 +480,7 @@ function shipIfFinished() {
   try {
     const out = execFileSync(
       "node",
-      ["scripts/factory/factory.mjs", "ship", "--open-only"],
+      ["factory/scripts/factory/factory.mjs", "ship", "--open-only"],
       {
         encoding: "utf8",
       },
@@ -478,7 +490,7 @@ function shipIfFinished() {
     if (/^https?:/.test(pr) && process.env.FACTORY_WATCH !== "off") {
       const watched = spawnSync(
         "pnpm",
-        ["exec", "tsx", ".sandcastle/prWatch.ts", pr],
+        ["exec", "tsx", "factory/.sandcastle/prWatch.ts", pr],
         {
           stdio: "inherit",
         },

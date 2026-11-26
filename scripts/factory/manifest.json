@@ -56,21 +56,9 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    ".sandcastle/.env.example": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/.gitignore": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/CODING_STANDARDS.md": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/Dockerfile": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     ".sandcastle/UX_STANDARD.md": {
       "class": "project",
@@ -80,93 +68,17 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/agentRuns.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/branchPullRequest.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/branchPullRequest.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/browser-fix-prompt.md": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/browserSuite.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/browserSuite.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/concurrency.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/concurrency.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/factory.env.example": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/factoryLog.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/factoryLog.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/factorySetting.ts": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     ".sandcastle/gates.test.ts": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/gates.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/group.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/grouping.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/grouping.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/implement-prompt.md": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/keeper.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/keeper.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/loop.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/loop.ts": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     ".sandcastle/main.ts": {
       "class": "split",
@@ -176,57 +88,13 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/notify.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/notify.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/outcome.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/outcome.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/plan-prompt.md": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/portEnv.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/portEnv.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/portReporter.test.ts": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    ".sandcastle/portReporter.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/prWatch.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/prWatch.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/preflight.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/preflight.ts": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     ".sandcastle/project/hooks.ts": {
       "class": "project",
@@ -244,103 +112,611 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/projectHooks.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/ready-issues.sh": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/ready-issues.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/readyFilter.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/readyFilter.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     ".sandcastle/review-prompt.md": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    ".sandcastle/sandbox-kind.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/sandbox.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/sandbox.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/secretScan.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/secretScan.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/shipDecision.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/shipDecision.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/smoke.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/smoke.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/supervise.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/supervisor.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/supervisor.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/trackedFiles.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/trackedFiles.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/usageLimit.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/usageLimit.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/watchdog.test.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    ".sandcastle/watchdog.ts": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory.settings.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/.env.example": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/Dockerfile": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/agentRuns.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/branchPullRequest.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/branchPullRequest.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/browser-fix-prompt.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/browserSuite.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/browserSuite.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/concurrency.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/concurrency.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/factoryLog.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/factoryLog.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/factorySetting.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/gates.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/group.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/grouping.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/grouping.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/keeper.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/keeper.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/loop.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/loop.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/notify.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/notify.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/outcome.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/outcome.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/portEnv.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/portEnv.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/portReporter.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prWatch.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/prWatch.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/preflight.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/preflight.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/projectHooks.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/ready-issues.sh": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/ready-issues.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/readyFilter.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/readyFilter.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/sandbox-kind.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/sandbox.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/sandbox.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/secretScan.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/secretScan.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/shipDecision.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/shipDecision.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/smoke.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/smoke.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/supervise.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/supervisor.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/supervisor.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/trackedFiles.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/trackedFiles.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/usageLimit.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/usageLimit.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/watchdog.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/watchdog.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/boundaries.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/checks.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/checks.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/comments.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryBoundary.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/gateRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/glossary-baseline.txt": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/guardrails.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/notifyRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/notifyRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/outcomeRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/outcomeRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/platforms.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/platforms.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/pushRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/pushRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/references.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/secretRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/secretRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/storageRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/storageRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/unsafe-baseline.txt": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/unsafe.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/audit-exceptions.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/audit.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/audit.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/checks.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/checks.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/door.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/door.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/pipeline.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/pr-body.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/precommit.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/repoChecks.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/scope.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/scope.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/secret-scan.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/secret-scan.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/smoke-check.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/smoke-check.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/dead-code/findings.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/dead-code/findings.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/dead-code/fixtures.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/dead-code/knip.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/dead-code/report.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/branch.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/doctor.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/factory.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/factorylog.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/factorylog.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/group.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/install-deps.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/install-deps.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/install-supervision.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/keeper.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/keeper.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/launch.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/link-settings.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/link-settings.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/logs.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/next.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/next.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/report.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/settings.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/settings.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/ship.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/ship.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/status.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/stop.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/stream-run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/stream-run.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/sync.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/verdict.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/verdict.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/verify-export.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/verify-export.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/verify.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/gardener/plan.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/gardener/plan.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/gardener/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/apply.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/client.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/drift.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/export.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/incidents-cli.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/incidents.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/incidents.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/liveTicketResolution.fixture.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/port.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/stale.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/port/teardown.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -420,22 +796,6 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
-    "scripts/checks/boundaries.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/checks.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/checks.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/comments.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/checks/factoryManifest.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
@@ -444,173 +804,17 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    "scripts/checks/factoryRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/factoryRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/gateRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/checks/gateRules.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    "scripts/checks/glossary-baseline.txt": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     "scripts/checks/guardrails.json": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    "scripts/checks/guardrails.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/notifyRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/notifyRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/outcomeRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/outcomeRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/platforms.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/platforms.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/pushRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/pushRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/references.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/run.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/secretRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/secretRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/storageRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/storageRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/unsafe-baseline.txt": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/checks/unsafe.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/audit-exceptions.json": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/audit.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/audit.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/checks.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/checks.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/door.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/door.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/pipeline.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/pr-body.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/ci/pr-body.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    "scripts/ci/precommit.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/repoChecks.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/run.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/scope.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/scope.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/secret-scan.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/secret-scan.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/smoke-check.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/ci/smoke-check.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     "scripts/coach-clips/generate.mjs": {
       "class": "project",
@@ -620,26 +824,6 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
-    "scripts/dead-code/findings.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/dead-code/findings.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/dead-code/fixtures.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/dead-code/knip.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/dead-code/report.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/dev-lan.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
@@ -648,205 +832,21 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    "scripts/factory/branch.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/doctor.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/factory.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/factory/factory.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    "scripts/factory/factorylog.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/factorylog.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/group.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/install-deps.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/install-deps.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/install-supervision.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/keeper.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/keeper.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/launch.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     "scripts/factory/lib.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    "scripts/factory/link-settings.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/link-settings.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/logs.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/factory/manifest.json": {
       "class": "split",
       "reason": "its file list names the app's own files, so the list stays while the checks move"
     },
-    "scripts/factory/next.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/next.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/report.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/settings.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/settings.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/ship.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/ship.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/status.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/stop.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/stream-run.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/stream-run.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/sync.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/verdict.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/verdict.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/verify-export.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/verify-export.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/factory/verify.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/gardener/plan.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/gardener/plan.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/gardener/run.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/m.tmp": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
-    },
-    "scripts/port/apply.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/client.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/drift.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/export.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/incidents-cli.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/incidents.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/incidents.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/liveTicketResolution.fixture.json": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/port.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/stale.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "scripts/port/teardown.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
     },
     "scripts/shots.mjs": {
       "class": "project",

@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/port/incidents-cli.mjs health
+      - run: node factory/scripts/port/incidents-cli.mjs health
 
   fix-merged:
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
@@ -44,4 +44,4 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node scripts/port/incidents-cli.mjs fix-merged
+      - run: node factory/scripts/port/incidents-cli.mjs fix-merged

@@ -4,7 +4,7 @@ These are the open tickets labelled `ready-for-agent` whose blocking tickets are
 
 <issues-json>
 
-!`bash .sandcastle/ready-issues.sh`
+!`bash factory/.sandcastle/ready-issues.sh`
 
 </issues-json>
 

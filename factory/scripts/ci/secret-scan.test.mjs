@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const scan = fileURLToPath(new URL("./secret-scan.mjs", import.meta.url));
+const hasGitleaks = !spawnSync("gitleaks", ["--version"], { stdio: "ignore" })
+  .error;
+const dirs = [];
+const baseRef = "2fd3abc";
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+);
+
+function repoWith(files) {
+  const dir = mkdtempSync(join(tmpdir(), "secret-scan-"));
+  dirs.push(dir);
+  const git = (...a) =>
+    spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], {
+      cwd: dir,
+      env,
+    });
+  git("init", "-q");
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(dir, name, ".."), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  git("add", ".");
+  git("commit", "-qm", "test");
+  return dir;
+}
+
+const run = (cwd) =>
+  spawnSync("node", [scan], { cwd, env, encoding: "utf8" }).status;
+
+describe("secret scan, TOKEN_KEYS rule", {
+  skip: !hasGitleaks && "gitleaks not installed",
+}, () => {
+  after(() => {
+    for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  });
+
+  it("reports a committed TOKEN_KEYS value", () => {
+    const key = randomBytes(32).toString("base64");
+    assert.equal(run(repoWith({ ".env.example": `TOKEN_KEYS=1:${key}\n` })), 1);
+  });
+
+  it("ignores a documentation placeholder and a read of the variable", () => {
+    const dir = repoWith({
+      "README.md": "Set `TOKEN_KEYS=1:<base64>` in Vercel.\n",
+      "code.ts": "const keys = process.env.TOKEN_KEYS;\n",
+    });
+    assert.equal(run(dir), 0);
+  });
+});
+
+describe("secret scan --staged hands the staged diff to gitleaks", () => {
+  it("passes the staged flag and skips the shallow-clone check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "secret-fake-"));
+    dirs.push(dir);
+    const log = join(dir, "args.txt");
+    const fake = join(dir, "gitleaks");
+    writeFileSync(fake, `#!/bin/sh\necho "$@" >> "${log}"\nexit 0\n`, {
+      mode: 0o755,
+    });
+    const r = spawnSync("node", [scan, "--staged"], {
+      cwd: dir,
+      env: { ...env, PATH: `${dir}:${env.PATH}` },
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 0);
+    assert.match(readFileSync(log, "utf8"), /git --staged --config/);
+  });
+});
+
+describe("secret scan on staged changes (commit check)", {
+  skip: !hasGitleaks && "gitleaks not installed",
+}, () => {
+  const stagedRun = (cwd) =>
+    spawnSync("node", [scan, "--staged"], { cwd, env, encoding: "utf8" });
+  function stage(files) {
+    const dir = mkdtempSync(join(tmpdir(), "secret-staged-"));
+    dirs.push(dir);
+    spawnSync("git", ["init", "-q"], { cwd: dir, env });
+    for (const [name, text] of Object.entries(files)) {
+      writeFileSync(join(dir, name), text);
+    }
+    spawnSync("git", ["add", "."], { cwd: dir, env });
+    return dir;
+  }
+
+  it("refuses a staged token-like value, naming the file and line", () => {
+    const key = randomBytes(32).toString("base64");
+    const r = stagedRun(
+      stage({ "leak.test.ts": `\nconst a = 1;\nTOKEN_KEYS=1:${key}\n` }),
+    );
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, /File:\s+leak\.test\.ts/);
+    assert.match(r.stdout + r.stderr, /Line:\s+3/);
+  });
+
+  it("passes a placeholder and a value built when the test runs", () => {
+    const dir = stage({
+      "a.test.ts":
+        "const k = 'TOKEN_KEYS=1:<base64>';\nconst f = 'TOKEN_KEYS=1:' + 'x'.repeat(5);\n",
+    });
+    assert.equal(stagedRun(dir).status, 0);
+  });
+
+  it("is the pre-commit hook and the sandbox image has gitleaks", () => {
+    const hook = readFileSync(
+      new URL("../../../lefthook.yml", import.meta.url),
+      "utf8",
+    );
+    assert.match(hook, /pre-commit:[\s\S]*secret-scan\.mjs --staged/);
+    const docker = readFileSync(
+      new URL("../../.sandcastle/Dockerfile", import.meta.url),
+      "utf8",
+    );
+    assert.match(docker, /gitleaks/);
+  });
+
+  it("adds no rule or allowlist entry (config and ignore file are unchanged)", () => {
+    const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+    const current = (f) =>
+      readFileSync(new URL(`../../../${f}`, import.meta.url));
+    const atBase = (f) =>
+      spawnSync("git", ["show", `${baseRef}:${f}`], { encoding: "buffer" })
+        .stdout;
+    for (const f of [".gitleaks.toml", ".gitleaksignore"]) {
+      assert.equal(sha256(current(f)), sha256(atBase(f)));
+    }
+  });
+
+  it("the factory README says in one place how to write a fake secret", () => {
+    const readme = readFileSync(
+      new URL("../../../scripts/factory/README.md", import.meta.url),
+      "utf8",
+    );
+    assert.equal(
+      readme.match(/## Writing a fake secret in a test/g)?.length,
+      1,
+    );
+    assert.match(readme, /low-entropy placeholder/);
+  });
+});

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { sandboxEnv } from "../../factory/.sandcastle/sandbox.ts";
+import { trackedFiles } from "../../factory/.sandcastle/trackedFiles.ts";
 import { lookupTrack } from "../../scripts/spotify-lookup.mjs";
-import { sandboxEnv } from "../sandbox.ts";
-import { trackedFiles } from "../trackedFiles.ts";
 import { spotifyEnv } from "./spotifyEnv.ts";
 
 const CANARY_ID = "canary-id-7f3a91c2";

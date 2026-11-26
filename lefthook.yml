@@ -1,11 +1,11 @@
 pre-commit:
   commands:
     secret-scan-staged:
-      run: node scripts/ci/secret-scan.mjs --staged
+      run: node factory/scripts/ci/secret-scan.mjs --staged
     check:
-      run: node scripts/ci/precommit.mjs
+      run: node factory/scripts/ci/precommit.mjs
 
 post-checkout:
   commands:
     link-factory-settings:
-      run: node scripts/factory/link-settings.mjs
+      run: node factory/scripts/factory/link-settings.mjs
