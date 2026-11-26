@@ -169,5 +169,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#685 (tests in factory/scripts/ci/secret-scan.test.mjs)"
+  },
+  {
+    "name": "The factory boundary never imports app code or the project layer, and never names the app, its end user or its views",
+    "kind": "mechanical",
+    "check": "factory-boundary",
+    "incident": "#819 (parent #804): `factory/scripts/checks/boundaryRules.mjs` fails a factory-class file that imports app or project-layer code or names the app; tested by `factory/scripts/checks/boundaryRules.test.mjs`"
   }
 ]

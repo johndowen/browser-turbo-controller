@@ -1,5 +1,6 @@
 import { factoryManifestProblems } from "../../../scripts/checks/factoryManifest.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
+import { boundaryProblems } from "./boundaryRules.mjs";
 import { commentProblems } from "./comments.mjs";
 import {
   adrFolderProblems,
@@ -179,6 +180,21 @@ export const factoryChecks = [
         ctx.read(".gitleaks.toml"),
         ctx.read(FACTORY_LEDGER),
       ),
+  },
+  {
+    name: "factory-boundary",
+    run: (ctx) => {
+      if (!ctx.exists("scripts/factory/manifest.json")) return [];
+      const manifest = JSON.parse(
+        ctx.read("scripts/factory/manifest.json"),
+      ).files;
+      const appPackages = ctx
+        .list(".")
+        .filter((f) => /^packages\/[^/]+\/package\.json$/.test(f))
+        .map((f) => JSON.parse(ctx.read(f)).name)
+        .filter(Boolean);
+      return boundaryProblems(manifest, ctx.read, appPackages);
+    },
   },
   {
     name: "factory-manifest",

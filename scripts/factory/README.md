@@ -174,8 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-
-#### factory (186)
+#### factory (185)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -264,7 +263,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
 | `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
 | `factory/scripts/checks/glossary-baseline.txt`                         | factory process only |
-| `factory/scripts/checks/guardrails.json`                               | factory process only |
 | `factory/scripts/checks/guardrails.mjs`                                | factory process only |
 | `factory/scripts/checks/notifyRules.mjs`                               | factory process only |
 | `factory/scripts/checks/notifyRules.test.mjs`                          | factory process only |
@@ -508,7 +506,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (21)
+#### split (22)
 
 | File                                                      | Reason                                                                           |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -524,6 +522,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory.settings.json`                                   | factory process mixed with app-specific wording; divide before moving            |
 | `factory/.sandcastle/image/compose.test.mjs`              | factory process mixed with app-specific wording; divide before moving            |
 | `factory/scripts/checks/fixtures/rules-before-split.json` | factory process mixed with app-specific wording; divide before moving            |
+| `factory/scripts/checks/guardrails.json`                  | factory process mixed with app-specific wording; divide before moving            |
 | `factory/scripts/config/projectConfig.test.mjs`           | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.mjs`                      | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/checks/factoryManifest.test.mjs`                 | factory process mixed with app-specific wording; divide before moving            |
@@ -533,7 +532,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
 | `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
-
 <!-- factory-manifest:end -->
 
 ## The project config
