@@ -754,7 +754,6 @@ const OK: ActionResult = { ok: true };
 const refuse = (message: string): ActionResult => ({ ok: false, message });
 
 const MUSIC_DUCK_FACTOR = 0.3;
-const MUSIC_LEAD_SECONDS = 5;
 
 export class Ride {
   private discarded = false;
@@ -1498,16 +1497,7 @@ export class Ride {
     }
     const at = (second: number) =>
       m.entries.find((e) => e.startSecond <= second && second < e.endSecond);
-    const lead = at(t + MUSIC_LEAD_SECONDS);
-    const early =
-      playing?.cut &&
-      lead &&
-      lead.trackId !== playing.trackId &&
-      playing.endSecond <= t + MUSIC_LEAD_SECONDS
-        ? lead
-        : undefined;
-    const leadContinuesPlaying = playing && lead?.trackId === playing.trackId;
-    const entry = early ?? (leadContinuesPlaying ? lead : at(t));
+    const entry = at(t);
     if (playing && entry && entry.trackId === playing.trackId) {
       playing.endSecond = entry.endSecond;
       playing.cut = entry.cut;
@@ -1521,14 +1511,10 @@ export class Ride {
       const ended = playing.endSecond <= t && !playing.cut;
       this.stopTrack(ended ? "ended" : (playing.cutBy ?? "cut"), !ended);
     }
-    if (entry) this.startTrack(m, entry, early ? t : entry.startSecond);
+    if (entry) this.startTrack(m, entry);
   }
 
-  private startTrack(
-    m: Music,
-    entry: SoundtrackEntry,
-    anchorSecond = entry.startSecond,
-  ): void {
+  private startTrack(m: Music, entry: SoundtrackEntry): void {
     const length =
       m.sources[entry.tier].find((track) => track.id === entry.trackId)
         ?.durationSeconds ?? entry.endSecond - entry.startSecond;
@@ -1539,7 +1525,7 @@ export class Ride {
       tier: entry.tier,
       length,
       offset: 0,
-      anchorSecond,
+      anchorSecond: entry.startSecond,
       endSecond: entry.endSecond,
       cut: entry.cut,
       paused: false,

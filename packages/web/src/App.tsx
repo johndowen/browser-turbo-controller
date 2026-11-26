@@ -30,6 +30,7 @@ import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { CalendarView } from "./CalendarView.js";
 import { clearCoachLog } from "./coachLog.js";
+import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { FitnessView } from "./FitnessView.js";
@@ -74,6 +75,7 @@ import {
   requestPersistentStorage,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
+import { storageWarning } from "./storageWarning.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
 import { applyTimerSize, readTimerSize } from "./timerSize.js";
@@ -104,6 +106,7 @@ export function App() {
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -210,6 +213,12 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
+    void storageWarning({
+      storage: navigator.storage,
+      memory: localStorage,
+    })
+      .then(setStorageNotice)
+      .catch(() => undefined);
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
@@ -405,6 +414,14 @@ export function App() {
     >
       <ConfirmHost />
       {error ? <p role="alert">{error}</p> : null}
+      {storageNotice ? (
+        <section role="status" className="app-interrupted resume-banner">
+          <span>{storageNotice}</span>
+          <Button compact onClick={() => setStorageNotice(null)}>
+            Dismiss
+          </Button>
+        </section>
+      ) : null}
       {writeError ? (
         <p role="alert">
           The Ride File could not be saved to browser storage: {writeError}

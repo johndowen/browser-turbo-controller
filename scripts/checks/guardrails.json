@@ -286,5 +286,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#685 (tests in scripts/ci/secret-scan.test.mjs)"
+  },
+  {
+    "name": "Every key and store the app writes is listed in docs/storage.md",
+    "kind": "mechanical",
+    "check": "storage-inventory",
+    "incident": "#792 (Rides deleted on one device came back on a kiosk Chromium)"
   }
 ]

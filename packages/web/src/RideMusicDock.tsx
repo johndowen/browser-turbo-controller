@@ -70,7 +70,7 @@ function controlRects(dock: HTMLElement | null): ControlRect[] {
   const out: ControlRect[] = [];
   const all = document.querySelectorAll(DOCK_AVOIDS);
   for (const el of all) {
-    if (dock?.contains(el)) continue;
+    if (dock?.contains(el) || el.closest(".ride-live__chart")) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });

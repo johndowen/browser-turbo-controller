@@ -852,3 +852,41 @@ button.ride-pill--button {
 .ride-queue__blocked button {
   min-height: 44px;
 }
+
+.ride-live {
+  position: relative;
+  isolation: isolate;
+}
+.ride-live__chart {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.4;
+}
+.ride-live .ride-grid,
+.ride-live .ride-readouts,
+.ride-live .ride-side,
+.ride-live .ride-card {
+  pointer-events: none;
+}
+.ride-live .ride-tiles,
+.ride-live .ride-tiles * {
+  pointer-events: auto;
+}
+.ride-live__chart .wk-graph,
+.ride-live__chart .wk-graph__svg {
+  height: 100%;
+  max-height: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+.ride-live .ride-card {
+  background: transparent;
+  border-color: transparent;
+}
+.ride-live__chart .wk-graph__axis,
+.ride-live__chart .wk-graph__ftp-label,
+.ride-live__chart [data-testid="wk-graph-watt-scale"] {
+  display: none;
+}
