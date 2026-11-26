@@ -69,7 +69,7 @@ Before finishing, leave a comment on the issue starting with `Traceability:`, on
 
 # FEEDBACK LOOPS
 
-Before committing, run `pnpm check` (type check, Biome and tests), then `pnpm build`. Then run the browser tests for what you added or changed, against that build: `E2E_REUSE_BUILD=1 pnpm exec playwright test <the spec files you added or changed> e2e/layout-sweep.spec.ts`. While iterating, add `--project=phone` to run one width, and run every width once before you commit. Leave the full browser suite to the merge step, which runs it on every merge, and to CI. Run `pnpm check` again before pushing.
+Before committing, run `pnpm check` (type check, Biome and tests), then `VITE_SPOTIFY_CLIENT_ID=e2e-client VITE_CLERK_PUBLISHABLE_KEY=pk_test_e2e pnpm build` (the browser tests need these keys: without them Settings hides Account / Sign in and the account tests time out). Then run the browser tests for what you added or changed, against that build: `E2E_REUSE_BUILD=1 pnpm exec playwright test <the spec files you added or changed> e2e/layout-sweep.spec.ts`. While iterating, add `--project=phone` to run one width, and run every width once before you commit. Leave the full browser suite to the merge step, which runs it on every merge, and to CI. Run `pnpm check` again before pushing.
 
 # COMMIT
 
