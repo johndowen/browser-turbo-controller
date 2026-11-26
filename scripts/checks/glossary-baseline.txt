@@ -3,7 +3,7 @@
 packages/web/src/PlanningCalendar.tsx | plan | Removed the plan for ${dayLabel(date)}
 packages/web/src/PlanningCalendar.tsx | plan | Workouts to plan
 packages/web/src/PreRide.tsx | Stopped | Stopped
-packages/web/src/RideScreen.tsx | Speed | Speed
+packages/web/src/RideReadouts.tsx | Speed | Speed
 packages/web/src/SettingsScreen.tsx | Restore | Restore cancelled. Nothing was changed.
 packages/web/src/SettingsScreen.tsx | Restore | Restore failed: ${errorMessage(e)}
 packages/web/src/SetupFlow.tsx | Threshold | Your Threshold Heart Rate

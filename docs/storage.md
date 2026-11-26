@@ -37,6 +37,7 @@ Database `browser-turbo-controller`.
 | `remote-paired-host`             | The paired host on the Remote                | Pair again                                                 | No                                            |
 | `turbo-theme`                    | Light or dark choice                         | Back to default                                            | No                                            |
 | `turbo-energy-unit`              | kJ or calories                               | Back to default                                            | No                                            |
+| `turbo-distance-view`            | Speed or Distance on the Ride screen         | Back to default                                            | No                                            |
 | `turbo-step-countdown`           | Step countdown on or off                     | Back to default                                            | No                                            |
 | `turbo-timer-size`               | Timer size                                   | Back to default                                            | No                                            |
 | `turbo-coach`                    | Coach settings                               | Back to default                                            | No                                            |

@@ -35,9 +35,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   test.setTimeout(120_000);
   await prepareRide(page);
   await expect(rideStatus(page)).toContainText("Paused: start pedalling");
-  await expect(
-    page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Elapsed0:00");
+  await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("0:00");
   await expect(simulator(page)).not.toHaveAttribute("open", "");
   await startPedalling(page);
   await simulator(page).locator("summary").click();
@@ -48,9 +46,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
   ).toContainText("Current Lap · 2 of 3");
-  await expect(
-    page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("30:00");
+  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("30:00");
   await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
   await expect(
@@ -244,23 +240,23 @@ test("one primary button toggles Pause and Resume, and the bar keeps its buttons
   await expect(bar.locator(".btn--primary")).toHaveText("Pause");
 });
 
-test("the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload", async ({
+test("the control bar docks at the top, moves to the bottom by keyboard, and stays there after a reload", async ({
   page,
 }) => {
   await prepareRide(page);
   const bar = page.locator(".control-bar");
-  await expect(bar).toHaveClass(/control-bar--bottom/);
-  const handle = page.getByRole("button", { name: "Move controls" });
-  await handle.focus();
-  await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--top/);
   const barBox = await bar.boundingBox();
   const viewport = page.viewportSize();
   expect(barBox?.y ?? 1e9).toBeLessThan((viewport?.height ?? 0) / 4);
+  const handle = page.getByRole("button", { name: "Move controls" });
+  await handle.focus();
   await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--bottom/);
   await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--top/);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--bottom/);
   await startPedalling(page);
   await page.clock.fastForward("00:30");
   await page.reload();
@@ -268,15 +264,15 @@ test("the control bar docks at the bottom, moves to the top by keyboard, and sta
     .getByRole("button", { name: "Workouts", exact: true })
     .click();
   await page.getByRole("button", { name: "Resume Ride" }).click();
-  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
+  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--bottom/);
 });
 
-test("dragging the Move controls handle to the top docks the bar there, wherever it is released", async ({
+test("dragging the Move controls handle to the bottom docks the bar there, wherever it is released", async ({
   page,
 }) => {
   await prepareRide(page);
   const bar = page.locator(".control-bar");
-  await expect(bar).toHaveClass(/control-bar--bottom/);
+  await expect(bar).toHaveClass(/control-bar--top/);
   const box = await page
     .getByRole("button", { name: "Move controls" })
     .boundingBox();
@@ -284,9 +280,11 @@ test("dragging the Move controls handle to the top docks the bar there, wherever
   const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, 5, { steps: 8 });
+  await page.mouse.move(x, (page.viewportSize()?.height ?? 700) - 5, {
+    steps: 8,
+  });
   await page.mouse.up();
-  await expect(bar).toHaveClass(/control-bar--top/);
+  await expect(bar).toHaveClass(/control-bar--bottom/);
 });
 
 test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
@@ -351,12 +349,11 @@ test("the active Lap's Duration counts down with the Current Lap card, holds whi
     .getByRole("table", { name: "Laps" })
     .locator('[aria-current="step"] td')
     .nth(2);
-  const card = page.getByRole("region", { name: "Lap and Workout profile" });
   await expect(activeDuration).toHaveText("20:00");
   await startPedalling(page);
   await page.clock.fastForward("05:00");
   await expect(activeDuration).toHaveText("15:00");
-  await expect(card).toContainText("15:00");
+  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("15:00");
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.clock.fastForward("01:00");
   await expect(activeDuration).toHaveText("15:00");
@@ -366,7 +363,7 @@ test("the active Lap's Duration counts down with the Current Lap card, holds whi
     page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
   ).toContainText("Main set");
   await expect(activeDuration).toHaveText("30:00");
-  await expect(card).toContainText("30:00");
+  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("30:00");
 });
 
 test("a finished Lap shows the time it took, not the planned time", async ({
@@ -415,8 +412,6 @@ test("a message while the control bar is docked at the top does not cover a cont
 }) => {
   await prepareRide(page);
   await startPedalling(page);
-  await page.getByRole("button", { name: "Move controls" }).focus();
-  await page.keyboard.press("Enter");
   const bar = page.getByRole("region", { name: "Ride controls", exact: true });
   await expect(bar).toHaveClass(/control-bar--top/);
   await page.getByRole("button", { name: "Lap", exact: true }).click();
@@ -442,11 +437,7 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await startPedalling(page);
   await page.clock.runFor(2000);
   await expect(page.getByLabel("Heart rate", { exact: true })).toBeVisible();
-  await expect(
-    page
-      .getByRole("region", { name: "Ride readouts" })
-      .getByText("Target 140 bpm"),
-  ).toBeVisible();
+  await expect(page.locator(".ride-dial-target")).toHaveText("Target 140 bpm");
   await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
   await page.clock.fastForward("02:50");
   await expect(rideTile(page, "Power").locator("b")).toHaveText("130");
@@ -584,8 +575,9 @@ test("on a laptop the side navigation is collapsed during a Ride and can be brou
   await expect(sidebar).toBeHidden();
   const profile = page.getByRole("region", { name: "Lap and Workout profile" });
   const main = await page.locator(".ride-grid").boundingBox();
-  const box = await profile.boundingBox();
+  const box = await page.getByTestId("ride-live-chart").boundingBox();
   expect(box?.width ?? 0).toBeGreaterThan((main?.width ?? 0) - 2);
+  await expect(profile).toBeVisible();
   await page.getByRole("button", { name: "Show navigation" }).click();
   await expect(sidebar).toBeVisible();
   await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
