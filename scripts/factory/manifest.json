@@ -240,6 +240,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/.sandcastle/fixtureProject.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/.sandcastle/gates.ts": {
       "class": "factory",
       "reason": "factory process only"
@@ -460,6 +464,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/boundaryRules.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/boundaryRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/checks.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -501,8 +513,8 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/guardrails.json": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     "factory/scripts/checks/guardrails.mjs": {
       "class": "factory",
@@ -677,6 +689,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/workflowText.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/fixtures/npm-project/factory.settings.json": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/fixtures/npm-project/package.json": {
       "class": "factory",
       "reason": "factory process only"
     },
