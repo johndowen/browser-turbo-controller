@@ -18,8 +18,8 @@ export const PROMPT_NAMES = [
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
 export const BASELINE_DIR = "factory/.sandcastle/prompts";
-export const SLOT_DIR = ".sandcastle/project/prompts";
-export const RENDERED_DIR = ".sandcastle/rendered";
+const SLOT_DIR = ".sandcastle/project/prompts";
+const RENDERED_DIR = ".sandcastle/rendered";
 
 const SLOT_MARKER = /\[\[slot:([a-z_]+)\]\]/g;
 const SLOT_FILE = /^([a-z_]+)\.md$/;
@@ -28,7 +28,7 @@ export function promptPath(name: PromptName): string {
   return `./${RENDERED_DIR}/${name}-prompt.md`;
 }
 
-export function slotsOf(baseline: string): string[] {
+function slotsOf(baseline: string): string[] {
   return [...baseline.matchAll(SLOT_MARKER)].map((m) => m[1] as string);
 }
 
@@ -51,10 +51,7 @@ export function renderPrompt(
     .replace(SLOT_MARKER, (_, slot: string) => slots[slot] ?? "");
 }
 
-export function readSlots(
-  name: string,
-  slotRoot: string,
-): Record<string, string> {
+function readSlots(name: string, slotRoot: string): Record<string, string> {
   const dir = join(slotRoot, name);
   if (!existsSync(dir)) return {};
   const slots: Record<string, string> = {};
