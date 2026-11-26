@@ -1206,7 +1206,7 @@ function RideStatus({
               finished={state.phase === "finished" && !discarded}
               elapsed={formatClock(live.elapsedSeconds)}
               toGo={formatClock(live.remainingSeconds)}
-            ></CurrentLapCard>
+            />
           </div>
         </div>
       </div>
