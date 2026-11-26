@@ -1105,113 +1105,117 @@ function RideStatus({
 
   return (
     <>
-      <div className="ride-grid">
-        <section aria-label="Ride readouts" className="ride-readouts">
-          <PowerDial
-            power={power}
-            target={targetWatts}
-            finished={state.phase === "finished"}
-            zone={zone}
-            heartRate={
-              hold
-                ? {
-                    bpm: current?.heartRate ?? null,
-                    target: hold.targetBpm,
-                    scale: heartRateScale(
-                      thresholdHeartRate,
-                      hold.targetBpm - hold.adjustmentBpm,
-                    ),
-                  }
-                : null
-            }
-          />
-          {problem ? (
-            <p className="ride-hold-limit" role="status">
-              {HEART_RATE_PROBLEM_TEXT[problem]}
-            </p>
-          ) : null}
-          {!problem && hold && settleSecondsLeft > 0 ? (
-            <p className="ride-hold-limit" role="status">
-              {holdSettlingText(settleSecondsLeft)}
-            </p>
-          ) : null}
-          {!problem && hold?.limit ? (
-            <p className="ride-hold-limit" role="status">
-              {holdCeilingText(hold.ceilingWatts)}
-            </p>
-          ) : null}
-          <div className="ride-pills ride-tiles">
-            {hold ? (
-              <ReadoutTile label="Power" value={number(power)} unit="W" />
-            ) : (
-              <ReadoutTile
-                label="Heart rate"
-                value={number(current?.heartRate)}
-                unit="bpm"
-              />
-            )}
-            <ReadoutTile
-              label="Cadence"
-              value={number(current?.cadence)}
-              unit="rpm"
+      <div className="ride-live">
+        <div className="ride-live__chart" data-testid="ride-live-chart">
+          {state.plan.percent ? (
+            <WorkoutGraph
+              plan={state.plan}
+              percent={state.plan.percent}
+              ftp={state.ftp}
+              ride={{
+                samples: state.samples,
+                playhead: state.workoutSeconds + state.cooldownSeconds,
+              }}
+              compact
+              backdrop
             />
-            <ReadoutTile
-              label="Speed"
-              value={number(speedKmh, 1)}
-              unit="km/h"
-            />
-            <ReadoutTile
-              label="Distance"
-              value={
-                state.distance > 0 || last?.distance != null
-                  ? (state.distance / 1000).toFixed(2)
-                  : PLACEHOLDER
+          ) : null}
+        </div>
+        <div className="ride-grid">
+          <section aria-label="Ride readouts" className="ride-readouts">
+            <PowerDial
+              power={power}
+              target={targetWatts}
+              finished={state.phase === "finished"}
+              zone={zone}
+              heartRate={
+                hold
+                  ? {
+                      bpm: current?.heartRate ?? null,
+                      target: hold.targetBpm,
+                      scale: heartRateScale(
+                        thresholdHeartRate,
+                        hold.targetBpm - hold.adjustmentBpm,
+                      ),
+                    }
+                  : null
               }
-              unit="km"
+            />
+            {problem ? (
+              <p className="ride-hold-limit" role="status">
+                {HEART_RATE_PROBLEM_TEXT[problem]}
+              </p>
+            ) : null}
+            {!problem && hold && settleSecondsLeft > 0 ? (
+              <p className="ride-hold-limit" role="status">
+                {holdSettlingText(settleSecondsLeft)}
+              </p>
+            ) : null}
+            {!problem && hold?.limit ? (
+              <p className="ride-hold-limit" role="status">
+                {holdCeilingText(hold.ceilingWatts)}
+              </p>
+            ) : null}
+            <div className="ride-pills ride-tiles">
+              {hold ? (
+                <ReadoutTile label="Power" value={number(power)} unit="W" />
+              ) : (
+                <ReadoutTile
+                  label="Heart rate"
+                  value={number(current?.heartRate)}
+                  unit="bpm"
+                />
+              )}
+              <ReadoutTile
+                label="Cadence"
+                value={number(current?.cadence)}
+                unit="rpm"
+              />
+              <ReadoutTile
+                label="Speed"
+                value={number(speedKmh, 1)}
+                unit="km/h"
+              />
+              <ReadoutTile
+                label="Distance"
+                value={
+                  state.distance > 0 || last?.distance != null
+                    ? (state.distance / 1000).toFixed(2)
+                    : PLACEHOLDER
+                }
+                unit="km"
+              />
+            </div>
+          </section>
+          <div className="ride-side">
+            <CurrentLapCard
+              position={lapPosition(rows, currentRow)}
+              name={currentLapName}
+              target={
+                currentRow
+                  ? lapDescription(
+                      currentRow,
+                      hold
+                        ? heartRateZoneOfBpm(hold.targetBpm, thresholdHeartRate)
+                        : null,
+                      hold?.targetBpm ?? null,
+                    )
+                  : null
+              }
+              timeLeft={timeLeft}
+              finished={state.phase === "finished" && !discarded}
+              elapsed={formatClock(live.elapsedSeconds)}
+              toGo={formatClock(live.remainingSeconds)}
             />
           </div>
-        </section>
-        <div className="ride-side">
-          <CurrentLapCard
-            position={lapPosition(rows, currentRow)}
-            name={currentLapName}
-            target={
-              currentRow
-                ? lapDescription(
-                    currentRow,
-                    hold
-                      ? heartRateZoneOfBpm(hold.targetBpm, thresholdHeartRate)
-                      : null,
-                    hold?.targetBpm ?? null,
-                  )
-                : null
-            }
-            timeLeft={timeLeft}
-            finished={state.phase === "finished" && !discarded}
-            elapsed={formatClock(live.elapsedSeconds)}
-            toGo={formatClock(live.remainingSeconds)}
-          >
-            {state.plan.percent ? (
-              <WorkoutGraph
-                plan={state.plan}
-                percent={state.plan.percent}
-                ftp={state.ftp}
-                ride={{
-                  samples: state.samples,
-                  playhead: state.workoutSeconds + state.cooldownSeconds,
-                }}
-                compact
-              />
-            ) : null}
-          </CurrentLapCard>
-          <LapsCard
-            rows={rows}
-            open={lapsOpen}
-            onToggle={() => setLapsOpen((o) => !o)}
-            timeLeft={timeLeft}
-          />
         </div>
       </div>
+      <LapsCard
+        rows={rows}
+        open={lapsOpen}
+        onToggle={() => setLapsOpen((o) => !o)}
+        timeLeft={timeLeft}
+      />
       <SummaryStrip
         averagePower={number(live.averagePower)}
         workKj={live.averagePower === null ? null : live.workKj}

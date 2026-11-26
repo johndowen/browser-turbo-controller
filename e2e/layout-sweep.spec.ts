@@ -1666,17 +1666,19 @@ test("the Ride screen fits the width with the heart-rate line and its legend", a
   if (!box) throw new Error("graph has no box");
   await expect(async () => {
     await page.clock.runFor(2000);
-    for (let fraction = 0.0; fraction < 0.1; fraction += 0.001) {
-      await page.mouse.move(
-        box.x + box.width * fraction,
-        box.y + box.height / 2,
-      );
-      if (
-        (await page.getByRole("tooltip").allInnerTexts())
-          .join()
-          .includes("142 bpm")
-      )
-        return;
+    for (const row of [0.5, 0.1, 0.3, 0.7, 0.9]) {
+      for (let fraction = 0.0; fraction < 0.1; fraction += 0.001) {
+        await page.mouse.move(
+          box.x + box.width * fraction,
+          box.y + box.height * row,
+        );
+        if (
+          (await page.getByRole("tooltip").allInnerTexts())
+            .join()
+            .includes("142 bpm")
+        )
+          return;
+      }
     }
     throw new Error("no ridden second showed 142 bpm");
   }).toPass({ timeout: 30_000, intervals: [250, 500, 1000] });

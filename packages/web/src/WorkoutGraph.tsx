@@ -101,6 +101,7 @@ export function WorkoutGraph({
   onSelectStep,
   onDragStep,
   compact = false,
+  backdrop = false,
 }: {
   plan: Plan;
   percent: readonly number[];
@@ -110,6 +111,7 @@ export function WorkoutGraph({
   onSelectStep?: (step: number) => void;
   onDragStep?: (drag: StepDrag | null) => void;
   compact?: boolean;
+  backdrop?: boolean;
 }) {
   const {
     padLeft: PAD_LEFT,
@@ -335,6 +337,7 @@ export function WorkoutGraph({
         role="img"
         aria-label="Workout graph"
         className="wk-graph__svg"
+        preserveAspectRatio={backdrop ? "none" : undefined}
       >
         {gridLines.map((g) => (
           <g key={g}>
