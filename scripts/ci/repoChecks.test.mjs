@@ -20,7 +20,10 @@ describe("repo checks in CI", () => {
     assert.match(body, /name: Repo checks/);
     assert.match(body, /run: pnpm check:repo/);
     assert.match(body, /run: pnpm test:factory/);
-    assert.doesNotMatch(body, /\n {4}if:/);
+    assert.match(
+      body,
+      /\n {4}if: \$\{\{ needs\.scope\.outputs\.factory == 'true' \}\}/,
+    );
     assert.match(
       ci,
       /\non:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]/,
@@ -29,7 +32,7 @@ describe("repo checks in CI", () => {
 
   it('A test shows the "Repo checks" job is not a dependency of the deploy job or of the job the deploy waits on, so a failure in it cannot block a deploy.', () => {
     const deploy = job("deploy");
-    assert.match(deploy, /needs: gate/);
+    assert.match(deploy, /needs: \[scope, gate\]/);
     assert.doesNotMatch(deploy, /repo-checks/);
     assert.doesNotMatch(job("gate"), /repo-checks/);
     assert.doesNotMatch(job("smoke"), /repo-checks/);

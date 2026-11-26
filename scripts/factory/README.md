@@ -28,6 +28,16 @@ Where they run:
 
 `.sandcastle/.env` is per checkout: the loop reads the copy next to it (on Windows, the WSL clone's, not the Windows checkout's).
 
+## Factory paths and app paths
+
+One place says which paths count as which (`scripts/ci/scope.mjs`, tested in `scripts/ci/scope.test.mjs`). CI's `Scope` job and the pre-commit hook (`scripts/ci/precommit.mjs`) both read it.
+
+- **Factory:** `.sandcastle/`, `scripts/factory/`, `scripts/checks/`, `scripts/ci/`, `scripts/gardener/`, the gardener, pull-request-body and triage workflows, `.github/triage/`, `lefthook.yml`, `factory.settings.json`, the gitleaks files, `CLAUDE.md`, `docs/owner-rules.md`.
+- **Shared (runs everything):** `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.github/workflows/ci.yml`, `biome.json`, `knip.json`, `patches/`.
+- **App:** every other path.
+
+A factory-only change skips the app unit tests, the build, the browser shards and the deploy; an app-only change skips Repo checks and the factory tests. Type check, lint, dead code, audit and secret scan always run. "All checks passed" always reports and fails if a check that should have run did not. A diff that cannot be read runs everything. The door rule (`scripts/ci/door.mjs`) is unchanged.
+
 ## Sandboxes
 
 Agents run in the sandbox the [Sandcastle docs](https://github.com/mattpocock/sandcastle/blob/main/docs/guide/sandbox-providers.md) describe. The default depends on the OS, and `FACTORY_SANDBOX` in `.sandcastle/factory.env` overrides it:
@@ -164,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (156)
+#### factory (159)
 
 | File                                             | Reason               |
 | ------------------------------------------------ | -------------------- |
@@ -267,8 +277,11 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/ci/door.test.mjs`                       | factory process only |
 | `scripts/ci/pipeline.test.mjs`                   | factory process only |
 | `scripts/ci/pr-body.mjs`                         | factory process only |
+| `scripts/ci/precommit.mjs`                       | factory process only |
 | `scripts/ci/repoChecks.test.mjs`                 | factory process only |
 | `scripts/ci/run.mjs`                             | factory process only |
+| `scripts/ci/scope.mjs`                           | factory process only |
+| `scripts/ci/scope.test.mjs`                      | factory process only |
 | `scripts/ci/secret-scan.mjs`                     | factory process only |
 | `scripts/ci/secret-scan.test.mjs`                | factory process only |
 | `scripts/ci/smoke-check.mjs`                     | factory process only |

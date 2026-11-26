@@ -18,6 +18,31 @@ env:
   COMMIT: ${{ inputs.sha || github.sha }}
 
 jobs:
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+      factory: ${{ steps.scope.outputs.factory }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) BASE="$PR_BASE" ;;
+            workflow_dispatch) BASE="" ;;
+            *) BASE="$BEFORE" ;;
+          esac
+          node scripts/ci/scope.mjs outputs "$BASE" "$COMMIT" >> "$GITHUB_OUTPUT"
+
   typecheck:
     name: Type check
     runs-on: ubuntu-latest
@@ -36,6 +61,8 @@ jobs:
 
   test:
     name: Tests
+    needs: scope
+    if: ${{ needs.scope.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -63,6 +90,8 @@ jobs:
 
   build:
     name: Build
+    needs: scope
+    if: ${{ needs.scope.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -114,8 +143,8 @@ jobs:
 
   browser:
     name: Browser check
-    needs: browser-shard
-    if: ${{ always() }}
+    needs: [scope, browser-shard]
+    if: ${{ always() && needs.scope.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -123,6 +152,8 @@ jobs:
 
   browser-shard:
     name: Browser tests (shard ${{ matrix.shard }} of 4)
+    needs: scope
+    if: ${{ needs.scope.outputs.app == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -201,6 +232,8 @@ jobs:
 
   repo-checks:
     name: Repo checks
+    needs: scope
+    if: ${{ needs.scope.outputs.factory == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -221,6 +254,7 @@ jobs:
     name: All checks passed
     needs:
       [
+        scope,
         typecheck,
         test,
         build,
@@ -231,17 +265,24 @@ jobs:
         audit,
         secrets,
       ]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.COMMIT }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/ci/scope.mjs gate "${{ needs.scope.outputs.app }}" "${{ needs.scope.outputs.factory }}"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
 
   deploy:
     name: Deploy
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-    needs: gate
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.scope.outputs.app == 'true' }}
+    needs: [scope, gate]
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
     permissions:

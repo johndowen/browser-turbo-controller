@@ -38,6 +38,7 @@ describe("CI and the shared check list", () => {
     const listed = new Set([
       ...CHECKS.map((c) => c.job),
       "gate",
+      "scope",
       "browser",
       "repo-checks",
       "deploy",

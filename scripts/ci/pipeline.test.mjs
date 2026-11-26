@@ -19,7 +19,7 @@ describe("one pipeline on main", () => {
   it("one workflow runs on a push to `main`: the full CI first, then a deploy job that needs it, so a failed check means no deploy", () => {
     assert.match(ci, /push:\n {4}branches: \[main\]/);
     const d = job(ci, "deploy");
-    assert.match(d, /needs: gate/);
+    assert.match(d, /needs: \[scope, gate\]/);
     assert.match(
       job(ci, "gate"),
       /needs:[\s\S]*typecheck[\s\S]*browser[\s\S]*audit/,

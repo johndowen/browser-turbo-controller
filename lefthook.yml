@@ -3,7 +3,7 @@ pre-commit:
     secret-scan-staged:
       run: node scripts/ci/secret-scan.mjs --staged
     check:
-      run: pnpm check
+      run: node scripts/ci/precommit.mjs
 
 post-checkout:
   commands:

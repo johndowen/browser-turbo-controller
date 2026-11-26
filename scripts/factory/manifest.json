@@ -564,11 +564,23 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    "scripts/ci/precommit.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "scripts/ci/repoChecks.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
     "scripts/ci/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "scripts/ci/scope.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "scripts/ci/scope.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
