@@ -13,8 +13,8 @@
       "reason": "factory process only"
     },
     ".github/workflows/ci.yml": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "project",
+      "reason": "this project's own caller of the reusable factory workflows"
     },
     ".github/workflows/deploy.yml": {
       "class": "project",
@@ -37,8 +37,8 @@
       "reason": "factory process only"
     },
     ".github/workflows/gardener.yml": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "project",
+      "reason": "this project's own caller of the reusable factory workflows"
     },
     ".github/workflows/incidents.yml": {
       "class": "split",
@@ -57,20 +57,20 @@
       "reason": "belongs to the app's own product and delivery"
     },
     ".github/workflows/pr-body.yml": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "project",
+      "reason": "this project's own caller of the reusable factory workflows"
     },
     ".github/workflows/triage-idea.yml": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "project",
+      "reason": "this project's own caller of the reusable factory workflows"
     },
     ".gitleaks.toml": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     ".gitleaksignore": {
-      "class": "factory",
-      "reason": "factory process only"
+      "class": "project",
+      "reason": "this project's own record of fixtures in its history; the factory tree generates its own"
     },
     ".sandcastle/CODING_STANDARDS.md": {
       "class": "split",
