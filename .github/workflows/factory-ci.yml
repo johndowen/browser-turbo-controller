@@ -264,6 +264,12 @@ jobs:
           node-version: ${{ needs.config.outputs.nodeVersion }}
           cache: pnpm
       - run: ${{ fromJSON(needs.config.outputs.ci).install }}
+      - name: Install gitleaks (the extraction rehearsal scans the built tree)
+        env:
+          GITLEAKS_VERSION: 8.28.0
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          sudo mv gitleaks /usr/local/bin/gitleaks
       - name: Repo checks, with the extraction rehearsal when a factory file changed
         env:
           FACTORY_REHEARSAL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

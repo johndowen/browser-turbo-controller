@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import {
+  allowlistProblems,
   buildTree,
   factoryFiles,
   GENERATED_FILES,
@@ -23,7 +24,11 @@ import {
   readsOutside,
   rehearse,
   SOURCE_NOTE,
+  secretScan,
+  TREE_CI,
   testFilesIn,
+  treeProblems,
+  workflowProblems,
 } from "./rehearse.mjs";
 
 const realManifest = JSON.parse(
@@ -112,7 +117,8 @@ describe("the extraction rehearsal", () => {
       "abc123",
     );
     for (const [path, entry] of Object.entries(realManifest.files)) {
-      if (entry.class !== "factory") assert.ok(!existsSync(join(dest, path)));
+      if (entry.class !== "factory" && !GENERATED_FILES.includes(path))
+        assert.ok(!existsSync(join(dest, path)));
     }
   });
 
@@ -565,5 +571,92 @@ describe("the extraction rehearsal", () => {
       assert.deepEqual(run(clone), run(root));
       assert.ok(run(clone).includes("README.md"));
     });
+  });
+});
+
+describe("the built factory tree is clean", () => {
+  const build = () => {
+    const dest = mkdtempSync(join(tmpdir(), "tree-"));
+    buildTree({
+      manifest: realManifest,
+      readFile: (p) => readFileSync(join(repoRoot, p)),
+      dest,
+      commit: "abc123",
+      settings: repoSettings,
+    });
+    return dest;
+  };
+  const sh = (cmd, args, cwd) => {
+    const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it("holds only its own CI and workflows projects call", () => {
+    const tree = build();
+    assert.deepEqual(workflowProblems(tree), []);
+    for (const f of readdirSync(join(tree, ".github/workflows"))) {
+      const p = `.github/workflows/${f}`;
+      assert.ok(p === TREE_CI || /^factory-.*\.yml$/.test(f), p);
+    }
+  });
+
+  it("classes the project caller workflows as project and the reusable ones as factory", () => {
+    for (const f of ["ci", "gardener", "pr-body", "triage-idea"])
+      assert.equal(
+        realManifest.files[`.github/workflows/${f}.yml`].class,
+        "project",
+      );
+    for (const f of ["ci", "gardener", "pr-body", "smoke"])
+      assert.equal(
+        realManifest.files[`.github/workflows/factory-${f}.yml`].class,
+        "factory",
+      );
+  });
+
+  it("rejects a tree workflow that is not callable or names a missing file", () => {
+    const tree = build();
+    writeFileSync(
+      join(tree, ".github/workflows/own.yml"),
+      "on:\n  push:\njobs:\n  a:\n    uses: ./.github/workflows/deploy.yml\n",
+    );
+    assert.equal(workflowProblems(tree).length, 2);
+  });
+
+  it("has a root .gitignore for dependencies, build output and local environment files", () => {
+    const tree = build();
+    assert.deepEqual(
+      treeProblems(tree).filter((p) => /gitignore/.test(p)),
+      [],
+    );
+    writeFileSync(join(tree, ".gitignore"), "dist/\n");
+    assert.match(treeProblems(tree).join("\n"), /node_modules/);
+  });
+
+  it("scans clean with gitleaks, and still reports a new secret", () => {
+    const tree = build();
+    assert.deepEqual(secretScan(tree, sh), []);
+    const target = join(tree, "factory/scripts/factory/rehearse.mjs");
+    writeFileSync(
+      target,
+      `${readFileSync(target, "utf8")}\nconst api_key = "${["9f8e7d6c", "5b4a3928", "1706f5e4", "d3c2b1a0"].join("")}";\n`,
+    );
+    assert.equal(secretScan(tree, sh).length, 1);
+  });
+
+  it("allowlists only files in the tree, each with a reason, none from the app's history", () => {
+    const tree = build();
+    assert.deepEqual(allowlistProblems(tree), []);
+    const text = readFileSync(join(tree, ".gitleaksignore"), "utf8");
+    assert.doesNotMatch(text, /[0-9a-f]{40}|packages\//);
+    writeFileSync(
+      join(tree, ".gitleaksignore"),
+      "gone/file.ts:generic-api-key:1\n",
+    );
+    assert.equal(allowlistProblems(tree).length, 2);
+  });
+
+  it("runs the secret scan in the tree's CI", () => {
+    const text = readFileSync(join(build(), TREE_CI), "utf8");
+    assert.match(text, /gitleaks detect/);
   });
 });

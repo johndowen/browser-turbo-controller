@@ -85,11 +85,35 @@ export const NEUTRAL_BASELINE_PATH = inFactoryFolder(
 export const NEUTRAL_BASELINE =
   "# Glossary _Avoid_ terms already in the UI when the check was added. A project keeps its own baseline; this neutral one has none.\n";
 
+export const TREE_CI = ".github/workflows/tree-ci.yml";
+export const GITLEAKS_VERSION = "8.28.0";
+export const TREE_GITIGNORE = `node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+*.env.local
+`;
+export const TREE_ALLOWLIST = [
+  {
+    path: inFactoryFolder(".sandcastle/notify.test.ts"),
+    rule: "generic-api-key",
+    line: 83,
+    reason:
+      "Made-up token in the notification test, proving secrets are redacted. Not a real secret.",
+  },
+];
+export const treeGitleaksIgnore = (allow = TREE_ALLOWLIST) =>
+  allow.map((a) => `# ${a.reason}\n${a.path}:${a.rule}:${a.line}\n`).join("\n");
+
 export const GENERATED_FILES = [
   "README.md",
   "LICENSE",
   "package.json",
-  ".github/workflows/tree-ci.yml",
+  ".gitignore",
+  ".gitleaksignore",
+  TREE_CI,
   NEUTRAL_BASELINE_PATH,
 ];
 
@@ -138,6 +162,10 @@ export function packageManifest({ tests, files, settings, version }) {
 export function generatedFiles({ tests, files = [], settings, version }) {
   return {
     [NEUTRAL_BASELINE_PATH]: NEUTRAL_BASELINE,
+    ".gitignore": TREE_GITIGNORE,
+    ".gitleaksignore": treeGitleaksIgnore(
+      TREE_ALLOWLIST.filter((a) => files.includes(a.path)),
+    ),
     "README.md": `# software-factory
 
 The software factory: the loop, supervisor, gates, prompts, door rule, gardener, generic checks and shared workflows that a project installs at one exact version and configures through its own project config.
@@ -160,7 +188,7 @@ owner, except under a written agreement with the owner. No public licence
 applies to it.
 `,
     "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version }), null, 2)}\n`,
-    ".github/workflows/tree-ci.yml": `name: CI
+    [TREE_CI]: `name: CI
 on:
   push:
     branches: [main]
@@ -178,8 +206,94 @@ jobs:
       - run: npm install
       - name: Factory tests and the fixture project ticket
         run: npm test
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks detect --no-git --source . --redact
+        env:
+          GITLEAKS_VERSION: ${GITLEAKS_VERSION}
 `,
   };
+}
+
+export function workflowProblems(tree) {
+  const dir = join(tree, ".github/workflows");
+  if (!existsSync(dir)) return [];
+  const problems = [];
+  for (const f of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n))) {
+    const rel = `.github/workflows/${f}`;
+    const text = readFileSync(join(dir, f), "utf8");
+    if (rel !== TREE_CI && !/^\s{2}workflow_call:/m.test(text))
+      problems.push(
+        `${rel}: a workflow in the tree must be the tree's own CI or callable by projects only (workflow_call).`,
+      );
+    for (const m of text.matchAll(/\.github\/workflows\/[\w.-]+\.ya?ml/g))
+      if (!existsSync(join(tree, m[0])))
+        problems.push(`${rel}: refers to ${m[0]}, which is not in the tree.`);
+  }
+  return problems;
+}
+
+export function gitignoreProblems(tree) {
+  const path = join(tree, ".gitignore");
+  if (!existsSync(path))
+    return [".gitignore: the tree has no root .gitignore."];
+  const lines = readFileSync(path, "utf8").split("\n");
+  return [
+    ["node_modules/", "installed dependencies"],
+    ["dist/", "build output"],
+    [".env", "local environment files"],
+  ]
+    .filter(([l]) => !lines.includes(l))
+    .map(([l, w]) => `.gitignore: does not ignore ${w} (${l}).`);
+}
+
+export function allowlistProblems(tree) {
+  const path = join(tree, ".gitleaksignore");
+  if (!existsSync(path)) return [];
+  const lines = readFileSync(path, "utf8").split("\n");
+  const problems = [];
+  lines.forEach((line, i) => {
+    if (!line.trim() || line.startsWith("#")) return;
+    const file = line.split(":")[0];
+    if (/^[0-9a-f]{40}:/.test(line))
+      problems.push(`.gitleaksignore: "${line}" names a commit.`);
+    else if (!existsSync(join(tree, file)))
+      problems.push(`.gitleaksignore: "${file}" is not a file in the tree.`);
+    if (!lines[i - 1]?.startsWith("# "))
+      problems.push(`.gitleaksignore: "${line}" has no one-line reason.`);
+  });
+  return problems;
+}
+
+export function secretScan(tree, run = sh) {
+  const r = run(
+    "gitleaks",
+    ["detect", "--no-git", "--source", ".", "--redact", "--no-banner"],
+    tree,
+  );
+  return r.status === 0
+    ? []
+    : [`gitleaks reports a finding in the built tree:\n${r.out.slice(-1500)}`];
+}
+
+export function treeProblems(tree, run = sh) {
+  const ci = existsSync(join(tree, TREE_CI))
+    ? readFileSync(join(tree, TREE_CI), "utf8")
+    : "";
+  return [
+    ...workflowProblems(tree),
+    ...gitignoreProblems(tree),
+    ...allowlistProblems(tree),
+    ...(/gitleaks/.test(ci)
+      ? []
+      : [`${TREE_CI}: does not run the secret scan.`]),
+    ...secretScan(tree, run),
+  ];
 }
 
 export function buildTree({
@@ -352,6 +466,8 @@ export function rehearse({
     version: process.env.FACTORY_VERSION,
   });
   out(`built ${files.length} files at ${tree} from ${commit}`);
+  const treeBad = treeProblems(tree);
+  if (treeBad.length) return { ok: false, error: treeBad.join("\n") };
   const own = new Set(files);
   const app = join(work, "app");
   const kept = execFileSync("git", ["ls-files"], {
