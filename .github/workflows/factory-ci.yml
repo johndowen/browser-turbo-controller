@@ -353,7 +353,7 @@ jobs:
       - run: ${{ fromJSON(needs.config.outputs.ci).commands.build }}
       - id: playwright
         run: echo "version=$(${{ fromJSON(needs.config.outputs.ci).exec }} playwright-core --version)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: chromium-cache
         with:
           path: ~/.cache/ms-playwright
