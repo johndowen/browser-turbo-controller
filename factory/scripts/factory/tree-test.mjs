@@ -18,6 +18,15 @@ export function fixtureFile(rel) {
   return existsSync(inTree) ? inTree : rel;
 }
 
+export function shippedFixtureFile(rel) {
+  const path = fixtureFile(rel);
+  if (!existsSync(path))
+    throw new Error(
+      `${rel} is not shipped in the built tree's fixture project`,
+    );
+  return path;
+}
+
 export function assembleProject({ tree, dest }) {
   cpSync(tree, dest, {
     recursive: true,

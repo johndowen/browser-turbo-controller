@@ -5,7 +5,7 @@ import {
   precommitCommands,
   readProjectConfig,
 } from "../../factory/scripts/config/projectConfig.mjs";
-import { fixtureFile } from "../../factory/scripts/factory/tree-test.mjs";
+import { shippedFixtureFile } from "../../factory/scripts/factory/tree-test.mjs";
 import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
 
 const config = readProjectConfig("factory.settings.json");
@@ -49,9 +49,9 @@ describe("this app's own config reproduces today's behaviour", () => {
   });
 });
 
-describe("the fixture project config differs from this app's and is found through fixtureFile", () => {
+describe("the fixture project config differs from this app's and is found through shippedFixtureFile", () => {
   it("reads the fixture config shipped with the tree", () => {
-    const path = fixtureFile("factory.settings.json");
+    const path = shippedFixtureFile("factory.settings.json");
     assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });

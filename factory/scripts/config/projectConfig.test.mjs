@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { fixtureFile } from "../factory/tree-test.mjs";
+import { shippedFixtureFile } from "../factory/tree-test.mjs";
 import { stepsFor } from "../factory/verify-export.mjs";
 import {
   parseProjectConfig,
@@ -120,9 +120,9 @@ describe("the factory core", () => {
   });
 });
 
-describe("the fixture project config is found through fixtureFile", () => {
+describe("the fixture project config is found through shippedFixtureFile", () => {
   it("reads the fixture config shipped with the tree", () => {
-    const path = fixtureFile("factory.settings.json");
+    const path = shippedFixtureFile("factory.settings.json");
     assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });

@@ -16,6 +16,7 @@ import {
   FIXTURE_PROJECT,
   fixtureFile,
   runTreeTests,
+  shippedFixtureFile,
 } from "./tree-test.mjs";
 
 const made = [];
@@ -105,6 +106,23 @@ describe("fixtureFile", () => {
       assert.equal(fixtureFile("a.json"), `${FIXTURE_PROJECT}/a.json`);
       process.chdir(merged);
       assert.equal(fixtureFile("a.json"), "a.json");
+    } finally {
+      process.chdir(here);
+    }
+  });
+});
+
+describe("shippedFixtureFile", () => {
+  it("fails for a file the tree does not ship", () => {
+    const here = process.cwd();
+    const tree = miniTree({ [`${FIXTURE_PROJECT}/a.json`]: "{}\n" });
+    try {
+      process.chdir(tree);
+      assert.equal(shippedFixtureFile("a.json"), `${FIXTURE_PROJECT}/a.json`);
+      assert.throws(
+        () => shippedFixtureFile("CLAUDE-missing.md"),
+        /not shipped/,
+      );
     } finally {
       process.chdir(here);
     }
