@@ -55,5 +55,24 @@
       ".sandcastle/CODING_STANDARDS.md",
       ".sandcastle/UX_STANDARD.md"
     ]
+  },
+  "treeReview": {
+    "privateNames": [
+      "johndowen",
+      "browser-turbo",
+      "Riders?",
+      "Spotify",
+      "Apple Music",
+      "intervals\\.icu",
+      "Ride File",
+      "Rides?"
+    ],
+    "allowed": {
+      "factory/scripts/checks/glossary-baseline.txt": "Baseline data copied from the app's glossary check; replaced by the project's own baseline on install.",
+      "factory/scripts/checks/ownerRules.test.mjs": "Tests that a project-only rule stays with the project and out of the factory rules.",
+      "factory/scripts/checks/runner.test.mjs": "Fixture owner login used as test data.",
+      "factory/scripts/factory/settings.test.mjs": "Fixture owner login used as test data.",
+      "factory/scripts/port/incidents.test.mjs": "Fixture owner login used as test data."
+    }
   }
 }

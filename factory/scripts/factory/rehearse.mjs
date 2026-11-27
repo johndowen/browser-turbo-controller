@@ -95,37 +95,25 @@ This tree is built by the extraction rehearsal from the repository that hosts th
 
 \`npm install\` then \`npm test\`. The tests include the fixture project's ticket run end to end with a fake tracker, agent and GitHub client, so they need no network, tracker or agent.
 
-Licence: MIT.
+Licence: proprietary, all rights reserved (see \`LICENSE\`). This is a private product for the owner's own projects; it is not published. Release notes are written for those projects.
 `,
-    LICENSE: `MIT License
+    LICENSE: `PROPRIETARY NOTICE
 
-Copyright (c) software-factory authors
+Copyright (c) the owner of this repository. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+This software is private and confidential. It is not licensed for use,
+copying, modification, distribution or publication by anyone other than the
+owner, except under a written agreement with the owner. No public licence
+applies to it.
 `,
     "package.json": `${JSON.stringify(
       {
         name: "software-factory",
         version: "0.0.0",
         description: "The software factory, built from its source commit.",
-        license: "MIT",
+        license: "UNLICENSED",
         private: true,
+        publishConfig: { access: "restricted" },
         type: "module",
         engines: { node: ">=22" },
         scripts: { test: testCommand },
