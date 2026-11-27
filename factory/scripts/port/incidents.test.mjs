@@ -88,7 +88,7 @@ describe("incidents", () => {
     assert.equal(r.action, "opened");
     assert.match(github.issues[0].body, /post-deploy smoke check/);
     const ci = pipelineText();
-    assert.match(ci, /incidents-cli\.mjs smoke/);
+    assert.match(ci, /incidents-cli\.mjs" smoke/);
     const cli = readFileSync("factory/scripts/port/incidents-cli.mjs", "utf8");
     assert.match(cli, /smokeCheck/);
   });

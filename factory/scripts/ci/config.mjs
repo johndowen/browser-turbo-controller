@@ -17,6 +17,13 @@ export const COMMAND_IDS = [
   "factoryTests",
 ];
 
+export const PACKAGE_MANAGERS = {
+  pnpm: { exec: "pnpm exec", cache: "pnpm" },
+  npm: { exec: "npx", cache: "npm" },
+  yarn: { exec: "yarn", cache: "yarn" },
+  bun: { exec: "bunx", cache: "" },
+};
+
 export function ciConfigProblem(text, file = "factory.settings.json") {
   let settings;
   try {
@@ -27,6 +34,8 @@ export function ciConfigProblem(text, file = "factory.settings.json") {
   const ci = settings?.ci;
   if (!ci || typeof ci !== "object")
     return `${file} has no ci section (ci.commands, ci.install, ci.nodeVersion).`;
+  if (!Object.hasOwn(PACKAGE_MANAGERS, ci.packageManager))
+    return `${file} ci.packageManager must be one of ${Object.keys(PACKAGE_MANAGERS).join(", ")}.`;
   if (typeof ci.install !== "string" || ci.install.trim() === "")
     return `${file} ci.install must be a command.`;
   if (!Number.isInteger(ci.nodeVersion) || ci.nodeVersion < 1)
@@ -56,7 +65,8 @@ export function readCiConfig(file = "factory.settings.json") {
   const text = readFileSync(file, "utf8");
   const problem = ciConfigProblem(text, file);
   if (problem) throw new Error(problem);
-  return JSON.parse(text).ci;
+  const ci = JSON.parse(text).ci;
+  return { ...ci, exec: PACKAGE_MANAGERS[ci.packageManager].exec };
 }
 
 export function outputLines(ci) {
@@ -66,6 +76,7 @@ export function outputLines(ci) {
     `shards=${JSON.stringify(shards)}`,
     `shardCount=${ci.browserShards}`,
     `nodeVersion=${ci.nodeVersion}`,
+    `cache=${PACKAGE_MANAGERS[ci.packageManager].cache}`,
     `liveSiteUrl=${ci.liveSiteUrl}`,
   ];
 }

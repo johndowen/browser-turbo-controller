@@ -2,6 +2,7 @@
   "securityOwner": "fixture-owner",
   "ci": {
     "nodeVersion": 20,
+    "packageManager": "npm",
     "install": "npm ci",
     "liveSiteUrl": "https://fixture.example.test",
     "browserShards": 2,

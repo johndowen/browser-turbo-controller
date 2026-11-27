@@ -134,7 +134,7 @@ describe("the door rule", () => {
   it("is read by the pull request body workflow through pr-body.mjs, which imports door.mjs", () => {
     assert.match(
       text("factory-pr-body.yml"),
-      /node factory\/scripts\/ci\/pr-body\.mjs --check/,
+      /node "\$FACTORY_DIR\/scripts\/ci\/pr-body\.mjs" --check/,
     );
     assert.match(
       readFileSync("factory/scripts/ci/pr-body.mjs", "utf8"),

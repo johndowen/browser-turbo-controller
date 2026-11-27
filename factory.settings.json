@@ -15,6 +15,7 @@
   ],
   "ci": {
     "nodeVersion": 22,
+    "packageManager": "pnpm",
     "install": "pnpm install --frozen-lockfile",
     "liveSiteUrl": "https://browser-turbo-controller.vercel.app",
     "browserShards": 4,
@@ -27,13 +28,13 @@
       "lint": "pnpm lint",
       "deadCode": "pnpm dead-code",
       "unit": "pnpm test:coverage",
-      "coverageSummary": "node factory/scripts/ci/coverage-summary.mjs packages/core packages/web",
+      "coverageSummary": "node \"$FACTORY_DIR/scripts/ci/coverage-summary.mjs\" packages/core packages/web",
       "build": "pnpm build",
       "pwa": "pnpm verify:pwa",
       "e2e": "pnpm test:e2e",
       "shots": "pnpm shots",
-      "audit": "node factory/scripts/ci/audit.mjs",
-      "secrets": "node factory/scripts/ci/secret-scan.mjs",
+      "audit": "node \"$FACTORY_DIR/scripts/ci/audit.mjs\"",
+      "secrets": "node \"$FACTORY_DIR/scripts/ci/secret-scan.mjs\"",
       "repoChecks": "pnpm check:repo",
       "factoryTests": "pnpm test:factory"
     }

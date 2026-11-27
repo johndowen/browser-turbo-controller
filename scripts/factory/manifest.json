@@ -740,6 +740,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/ci/standaloneWorkflows.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/ci/secret-scan.test.mjs": {
       "class": "factory",
       "reason": "factory process only"

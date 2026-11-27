@@ -72,7 +72,7 @@ describe("CI and the shared check list", () => {
     assert.ok(jobText("scope"), "ci.yml has no scope job");
     assert.ok(
       jobText("gate", callerText()).includes(
-        "factory/scripts/ci/scope.mjs gate",
+        `"$FACTORY_DIR/scripts/ci/scope.mjs" gate`,
       ),
     );
   });

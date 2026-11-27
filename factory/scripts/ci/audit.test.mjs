@@ -34,7 +34,7 @@ describe("audit exception", () => {
     assert.match(
       JSON.parse(readFileSync("factory.settings.json", "utf8")).ci.commands
         .audit,
-      /node factory\/scripts\/ci\/audit\.mjs/,
+      /node "\$FACTORY_DIR\/scripts\/ci\/audit\.mjs"/,
     );
     assert.match(factoryCi(), /commands\.audit/);
     assert.match(ci, /push:\n {4}branches: \[main\]/);

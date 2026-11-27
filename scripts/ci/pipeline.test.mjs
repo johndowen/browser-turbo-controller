@@ -137,6 +137,6 @@ describe("one pipeline on main", () => {
     const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
     assert.doesNotMatch(workflow, /workflow_run/);
     assert.match(workflow, /schedule:/);
-    assert.match(pipelineText(), /incidents-cli\.mjs smoke/);
+    assert.match(pipelineText(), /incidents-cli\.mjs" smoke/);
   });
 });
