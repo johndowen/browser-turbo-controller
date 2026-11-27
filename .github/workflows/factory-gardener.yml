@@ -1,0 +1,33 @@
+name: Factory gardener
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: Path of the project config the commands are read from
+        type: string
+        required: false
+        default: factory.settings.json
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GARDENER_ASSIGNEE: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: config
+        run: node factory/scripts/ci/config.mjs outputs "${{ inputs.config }}" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.config.outputs.nodeVersion }}
+          cache: pnpm
+      - run: ${{ fromJSON(steps.config.outputs.ci).install }}
+      - run: gh label create gardener --description "Opened by the scheduled gardener run" --force
+      - run: gh label create dead-code --description "Found by the scheduled dead-code run" --force
+      - run: node factory/scripts/gardener/run.mjs --file-tickets

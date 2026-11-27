@@ -1,0 +1,1 @@
+For identity, accounts or stored data add bullets `- new:`, `- returning:`, `- expired:`, `- revoked:` for the Rider lifecycle, each with `test: <test against the fake>` or `n/a: <reason>`; the fake must be able to play every state.

@@ -33,6 +33,6 @@ jobs:
         with:
           node-version: 22
       - if: github.event_name == 'pull_request'
-        run: node scripts/port/apply.mjs --dry-run
+        run: node factory/scripts/port/apply.mjs --dry-run
       - if: github.event_name != 'pull_request'
-        run: node scripts/port/apply.mjs
+        run: node factory/scripts/port/apply.mjs

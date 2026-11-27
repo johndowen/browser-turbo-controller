@@ -14,7 +14,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-const FACTORY = new URL("./factory.mjs", import.meta.url).pathname;
+const FACTORY = new URL(
+  "../../factory/scripts/factory/factory.mjs",
+  import.meta.url,
+).pathname;
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
@@ -125,7 +128,12 @@ esac`,
     });
     const loop = spawn(
       "node",
-      ["-e", "setInterval(() => {}, 1000)", "tsx", ".sandcastle/supervise.ts"],
+      [
+        "-e",
+        "setInterval(() => {}, 1000)",
+        "tsx",
+        "factory/.sandcastle/supervise.ts",
+      ],
       { cwd: work, detached: true, stdio: "ignore" },
     );
     const exited = new Promise((r) => loop.on("exit", r));
@@ -324,7 +332,10 @@ describe("the other verbs do what the scripts did", () => {
     assert.match(factory(work, ["ship"]).stderr, /behind origin\/main/);
   });
   it("ship never pushes main and decides the door from the diff", () => {
-    const src = readFileSync(join(import.meta.dirname, "ship.mjs"), "utf8");
+    const src = readFileSync(
+      join(import.meta.dirname, "../../factory/scripts/factory/ship.mjs"),
+      "utf8",
+    );
     assert.match(src, /HEAD:refs\/heads\/\$\{branch\}/);
     assert.match(src, /"--decide", "origin\/main"/);
     assert.match(src, /startsWith\("merge:"\)/);
@@ -402,7 +413,7 @@ describe("one command, nothing host specific", () => {
 describe("factory logs verb and status age", () => {
   it("prints the log and reports the age of the newest progress line", async () => {
     const { appendFactoryLog, newestProgressAgeSeconds, readFactoryLog } =
-      await import("./factorylog.mjs");
+      await import("../../factory/scripts/factory/factorylog.mjs");
     const file = join(mkdtempSync(join(tmpdir(), "flog-")), "f.log");
     appendFactoryLog({ type: "start", step: "implementer", ticket: "1" }, file);
     appendFactoryLog(
@@ -437,7 +448,9 @@ describe("factory logs verb and status age", () => {
       seen += d;
     });
     await new Promise((r) => setTimeout(r, 500));
-    const { appendFactoryLog } = await import("./factorylog.mjs");
+    const { appendFactoryLog } = await import(
+      "../../factory/scripts/factory/factorylog.mjs"
+    );
     appendFactoryLog({ type: "output", step: "x", text: "later" }, file);
     await new Promise((r) => setTimeout(r, 1000));
     child.kill();

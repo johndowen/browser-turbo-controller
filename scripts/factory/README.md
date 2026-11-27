@@ -1,26 +1,26 @@
 # Factory commands
 
-Every developer runs their own factory, on their own machine, for the tickets assigned to them. One command drives it, `pnpm factory <verb>` (`node scripts/factory/factory.mjs <verb>`), the same on WSL, Linux, macOS and a cloud host. It needs only Node on the `PATH` (no login shell, no Windows wrapper). Add `--json` to any verb to print one JSON object (`verb`, `ok`, `error`, `data`, `output`) instead of text; every verb exits non-zero on failure.
+Every developer runs their own factory, on their own machine, for the tickets assigned to them. One command drives it, `pnpm factory <verb>` (`node factory/scripts/factory/factory.mjs <verb>`), the same on WSL, Linux, macOS and a cloud host. It needs only Node on the `PATH` (no login shell, no Windows wrapper). Add `--json` to any verb to print one JSON object (`verb`, `ok`, `error`, `data`, `output`) instead of text; every verb exits non-zero on failure.
 
-| Verb                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `launch`                         | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do. `--resume` waits for Docker and starts only if no loop runs; `--install-supervision` (`--print` to show it) adds the `@reboot` cron entry that resumes it after a reboot.                                                                                                                                                                                                        |
-| `status`                         | A verdict line first (see below), why the last run ended, each ticket's outcome (which gate failed) and the final browser suite result, then the checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets the next launch would pick up.                                                                                                                                                                                                                                 |
-| `group <feature/name> <tickets>` | Groups tickets to a branch (see Grouping).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `verify [ref]`                   | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise.                                                                                                                                                                                                                                                                                                                                                                             |
-| `ship [--dry-run]`               | Pushes the feature branch to origin and opens (or updates) its pull request into `main`, with a body in the pr template (`scripts/ci/pr-body.mjs`, checked by the "Pull request body" workflow). Never pushes to `main`. `--open-only` stops once the pull request is open. Otherwise it waits for CI up to `SHIP_CI_LIMIT_SECONDS` (default 900), then stops without merging and exits non-zero, merges a two-way door when green, and notifies you (`SHIP_NOTIFY_CMD`, else a desktop notification) of merged, held or red. |
-| `branch <name>`                  | Creates `feature/<name>` and its worktree (`<checkout>-wt`) off `main`, installs dependencies and creates the group label. Refuses `main`, a `security/` name and a branch that exists. `branch --security <name>` makes a `security/<name>` lane.                                                                                                                                                                                                                                                                            |
-| `stop`                           | Ends this checkout's loop and removes its sandbox containers. Unmerged ticket branches and the feature branch are left alone.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `sync`                           | Merges `origin/main` into the feature branch when it is behind, does nothing when it is not, and on a conflict names the conflicting files and leaves the branch as it was.                                                                                                                                                                                                                                                                                                                                                   |
-| `doctor`                         | Checks Docker, the sandbox image, agent auth, gitleaks and the browser libraries, and names each missing prerequisite with the one thing to do about it.                                                                                                                                                                                                                                                                                                                                                                      |
+| Verb                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `launch`                         | Starts the loop detached. It stops with a `preflight:` line if the token, branch, working tree or sandbox is not ready, and says what to do. `--resume` waits for Docker and starts only if no loop runs; `--install-supervision` (`--print` to show it) adds the `@reboot` cron entry that resumes it after a reboot.                                                                                                                                                                                                                |
+| `status`                         | A verdict line first (see below), why the last run ended, each ticket's outcome (which gate failed) and the final browser suite result, then the checkout's branch and sandbox, your human queue, whether the loop is running, its latest log, and the tickets the next launch would pick up.                                                                                                                                                                                                                                         |
+| `group <feature/name> <tickets>` | Groups tickets to a branch (see Grouping).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `verify [ref]`                   | Runs `pnpm check`, `pnpm build` and `pnpm test:e2e` on a clean export of the ref (default `HEAD`): in the image on Docker, on the host otherwise.                                                                                                                                                                                                                                                                                                                                                                                     |
+| `ship [--dry-run]`               | Pushes the feature branch to origin and opens (or updates) its pull request into `main`, with a body in the pr template (`factory/scripts/ci/pr-body.mjs`, checked by the "Pull request body" workflow). Never pushes to `main`. `--open-only` stops once the pull request is open. Otherwise it waits for CI up to `SHIP_CI_LIMIT_SECONDS` (default 900), then stops without merging and exits non-zero, merges a two-way door when green, and notifies you (`SHIP_NOTIFY_CMD`, else a desktop notification) of merged, held or red. |
+| `branch <name>`                  | Creates `feature/<name>` and its worktree (`<checkout>-wt`) off `main`, installs dependencies and creates the group label. Refuses `main`, a `security/` name and a branch that exists. `branch --security <name>` makes a `security/<name>` lane.                                                                                                                                                                                                                                                                                    |
+| `stop`                           | Ends this checkout's loop and removes its sandbox containers. Unmerged ticket branches and the feature branch are left alone.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `sync`                           | Merges `origin/main` into the feature branch when it is behind, does nothing when it is not, and on a conflict names the conflicting files and leaves the branch as it was.                                                                                                                                                                                                                                                                                                                                                           |
+| `doctor`                         | Checks Docker, the sandbox image, agent auth, gitleaks and the browser libraries, and names each missing prerequisite with the one thing to do about it.                                                                                                                                                                                                                                                                                                                                                                              |
 
-**The verdict line.** `status` opens, and `launch` ends, with one line about this checkout's loop: `WORKING: <agent> on #<ticket>`, `DONE: ready to ship` (or the pull request link once one exists), or `STOPPED: <the error line>`. Each run's log is named `~/sandcastle-run-<branch>-<time>.log`, and `status` and `launch` read only this checkout's latest one and report RUNNING only for a loop started from this checkout's folder. The ticket list is headed `next launch would pick up:` because it previews the next launch. The verdict comes from `scripts/factory/verdict.mjs`, tested in `verdict.test.mjs`.
+**The verdict line.** `status` opens, and `launch` ends, with one line about this checkout's loop: `WORKING: <agent> on #<ticket>`, `DONE: ready to ship` (or the pull request link once one exists), or `STOPPED: <the error line>`. Each run's log is named `~/sandcastle-run-<branch>-<time>.log`, and `status` and `launch` read only this checkout's latest one and report RUNNING only for a loop started from this checkout's folder. The ticket list is headed `next launch would pick up:` because it previews the next launch. The verdict comes from `factory/scripts/factory/verdict.mjs`, tested in `verdict.test.mjs`.
 
-**Shipping at the end.** A loop that ends with every ticket done and its merge passed runs `ship --open-only` itself: it pushes the feature branch and opens or updates the pull request. It ships nothing, and the log's `Ship:` line (shown in the `DONE:` verdict) says why, when the loop failed, the branch is behind `origin/main`, or it has nothing beyond `origin/main`. Set `FACTORY_SHIP=off` in the environment or `.sandcastle/factory.env` to stop after merging. The decision is `.sandcastle/shipDecision.ts`; the rule that the factory never pushes `main` is the `factory-push` check (`scripts/checks/pushRules.mjs`).
+**Shipping at the end.** A loop that ends with every ticket done and its merge passed runs `ship --open-only` itself: it pushes the feature branch and opens or updates the pull request. It ships nothing, and the log's `Ship:` line (shown in the `DONE:` verdict) says why, when the loop failed, the branch is behind `origin/main`, or it has nothing beyond `origin/main`. Set `FACTORY_SHIP=off` in the environment or `.sandcastle/factory.env` to stop after merging. The decision is `factory/.sandcastle/shipDecision.ts`; the rule that the factory never pushes `main` is the `factory-push` check (`factory/scripts/checks/pushRules.mjs`).
 
 Where they run:
 
-**Settings in new worktrees.** A worktree gets `.sandcastle/.env` and `.sandcastle/factory.env` as links to the main checkout's copies from the lefthook `post-checkout` hook (`scripts/factory/link-settings.mjs`, installed by `pnpm install`); a file the worktree already has is kept. Run `node scripts/factory/link-settings.mjs` to link by hand. Preflight names the main checkout's `.env` and an `ln -sf` command when the worktree's lacks a token it has.
+**Settings in new worktrees.** A worktree gets `.sandcastle/.env` and `.sandcastle/factory.env` as links to the main checkout's copies from the lefthook `post-checkout` hook (`factory/scripts/factory/link-settings.mjs`, installed by `pnpm install`); a file the worktree already has is kept. Run `node factory/scripts/factory/link-settings.mjs` to link by hand. Preflight names the main checkout's `.env` and an `ln -sf` command when the worktree's lacks a token it has.
 
 - **Any host:** from the checkout, usually a feature worktree made with `pnpm factory branch <name>`: `pnpm factory launch`. On macOS launch from a normal terminal (or `! pnpm factory launch` in Claude Code), not from a shell that is already sandboxed, because macOS cannot nest Seatbelt sandboxes. `launch` keeps the Mac awake (`caffeinate -i`) while the loop runs. Closing the lid still sleeps it unless it is on power with an external display.
 - **Windows:** run everything inside WSL2, against the clone at `~/projects/browser-turbo-controller`.
@@ -28,19 +28,29 @@ Where they run:
 
 `.sandcastle/.env` is per checkout: the loop reads the copy next to it (on Windows, the WSL clone's, not the Windows checkout's).
 
+## Factory paths and app paths
+
+One place says which paths count as which (`factory/scripts/ci/scope.mjs`, tested in `factory/scripts/ci/scope.test.mjs`). CI's `Scope` job and the pre-commit hook (`factory/scripts/ci/precommit.mjs`) both read it.
+
+- **Factory:** `.sandcastle/`, `scripts/factory/`, `scripts/checks/`, `scripts/ci/`, `scripts/gardener/`, the gardener, pull-request-body and triage workflows, `.github/triage/`, `lefthook.yml`, `factory.settings.json`, the gitleaks files, `CLAUDE.md`, `docs/owner-rules.md`.
+- **Shared (runs everything):** `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.github/workflows/ci.yml`, `biome.json`, `knip.json`, `patches/`.
+- **App:** every other path.
+
+A factory-only change skips the app unit tests, the build, the browser shards and the deploy; an app-only change skips Repo checks and the factory tests. Type check, lint, dead code, audit and secret scan always run. "All checks passed" always reports and fails if a check that should have run did not. A diff that cannot be read runs everything. The door rule (`factory/scripts/ci/door.mjs`) is unchanged.
+
 ## Sandboxes
 
 Agents run in the sandbox the [Sandcastle docs](https://github.com/mattpocock/sandcastle/blob/main/docs/guide/sandbox-providers.md) describe. The default depends on the OS, and `FACTORY_SANDBOX` in `.sandcastle/factory.env` overrides it:
 
-| Sandbox    | Default on | What it needs on the host                                                                                                                                                                                                                  |
-| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `seatbelt` | macOS      | macOS 14+, and the tools the agents use: Node 22, pnpm via corepack (`corepack enable pnpm`), `claude`, `gh`, `jq`, `git`, and Playwright's Chromium (`pnpm exec playwright install chromium`).                                            |
-| `bwrap`    | (opt in)   | Bubblewrap (`sudo apt install bubblewrap`; on Ubuntu 24.04+ the AppArmor fix preflight prints) and the same tools as `seatbelt`.                                                                                                           |
-| `docker`   | elsewhere  | Docker Desktop (with WSL integration on Windows) and the image `sandcastle:browser-turbo-controller`, built from `.sandcastle/Dockerfile` with `pnpm exec sandcastle docker build-image --image-name sandcastle:browser-turbo-controller`. |
+| Sandbox    | Default on | What it needs on the host                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seatbelt` | macOS      | macOS 14+, and the tools the agents use: Node 22, pnpm via corepack (`corepack enable pnpm`), `claude`, `gh`, `jq`, `git`, and Playwright's Chromium (`pnpm exec playwright install chromium`).                                                                                                                                                                                                                                                 |
+| `bwrap`    | (opt in)   | Bubblewrap (`sudo apt install bubblewrap`; on Ubuntu 24.04+ the AppArmor fix preflight prints) and the same tools as `seatbelt`.                                                                                                                                                                                                                                                                                                                |
+| `docker`   | elsewhere  | Docker Desktop (with WSL integration on Windows) and the image `sandcastle:browser-turbo-controller`, built from the layers under `factory/.sandcastle/image` (base, the stack named by `imageStack` in `factory.settings.json`, and the optional `imageProjectLayer`; compose with `node factory/.sandcastle/image/compose.mjs > Dockerfile`) with `pnpm exec sandcastle docker build-image --image-name sandcastle:browser-turbo-controller`. |
 
 A native sandbox (`seatbelt`, `bwrap`) runs your own tools with a fresh, private home, so the agents cannot see your `claude` or `gh` logins: they use the tokens in `.sandcastle/.env`. Each agent gets its own pnpm store and its own browser-test port. The Playwright browsers are shared read-only. Two Seatbelt fixes live in the repo: a pnpm patch to Sandcastle lets Chromium register its own Mach services, and each sandbox gets a writable temp dir for Claude Code (`CLAUDE_CODE_TMPDIR`). Docker on a Mac does not work (the planner sees the Mac's `node_modules`), so keep `seatbelt` there. Homebrew's pnpm cannot switch to the pinned version inside the sandbox, so corepack's pnpm must come first on `PATH`; `launch` runs `corepack enable`, and preflight says so if it is wrong.
 
-A collaborator on a repo in someone else's personal account cannot use a fine-grained token there: use a classic token with the `repo` scope (see `.sandcastle/.env.example`). Preflight checks that the token can read this repo's issues.
+A collaborator on a repo in someone else's personal account cannot use a fine-grained token there: use a classic token with the `repo` scope (see `factory/.sandcastle/.env.example`). Preflight checks that the token can read this repo's issues.
 
 ## Which tickets a factory picks up
 
@@ -54,27 +64,27 @@ Agent filters should include `no:assignee`, so a ticket assigned to a person alw
 
 **Security lane.** Tickets labelled `security` belong to the one security owner named in `factory.settings.json` (`securityOwner`, a login; hand over by changing that line; a missing or invalid value fails `pnpm check:repo`). The default filter leaves them out, so a feature factory never picks them up. The owner runs them between features with `FACTORY_FILTER="assignee:@me label:security"` on a fresh `security/<name>` branch made with `pnpm factory branch --security <name>`, shipped with `ship` and a pull request, then discarded once merged. Preflight refuses a filter that could match `security` tickets on a `feature/*` branch, or non-security tickets on a `security/*` branch. They count against the owner's human limit of 8.
 
-Every ticket a factory files (a follow-up for an unmet criterion, a defect found in review, a human check) is assigned to the developer the factory runs for, so it stays in their queue. Each developer has their own human queue: at most 8 open `ready-for-human` tickets assigned to them (`humanLimit` in `scripts/gardener/plan.mjs`).
+Every ticket a factory files (a follow-up for an unmet criterion, a defect found in review, a human check) is assigned to the developer the factory runs for, so it stays in their queue. Each developer has their own human queue: at most 8 open `ready-for-human` tickets assigned to them (`humanLimit` in `factory/scripts/gardener/plan.mjs`).
 
 ## Gardener
 
-A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core`, `packages/web`, `api`, `e2e`, `live` and `scripts`), and files one `ready-for-agent` ticket per violation (at most `filedPerRunLimit` in `scripts/gardener/plan.mjs` per run, saying how many findings it left unfiled; the tickets are ungrouped, so no factory starts them until a person groups them), labelled `gardener`; all dead-code findings share one grouped ticket, also labelled `dead-code`. A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 8 are open, and otherwise holds it back and says so.
+A scheduled run (`.github/workflows/gardener.yml`, Mondays, or run it by hand) runs the repo checks (`pnpm check:repo`) and the dead-code report (knip, over `packages/core`, `packages/web`, `api`, `e2e`, `live` and `scripts`), and files one `ready-for-agent` ticket per violation (at most `filedPerRunLimit` in `factory/scripts/gardener/plan.mjs` per run, saying how many findings it left unfiled; the tickets are ungrouped, so no factory starts them until a person groups them), labelled `gardener`; all dead-code findings share one grouped ticket, also labelled `dead-code`. A violation that already has an open ticket gets no second one. A run with no violations opens nothing and says so. Should a violation ever need a human, the run labels it `ready-for-human` only while fewer than 8 are open, and otherwise holds it back and says so.
 
-`pnpm gardener` lists the violations without filing anything; `node scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings with the fix for each, exits non-zero when there are any, and runs in `pnpm check` and in CI on every pull request, so an unneeded export fails the pull request that adds it. `ignoreExportsUsedInFile` in `knip.json` is `false`: an export used only inside its own file is reported with the fix "remove the export".
+`pnpm gardener` lists the violations without filing anything; `node factory/scripts/gardener/run.mjs --file-tickets` files them. `pnpm dead-code` lists only the dead-code findings with the fix for each, exits non-zero when there are any, and runs in `pnpm check` and in CI on every pull request, so an unneeded export fails the pull request that adds it. `ignoreExportsUsedInFile` in `knip.json` is `false`: an export used only inside its own file is reported with the fix "remove the export".
 
 To declare an export intentionally public or an entry point once, add it to `knip.json`: a file under `entry`, or `"ignoreIssues": {"<file>": ["exports"]}`. It is then never reported.
 
 ## The final check is the CI check
 
-`pnpm ci:all` (`scripts/ci/run.mjs`) runs every check that gates production, from the one list in `scripts/ci/checks.mjs`: type check, lint, unit tests with coverage, build, installable-app check, the whole end-to-end suite, the whole screenshot suite, dependency audit and the secret scan over the full history. The merge step and `verify` run it, and CI's jobs run the same commands (`scripts/ci/checks.test.mjs` fails if the two differ). The secret scan needs `gitleaks` on `PATH` (the Docker image has it; rebuild the image after pulling this change; on the host, `brew install gitleaks`) and a full, not shallow, clone. Preflight reports a missing gitleaks. `verify` runs the scan from the checkout (it needs `.git`, which its `git archive` copy lacks); if gitleaks is only in the Docker image, as in WSL with `pnpm factory verify`, it copies the binary out of the image for that run. The scan uses `.gitleaks.toml`: gitleaks' built-in rules plus a `token-keys` rule for a committed `TOKEN_KEYS=<version>:<44 base64 characters>`; placeholders like `TOKEN_KEYS=1:<base64>` and `process.env.TOKEN_KEYS` do not match. `scripts/ci/secret-scan.test.mjs` (in `pnpm test:factory`) tests the rule in throwaway repos, and skips when gitleaks is absent. `.gitleaksignore` entries still apply.
+`pnpm ci:all` (`factory/scripts/ci/run.mjs`) runs every check that gates production, from the one list in `factory/scripts/ci/checks.mjs`: type check, lint, unit tests with coverage, build, installable-app check, the whole end-to-end suite, the whole screenshot suite, dependency audit and the secret scan over the full history. The merge step and `verify` run it, and CI's jobs run the same commands (`factory/scripts/ci/checks.test.mjs` fails if the two differ). The secret scan needs `gitleaks` on `PATH` (the Docker image has it; rebuild the image after pulling this change; on the host, `brew install gitleaks`) and a full, not shallow, clone. Preflight reports a missing gitleaks. `verify` runs the scan from the checkout (it needs `.git`, which its `git archive` copy lacks); if gitleaks is only in the Docker image, as in WSL with `pnpm factory verify`, it copies the binary out of the image for that run. The scan uses `.gitleaks.toml`: gitleaks' built-in rules plus a `token-keys` rule for a committed `TOKEN_KEYS=<version>:<44 base64 characters>`; placeholders like `TOKEN_KEYS=1:<base64>` and `process.env.TOKEN_KEYS` do not match. `factory/scripts/ci/secret-scan.test.mjs` (in `pnpm test:factory`) tests the rule in throwaway repos, and skips when gitleaks is absent. `.gitleaksignore` entries still apply.
 
 ## Stage gates
 
-After a ticket's review, `.sandcastle/gates.ts` runs each registered stage gate and gives the ticket a verdict. Gates decide only from verifiable facts, never from matching wording in text (check `gate-facts`). The one gate, `red-before-green`, runs every new or changed test file against the code before the change and fails if one passes there; its message names how many files it checked and which passed. A failed ticket goes back to the implementer with the reasons, up to `FACTORY_GATE_RETRIES` times (default 2), then is reported as failed and not merged. Verdicts (`verdict #<ticket> <gate> PASS|FAIL: <reason>`) appear in the loop log and under `verdicts:` in `status`. To add a gate, add a `{ name, check }` object to the `gates` list in `gates.ts`; the loop needs no change.
+After a ticket's review, `factory/.sandcastle/gates.ts` runs each registered stage gate and gives the ticket a verdict. Gates decide only from verifiable facts, never from matching wording in text (check `gate-facts`). The one gate, `red-before-green`, runs every new or changed test file against the code before the change and fails if one passes there; its message names how many files it checked and which passed. A failed ticket goes back to the implementer with the reasons, up to `FACTORY_GATE_RETRIES` times (default 2), then is reported as failed and not merged. Verdicts (`verdict #<ticket> <gate> PASS|FAIL: <reason>`) appear in the loop log and under `verdicts:` in `status`. To add a gate, add a `{ name, check }` object to the `gates` list in `gates.ts`; the loop needs no change.
 
 ## Sandbox limit
 
-The loop runs at most `DEFAULT_MAX_SANDBOXES` (`.sandcastle/concurrency.ts`, 4) sandboxes at once, and always fewer than the CPU count Docker reports. Override with `FACTORY_MAX_SANDBOXES` in `.sandcastle/factory.env`. Tickets over the limit wait and start as others finish. `status` shows `sandboxes: N running, M waiting`.
+The loop runs at most `DEFAULT_MAX_SANDBOXES` (`factory/.sandcastle/concurrency.ts`, 4) sandboxes at once, and always fewer than the CPU count Docker reports. Override with `FACTORY_MAX_SANDBOXES` in `.sandcastle/factory.env`. Tickets over the limit wait and start as others finish. `status` shows `sandboxes: N running, M waiting`.
 
 ## Spotify song lookup
 
@@ -82,7 +92,7 @@ Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastl
 
 ## Smoke check
 
-`.sandcastle/smoke.ts` drives the loop (plan, implement, review, every registered gate, merge) over a fixture ticket with a stub agent, in `pnpm test:factory` (so in `pnpm check` and CI) and in the loop's own preflight (a failure prints `smoke: stage <name> broke: prompt <file>: argument <X> is empty`). A prompt argument left empty or unpassed, or a gate that throws, fails it by name. Run it alone with `pnpm exec tsx .sandcastle/smoke.ts`.
+`factory/.sandcastle/smoke.ts` drives the loop (plan, implement, review, every registered gate, merge) over a fixture ticket with a stub agent, in `pnpm test:factory` (so in `pnpm check` and CI) and in the loop's own preflight (a failure prints `smoke: stage <name> broke: prompt <file>: argument <X> is empty`). A prompt argument left empty or unpassed, or a gate that throws, fails it by name. Run it alone with `pnpm exec tsx factory/.sandcastle/smoke.ts`.
 
 ## The final browser suite and the host
 
@@ -90,17 +100,17 @@ On Docker the loop's final browser suite runs each shard inside the sandbox imag
 
 ## Writing a fake secret in a test
 
-The pre-commit hook (`lefthook.yml`) runs `node scripts/ci/secret-scan.mjs --staged`: the same scan and `.gitleaks.toml` as CI, over the staged changes, so a token-like value is refused (with its file and line) before it enters history. Write a fake secret as a clearly fake, low-entropy placeholder (`"fake-token"`, `TOKEN_KEYS=1:<base64>`) or build it when the test runs (`randomBytes(32).toString("base64")`). Never type a realistic key next to a key-like name, and never add a `.gitleaksignore` entry or a rule for it.
+The pre-commit hook (`lefthook.yml`) runs `node factory/scripts/ci/secret-scan.mjs --staged`: the same scan and `.gitleaks.toml` as CI, over the staged changes, so a token-like value is refused (with its file and line) before it enters history. Write a fake secret as a clearly fake, low-entropy placeholder (`"fake-token"`, `TOKEN_KEYS=1:<base64>`) or build it when the test runs (`randomBytes(32).toString("base64")`). Never type a realistic key next to a key-like name, and never add a `.gitleaksignore` entry or a rule for it.
 
 ## The factory starts the next branch itself
 
 `pnpm factory next` is what runs when a branch has shipped and the factory is idle. It finds the `feature/*` branch whose grouped tickets are `ready-for-agent`, unblocked and not `security`, picks by priority (P0 first to P3), creates its worktree with `branch` and runs `launch` there. It does nothing while a loop runs, never starts `main` or a security lane, and ends with one log line when nothing is ready. After three failed starts in a row it stops and notifies the owner once (`pnpm factory next --reset` clears the count).
 
-**Daily cap.** `FACTORY_DAILY_OUTPUT_TOKENS` (in `.sandcastle/factory.env`; default 5000000) caps output tokens per day, read from `~/factory-usage.json`. At the cap no new branch starts and the owner is notified once that day. Logic in `scripts/factory/next.mjs`, tests in `next.test.mjs`.
+**Daily cap.** `FACTORY_DAILY_OUTPUT_TOKENS` (in `.sandcastle/factory.env`; default 5000000) caps output tokens per day, read from `~/factory-usage.json`. At the cap no new branch starts and the owner is notified once that day. Logic in `factory/scripts/factory/next.mjs`, tests in `next.test.mjs`.
 
 ## The factory log
 
-One log, `~/factory.log` (`FACTORY_LOG` overrides), append only; every line is `<time> <type> <step> <#ticket> [kind] <text>`. Types: `start` (the loop writes one for every step before it launches it, so a step that never begins still shows), `progress` and `output` (anything else). A **progress line** is a `progress` line with a kind: `command` (a command result), `commit`, `test` (a test or gate result) or `end` (the outcome of a step). `pnpm factory logs` prints it, `pnpm factory logs --follow` follows it, and `status` reports the age of the newest progress line. Code in `.sandcastle/factoryLog.ts` and `scripts/factory/factorylog.mjs`.
+One log, `~/factory.log` (`FACTORY_LOG` overrides), append only; every line is `<time> <type> <step> <#ticket> [kind] <text>`. Types: `start` (the loop writes one for every step before it launches it, so a step that never begins still shows), `progress` and `output` (anything else). A **progress line** is a `progress` line with a kind: `command` (a command result), `commit`, `test` (a test or gate result) or `end` (the outcome of a step). `pnpm factory logs` prints it, `pnpm factory logs --follow` follows it, and `status` reports the age of the newest progress line. Code in `factory/.sandcastle/factoryLog.ts` and `factory/scripts/factory/factorylog.mjs`.
 
 ## Watchdog
 
@@ -129,11 +139,11 @@ The supervisor reports to systemd (`WatchdogSec=600`) while the log makes progre
 
 ## What lives in Port
 
-Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blueprint, adopted from the one already in Port), `scorecard.json` (repository health) and `checks.json` (limits for the scheduled check). Change a file there and merge to `main`; the `Port apply` workflow runs `scripts/port/apply.mjs`, which changes only what differs and deletes no entity. The `Port factory check` workflow runs every 15 minutes and fails when a factory's heartbeat is older than three intervals, its last progress is past its limit, or it was requested and never registered. Both read `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` from repo secrets and stop with a message naming the missing one. Never put the values in the repo or in output. To read an apply failure, find the line `Port <method> <path> failed with status <code>: <reason>` in the `Port apply` run log: the text after the code is Port's own reason (credentials show as `[redacted]`), and the run exits non-zero. A 422 usually means a value is not on a closed list in the blueprint or a field is wrong; `stage` and `status` carry lists in `port/ticketResolution.json` that must include every value `.sandcastle/portReporter.ts` and `main.ts` send (a test checks this). To run the apply by hand, export `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` (never print them) and run `node scripts/port/apply.mjs` from the repo root; running it again changes nothing.
+Port's set-up for the factory lives in `port/`: `ticketResolution.json` (the blueprint, adopted from the one already in Port), `scorecard.json` (repository health) and `checks.json` (limits for the scheduled check). Change a file there and merge to `main`; the `Port apply` workflow runs `factory/scripts/port/apply.mjs`, which changes only what differs and deletes no entity. The `Port factory check` workflow runs every 15 minutes and fails when a factory's heartbeat is older than three intervals, its last progress is past its limit, or it was requested and never registered. Both read `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` from repo secrets and stop with a message naming the missing one. Never put the values in the repo or in output. To read an apply failure, find the line `Port <method> <path> failed with status <code>: <reason>` in the `Port apply` run log: the text after the code is Port's own reason (credentials show as `[redacted]`), and the run exits non-zero. A 422 usually means a value is not on a closed list in the blueprint or a field is wrong; `stage` and `status` carry lists in `port/ticketResolution.json` that must include every value `factory/.sandcastle/portReporter.ts` and `main.ts` send (a test checks this). To run the apply by hand, export `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` (never print them) and run `node factory/scripts/port/apply.mjs` from the repo root; running it again changes nothing.
 
 ## What the factory sends to Port
 
-Put `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` in `.sandcastle/.env` (the copy preflight reads, a link included); every launch, restart and resume picks them up, and a value already in the environment wins. When they are set, each factory sends records to the `ticketResolution` blueprint from `.sandcastle/portReporter.ts`. Without them it logs one line at start, sends nothing, and `status` says sending is off. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
+Put `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` in `.sandcastle/.env` (the copy preflight reads, a link included); every launch, restart and resume picks them up, and a value already in the environment wins. When they are set, each factory sends records to the `ticketResolution` blueprint from `factory/.sandcastle/portReporter.ts`. Without them it logs one line at start, sends nothing, and `status` says sending is off. A Port outage, bad credential or timeout is logged once and never fails or delays a ticket. Fields are allow-listed in code; ticket bodies, Rider data, tokens and secrets are never sent.
 
 Factory record (`factory-<id>`), written at start, every 300 seconds (`HEARTBEAT_SECONDS`) and when the factory stops cleanly: `factory_id` (which factory), `machine` (where it runs), `branch` (the feature it builds), `status` (running or stopped), `stage` and `ticket_number` (what it is doing now), `started_at`, `finished_at`, `last_heartbeat` (is it alive) `last_progress_time` (is it stuck) and `build_log_url` (where to read the factory log, allowed but not yet sent).
 
@@ -143,18 +153,439 @@ Ticket record (`ticket-<number>-<factory id>`), written when a ticket ends: the 
 
 What counts as a failure: a failing production health check (the live site does not answer successfully within the time limit, or does not serve the deployed commit), or a `fix` pull request merged within 24 hours of a production deploy with a green PR check (a change failure for that deploy, with no incident and no effect on time to restore). A failed "CI and deploy" run is not a failure: a red run never deploys, so production is unaffected and it is rework.
 
-Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-agent`), assigned to the repository owner, through `scripts/port/incidents-cli.mjs`, using only the workflow token and the public site address (no Port credential). The health check is the smoke check's own check. It runs after each deploy (the smoke job of `.github/workflows/ci.yml`) and on a schedule (`.github/workflows/incidents.yml`, every `HEALTH_CHECK_INTERVAL_MINUTES` minutes). The first failing check opens one incident that records the live commit; the first passing check after it adds a comment with the minutes from the first failure to that pass (the time to restore) and closes it. A change failure from a late `fix` pull request is a `change-failure` label and a comment on that pull request.
+Incidents are recorded as GitHub issues labelled `incident` (never `ready-for-agent`), assigned to the repository owner, through `factory/scripts/port/incidents-cli.mjs`, using only the workflow token and the public site address (no Port credential). The health check is the smoke check's own check. It runs after each deploy (the smoke job of `.github/workflows/ci.yml`) and on a schedule (`.github/workflows/incidents.yml`, every `HEALTH_CHECK_INTERVAL_MINUTES` minutes). The first failing check opens one incident that records the live commit; the first passing check after it adds a comment with the minutes from the first failure to that pass (the time to restore) and closes it. A change failure from a late `fix` pull request is a `change-failure` label and a comment on that pull request.
 
 ## Where each check runs
 
-| Check                                                                                         | Pre-commit | Merger | Final browser suite | CI                      |
-| --------------------------------------------------------------------------------------------- | ---------- | ------ | ------------------- | ----------------------- |
-| `pnpm check:repo` and `pnpm test:factory` (the repo's guardrails and the factory's tests)     | yes        | yes    | no                  | yes, job "Repo checks"  |
-| The CI check list in `scripts/ci/checks.mjs` (type check, lint, tests, build, audit, secrets) | no         | yes    | no                  | yes, the deploy gate    |
-| The whole browser suite (`pnpm test:e2e`)                                                     | no         | yes    | yes, in the image   | yes, the browser shards |
+| Check                                                                                                 | Pre-commit | Merger | Final browser suite | CI                      |
+| ----------------------------------------------------------------------------------------------------- | ---------- | ------ | ------------------- | ----------------------- |
+| `pnpm check:repo` and `pnpm test:factory` (the repo's guardrails and the factory's tests)             | yes        | yes    | no                  | yes, job "Repo checks"  |
+| The CI check list in `factory/scripts/ci/checks.mjs` (type check, lint, tests, build, audit, secrets) | no         | yes    | no                  | yes, the deploy gate    |
+| The whole browser suite (`pnpm test:e2e`)                                                             | no         | yes    | yes, in the image   | yes, the browser shards |
 
 The loop no longer runs the CI check list on the host after the final browser suite: those checks ran in the merger and run again in the pull request's CI, and `pnpm verify:pwa` and `pnpm shots` need a browser the host may lack. "Repo checks" is not part of the deploy gate, so a failure in factory-only code or a repo rule never blocks a production deploy.
 
 ## Agent run records
 
-Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) appends one line to `~/factory-runs.jsonl` (`FACTORY_AGENT_RUNS` overrides): ticket (or null), role, attempt, input, output, cache read and cache write tokens summed from the agent's own session file, cost in USD (tokens times the per-model rate in `.sandcastle/agentRuns.ts`), duration, outcome. A run that fails, times out or hits the usage limit is recorded with what its session spent. No Rider data and no secrets are in a record. `pnpm factory status` and the end-of-run summary print the totals per ticket, per role, and per no-ticket role; the Port ticket record reads the same totals.
+Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) appends one line to `~/factory-runs.jsonl` (`FACTORY_AGENT_RUNS` overrides): ticket (or null), role, attempt, input, output, cache read and cache write tokens summed from the agent's own session file, cost in USD (tokens times the per-model rate in `factory/.sandcastle/agentRuns.ts`), duration, outcome. A run that fails, times out or hits the usage limit is recorded with what its session spent. No Rider data and no secrets are in a record. `pnpm factory status` and the end-of-run summary print the totals per ticket, per role, and per no-ticket role; the Port ticket record reads the same totals.
+
+## File classes
+
+Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
+
+<!-- factory-manifest:start -->
+#### factory (195)
+
+| File                                                                   | Reason               |
+| ---------------------------------------------------------------------- | -------------------- |
+| `.github/triage/PROMPT.md`                                             | factory process only |
+| `.github/workflows/ci.yml`                                             | factory process only |
+| `.github/workflows/factory-ci.yml`                                     | factory process only |
+| `.github/workflows/factory-gardener.yml`                               | factory process only |
+| `.github/workflows/factory-pr-body.yml`                                | factory process only |
+| `.github/workflows/factory-smoke.yml`                                  | factory process only |
+| `.github/workflows/gardener.yml`                                       | factory process only |
+| `.github/workflows/pr-body.yml`                                        | factory process only |
+| `.github/workflows/triage-idea.yml`                                    | factory process only |
+| `.gitleaksignore`                                                      | factory process only |
+| `.sandcastle/main.ts`                                                  | factory process only |
+| `factory/.sandcastle/.env.example`                                     | factory process only |
+| `factory/.sandcastle/agentRuns.ts`                                     | factory process only |
+| `factory/.sandcastle/branchPullRequest.test.ts`                        | factory process only |
+| `factory/.sandcastle/branchPullRequest.ts`                             | factory process only |
+| `factory/.sandcastle/browserSuite.test.ts`                             | factory process only |
+| `factory/.sandcastle/browserSuite.ts`                                  | factory process only |
+| `factory/.sandcastle/concurrency.test.ts`                              | factory process only |
+| `factory/.sandcastle/concurrency.ts`                                   | factory process only |
+| `factory/.sandcastle/factoryLog.test.ts`                               | factory process only |
+| `factory/.sandcastle/factoryLog.ts`                                    | factory process only |
+| `factory/.sandcastle/factorySetting.ts`                                | factory process only |
+| `factory/.sandcastle/fixtureProject.test.ts`                           | factory process only |
+| `factory/.sandcastle/gates.ts`                                         | factory process only |
+| `factory/.sandcastle/group.ts`                                         | factory process only |
+| `factory/.sandcastle/grouping.test.ts`                                 | factory process only |
+| `factory/.sandcastle/grouping.ts`                                      | factory process only |
+| `factory/.sandcastle/image/agent.Dockerfile`                           | factory process only |
+| `factory/.sandcastle/image/base.Dockerfile`                            | factory process only |
+| `factory/.sandcastle/image/compose.mjs`                                | factory process only |
+| `factory/.sandcastle/image/stacks/node.Dockerfile`                     | factory process only |
+| `factory/.sandcastle/keeper.test.ts`                                   | factory process only |
+| `factory/.sandcastle/keeper.ts`                                        | factory process only |
+| `factory/.sandcastle/loop.test.ts`                                     | factory process only |
+| `factory/.sandcastle/loop.ts`                                          | factory process only |
+| `factory/.sandcastle/notify.test.ts`                                   | factory process only |
+| `factory/.sandcastle/notify.ts`                                        | factory process only |
+| `factory/.sandcastle/outcome.test.ts`                                  | factory process only |
+| `factory/.sandcastle/outcome.ts`                                       | factory process only |
+| `factory/.sandcastle/portEnv.test.ts`                                  | factory process only |
+| `factory/.sandcastle/portEnv.ts`                                       | factory process only |
+| `factory/.sandcastle/portReporter.ts`                                  | factory process only |
+| `factory/.sandcastle/preflight.test.ts`                                | factory process only |
+| `factory/.sandcastle/preflight.ts`                                     | factory process only |
+| `factory/.sandcastle/projectHooks.ts`                                  | factory process only |
+| `factory/.sandcastle/prompts/browser-fix.md`                           | factory process only |
+| `factory/.sandcastle/prompts/implement.md`                             | factory process only |
+| `factory/.sandcastle/prompts/merge.md`                                 | factory process only |
+| `factory/.sandcastle/prompts/plan.md`                                  | factory process only |
+| `factory/.sandcastle/prompts/review.md`                                | factory process only |
+| `factory/.sandcastle/promptSlots.ts`                                   | factory process only |
+| `factory/.sandcastle/prWatch.test.ts`                                  | factory process only |
+| `factory/.sandcastle/prWatch.ts`                                       | factory process only |
+| `factory/.sandcastle/ready-issues.sh`                                  | factory process only |
+| `factory/.sandcastle/ready-issues.ts`                                  | factory process only |
+| `factory/.sandcastle/readyFilter.test.ts`                              | factory process only |
+| `factory/.sandcastle/readyFilter.ts`                                   | factory process only |
+| `factory/.sandcastle/sandbox-kind.ts`                                  | factory process only |
+| `factory/.sandcastle/sandbox.test.ts`                                  | factory process only |
+| `factory/.sandcastle/sandbox.ts`                                       | factory process only |
+| `factory/.sandcastle/secretScan.test.ts`                               | factory process only |
+| `factory/.sandcastle/secretScan.ts`                                    | factory process only |
+| `factory/.sandcastle/shipDecision.test.ts`                             | factory process only |
+| `factory/.sandcastle/shipDecision.ts`                                  | factory process only |
+| `factory/.sandcastle/smoke.test.ts`                                    | factory process only |
+| `factory/.sandcastle/smoke.ts`                                         | factory process only |
+| `factory/.sandcastle/supervise.ts`                                     | factory process only |
+| `factory/.sandcastle/supervisor.test.ts`                               | factory process only |
+| `factory/.sandcastle/supervisor.ts`                                    | factory process only |
+| `factory/.sandcastle/trackedFiles.test.ts`                             | factory process only |
+| `factory/.sandcastle/trackedFiles.ts`                                  | factory process only |
+| `factory/.sandcastle/usageLimit.test.ts`                               | factory process only |
+| `factory/.sandcastle/usageLimit.ts`                                    | factory process only |
+| `factory/.sandcastle/watchdog.test.ts`                                 | factory process only |
+| `factory/.sandcastle/watchdog.ts`                                      | factory process only |
+| `factory/OWNER_RULES.md`                                               | factory process only |
+| `factory/scripts/checks/boundaries.mjs`                                | factory process only |
+| `factory/scripts/checks/boundaryRules.mjs`                             | factory process only |
+| `factory/scripts/checks/boundaryRules.test.mjs`                        | factory process only |
+| `factory/scripts/checks/callPaths.mjs`                                 | factory process only |
+| `factory/scripts/checks/callPaths.test.mjs`                            | factory process only |
+| `factory/scripts/checks/checks.mjs`                                    | factory process only |
+| `factory/scripts/checks/checks.test.mjs`                               | factory process only |
+| `factory/scripts/checks/comments.mjs`                                  | factory process only |
+| `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
+| `factory/scripts/checks/factoryLayer.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
+| `factory/scripts/checks/glossary-baseline.txt`                         | factory process only |
+| `factory/scripts/checks/guardrails.json`                               | factory process only |
+| `factory/scripts/checks/guardrails.mjs`                                | factory process only |
+| `factory/scripts/checks/notifyRules.mjs`                               | factory process only |
+| `factory/scripts/checks/notifyRules.test.mjs`                          | factory process only |
+| `factory/scripts/checks/outcomeRules.mjs`                              | factory process only |
+| `factory/scripts/checks/outcomeRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/ownerRules.mjs`                                | factory process only |
+| `factory/scripts/checks/ownerRules.test.mjs`                           | factory process only |
+| `factory/scripts/checks/platforms.mjs`                                 | factory process only |
+| `factory/scripts/checks/platforms.test.mjs`                            | factory process only |
+| `factory/scripts/checks/pushRules.mjs`                                 | factory process only |
+| `factory/scripts/checks/pushRules.test.mjs`                            | factory process only |
+| `factory/scripts/checks/references.mjs`                                | factory process only |
+| `factory/scripts/checks/run.mjs`                                       | factory process only |
+| `factory/scripts/checks/runner.mjs`                                    | factory process only |
+| `factory/scripts/checks/runner.test.mjs`                               | factory process only |
+| `factory/scripts/checks/secretRules.mjs`                               | factory process only |
+| `factory/scripts/checks/secretRules.test.mjs`                          | factory process only |
+| `factory/scripts/checks/storageRules.mjs`                              | factory process only |
+| `factory/scripts/checks/storageRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/unsafe-baseline.txt`                           | factory process only |
+| `factory/scripts/checks/unsafe.mjs`                                    | factory process only |
+| `factory/scripts/ci/audit-exceptions.json`                             | factory process only |
+| `factory/scripts/ci/audit.mjs`                                         | factory process only |
+| `factory/scripts/ci/audit.test.mjs`                                    | factory process only |
+| `factory/scripts/ci/checks.mjs`                                        | factory process only |
+| `factory/scripts/ci/checks.test.mjs`                                   | factory process only |
+| `factory/scripts/ci/config.mjs`                                        | factory process only |
+| `factory/scripts/ci/coverage-summary.mjs`                              | factory process only |
+| `factory/scripts/ci/door.mjs`                                          | factory process only |
+| `factory/scripts/ci/door.test.mjs`                                     | factory process only |
+| `factory/scripts/ci/fixtures/other-project/factory.settings.json`      | factory process only |
+| `factory/scripts/ci/pipeline.test.mjs`                                 | factory process only |
+| `factory/scripts/ci/pr-body.mjs`                                       | factory process only |
+| `factory/scripts/ci/precommit.mjs`                                     | factory process only |
+| `factory/scripts/ci/repoChecks.test.mjs`                               | factory process only |
+| `factory/scripts/ci/reusableWorkflows.test.mjs`                        | factory process only |
+| `factory/scripts/ci/run.mjs`                                           | factory process only |
+| `factory/scripts/ci/scope.mjs`                                         | factory process only |
+| `factory/scripts/ci/scope.test.mjs`                                    | factory process only |
+| `factory/scripts/ci/secret-scan.mjs`                                   | factory process only |
+| `factory/scripts/ci/secret-scan.test.mjs`                              | factory process only |
+| `factory/scripts/ci/smoke-check.mjs`                                   | factory process only |
+| `factory/scripts/ci/smoke-check.test.mjs`                              | factory process only |
+| `factory/scripts/ci/workflowText.mjs`                                  | factory process only |
+| `factory/scripts/config/fixtures/npm-project/factory.settings.json`    | factory process only |
+| `factory/scripts/config/fixtures/npm-project/package.json`             | factory process only |
+| `factory/scripts/config/fixtures/python-project/factory.settings.json` | factory process only |
+| `factory/scripts/config/projectConfig.mjs`                             | factory process only |
+| `factory/scripts/dead-code/findings.mjs`                               | factory process only |
+| `factory/scripts/dead-code/findings.test.mjs`                          | factory process only |
+| `factory/scripts/dead-code/fixtures.test.mjs`                          | factory process only |
+| `factory/scripts/dead-code/knip.mjs`                                   | factory process only |
+| `factory/scripts/dead-code/report.mjs`                                 | factory process only |
+| `factory/scripts/factory/branch.mjs`                                   | factory process only |
+| `factory/scripts/factory/doctor.mjs`                                   | factory process only |
+| `factory/scripts/factory/factory.mjs`                                  | factory process only |
+| `factory/scripts/factory/factorylog.mjs`                               | factory process only |
+| `factory/scripts/factory/factorylog.test.mjs`                          | factory process only |
+| `factory/scripts/factory/group.mjs`                                    | factory process only |
+| `factory/scripts/factory/install-deps.mjs`                             | factory process only |
+| `factory/scripts/factory/install-deps.test.mjs`                        | factory process only |
+| `factory/scripts/factory/install-supervision.test.mjs`                 | factory process only |
+| `factory/scripts/factory/keeper.mjs`                                   | factory process only |
+| `factory/scripts/factory/keeper.test.mjs`                              | factory process only |
+| `factory/scripts/factory/launch.mjs`                                   | factory process only |
+| `factory/scripts/factory/link-settings.mjs`                            | factory process only |
+| `factory/scripts/factory/link-settings.test.mjs`                       | factory process only |
+| `factory/scripts/factory/logs.mjs`                                     | factory process only |
+| `factory/scripts/factory/next.mjs`                                     | factory process only |
+| `factory/scripts/factory/next.test.mjs`                                | factory process only |
+| `factory/scripts/factory/rehearse.mjs`                                 | factory process only |
+| `factory/scripts/factory/rehearse.test.mjs`                            | factory process only |
+| `factory/scripts/factory/report.mjs`                                   | factory process only |
+| `factory/scripts/factory/settings.mjs`                                 | factory process only |
+| `factory/scripts/factory/settings.test.mjs`                            | factory process only |
+| `factory/scripts/factory/ship.mjs`                                     | factory process only |
+| `factory/scripts/factory/ship.test.mjs`                                | factory process only |
+| `factory/scripts/factory/status.mjs`                                   | factory process only |
+| `factory/scripts/factory/stop.mjs`                                     | factory process only |
+| `factory/scripts/factory/stream-run.mjs`                               | factory process only |
+| `factory/scripts/factory/stream-run.test.mjs`                          | factory process only |
+| `factory/scripts/factory/sync.mjs`                                     | factory process only |
+| `factory/scripts/factory/verdict.mjs`                                  | factory process only |
+| `factory/scripts/factory/verdict.test.mjs`                             | factory process only |
+| `factory/scripts/factory/verify-export.mjs`                            | factory process only |
+| `factory/scripts/factory/verify-export.test.mjs`                       | factory process only |
+| `factory/scripts/factory/verify.mjs`                                   | factory process only |
+| `factory/scripts/gardener/plan.mjs`                                    | factory process only |
+| `factory/scripts/gardener/plan.test.mjs`                               | factory process only |
+| `factory/scripts/gardener/run.mjs`                                     | factory process only |
+| `factory/scripts/port/apply.mjs`                                       | factory process only |
+| `factory/scripts/port/client.mjs`                                      | factory process only |
+| `factory/scripts/port/drift.mjs`                                       | factory process only |
+| `factory/scripts/port/export.mjs`                                      | factory process only |
+| `factory/scripts/port/incidents-cli.mjs`                               | factory process only |
+| `factory/scripts/port/incidents.mjs`                                   | factory process only |
+| `factory/scripts/port/incidents.test.mjs`                              | factory process only |
+| `factory/scripts/port/liveTicketResolution.fixture.json`               | factory process only |
+| `factory/scripts/port/port.test.mjs`                                   | factory process only |
+| `factory/scripts/port/stale.mjs`                                       | factory process only |
+| `factory/scripts/port/teardown.mjs`                                    | factory process only |
+| `lefthook.yml`                                                         | factory process only |
+| `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
+| `scripts/factory/lib.mjs`                                              | factory process only |
+
+#### project (137)
+
+| File                                                      | Reason                                        |
+| --------------------------------------------------------- | --------------------------------------------- |
+| `.github/dependabot.yml`                                  | belongs to the app's own product and delivery |
+| `.github/ISSUE_TEMPLATE/idea.yml`                         | belongs to the app's own product and delivery |
+| `.github/workflows/deploy.yml`                            | belongs to the app's own product and delivery |
+| `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery |
+| `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery |
+| `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/browser-fix-prompt.md`     | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/implement-prompt.md`       | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/merge-prompt.md`           | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/plan-prompt.md`            | belongs to the app's own product and delivery |
+| `.sandcastle/fixtures/rendered/review-prompt.md`          | belongs to the app's own product and delivery |
+| `.sandcastle/project/Dockerfile`                          | belongs to the app's own product and delivery |
+| `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/browser-fix/rerun.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/feedback_loops.md` | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/lifecycle.md`      | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/look.md`           | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/reading.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/implement/traceability.md`   | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/browser_tests.md`      | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/layout_note.md`        | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/merge/visible_change.md`     | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/plan/clash_rules.md`         | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/review/look_at_app.md`       | belongs to the app's own product and delivery |
+| `.sandcastle/project/prompts/review/standards.md`         | belongs to the app's own product and delivery |
+| `.sandcastle/project/spotifyEnv.test.ts`                  | belongs to the app's own product and delivery |
+| `.sandcastle/project/spotifyEnv.ts`                       | belongs to the app's own product and delivery |
+| `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery |
+| `port/blueprints/deployment.json`                         | belongs to the app's own product and delivery |
+| `port/blueprints/githubIssue.json`                        | belongs to the app's own product and delivery |
+| `port/blueprints/githubPullRequest.json`                  | belongs to the app's own product and delivery |
+| `port/blueprints/githubWorkflowRun.json`                  | belongs to the app's own product and delivery |
+| `port/blueprints/service.json`                            | belongs to the app's own product and delivery |
+| `port/checks.json`                                        | belongs to the app's own product and delivery |
+| `port/integrations/github-ocean.json`                     | belongs to the app's own product and delivery |
+| `port/pages/factory_control_room.json`                    | belongs to the app's own product and delivery |
+| `port/scorecard.json`                                     | belongs to the app's own product and delivery |
+| `port/scorecards/dora_deploy_freq.json`                   | belongs to the app's own product and delivery |
+| `port/scorecards/dora_lead_time.json`                     | belongs to the app's own product and delivery |
+| `port/ticketResolution.json`                              | belongs to the app's own product and delivery |
+| `scripts/apple-music-match.mjs`                           | belongs to the app's own product and delivery |
+| `scripts/apple-music-match.test.mjs`                      | belongs to the app's own product and delivery |
+| `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery |
+| `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery |
+| `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery |
+| `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery |
+| `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery |
+| `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery |
+| `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery |
+| `scripts/m.tmp`                                           | belongs to the app's own product and delivery |
+| `scripts/shots.mjs`                                       | belongs to the app's own product and delivery |
+| `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery |
+| `scripts/shots/fakeBluetooth.mjs`                         | belongs to the app's own product and delivery |
+| `scripts/shots/fixture.json`                              | belongs to the app's own product and delivery |
+| `scripts/shots/README.md`                                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-signed-in.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-signed-out.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account-sync-status.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/account.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/bluetooth-not-responding.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/bluetooth-strap.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-no-ftp.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-ride-menu-delete.json`  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-ride-menu.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-sync-no-ftp.json`       | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-sync-range.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar-synced-indoor.json`     | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/calendar.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/catalogue.json`                  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/coach-log.json`                  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/crash.json`                      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/devices-remote.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/devices-tab.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/energy-unit.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fake-ride-drop.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/first-screen.json`               | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fitness-next-month.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/fitness.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/free-ride-target.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-adjustment.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-analysis.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-library.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-line.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-ride.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-step.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-visual.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/heart-rate-warnings.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/lap-average-power.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/music-dock.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/new-workout.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/no-help.json`                    | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/notation-help.json`              | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/onboarding-setup.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/onboarding.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/pairing-failure.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/plan-picker.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-genre.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-link.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-new-genres.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music-warning.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/preride-music.json`              | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-heart-rate.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-not-paired.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/remote-ride.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-coach.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-delete-confirm.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-live-chart.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-live-grid.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-blocked.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-off.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music-play-pause.json`      | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-music.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-saved-calendar-list.json`   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-saved.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-step-countdown.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride-timer-size.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/ride.json`                       | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-autosave.json`          | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-music-sources.json`     | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-privacy.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-remove-playlists.json`  | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-signed-in.json`         | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-signed-out.json`        | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-spotify-playlists.json` | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings-stored.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/settings.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/sidebar-nav.json`                | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/starter-workouts.json`           | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/storage-warning.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/timer-size.json`                 | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/welcome-sign-in.json`            | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/workout-editor.json`             | belongs to the app's own product and delivery |
+| `scripts/shots/scenarios/workouts.json`                   | belongs to the app's own product and delivery |
+| `scripts/shots/shard.mjs`                                 | belongs to the app's own product and delivery |
+| `scripts/shots/shard.test.mjs`                            | belongs to the app's own product and delivery |
+| `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
+| `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
+
+#### split (21)
+
+| File                                                      | Reason                                                                           |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/workflows/incidents.yml`                         | factory process mixed with app-specific wording; divide before moving            |
+| `.gitleaks.toml`                                          | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/agentRuns.test.ts`                           | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/CODING_STANDARDS.md`                         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/factory.env.example`                         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/gates.test.ts`                               | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/portReporter.test.ts`                        | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/projectHooks.test.ts`                        | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/promptSlots.test.ts`                         | factory process mixed with app-specific wording; divide before moving            |
+| `factory.settings.json`                                   | factory process mixed with app-specific wording; divide before moving            |
+| `factory/.sandcastle/image/compose.test.mjs`              | factory process mixed with app-specific wording; divide before moving            |
+| `factory/scripts/checks/fixtures/rules-before-split.json` | factory process mixed with app-specific wording; divide before moving            |
+| `factory/scripts/config/projectConfig.test.mjs`           | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.mjs`                      | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/factoryManifest.test.mjs`                 | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/gateRules.test.mjs`                       | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/guardrails.json`                          | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/ci/pr-body.test.mjs`                             | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
+| `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
+<!-- factory-manifest:end -->
+
+## Extraction rehearsal
+
+`pnpm factory:rehearse` is the step before the real extraction. It builds the standalone factory tree from the factory-class files in the manifest alone (as the factory repository would hold it, with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, installs the tree into a copy of this app (the app's own files, the factory's files from the tree) and runs the factory's own tests there, which include the fixture project's ticket end to end. It publishes nothing and changes no repository. When it passes, copying the boundary to the factory repository is a clean extraction; until then it names each outside dependency (today `factoryManifest.mjs`, still a split file). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
+
+## The project config
+
+Everything project-specific comes from one file, the `project` section of `factory.settings.json`, validated by `factory/scripts/config/projectConfig.mjs`. A missing or invalid field stops the factory with one line naming it, for example `factory.settings.json project.gates must be a list of gate names.` The core reads nothing else about the project, and no file under `factory/` names this app (a test scans it).
+
+| Field                                                    | Holds                                                                                           |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `packageManager`                                         | The tool the project uses (`pnpm`, `npm`, `uv`).                                                |
+| `image`                                                  | The sandbox image name.                                                                         |
+| `commands.install`, `commands.check`, `commands.ci`      | What `verify` runs on a clean export.                                                           |
+| `commands.precommit`, `precommitFactory`, `precommitApp` | Pre-commit commands: always, when factory paths change, when app paths change.                  |
+| `gates`                                                  | Names of the gates a ticket must pass, in order (a name the factory does not have is an error). |
+| `labels.agent`, `labels.human`                           | The ticket labels for agent work and human checks.                                              |
+| `filter`                                                 | GitHub search terms for the tickets this checkout picks up.                                     |
+| `humanLimit`                                             | The most open human tickets per developer.                                                      |
+| `standards`                                              | Paths of the standards documents the prompt slots name.                                         |
+
+The `ci` section (commands, Node version, shards) and the prompt slots are read from the same file and `.sandcastle/project/`.
+
+Example for a second stack (a Python project with `uv`; a runnable copy is `factory/scripts/config/fixtures/python-project/factory.settings.json`, tested in `projectConfig.test.mjs`):
+
+```json
+{
+  "securityOwner": "your-login",
+  "project": {
+    "packageManager": "uv",
+    "image": "sandcastle:my-python-project",
+    "commands": {
+      "install": "uv sync --frozen",
+      "check": "uv run pytest",
+      "ci": "uv run python -m ci --skip secrets",
+      "precommit": ["uv run ruff check ."],
+      "precommitFactory": ["uv run pytest tests/factory"],
+      "precommitApp": ["uv run pytest tests/app"]
+    },
+    "gates": [],
+    "labels": { "agent": "agent-ready", "human": "needs-human" },
+    "filter": "assignee:@me",
+    "humanLimit": 3,
+    "standards": ["docs/STYLE.md"]
+  }
+}
+```

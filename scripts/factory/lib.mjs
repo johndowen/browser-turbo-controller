@@ -2,7 +2,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { logsOfBranch } from "./verdict.mjs";
+import { fileURLToPath } from "node:url";
+import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
+import { logsOfBranch } from "../../factory/scripts/factory/verdict.mjs";
 
 export function sh(command, args = [], options = {}) {
   const result = spawnSync(command, args, { encoding: "utf8", ...options });
@@ -57,7 +59,8 @@ export function loopPids(checkout) {
   for (const line of listed.stdout.split("\n")) {
     const match = line.trim().match(/^(\d+)\s+(.*)$/);
     if (!match) continue;
-    if (!/tsx \.sandcastle\/(main|supervise)\.ts/.test(match[2])) continue;
+    if (!/tsx (?:factory\/)?\.sandcastle\/(main|supervise)\.ts/.test(match[2]))
+      continue;
     const pid = Number(match[1]);
     if (cwdOf(pid) === checkout) pids.push(pid);
   }
@@ -97,4 +100,6 @@ export function sandboxKind(checkout) {
   return process.platform === "darwin" ? "seatbelt" : "docker";
 }
 
-export const IMAGE = "sandcastle:browser-turbo-controller";
+export const IMAGE = readProjectConfig(
+  fileURLToPath(new URL("../../factory.settings.json", import.meta.url)),
+).image;

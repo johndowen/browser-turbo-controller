@@ -1,0 +1,20 @@
+{
+  "securityOwner": "fixture-owner",
+  "project": {
+    "packageManager": "npm",
+    "image": "sandcastle:fixture-npm",
+    "commands": {
+      "install": "npm ci",
+      "check": "npm test",
+      "ci": "npm run ci",
+      "precommit": ["npm run lint"],
+      "precommitFactory": [],
+      "precommitApp": ["npm test"]
+    },
+    "gates": ["red-before-green", "build-passes"],
+    "labels": { "agent": "agent-ready", "human": "needs-human" },
+    "filter": "assignee:@me",
+    "humanLimit": 4,
+    "standards": ["STYLE.md"]
+  }
+}

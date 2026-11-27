@@ -1,0 +1,5 @@
+- `GLOSSARY.md` for the domain language
+- `scripts/checks/guardrails.json` for the rules already decided (each names its check). Do not deviate from them.
+- `.sandcastle/CODING_STANDARDS.md`
+- `.sandcastle/UX_STANDARD.md`. Every screen you build or change must follow it.
+- The throwaway prototype lives on the branch `prototype/workout-builder-and-ride-replay` (files `prototypes/PROTOTYPE-workout-builder-and-ride-replay.html` and `prototypes/calc.test.js`). Read it with `git show` as a reference for behaviour only. Reimplement its rules, do not copy its code.

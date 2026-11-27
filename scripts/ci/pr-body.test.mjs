@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { doorOfFiles, GENERATED_MARKER, mergeDecision } from "./door.mjs";
+import {
+  doorOfFiles,
+  GENERATED_MARKER,
+  mergeDecision,
+} from "../../factory/scripts/ci/door.mjs";
 import {
   ATTRIBUTION,
   buildPrBody,
   doorOf,
   prBodyProblems,
-} from "./pr-body.mjs";
+} from "../../factory/scripts/ci/pr-body.mjs";
 
 const good = `## Summary
 

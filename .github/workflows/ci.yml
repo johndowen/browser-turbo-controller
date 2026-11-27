@@ -14,267 +14,52 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  COMMIT: ${{ inputs.sha || github.sha }}
-
 jobs:
-  typecheck:
-    name: Type check
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+  checks:
+    name: Checks
+    uses: ./.github/workflows/factory-ci.yml
+    permissions:
+      contents: read
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json
 
-  test:
-    name: Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:coverage
-      - name: Coverage summary
-        if: always()
-        run: |
-          for pkg in core web; do
-            f=packages/$pkg/coverage/coverage-summary.json
-            [ -f "$f" ] || continue
-            echo "### Coverage: $pkg" >> "$GITHUB_STEP_SUMMARY"
-            echo "| Metric | Covered |" >> "$GITHUB_STEP_SUMMARY"
-            echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
-            node -e 'const t=require(process.argv[1]).total;for(const k of ["lines","statements","functions","branches"])console.log(`| ${k} | ${t[k].pct}% (${t[k].covered}/${t[k].total}) |`)' "$PWD/$f" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        env:
-          VITE_SPOTIFY_CLIENT_ID: "e2e-client"
-          VITE_CLERK_PUBLISHABLE_KEY: pk_test_e2e
-
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-
-  dead-code:
-    name: Dead code
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm dead-code
-
-  browser:
-    name: Browser check
-    needs: browser-shard
+  gate:
+    name: All checks passed
+    needs: checks
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - run: test "${{ needs.browser-shard.result }}" = success
-
-  browser-shard:
-    name: Browser tests (shard ${{ matrix.shard }} of 4)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
+          ref: ${{ inputs.sha || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: node factory/scripts/ci/scope.mjs gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}"
         env:
-          VITE_SPOTIFY_CLIENT_ID: e2e-client
-          VITE_CLERK_PUBLISHABLE_KEY: pk_test_e2e
-      - id: playwright
-        run: echo "version=$(pnpm exec playwright-core --version)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        id: chromium-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright-core install --with-deps chromium
-        if: steps.chromium-cache.outputs.cache-hit != 'true'
-      - run: pnpm exec playwright-core install-deps chromium
-        if: steps.chromium-cache.outputs.cache-hit == 'true'
-      - run: pnpm verify:pwa
-        if: matrix.shard == 1
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
-        env:
-          E2E_REUSE_BUILD: "1"
-      - run: pnpm shots --shard=${{ matrix.shard }}/4
-        env:
-          SHOTS_REUSE_BUILD: "1"
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-failures-${{ matrix.shard }}
-          path: |
-            playwright-report/
-            test-results/
-            shots/
-          retention-days: 7
-
-  audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-      - uses: pnpm/action-setup@v6
-      - run: node scripts/ci/audit.mjs
-
-  secrets:
-    name: Secret scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GITLEAKS_VERSION: 8.28.0
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-          fetch-depth: 0
-      - name: Install gitleaks
-        run: |
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
-      - run: node scripts/ci/secret-scan.mjs
-
-  repo-checks:
-    name: Repo checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check:repo
-      - run: pnpm test:factory
-
-  gate:
-    name: All checks passed
-    needs:
-      [
-        typecheck,
-        test,
-        build,
-        lint,
-        dead-code,
-        browser,
-        browser-shard,
-        audit,
-        secrets,
-      ]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.COMMIT }}
+          NEEDS: ${{ needs.checks.outputs.results || '{}' }}
 
   deploy:
     name: Deploy
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-    needs: gate
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.checks.outputs.app == 'true' }}
+    needs: [checks, gate]
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
     permissions:
       contents: read
     with:
       sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json
 
   smoke:
     name: Smoke check
     needs: deploy
+    uses: ./.github/workflows/factory-smoke.yml
     permissions:
       contents: read
       issues: write
-    concurrency:
-      group: incidents-health
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || 'https://browser-turbo-controller.vercel.app' }}
-      SHA: ${{ inputs.sha || github.sha }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - id: smoke
-        run: node scripts/ci/smoke-check.mjs
-      - if: always()
-        run: node scripts/port/incidents-cli.mjs smoke
-        env:
-          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
-          GH_TOKEN: ${{ github.token }}
-          INCIDENT_OWNER: ${{ github.repository_owner }}
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json
