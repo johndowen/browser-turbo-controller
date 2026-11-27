@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { composeDockerfile, composeFromSettings } from "./compose.mjs";
 
@@ -61,6 +61,16 @@ describe("sandbox image layers", () => {
     assert.match(
       composeDockerfile({ stack: "node", projectLayerText: "RUN echo extra" }),
       /RUN echo extra/,
+    );
+  });
+});
+
+describe("the image layers ship inside the factory package", () => {
+  it("sits beside the factory's own rehearsal check", () => {
+    assert.ok(
+      existsSync(
+        new URL("../../scripts/checks/rehearsalCheck.mjs", import.meta.url),
+      ),
     );
   });
 });

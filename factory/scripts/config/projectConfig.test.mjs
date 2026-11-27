@@ -139,6 +139,15 @@ const appWords = new RegExp(
 );
 
 describe("the factory core", () => {
+  it("carries its own manifest check and rehearsal check inside the package", () => {
+    for (const f of ["factoryManifest.mjs", "rehearsalCheck.mjs"]) {
+      assert.ok(
+        files(factoryRoot).some((p) => p.endsWith(`checks/${f}`)),
+        f,
+      );
+    }
+  });
+
   it("names no app, user or view of this project", () => {
     const hits = files(factoryRoot)
       .filter((f) => /\.(mjs|ts|sh|md|yml|json|txt)$/.test(f))
