@@ -208,11 +208,11 @@ export const factoryChecks = [
   {
     name: "factory-required-checks",
     run: (ctx) => {
-      if (!ctx.exists(".github/workflows")) return [];
+      const dir = ".github/workflows";
+      if (!ctx.exists(dir)) return [];
       const required = requiredChecksOf(ctx.read("factory.settings.json"));
       if (!required)
         return ["factory.settings.json has no requiredChecks list"];
-      const dir = ".github/workflows";
       const workflows = Object.fromEntries(
         ctx.list(dir).map((f) => [f.split("/").pop(), ctx.read(f)]),
       );

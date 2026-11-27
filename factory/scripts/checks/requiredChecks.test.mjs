@@ -15,12 +15,11 @@ const lib =
 
 describe("producedChecks", () => {
   it("names a called job as caller / called", () => {
-    assert.deepEqual(
-      producedChecks({ "c.yml": caller("Checks"), "lib.yml": lib }).includes(
-        "Checks / Repo checks",
-      ),
-      true,
-    );
+    const produced = producedChecks({
+      "c.yml": caller("Checks"),
+      "lib.yml": lib,
+    });
+    assert.deepEqual(produced, ["Checks / Repo checks"]);
   });
 });
 
