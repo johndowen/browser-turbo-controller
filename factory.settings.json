@@ -72,8 +72,40 @@
       "Rides?"
     ],
     "allowed": {
-      "package.json": "The package name carries the owner's registry scope, which the project config sets.",
-      "factory/scripts/checks/ownerRules.test.mjs": "Tests that a project-only rule stays with the project and out of the factory rules."
+      "package.json": "The package name carries the owner's registry scope, which the project config sets."
     }
+  },
+  "door": {
+    "oneWay": [
+      {
+        "pattern": "(^|/)vercel\\.json$",
+        "flags": "i",
+        "why": "changes deployment settings"
+      },
+      {
+        "pattern": "(^|/)\\.vercel/",
+        "flags": "i",
+        "why": "changes deployment settings"
+      },
+      {
+        "pattern": "clerk",
+        "flags": "i",
+        "why": "changes the sign-in provider's configuration"
+      }
+    ]
+  },
+  "projectChecks": "scripts/checks/projectLayer.mjs",
+  "ignoredDirs": [".vercel"],
+  "audit": {
+    "exceptions": "scripts/ci/audit-exceptions.json"
+  },
+  "vendors": ["Vercel", "Clerk"],
+  "factoryAreas": ["port/"],
+  "docFolders": ["docs"],
+  "port": {
+    "dir": "port"
+  },
+  "scope": {
+    "factoryPaths": ["docs/owner-rules.md"]
   }
 }

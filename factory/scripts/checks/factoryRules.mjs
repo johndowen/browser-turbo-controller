@@ -33,7 +33,7 @@ export function readyAssigneeProblems(path, src) {
 
 export function adrFolderProblems(paths) {
   return paths
-    .filter((p) => /^docs\/adr(?:\/|$)/.test(p))
+    .filter((p) => /(?:^|\/)adr(?:\/|$)/.test(p))
     .map(
       (p) =>
         `${p}: the ADR folder is gone and must not return. Put the rule in a check, the ledger, the glossary or the ticket.`,
@@ -43,7 +43,7 @@ export function adrFolderProblems(paths) {
 export function adrMentionProblems(file, text) {
   const problems = [];
   text.split("\n").forEach((line, index) => {
-    if (/\bADRs? ?\d{2,4}\b|docs\/adr\b|\badr\/\d{4}/.test(line)) {
+    if (/\bADRs? ?\d{2,4}\b|\/adr\b|\badr\/\d{4}/.test(line)) {
       problems.push(
         `${file}:${index + 1}: points at an ADR; ADRs are not kept. State the rule or name its check instead.`,
       );

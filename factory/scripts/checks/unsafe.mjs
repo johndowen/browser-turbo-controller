@@ -1,4 +1,3 @@
-import { factoryRel } from "../packageRoot.mjs";
 import { findComments } from "./comments.mjs";
 
 const RULES = [
@@ -62,7 +61,11 @@ export function unsafeFindings(file, source) {
   return found;
 }
 
-export function unsafeProblems(found, baseline) {
+export function unsafeProblems(
+  found,
+  baseline,
+  baselinePath = "the baseline file",
+) {
   const allowed = new Map();
   for (const raw of baseline.split("\n")) {
     const key = raw.trim();
@@ -79,7 +82,7 @@ export function unsafeProblems(found, baseline) {
   for (const [key, left] of allowed) {
     if (left > 0) {
       problems.push(
-        `${factoryRel("scripts/checks/unsafe-baseline.txt")}: "${key}" is no longer in the code; remove it from the baseline (${left}x)`,
+        `${baselinePath}: "${key}" is no longer in the code; remove it from the baseline (${left}x)`,
       );
     }
   }

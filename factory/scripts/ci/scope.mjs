@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const FACTORY_PATHS = [
@@ -20,8 +21,14 @@ export const FACTORY_PATHS = [
   ".gitleaks.toml",
   ".gitleaksignore",
   "CLAUDE.md",
-  "docs/owner-rules.md",
 ];
+
+function projectFactoryPaths() {
+  return existsSync("factory.settings.json")
+    ? (JSON.parse(readFileSync("factory.settings.json", "utf8")).scope
+        ?.factoryPaths ?? [])
+    : [];
+}
 
 export const SHARED_PATHS = [
   "pnpm-lock.yaml",
@@ -39,7 +46,8 @@ const matches = (list, path) =>
 
 export function classifyPath(path) {
   if (matches(SHARED_PATHS, path)) return "shared";
-  if (matches(FACTORY_PATHS, path)) return "factory";
+  if (matches([...FACTORY_PATHS, ...projectFactoryPaths()], path))
+    return "factory";
   return "app";
 }
 

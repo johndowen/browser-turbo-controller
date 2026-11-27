@@ -3,7 +3,7 @@
 ## Language
 
 - Use the terms in `GLOSSARY.md` exactly (Turbo, Rider, Workout, Step, Ramp, Zone, Load, FTP, Ride, Ride File, Lap, Paused, Resume...). Do not introduce synonyms from its "Avoid" lists in code, UI copy or tests.
-- TypeScript throughout, strict mode. No `any`, non-null assertions (`!`) or unchecked casts; `pnpm check` fails on new ones (`as const` and `as unknown` are allowed). Narrow with a guard or fix the source type. Existing cases sit in `factory/scripts/checks/unsafe-baseline.txt`, which may only shrink.
+- TypeScript throughout, strict mode. No `any`, non-null assertions (`!`) or unchecked casts; `pnpm check` fails on new ones (`as const` and `as unknown` are allowed). Narrow with a guard or fix the source type. Existing cases sit in `scripts/checks/unsafe-baseline.txt`, which may only shrink.
 
 ## Structure
 

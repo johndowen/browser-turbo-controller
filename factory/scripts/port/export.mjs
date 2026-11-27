@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient, redact } from "./client.mjs";
+import { portDir } from "./dir.mjs";
 
 export const EXPORT_BLUEPRINTS = [
   "githubIssue",
@@ -73,7 +74,7 @@ export function writeExport(files, dir) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const files = await collectExport(createClient(process.env));
-    writeExport(files, "port");
+    writeExport(files, portDir());
     console.log(Object.keys(files).join("\n"));
   } catch (error) {
     console.error(redact(error.message, process.env));

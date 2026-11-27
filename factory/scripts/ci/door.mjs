@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { doorOf } from "./pr-body.mjs";
 
@@ -12,16 +13,29 @@ const ONE_WAY_RULES = [
   ],
   [/(^|\/)\.env(\.|$)/i, "touches secrets"],
   [/(^|\/)secrets?[^/]*$/i, "touches secrets"],
-  [/(^|\/)vercel\.json$/i, "changes deployment settings"],
-  [/(^|\/)\.vercel\//i, "changes deployment settings"],
   [/^\.github\/workflows\/deploy\.yml$/i, "changes deployment settings"],
-  [/clerk/i, "changes the sign-in provider's configuration"],
 ];
 
-export function doorOfFiles(files) {
+export function projectDoorRules(settings) {
+  return (settings?.door?.oneWay ?? []).map((r) => [
+    new RegExp(r.pattern, r.flags ?? "i"),
+    r.why,
+  ]);
+}
+
+function configuredDoorRules() {
+  return existsSync("factory.settings.json")
+    ? projectDoorRules(
+        JSON.parse(readFileSync("factory.settings.json", "utf8")),
+      )
+    : [];
+}
+
+export function doorOfFiles(files, projectRules = configuredDoorRules()) {
   const reasons = [];
+  const rules = [...ONE_WAY_RULES, ...projectRules];
   for (const file of files) {
-    const hit = ONE_WAY_RULES.find(([re]) => re.test(file));
+    const hit = rules.find(([re]) => re.test(file));
     if (hit) reasons.push({ file, why: hit[1] });
   }
   return { door: reasons.length ? "one-way" : "two-way", reasons };
@@ -36,8 +50,8 @@ export function describeDoor({ door, reasons }) {
   return `one-way: ${list}.`;
 }
 
-export function mergeDecision({ files, checks, body }) {
-  const verdict = doorOfFiles(files);
+export function mergeDecision({ files, checks, body, doorRules }) {
+  const verdict = doorOfFiles(files, doorRules);
   if (verdict.door === "two-way" && body != null && doorOf(body) === "one-way")
     return {
       action: "hold",

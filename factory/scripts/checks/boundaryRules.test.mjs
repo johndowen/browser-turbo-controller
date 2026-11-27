@@ -6,6 +6,7 @@ import {
   boundaryNameProblems,
   boundaryProblems,
 } from "./boundaryRules.mjs";
+import { assertNeutralFile } from "./neutralTest.mjs";
 
 const manifest = {
   "factory/a.mjs": { class: "factory" },
@@ -83,9 +84,15 @@ describe("boundaryRules", () => {
     const root = new URL("../../../", import.meta.url);
     assert.deepEqual(
       boundaryProblems(real, (p) => readFileSync(new URL(p, root), "utf8"), [
-        "@turbo/core",
+        "@app/core",
       ]),
       [],
     );
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

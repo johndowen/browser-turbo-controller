@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { projectChecks } from "../../../scripts/checks/projectLayer.mjs";
 import { factoryChecks } from "./factoryLayer.mjs";
 import {
   createContext,
@@ -18,20 +17,8 @@ const settings = {
 };
 
 describe("check runner layers", () => {
-  it("runs the factory layer and the project layer and reports no failures for this app", () => {
-    const result = runChecks({
-      factoryChecks,
-      projectChecks,
-      config: settings,
-    });
-    assert.deepEqual(result.problems, []);
-    for (const c of [...factoryChecks, ...projectChecks]) {
-      assert.ok(result.ran.includes(c.name), `${c.name} did not run`);
-    }
-  });
-
   it("reports a failure the project layer finds, as it does today", () => {
-    const failing = [{ name: "glossary-terms", run: () => ["bad term"] }];
+    const failing = [{ name: "sample-check", run: () => ["bad term"] }];
     const result = runChecks({
       factoryChecks: [],
       projectChecks: failing,
@@ -126,7 +113,28 @@ describe("check runner layers", () => {
       });
       assert.deepEqual(ran.problems, []);
       assert.ok(ran.ran.includes("comments"));
-      assert.equal(ran.ran.includes("glossary-terms"), false);
+      assert.equal(ran.ran.includes("sample-check"), false);
+    } finally {
+      process.chdir(here);
+    }
+  });
+
+  it("skips the folders the project config names, and no others of its own", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ignored-"));
+    for (const path of ["keep/a.txt", "hosted/b.txt", "node_modules/c.txt"]) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), "x");
+    }
+    const here = process.cwd();
+    process.chdir(dir);
+    try {
+      assert.deepEqual(createContext([], { ignoredDirs: ["hosted"] }).list(), [
+        "keep/a.txt",
+      ]);
+      assert.deepEqual(createContext([]).list(), [
+        "hosted/b.txt",
+        "keep/a.txt",
+      ]);
     } finally {
       process.chdir(here);
     }

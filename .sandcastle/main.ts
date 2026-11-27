@@ -158,7 +158,10 @@ function redRunsFor(branch: string, ticket: string): RedRun[] {
     });
     execFileSync("git", ["checkout", branch, "--", ...files], { cwd: dir });
     return files.map((file) => {
-      const runner = file.startsWith("packages/")
+      const usesVitest = readFileSync(join(dir, file), "utf8").includes(
+        'from "vitest"',
+      );
+      const runner = usesVitest
         ? ["vitest", "run", file]
         : ["tsx", "--test", file];
       return runRedTest(

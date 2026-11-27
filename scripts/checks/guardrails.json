@@ -128,5 +128,11 @@
     "kind": "prose",
     "reason": "Where a developer runs the factory is their own machine choice; nothing in the repository shows it.",
     "incident": "#669 (formerly an ADR rule)"
+  },
+  {
+    "name": "The dependency audit waives only a named, expiring advisory",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in scripts/ci/audit-exceptions.json expires 2026-12-15, tested by scripts/ci/auditExceptions.test.mjs"
   }
 ]

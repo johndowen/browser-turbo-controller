@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { CHECKS } from "./checks.mjs";
 import { callerText, factoryCi } from "./workflowText.mjs";
 
@@ -72,7 +73,7 @@ describe("the loop's final steps", () => {
 });
 
 describe("where each check runs", () => {
-  it("`pnpm check:repo` passes, and the entry in `scripts/checks/guardrails.json` or `docs/owner-rules.md` that described the removed step is updated to say where each check now runs.", () => {
+  it("`pnpm check:repo` passes, and the entry in `scripts/checks/guardrails.json` or the project's owner-rules document that described the removed step is updated to say where each check now runs.", () => {
     const entries = JSON.parse(
       readFileSync("factory/scripts/checks/guardrails.json", "utf8"),
     );
@@ -84,5 +85,11 @@ describe("where each check runs", () => {
     assert.match(entry.reason, /Repo checks/);
     assert.match(entry.reason, /pre-commit/);
     assert.match(entry.reason, /merger/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

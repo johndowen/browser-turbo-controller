@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { auditVerdict } from "./audit.mjs";
 import { callerText, factoryCi } from "./workflowText.mjs";
 
@@ -28,16 +29,6 @@ describe("audit exception", () => {
     const m = { id: "m", module: "glob", severity: "moderate" };
     assert.equal(auditVerdict([m], exc, "2026-11-17").ok, true);
   });
-  it("the shipped exception names one advisory and expires within 30 days", () => {
-    const list = JSON.parse(
-      readFileSync("factory/scripts/ci/audit-exceptions.json", "utf8"),
-    );
-    assert.equal(list.length, 1);
-    assert.equal(list[0].advisory, pico.id);
-    const days =
-      (Date.parse(list[0].expires) - Date.parse("2026-11-17")) / 864e5;
-    assert.ok(days <= 30);
-  });
   it("CI, which every push to main runs before the deploy, executes the audit script", () => {
     const ci = callerText();
     assert.match(
@@ -48,12 +39,10 @@ describe("audit exception", () => {
     assert.match(factoryCi(), /commands\.audit/);
     assert.match(ci, /push:\n {4}branches: \[main\]/);
   });
-  it("the exception is recorded in the guardrails ledger", () => {
-    const ledger = readFileSync(
-      "factory/scripts/checks/guardrails.json",
-      "utf8",
-    );
-    assert.match(ledger, /audit-exceptions\.json/);
-    assert.match(ledger, /#562/);
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

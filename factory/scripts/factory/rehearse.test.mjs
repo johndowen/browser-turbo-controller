@@ -14,6 +14,7 @@ import { describe, it } from "node:test";
 import {
   allowlistProblems,
   buildTree,
+  builtTreeFootprintProblems,
   factoryFiles,
   GENERATED_FILES,
   installedDir,
@@ -590,6 +591,24 @@ describe("the built factory tree is clean", () => {
     const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
     return { status: r.status, out: `${r.stdout}${r.stderr}` };
   };
+
+  it("names no top-level folder, workspace package or vendor of the project, and fails when a file does", () => {
+    const tree = build();
+    const args = { tree, manifest: realManifest.files, settings: repoSettings };
+    assert.deepEqual(builtTreeFootprintProblems(args), []);
+    writeFileSync(
+      join(tree, "factory/scripts/leak.mjs"),
+      `read("${repoSettings.vendors[0]}")`,
+    );
+    const leaky = {
+      ...realManifest.files,
+      "factory/scripts/leak.mjs": { class: "factory", reason: "x" },
+    };
+    assert.equal(
+      builtTreeFootprintProblems({ ...args, manifest: leaky }).length,
+      1,
+    );
+  });
 
   it("holds only its own CI and workflows projects call", () => {
     const tree = build();

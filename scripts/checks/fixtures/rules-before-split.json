@@ -51,5 +51,6 @@
   "A workflow change never silently renames or removes a check the branch ruleset requires",
   "No file under the factory boundary names the project's security owner login",
   "A factory file finds the factory's own files from the package root, never by a literal path through the factory folder",
-  "The real extraction rehearsal passes whenever a factory file changes"
+  "The real extraction rehearsal passes whenever a factory file changes",
+  "The factory names nothing of the project it is used in"
 ]

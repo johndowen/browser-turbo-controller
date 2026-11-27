@@ -195,6 +195,6 @@ export function stripComments(path, src) {
 export function commentProblems(path, src) {
   return findComments(path, src).map(
     (c) =>
-      `${path}:${c.line} comment. Comments are not allowed: express it as a better name, a type, a test or a lint rule, or put the decision in docs/adr.`,
+      `${path}:${c.line} comment. Comments are not allowed: express it as a better name, a type, a test or a lint rule, or put the decision in the project's decision records.`,
   );
 }

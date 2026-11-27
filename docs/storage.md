@@ -2,7 +2,7 @@
 
 The app keeps Rider data in three places: `localStorage` (small key-value, wiped by private mode, a kiosk profile or "clear site data"), IndexedDB (larger, survives more, but the browser may still evict it unless persistent storage is granted), and the server (only for a signed-in Rider). `sessionStorage` is not written anywhere.
 
-`factory/scripts/checks/storageRules.mjs` fails `pnpm check:repo` when the code writes a key or store that is not named in backticks in this file.
+`scripts/checks/storageRules.mjs` fails `pnpm check:repo` when the code writes a key or store that is not named in backticks in this file.
 
 At the first launch the app asks the browser for persistent storage. When the browser refuses, or is in private mode, the Rider is told once in plain words (`packages/web/src/storageWarning.ts`). The warning remembers it was shown under `turbo.storageWarningShown`.
 

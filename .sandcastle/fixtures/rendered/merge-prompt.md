@@ -31,7 +31,7 @@ Close it only if every acceptance criterion is met by the merged code:
 
 `gh issue close <ID> --comment "Completed by Sandcastle"`
 
-If a criterion cannot be met yet (for example it needs a feature a later ticket builds, or a manual account step such as importing the repo into Vercel), do not close the issue. Run the check below instead.
+If a criterion cannot be met yet (for example it needs a feature a later ticket builds, or a manual account step such as connecting the repository to the hosting provider), do not close the issue. Run the check below instead.
 
 # UNMET CRITERIA
 

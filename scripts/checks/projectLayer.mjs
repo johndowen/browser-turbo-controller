@@ -1,30 +1,30 @@
 import { join } from "node:path";
 import {
+  configProjects,
+  platformProblems,
+} from "../../factory/scripts/checks/platforms.mjs";
+import {
+  unsafeFindings,
+  unsafeProblems,
+} from "../../factory/scripts/checks/unsafe.mjs";
+import {
   coreEntryPoints,
   coreHeadlessProblems,
   coreImportProblems,
   devicePortProblems,
-} from "../../factory/scripts/checks/boundaries.mjs";
+} from "./coreBoundaries.mjs";
 import {
   avoidTerms,
   glossaryProblems,
   newProblems,
   spacingProblems,
   spacingTokens,
-} from "../../factory/scripts/checks/checks.mjs";
-import {
-  configProjects,
-  platformProblems,
-} from "../../factory/scripts/checks/platforms.mjs";
-import { storageDocProblems } from "../../factory/scripts/checks/storageRules.mjs";
-import {
-  unsafeFindings,
-  unsafeProblems,
-} from "../../factory/scripts/checks/unsafe.mjs";
+} from "./glossaryChecks.mjs";
+import { storageDocProblems } from "./storageRules.mjs";
 
 const webSrc = "packages/web/src";
 const BASELINE = "scripts/checks/glossary-baseline.txt";
-const UNSAFE_BASELINE = "factory/scripts/checks/unsafe-baseline.txt";
+const UNSAFE_BASELINE = "scripts/checks/unsafe-baseline.txt";
 const LEDGER = "scripts/checks/guardrails.json";
 
 export function glossaryFound(ctx) {
@@ -85,7 +85,12 @@ export const projectChecks = [
   },
   {
     name: "unsafe-typing",
-    run: (ctx) => unsafeProblems(unsafeFound(ctx), ctx.read(UNSAFE_BASELINE)),
+    run: (ctx) =>
+      unsafeProblems(
+        unsafeFound(ctx),
+        ctx.read(UNSAFE_BASELINE),
+        UNSAFE_BASELINE,
+      ),
   },
   {
     name: "storage-inventory",
@@ -107,3 +112,21 @@ export const projectChecks = [
       ),
   },
 ];
+
+export const ledgerCheckNames = [
+  ...projectChecks.map((c) => c.name).filter((n) => n !== "core-boundaries"),
+  "core-headless",
+  "core-imports",
+  "device-ports",
+];
+
+export const writers = {
+  "--write-baseline": (ctx) =>
+    glossaryFound(ctx)
+      .map((p) => p.key)
+      .join("\n"),
+  "--write-unsafe-baseline": (ctx) =>
+    unsafeFound(ctx)
+      .map((f) => f.key)
+      .join("\n"),
+};

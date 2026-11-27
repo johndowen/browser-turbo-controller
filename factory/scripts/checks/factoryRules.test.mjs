@@ -48,19 +48,22 @@ describe("readyAssigneeProblems", () => {
 
 describe("adrFolderProblems", () => {
   it("reports a file in the ADR folder", () => {
-    const found = adrFolderProblems(["README.md", "docs/adr/0001-a.md"]);
+    const found = adrFolderProblems(["README.md", "notes/adr/0001-a.md"]);
     assert.equal(found.length, 1);
-    assert.match(found[0], /docs\/adr\/0001-a\.md/);
+    assert.match(found[0], /notes\/adr\/0001-a\.md/);
   });
   it("passes when no ADR file exists", () => {
-    assert.deepEqual(adrFolderProblems(["docs/glossary.md"]), []);
+    assert.deepEqual(adrFolderProblems(["notes/glossary.md"]), []);
   });
 });
 
 describe("adrMentionProblems", () => {
   it("flags an ADR number and an ADR path", () => {
     assert.equal(adrMentionProblems("a.md", "see ADR 0007").length, 1);
-    assert.equal(adrMentionProblems("a.md", "x\ndocs/adr/0001-a.md").length, 1);
+    assert.equal(
+      adrMentionProblems("a.md", "x\nnotes/adr/0001-a.md").length,
+      1,
+    );
   });
   it("passes text without an ADR pointer", () => {
     assert.deepEqual(adrMentionProblems("a.md", "a decision in a check"), []);

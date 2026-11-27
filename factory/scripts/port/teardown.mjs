@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { applyAll, dependencyOrder, listDir } from "./apply.mjs";
 import { createClient, redact } from "./client.mjs";
+import { portDir } from "./dir.mjs";
 import { findDrift } from "./drift.mjs";
 
 export function requireScratchOrg(env, liveOrg) {
@@ -55,15 +56,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const client = createClient(process.env);
     if (process.argv.includes("--rebuild")) {
-      const result = await rebuild(client, "port", process.env);
+      const result = await rebuild(client, portDir(), process.env);
       console.log(
         result.pass
-          ? `PASS: removed ${result.removed.length} objects, applied port/, no drift`
+          ? `PASS: removed ${result.removed.length} objects, applied ${portDir()}/, no drift`
           : `FAIL: drift after rebuild: ${result.drift.join(", ")}`,
       );
       process.exit(result.pass ? 0 : 1);
     }
-    const removed = await teardown(client, "port", process.env);
+    const removed = await teardown(client, portDir(), process.env);
     console.log(`Removed ${removed.length} objects: ${removed.join(", ")}`);
   } catch (error) {
     console.error(redact(error.message, process.env));

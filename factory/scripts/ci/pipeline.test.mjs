@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { doorOfFiles } from "./door.mjs";
 import { callerText, factoryCi, pipelineText } from "./workflowText.mjs";
 
@@ -34,14 +35,14 @@ describe("one pipeline on main", () => {
     const d = job(deploy, "deploy");
     assert.doesNotMatch(d, /continue-on-error/);
     assert.doesNotMatch(d, /\|\| true/);
-    assert.match(d, /vercel@latest deploy --prebuilt --prod/);
+    assert.match(d, /@latest deploy --prebuilt --prod/);
     assert.doesNotMatch(ci, /continue-on-error/);
   });
 
   it("the deploy uses the build made in the CI part of the run, with no second build step in the deploy job", () => {
     const d = job(deploy, "deploy");
     assert.match(d, /download-artifact/);
-    assert.doesNotMatch(d, /vercel@latest build|pnpm build|vercel@latest pull/);
+    assert.doesNotMatch(d, /@latest (?:build|pull)\b|pnpm build/);
     assert.match(d, /needs: production-build/);
     assert.match(job(deploy, "production-build"), /upload-artifact/);
   });
@@ -134,5 +135,11 @@ describe("one pipeline on main", () => {
     assert.doesNotMatch(workflow, /workflow_run/);
     assert.match(workflow, /schedule:/);
     assert.match(pipelineText(), /incidents-cli\.mjs smoke/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

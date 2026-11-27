@@ -11,15 +11,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
+import { footprintProblems, repoFootprint } from "../checks/footprint.mjs";
 import { REHEARSAL_RUNNING_ENV } from "../checks/rehearsalCheck.mjs";
 import { inFactoryFolder } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
-export const PROJECT_SEAMS = new Set([
-  inFactoryFolder("scripts/checks/run.mjs"),
-  inFactoryFolder("scripts/checks/runner.test.mjs"),
-  inFactoryFolder("scripts/checks/ownerRules.test.mjs"),
-]);
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
@@ -67,7 +63,6 @@ export function outsideDependencies(files, read) {
     }
     for (const spec of specs) {
       const target = posix.normalize(posix.join(posix.dirname(path), spec));
-      if (PROJECT_SEAMS.has(path) && /projectLayer/.test(spec)) continue;
       if (!resolves(target, (c) => inside.has(c))) {
         problems.push(
           `${path}: depends on "${spec}", which is outside the factory boundary; move it into the boundary or take it from the project config.`,
@@ -296,6 +291,14 @@ export function treeProblems(tree, run = sh) {
   ];
 }
 
+export function builtTreeFootprintProblems({ tree, manifest, settings }) {
+  const paths = [...factoryFiles({ files: manifest }), ...GENERATED_FILES];
+  return footprintProblems(
+    paths.map((p) => [p, readFileSync(join(tree, p), "utf8")]),
+    repoFootprint({ manifest, settings }),
+  );
+}
+
 export function buildTree({
   manifest,
   readFile,
@@ -466,7 +469,10 @@ export function rehearse({
     version: process.env.FACTORY_VERSION,
   });
   out(`built ${files.length} files at ${tree} from ${commit}`);
-  const treeBad = treeProblems(tree);
+  const treeBad = [
+    ...treeProblems(tree),
+    ...builtTreeFootprintProblems({ tree, manifest: manifest.files, settings }),
+  ];
   if (treeBad.length) return { ok: false, error: treeBad.join("\n") };
   const own = new Set(files);
   const app = join(work, "app");

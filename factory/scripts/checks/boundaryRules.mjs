@@ -1,17 +1,10 @@
 import { posix } from "node:path";
-import { factoryRel } from "../packageRoot.mjs";
 import { stripComments } from "./comments.mjs";
-import { namesApp } from "./factoryManifest.mjs";
+import { inFactoryArea, namesApp } from "./factoryManifest.mjs";
 
-const APP_DIRS = /^(?:src|packages|api|e2e|public|docs)\//;
 const IMPORT =
   /^\s*(?:import|export)\b[^"'`]*?["']([^"']+)["']|^\s*\}\s*from\s*["']([^"']+)["']|\b(?:import|require)\s*\(\s*["']([^"']+)["']/;
 
-export const PROJECT_LAYER_SEAMS = new Set([
-  factoryRel("scripts/checks/run.mjs"),
-  factoryRel("scripts/checks/runner.test.mjs"),
-  factoryRel("scripts/checks/ownerRules.test.mjs"),
-]);
 const EXTENSIONS = ["", ".ts", ".mjs", ".js", "/index.ts", "/index.mjs"];
 
 function candidates(target) {
@@ -38,8 +31,7 @@ export function boundaryImportProblems(path, source, manifest, appPackages) {
       if (spec.startsWith(".")) {
         const target = posix.normalize(posix.join(posix.dirname(path), spec));
         const cls = classOf(target, manifest);
-        const seam = PROJECT_LAYER_SEAMS.has(path) && cls === "project";
-        if (!seam && (cls ? cls === "project" : APP_DIRS.test(target))) {
+        if (cls ? cls === "project" : !inFactoryArea(target)) {
           problems.push(
             `${where}: the factory boundary imports "${spec}", which is app or project-layer code; take it as a parameter or from the project config.`,
           );

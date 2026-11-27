@@ -1,7 +1,26 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { doorOfFiles, GENERATED_MARKER, mergeDecision } from "./door.mjs";
+import {
+  mergeDecision as decide,
+  doorOfFiles as doorWith,
+  GENERATED_MARKER,
+  projectDoorRules,
+} from "./door.mjs";
+
+const rules = projectDoorRules({
+  door: {
+    oneWay: [
+      { pattern: "(^|/)hosting\\.json$", why: "changes deployment settings" },
+      {
+        pattern: "acme-auth",
+        why: "changes the sign-in provider's configuration",
+      },
+    ],
+  },
+});
+const doorOfFiles = (files) => doorWith(files, rules);
+const mergeDecision = (input) => decide({ ...input, doorRules: rules });
 
 const green = [{ name: "check", bucket: "pass" }];
 
@@ -10,16 +29,16 @@ describe("door check", () => {
     assert.equal(doorOfFiles([".github/workflows/ci.yml"]).door, "two-way");
   });
   it("a migration is one-way", () => {
-    const v = doorOfFiles(["api/migrations/002_drop.sql", "a.ts"]);
+    const v = doorOfFiles(["db/migrations/002_drop.sql", "a.ts"]);
     assert.equal(v.door, "one-way");
     assert.equal(v.reasons[0].why, "migrates or deletes data");
   });
   it("secrets, deployment settings and sign-in config are one-way", () => {
     for (const f of [
       ".env.local",
-      "vercel.json",
+      "hosting.json",
       ".github/workflows/deploy.yml",
-      "api/clerk.ts",
+      "src/acme-auth.ts",
     ])
       assert.equal(doorOfFiles([f]).door, "one-way", f);
   });
@@ -47,13 +66,13 @@ describe("door check", () => {
     );
   });
   it("a one-way door is held with the reason, even on green CI", () => {
-    const d = mergeDecision({ files: ["vercel.json"], checks: green });
+    const d = mergeDecision({ files: ["hosting.json"], checks: green });
     assert.equal(d.action, "hold");
-    assert.match(d.reason, /vercel\.json/);
+    assert.match(d.reason, /hosting\.json/);
   });
   it("body text cannot change the decision", () => {
     const d = mergeDecision({
-      files: ["vercel.json"],
+      files: ["hosting.json"],
       checks: green,
       body: "Door: two-way",
     });
@@ -69,7 +88,7 @@ describe("door check", () => {
   });
   it("a body declaring two-way holds when a path matches a one-way rule", () => {
     const d = mergeDecision({
-      files: ["vercel.json"],
+      files: ["hosting.json"],
       checks: green,
       body: "## Merge Danger\n\n- **Door:** two-way\n",
     });
@@ -107,5 +126,15 @@ describe("door check", () => {
       "utf8",
     );
     assert.match(md, /door rule lives in `factory\/scripts\/ci\/door\.mjs`/);
+  });
+  it("a project with different vendors gets its own decisions with the same generic rules", () => {
+    const other = projectDoorRules({
+      door: { oneWay: [{ pattern: "other\\.toml$", why: "changes hosting" }] },
+    });
+    assert.equal(doorWith(["hosting.json"], other).door, "two-way");
+    assert.equal(doorWith(["other.toml"], other).door, "one-way");
+    assert.equal(doorWith(["hosting.json"], []).door, "two-way");
+    assert.equal(doorWith([".env.local"], []).door, "one-way");
+    assert.equal(doorWith(["db/migrations/1.sql"], other).door, "one-way");
   });
 });

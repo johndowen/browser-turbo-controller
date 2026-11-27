@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createClient, redact } from "./client.mjs";
+import { portDir } from "./dir.mjs";
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -190,14 +191,15 @@ export const changesIn = (result) =>
 
 export function keptFormatNotes(result) {
   return (result.ticketResolution?.keptFormats ?? []).map(
-    (k) => `kept live format ${k}; add it to port/ticketResolution.json`,
+    (k) =>
+      `kept live format ${k}; add it to ${portDir()}/ticketResolution.json`,
   );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const dryRun = process.argv.includes("--dry-run");
-    const result = await applyAll(createClient(process.env), "port", {
+    const result = await applyAll(createClient(process.env), portDir(), {
       dryRun,
     });
     for (const note of keptFormatNotes(result)) console.error(note);

@@ -15,6 +15,6 @@
     "labels": { "agent": "agent-ready", "human": "needs-human" },
     "filter": "assignee:@me",
     "humanLimit": 3,
-    "standards": ["docs/STYLE.md"]
+    "standards": ["guide/STYLE.md"]
   }
 }

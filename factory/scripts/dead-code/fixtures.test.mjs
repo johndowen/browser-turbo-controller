@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
 import { findingFix } from "./findings.mjs";
 import { deadCodeFindings } from "./knip.mjs";
@@ -22,7 +23,7 @@ after(() => {
 function fixture(ignoreExportsUsedInFile) {
   const dir = mkdtempSync(join(tmpdir(), "dead-code-"));
   dirs.push(dir);
-  for (const sub of ["src", "api", "e2e", "live", "scripts"]) {
+  for (const sub of ["src", "server", "tests", "live", "scripts"]) {
     mkdirSync(join(dir, sub));
   }
   writeFileSync(
@@ -35,15 +36,15 @@ function fixture(ignoreExportsUsedInFile) {
       ignoreExportsUsedInFile,
       entry: [
         "src/index.ts",
-        "api/*.ts",
-        "e2e/*.ts",
+        "server/*.ts",
+        "tests/*.ts",
         "live/*.ts",
         "scripts/*.mjs",
       ],
       project: [
         "src/*.ts",
-        "api/*.ts",
-        "e2e/*.ts",
+        "server/*.ts",
+        "tests/*.ts",
         "live/*.ts",
         "scripts/*.mjs",
       ],
@@ -67,11 +68,11 @@ function fixture(ignoreExportsUsedInFile) {
     ].join("\n"),
   );
   writeFileSync(
-    join(dir, "api/a.ts"),
+    join(dir, "server/a.ts"),
     'import { byApi } from "../src/lib";\nconsole.log(byApi);\n',
   );
   writeFileSync(
-    join(dir, "e2e/a.ts"),
+    join(dir, "tests/a.ts"),
     'import { byE2e } from "../src/lib";\nconsole.log(byE2e);\n',
   );
   writeFileSync(
@@ -113,7 +114,7 @@ describe("dead-code fixtures", () => {
     assert.equal(findingFix(unused, source), "remove it");
   });
 
-  it("counts a name used only by api, e2e, live or a script as used", () => {
+  it("counts a name used only by server, tests, live or a script as used", () => {
     const found = names(deadCodeFindings(fixture(false)));
     for (const name of ["byApi", "byE2e", "byLive", "byScript"]) {
       assert.ok(!found.includes(name), `${name} was reported`);
@@ -122,14 +123,6 @@ describe("dead-code fixtures", () => {
 });
 
 describe("the repository's own dead-code check", () => {
-  it("runs knip with the repository configuration", () => {
-    const config = JSON.parse(readFileSync("knip.json", "utf8"));
-    assert.equal(config.ignoreExportsUsedInFile, false);
-    for (const dir of ["api", "e2e", "scripts"]) {
-      assert.ok(config.workspaces["."].entry.some((e) => e.startsWith(dir)));
-    }
-    assert.ok(!config.workspaces["."].entry.some((e) => e.startsWith("live")));
-  });
   it("is part of pnpm check and fails when it finds dead code", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.match(pkg.scripts.check, /dead-code/);
@@ -149,5 +142,11 @@ describe("the repository's own dead-code check", () => {
     const entry = ledger.find((e) => e.check === "dead-code");
     assert.equal(entry.kind, "mechanical");
     assert.match(entry.name, /Unneeded exports/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });
