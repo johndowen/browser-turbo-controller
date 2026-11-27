@@ -365,13 +365,11 @@ export function gitignoreProblems(tree) {
 }
 
 function walk(dir, base = dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.name === ".git"
-      ? []
-      : e.isDirectory()
-        ? walk(join(dir, e.name), base)
-        : [relative(base, join(dir, e.name)).split("\\").join("/")],
-  );
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.name === ".git") return [];
+    if (e.isDirectory()) return walk(join(dir, e.name), base);
+    return [relative(base, join(dir, e.name)).split("\\").join("/")];
+  });
 }
 
 export function trackedProblems(tree, run = sh) {
