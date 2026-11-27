@@ -19,7 +19,6 @@ import {
 } from "../scripts/config/projectConfig.mjs";
 import { ship } from "../scripts/factory/ship.mjs";
 import { stepsFor } from "../scripts/factory/verify-export.mjs";
-import { projectFile } from "../scripts/packageRoot.mjs";
 import { type Gate, gates, runGates } from "./gates.ts";
 import { type Issue, runTicket, type StageCall } from "./loop.ts";
 import { readOutcome, writeOutcome } from "./outcome.ts";
@@ -30,7 +29,9 @@ const fixtureDir = fileURLToPath(
   new URL("../scripts/config/fixtures/npm-project/", import.meta.url),
 );
 const fixtureConfigFile = join(fixtureDir, "factory.settings.json");
-const ownConfigFile = projectFile("factory.settings.json");
+const ownConfigFile = fileURLToPath(
+  new URL("../../factory.settings.json", import.meta.url),
+);
 
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
