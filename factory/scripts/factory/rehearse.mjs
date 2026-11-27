@@ -163,6 +163,9 @@ export const NEUTRAL_BASELINE_PATH = inFactoryFolder(
 export const NEUTRAL_BASELINE =
   "# Glossary _Avoid_ terms already in the UI when the check was added. A project keeps its own baseline; this neutral one has none.\n";
 
+export const README_NOTE =
+  "> This tree is generated from the source repository at the commit recorded in `FACTORY_SOURCE.json`. Edits made here are overwritten by the next refresh; until the cut-over (#836) changes go through the source repository.";
+
 export const TREE_CI = ".github/workflows/tree-ci.yml";
 export const GITLEAKS_VERSION = "8.28.0";
 export const TREE_GITIGNORE = `node_modules/
@@ -268,6 +271,8 @@ export function generatedFiles({
       TREE_ALLOWLIST.filter((a) => files.includes(a.path)),
     ),
     "README.md": `# software-factory
+
+${README_NOTE}
 
 The software factory: the loop, supervisor, gates, prompts, door rule, gardener, generic checks and shared workflows that a project installs at one exact version and configures through its own project config.
 
@@ -400,6 +405,18 @@ export function trackedProblems(tree, run = sh) {
   }
 }
 
+export function readmeProblems(tree) {
+  const path = join(tree, "README.md");
+  const head = existsSync(path)
+    ? readFileSync(path, "utf8").split("\n").slice(0, 4).join("\n")
+    : "";
+  return head.includes(README_NOTE)
+    ? []
+    : [
+        "README.md: the first lines must say the tree is generated from the source commit and that edits are overwritten.",
+      ];
+}
+
 export function allowlistProblems(tree) {
   const path = join(tree, ".gitleaksignore");
   if (!existsSync(path)) return [];
@@ -437,6 +454,7 @@ export function treeProblems(tree, run = sh) {
     ...workflowProblems(tree),
     ...gitignoreProblems(tree),
     ...trackedProblems(tree, run),
+    ...readmeProblems(tree),
     ...allowlistProblems(tree),
     ...(/gitleaks/.test(ci)
       ? []

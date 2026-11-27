@@ -27,6 +27,7 @@ import {
   outsideDependencies,
   PACKAGE_EXPORTS,
   packTree,
+  readmeProblems,
   readsOutside,
   rehearse,
   SOURCE_NOTE,
@@ -679,6 +680,19 @@ describe("the built factory tree is clean", () => {
     assert.deepEqual(trackedProblems(tree), []);
     writeFileSync(join(tree, ".gitignore"), "node_modules/\n.env.*\n");
     assert.match(trackedProblems(tree).join("\n"), /env\.example.*missing/);
+  });
+
+  it("builds a README that says the tree is generated and where changes go", () => {
+    const text = readFileSync(join(build(), "README.md"), "utf8");
+    const head = text.split("\n").slice(0, 6).join("\n");
+    assert.match(head, /generated/);
+    assert.match(head, /FACTORY_SOURCE\.json/);
+    assert.match(head, /overwritten by the next refresh/);
+    assert.match(head, /#836/);
+    const tree = build();
+    writeFileSync(join(tree, "README.md"), "# x\n");
+    assert.match(readmeProblems(tree).join("\n"), /README/);
+    assert.deepEqual(readmeProblems(build()), []);
   });
 
   it("scans clean with gitleaks, and still reports a new secret", () => {
