@@ -394,7 +394,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                                              | factory process only                                                     |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                                 | factory process only                                                     |
 
-#### project (174)
+#### project (175)
 
 | File                                                      | Reason                                                                                               |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -480,6 +480,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/conformance/conformance.test.mjs`                | conformance of the extraction spec belongs to the project that extracts the factory (#857)           |
 | `scripts/conformance/matrix.json`                         | conformance of the extraction spec belongs to the project that extracts the factory (#857)           |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery                                                        |
+| `scripts/factory/appConfig.test.mjs`                      | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/factory/readmeDocs.test.mjs`                     | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/factory/rehearse.test.mjs`                       | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery                                                        |

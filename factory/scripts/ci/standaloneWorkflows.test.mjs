@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
+import { fixtureFile } from "../factory/tree-test.mjs";
 import { FACTORY_WORKFLOWS } from "./workflowText.mjs";
 
 const wf = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
@@ -62,7 +62,7 @@ describe("reusable workflows run the factory from where the package is installed
     const caller = join(root, "caller");
     mkdirSync(caller);
     cpSync(
-      join(FIXTURE_PROJECT, "factory.settings.json"),
+      fixtureFile("factory.settings.json"),
       join(caller, "factory.settings.json"),
     );
     assert.ok(!readdirSync(caller).includes("factory"));
@@ -82,7 +82,7 @@ describe("reusable workflows run the factory from where the package is installed
 
   it("package manager, install and browser setup come from the config, and the fixture project (npm) passes through", () => {
     const fixture = JSON.parse(
-      readFileSync(join(FIXTURE_PROJECT, "factory.settings.json"), "utf8"),
+      readFileSync(fixtureFile("factory.settings.json"), "utf8"),
     );
     assert.equal(fixture.ci.packageManager, "npm");
     const dir = mkdtempSync(join(tmpdir(), "pm-"));

@@ -13,6 +13,11 @@ import { fileURLToPath } from "node:url";
 
 export const FIXTURE_PROJECT = "factory/fixture-project";
 
+export function fixtureFile(rel) {
+  const inTree = join(FIXTURE_PROJECT, rel);
+  return existsSync(inTree) ? inTree : rel;
+}
+
 export function assembleProject({ tree, dest }) {
   cpSync(tree, dest, {
     recursive: true,

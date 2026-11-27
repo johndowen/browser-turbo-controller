@@ -14,6 +14,7 @@ import { after, describe, it } from "node:test";
 import {
   assembleProject,
   FIXTURE_PROJECT,
+  fixtureFile,
   runTreeTests,
 } from "./tree-test.mjs";
 
@@ -91,5 +92,21 @@ describe("the tree's tests run in a project made of the tree and its fixture pro
       env: quiet,
     });
     assert.equal(status, 0);
+  });
+});
+
+describe("fixtureFile", () => {
+  it("names the fixture project's file in the tree, and the project root's once the fixture is merged in", () => {
+    const here = process.cwd();
+    const tree = miniTree({ [`${FIXTURE_PROJECT}/a.json`]: "{}\n" });
+    const merged = miniTree({ "a.json": "{}\n" });
+    try {
+      process.chdir(tree);
+      assert.equal(fixtureFile("a.json"), `${FIXTURE_PROJECT}/a.json`);
+      process.chdir(merged);
+      assert.equal(fixtureFile("a.json"), "a.json");
+    } finally {
+      process.chdir(here);
+    }
   });
 });

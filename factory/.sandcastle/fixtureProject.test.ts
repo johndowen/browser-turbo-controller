@@ -227,15 +227,12 @@ describe("the same core runs this app and the fixture with different gates and p
   });
 
   it("builds verify and pre-commit steps with each project's package manager", () => {
-    assert.match(stepsFor(own), /pnpm install --frozen-lockfile >/);
-    assert.doesNotMatch(stepsFor(own), /\bnpm /);
     assert.match(stepsFor(fixture), /npm ci >/);
     assert.doesNotMatch(stepsFor(fixture), /pnpm/);
     assert.deepEqual(precommitCommands(fixture, { factory: true, app: true }), [
       "npm run lint",
       "npm test",
     ]);
-    assert.equal(own.packageManager, "pnpm");
     assert.equal(fixture.packageManager, "npm");
   });
 });

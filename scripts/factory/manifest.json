@@ -1236,6 +1236,10 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    "scripts/factory/appConfig.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
     "scripts/factory/factory.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"

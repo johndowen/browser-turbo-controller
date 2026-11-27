@@ -39,7 +39,7 @@
     },
     {
       "id": "story-10",
-      "test": "factory/scripts/config/projectConfig.test.mjs :: keeps the same gate, labels, filter, limit, image and standards"
+      "test": "scripts/factory/appConfig.test.mjs :: keeps the same gate, labels, filter, limit, image and standards"
     },
     {
       "id": "story-11",
@@ -79,7 +79,7 @@
     },
     {
       "id": "story-20",
-      "test": "factory/scripts/config/projectConfig.test.mjs :: keeps the same verify commands"
+      "test": "scripts/factory/appConfig.test.mjs :: keeps the same verify commands"
     },
     {
       "id": "story-21",
