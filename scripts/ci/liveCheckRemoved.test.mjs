@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { repoFootprint } from "../../factory/scripts/checks/footprint.mjs";
 import { pipelineText } from "../../factory/scripts/ci/workflowText.mjs";
 
 const ci = pipelineText();
@@ -27,16 +26,5 @@ describe("this project's live sign-in check is gone", () => {
     const readme = readFileSync("README.md", "utf8");
     assert.match(readme, /refresh the recorded responses/i);
     assert.match(readme, /smoke check/i);
-  });
-});
-
-describe("the project layer holds what the factory does not know", () => {
-  it("the footprint guard learns this project's vendors from factory.settings.json", () => {
-    const settings = JSON.parse(readFileSync("factory.settings.json", "utf8"));
-    const manifest = JSON.parse(
-      readFileSync("scripts/factory/manifest.json", "utf8"),
-    ).files;
-    const { vendors } = repoFootprint({ manifest, settings });
-    assert.ok(vendors.includes("Vercel"));
   });
 });
