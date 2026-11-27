@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,6 +18,7 @@ import {
   bareModules,
   buildTree,
   builtTreeFootprintProblems,
+  cleanGitEnv,
   factoryFiles,
   GENERATED_FILES,
   installedDir,
@@ -31,6 +33,7 @@ import {
   secretScan,
   TREE_CI,
   testFilesIn,
+  trackedProblems,
   treeProblems,
   vendorDependencies,
   workflowProblems,
@@ -653,6 +656,29 @@ describe("the built factory tree is clean", () => {
     );
     writeFileSync(join(tree, ".gitignore"), "dist/\n");
     assert.match(treeProblems(tree).join("\n"), /node_modules/);
+  });
+
+  it("ignores no shipped file, ignores real environment files, and stages exactly the built files", () => {
+    const tree = build();
+    const shipped = JSON.parse(
+      readFileSync(join(tree, "package.json"), "utf8"),
+    ).files;
+    assert.ok(shipped.includes("factory/.sandcastle/.env.example"));
+    const ignored = (p) =>
+      spawnSync("git", ["check-ignore", "-q", "--no-index", p], {
+        cwd: tree,
+        env: cleanGitEnv(),
+      }).status === 0;
+    spawnSync("git", ["init", "-q"], { cwd: tree, env: cleanGitEnv() });
+    for (const p of shipped.filter((f) => !f.endsWith("/")))
+      assert.equal(ignored(p), false, `${p} is ignored`);
+    assert.equal(ignored("factory/.sandcastle/.env.example"), false);
+    assert.equal(ignored(".env"), true);
+    assert.equal(ignored(".env.local"), true);
+    rmSync(join(tree, ".git"), { recursive: true });
+    assert.deepEqual(trackedProblems(tree), []);
+    writeFileSync(join(tree, ".gitignore"), "node_modules/\n.env.*\n");
+    assert.match(trackedProblems(tree).join("\n"), /env\.example.*missing/);
   });
 
   it("scans clean with gitleaks, and still reports a new secret", () => {

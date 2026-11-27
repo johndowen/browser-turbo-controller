@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -170,6 +171,7 @@ build/
 coverage/
 .env
 .env.*
+!.env.example
 *.env.local
 `;
 export const TREE_ALLOWLIST = [
@@ -357,6 +359,47 @@ export function gitignoreProblems(tree) {
     .map(([l, w]) => `.gitignore: does not ignore ${w} (${l}).`);
 }
 
+function walk(dir, base = dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.name === ".git"
+      ? []
+      : e.isDirectory()
+        ? walk(join(dir, e.name), base)
+        : [relative(base, join(dir, e.name)).split("\\").join("/")],
+  );
+}
+
+export function trackedProblems(tree, run = sh) {
+  const built = walk(tree).sort();
+  try {
+    for (const args of [
+      ["init", "-q"],
+      ["add", "-A"],
+    ]) {
+      const r = run("git", args, tree);
+      if (r.status !== 0)
+        return [`git ${args[0]} failed in the tree:\n${r.out}`];
+    }
+    const staged = run("git", ["ls-files", "-z"], tree)
+      .out.split("\0")
+      .filter(Boolean)
+      .sort();
+    return [
+      ...built
+        .filter((p) => !staged.includes(p))
+        .map(
+          (p) =>
+            `${p}: built but missing from git add -A (ignored by the tree's .gitignore).`,
+        ),
+      ...staged
+        .filter((p) => !built.includes(p))
+        .map((p) => `${p}: staged but not a built file.`),
+    ];
+  } finally {
+    rmSync(join(tree, ".git"), { recursive: true, force: true });
+  }
+}
+
 export function allowlistProblems(tree) {
   const path = join(tree, ".gitleaksignore");
   if (!existsSync(path)) return [];
@@ -393,6 +436,7 @@ export function treeProblems(tree, run = sh) {
   return [
     ...workflowProblems(tree),
     ...gitignoreProblems(tree),
+    ...trackedProblems(tree, run),
     ...allowlistProblems(tree),
     ...(/gitleaks/.test(ci)
       ? []
@@ -526,11 +570,17 @@ export function testFilesIn(files) {
   return files.filter((f) => /\.test\.(?:mjs|ts)$/.test(f));
 }
 
+export function cleanGitEnv(env = process.env) {
+  return Object.fromEntries(
+    Object.entries(env).filter(([k]) => !k.startsWith("GIT_")),
+  );
+}
+
 function sh(cmd, args, cwd) {
   const r = spawnSync(cmd, args, {
     cwd,
     encoding: "utf8",
-    env: { ...process.env, [REHEARSAL_RUNNING_ENV]: "1" },
+    env: { ...cleanGitEnv(), [REHEARSAL_RUNNING_ENV]: "1" },
   });
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
