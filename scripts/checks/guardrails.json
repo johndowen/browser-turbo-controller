@@ -90,6 +90,12 @@
     "incident": "#669 (formerly an ADR rule)"
   },
   {
+    "name": "Every story and decision in the extraction spec has a test or a recorded reason",
+    "kind": "mechanical",
+    "check": "conformance-matrix",
+    "incident": "#857: the extraction produced late defects because each ticket was reviewed against its own criteria, not the spec"
+  },
+  {
     "name": "Supported platforms match the end-to-end projects",
     "kind": "mechanical",
     "check": "platforms",

@@ -7,6 +7,7 @@ import {
   unsafeFindings,
   unsafeProblems,
 } from "../../factory/scripts/checks/unsafe.mjs";
+import { MATRIX_PATH, matrixProblems } from "../conformance/conformance.mjs";
 import {
   coreEntryPoints,
   coreHeadlessProblems,
@@ -102,6 +103,18 @@ export const projectChecks = [
           .filter((f) => /\/src\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
           .map((f) => [f, ctx.read(f)]),
       ),
+  },
+  {
+    name: "conformance-matrix",
+    run: (ctx) => {
+      const matrix = JSON.parse(ctx.read(MATRIX_PATH));
+      return matrixProblems({
+        spec: ctx.read(matrix.spec),
+        matrix,
+        read: (path) => ctx.read(path),
+        exists: (path) => ctx.exists(path),
+      });
+    },
   },
   {
     name: "platforms",

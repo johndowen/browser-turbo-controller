@@ -19,6 +19,10 @@ const before = JSON.parse(
   read("scripts/checks/fixtures/rules-before-split.json"),
 );
 
+const addedSinceSplit = [
+  "Every story and decision in the extraction spec has a test or a recorded reason",
+];
+
 const projectCheckNames = () => ledgerCheckNames;
 
 const inputs = () => ({
@@ -101,6 +105,6 @@ describe("owner rules split", () => {
   it("loses no rule: the set of rules before and after the split is the same", () => {
     const after = [...factoryLedger, ...projectLedger].map((e) => e.name);
     assert.equal(new Set(after).size, after.length);
-    assert.deepEqual([...after].sort(), [...before].sort());
+    assert.deepEqual([...after].sort(), [...before, ...addedSinceSplit].sort());
   });
 });

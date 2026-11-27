@@ -381,170 +381,174 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                                         | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
 
-#### project (160)
+#### project (164)
 
-| File                                                      | Reason                                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `.github/dependabot.yml`                                  | belongs to the app's own product and delivery                                            |
-| `.github/ISSUE_TEMPLATE/idea.yml`                         | belongs to the app's own product and delivery                                            |
-| `.github/workflows/ci.yml`                                | this project's own caller of the reusable factory workflows                              |
-| `.github/workflows/deploy.yml`                            | belongs to the app's own product and delivery                                            |
-| `.github/workflows/gardener.yml`                          | this project's own caller of the reusable factory workflows                              |
-| `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery                                            |
-| `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery                                            |
-| `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery                                            |
-| `.github/workflows/pr-body.yml`                           | this project's own caller of the reusable factory workflows                              |
-| `.github/workflows/triage-idea.yml`                       | this project's own caller of the reusable factory workflows                              |
-| `.gitleaksignore`                                         | this project's own record of fixtures in its history; the factory tree generates its own |
-| `.sandcastle/fixtures/rendered/browser-fix-prompt.md`     | belongs to the app's own product and delivery                                            |
-| `.sandcastle/fixtures/rendered/implement-prompt.md`       | belongs to the app's own product and delivery                                            |
-| `.sandcastle/fixtures/rendered/merge-prompt.md`           | belongs to the app's own product and delivery                                            |
-| `.sandcastle/fixtures/rendered/plan-prompt.md`            | belongs to the app's own product and delivery                                            |
-| `.sandcastle/fixtures/rendered/review-prompt.md`          | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/Dockerfile`                          | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/browser-fix/rerun.md`        | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/implement/feedback_loops.md` | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/implement/lifecycle.md`      | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/implement/look.md`           | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/implement/reading.md`        | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/implement/traceability.md`   | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/merge/browser_tests.md`      | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/merge/layout_note.md`        | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/merge/visible_change.md`     | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/plan/clash_rules.md`         | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/review/look_at_app.md`       | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/prompts/review/standards.md`         | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/spotifyEnv.test.ts`                  | belongs to the app's own product and delivery                                            |
-| `.sandcastle/project/spotifyEnv.ts`                       | belongs to the app's own product and delivery                                            |
-| `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery                                            |
-| `port/blueprints/deployment.json`                         | belongs to the app's own product and delivery                                            |
-| `port/blueprints/githubIssue.json`                        | belongs to the app's own product and delivery                                            |
-| `port/blueprints/githubPullRequest.json`                  | belongs to the app's own product and delivery                                            |
-| `port/blueprints/githubWorkflowRun.json`                  | belongs to the app's own product and delivery                                            |
-| `port/blueprints/service.json`                            | belongs to the app's own product and delivery                                            |
-| `port/checks.json`                                        | belongs to the app's own product and delivery                                            |
-| `port/integrations/github-ocean.json`                     | belongs to the app's own product and delivery                                            |
-| `port/pages/factory_control_room.json`                    | belongs to the app's own product and delivery                                            |
-| `port/scorecard.json`                                     | belongs to the app's own product and delivery                                            |
-| `port/scorecards/dora_deploy_freq.json`                   | belongs to the app's own product and delivery                                            |
-| `port/scorecards/dora_lead_time.json`                     | belongs to the app's own product and delivery                                            |
-| `port/ticketResolution.json`                              | belongs to the app's own product and delivery                                            |
-| `scripts/apple-music-match.mjs`                           | belongs to the app's own product and delivery                                            |
-| `scripts/apple-music-match.test.mjs`                      | belongs to the app's own product and delivery                                            |
-| `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery                                            |
-| `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery                                            |
-| `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery                                            |
-| `scripts/checks/appChecks.test.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/checks/coreBoundaries.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/checks/fixtures/rules-before-split.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/checks/glossary-baseline.txt`                    | belongs to the app's own product and delivery                                            |
-| `scripts/checks/glossaryChecks.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/checks/ownerRules.test.mjs`                      | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery                                            |
-| `scripts/checks/projectLayer.test.mjs`                    | tests this app's own project layer and config (#853)                                     |
-| `scripts/checks/securityOwner.test.mjs`                   | belongs to the app's own product and delivery                                            |
-| `scripts/checks/storageRules.mjs`                         | moved out of the factory: names this app's storage keys (#853)                           |
-| `scripts/checks/storageRules.test.mjs`                    | moved out of the factory: names this app's storage keys (#853)                           |
-| `scripts/checks/unsafe-baseline.txt`                      | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/ci/audit-exceptions.json`                        | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/ci/auditExceptions.test.mjs`                     | moved out of the factory: names this app's structure, data or vendors (#853)             |
-| `scripts/ci/door.project.test.mjs`                        | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
-| `scripts/ci/knipConfig.test.mjs`                          | moved out of the factory: tests this app's own dead-code folders (#853)                  |
-| `scripts/ci/liveCheckRemoved.test.mjs`                    | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
-| `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery                                            |
-| `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery                                            |
-| `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery                                            |
-| `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery                                            |
-| `scripts/m.tmp`                                           | belongs to the app's own product and delivery                                            |
-| `scripts/port/port.test.mjs`                              | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
-| `scripts/shots.mjs`                                       | belongs to the app's own product and delivery                                            |
-| `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/fakeBluetooth.mjs`                         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/fixture.json`                              | belongs to the app's own product and delivery                                            |
-| `scripts/shots/README.md`                                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/account-signed-in.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/account-signed-out.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/account-sync-status.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/account.json`                    | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/bluetooth-not-responding.json`   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/bluetooth-strap.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-no-ftp.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-ride-menu-delete.json`  | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-ride-menu.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-sync-no-ftp.json`       | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-sync-range.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar-synced-indoor.json`     | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/calendar.json`                   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/catalogue.json`                  | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/coach-log.json`                  | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/crash.json`                      | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/devices-remote.json`             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/devices-tab.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/energy-unit.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/fake-ride-drop.json`             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/first-screen.json`               | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/fitness-next-month.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/fitness.json`                    | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/free-ride-target.json`           | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-adjustment.json`      | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-analysis.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-library.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-line.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-ride.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-step.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-visual.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/heart-rate-warnings.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/lap-average-power.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/music-dock.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/new-workout.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/no-help.json`                    | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/notation-help.json`              | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/onboarding-setup.json`           | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/onboarding.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/pairing-failure.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/plan-picker.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/preride-music-genre.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/preride-music-link.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/preride-music-new-genres.json`   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/preride-music-warning.json`      | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/preride-music.json`              | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/remote-heart-rate.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/remote-not-paired.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/remote-ride.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-coach.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-delete-confirm.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-live-chart.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-live-grid.json`             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-music-blocked.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-music-off.json`             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-music-play-pause.json`      | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-music.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-saved-calendar-list.json`   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-saved.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-step-countdown.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride-timer-size.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/ride.json`                       | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-autosave.json`          | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-music-sources.json`     | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-privacy.json`           | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-remove-playlists.json`  | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-signed-in.json`         | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-signed-out.json`        | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-spotify-playlists.json` | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings-stored.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/settings.json`                   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/sidebar-nav.json`                | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/starter-workouts.json`           | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/storage-warning.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/timer-size.json`                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/welcome-sign-in.json`            | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/workout-editor.json`             | belongs to the app's own product and delivery                                            |
-| `scripts/shots/scenarios/workouts.json`                   | belongs to the app's own product and delivery                                            |
-| `scripts/shots/shard.mjs`                                 | belongs to the app's own product and delivery                                            |
-| `scripts/shots/shard.test.mjs`                            | belongs to the app's own product and delivery                                            |
-| `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery                                            |
-| `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery                                            |
+| File                                                      | Reason                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `.github/dependabot.yml`                                  | belongs to the app's own product and delivery                                              |
+| `.github/ISSUE_TEMPLATE/idea.yml`                         | belongs to the app's own product and delivery                                              |
+| `.github/workflows/ci.yml`                                | this project's own caller of the reusable factory workflows                                |
+| `.github/workflows/deploy.yml`                            | belongs to the app's own product and delivery                                              |
+| `.github/workflows/gardener.yml`                          | this project's own caller of the reusable factory workflows                                |
+| `.github/workflows/port-apply.yml`                        | belongs to the app's own product and delivery                                              |
+| `.github/workflows/port-check.yml`                        | belongs to the app's own product and delivery                                              |
+| `.github/workflows/port-drift.yml`                        | belongs to the app's own product and delivery                                              |
+| `.github/workflows/pr-body.yml`                           | this project's own caller of the reusable factory workflows                                |
+| `.github/workflows/triage-idea.yml`                       | this project's own caller of the reusable factory workflows                                |
+| `.gitleaksignore`                                         | this project's own record of fixtures in its history; the factory tree generates its own   |
+| `.sandcastle/fixtures/rendered/browser-fix-prompt.md`     | belongs to the app's own product and delivery                                              |
+| `.sandcastle/fixtures/rendered/implement-prompt.md`       | belongs to the app's own product and delivery                                              |
+| `.sandcastle/fixtures/rendered/merge-prompt.md`           | belongs to the app's own product and delivery                                              |
+| `.sandcastle/fixtures/rendered/plan-prompt.md`            | belongs to the app's own product and delivery                                              |
+| `.sandcastle/fixtures/rendered/review-prompt.md`          | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/Dockerfile`                          | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/hooks.ts`                            | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/browser-fix/rerun.md`        | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/implement/feedback_loops.md` | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/implement/lifecycle.md`      | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/implement/look.md`           | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/implement/reading.md`        | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/implement/traceability.md`   | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/merge/browser_tests.md`      | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/merge/layout_note.md`        | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/merge/visible_change.md`     | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/plan/clash_rules.md`         | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/review/look_at_app.md`       | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/prompts/review/standards.md`         | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/spotifyEnv.test.ts`                  | belongs to the app's own product and delivery                                              |
+| `.sandcastle/project/spotifyEnv.ts`                       | belongs to the app's own product and delivery                                              |
+| `.sandcastle/UX_STANDARD.md`                              | belongs to the app's own product and delivery                                              |
+| `port/blueprints/deployment.json`                         | belongs to the app's own product and delivery                                              |
+| `port/blueprints/githubIssue.json`                        | belongs to the app's own product and delivery                                              |
+| `port/blueprints/githubPullRequest.json`                  | belongs to the app's own product and delivery                                              |
+| `port/blueprints/githubWorkflowRun.json`                  | belongs to the app's own product and delivery                                              |
+| `port/blueprints/service.json`                            | belongs to the app's own product and delivery                                              |
+| `port/checks.json`                                        | belongs to the app's own product and delivery                                              |
+| `port/integrations/github-ocean.json`                     | belongs to the app's own product and delivery                                              |
+| `port/pages/factory_control_room.json`                    | belongs to the app's own product and delivery                                              |
+| `port/scorecard.json`                                     | belongs to the app's own product and delivery                                              |
+| `port/scorecards/dora_deploy_freq.json`                   | belongs to the app's own product and delivery                                              |
+| `port/scorecards/dora_lead_time.json`                     | belongs to the app's own product and delivery                                              |
+| `port/ticketResolution.json`                              | belongs to the app's own product and delivery                                              |
+| `scripts/apple-music-match.mjs`                           | belongs to the app's own product and delivery                                              |
+| `scripts/apple-music-match.test.mjs`                      | belongs to the app's own product and delivery                                              |
+| `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery                                              |
+| `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery                                              |
+| `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery                                              |
+| `scripts/checks/appChecks.test.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/checks/coreBoundaries.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/checks/fixtures/rules-before-split.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/checks/glossary-baseline.txt`                    | belongs to the app's own product and delivery                                              |
+| `scripts/checks/glossaryChecks.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/checks/ownerRules.test.mjs`                      | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery                                              |
+| `scripts/checks/projectLayer.test.mjs`                    | tests this app's own project layer and config (#853)                                       |
+| `scripts/checks/securityOwner.test.mjs`                   | belongs to the app's own product and delivery                                              |
+| `scripts/checks/storageRules.mjs`                         | moved out of the factory: names this app's storage keys (#853)                             |
+| `scripts/checks/storageRules.test.mjs`                    | moved out of the factory: names this app's storage keys (#853)                             |
+| `scripts/checks/unsafe-baseline.txt`                      | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/ci/audit-exceptions.json`                        | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/ci/auditExceptions.test.mjs`                     | moved out of the factory: names this app's structure, data or vendors (#853)               |
+| `scripts/ci/door.project.test.mjs`                        | moved out of the factory: tests this app's own data, vendors or wiring (#853)              |
+| `scripts/ci/knipConfig.test.mjs`                          | moved out of the factory: tests this app's own dead-code folders (#853)                    |
+| `scripts/ci/liveCheckRemoved.test.mjs`                    | moved out of the factory: tests this app's own data, vendors or wiring (#853)              |
+| `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery                                              |
+| `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery                                              |
+| `scripts/conformance/builtPackage.test.mjs`               | conformance of the extraction spec belongs to the project that extracts the factory (#857) |
+| `scripts/conformance/conformance.mjs`                     | conformance of the extraction spec belongs to the project that extracts the factory (#857) |
+| `scripts/conformance/conformance.test.mjs`                | conformance of the extraction spec belongs to the project that extracts the factory (#857) |
+| `scripts/conformance/matrix.json`                         | conformance of the extraction spec belongs to the project that extracts the factory (#857) |
+| `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery                                              |
+| `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery                                              |
+| `scripts/m.tmp`                                           | belongs to the app's own product and delivery                                              |
+| `scripts/port/port.test.mjs`                              | moved out of the factory: tests this app's own data, vendors or wiring (#853)              |
+| `scripts/shots.mjs`                                       | belongs to the app's own product and delivery                                              |
+| `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/fakeBluetooth.mjs`                         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/fixture.json`                              | belongs to the app's own product and delivery                                              |
+| `scripts/shots/README.md`                                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/account-signed-in.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/account-signed-out.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/account-sync-status.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/account.json`                    | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/bluetooth-not-responding.json`   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/bluetooth-strap.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-no-ftp.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-ride-menu-delete.json`  | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-ride-menu.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-sync-no-ftp.json`       | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-sync-range.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar-synced-indoor.json`     | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/calendar.json`                   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/catalogue.json`                  | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/coach-log.json`                  | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/crash.json`                      | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/devices-remote.json`             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/devices-tab.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/energy-unit.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/fake-ride-drop.json`             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/first-screen.json`               | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/fitness-next-month.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/fitness.json`                    | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/free-ride-target.json`           | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-adjustment.json`      | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-analysis.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-library.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-line.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-ride.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-step.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-visual.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/heart-rate-warnings.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/lap-average-power.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/music-dock.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/new-workout.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/no-help.json`                    | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/notation-help.json`              | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/onboarding-setup.json`           | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/onboarding.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/pairing-failure.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/plan-picker.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/preride-music-genre.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/preride-music-link.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/preride-music-new-genres.json`   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/preride-music-warning.json`      | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/preride-music.json`              | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/remote-heart-rate.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/remote-not-paired.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/remote-ride.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-coach.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-delete-confirm.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-live-chart.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-live-grid.json`             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-music-blocked.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-music-off.json`             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-music-play-pause.json`      | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-music.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-saved-calendar-list.json`   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-saved.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-step-countdown.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride-timer-size.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/ride.json`                       | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-autosave.json`          | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-music-sources.json`     | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-privacy.json`           | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-remove-playlists.json`  | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-signed-in.json`         | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-signed-out.json`        | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-spotify-playlists.json` | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings-stored.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/settings.json`                   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/sidebar-nav.json`                | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/starter-workouts.json`           | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/storage-warning.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/timer-size.json`                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/welcome-sign-in.json`            | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/workout-editor.json`             | belongs to the app's own product and delivery                                              |
+| `scripts/shots/scenarios/workouts.json`                   | belongs to the app's own product and delivery                                              |
+| `scripts/shots/shard.mjs`                                 | belongs to the app's own product and delivery                                              |
+| `scripts/shots/shard.test.mjs`                            | belongs to the app's own product and delivery                                              |
+| `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery                                              |
+| `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery                                              |
 
 #### split (16)
 
