@@ -302,8 +302,21 @@ export function rehearse({
   root = process.cwd(),
   out = console.log,
   run = sh,
-  runTests = (cwd, tests) =>
-    sh(join(root, "node_modules/.bin/tsx"), ["--test", ...tests], cwd),
+  runTests = (cwd, tests) => {
+    const usesVitest = (t) => /from "vitest"/.test(readFileSync(t, "utf8"));
+    const node = sh(
+      join(root, "node_modules/.bin/tsx"),
+      ["--test", ...tests.filter((t) => !usesVitest(t))],
+      cwd,
+    );
+    const vitest = tests.filter(usesVitest);
+    if (node.status !== 0 || !vitest.length) return node;
+    return sh(
+      join(root, "node_modules/.bin/vitest"),
+      ["run", "--root", cwd, ...vitest],
+      cwd,
+    );
+  },
 } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, MANIFEST_PATH), "utf8"));
   const readFile = (p) => readFileSync(join(root, p));
