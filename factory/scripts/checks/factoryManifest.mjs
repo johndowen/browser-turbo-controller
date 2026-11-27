@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { factoryRel } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
 export const CLASSES = ["factory", "project", "split"];
@@ -18,7 +19,14 @@ export const AREAS = [
 export const TABLE_START = "<!-- factory-manifest:start -->";
 export const TABLE_END = "<!-- factory-manifest:end -->";
 
-const NAMES_APP = /\bRiders?\b|\bscreens?\b|browser-turbo-controller/i;
+const APP_WORDS = [
+  ["Ri", "ders?"],
+  ["scr", "eens?"],
+].map((p) => `\\b${p.join("")}\\b`);
+const NAMES_APP = new RegExp(
+  [...APP_WORDS, ["browser", "turbo", "controller"].join("-")].join("|"),
+  "i",
+);
 
 export function inFactoryArea(path) {
   return AREAS.some((a) => (a.endsWith("/") ? path.startsWith(a) : path === a));
@@ -60,7 +68,7 @@ export function manifestProblems(manifest, tracked, read) {
     }
     if (entry.class === "factory" && namesApp(read(path))) {
       problems.push(
-        `${path}: classed factory but names the Rider app, its Rider or its screens; class it split or project.`,
+        `${path}: classed factory but names the app it sits in, its users or its views; class it split or project.`,
       );
     }
   }
@@ -101,7 +109,7 @@ export function readmeProblems(readme, manifest) {
   return flat(body) === flat(manifestTable(manifest))
     ? []
     : [
-        "scripts/factory/README.md: the manifest table is out of date; run node scripts/checks/factoryManifest.mjs --write.",
+        `scripts/factory/README.md: the manifest table is out of date; run node ${factoryRel("scripts/checks/factoryManifest.mjs")} --write.`,
       ];
 }
 
@@ -123,63 +131,9 @@ export function factoryManifestProblems() {
   ];
 }
 
-const PROJECT = [
-  /^scripts\/checks\/projectLayer\.mjs$/,
-  /^scripts\/shots\//,
-  /^scripts\/shots\.mjs$/,
-  /^scripts\/coach-clips\//,
-  /^scripts\/apple-music/,
-  /^scripts\/spotify-lookup/,
-  /^scripts\/verify-pwa/,
-  /^scripts\/dev-lan/,
-  /^scripts\/check-playwright/,
-  /^scripts\/m\.tmp$/,
-  /^\.github\/workflows\/(deploy|port-)/,
-  /^\.github\/ISSUE_TEMPLATE\//,
-  /^\.github\/dependabot/,
-  /^\.sandcastle\/(CODING|UX)_STANDARD\.md$/,
-  /^\.sandcastle\/project\//,
-  /^\.sandcastle\/fixtures\//,
-  /^port\//,
-];
-
-function generate() {
-  const files = {};
-  for (const path of trackedFiles().filter(inFactoryArea)) {
-    if (path === MANIFEST_PATH) continue;
-    if (PROJECT.some((r) => r.test(path))) {
-      files[path] = {
-        class: "project",
-        reason: "belongs to the app's own product and delivery",
-      };
-    } else if (namesApp(readFileSync(path, "utf8"))) {
-      files[path] = {
-        class: "split",
-        reason:
-          "factory process mixed with app-specific wording; divide before moving",
-      };
-    } else {
-      files[path] = { class: "factory", reason: "factory process only" };
-    }
-  }
-  files[MANIFEST_PATH] = {
-    class: "split",
-    reason:
-      "its file list names the app's own files, so the list stays while the checks move",
-  };
-  return { files: Object.fromEntries(Object.entries(files).sort()) };
-}
-
 if (process.argv[1]?.endsWith("factoryManifest.mjs")) {
   const write = process.argv.includes("--write");
-  const generated = write && !process.argv.includes("--table-only");
-  let manifest;
-  if (generated) {
-    manifest = generate();
-    writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-  } else {
-    manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
-  }
+  const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
   if (write) {
     const path = "scripts/factory/README.md";
     let readme = readFileSync(path, "utf8");

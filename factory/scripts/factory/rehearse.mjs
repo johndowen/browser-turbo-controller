@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
+import { REHEARSAL_RUNNING_ENV } from "../checks/rehearsalCheck.mjs";
 import { inFactoryFolder } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
@@ -249,6 +250,7 @@ function linkEntries(from, to) {
 }
 
 export function linkInstalled({ appModules, from, target, name }) {
+  mkdirSync(join(target, "node_modules"), { recursive: true });
   for (const e of readdirSync(appModules)) {
     if (e === ".bin") continue;
     const src = join(appModules, e);
@@ -293,7 +295,11 @@ export function testFilesIn(files) {
 }
 
 function sh(cmd, args, cwd) {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
+  const r = spawnSync(cmd, args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, [REHEARSAL_RUNNING_ENV]: "1" },
+  });
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -301,8 +307,21 @@ export function rehearse({
   root = process.cwd(),
   out = console.log,
   run = sh,
-  runTests = (cwd, tests) =>
-    sh(join(root, "node_modules/.bin/tsx"), ["--test", ...tests], cwd),
+  runTests = (cwd, tests) => {
+    const usesVitest = (t) => /from "vitest"/.test(readFileSync(t, "utf8"));
+    const node = sh(
+      join(root, "node_modules/.bin/tsx"),
+      ["--test", ...tests.filter((t) => !usesVitest(t))],
+      cwd,
+    );
+    const vitest = tests.filter(usesVitest);
+    if (node.status !== 0 || !vitest.length) return node;
+    return sh(
+      join(root, "node_modules/.bin/vitest"),
+      ["run", "--root", cwd, ...vitest],
+      cwd,
+    );
+  },
 } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, MANIFEST_PATH), "utf8"));
   const readFile = (p) => readFileSync(join(root, p));
@@ -342,7 +361,8 @@ export function rehearse({
   })
     .split("\n")
     .filter((p) => p && !own.has(p));
-  for (const path of kept) {
+  const workflows = [...own].filter((p) => p.startsWith(".github/workflows/"));
+  for (const path of [...kept, ...workflows]) {
     mkdirSync(dirname(join(app, path)), { recursive: true });
     cpSync(join(root, path), join(app, path));
   }
@@ -376,20 +396,28 @@ export function rehearse({
       };
   }
   out(`the factory command runs from ${relative(work, installed)}`);
+  const suite = join(work, "suite");
+  execFileSync("git", ["clone", "-q", root, suite], { env: CLEAN_ENV });
+  for (const path of [...kept, ...files]) {
+    const from = files.includes(path) ? tree : root;
+    mkdirSync(dirname(join(suite, path)), { recursive: true });
+    cpSync(join(from, path), join(suite, path));
+  }
+  symlinkSync(join(root, "node_modules"), join(suite, "node_modules"));
   const tests = testFilesIn(files);
   const res = runTests(
-    app,
-    tests.map((t) => join(installed, t)),
+    suite,
+    tests.map((t) => join(suite, t)),
   );
   if (res.status !== 0)
     return {
       ok: false,
-      error: `the installed factory fails its own tests in the app:\n${res.out.slice(-3000)}`,
+      error: `the built tree fails its own tests:\n${res.out.slice(-3000)}`,
     };
   out(
-    `installed from the tarball into the app and the fixture project: ${tests.length} test files pass`,
+    `the factory command runs from the tarball in the app and the fixture project; the built tree passes ${tests.length} test files`,
   );
-  return { ok: true, tree, app, fixture, tarball, work };
+  return { ok: true, tree, app, fixture, suite, tarball, work };
 }
 
 if (process.argv[1]?.endsWith("rehearse.mjs")) {

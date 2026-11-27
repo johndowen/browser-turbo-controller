@@ -33,6 +33,7 @@ export const knownChecks = [
   "factory-required-checks",
   "factory-no-owner-login",
   "factory-no-literal-paths",
+  "factory-rehearsal",
 ];
 
 function entryProblems(entry, label, checks) {
