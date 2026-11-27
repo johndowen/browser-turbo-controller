@@ -377,18 +377,15 @@ export function rehearse({
   }
   out(`the factory command runs from ${relative(work, installed)}`);
   const tests = testFilesIn(files);
-  const runs = [["the app", app, tests]];
-  for (const [label, cwd, list] of runs) {
-    const res = runTests(
-      cwd,
-      list.map((t) => join(cwd, "node_modules", name, t)),
-    );
-    if (res.status !== 0)
-      return {
-        ok: false,
-        error: `the installed factory fails its own tests in ${label}:\n${res.out.slice(-3000)}`,
-      };
-  }
+  const res = runTests(
+    app,
+    tests.map((t) => join(installed, t)),
+  );
+  if (res.status !== 0)
+    return {
+      ok: false,
+      error: `the installed factory fails its own tests in the app:\n${res.out.slice(-3000)}`,
+    };
   out(
     `installed from the tarball into the app and the fixture project: ${tests.length} test files pass`,
   );
