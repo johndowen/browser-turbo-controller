@@ -1,14 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { inFactoryFolder } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
@@ -210,11 +212,80 @@ export function buildTree({
   return files;
 }
 
-export function installInto({ tree, files, target }) {
-  for (const path of files) {
-    mkdirSync(dirname(join(target, path)), { recursive: true });
-    cpSync(join(tree, path), join(target, path));
+const DEP_ARGS = ["--ignore-scripts", "--offline", "--no-audit", "--no-fund"];
+
+export function installedDir(target, name) {
+  return join(target, "node_modules", ...name.split("/"));
+}
+
+export function packTree({ tree, dest, run = sh }) {
+  const r = run(
+    "npm",
+    ["pack", tree, "--ignore-scripts", "--pack-destination", dest],
+    dest,
+  );
+  if (r.status !== 0)
+    throw new Error(`npm pack failed:\n${r.out.slice(-2000)}`);
+  const tgz = readdirSync(dest).find((f) => f.endsWith(".tgz"));
+  if (!tgz) throw new Error("npm pack produced no tarball");
+  return join(dest, tgz);
+}
+
+export function installTarball({ tarball, project, run = sh }) {
+  mkdirSync(project, { recursive: true });
+  if (!existsSync(join(project, "package.json")))
+    writeFileSync(
+      join(project, "package.json"),
+      '{"name":"fixture-project","private":true}\n',
+    );
+  const r = run("npm", ["install", ...DEP_ARGS, tarball], project);
+  if (r.status !== 0)
+    throw new Error(`installing the tarball failed:\n${r.out.slice(-2000)}`);
+}
+
+function linkEntries(from, to) {
+  mkdirSync(to, { recursive: true });
+  for (const e of readdirSync(from)) symlinkSync(join(from, e), join(to, e));
+}
+
+export function linkInstalled({ appModules, from, target, name }) {
+  for (const e of readdirSync(appModules)) {
+    if (e === ".bin") continue;
+    const src = join(appModules, e);
+    if (e.startsWith("@")) linkEntries(src, join(target, "node_modules", e));
+    else symlinkSync(src, join(target, "node_modules", e));
   }
+  mkdirSync(join(target, "node_modules/.bin"), { recursive: true });
+  if (existsSync(join(appModules, ".bin")))
+    linkEntries(join(appModules, ".bin"), join(target, "node_modules/.bin"));
+  const dest = installedDir(target, name);
+  mkdirSync(dirname(dest), { recursive: true });
+  cpSync(installedDir(from, name), dest, { recursive: true });
+  symlinkSync(
+    join(dest, FACTORY_BIN),
+    join(target, "node_modules/.bin/factory"),
+  );
+}
+
+export function readsOutside(pkgDir, files) {
+  const root = resolve(pkgDir);
+  const found = [];
+  const url = /new URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url/g;
+  for (const f of files) {
+    if (!/\.(?:mjs|ts|js)$/.test(f)) continue;
+    const abs = join(root, f);
+    const text = readFileSync(abs, "utf8");
+    const refs = [
+      ...[...text.matchAll(IMPORT)].map((m) => m[1] ?? m[2] ?? m[3]),
+      ...[...text.matchAll(url)].map((m) => m[1]),
+    ].filter((r) => r?.startsWith("."));
+    for (const ref of refs) {
+      const rel = relative(root, resolve(dirname(abs), ref));
+      if (rel.startsWith(".."))
+        found.push(`${f}: reads "${ref}", outside the installed package`);
+    }
+  }
+  return found;
 }
 
 export function testFilesIn(files) {
@@ -229,6 +300,7 @@ function sh(cmd, args, cwd) {
 export function rehearse({
   root = process.cwd(),
   out = console.log,
+  run = sh,
   runTests = (cwd, tests) =>
     sh(join(root, "node_modules/.bin/tsx"), ["--test", ...tests], cwd),
 } = {}) {
@@ -274,20 +346,53 @@ export function rehearse({
     mkdirSync(dirname(join(app, path)), { recursive: true });
     cpSync(join(root, path), join(app, path));
   }
-  installInto({ tree, files, target: app });
-  symlinkSync(join(root, "node_modules"), join(app, "node_modules"));
+  const name = `${packageSettings(settings).scope}/${PACKAGE_NAME}`;
+  const fixture = join(work, "fixture");
+  let tarball;
+  try {
+    tarball = packTree({ tree, dest: work, run });
+    out(`packed ${tarball}`);
+    installTarball({ tarball, project: fixture, run });
+    linkInstalled({
+      appModules: join(root, "node_modules"),
+      from: fixture,
+      target: app,
+      name,
+    });
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+  if (existsSync(join(app, "factory")))
+    return { ok: false, error: "the app copy still has a factory/ folder" };
+  const installed = installedDir(app, name);
+  const outsideReads = readsOutside(installed, files);
+  if (outsideReads.length) return { ok: false, error: outsideReads.join("\n") };
+  for (const cwd of [fixture, app]) {
+    const bin = run(join(cwd, "node_modules/.bin/factory"), [], cwd);
+    if (!/usage: factory/.test(bin.out))
+      return {
+        ok: false,
+        error: `the factory command does not run from node_modules:\n${bin.out.slice(-1000)}`,
+      };
+  }
+  out(`the factory command runs from ${relative(work, installed)}`);
   const tests = testFilesIn(files);
-  const run = runTests(app, tests);
-  if (run.status !== 0) {
-    return {
-      ok: false,
-      error: `the factory fails its own tests when installed from the built tree:\n${run.out.slice(-3000)}`,
-    };
+  const runs = [["the app", app, tests]];
+  for (const [label, cwd, list] of runs) {
+    const res = runTests(
+      cwd,
+      list.map((t) => join(cwd, "node_modules", name, t)),
+    );
+    if (res.status !== 0)
+      return {
+        ok: false,
+        error: `the installed factory fails its own tests in ${label}:\n${res.out.slice(-3000)}`,
+      };
   }
   out(
-    `installed into the app and the fixture project: ${tests.length} test files pass`,
+    `installed from the tarball into the app and the fixture project: ${tests.length} test files pass`,
   );
-  return { ok: true, tree, app, work };
+  return { ok: true, tree, app, fixture, tarball, work };
 }
 
 if (process.argv[1]?.endsWith("rehearse.mjs")) {

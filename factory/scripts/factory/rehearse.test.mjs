@@ -15,8 +15,12 @@ import {
   buildTree,
   factoryFiles,
   GENERATED_FILES,
+  installedDir,
+  installTarball,
   NEUTRAL_BASELINE_PATH,
   outsideDependencies,
+  packTree,
+  readsOutside,
   rehearse,
   SOURCE_NOTE,
   testFilesIn,
@@ -38,6 +42,8 @@ function miniRepo(extra = {}) {
   const files = {
     "factory/a.mjs": 'import { b } from "./b.mjs";\nexport const a = b;\n',
     "factory/b.mjs": "export const b = 1;\n",
+    "factory/scripts/factory/factory.mjs":
+      '#!/usr/bin/env node\nconsole.log("usage: factory <verb>");\n',
     "factory/a.test.mjs": 'import "./a.mjs";\n',
     "app/secret.mjs": "export const s = 1;\n",
     ...extra,
@@ -110,7 +116,7 @@ describe("the extraction rehearsal", () => {
     }
   });
 
-  it("installs into an app that keeps its own files and passes the tests", () => {
+  it("packs the tree, installs the tarball into an app copy with no factory folder and runs the command from node_modules", () => {
     const root = miniRepo();
     const seen = [];
     const result = rehearse({
@@ -118,14 +124,92 @@ describe("the extraction rehearsal", () => {
       out: () => {},
       runTests: (cwd, tests) => {
         seen.push({ cwd, tests });
-        assert.ok(existsSync(join(cwd, "app/secret.mjs")));
-        assert.ok(existsSync(join(cwd, "factory/a.mjs")));
         return { status: 0, out: "" };
       },
     });
-    assert.equal(result.ok, true);
-    assert.deepEqual(seen[0].tests, ["factory/a.test.mjs"]);
+    assert.equal(result.ok, true, result.error);
+    assert.match(result.tarball, /software-factory-0\.0\.0\.tgz$/);
+    assert.ok(existsSync(result.tarball));
+    const pkg = join(
+      result.app,
+      "node_modules/@example-owner/software-factory",
+    );
+    assert.ok(existsSync(join(pkg, "factory/a.mjs")));
+    assert.ok(!existsSync(join(result.app, "factory")));
+    assert.ok(existsSync(join(result.app, "app/secret.mjs")));
+    const deps = JSON.parse(
+      readFileSync(join(result.fixture, "package.json"), "utf8"),
+    ).dependencies;
+    assert.ok(deps["@example-owner/software-factory"]);
+    for (const cwd of [result.fixture, result.app]) {
+      const r = spawnSync(join(cwd, "node_modules/.bin/factory"), [], {
+        cwd,
+        encoding: "utf8",
+      });
+      assert.match(r.stdout, /usage: factory/);
+    }
+    assert.equal(seen[0].cwd, result.app);
+    assert.deepEqual(seen[0].tests, [join(pkg, "factory/a.test.mjs")]);
     assert.deepEqual(testFilesIn(["x.test.ts", "y.mjs"]), ["x.test.ts"]);
+  });
+
+  it("runs the fixture project's ticket from the installed package against the app copy", () => {
+    const manifest = realManifest.files;
+    assert.ok(manifest["factory/.sandcastle/fixtureProject.test.ts"]);
+    const root = miniRepo({
+      "factory/.sandcastle/fixtureProject.test.ts": "export {};\n",
+    });
+    let ran;
+    const result = rehearse({
+      root,
+      out: () => {},
+      runTests: (cwd, tests) => {
+        ran = { cwd, tests };
+        return { status: 0, out: "" };
+      },
+    });
+    assert.equal(result.ok, true, result.error);
+    assert.ok(
+      ran.tests.some((t) =>
+        t.endsWith(
+          "node_modules/@example-owner/software-factory/factory/.sandcastle/fixtureProject.test.ts",
+        ),
+      ),
+    );
+  });
+
+  it("fails when the installed package reads a file outside itself and the project", () => {
+    const root = miniRepo({
+      "factory/c.mjs":
+        'export const x = new URL("../../outside.json", import.meta.url);\n',
+    });
+    const result = rehearse({
+      root,
+      out: () => {},
+      runTests: () => assert.fail("must not run tests"),
+    });
+    assert.equal(result.ok, false);
+    assert.match(
+      result.error,
+      /factory\/c\.mjs: reads "..\/..\/outside\.json"/,
+    );
+    const dir = mkdtempSync(join(tmpdir(), "pkg-"));
+    writeFileSync(
+      join(dir, "ok.mjs"),
+      'import "./ok.mjs";\nimport "node:fs";\n',
+    );
+    assert.deepEqual(readsOutside(dir, ["ok.mjs"]), []);
+  });
+
+  it("fails when the tarball cannot be installed", () => {
+    const result = rehearse({
+      root: miniRepo(),
+      out: () => {},
+      run: () => ({ status: 1, out: "no registry" }),
+      runTests: () => assert.fail("must not run tests"),
+    });
+    assert.equal(result.ok, false);
+    assert.match(result.error, /npm pack failed/);
   });
 
   it("this app's built tree carries the same prompts and gates as today", () => {
@@ -148,6 +232,45 @@ describe("the extraction rehearsal", () => {
       );
     }
     assert.ok(factoryFiles(realManifest).some((p) => p.includes("/prompts/")));
+  });
+
+  it("this app's installed package carries the same gates and prompts and runs its commands", () => {
+    const work = mkdtempSync(join(tmpdir(), "installed-"));
+    buildTree({
+      manifest: realManifest,
+      readFile: (p) => readFileSync(join(repoRoot, p)),
+      dest: join(work, "tree"),
+      commit: "abc",
+      settings: repoSettings,
+    });
+    const project = join(work, "project");
+    installTarball({
+      tarball: packTree({ tree: join(work, "tree"), dest: work }),
+      project,
+    });
+    const pkg = installedDir(
+      project,
+      `${repoSettings.factoryPackage.scope}/software-factory`,
+    );
+    for (const path of [
+      "factory/.sandcastle/gates.ts",
+      ...factoryFiles(realManifest).filter((p) => p.includes("/prompts/")),
+    ]) {
+      assert.deepEqual(
+        readFileSync(join(pkg, path)),
+        readFileSync(join(repoRoot, path)),
+        path,
+      );
+    }
+    const r = spawnSync(join(project, "node_modules/.bin/factory"), ["nope"], {
+      cwd: project,
+      encoding: "utf8",
+    });
+    assert.equal(r.status, 1);
+    assert.match(
+      r.stderr,
+      /usage: factory <launch\|status\|group\|verify\|ship\|branch/,
+    );
   });
 
   it("fails when a factory file depends on a file outside the boundary", () => {
