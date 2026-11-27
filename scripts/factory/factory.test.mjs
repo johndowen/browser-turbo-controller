@@ -463,3 +463,14 @@ describe("factory logs verb and status age", () => {
     assert.match(seen, /later/);
   });
 });
+
+describe("factory package layout", () => {
+  it("the shared helper sits beside the verbs inside the package", () => {
+    assert.ok(
+      existsSync(
+        new URL("../../factory/scripts/factory/lib.mjs", import.meta.url),
+      ),
+    );
+    assert.ok(!existsSync(new URL("./lib.mjs", import.meta.url)));
+  });
+});

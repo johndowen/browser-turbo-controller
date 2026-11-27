@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -140,5 +146,14 @@ describe("ship waits for CI and tells the owner", () => {
     run(ctx);
     assert.equal(readFileSync(ctx.counter, "utf8").trim(), "1");
     assert.match(readFileSync(ctx.notes, "utf8"), /^red: .*ci/m);
+  });
+});
+
+describe("ship finds the factory by package root", () => {
+  it("its shared helper lives inside the factory package, not the project scripts", () => {
+    assert.ok(existsSync(new URL("./lib.mjs", import.meta.url)));
+    assert.ok(
+      !existsSync(new URL("../../../scripts/factory/lib.mjs", import.meta.url)),
+    );
   });
 });
