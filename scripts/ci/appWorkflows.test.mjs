@@ -1,7 +1,6 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it, it as standaloneIt } from "node:test";
+import { describe, it } from "node:test";
 import { renderProjectPrompt } from "../../factory/.sandcastle/promptSlots.ts";
 import { precommitCommands } from "../../factory/scripts/ci/precommit.mjs";
 import {
@@ -9,7 +8,7 @@ import {
   FACTORY_WORKFLOWS,
 } from "../../factory/scripts/ci/workflowText.mjs";
 import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../../factory/scripts/factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
 import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
 
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
@@ -74,9 +73,6 @@ describe("this project's pipeline and workflows", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});

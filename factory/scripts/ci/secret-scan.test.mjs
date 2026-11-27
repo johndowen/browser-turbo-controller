@@ -1,4 +1,3 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -11,10 +10,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, describe, it, it as standaloneIt } from "node:test";
+import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 
 const scan = fileURLToPath(new URL("./secret-scan.mjs", import.meta.url));
 const hasGitleaks = !spawnSync("gitleaks", ["--version"], { stdio: "ignore" })
@@ -144,9 +143,6 @@ describe("factory knowledge of the app", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});

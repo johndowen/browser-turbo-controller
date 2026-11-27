@@ -1,13 +1,12 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it, it as standaloneIt } from "node:test";
+import { describe, it } from "node:test";
 import {
   boundaryFiles,
   footprintProblems,
   repoFootprint,
 } from "../../factory/scripts/checks/footprint.mjs";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../../factory/scripts/factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
 
 describe("the factory boundary of this repository", () => {
   const real = JSON.parse(
@@ -39,9 +38,6 @@ describe("the factory boundary of this repository", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});

@@ -1,11 +1,10 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it, it as standaloneIt } from "node:test";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../factory/tree-test.mjs";
+import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import { COMMAND_IDS, ciConfigProblem, readCiConfig } from "./config.mjs";
 import { doorOfFiles } from "./door.mjs";
 import { callerText, FACTORY_WORKFLOWS } from "./workflowText.mjs";
@@ -186,9 +185,6 @@ describe("a fixture project with different commands", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});

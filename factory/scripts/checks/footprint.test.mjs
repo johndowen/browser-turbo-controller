@@ -1,7 +1,6 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
-import { describe, it, it as standaloneIt } from "node:test";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../factory/tree-test.mjs";
+import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import {
   appFootprint,
   footprintPattern,
@@ -75,9 +74,6 @@ describe("app footprint", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});

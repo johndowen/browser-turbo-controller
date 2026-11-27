@@ -1,11 +1,10 @@
-import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it, it as standaloneIt } from "node:test";
+import { describe, it } from "node:test";
 import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
 import { readSecurityOwner } from "../factory/settings.mjs";
-import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import {
   HEALTH_CHECK_INTERVAL_MINUTES,
   isChangeFailure,
@@ -181,9 +180,6 @@ describe("incidents", () => {
   });
 });
 
-standaloneIt(
-  "stands alone: the tree tests run against a shipped fixture project",
-  () => {
-    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
-  },
-);
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});
