@@ -18,6 +18,7 @@ import {
   selectGates,
 } from "../scripts/config/projectConfig.mjs";
 import { ship } from "../scripts/factory/ship.mjs";
+import { fixtureFile } from "../scripts/factory/tree-test.mjs";
 import { stepsFor } from "../scripts/factory/verify-export.mjs";
 import { type Gate, gates, runGates } from "./gates.ts";
 import { type Issue, runTicket, type StageCall } from "./loop.ts";
@@ -234,5 +235,13 @@ describe("the same core runs this app and the fixture with different gates and p
       "npm test",
     ]);
     assert.equal(fixture.packageManager, "npm");
+  });
+});
+
+describe("the fixture project config is found through fixtureFile", () => {
+  it("reads the fixture config shipped with the tree", () => {
+    const path = fixtureFile("factory.settings.json");
+    assert.match(path, /fixture-project/);
+    assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });

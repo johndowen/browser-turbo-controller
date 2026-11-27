@@ -5,6 +5,7 @@ import {
   precommitCommands,
   readProjectConfig,
 } from "../../factory/scripts/config/projectConfig.mjs";
+import { fixtureFile } from "../../factory/scripts/factory/tree-test.mjs";
 import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
 
 const config = readProjectConfig("factory.settings.json");
@@ -45,5 +46,13 @@ describe("this app's own config reproduces today's behaviour", () => {
       ".sandcastle/CODING_STANDARDS.md",
       ".sandcastle/UX_STANDARD.md",
     ]);
+  });
+});
+
+describe("the fixture project config differs from this app's and is found through fixtureFile", () => {
+  it("reads the fixture config shipped with the tree", () => {
+    const path = fixtureFile("factory.settings.json");
+    assert.match(path, /fixture-project/);
+    assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });
