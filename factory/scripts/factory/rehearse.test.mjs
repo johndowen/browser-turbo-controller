@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -29,6 +29,9 @@ const realManifest = JSON.parse(
   ),
 );
 const repoRoot = new URL("../../../", import.meta.url).pathname;
+const repoSettings = JSON.parse(
+  readFileSync(join(repoRoot, "factory.settings.json"), "utf8"),
+);
 
 function miniRepo(extra = {}) {
   const root = mkdtempSync(join(tmpdir(), "mini-repo-"));
@@ -47,6 +50,15 @@ function miniRepo(extra = {}) {
       class: path.startsWith("app/") ? "project" : "factory",
     };
   }
+  writeFileSync(
+    join(root, "factory.settings.json"),
+    JSON.stringify({
+      factoryPackage: {
+        scope: "@example-owner",
+        registry: "https://npm.pkg.github.com",
+      },
+    }),
+  );
   mkdirSync(join(root, "scripts/factory"), { recursive: true });
   writeFileSync(
     join(root, "scripts/factory/manifest.json"),
@@ -82,6 +94,7 @@ describe("the extraction rehearsal", () => {
       readFile: (p) => readFileSync(join(repoRoot, p)),
       dest,
       commit: "abc123",
+      settings: repoSettings,
     });
     const built = listAll(dest).filter(
       (p) => p !== SOURCE_NOTE && !GENERATED_FILES.includes(p),
@@ -122,6 +135,7 @@ describe("the extraction rehearsal", () => {
       readFile: (p) => readFileSync(join(repoRoot, p)),
       dest,
       commit: "abc",
+      settings: repoSettings,
     });
     for (const path of [
       "factory/.sandcastle/gates.ts",
@@ -167,6 +181,10 @@ describe("the extraction rehearsal", () => {
   });
 
   describe("the standalone tree as a whole repository", () => {
+    const settings = JSON.parse(
+      readFileSync(join(repoRoot, "factory.settings.json"), "utf8"),
+    );
+    const version = "1.2.3";
     const build = (commit = "abc123", root = repoRoot) => {
       const dest = mkdtempSync(join(tmpdir(), "tree-"));
       buildTree({
@@ -174,6 +192,8 @@ describe("the extraction rehearsal", () => {
         readFile: (p) => readFileSync(join(root, p)),
         dest,
         commit,
+        settings,
+        version,
       });
       return dest;
     };
@@ -228,14 +248,120 @@ describe("the extraction rehearsal", () => {
       assert.doesNotMatch(readme, /\bMIT\b|open.source/i);
     });
 
-    it("has a restricted package manifest that cannot be published publicly", () => {
+    it("has a publishable manifest naming the GitHub Packages registry, restricted access and the configured scope", () => {
       const pkg = JSON.parse(
         readFileSync(join(build(), "package.json"), "utf8"),
       );
-      assert.equal(pkg.private, true);
-      assert.equal(pkg.license, "UNLICENSED");
+      assert.notEqual(pkg.private, true);
+      assert.equal(
+        pkg.name,
+        `${settings.factoryPackage.scope}/software-factory`,
+      );
+      assert.equal(pkg.publishConfig.registry, "https://npm.pkg.github.com");
       assert.equal(pkg.publishConfig.access, "restricted");
-      assert.notEqual(pkg.publishConfig.access, "public");
+      assert.equal(pkg.license, "UNLICENSED");
+      assert.deepEqual(pkg.bin, {
+        factory: "factory/scripts/factory/factory.mjs",
+      });
+      assert.equal(pkg.engines.node, ">=22");
+      assert.equal(pkg.version, version);
+      assert.ok(pkg.exports);
+    });
+
+    it("stops the build with one line naming the field when the scope is missing", () => {
+      for (const bad of [{}, { factoryPackage: {} }]) {
+        assert.throws(
+          () =>
+            buildTree({
+              manifest: realManifest,
+              readFile: (p) => readFileSync(join(repoRoot, p)),
+              dest: mkdtempSync(join(tmpdir(), "tree-")),
+              commit: "x",
+              settings: {
+                ...settings,
+                ...bad,
+                factoryPackage: bad.factoryPackage,
+              },
+            }),
+          (e) =>
+            !e.message.includes("\n") &&
+            e.message.includes("factoryPackage.scope"),
+        );
+      }
+    });
+
+    it("packs exactly the factory files, the notice and licence, and no secret", () => {
+      const dest = build();
+      const out = execFileSync(
+        "npm",
+        ["pack", "--dry-run", "--json", "--ignore-scripts"],
+        { cwd: dest, encoding: "utf8" },
+      );
+      const packed = JSON.parse(out)[0]
+        .files.map((f) => f.path)
+        .sort();
+      const expected = [
+        ...factoryFiles(realManifest),
+        "LICENSE",
+        "README.md",
+        SOURCE_NOTE,
+        "package.json",
+      ].sort();
+      assert.deepEqual(packed, expected);
+      assert.ok(packed.includes("LICENSE"));
+      for (const p of packed)
+        assert.doesNotMatch(
+          p,
+          /(^|\/)\.env(?!\.example$)|secret\w*\.(json|txt)$|\.pem$/i,
+        );
+    });
+
+    it("installs the packed tarball into an empty project and the factory command prints its usage", () => {
+      const dest = build();
+      const out = mkdtempSync(join(tmpdir(), "pack-"));
+      const packed = JSON.parse(
+        execFileSync(
+          "npm",
+          ["pack", "--json", "--ignore-scripts", "--pack-destination", out],
+          { cwd: dest, encoding: "utf8" },
+        ),
+      )[0].filename;
+      const project = mkdtempSync(join(tmpdir(), "empty-project-"));
+      writeFileSync(
+        join(project, "package.json"),
+        '{"name":"p","private":true}',
+      );
+      execFileSync(
+        "npm",
+        [
+          "install",
+          join(out, packed),
+          "--ignore-scripts",
+          "--no-audit",
+          "--no-fund",
+        ],
+        { cwd: project, encoding: "utf8" },
+      );
+      const r = spawnSync(join(project, "node_modules/.bin/factory"), [], {
+        cwd: project,
+        encoding: "utf8",
+      });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /usage: factory </);
+    });
+
+    it("refuses publishing with public access", () => {
+      const dest = build();
+      const r = spawnSync(
+        "npm",
+        ["publish", "--dry-run", "--access", "public"],
+        { cwd: dest, encoding: "utf8" },
+      );
+      assert.notEqual(r.status, 0);
+      assert.match(
+        `${r.stdout}${r.stderr}`,
+        /refusing to publish the factory with public access/,
+      );
     });
 
     it("names no private detail outside the allowed list in the project config", () => {

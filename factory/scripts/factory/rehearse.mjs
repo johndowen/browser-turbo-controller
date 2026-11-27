@@ -88,8 +88,49 @@ export const GENERATED_FILES = [
   NEUTRAL_BASELINE_PATH,
 ];
 
-export function generatedFiles({ tests }) {
-  const testCommand = `tsx --test ${tests.join(" ")}`;
+export const DEFAULT_VERSION = "0.0.0";
+export const PACKAGE_NAME = "software-factory";
+export const FACTORY_BIN = "factory/scripts/factory/factory.mjs";
+export const PUBLIC_GUARD =
+  "node -e \"if(process.env.npm_config_access==='public'){console.error('refusing to publish the factory with public access: it is a private package');process.exit(1)}\"";
+
+export function packageSettings(settings) {
+  const p = settings?.factoryPackage;
+  const scope = p?.scope;
+  if (typeof scope !== "string" || !/^@[a-z0-9][a-z0-9._-]*$/.test(scope))
+    throw new Error(
+      "factory.settings.json factoryPackage.scope must be a package scope such as @your-name.",
+    );
+  const registry = p?.registry;
+  if (typeof registry !== "string" || !/^https:\/\/\S+$/.test(registry))
+    throw new Error(
+      "factory.settings.json factoryPackage.registry must be the registry address, such as https://npm.pkg.github.com.",
+    );
+  return { scope, registry };
+}
+
+export function packageManifest({ tests, files, settings, version }) {
+  const { scope, registry } = packageSettings(settings);
+  return {
+    name: `${scope}/${PACKAGE_NAME}`,
+    version: version || DEFAULT_VERSION,
+    description: "The software factory, built from its source commit.",
+    license: "UNLICENSED",
+    publishConfig: { registry, access: "restricted" },
+    type: "module",
+    bin: { factory: FACTORY_BIN },
+    exports: { "./package.json": "./package.json" },
+    files: [...files, "LICENSE", "README.md", SOURCE_NOTE],
+    engines: { node: ">=22" },
+    scripts: {
+      test: `tsx --test ${tests.join(" ")}`,
+      prepublishOnly: PUBLIC_GUARD,
+    },
+    devDependencies: { tsx: TOOLING_VERSION },
+  };
+}
+
+export function generatedFiles({ tests, files = [], settings, version }) {
   return {
     [NEUTRAL_BASELINE_PATH]: NEUTRAL_BASELINE,
     "README.md": `# software-factory
@@ -113,22 +154,8 @@ copying, modification, distribution or publication by anyone other than the
 owner, except under a written agreement with the owner. No public licence
 applies to it.
 `,
-    "package.json": `${JSON.stringify(
-      {
-        name: "software-factory",
-        version: "0.0.0",
-        description: "The software factory, built from its source commit.",
-        license: "UNLICENSED",
-        private: true,
-        publishConfig: { access: "restricted" },
-        type: "module",
-        engines: { node: ">=22" },
-        scripts: { test: testCommand },
-        devDependencies: { tsx: TOOLING_VERSION },
-      },
-      null,
-      2,
-    )}\n`,
+    "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version }), null, 2)}
+`,
     ".github/workflows/tree-ci.yml": `name: CI
 on:
   push:
@@ -151,9 +178,21 @@ jobs:
   };
 }
 
-export function buildTree({ manifest, readFile, dest, commit }) {
+export function buildTree({
+  manifest,
+  readFile,
+  dest,
+  commit,
+  settings,
+  version,
+}) {
   const files = factoryFiles(manifest);
-  const extra = generatedFiles({ tests: testFilesIn(files) });
+  const extra = generatedFiles({
+    tests: testFilesIn(files),
+    files,
+    settings,
+    version,
+  });
   for (const [path, body] of Object.entries(extra)) {
     mkdirSync(dirname(join(dest, path)), { recursive: true });
     writeFileSync(join(dest, path), body);
@@ -197,6 +236,16 @@ export function rehearse({
   const files = factoryFiles(manifest);
   const outside = outsideDependencies(files, (p) => readFile(p).toString());
   if (outside.length) return { ok: false, error: outside.join("\n") };
+  try {
+    packageSettings(
+      JSON.parse(readFileSync(join(root, "factory.settings.json"), "utf8")),
+    );
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
+  const settings = JSON.parse(
+    readFileSync(join(root, "factory.settings.json"), "utf8"),
+  );
   const commit = execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: root,
     encoding: "utf8",
@@ -204,7 +253,14 @@ export function rehearse({
   }).trim();
   const work = mkdtempSync(join(tmpdir(), "factory-rehearsal-"));
   const tree = join(work, "factory");
-  buildTree({ manifest, readFile, dest: tree, commit });
+  buildTree({
+    manifest,
+    readFile,
+    dest: tree,
+    commit,
+    settings,
+    version: process.env.FACTORY_VERSION,
+  });
   out(`built ${files.length} files at ${tree} from ${commit}`);
   const own = new Set(files);
   const app = join(work, "app");

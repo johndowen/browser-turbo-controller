@@ -1,5 +1,9 @@
 {
   "securityOwner": "johndowen",
+  "factoryPackage": {
+    "scope": "@johndowen",
+    "registry": "https://npm.pkg.github.com"
+  },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
   "imageProjectLayer": ".sandcastle/project/Dockerfile",
@@ -68,6 +72,7 @@
       "Rides?"
     ],
     "allowed": {
+      "package.json": "The package name carries the owner's registry scope, which the project config sets.",
       "factory/scripts/checks/ownerRules.test.mjs": "Tests that a project-only rule stays with the project and out of the factory rules."
     }
   }

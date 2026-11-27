@@ -1,6 +1,7 @@
+#!/usr/bin/env node
+import { realpathSync } from "node:fs";
 import { chdir } from "node:process";
 import { pathToFileURL } from "node:url";
-import { cloneDir } from "../../../scripts/factory/lib.mjs";
 
 const verbs = {
   launch: () => import("./launch.mjs").then((m) => m.launch),
@@ -33,6 +34,7 @@ export async function main(argv) {
     };
   } else {
     try {
+      const { cloneDir } = await import("../../../scripts/factory/lib.mjs");
       chdir(cloneDir());
       result = await (await verbs[verb]())({ args, out });
     } catch (error) {
@@ -50,6 +52,7 @@ export async function main(argv) {
   return result.ok ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+const invoked = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (import.meta.url === pathToFileURL(invoked).href) {
   process.exit(await main(process.argv.slice(2)));
 }
