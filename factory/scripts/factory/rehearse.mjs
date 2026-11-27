@@ -6,9 +6,11 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { builtinModules } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { footprintProblems, repoFootprint } from "../checks/footprint.mjs";
@@ -73,6 +75,86 @@ export function outsideDependencies(files, read) {
   return problems;
 }
 
+function codeSpecifiers(source) {
+  const specs = [];
+  for (const m of source.matchAll(IMPORT)) {
+    const before = source.slice(source.lastIndexOf("\n", m.index) + 1, m.index);
+    if (/^[^'"`]*['"`][^'"`]*$/.test(before)) continue;
+    const spec = m[1] ?? m[2] ?? m[3];
+    if (spec) specs.push(spec);
+  }
+  return specs;
+}
+
+const NODE_BUILTINS = new Set(builtinModules);
+
+export function packageNameOf(spec) {
+  const parts = spec.split("/");
+  return spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}
+
+export function bareModules(files, read) {
+  const names = new Set();
+  for (const path of files) {
+    if (!/\.(?:mjs|ts|js)$/.test(path)) continue;
+    for (const spec of codeSpecifiers(read(path))) {
+      if (spec.startsWith(".") || spec.startsWith("node:")) continue;
+      const name = packageNameOf(spec);
+      if (!NODE_BUILTINS.has(name)) names.add(name);
+    }
+  }
+  return [...names].sort();
+}
+
+export function runtimeDependencies(files, read, modulesDir) {
+  const deps = {};
+  for (const name of bareModules(files, read)) {
+    const manifest = join(modulesDir, ...name.split("/"), "package.json");
+    if (!existsSync(manifest))
+      throw new Error(
+        `the shipped files import "${name}", which is not installed here, so its version cannot be declared.`,
+      );
+    deps[name] = JSON.parse(readFileSync(manifest, "utf8")).version;
+  }
+  return deps;
+}
+
+function findInstalled(from, name) {
+  for (let dir = from; ; dir = dirname(dir)) {
+    const hit = join(dir, "node_modules", ...name.split("/"));
+    if (existsSync(join(hit, "package.json"))) return realpathSync(hit);
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+export function vendorDependencies({ names, modulesDir, tree }) {
+  const done = new Set();
+  const visit = (name, real) => {
+    if (done.has(name)) return;
+    done.add(name);
+    const dest = join(tree, "node_modules", ...name.split("/"));
+    mkdirSync(dirname(dest), { recursive: true });
+    cpSync(real, dest, {
+      recursive: true,
+      dereference: true,
+      filter: (src) => !/(?:^|[\\/])node_modules$/.test(src),
+    });
+    const pkg = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
+    for (const dep of Object.keys(pkg.dependencies ?? {})) {
+      const found = findInstalled(real, dep);
+      if (!found)
+        throw new Error(`${name} needs "${dep}", which is not installed.`);
+      visit(dep, found);
+    }
+  };
+  for (const name of names) {
+    const real = findInstalled(dirname(modulesDir), name);
+    if (!real) throw new Error(`"${name}" is not installed.`);
+    visit(name, real);
+  }
+  return [...done].sort();
+}
+
 export const TOOLING_VERSION = "4.23.15";
 export const NEUTRAL_BASELINE_PATH = inFactoryFolder(
   "scripts/checks/glossary-baseline.txt",
@@ -133,7 +215,20 @@ export function packageSettings(settings) {
   return { scope, registry };
 }
 
-export function packageManifest({ tests, files, settings, version }) {
+export const PACKAGE_EXPORTS = {
+  "./cli": `./${FACTORY_BIN}`,
+  "./config": `./${inFactoryFolder("scripts/config/projectConfig.mjs")}`,
+  "./package-root": `./${inFactoryFolder("scripts/packageRoot.mjs")}`,
+  "./package.json": "./package.json",
+};
+
+export function packageManifest({
+  tests,
+  files,
+  settings,
+  version,
+  dependencies = {},
+}) {
   const { scope, registry } = packageSettings(settings);
   return {
     name: `${scope}/${PACKAGE_NAME}`,
@@ -143,18 +238,27 @@ export function packageManifest({ tests, files, settings, version }) {
     publishConfig: { registry, access: "restricted" },
     type: "module",
     bin: { factory: FACTORY_BIN },
-    exports: { "./package.json": "./package.json" },
+    exports: PACKAGE_EXPORTS,
     files: [...files, "LICENSE", "README.md", SOURCE_NOTE],
     engines: { node: ">=22" },
     scripts: {
       test: `tsx --test ${tests.join(" ")}`,
       prepublishOnly: PUBLIC_GUARD,
     },
+    ...(Object.keys(dependencies).length
+      ? { dependencies, bundleDependencies: Object.keys(dependencies) }
+      : {}),
     devDependencies: { tsx: TOOLING_VERSION },
   };
 }
 
-export function generatedFiles({ tests, files = [], settings, version }) {
+export function generatedFiles({
+  tests,
+  files = [],
+  settings,
+  version,
+  dependencies,
+}) {
   return {
     [NEUTRAL_BASELINE_PATH]: NEUTRAL_BASELINE,
     ".gitignore": TREE_GITIGNORE,
@@ -166,6 +270,12 @@ export function generatedFiles({ tests, files = [], settings, version }) {
 The software factory: the loop, supervisor, gates, prompts, door rule, gardener, generic checks and shared workflows that a project installs at one exact version and configures through its own project config.
 
 This tree is built by the extraction rehearsal from the repository that hosts the factory today (source commit in \`FACTORY_SOURCE.json\`). Do not edit it by hand there; change the factory and rebuild.
+
+## Dependencies and the patched sandbox library
+
+The package declares every module its files import as a dependency, and bundles them (\`bundleDependencies\`), so installing it needs no registry for them. The sandbox library the loop uses is delivered patched: the build copies the already-patched library, with its own dependencies, from the project that builds the tree into the package, so the patch is in effect wherever the package is installed and no consumer has to configure pnpm to apply it. To update it, change the library version and the patch in the building project, reinstall there so the patch applies, and rebuild; the rehearsal fails if an entry point does not resolve or the patch is missing.
+
+The package \`exports\` are \`./cli\`, \`./config\`, \`./package-root\` and \`./package.json\`; nothing else is public.
 
 ## Test
 
@@ -182,7 +292,7 @@ copying, modification, distribution or publication by anyone other than the
 owner, except under a written agreement with the owner. No public licence
 applies to it.
 `,
-    "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version }), null, 2)}\n`,
+    "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version, dependencies }), null, 2)}\n`,
     [TREE_CI]: `name: CI
 on:
   push:
@@ -306,13 +416,18 @@ export function buildTree({
   commit,
   settings,
   version,
+  modulesDir,
 }) {
   const files = factoryFiles(manifest);
+  const dependencies = modulesDir
+    ? runtimeDependencies(files, (p) => readFile(p).toString(), modulesDir)
+    : {};
   const extra = generatedFiles({
     tests: testFilesIn(files),
     files,
     settings,
     version,
+    dependencies,
   });
   for (const [path, body] of Object.entries(extra)) {
     mkdirSync(dirname(join(dest, path)), { recursive: true });
@@ -425,7 +540,8 @@ export function rehearse({
   out = console.log,
   run = sh,
   runTests = (cwd, tests) => {
-    const usesVitest = (t) => /from "vitest"/.test(readFileSync(t, "utf8"));
+    const usesVitest = (t) =>
+      /from ['"]vitest['"]/.test(readFileSync(t, "utf8"));
     const node = sh(
       join(root, "node_modules/.bin/tsx"),
       ["--test", ...tests.filter((t) => !usesVitest(t))],
@@ -467,6 +583,7 @@ export function rehearse({
     commit,
     settings,
     version: process.env.FACTORY_VERSION,
+    modulesDir: join(root, "node_modules"),
   });
   out(`built ${files.length} files at ${tree} from ${commit}`);
   const treeBad = [
@@ -489,6 +606,14 @@ export function rehearse({
     cpSync(join(root, path), join(app, path));
   }
   const name = `${packageSettings(settings).scope}/${PACKAGE_NAME}`;
+  const declared = JSON.parse(
+    readFileSync(join(tree, "package.json"), "utf8"),
+  ).dependencies;
+  vendorDependencies({
+    names: Object.keys(declared ?? {}),
+    modulesDir: join(root, "node_modules"),
+    tree,
+  });
   const fixture = join(work, "fixture");
   let tarball;
   try {

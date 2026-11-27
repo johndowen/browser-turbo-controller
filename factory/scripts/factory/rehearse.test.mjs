@@ -11,8 +11,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { repoFootprint } from "../checks/footprint.mjs";
 import {
   allowlistProblems,
+  bareModules,
   buildTree,
   builtTreeFootprintProblems,
   factoryFiles,
@@ -21,6 +23,7 @@ import {
   installTarball,
   NEUTRAL_BASELINE_PATH,
   outsideDependencies,
+  PACKAGE_EXPORTS,
   packTree,
   readsOutside,
   rehearse,
@@ -29,6 +32,7 @@ import {
   TREE_CI,
   testFilesIn,
   treeProblems,
+  vendorDependencies,
   workflowProblems,
 } from "./rehearse.mjs";
 
@@ -677,5 +681,110 @@ describe("the built factory tree is clean", () => {
   it("runs the secret scan in the tree's CI", () => {
     const text = readFileSync(join(build(), TREE_CI), "utf8");
     assert.match(text, /gitleaks detect/);
+  });
+});
+
+describe("the installed factory package declares and carries what it needs", () => {
+  const modulesDir = join(repoRoot, "node_modules");
+  const built = () => {
+    const dest = mkdtempSync(join(tmpdir(), "pkg-tree-"));
+    const files = buildTree({
+      manifest: realManifest,
+      readFile: (p) => readFileSync(join(repoRoot, p)),
+      dest,
+      commit: "abc123",
+      settings: repoSettings,
+      modulesDir,
+    });
+    return { dest, files };
+  };
+  const read = (p) => readFileSync(join(repoRoot, p), "utf8");
+
+  it("declares every bare module its shipped files import", () => {
+    const { dest, files } = built();
+    const pkg = JSON.parse(readFileSync(join(dest, "package.json"), "utf8"));
+    const imported = bareModules(files, read);
+    assert.ok(imported.length > 0);
+    for (const name of imported)
+      assert.ok(
+        pkg.dependencies?.[name],
+        `${name} is not a declared dependency`,
+      );
+    assert.deepEqual(
+      [...pkg.bundleDependencies].sort(),
+      Object.keys(pkg.dependencies).sort(),
+    );
+  });
+
+  it("imports no package of the project and no test library at runtime", () => {
+    const { files } = built();
+    const own = repoFootprint({
+      manifest: realManifest.files,
+      settings: repoSettings,
+    }).packages;
+    const runtime = files.filter((f) => !/\.test\.(?:mjs|ts)$/.test(f));
+    const imported = bareModules(runtime, read);
+    assert.ok(!imported.includes("vitest"));
+    for (const name of own) assert.ok(!imported.includes(name), name);
+  });
+
+  it("exposes the command line, the config reader and the package-root helper and nothing private", () => {
+    const { dest } = built();
+    const pkg = JSON.parse(readFileSync(join(dest, "package.json"), "utf8"));
+    assert.deepEqual(pkg.exports, PACKAGE_EXPORTS);
+    assert.deepEqual(Object.keys(pkg.exports).sort(), [
+      "./cli",
+      "./config",
+      "./package-root",
+      "./package.json",
+    ]);
+    for (const target of Object.values(pkg.exports))
+      assert.ok(existsSync(join(dest, target)), target);
+    for (const target of Object.values(pkg.exports))
+      assert.ok(!/test|\.sandcastle|checks/.test(target), target);
+  });
+
+  it("installs from the tarball into a clean project: the loop and the sandbox entry points resolve and the patch is in effect", () => {
+    const { dest } = built();
+    vendorDependencies({
+      names: Object.keys(
+        JSON.parse(readFileSync(join(dest, "package.json"), "utf8"))
+          .dependencies,
+      ),
+      modulesDir,
+      tree: dest,
+    });
+    const work = mkdtempSync(join(tmpdir(), "pkg-install-"));
+    const tarball = packTree({ tree: dest, dest: work });
+    const project = join(work, "clean");
+    installTarball({ tarball, project });
+    const deps = JSON.parse(
+      readFileSync(join(project, "package.json"), "utf8"),
+    ).dependencies;
+    assert.deepEqual(Object.keys(deps), [
+      `${repoSettings.factoryPackage.scope}/software-factory`,
+    ]);
+    const pkgDir = installedDir(
+      project,
+      `${repoSettings.factoryPackage.scope}/software-factory`,
+    );
+    assert.ok(existsSync(join(pkgDir, ".sandcastle/main.ts")));
+    const probe = join(pkgDir, "probe.mjs");
+    writeFileSync(
+      probe,
+      [
+        'import { readFileSync } from "node:fs";',
+        'import { fileURLToPath } from "node:url";',
+        'for (const e of ["", "/sandboxes/docker", "/sandboxes/seatbelt", "/sandboxes/bwrap"])',
+        '  await import("@ai-hero/sandcastle" + e);',
+        'const f = fileURLToPath(import.meta.resolve("@ai-hero/sandcastle/sandboxes/seatbelt"));',
+        'if (!readFileSync(f, "utf8").includes("org.chromium.")) process.exit(2);',
+      ].join("\n"),
+    );
+    const res = spawnSync("node", [probe], {
+      cwd: project,
+      encoding: "utf8",
+    });
+    assert.equal(res.status, 0, res.stderr);
   });
 });
