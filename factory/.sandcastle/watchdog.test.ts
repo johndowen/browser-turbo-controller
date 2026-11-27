@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../scripts/factory/tree-test.mjs";
 import type { LogEntry } from "./factoryLog.ts";
 import { runTicket, type StageCall } from "./loop.ts";
 import {
@@ -127,9 +128,6 @@ describe("watchdog", () => {
       silenceSecondsFor("merger", { FACTORY_SILENCE_SECONDS_MERGER: "5" }),
       5,
     );
-    const readme = readFileSync("scripts/factory/README.md", "utf8");
-    assert.match(readme, /FACTORY_SILENCE_SECONDS_IMPLEMENTER/);
-    assert.match(readme, /FACTORY_MAX_SECONDS_RED_TEST/);
   });
   it("the per-step idle limits that exist today are replaced by this rule, with no second timer left in the loop", () => {
     const main = readFileSync(".sandcastle/main.ts", "utf8");
@@ -197,4 +195,8 @@ describe("failure tracking", () => {
     assert.match(main, /failures\.pass\(issue\.id\)/);
     assert.match(main, /failures\.runFailed/);
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

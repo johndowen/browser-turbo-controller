@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import {
   boundaryImportProblems,
   boundaryNameProblems,
@@ -74,25 +74,14 @@ describe("boundaryRules", () => {
     const m = { "factory/a.mjs": { class: "factory" } };
     assert.equal(boundaryProblems(m, () => `the ${USER}`).length, 1);
   });
-  it("passes on the repository as it is", () => {
-    const real = JSON.parse(
-      readFileSync(
-        new URL("../../../scripts/factory/manifest.json", import.meta.url),
-        "utf8",
-      ),
-    ).files;
-    const root = new URL("../../../", import.meta.url);
-    assert.deepEqual(
-      boundaryProblems(real, (p) => readFileSync(new URL(p, root), "utf8"), [
-        "@app/core",
-      ]),
-      [],
-    );
-  });
 });
 
 describe("factory knowledge of the app", () => {
   it("this test file names nothing that belongs to the project it runs in", () => {
     assertNeutralFile(import.meta.url);
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

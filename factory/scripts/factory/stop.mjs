@@ -1,4 +1,10 @@
-import { cloneDir, imageName, loopPids, sandboxKind, sh } from "./lib.mjs";
+import {
+  cloneDir,
+  loopPids,
+  sandboxContainers,
+  sandboxKind,
+  sh,
+} from "./lib.mjs";
 
 function killGroup(pid, signal) {
   try {
@@ -8,30 +14,6 @@ function killGroup(pid, signal) {
       process.kill(pid, signal);
     } catch {}
   }
-}
-
-function sandboxContainers(root) {
-  const listed = sh("docker", [
-    "ps",
-    "-q",
-    "--filter",
-    `ancestor=${imageName()}`,
-  ]);
-  if (!listed.ok) return [];
-  return listed.stdout
-    .split("\n")
-    .filter(Boolean)
-    .filter((id) => {
-      const mounts = sh("docker", [
-        "inspect",
-        "--format",
-        "{{range .Mounts}}{{.Source}} {{end}}",
-        id,
-      ]).stdout;
-      return mounts
-        .split(" ")
-        .some((m) => m === root || m.startsWith(`${root}/`));
-    });
 }
 
 export async function stop({ out }) {
@@ -45,7 +27,7 @@ export async function stop({ out }) {
   for (const pid of loopPids(root)) killGroup(pid, "SIGKILL");
   const containers =
     sandboxKind(root) === "docker" ? sandboxContainers(root) : [];
-  for (const id of containers) sh("docker", ["rm", "-f", id]);
+  for (const { id } of containers) sh("docker", ["rm", "-f", id]);
   out(
     pids.length === 0
       ? "no loop was running in this checkout."

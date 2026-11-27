@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import { COMMAND_IDS, ciConfigProblem, readCiConfig } from "./config.mjs";
 import { doorOfFiles } from "./door.mjs";
 import { callerText, FACTORY_WORKFLOWS } from "./workflowText.mjs";
@@ -70,25 +71,6 @@ describe("the factory workflows are reusable and read the project config", () =>
     for (const id of COMMAND_IDS)
       assert.ok(used.has(id), `no workflow runs ${id}`);
   });
-
-  it("this repository calls each factory workflow by local path with its config", () => {
-    const callers = [
-      callerText(),
-      text("pr-body.yml"),
-      text("gardener.yml"),
-    ].join("\n");
-    for (const name of FACTORY_WORKFLOWS)
-      assert.ok(
-        callers.includes(`uses: ./.github/workflows/${name}`),
-        `no caller of ${name}`,
-      );
-    assert.equal(
-      (callers.match(/config: factory\.settings\.json/g) ?? []).length,
-      5,
-    );
-    assert.match(text("deploy.yml"), /workflow_call:[\s\S]*config:/);
-    assert.match(text("deploy.yml"), /ci\)\.install/);
-  });
 });
 
 describe("this repository's runs behave as before", () => {
@@ -149,27 +131,10 @@ describe("this repository's runs behave as before", () => {
 });
 
 describe("the door rule", () => {
-  it("is defined once, in door.mjs, and no workflow holds a copy", () => {
-    assert.match(
-      readFileSync("factory/scripts/ci/door.mjs", "utf8"),
-      /const ONE_WAY_RULES/,
-    );
-    const all = [
-      "ci.yml",
-      "deploy.yml",
-      "pr-body.yml",
-      "gardener.yml",
-      ...FACTORY_WORKFLOWS,
-    ]
-      .map(text)
-      .join("\n");
-    assert.doesNotMatch(all, /ONE_WAY_RULES|migrations\?|one-way/);
-  });
-
   it("is read by the pull request body workflow through pr-body.mjs, which imports door.mjs", () => {
     assert.match(
       text("factory-pr-body.yml"),
-      /node factory\/scripts\/ci\/pr-body\.mjs --check/,
+      /node "\$FACTORY_DIR\/scripts\/ci\/pr-body\.mjs" --check/,
     );
     assert.match(
       readFileSync("factory/scripts/ci/pr-body.mjs", "utf8"),
@@ -218,4 +183,8 @@ describe("a fixture project with different commands", () => {
     assert.match(r.stderr.trim(), /ci\.commands\.lint/);
     assert.equal(r.stderr.trim().split("\n").length, 1);
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

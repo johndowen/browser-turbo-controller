@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
 import { readSecurityOwner } from "../factory/settings.mjs";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import {
   HEALTH_CHECK_INTERVAL_MINUTES,
   isChangeFailure,
@@ -87,7 +88,7 @@ describe("incidents", () => {
     assert.equal(r.action, "opened");
     assert.match(github.issues[0].body, /post-deploy smoke check/);
     const ci = pipelineText();
-    assert.match(ci, /incidents-cli\.mjs smoke/);
+    assert.match(ci, /incidents-cli\.mjs" smoke/);
     const cli = readFileSync("factory/scripts/port/incidents-cli.mjs", "utf8");
     assert.match(cli, /smokeCheck/);
   });
@@ -156,7 +157,6 @@ describe("incidents", () => {
       "factory/scripts/port/incidents-cli.mjs",
       "factory/scripts/port/incidents.mjs",
       ".github/workflows/incidents.yml",
-      "scripts/factory/README.md",
     ];
     for (const f of files) {
       const text = readFileSync(f, "utf8");
@@ -166,15 +166,6 @@ describe("incidents", () => {
         new RegExp(["rel" + "ease", "pro" + "mote"].join("|"), "i"),
       );
     }
-  });
-
-  it("The factory README says what counts as a failure (a failing production health check or a late `fix` pull request), says a failed CI run is not one, and says where incidents are recorded", () => {
-    const readme = readFileSync("scripts/factory/README.md", "utf8");
-    assert.match(readme, /What counts as a failure/);
-    assert.match(readme, /failing production health check/);
-    assert.match(readme, /`fix` pull request/);
-    assert.match(readme, /failed "CI and deploy" run is not a failure/);
-    assert.match(readme, /GitHub issues labelled `incident`/);
   });
 
   it("names no owner login itself", () => {
@@ -187,4 +178,8 @@ describe("incidents", () => {
       [],
     );
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

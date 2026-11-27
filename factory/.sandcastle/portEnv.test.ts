@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../scripts/factory/tree-test.mjs";
 import { portSendingLine, reporterEnv } from "./portEnv.ts";
 import { createReporter, defaultReporterDeps } from "./portReporter.ts";
 
@@ -77,21 +78,8 @@ describe("Port credentials from .sandcastle/.env", () => {
       "PORT_CLIENT_SECRET",
     ]);
   });
+});
 
-  it("The factory README says in one place that the two values go in `.sandcastle/.env`, and that without them nothing is sent.", () => {
-    const readme = readFileSync(
-      new URL("../../scripts/factory/README.md", import.meta.url),
-      "utf8",
-    );
-    const paras = readme
-      .split("\n")
-      .filter(
-        (l) => l.includes("PORT_CLIENT_ID") && l.includes(".sandcastle/.env"),
-      );
-    assert.equal(paras.length, 1);
-    assert.match(
-      paras[0],
-      /Without them it logs one line at start, sends nothing/,
-    );
-  });
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

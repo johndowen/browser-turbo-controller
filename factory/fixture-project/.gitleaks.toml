@@ -1,0 +1,46 @@
+title = "fixture-app"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "token-keys"
+description = "Connection-token encryption key (TOKEN_KEYS) committed to the repository"
+regex = '''TOKEN_KEYS["']?\s*[:=]\s*["']?(?:\d+:[A-Za-z0-9+/]{43}=)'''
+keywords = ["token_keys"]
+
+[[rules]]
+id = "service-secret-key"
+description = "SERVICE_SECRET_KEY committed to the repository"
+regex = '''SERVICE_SECRET_KEY["']?\s*[:=]\s*["']?[A-Za-z0-9_\-]{16,}'''
+keywords = ["service_secret_key"]
+
+[[rules]]
+id = "database-url"
+description = "DATABASE_URL with credentials committed to the repository"
+regex = '''DATABASE_URL["']?\s*[:=]\s*["']?postgres(?:ql)?://[^\s"'<>:@]+:[^\s"'<>@]+@'''
+keywords = ["database_url"]
+
+[[rules]]
+id = "cron-secret"
+description = "CRON_SECRET committed to the repository"
+regex = '''CRON_SECRET["']?\s*[:=]\s*["']?[A-Za-z0-9_\-+/]{16,}'''
+keywords = ["cron_secret"]
+
+[[rules]]
+id = "blob-read-write-token"
+description = "BLOB_READ_WRITE_TOKEN committed to the repository"
+regex = '''BLOB_READ_WRITE_TOKEN["']?\s*[:=]\s*["']?[A-Za-z0-9_\-]{16,}'''
+keywords = ["blob_read_write_token"]
+
+[[rules]]
+id = "deploy-token"
+description = "DEPLOY_TOKEN committed to the repository"
+regex = '''DEPLOY_TOKEN["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}'''
+keywords = ["deploy_token"]
+
+[[rules]]
+id = "spotify-lookup-client-secret"
+description = "SPOTIFY_LOOKUP_CLIENT_SECRET committed to the repository"
+regex = '''SPOTIFY_LOOKUP_CLIENT_SECRET["']?\s*[:=]\s*["']?[A-Za-z0-9]{16,}'''
+keywords = ["spotify_lookup_client_secret"]

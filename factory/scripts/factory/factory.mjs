@@ -36,6 +36,9 @@ export async function main(argv) {
     try {
       const { cloneDir } = await import("./lib.mjs");
       chdir(cloneDir());
+      const { startupProblem } = await import("../config/startup.mjs");
+      const problem = startupProblem(process.cwd());
+      if (problem) throw new Error(problem);
       result = await (await verbs[verb]())({ args, out });
     } catch (error) {
       result = {

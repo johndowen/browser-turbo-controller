@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { repoFootprint } from "../checks/footprint.mjs";
+import { repoFootprint } from "../../factory/scripts/checks/footprint.mjs";
 import {
   allowlistProblems,
   bareModules,
@@ -30,6 +30,7 @@ import {
   readmeProblems,
   readsOutside,
   rehearse,
+  runStandalone,
   SOURCE_NOTE,
   secretScan,
   TREE_CI,
@@ -38,15 +39,12 @@ import {
   treeProblems,
   vendorDependencies,
   workflowProblems,
-} from "./rehearse.mjs";
+} from "../../factory/scripts/factory/rehearse.mjs";
 
 const realManifest = JSON.parse(
-  readFileSync(
-    new URL("../../../scripts/factory/manifest.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("./manifest.json", import.meta.url), "utf8"),
 );
-const repoRoot = new URL("../../../", import.meta.url).pathname;
+const repoRoot = new URL("../../", import.meta.url).pathname;
 const repoSettings = JSON.parse(
   readFileSync(join(repoRoot, "factory.settings.json"), "utf8"),
 );
@@ -137,8 +135,8 @@ describe("the extraction rehearsal", () => {
     const result = rehearse({
       root,
       out: () => {},
-      runTests: (cwd, tests) => {
-        seen.push({ cwd, tests });
+      runTests: ({ tree, work }) => {
+        seen.push({ tree, work });
         return { status: 0, out: "" };
       },
     });
@@ -163,32 +161,38 @@ describe("the extraction rehearsal", () => {
       });
       assert.match(r.stdout, /usage: factory/);
     }
-    assert.equal(seen[0].cwd, result.suite);
-    assert.deepEqual(seen[0].tests, [join(result.suite, "factory/a.test.mjs")]);
+    assert.equal(seen[0].tree, result.tree);
     assert.deepEqual(testFilesIn(["x.test.ts", "y.mjs"]), ["x.test.ts"]);
   });
 
-  it("runs the fixture project's ticket from the built tree against the app's own files", () => {
-    const manifest = realManifest.files;
-    assert.ok(manifest["factory/.sandcastle/fixtureProject.test.ts"]);
-    const root = miniRepo({
-      "factory/.sandcastle/fixtureProject.test.ts": "export {};\n",
-    });
-    let ran;
-    const result = rehearse({
-      root,
-      out: () => {},
-      runTests: (cwd, tests) => {
-        ran = { cwd, tests };
+  it("runs the tree's own install and tests in an empty directory with none of the application's files, no shared node_modules and no link back", () => {
+    const work = mkdtempSync(join(tmpdir(), "standalone-"));
+    const tree = join(work, "factory");
+    mkdirSync(join(tree, "node_modules/dep"), { recursive: true });
+    writeFileSync(join(tree, "package.json"), "{}\n");
+    writeFileSync(join(tree, "node_modules/dep/x.js"), "");
+    const calls = [];
+    const res = runStandalone({
+      tree,
+      work,
+      run: (cmd, args, cwd) => {
+        calls.push({
+          line: `${cmd} ${args[0]}`,
+          cwd,
+          entries: readdirSync(cwd),
+        });
         return { status: 0, out: "" };
       },
     });
-    assert.equal(result.ok, true, result.error);
-    assert.ok(
-      ran.tests.some((t) =>
-        t.endsWith("suite/factory/.sandcastle/fixtureProject.test.ts"),
-      ),
+    assert.deepEqual(
+      calls.map((c) => c.line),
+      ["npm install", "npm test"],
     );
+    for (const c of calls) {
+      assert.equal(c.cwd, res.dir);
+      assert.deepEqual(c.entries, ["package.json"]);
+    }
+    assert.notEqual(res.dir, tree);
   });
 
   it("fails when the installed package reads a file outside itself and the project", () => {

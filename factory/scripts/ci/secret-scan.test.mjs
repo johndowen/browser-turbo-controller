@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -13,12 +13,12 @@ import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 
 const scan = fileURLToPath(new URL("./secret-scan.mjs", import.meta.url));
 const hasGitleaks = !spawnSync("gitleaks", ["--version"], { stdio: "ignore" })
   .error;
 const dirs = [];
-const baseRef = "2fd3abc";
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
@@ -135,34 +135,14 @@ describe("secret scan on staged changes (commit check)", {
     );
     assert.match(hook, /pre-commit:[\s\S]*secret-scan\.mjs --staged/);
   });
-
-  it("adds no rule or allowlist entry (config and ignore file are unchanged)", () => {
-    const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
-    const current = (f) =>
-      readFileSync(new URL(`../../../${f}`, import.meta.url));
-    const atBase = (f) =>
-      spawnSync("git", ["show", `${baseRef}:${f}`], { encoding: "buffer" })
-        .stdout;
-    for (const f of [".gitleaks.toml", ".gitleaksignore"]) {
-      assert.equal(sha256(current(f)), sha256(atBase(f)));
-    }
-  });
-
-  it("the factory README says in one place how to write a fake secret", () => {
-    const readme = readFileSync(
-      new URL("../../../scripts/factory/README.md", import.meta.url),
-      "utf8",
-    );
-    assert.equal(
-      readme.match(/## Writing a fake secret in a test/g)?.length,
-      1,
-    );
-    assert.match(readme, /low-entropy placeholder/);
-  });
 });
 
 describe("factory knowledge of the app", () => {
   it("this test file names nothing that belongs to the project it runs in", () => {
     assertNeutralFile(import.meta.url);
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

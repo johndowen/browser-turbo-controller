@@ -8,6 +8,10 @@ on:
         type: string
         required: false
         default: factory.settings.json
+    secrets:
+      FACTORY_PACKAGES_TOKEN:
+        description: Token that can read the private factory package (needed once the project pins a factory version)
+        required: false
 
 jobs:
   pr-body:
@@ -15,11 +19,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Install the factory
+        env:
+          FACTORY_CONFIG: ${{ inputs.config }}
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          read -r scope registry version <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry,c.version].join(" "))')"
+          if [ -z "$version" ]; then
+            echo "FACTORY_DIR=$GITHUB_WORKSPACE/factory" >> "$GITHUB_ENV"
+          else
+            if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
+              echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
+              exit 1
+            fi
+            dir="$RUNNER_TEMP/factory-package"
+            mkdir -p "$dir"
+            printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
+            echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
+          fi
       - id: config
-        run: node factory/scripts/ci/config.mjs outputs "${{ inputs.config }}" >> "$GITHUB_OUTPUT"
+        run: node "$FACTORY_DIR/scripts/ci/config.mjs" outputs "${{ inputs.config }}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ steps.config.outputs.nodeVersion }}
-      - run: node factory/scripts/ci/pr-body.mjs --check
+      - run: node "$FACTORY_DIR/scripts/ci/pr-body.mjs" --check
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

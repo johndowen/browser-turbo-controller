@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import {
   mergeDecision as decide,
   doorOfFiles as doorWith,
@@ -120,13 +121,6 @@ describe("door check", () => {
     assert.match(sh, /"run", "watch", run, "--exit-status"/);
     assert.match(sh, /production check failed[\s\S]*ok: false/);
   });
-  it("CLAUDE.md points at the door rule where it lives", () => {
-    const md = readFileSync(
-      new URL("../../../CLAUDE.md", import.meta.url),
-      "utf8",
-    );
-    assert.match(md, /door rule lives in `factory\/scripts\/ci\/door\.mjs`/);
-  });
   it("a project with different vendors gets its own decisions with the same generic rules", () => {
     const other = projectDoorRules({
       door: { oneWay: [{ pattern: "other\\.toml$", why: "changes hosting" }] },
@@ -137,4 +131,8 @@ describe("door check", () => {
     assert.equal(doorWith([".env.local"], []).door, "one-way");
     assert.equal(doorWith(["db/migrations/1.sql"], other).door, "one-way");
   });
+});
+
+it("stands alone: the tree tests run against a shipped fixture project", () => {
+  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

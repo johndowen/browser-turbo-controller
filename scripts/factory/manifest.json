@@ -464,6 +464,54 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/fixture-project/.github/workflows/ci.yml": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.github/workflows/deploy.yml": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.github/workflows/incidents.yml": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.github/workflows/pr-body.yml": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.gitleaks.toml": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.sandcastle/project/Dockerfile": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/.sandcastle/project/prompts/review/look_at_app.md": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/CLAUDE.md": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/factory.settings.json": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/gitignore": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/package.json": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
+    "factory/fixture-project/scripts/factory/manifest.json": {
+      "class": "factory",
+      "reason": "fixture project the factory's own tests run against; shipped in the tree"
+    },
     "factory/scripts/checks/boundaryRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -485,10 +533,6 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/comments.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/checks/factoryBoundary.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -528,10 +572,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/checks/neutralTest.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -541,6 +581,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/guardrails.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/neutralTest.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -668,19 +712,11 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/ci/pipeline.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/ci/pr-body.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
     "factory/scripts/ci/precommit.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/ci/repoChecks.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -701,6 +737,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/secret-scan.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/standaloneWorkflows.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -737,6 +777,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/config/projectConfig.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/startup.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/startup.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -836,10 +884,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/factory/rehearse.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/factory/report.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -877,6 +921,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/factory/sync.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/tree-test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/factory/tree-test.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1048,9 +1100,21 @@
       "class": "project",
       "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
     },
+    "scripts/checks/factoryBoundary.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
+    "scripts/checks/factoryRepo.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
     "scripts/checks/fixtures/rules-before-split.json": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
+    },
+    "scripts/checks/footprintRepo.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
     },
     "scripts/checks/gateRules.test.mjs": {
       "class": "split",
@@ -1096,6 +1160,10 @@
       "class": "project",
       "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
     },
+    "scripts/ci/appWorkflows.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
     "scripts/ci/audit-exceptions.json": {
       "class": "project",
       "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
@@ -1103,6 +1171,10 @@
     "scripts/ci/auditExceptions.test.mjs": {
       "class": "project",
       "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
+    "scripts/ci/deadCodeRepo.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
     },
     "scripts/ci/door.project.test.mjs": {
       "class": "project",
@@ -1116,9 +1188,21 @@
       "class": "project",
       "reason": "moved out of the factory: tests this app's own data, vendors or wiring (#853)"
     },
+    "scripts/ci/pipeline.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
     "scripts/ci/pr-body.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
+    "scripts/ci/repoChecks.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
+    "scripts/ci/secretConfig.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
     },
     "scripts/coach-clips/generate.mjs": {
       "class": "project",
@@ -1128,6 +1212,22 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
+    "scripts/conformance/builtPackage.test.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/conformance.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/conformance.test.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/matrix.json": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
     "scripts/dev-lan.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
@@ -1136,6 +1236,10 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    "scripts/factory/appConfig.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
     "scripts/factory/factory.test.mjs": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
@@ -1143,6 +1247,14 @@
     "scripts/factory/manifest.json": {
       "class": "split",
       "reason": "its file list names the app's own files, so the list stays while the checks move"
+    },
+    "scripts/factory/readmeDocs.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
+    },
+    "scripts/factory/rehearse.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
     },
     "scripts/factory/relocated.test.mjs": {
       "class": "project",

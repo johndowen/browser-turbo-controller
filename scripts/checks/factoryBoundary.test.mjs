@@ -15,10 +15,7 @@ const FIXED_LOCATION = new Set([
 ]);
 
 const manifest = JSON.parse(
-  readFileSync(
-    new URL("../../../scripts/factory/manifest.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../factory/manifest.json", import.meta.url), "utf8"),
 ).files;
 
 describe("factory boundary", () => {

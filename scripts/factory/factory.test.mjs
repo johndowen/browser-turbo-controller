@@ -474,3 +474,105 @@ describe("factory package layout", () => {
     assert.ok(!existsSync(new URL("./lib.mjs", import.meta.url)));
   });
 });
+
+const ALL_VERBS = [
+  "status",
+  "launch",
+  "group",
+  "verify",
+  "ship",
+  "branch",
+  "stop",
+  "sync",
+  "doctor",
+  "logs",
+  "next",
+];
+
+function oneLine(r) {
+  assert.notEqual(r.status, 0, r.stdout);
+  const lines = r.stderr.trim().split("\n");
+  assert.equal(lines.length, 1, r.stderr);
+  assert.doesNotMatch(r.stderr, /\n\s+at |node:internal|ENOENT/);
+  return lines[0];
+}
+
+describe("every verb checks the project config at start-up", () => {
+  it("stops with one line naming the missing file and first missing field", () => {
+    const { root } = repo();
+    const bare = join(root, "bare");
+    mkdirSync(bare);
+    git(bare, "init", "-q");
+    for (const verb of ALL_VERBS) {
+      const line = oneLine(factory(bare, [verb]));
+      assert.match(line, /factory\.settings\.json is missing/, verb);
+      assert.match(line, /securityOwner/, verb);
+    }
+  });
+
+  it("names an invalid field in one line for every verb", () => {
+    const { work } = repo();
+    const settings = JSON.parse(PROJECT_SETTINGS);
+    settings.project.humanLimit = 0;
+    writeFileSync(
+      join(work, "factory.settings.json"),
+      JSON.stringify(settings),
+    );
+    for (const verb of ALL_VERBS) {
+      assert.match(oneLine(factory(work, [verb])), /project\.humanLimit/, verb);
+    }
+  });
+
+  it("refuses a factory version the config does not support, in the same check", () => {
+    const { work } = repo();
+    const settings = JSON.parse(PROJECT_SETTINGS);
+    settings.engine = ">=99.0.0";
+    writeFileSync(
+      join(work, "factory.settings.json"),
+      JSON.stringify(settings),
+    );
+    for (const verb of ALL_VERBS) {
+      const line = oneLine(factory(work, [verb]));
+      assert.match(line, /engine ">=99\.0\.0" does not support/, verb);
+    }
+  });
+});
+
+describe("sandboxes belong to one project", () => {
+  function twoProjects() {
+    const { root, work } = repo();
+    const bin = fakeBin(root, {
+      docker: `case "$1" in
+  ps) printf 'mine1\\tmine-name\\tUp 1m\\nother1\\tother-name\\tUp 2m\\n' ;;
+  inspect) case "$4" in
+    mine1) echo "${work}/.sandcastle/worktrees/1" ;;
+    *) echo "/somewhere/else/.sandcastle/worktrees/1" ;;
+  esac ;;
+  rm) echo "$*" >> "${root}/rm.log" ;;
+esac`,
+    });
+    return { root, work, bin };
+  }
+
+  it("status lists only this project's containers", () => {
+    const { work, bin } = twoProjects();
+    const r = factory(work, ["status"], {
+      PATH: `${bin}:${process.env.PATH}`,
+      FACTORY_SANDBOX: "docker",
+    });
+    assert.match(r.stdout, /mine-name/);
+    assert.doesNotMatch(r.stdout, /other-name/);
+  });
+
+  it("stop removes only this project's containers", () => {
+    const { root, work, bin } = twoProjects();
+    const r = factory(work, ["stop"], {
+      PATH: `${bin}:${process.env.PATH}`,
+      FACTORY_SANDBOX: "docker",
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const log = readFileSync(join(root, "rm.log"), "utf8");
+    assert.match(log, /mine1/);
+    assert.doesNotMatch(log, /other1/);
+  });
+});
