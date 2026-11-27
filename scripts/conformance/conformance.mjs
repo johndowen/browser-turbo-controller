@@ -63,15 +63,17 @@ export function gaps(matrix) {
 }
 
 export function conformance(root = ".") {
-  const matrix = JSON.parse(readFileSync(`${root}/${MATRIX_PATH}`, "utf8"));
-  const spec = readFileSync(`${root}/${matrix.spec}`, "utf8");
-  const cwd = process.cwd();
-  process.chdir(root);
-  try {
-    return { problems: matrixProblems({ spec, matrix }), gaps: gaps(matrix) };
-  } finally {
-    process.chdir(cwd);
-  }
+  const inRoot = (path) => `${root}/${path}`;
+  const matrix = JSON.parse(readFileSync(inRoot(MATRIX_PATH), "utf8"));
+  return {
+    problems: matrixProblems({
+      spec: readFileSync(inRoot(matrix.spec), "utf8"),
+      matrix,
+      read: (path) => readFileSync(inRoot(path), "utf8"),
+      exists: (path) => existsSync(inRoot(path)),
+    }),
+    gaps: gaps(matrix),
+  };
 }
 
 if (process.argv[1]?.endsWith("conformance.mjs")) {

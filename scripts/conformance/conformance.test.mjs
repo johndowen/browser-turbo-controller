@@ -48,7 +48,10 @@ describe("the conformance matrix", () => {
     assert.match(check([nofile, ...full.slice(1)])[0], /does not exist/);
   });
   it("fails when the spec gains a story or a decision the matrix lacks", () => {
-    const more = `${spec.replace("\n## Implementation", "3. As the owner, I want c.\n\n## Implementation")}`;
+    const more = spec.replace(
+      "\n## Implementation",
+      "3. As the owner, I want c.\n\n## Implementation",
+    );
     assert.deepEqual(check(full, more), [
       "story-3: in the spec, not in the matrix",
     ]);
