@@ -2,13 +2,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  cloneDir,
-  git,
-  IMAGE,
-  sandboxKind,
-  sh,
-} from "../../../scripts/factory/lib.mjs";
+import { factoryFile } from "../packageRoot.mjs";
+import { cloneDir, git, imageName, sandboxKind, sh } from "./lib.mjs";
 import { exportCheckout, steps } from "./verify-export.mjs";
 
 function stream(command, args, options) {
@@ -43,7 +38,7 @@ export async function verify({ args, out }) {
           "--rm",
           "--entrypoint",
           "cat",
-          IMAGE,
+          imageName(),
           "/usr/local/bin/gitleaks",
         ],
         { maxBuffer: 1 << 28 },
@@ -55,7 +50,7 @@ export async function verify({ args, out }) {
       }
     }
     if (
-      !stream("node", ["factory/scripts/ci/secret-scan.mjs"], {
+      !stream("node", [factoryFile("scripts/ci/secret-scan.mjs")], {
         cwd: root,
         env: { ...process.env, PATH: path },
       })
@@ -76,7 +71,7 @@ export async function verify({ args, out }) {
         "LOGS=/tmp",
         "--entrypoint",
         "bash",
-        IMAGE,
+        imageName(),
         "-c",
         steps,
       ]);

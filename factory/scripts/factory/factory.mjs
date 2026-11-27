@@ -34,7 +34,7 @@ export async function main(argv) {
     };
   } else {
     try {
-      const { cloneDir } = await import("../../../scripts/factory/lib.mjs");
+      const { cloneDir } = await import("./lib.mjs");
       chdir(cloneDir());
       result = await (await verbs[verb]())({ args, out });
     } catch (error) {

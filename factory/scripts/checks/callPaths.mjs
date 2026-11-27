@@ -1,14 +1,15 @@
 import { posix } from "node:path";
+import { factoryRel } from "../packageRoot.mjs";
 
 export const CALLER_FILES = [
   ".sandcastle/main.ts",
-  "factory/.sandcastle/supervise.ts",
-  "factory/.sandcastle/supervisor.ts",
+  factoryRel(".sandcastle/supervise.ts"),
+  factoryRel(".sandcastle/supervisor.ts"),
 ];
 
 const LOCAL_ONLY = new Set([
-  "factory/.sandcastle/.env",
-  "factory/.sandcastle/factory.env",
+  factoryRel(".sandcastle/.env"),
+  factoryRel(".sandcastle/factory.env"),
 ]);
 
 const CALLED =

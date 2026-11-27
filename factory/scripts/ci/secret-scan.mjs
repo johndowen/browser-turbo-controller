@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { factoryRel } from "../packageRoot.mjs";
 
 const config = fileURLToPath(
   new URL("../../../.gitleaks.toml", import.meta.url),
@@ -10,7 +11,7 @@ const local = existsSync("./gitleaks") ? "./gitleaks" : "gitleaks";
 const found = spawnSync(local, ["--version"], { stdio: "ignore" });
 if (found.error) {
   console.error(
-    "Secret scan: gitleaks is not installed. In CI it is downloaded by the job; in the sandbox it comes from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (or install it on the host).",
+    `Secret scan: gitleaks is not installed. In CI it is downloaded by the job; in the sandbox it comes from the layers under ${factoryRel(".sandcastle/image")} (node ${factoryRel(".sandcastle/image/compose.mjs")} > Dockerfile) (or install it on the host).`,
   );
   process.exit(2);
 }

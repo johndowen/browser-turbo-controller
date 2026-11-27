@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { deadCodeFindings } from "../dead-code/knip.mjs";
+import { factoryFile } from "../packageRoot.mjs";
 import {
   checkViolations,
   deadCodeViolations,
@@ -26,7 +27,7 @@ const openIssues = (label) =>
     ]),
   );
 
-const checks = spawnSync("node", ["factory/scripts/checks/run.mjs"], {
+const checks = spawnSync("node", [factoryFile("scripts/checks/run.mjs")], {
   encoding: "utf8",
 });
 const violations = [

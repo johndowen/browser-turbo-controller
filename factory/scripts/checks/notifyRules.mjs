@@ -1,13 +1,15 @@
+import { factoryRel } from "../packageRoot.mjs";
+
 export function ownerNotifyProblems(path, src) {
   const problems = [];
-  if (path === "factory/scripts/factory/ship.mjs") {
+  if (path === factoryRel("scripts/factory/ship.mjs")) {
     const lines = src.split("\n");
     const start = lines.findIndex((l) => /^\s*const notify = /.test(l));
     if (start < 0) {
       problems.push(`${path}: defines no notify function.`);
     } else if (!/notify\.ts/.test(lines.slice(start, start + 6).join("\n"))) {
       problems.push(
-        `${path}: notify must call factory/.sandcastle/notify.ts, the one notification function.`,
+        `${path}: notify must call ${factoryRel(".sandcastle/notify.ts")}, the one notification function.`,
       );
     }
     lines.forEach((line, index) => {
@@ -23,7 +25,7 @@ export function ownerNotifyProblems(path, src) {
       }
     });
   } else if (
-    path === "factory/.sandcastle/supervise.ts" ||
+    path === factoryRel(".sandcastle/supervise.ts") ||
     path === ".sandcastle/main.ts"
   ) {
     if (!/\bnotifyOwner\b/.test(src)) {

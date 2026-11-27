@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { logSlug } from "../scripts/factory/verdict.mjs";
+import { factoryFile } from "../scripts/packageRoot.mjs";
 import { createReporter } from "./keeper.ts";
 import { notifyOwner } from "./notify.ts";
 import { describeOutcome, outcomeFile, readOutcome } from "./outcome.ts";
@@ -56,9 +57,13 @@ function stranded(): string[] {
 }
 
 function openTickets(): number {
-  const out = execFileSync("bash", ["factory/.sandcastle/ready-issues.sh"], {
-    encoding: "utf8",
-  });
+  const out = execFileSync(
+    "bash",
+    [factoryFile(".sandcastle/ready-issues.sh")],
+    {
+      encoding: "utf8",
+    },
+  );
   return (JSON.parse(out) as unknown[]).length;
 }
 

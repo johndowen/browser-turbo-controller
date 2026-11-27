@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { factoryRel } from "../packageRoot.mjs";
 
 export const TAIL_LINES = 40;
 
@@ -44,7 +45,7 @@ if (process.argv[1]?.endsWith("stream-run.mjs")) {
   const command = process.argv.slice(2).join(" ");
   if (!command) {
     console.error(
-      "usage: node factory/scripts/factory/stream-run.mjs <command>",
+      `usage: node ${factoryRel("scripts/factory/stream-run.mjs")} <command>`,
     );
     process.exit(2);
   }

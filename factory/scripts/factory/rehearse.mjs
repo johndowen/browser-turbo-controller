@@ -9,12 +9,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
+import { inFactoryFolder } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
 export const PROJECT_SEAMS = new Set([
-  "factory/scripts/checks/run.mjs",
-  "factory/scripts/checks/runner.test.mjs",
-  "factory/scripts/checks/ownerRules.test.mjs",
+  inFactoryFolder("scripts/checks/run.mjs"),
+  inFactoryFolder("scripts/checks/runner.test.mjs"),
+  inFactoryFolder("scripts/checks/ownerRules.test.mjs"),
 ]);
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
@@ -75,8 +76,9 @@ export function outsideDependencies(files, read) {
 }
 
 export const TOOLING_VERSION = "4.23.15";
-export const NEUTRAL_BASELINE_PATH =
-  "factory/scripts/checks/glossary-baseline.txt";
+export const NEUTRAL_BASELINE_PATH = inFactoryFolder(
+  "scripts/checks/glossary-baseline.txt",
+);
 export const NEUTRAL_BASELINE =
   "# Glossary _Avoid_ terms already in the UI when the check was added. A project keeps its own baseline; this neutral one has none.\n";
 
@@ -90,7 +92,7 @@ export const GENERATED_FILES = [
 
 export const DEFAULT_VERSION = "0.0.0";
 export const PACKAGE_NAME = "software-factory";
-export const FACTORY_BIN = "factory/scripts/factory/factory.mjs";
+export const FACTORY_BIN = inFactoryFolder("scripts/factory/factory.mjs");
 export const PUBLIC_GUARD =
   "node -e \"if(process.env.npm_config_access==='public'){console.error('refusing to publish the factory with public access: it is a private package');process.exit(1)}\"";
 

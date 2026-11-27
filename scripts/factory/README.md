@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (198)
+#### factory (203)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -222,6 +222,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/portReporter.ts`                                  | factory process only |
 | `factory/.sandcastle/preflight.test.ts`                                | factory process only |
 | `factory/.sandcastle/preflight.ts`                                     | factory process only |
+| `factory/.sandcastle/projectFiles.test.ts`                             | factory process only |
 | `factory/.sandcastle/projectHooks.ts`                                  | factory process only |
 | `factory/.sandcastle/prompts/browser-fix.md`                           | factory process only |
 | `factory/.sandcastle/prompts/implement.md`                             | factory process only |
@@ -264,6 +265,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/comments.mjs`                                  | factory process only |
 | `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
 | `factory/scripts/checks/factoryLayer.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryPaths.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryPaths.test.mjs`                         | factory process only |
 | `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
 | `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
 | `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
@@ -337,6 +340,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/factory/keeper.mjs`                                   | factory process only |
 | `factory/scripts/factory/keeper.test.mjs`                              | factory process only |
 | `factory/scripts/factory/launch.mjs`                                   | factory process only |
+| `factory/scripts/factory/lib.mjs`                                      | factory process only |
 | `factory/scripts/factory/link-settings.mjs`                            | factory process only |
 | `factory/scripts/factory/link-settings.test.mjs`                       | factory process only |
 | `factory/scripts/factory/logs.mjs`                                     | factory process only |
@@ -362,6 +366,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/gardener/plan.mjs`                                    | factory process only |
 | `factory/scripts/gardener/plan.test.mjs`                               | factory process only |
 | `factory/scripts/gardener/run.mjs`                                     | factory process only |
+| `factory/scripts/packageRoot.mjs`                                      | factory process only |
+| `factory/scripts/packageRoot.test.mjs`                                 | factory process only |
 | `factory/scripts/port/apply.mjs`                                       | factory process only |
 | `factory/scripts/port/client.mjs`                                      | factory process only |
 | `factory/scripts/port/drift.mjs`                                       | factory process only |
@@ -375,9 +381,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/port/teardown.mjs`                                    | factory process only |
 | `lefthook.yml`                                                         | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
-| `scripts/factory/lib.mjs`                                              | factory process only |
 
-#### project (139)
+#### project (140)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -432,6 +437,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery |
 | `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery |
+| `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery |
 | `scripts/m.tmp`                                           | belongs to the app's own product and delivery |
 | `scripts/shots.mjs`                                       | belongs to the app's own product and delivery |
 | `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery |

@@ -11,6 +11,11 @@ const CLEAN_ENV = Object.fromEntries(
 
 const FACTORY = new URL("./factory.mjs", import.meta.url).pathname;
 
+const PROJECT_SETTINGS = readFileSync(
+  new URL("../../../factory.settings.json", import.meta.url),
+  "utf8",
+);
+
 function git(cwd, ...args) {
   return execFileSync("git", args, {
     cwd,
@@ -29,6 +34,7 @@ function setup({ pendingPolls, finalBucket }) {
   git(work, "config", "user.email", "t@example.com");
   git(work, "config", "user.name", "t");
   writeFileSync(join(work, "a.txt"), "a");
+  writeFileSync(join(work, "factory.settings.json"), PROJECT_SETTINGS);
   git(work, "add", ".");
   git(work, "commit", "-qm", "base");
   git(work, "push", "-q", "origin", "main");

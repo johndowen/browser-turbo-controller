@@ -15,7 +15,6 @@ const FIXED_LOCATION = new Set([
   ".github/workflows/triage-idea.yml",
   ".gitleaksignore",
   ".sandcastle/main.ts",
-  "scripts/factory/lib.mjs",
   "lefthook.yml",
   "patches/@ai-hero__sandcastle@0.14.0.patch",
 ]);
@@ -44,6 +43,7 @@ describe("factory boundary", () => {
     for (const p of [
       ".sandcastle/loop.ts",
       "scripts/factory/factory.mjs",
+      "scripts/factory/lib.mjs",
       "scripts/ci/door.mjs",
       "scripts/gardener/plan.mjs",
     ]) {

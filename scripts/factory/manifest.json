@@ -340,6 +340,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/.sandcastle/projectFiles.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/.sandcastle/projectHooks.ts": {
       "class": "factory",
       "reason": "factory process only"
@@ -497,6 +501,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/factoryLayer.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryPaths.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryPaths.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -800,6 +812,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/factory/lib.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/factory/link-settings.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -897,6 +913,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/gardener/run.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/packageRoot.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/packageRoot.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1072,13 +1096,13 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
-    "scripts/factory/lib.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "scripts/factory/manifest.json": {
       "class": "split",
       "reason": "its file list names the app's own files, so the list stays while the checks move"
+    },
+    "scripts/factory/relocated.test.mjs": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
     },
     "scripts/m.tmp": {
       "class": "project",

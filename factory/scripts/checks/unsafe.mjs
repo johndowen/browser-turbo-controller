@@ -1,3 +1,4 @@
+import { factoryRel } from "../packageRoot.mjs";
 import { findComments } from "./comments.mjs";
 
 const RULES = [
@@ -78,7 +79,7 @@ export function unsafeProblems(found, baseline) {
   for (const [key, left] of allowed) {
     if (left > 0) {
       problems.push(
-        `factory/scripts/checks/unsafe-baseline.txt: "${key}" is no longer in the code; remove it from the baseline (${left}x)`,
+        `${factoryRel("scripts/checks/unsafe-baseline.txt")}: "${key}" is no longer in the code; remove it from the baseline (${left}x)`,
       );
     }
   }

@@ -6,6 +6,7 @@ import {
   mainCheckout,
   settingsPath,
 } from "../scripts/factory/link-settings.mjs";
+import { factoryRel } from "../scripts/packageRoot.mjs";
 import {
   type BranchPullRequest,
   lookupPullRequest,
@@ -79,12 +80,12 @@ function sandboxProblems(facts: Facts, image: string): string[] {
       ];
     if (facts.image && facts.imageHasGitleaks === false)
       return [
-        `Image ${image} has no gitleaks, which the secret scan (a check CI gates on) needs. Rebuild it from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
+        `Image ${image} has no gitleaks, which the secret scan (a check CI gates on) needs. Rebuild it from the layers under ${factoryRel(".sandcastle/image")} (node ${factoryRel(".sandcastle/image/compose.mjs")} > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
       ];
     return facts.image
       ? []
       : [
-          `Image ${image} is missing. Build it from the layers under factory/.sandcastle/image (node factory/.sandcastle/image/compose.mjs > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
+          `Image ${image} is missing. Build it from the layers under ${factoryRel(".sandcastle/image")} (node ${factoryRel(".sandcastle/image/compose.mjs")} > Dockerfile) (pnpm exec sandcastle docker build-image --image-name ${image}).`,
         ];
   }
   const problems: string[] = [];
@@ -139,7 +140,7 @@ export function problemsFor(facts: Facts, image: string): string[] {
     );
   } else if (facts.githubToken === "no-repo-access") {
     problems.push(
-      `GH_TOKEN in .sandcastle/.env is valid but cannot read the issues of ${facts.repo ?? "this repo"}. A collaborator on a repo in someone else's personal account needs a classic token with the repo scope (see factory/.sandcastle/.env.example).`,
+      `GH_TOKEN in .sandcastle/.env is valid but cannot read the issues of ${facts.repo ?? "this repo"}. A collaborator on a repo in someone else's personal account needs a classic token with the repo scope (see ${factoryRel(".sandcastle/.env.example")}).`,
     );
   } else if (facts.githubToken === "unreachable") {
     problems.push(

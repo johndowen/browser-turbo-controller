@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cloneDir, git, pnpmRun, sh } from "../../../scripts/factory/lib.mjs";
+import { cloneDir, git, pnpmRun, sh } from "./lib.mjs";
 
 function branchName(input) {
   if (!input) return { error: "usage: factory branch <name>" };

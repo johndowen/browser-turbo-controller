@@ -2,6 +2,8 @@ import { spawn } from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { factoryRel } from "../packageRoot.mjs";
+import { installKeeper, removeKeeper } from "./keeper.mjs";
 import {
   cloneDir,
   currentBranch,
@@ -11,8 +13,7 @@ import {
   pnpmRun,
   sandboxKind,
   sh,
-} from "../../../scripts/factory/lib.mjs";
-import { installKeeper, removeKeeper } from "./keeper.mjs";
+} from "./lib.mjs";
 import { factoryVerdict, logSlug } from "./verdict.mjs";
 
 const stamp = () =>
@@ -23,7 +24,7 @@ const stamp = () =>
     .replace("T", "-");
 
 function installSupervision(root, print, out) {
-  const entry = `@reboot cd ${root} && ${process.execPath} factory/scripts/factory/factory.mjs launch --resume >/dev/null 2>&1`;
+  const entry = `@reboot cd ${root} && ${process.execPath} ${factoryRel("scripts/factory/factory.mjs")} launch --resume >/dev/null 2>&1`;
   if (print) {
     out(entry);
     return { ok: true, data: { entry } };

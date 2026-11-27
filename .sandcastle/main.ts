@@ -74,6 +74,7 @@ import {
 import { readProjectConfig } from "../factory/scripts/config/projectConfig.mjs";
 import { readFactoryLog } from "../factory/scripts/factory/factorylog.mjs";
 import { logSlug } from "../factory/scripts/factory/verdict.mjs";
+import { factoryFile } from "../factory/scripts/packageRoot.mjs";
 import { createClient } from "../factory/scripts/port/client.mjs";
 
 const IMAGE = readProjectConfig(
@@ -185,7 +186,7 @@ function hooksFor(ticket: string) {
     sandbox: {
       onSandboxReady: [
         {
-          command: `node factory/scripts/factory/install-deps.mjs ${ticket}`,
+          command: `node ${factoryFile("scripts/factory/install-deps.mjs")} ${ticket}`,
           timeoutMs: 330_000,
         },
       ],
@@ -485,7 +486,7 @@ function shipIfFinished() {
   try {
     const out = execFileSync(
       "node",
-      ["factory/scripts/factory/factory.mjs", "ship", "--open-only"],
+      [factoryFile("scripts/factory/factory.mjs"), "ship", "--open-only"],
       {
         encoding: "utf8",
       },
@@ -495,7 +496,7 @@ function shipIfFinished() {
     if (/^https?:/.test(pr) && process.env.FACTORY_WATCH !== "off") {
       const watched = spawnSync(
         "pnpm",
-        ["exec", "tsx", "factory/.sandcastle/prWatch.ts", pr],
+        ["exec", "tsx", factoryFile(".sandcastle/prWatch.ts"), pr],
         {
           stdio: "inherit",
         },

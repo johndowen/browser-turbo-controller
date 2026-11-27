@@ -14,12 +14,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-const FACTORY = new URL(
-  "../../factory/scripts/factory/factory.mjs",
-  import.meta.url,
-).pathname;
+const FACTORY =
+  process.env.FACTORY_BIN_UNDER_TEST ??
+  new URL("../../factory/scripts/factory/factory.mjs", import.meta.url)
+    .pathname;
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+);
+
+const PROJECT_SETTINGS = readFileSync(
+  new URL("../../factory.settings.json", import.meta.url),
+  "utf8",
 );
 
 function git(cwd, ...args) {
@@ -39,6 +44,7 @@ function repo() {
   git(work, "config", "user.email", "t@example.com");
   git(work, "config", "user.name", "t");
   writeFileSync(join(work, "a.txt"), "a\n");
+  writeFileSync(join(work, "factory.settings.json"), PROJECT_SETTINGS);
   git(work, "add", ".");
   git(work, "commit", "-qm", "base");
   git(work, "push", "-q", "origin", "main");

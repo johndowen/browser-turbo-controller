@@ -1,10 +1,4 @@
-import {
-  cloneDir,
-  IMAGE,
-  loopPids,
-  sandboxKind,
-  sh,
-} from "../../../scripts/factory/lib.mjs";
+import { cloneDir, imageName, loopPids, sandboxKind, sh } from "./lib.mjs";
 
 function killGroup(pid, signal) {
   try {
@@ -17,7 +11,12 @@ function killGroup(pid, signal) {
 }
 
 function sandboxContainers(root) {
-  const listed = sh("docker", ["ps", "-q", "--filter", `ancestor=${IMAGE}`]);
+  const listed = sh("docker", [
+    "ps",
+    "-q",
+    "--filter",
+    `ancestor=${imageName()}`,
+  ]);
   if (!listed.ok) return [];
   return listed.stdout
     .split("\n")

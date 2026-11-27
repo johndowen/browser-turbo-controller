@@ -1,4 +1,10 @@
 import { readFileSync } from "node:fs";
+import { factoryFile } from "../packageRoot.mjs";
+import {
+  factoryLogFile,
+  newestProgressAgeSeconds,
+  readFactoryLog,
+} from "./factorylog.mjs";
 import {
   cloneDir,
   currentBranch,
@@ -9,12 +15,7 @@ import {
   sandboxKind,
   sh,
   tsxRun,
-} from "../../../scripts/factory/lib.mjs";
-import {
-  factoryLogFile,
-  newestProgressAgeSeconds,
-  readFactoryLog,
-} from "./factorylog.mjs";
+} from "./lib.mjs";
 import { reportLines, runReport } from "./report.mjs";
 import { factoryVerdict } from "./verdict.mjs";
 
@@ -48,7 +49,7 @@ export async function status({ out }) {
     pullRequestUrl: pr || undefined,
   });
   const report = runReport(text);
-  const note = tsxRun(root, "factory/.sandcastle/notify.ts", ["--last"]);
+  const note = tsxRun(root, factoryFile(".sandcastle/notify.ts"), ["--last"]);
   if (note.ok && note.stdout) out(note.stdout);
   out(verdict);
   const age = newestProgressAgeSeconds(readFactoryLog(factoryLogFile()));
@@ -65,8 +66,8 @@ export async function status({ out }) {
     .filter(Boolean).length;
   out(`branch: ${branch}   uncommitted files: ${dirty}   sandbox: ${kind}`);
   for (const script of [
-    ["factory/.sandcastle/branchPullRequest.ts", []],
-    ["factory/.sandcastle/prWatch.ts", ["--status"]],
+    [factoryFile(".sandcastle/branchPullRequest.ts"), []],
+    [factoryFile(".sandcastle/prWatch.ts"), ["--status"]],
   ]) {
     const r = tsxRun(root, script[0], script[1]);
     if (r.stdout) out(r.stdout);
@@ -78,14 +79,14 @@ export async function status({ out }) {
   }
   const queue = humanQueue(root);
   if (queue) out(queue);
-  const port = tsxRun(root, "factory/.sandcastle/portEnv.ts", []);
+  const port = tsxRun(root, factoryFile(".sandcastle/portEnv.ts"), []);
   if (port.stdout) out(port.stdout);
-  const costs = tsxRun(root, "factory/.sandcastle/agentRuns.ts", []);
+  const costs = tsxRun(root, factoryFile(".sandcastle/agentRuns.ts"), []);
   if (costs.stdout) out(costs.stdout);
   out(running ? "loop: RUNNING" : "loop: not running");
   for (const script of [
-    ["factory/.sandcastle/supervise.ts", ["--status"]],
-    ["factory/.sandcastle/concurrency.ts", ["--status"]],
+    [factoryFile(".sandcastle/supervise.ts"), ["--status"]],
+    [factoryFile(".sandcastle/concurrency.ts"), ["--status"]],
   ]) {
     const r = tsxRun(root, script[0], script[1]);
     if (r.stdout) out(r.stdout);
@@ -101,7 +102,7 @@ export async function status({ out }) {
     out("verdicts:");
     for (const line of verdicts.slice(-10)) out(line.slice(0, 200));
   }
-  const ready = tsxRun(root, "factory/.sandcastle/ready-issues.ts", [
+  const ready = tsxRun(root, factoryFile(".sandcastle/ready-issues.ts"), [
     "--status",
   ]);
   out(ready.ok ? ready.stdout : "(could not list tickets; see the line above)");

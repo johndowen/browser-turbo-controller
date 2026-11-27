@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
-import { logsOfBranch } from "../../factory/scripts/factory/verdict.mjs";
+import { readProjectConfig } from "../config/projectConfig.mjs";
+import { projectFile } from "../packageRoot.mjs";
+import { logsOfBranch } from "./verdict.mjs";
 
 export function sh(command, args = [], options = {}) {
   const result = spawnSync(command, args, { encoding: "utf8", ...options });
@@ -100,6 +100,6 @@ export function sandboxKind(checkout) {
   return process.platform === "darwin" ? "seatbelt" : "docker";
 }
 
-export const IMAGE = readProjectConfig(
-  fileURLToPath(new URL("../../factory.settings.json", import.meta.url)),
-).image;
+export function imageName() {
+  return readProjectConfig(projectFile("factory.settings.json")).image;
+}

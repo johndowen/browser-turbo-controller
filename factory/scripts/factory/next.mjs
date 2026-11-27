@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { cloneDir, loopPids, sh } from "../../../scripts/factory/lib.mjs";
+import { factoryFile } from "../packageRoot.mjs";
+import { cloneDir, loopPids, sh } from "./lib.mjs";
 
 const DEFAULT_DAILY_OUTPUT_TOKENS = 5_000_000;
 const MAX_FAILED_STARTS = 3;
@@ -144,7 +145,7 @@ export async function next({ args, out }) {
       const run = (verb, extra = []) =>
         sh(
           process.execPath,
-          [join(root, "factory/scripts/factory/factory.mjs"), verb, ...extra],
+          [factoryFile("scripts/factory/factory.mjs"), verb, ...extra],
           {
             cwd: verb === "launch" ? dir : root,
           },
@@ -153,9 +154,13 @@ export async function next({ args, out }) {
       return run("launch").ok;
     },
     notify: (message) =>
-      sh("pnpm", ["exec", "tsx", "factory/.sandcastle/notify.ts", message], {
-        cwd: root,
-      }),
+      sh(
+        "pnpm",
+        ["exec", "tsx", factoryFile(".sandcastle/notify.ts"), message],
+        {
+          cwd: root,
+        },
+      ),
     log: (line) => out(line),
   });
   out(`next: ${result.action}${result.branch ? ` ${result.branch}` : ""}`);
