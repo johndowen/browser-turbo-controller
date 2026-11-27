@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
+import { readSecurityOwner } from "../factory/settings.mjs";
 import {
   HEALTH_CHECK_INTERVAL_MINUTES,
   isChangeFailure,
@@ -44,7 +46,7 @@ function fakeGithub() {
 const fail = (github, extra = {}) =>
   recordHealthCheck({
     github,
-    owner: "johndowen",
+    owner: "example-owner",
     ok: false,
     reason: "status 503",
     sha: "abc123",
@@ -144,7 +146,7 @@ describe("incidents", () => {
   it("A test shows an incident is assigned to the owner and carries a label that is not `ready-for-agent`, so the factory does not pick it up by accident", async () => {
     const github = fakeGithub();
     await fail(github);
-    assert.equal(github.issues[0].assignee, "johndowen");
+    assert.equal(github.issues[0].assignee, "example-owner");
     assert.ok(github.issues[0].labels.length > 0);
     assert.ok(!github.issues[0].labels.includes("ready-for-agent"));
   });
@@ -173,5 +175,16 @@ describe("incidents", () => {
     assert.match(readme, /`fix` pull request/);
     assert.match(readme, /failed "CI and deploy" run is not a failure/);
     assert.match(readme, /GitHub issues labelled `incident`/);
+  });
+
+  it("names no owner login itself", () => {
+    const login = readSecurityOwner(
+      readFileSync("factory.settings.json", "utf8"),
+    );
+    const me = readFileSync(new URL(import.meta.url), "utf8");
+    assert.deepEqual(
+      ownerLoginProblems(login, [["incidents.test.mjs", me]]),
+      [],
+    );
   });
 });

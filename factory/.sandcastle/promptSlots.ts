@@ -6,6 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { factoryFile } from "../scripts/packageRoot.mjs";
 
 export const PROMPT_NAMES = [
   "plan",
@@ -17,7 +18,7 @@ export const PROMPT_NAMES = [
 
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
-export const BASELINE_DIR = "factory/.sandcastle/prompts";
+export const BASELINE_DIR = factoryFile(".sandcastle/prompts");
 const SLOT_DIR = ".sandcastle/project/prompts";
 const RENDERED_DIR = ".sandcastle/rendered";
 

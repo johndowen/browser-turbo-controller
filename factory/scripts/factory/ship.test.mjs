@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -10,6 +16,11 @@ const CLEAN_ENV = Object.fromEntries(
 );
 
 const FACTORY = new URL("./factory.mjs", import.meta.url).pathname;
+
+const PROJECT_SETTINGS = readFileSync(
+  new URL("../../../factory.settings.json", import.meta.url),
+  "utf8",
+);
 
 function git(cwd, ...args) {
   return execFileSync("git", args, {
@@ -29,6 +40,7 @@ function setup({ pendingPolls, finalBucket }) {
   git(work, "config", "user.email", "t@example.com");
   git(work, "config", "user.name", "t");
   writeFileSync(join(work, "a.txt"), "a");
+  writeFileSync(join(work, "factory.settings.json"), PROJECT_SETTINGS);
   git(work, "add", ".");
   git(work, "commit", "-qm", "base");
   git(work, "push", "-q", "origin", "main");
@@ -134,5 +146,14 @@ describe("ship waits for CI and tells the owner", () => {
     run(ctx);
     assert.equal(readFileSync(ctx.counter, "utf8").trim(), "1");
     assert.match(readFileSync(ctx.notes, "utf8"), /^red: .*ci/m);
+  });
+});
+
+describe("ship finds the factory by package root", () => {
+  it("its shared helper lives inside the factory package, not the project scripts", () => {
+    assert.ok(existsSync(new URL("./lib.mjs", import.meta.url)));
+    assert.ok(
+      !existsSync(new URL("../../../scripts/factory/lib.mjs", import.meta.url)),
+    );
   });
 });

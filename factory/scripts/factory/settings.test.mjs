@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { readSecurityOwner, securityOwnerProblem } from "./settings.mjs";
 
 describe("securityOwnerProblem", () => {
   it("accepts a login", () => {
-    assert.equal(securityOwnerProblem('{"securityOwner":"johndowen"}'), null);
+    assert.equal(
+      securityOwnerProblem('{"securityOwner":"example-owner"}'),
+      null,
+    );
   });
 
   it("rejects missing, empty, malformed and non-login owners", () => {
@@ -26,8 +30,14 @@ describe("securityOwnerProblem", () => {
     assert.throws(() => readSecurityOwner("{}"), /securityOwner/);
   });
 
-  it("names johndowen in the committed file", () => {
-    const text = readFileSync("factory.settings.json", "utf8");
-    assert.equal(readSecurityOwner(text), "johndowen");
+  it("names no owner login itself", () => {
+    const login = readSecurityOwner(
+      readFileSync("factory.settings.json", "utf8"),
+    );
+    const me = readFileSync(new URL(import.meta.url), "utf8");
+    assert.deepEqual(
+      ownerLoginProblems(login, [["settings.test.mjs", me]]),
+      [],
+    );
   });
 });

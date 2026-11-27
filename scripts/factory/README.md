@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (197)
+#### factory (203)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -222,6 +222,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/portReporter.ts`                                  | factory process only |
 | `factory/.sandcastle/preflight.test.ts`                                | factory process only |
 | `factory/.sandcastle/preflight.ts`                                     | factory process only |
+| `factory/.sandcastle/projectFiles.test.ts`                             | factory process only |
 | `factory/.sandcastle/projectHooks.ts`                                  | factory process only |
 | `factory/.sandcastle/prompts/browser-fix.md`                           | factory process only |
 | `factory/.sandcastle/prompts/implement.md`                             | factory process only |
@@ -264,16 +265,19 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/comments.mjs`                                  | factory process only |
 | `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
 | `factory/scripts/checks/factoryLayer.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryPaths.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryPaths.test.mjs`                         | factory process only |
 | `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
 | `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
 | `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
-| `factory/scripts/checks/glossary-baseline.txt`                         | factory process only |
 | `factory/scripts/checks/guardrails.json`                               | factory process only |
 | `factory/scripts/checks/guardrails.mjs`                                | factory process only |
 | `factory/scripts/checks/notifyRules.mjs`                               | factory process only |
 | `factory/scripts/checks/notifyRules.test.mjs`                          | factory process only |
 | `factory/scripts/checks/outcomeRules.mjs`                              | factory process only |
 | `factory/scripts/checks/outcomeRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/ownerLogin.mjs`                                | factory process only |
+| `factory/scripts/checks/ownerLogin.test.mjs`                           | factory process only |
 | `factory/scripts/checks/ownerRules.mjs`                                | factory process only |
 | `factory/scripts/checks/ownerRules.test.mjs`                           | factory process only |
 | `factory/scripts/checks/platforms.mjs`                                 | factory process only |
@@ -336,6 +340,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/factory/keeper.mjs`                                   | factory process only |
 | `factory/scripts/factory/keeper.test.mjs`                              | factory process only |
 | `factory/scripts/factory/launch.mjs`                                   | factory process only |
+| `factory/scripts/factory/lib.mjs`                                      | factory process only |
 | `factory/scripts/factory/link-settings.mjs`                            | factory process only |
 | `factory/scripts/factory/link-settings.test.mjs`                       | factory process only |
 | `factory/scripts/factory/logs.mjs`                                     | factory process only |
@@ -361,6 +366,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/gardener/plan.mjs`                                    | factory process only |
 | `factory/scripts/gardener/plan.test.mjs`                               | factory process only |
 | `factory/scripts/gardener/run.mjs`                                     | factory process only |
+| `factory/scripts/packageRoot.mjs`                                      | factory process only |
+| `factory/scripts/packageRoot.test.mjs`                                 | factory process only |
 | `factory/scripts/port/apply.mjs`                                       | factory process only |
 | `factory/scripts/port/client.mjs`                                      | factory process only |
 | `factory/scripts/port/drift.mjs`                                       | factory process only |
@@ -374,9 +381,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/port/teardown.mjs`                                    | factory process only |
 | `lefthook.yml`                                                         | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
-| `scripts/factory/lib.mjs`                                              | factory process only |
 
-#### project (137)
+#### project (140)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -425,10 +431,13 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery |
 | `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery |
 | `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery |
+| `scripts/checks/glossary-baseline.txt`                    | belongs to the app's own product and delivery |
 | `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery |
+| `scripts/checks/securityOwner.test.mjs`                   | belongs to the app's own product and delivery |
 | `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery |
 | `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery |
+| `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery |
 | `scripts/m.tmp`                                           | belongs to the app's own product and delivery |
 | `scripts/shots.mjs`                                       | belongs to the app's own product and delivery |
 | `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery |
@@ -547,7 +556,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 
 ## Extraction rehearsal
 
-`pnpm factory:rehearse` is the step before the real extraction. It builds the standalone factory tree from the factory-class files in the manifest alone (as the factory repository would hold it, with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, installs the tree into a copy of this app (the app's own files, the factory's files from the tree) and runs the factory's own tests there, which include the fixture project's ticket end to end. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, MIT `LICENSE`, `package.json` (its `test` script runs every factory test, including the fixture project's ticket) and `tree-ci.yml` workflow, which runs that script with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository; pushing the tree to the other repository is a separate owner ticket. When it passes, copying the boundary to the factory repository is a clean extraction; until then it names each outside dependency (today `factoryManifest.mjs`, still a split file). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
+`pnpm factory:rehearse` is **the last step before the first publish**. It builds the standalone factory tree from the factory-class files in the manifest alone (with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, then packs the tree into a tarball with `npm pack` and installs the tarball as a real dependency: into a fixture project, and into a copy of this app with the in-repo `factory/` folder removed. It checks that the `factory` command runs from `node_modules` in both, fails if any installed file reads a path (an import or an `import.meta.url` URL) outside the installed package, and runs the factory's own tests from the installed package inside the app copy; these include the fixture project's ticket end to end with a fake tracker, agent and GitHub client, and the app's prompts, gates and settings. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, `LICENSE`, `package.json` (its `test` script runs every factory test) and `tree-ci.yml` workflow, which runs with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository. Until it passes, it names each outside dependency (today `factoryManifest.mjs`, still a split file). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
 
 ## The project config
 

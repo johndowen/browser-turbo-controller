@@ -13,7 +13,7 @@ import {
 } from "./runner.mjs";
 
 const settings = {
-  securityOwner: "johndowen",
+  securityOwner: "example-owner",
   projectHooks: ".sandcastle/project/hooks.ts",
 };
 

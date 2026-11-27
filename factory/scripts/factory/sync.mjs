@@ -1,4 +1,4 @@
-import { cloneDir, currentBranch, git } from "../../../scripts/factory/lib.mjs";
+import { cloneDir, currentBranch, git } from "./lib.mjs";
 
 export async function sync({ out }) {
   const root = cloneDir();

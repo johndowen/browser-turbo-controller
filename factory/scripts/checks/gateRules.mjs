@@ -1,3 +1,5 @@
+import { factoryRel } from "../packageRoot.mjs";
+
 const TEXT_MATCHERS = [
   /\.test\(/,
   /\.match(?:All)?\(/,
@@ -10,7 +12,7 @@ const TEXT_MATCHERS = [
 
 export function gateTextProblems(path, src) {
   const problems = [];
-  if (path !== "factory/.sandcastle/gates.ts") return problems;
+  if (path !== factoryRel(".sandcastle/gates.ts")) return problems;
   src.split("\n").forEach((line, index) => {
     if (TEXT_MATCHERS.some((m) => m.test(line))) {
       problems.push(

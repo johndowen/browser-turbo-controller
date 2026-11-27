@@ -1,5 +1,6 @@
-export const FACTORY_RULES = "factory/OWNER_RULES.md";
-export const FACTORY_LEDGER = "factory/scripts/checks/guardrails.json";
+import { factoryRel } from "../packageRoot.mjs";
+export const FACTORY_RULES = factoryRel("OWNER_RULES.md");
+export const FACTORY_LEDGER = factoryRel("scripts/checks/guardrails.json");
 export const PROJECT_LEDGER = "scripts/checks/guardrails.json";
 
 export function ruleBullets(markdown) {

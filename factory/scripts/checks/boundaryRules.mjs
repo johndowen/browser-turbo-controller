@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import { namesApp } from "../../../scripts/checks/factoryManifest.mjs";
+import { factoryRel } from "../packageRoot.mjs";
 import { stripComments } from "./comments.mjs";
 
 const APP_DIRS = /^(?:src|packages|api|e2e|public|docs)\//;
@@ -7,9 +8,9 @@ const IMPORT =
   /^\s*(?:import|export)\b[^"'`]*?["']([^"']+)["']|^\s*\}\s*from\s*["']([^"']+)["']|\b(?:import|require)\s*\(\s*["']([^"']+)["']/;
 
 export const PROJECT_LAYER_SEAMS = new Set([
-  "factory/scripts/checks/run.mjs",
-  "factory/scripts/checks/runner.test.mjs",
-  "factory/scripts/checks/ownerRules.test.mjs",
+  factoryRel("scripts/checks/run.mjs"),
+  factoryRel("scripts/checks/runner.test.mjs"),
+  factoryRel("scripts/checks/ownerRules.test.mjs"),
 ]);
 const EXTENSIONS = ["", ".ts", ".mjs", ".js", "/index.ts", "/index.mjs"];
 

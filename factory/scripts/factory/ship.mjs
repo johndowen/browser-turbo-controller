@@ -1,11 +1,6 @@
 import { fileURLToPath } from "node:url";
-import {
-  cloneDir,
-  currentBranch,
-  git,
-  sh,
-  tsxRun,
-} from "../../../scripts/factory/lib.mjs";
+import { factoryFile } from "../packageRoot.mjs";
+import { cloneDir, currentBranch, git, sh, tsxRun } from "./lib.mjs";
 
 const door = fileURLToPath(new URL("../ci/door.mjs", import.meta.url));
 const prBody = fileURLToPath(new URL("../ci/pr-body.mjs", import.meta.url));
@@ -106,7 +101,7 @@ async function waitAndMerge({ root, pr, out }) {
   const notify = (message) => {
     out(`ship result: ${message}`);
     if (process.env.SHIP_NOTIFY_CMD) sh(process.env.SHIP_NOTIFY_CMD, [message]);
-    else tsxRun(root, "factory/.sandcastle/notify.ts", [message]);
+    else tsxRun(root, factoryFile(".sandcastle/notify.ts"), [message]);
   };
   let waited = 0;
   for (;;) {

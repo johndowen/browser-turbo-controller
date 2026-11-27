@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { factoryFile } from "../scripts/packageRoot.mjs";
 
 export const CI_LIMIT_SECONDS = 900;
 export const RED_ROUNDS_LIMIT = 3;
@@ -178,7 +179,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
       ]);
       const door = spawnSync(
         "node",
-        ["factory/scripts/ci/door.mjs", "--decide", "origin/main"],
+        [factoryFile("scripts/ci/door.mjs"), "--decide", "origin/main"],
         {
           encoding: "utf8",
           env: { ...process.env, PR_BODY: body.out, CHECKS_JSON: lastChecks },
@@ -250,7 +251,7 @@ export async function realDeps(pr: string): Promise<WatchDeps> {
         env: { ...process.env, FACTORY_WATCH: "off" },
       });
       run("node", [
-        "factory/scripts/factory/factory.mjs",
+        factoryFile("scripts/factory/factory.mjs"),
         "ship",
         "--open-only",
       ]);

@@ -1,8 +1,10 @@
 import { factoryManifestProblems } from "../../../scripts/checks/factoryManifest.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
+import { factoryRel } from "../packageRoot.mjs";
 import { boundaryProblems } from "./boundaryRules.mjs";
 import { CALLER_FILES, callPathProblems } from "./callPaths.mjs";
 import { commentProblems } from "./comments.mjs";
+import { factoryPathProblems } from "./factoryPaths.mjs";
 import {
   adrFolderProblems,
   adrMentionProblems,
@@ -12,6 +14,7 @@ import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { outcomeTextProblems } from "./outcomeRules.mjs";
+import { ownerLoginProblems } from "./ownerLogin.mjs";
 import {
   FACTORY_LEDGER,
   ownerRuleProblems,
@@ -54,7 +57,7 @@ export const factoryChecks = [
             /^(?:\.sandcastle|scripts|\.github)\//.test(f) &&
             /\.(?:md|mjs|ts|ya?ml)$/.test(f) &&
             !/\.test\.(?:mjs|ts)$/.test(f) &&
-            f !== "factory/scripts/checks/factoryRules.mjs",
+            f !== factoryRel("scripts/checks/factoryRules.mjs"),
         )
         .flatMap((path) => readyAssigneeProblems(path, ctx.read(path))),
   },
@@ -87,8 +90,8 @@ export const factoryChecks = [
     name: "outcome-facts",
     run: (ctx) =>
       [
-        "factory/.sandcastle/supervisor.ts",
-        "factory/.sandcastle/usageLimit.ts",
+        factoryRel(".sandcastle/supervisor.ts"),
+        factoryRel(".sandcastle/usageLimit.ts"),
         ".sandcastle/main.ts",
       ]
         .filter((path) => ctx.exists(path))
@@ -97,10 +100,10 @@ export const factoryChecks = [
   {
     name: "gate-facts",
     run: (ctx) =>
-      ctx.exists("factory/.sandcastle/gates.ts")
+      ctx.exists(factoryRel(".sandcastle/gates.ts"))
         ? gateTextProblems(
-            "factory/.sandcastle/gates.ts",
-            ctx.read("factory/.sandcastle/gates.ts"),
+            factoryRel(".sandcastle/gates.ts"),
+            ctx.read(factoryRel(".sandcastle/gates.ts")),
           )
         : [],
   },
@@ -116,7 +119,7 @@ export const factoryChecks = [
               /\.(?:md|mjs|ts|sh|json|ya?ml|example)$/.test(f) &&
               !/\.test\.(?:mjs|ts)$/.test(f) &&
               !f.startsWith("scripts/checks/") &&
-              !f.startsWith("factory/scripts/checks/")) ||
+              !f.startsWith(factoryRel("scripts/checks/"))) ||
             f === FACTORY_LEDGER ||
             f === PROJECT_LEDGER,
         )
@@ -163,7 +166,7 @@ export const factoryChecks = [
       return [
         ...guardrailProblems(merged, knownChecks),
         ...ownerRuleProblems({
-          factoryRules: ctx.read("factory/OWNER_RULES.md"),
+          factoryRules: ctx.read(factoryRel("OWNER_RULES.md")),
           projectInstructions: ctx.read("CLAUDE.md"),
           factoryLedger: ctx.read(FACTORY_LEDGER),
           projectLedger,
@@ -218,6 +221,30 @@ export const factoryChecks = [
       );
       return missingCheckProblems(required, workflows);
     },
+  },
+  {
+    name: "factory-no-owner-login",
+    run: (ctx) => {
+      const manifestPath = "scripts/factory/manifest.json";
+      if (!ctx.exists(manifestPath) || !ctx.exists("factory.settings.json"))
+        return [];
+      const owner = JSON.parse(ctx.read("factory.settings.json")).securityOwner;
+      const manifest = JSON.parse(ctx.read(manifestPath));
+      const files = Object.entries(manifest.files)
+        .filter(([path, e]) => e.class === "factory" && ctx.exists(path))
+        .map(([path]) => [path, ctx.read(path)]);
+      return ownerLoginProblems(owner, files);
+    },
+  },
+  {
+    name: "factory-no-literal-paths",
+    run: (ctx) =>
+      factoryPathProblems(
+        ctx
+          .list(".")
+          .filter((f) => f.startsWith(`${factoryRel()}/`))
+          .map((f) => [f, ctx.read(f)]),
+      ),
   },
   {
     name: "factory-manifest",

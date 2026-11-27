@@ -187,5 +187,17 @@
     "kind": "mechanical",
     "check": "factory-required-checks",
     "incident": "#826 (parent #804): `factory/scripts/checks/requiredChecks.mjs` compares `requiredChecks` in factory.settings.json with the check names the workflows produce; tested by `factory/scripts/checks/requiredChecks.test.mjs`"
+  },
+  {
+    "name": "No file under the factory boundary names the project's security owner login",
+    "kind": "mechanical",
+    "check": "factory-no-owner-login",
+    "incident": "#843 (parent #804): `factory/scripts/checks/ownerLogin.mjs` reads `securityOwner` from the project config and fails a factory file that contains it; tested by `factory/scripts/checks/ownerLogin.test.mjs`"
+  },
+  {
+    "name": "A factory file finds the factory's own files from the package root, never by a literal path through the factory folder",
+    "kind": "mechanical",
+    "check": "factory-no-literal-paths",
+    "incident": "#845 (parent #804): `factory/scripts/checks/factoryPaths.mjs` fails a non-test file under factory/ that contains a literal factory/.sandcastle or factory/scripts path; tested by `factory/scripts/checks/factoryPaths.test.mjs`"
   }
 ]

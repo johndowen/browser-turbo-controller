@@ -14,7 +14,7 @@ None. No prompt (`factory/.sandcastle/prompts/*`), rule (`factory/OWNER_RULES.md
 
 ## Remaining names, allowed in `factory.settings.json` `treeReview.allowed`
 
-Fixture or baseline data only: `glossary-baseline.txt`, `ownerRules.test.mjs`, `runner.test.mjs`, `settings.test.mjs`, `incidents.test.mjs`. Each has a recorded reason.
+Only `ownerRules.test.mjs`, which tests that a project-only rule stays with the project and out of the factory rules. It has a recorded reason. The owner login and the glossary baseline no longer appear in the tree: tests use a placeholder login and the tree carries a neutral baseline.
 
 ## Owner confirmation
 

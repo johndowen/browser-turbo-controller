@@ -1,3 +1,5 @@
+import { factoryRel } from "../packageRoot.mjs";
+
 const TEXT_MATCHERS = [
   /\.test\(/,
   /\.match(?:All)?\(/,
@@ -15,8 +17,8 @@ const TEXT_SOURCES =
 export function outcomeTextProblems(path, src) {
   const problems = [];
   if (
-    path !== "factory/.sandcastle/supervisor.ts" &&
-    path !== "factory/.sandcastle/usageLimit.ts" &&
+    path !== factoryRel(".sandcastle/supervisor.ts") &&
+    path !== factoryRel(".sandcastle/usageLimit.ts") &&
     path !== ".sandcastle/main.ts"
   )
     return problems;

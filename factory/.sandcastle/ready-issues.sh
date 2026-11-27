@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
-exec pnpm --silent exec tsx factory/.sandcastle/ready-issues.ts "$@"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec pnpm --silent exec tsx "$here/ready-issues.ts" "$@"

@@ -1,5 +1,9 @@
 {
   "securityOwner": "johndowen",
+  "factoryPackage": {
+    "scope": "@johndowen",
+    "registry": "https://npm.pkg.github.com"
+  },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
   "imageProjectLayer": ".sandcastle/project/Dockerfile",
@@ -68,11 +72,8 @@
       "Rides?"
     ],
     "allowed": {
-      "factory/scripts/checks/glossary-baseline.txt": "Baseline data copied from the app's glossary check; replaced by the project's own baseline on install.",
-      "factory/scripts/checks/ownerRules.test.mjs": "Tests that a project-only rule stays with the project and out of the factory rules.",
-      "factory/scripts/checks/runner.test.mjs": "Fixture owner login used as test data.",
-      "factory/scripts/factory/settings.test.mjs": "Fixture owner login used as test data.",
-      "factory/scripts/port/incidents.test.mjs": "Fixture owner login used as test data."
+      "package.json": "The package name carries the owner's registry scope, which the project config sets.",
+      "factory/scripts/checks/ownerRules.test.mjs": "Tests that a project-only rule stays with the project and out of the factory rules."
     }
   }
 }

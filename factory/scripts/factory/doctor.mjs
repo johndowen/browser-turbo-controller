@@ -1,21 +1,28 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { factoryRel } from "../packageRoot.mjs";
 import {
   cloneDir,
-  IMAGE,
+  imageName,
   pnpmRun,
   readEnvFile,
   sandboxKind,
   sh,
-} from "../../../scripts/factory/lib.mjs";
+} from "./lib.mjs";
 
 function gitleaksFound(root, kind) {
   if (sh("gitleaks", ["version"]).ok) return true;
   if (existsSync(join(root, "gitleaks"))) return true;
   return (
     kind === "docker" &&
-    sh("docker", ["run", "--rm", "--entrypoint", "gitleaks", IMAGE, "version"])
-      .ok
+    sh("docker", [
+      "run",
+      "--rm",
+      "--entrypoint",
+      "gitleaks",
+      imageName(),
+      "version",
+    ]).ok
   );
 }
 
@@ -49,14 +56,16 @@ export async function doctor({ out }) {
     },
     {
       name: "sandbox image",
-      ok: !docker || (dockerUp && sh("docker", ["image", "inspect", IMAGE]).ok),
+      ok:
+        !docker ||
+        (dockerUp && sh("docker", ["image", "inspect", imageName()]).ok),
       skipped: !docker,
-      fix: `Build it: pnpm exec sandcastle docker build-image --image-name ${IMAGE}`,
+      fix: `Build it: pnpm exec sandcastle docker build-image --image-name ${imageName()}`,
     },
     {
       name: "agent auth",
       ok: Boolean(env.CLAUDE_CODE_OAUTH_TOKEN || env.ANTHROPIC_API_KEY),
-      fix: "Put CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY) in .sandcastle/.env; see factory/.sandcastle/.env.example.",
+      fix: `Put CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY) in .sandcastle/.env; see ${factoryRel(".sandcastle/.env.example")}.`,
     },
     {
       name: "gitleaks",

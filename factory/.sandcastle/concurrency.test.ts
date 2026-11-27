@@ -81,7 +81,7 @@ describe("factory install hook", () => {
     );
     assert.match(
       main,
-      /node factory\/scripts\/factory\/install-deps\.mjs \$\{ticket\}/,
+      /node \$\{factoryFile\("scripts\/factory\/install-deps\.mjs"\)\} \$\{ticket\}/,
     );
     assert.doesNotMatch(main, /command: "pnpm install/);
     assert.match(main, /hooks: hooksFor\(issue\.id\)/);
