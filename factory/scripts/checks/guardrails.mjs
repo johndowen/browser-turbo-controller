@@ -30,6 +30,7 @@ export const knownChecks = [
   "factory-manifest",
   "factory-boundary",
   "factory-call-paths",
+  "factory-required-checks",
 ];
 
 function entryProblems(entry, label, checks) {

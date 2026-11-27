@@ -14,6 +14,7 @@ import { describe, it } from "node:test";
 import {
   buildTree,
   factoryFiles,
+  GENERATED_FILES,
   outsideDependencies,
   rehearse,
   SOURCE_NOTE,
@@ -81,7 +82,9 @@ describe("the extraction rehearsal", () => {
       dest,
       commit: "abc123",
     });
-    const built = listAll(dest).filter((p) => p !== SOURCE_NOTE);
+    const built = listAll(dest).filter(
+      (p) => p !== SOURCE_NOTE && !GENERATED_FILES.includes(p),
+    );
     assert.deepEqual(built.sort(), factoryFiles(realManifest));
     assert.deepEqual(built.sort(), [...files].sort());
     assert.equal(
@@ -160,5 +163,102 @@ describe("the extraction rehearsal", () => {
     });
     assert.equal(result.ok, false);
     assert.match(result.error, /boom/);
+  });
+
+  describe("the standalone tree as a whole repository", () => {
+    const build = (commit = "abc123", root = repoRoot) => {
+      const dest = mkdtempSync(join(tmpdir(), "tree-"));
+      buildTree({
+        manifest: realManifest,
+        readFile: (p) => readFileSync(join(root, p)),
+        dest,
+        commit,
+      });
+      return dest;
+    };
+
+    it("holds a README, an MIT licence, a package manifest and a CI workflow, and nothing outside the boundary", () => {
+      const dest = build();
+      const all = listAll(dest);
+      for (const p of GENERATED_FILES) assert.ok(all.includes(p), p);
+      assert.match(readFileSync(join(dest, "LICENSE"), "utf8"), /^MIT License/);
+      const pkg = JSON.parse(readFileSync(join(dest, "package.json"), "utf8"));
+      assert.equal(pkg.license, "MIT");
+      const allowed = new Set([
+        ...factoryFiles(realManifest),
+        ...GENERATED_FILES,
+        SOURCE_NOTE,
+      ]);
+      assert.deepEqual(
+        all.filter((p) => !allowed.has(p)),
+        [],
+      );
+    });
+
+    it("runs the factory tests and the fixture ticket in CI with no network, tracker or agent calls", () => {
+      const dest = build();
+      const ci = readFileSync(
+        join(dest, ".github/workflows/tree-ci.yml"),
+        "utf8",
+      );
+      const pkg = JSON.parse(readFileSync(join(dest, "package.json"), "utf8"));
+      assert.match(ci, /npm test/);
+      assert.match(
+        pkg.scripts.test,
+        /factory\/\.sandcastle\/fixtureProject\.test\.ts/,
+      );
+      for (const t of testFilesIn(factoryFiles(realManifest))) {
+        assert.ok(pkg.scripts.test.includes(t), t);
+      }
+      assert.doesNotMatch(
+        ci,
+        /secrets\.|GH_TOKEN|GITHUB_TOKEN|gh |claude|ANTHROPIC/,
+      );
+      assert.match(ci, /permissions:\n {2}contents: read/);
+    });
+
+    it("records the source commit and holds no secret, token or application file", () => {
+      const dest = build("deadbeef");
+      assert.equal(
+        JSON.parse(readFileSync(join(dest, SOURCE_NOTE), "utf8")).sourceCommit,
+        "deadbeef",
+      );
+      for (const p of listAll(dest)) {
+        assert.doesNotMatch(
+          p,
+          /(^|\/)\.env(?!\.example)|^src\/|^api\/|^e2e\//,
+          p,
+        );
+        const text = readFileSync(join(dest, p), "utf8");
+        assert.doesNotMatch(
+          text,
+          /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9-]{20,}|npm_[A-Za-z0-9]{30,}|BEGIN [A-Z ]*PRIVATE KEY/,
+          p,
+        );
+      }
+    });
+
+    it("builds the same tree from a clean checkout and passes there", () => {
+      const root = miniRepo();
+      const clone = mkdtempSync(join(tmpdir(), "clean-"));
+      execFileSync("git", ["clone", "-q", root, clone], {
+        env: Object.fromEntries(
+          Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+        ),
+      });
+      mkdirSync(join(clone, "node_modules"));
+      const run = (r) => {
+        const out = [];
+        const result = rehearse({
+          root: r,
+          out: (l) => out.push(l),
+          runTests: () => ({ status: 0, out: "" }),
+        });
+        assert.equal(result.ok, true);
+        return listAll(result.tree);
+      };
+      assert.deepEqual(run(clone), run(root));
+      assert.ok(run(clone).includes("README.md"));
+    });
   });
 });

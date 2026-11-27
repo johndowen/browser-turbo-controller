@@ -19,6 +19,7 @@ import {
 } from "./ownerRules.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
+import { missingCheckProblems, requiredChecksOf } from "./requiredChecks.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
 
 export const factoryChecks = [
@@ -203,6 +204,20 @@ export const factoryChecks = [
       CALLER_FILES.filter(ctx.exists).flatMap((file) =>
         callPathProblems(file, ctx.read(file), ctx.exists),
       ),
+  },
+  {
+    name: "factory-required-checks",
+    run: (ctx) => {
+      const dir = ".github/workflows";
+      if (!ctx.exists(dir)) return [];
+      const required = requiredChecksOf(ctx.read("factory.settings.json"));
+      if (!required)
+        return ["factory.settings.json has no requiredChecks list"];
+      const workflows = Object.fromEntries(
+        ctx.list(dir).map((f) => [f.split("/").pop(), ctx.read(f)]),
+      );
+      return missingCheckProblems(required, workflows);
+    },
   },
   {
     name: "factory-manifest",

@@ -572,6 +572,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/requiredChecks.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/requiredChecks.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/run.mjs": {
       "class": "factory",
       "reason": "factory process only"
