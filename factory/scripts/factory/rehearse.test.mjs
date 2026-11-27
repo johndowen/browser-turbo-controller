@@ -738,10 +738,10 @@ describe("the installed factory package declares and carries what it needs", () 
       "./package-root",
       "./package.json",
     ]);
-    for (const target of Object.values(pkg.exports))
+    for (const target of Object.values(pkg.exports)) {
       assert.ok(existsSync(join(dest, target)), target);
-    for (const target of Object.values(pkg.exports))
       assert.ok(!/test|\.sandcastle|checks/.test(target), target);
+    }
   });
 
   it("installs from the tarball into a clean project: the loop and the sandbox entry points resolve and the patch is in effect", () => {
