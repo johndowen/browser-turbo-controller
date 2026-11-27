@@ -2,8 +2,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { mainCheckout } from "../scripts/factory/link-settings.mjs";
+import {
+  mainCheckout,
+  settingsPath,
+} from "../scripts/factory/link-settings.mjs";
 import {
   type BranchPullRequest,
   lookupPullRequest,
@@ -328,7 +330,7 @@ function groupedTicketProblems(
   );
 }
 
-const ENV_PATH = fileURLToPath(new URL(".env", import.meta.url));
+const ENV_PATH = settingsPath(".sandcastle/.env");
 
 function mainEnvWithWhatIsMissing(
   env: Record<string, string>,

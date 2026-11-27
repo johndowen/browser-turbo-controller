@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
   lstatSync,
   mkdirSync,
@@ -8,9 +9,21 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
-import { linkSettings } from "./link-settings.mjs";
+import { fileURLToPath } from "node:url";
+import {
+  linkSettings,
+  SETTINGS_FILES,
+  settingsPath,
+} from "./link-settings.mjs";
+
+const cleanGitEnv = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+  );
+
+const here = fileURLToPath(new URL(".", import.meta.url));
 
 const checkouts = (mainFiles = {}, worktreeFiles = {}) => {
   const root = mkdtempSync(join(tmpdir(), "link-settings-"));
@@ -66,5 +79,38 @@ describe("linkSettings", () => {
     const { main, worktree } = checkouts({ ".env": "A=1" });
     assert.deepEqual(linkSettings(worktree, main), [".sandcastle/.env"]);
     assert.deepEqual(linkSettings(main, main), []);
+  });
+});
+
+describe("settings files from the repository root", () => {
+  it("the loop reads the same file the link hook linked, from the repository root", () => {
+    const { main, worktree } = checkouts({ ".env": "GH_TOKEN=x" });
+    linkSettings(worktree, main);
+    const read = settingsPath(".sandcastle/.env", worktree);
+    assert.equal(read, join(worktree, ".sandcastle/.env"));
+    assert.equal(readFileSync(read, "utf8"), "GH_TOKEN=x");
+  });
+
+  it("refuses a file the hook does not link", () => {
+    assert.throws(() => settingsPath("factory/.sandcastle/.env", "/r"));
+  });
+
+  it("git-ignores every link wherever the hook creates it", () => {
+    const repo = join(mkdtempSync(join(tmpdir(), "link-ignore-")), "r");
+    mkdirSync(repo);
+    spawnSync("git", ["init", "-q"], { cwd: repo, env: cleanGitEnv() });
+    const ignore = readFileSync(join(here, "../../../.gitignore"), "utf8");
+    writeFileSync(join(repo, ".gitignore"), ignore);
+    for (const file of SETTINGS_FILES) {
+      mkdirSync(join(repo, dirname(file)), { recursive: true });
+      writeFileSync(join(repo, file), "A=1");
+    }
+    const status = spawnSync("git", ["status", "--porcelain", "-uall"], {
+      cwd: repo,
+      env: cleanGitEnv(),
+      encoding: "utf8",
+    }).stdout;
+    assert.equal(status.includes(".sandcastle/.env"), false, status);
+    assert.equal(status.includes("factory.env"), false, status);
   });
 });

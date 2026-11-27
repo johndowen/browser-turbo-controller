@@ -1,6 +1,7 @@
 import { factoryManifestProblems } from "../../../scripts/checks/factoryManifest.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
 import { boundaryProblems } from "./boundaryRules.mjs";
+import { CALLER_FILES, callPathProblems } from "./callPaths.mjs";
 import { commentProblems } from "./comments.mjs";
 import {
   adrFolderProblems,
@@ -195,6 +196,13 @@ export const factoryChecks = [
         .filter(Boolean);
       return boundaryProblems(manifest, ctx.read, appPackages);
     },
+  },
+  {
+    name: "factory-call-paths",
+    run: (ctx) =>
+      CALLER_FILES.filter(ctx.exists).flatMap((file) =>
+        callPathProblems(file, ctx.read(file), ctx.exists),
+      ),
   },
   {
     name: "factory-manifest",

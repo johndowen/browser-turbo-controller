@@ -472,6 +472,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/callPaths.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/callPaths.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/checks.mjs": {
       "class": "factory",
       "reason": "factory process only"

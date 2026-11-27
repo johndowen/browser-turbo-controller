@@ -5,6 +5,21 @@ import { fileURLToPath } from "node:url";
 
 export const SETTINGS_FILES = [".sandcastle/.env", ".sandcastle/factory.env"];
 
+export function repoRoot(cwd = process.cwd()) {
+  const out = spawnSync("git", ["rev-parse", "--show-toplevel"], {
+    cwd,
+    encoding: "utf8",
+  });
+  return out.status === 0 ? out.stdout.trim() : resolve(cwd);
+}
+
+export function settingsPath(file, root = repoRoot()) {
+  if (!SETTINGS_FILES.includes(file)) {
+    throw new Error(`${file} is not a settings file`);
+  }
+  return join(root, file);
+}
+
 const present = (path) => {
   try {
     lstatSync(path);

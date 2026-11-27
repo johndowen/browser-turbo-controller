@@ -175,5 +175,11 @@
     "kind": "mechanical",
     "check": "factory-boundary",
     "incident": "#819 (parent #804): `factory/scripts/checks/boundaryRules.mjs` fails a factory-class file that imports app or project-layer code or names the app; tested by `factory/scripts/checks/boundaryRules.test.mjs`"
+  },
+  {
+    "name": "The loop, supervisor and sandbox install hook never call a path that is missing from the checkout",
+    "kind": "mechanical",
+    "check": "factory-call-paths",
+    "incident": "#822 (parent #804): `factory/scripts/checks/callPaths.mjs` fails a call to a missing path; tested by `factory/scripts/checks/callPaths.test.mjs`"
   }
 ]

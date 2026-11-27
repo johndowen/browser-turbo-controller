@@ -29,6 +29,7 @@ export const knownChecks = [
   "storage-inventory",
   "factory-manifest",
   "factory-boundary",
+  "factory-call-paths",
 ];
 
 function entryProblems(entry, label, checks) {

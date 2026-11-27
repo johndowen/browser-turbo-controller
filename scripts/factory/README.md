@@ -174,8 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-
-#### factory (193)
+#### factory (195)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -258,6 +257,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/boundaries.mjs`                                | factory process only |
 | `factory/scripts/checks/boundaryRules.mjs`                             | factory process only |
 | `factory/scripts/checks/boundaryRules.test.mjs`                        | factory process only |
+| `factory/scripts/checks/callPaths.mjs`                                 | factory process only |
+| `factory/scripts/checks/callPaths.test.mjs`                            | factory process only |
 | `factory/scripts/checks/checks.mjs`                                    | factory process only |
 | `factory/scripts/checks/checks.test.mjs`                               | factory process only |
 | `factory/scripts/checks/comments.mjs`                                  | factory process only |
@@ -540,7 +541,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
 | `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
 | `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
-
 <!-- factory-manifest:end -->
 
 ## Extraction rehearsal

@@ -46,5 +46,6 @@
   "The factory restarts itself when the loop stops and tells the owner when it cannot",
   "A fake secret in a test is refused at commit, before it enters git history",
   "Every key and store the app writes is listed in docs/storage.md",
-  "The factory boundary never imports app code or the project layer, and never names the app, its end user or its views"
+  "The factory boundary never imports app code or the project layer, and never names the app, its end user or its views",
+  "The loop, supervisor and sandbox install hook never call a path that is missing from the checkout"
 ]

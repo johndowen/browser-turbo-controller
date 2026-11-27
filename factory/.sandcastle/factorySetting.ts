@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { settingsPath } from "../scripts/factory/link-settings.mjs";
 
 export function settingFrom(text: string, key: string): string | undefined {
   const line = text.split(/\r?\n/).find((l) => l.trim().startsWith(`${key}=`));
@@ -13,7 +13,7 @@ export function settingFrom(text: string, key: string): string | undefined {
 
 export function factorySetting(key: string): string | undefined {
   if (process.env[key] !== undefined) return process.env[key];
-  const file = fileURLToPath(new URL("factory.env", import.meta.url));
+  const file = settingsPath(".sandcastle/factory.env");
   return existsSync(file)
     ? settingFrom(readFileSync(file, "utf8"), key)
     : undefined;

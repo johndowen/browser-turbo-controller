@@ -1,10 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { settingsPath } from "../scripts/factory/link-settings.mjs";
 import { parseEnv } from "./preflight.ts";
 
 const PORT_KEYS = ["PORT_CLIENT_ID", "PORT_CLIENT_SECRET"] as const;
 
-const ENV_FILE = fileURLToPath(new URL(".env", import.meta.url));
+const ENV_FILE = settingsPath(".sandcastle/.env");
 
 export function reporterEnv(
   processEnv: Record<string, string | undefined>,
