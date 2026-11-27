@@ -1,0 +1,221 @@
+{
+  "spec": "conformance/spec-804.md",
+  "entries": [
+    {
+      "id": "story-1",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-2",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-3",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-4",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-5",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-6",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-7",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-8",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-9",
+      "test": ".sandcastle/promptSlots.test.ts :: does not let a project edit the baseline text"
+    },
+    {
+      "id": "story-10",
+      "test": "factory/scripts/config/projectConfig.test.mjs :: keeps the same gate, labels, filter, limit, image and standards"
+    },
+    {
+      "id": "story-11",
+      "test": "scripts/conformance/builtPackage.test.mjs :: stops on a config missing a field with one line naming the field"
+    },
+    {
+      "id": "story-12",
+      "test": "scripts/conformance/builtPackage.test.mjs :: names no app, Rider or screen in any shipped file that is not a test"
+    },
+    {
+      "id": "story-13",
+      "test": "scripts/conformance/builtPackage.test.mjs :: ships the factory-wide owner rules and none of the app's own"
+    },
+    {
+      "id": "story-14",
+      "test": "scripts/checks/ownerRules.test.mjs :: loses no rule: the set of rules before and after the split is the same"
+    },
+    {
+      "id": "story-15",
+      "test": "scripts/conformance/builtPackage.test.mjs :: ships the generic checks and none of the app's storage, glossary or boundary checks"
+    },
+    {
+      "id": "story-16",
+      "test": "factory/scripts/ci/reusableWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
+    },
+    {
+      "id": "story-17",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-18",
+      "test": "factory/.sandcastle/fixtureProject.test.ts :: runs the fixture's commands, its gates, writes the outcome and opens the pull request"
+    },
+    {
+      "id": "story-19",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-20",
+      "test": "factory/scripts/config/projectConfig.test.mjs :: keeps the same verify commands"
+    },
+    {
+      "id": "story-21",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-22",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-23",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-24",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-25",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-26",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-27",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-28",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-29",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "story-30",
+      "gap": "no test proves this story against the built package yet"
+    },
+    {
+      "id": "decision-the-factory-is-a-versioned-product",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-one-seam-the-project-config",
+      "test": "factory/scripts/config/projectConfig.test.mjs :: carries its own manifest check and rehearsal check"
+    },
+    {
+      "id": "decision-layering-not-forking",
+      "test": ".sandcastle/promptSlots.test.ts :: does not let a project edit the baseline text"
+    },
+    {
+      "id": "decision-what-moves-and-what-stays",
+      "test": "factory/scripts/checks/factoryManifest.test.mjs :: passes for the real repository"
+    },
+    {
+      "id": "decision-owner-rules-are-split",
+      "test": "scripts/checks/ownerRules.test.mjs :: loses no rule: the set of rules before and after the split is the same"
+    },
+    {
+      "id": "decision-shared-workflows-are-reusable",
+      "test": "factory/scripts/ci/reusableWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
+    },
+    {
+      "id": "decision-distribution-a-public-scoped-npm-package",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-releases",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-upgrade-path",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-rollout-order",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-config",
+      "test": "factory/scripts/config/projectConfig.test.mjs :: names the project section when it is missing"
+    },
+    {
+      "id": "decision-prompt-layering",
+      "test": "scripts/conformance/builtPackage.test.mjs :: ships the baseline prompts with their slots and no project's own prompt content"
+    },
+    {
+      "id": "decision-baseline-rules-a-project-can-never-switch-off",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-sandbox-images",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-concurrency",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-starter-template",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-expand-then-contract",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-fixture-project",
+      "test": "factory/.sandcastle/fixtureProject.test.ts :: runs the fixture's commands, its gates, writes the outcome and opens the pull request"
+    },
+    {
+      "id": "decision-three-proofs",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-home-and-history",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-self-hosting",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-where-tickets-live",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-security-boundary",
+      "gap": "no test proves this decision against the built package yet"
+    },
+    {
+      "id": "decision-decisions-by-the-owner-settled-by-an-interview-on-this-spec",
+      "reason": "records that the owner decided these choices; it states no behaviour to test"
+    }
+  ]
+}

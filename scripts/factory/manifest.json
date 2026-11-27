@@ -528,10 +528,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/checks/neutralTest.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -541,6 +537,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/guardrails.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/neutralTest.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1135,6 +1135,22 @@
     "scripts/coach-clips/generate.test.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
+    },
+    "scripts/conformance/builtPackage.test.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/conformance.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/conformance.test.mjs": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/conformance/matrix.json": {
+      "class": "project",
+      "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
     },
     "scripts/dev-lan.mjs": {
       "class": "project",
