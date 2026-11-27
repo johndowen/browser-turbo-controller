@@ -71,8 +71,6 @@ test("PreRide fits the width with the Genre picker, remembers the Genre and show
   const genre = page.getByRole("group", { name: "Genre" });
   await expect(genre).toBeVisible();
   expect(await layoutFaults(page), "PreRide with the picker").toEqual([]);
-  // A click that lands while the screen is still settling can be lost, so
-  // click again until the Genre is saved.
   await expect(async () => {
     await genre.getByRole("button", { name: "Rock" }).click();
     expect(await page.evaluate(() => localStorage.getItem("music-genre"))).toBe(
