@@ -74,8 +74,95 @@ export function outsideDependencies(files, read) {
   return problems;
 }
 
+export const TOOLING_VERSION = "4.23.15";
+export const GENERATED_FILES = [
+  "README.md",
+  "LICENSE",
+  "package.json",
+  ".github/workflows/tree-ci.yml",
+];
+
+export function generatedFiles({ tests }) {
+  const testCommand = `tsx --test ${tests.join(" ")}`;
+  return {
+    "README.md": `# software-factory
+
+The software factory: the loop, supervisor, gates, prompts, door rule, gardener, generic checks and shared workflows that a project installs at one exact version and configures through its own project config.
+
+This tree is built by the extraction rehearsal from the repository that hosts the factory today (source commit in \`FACTORY_SOURCE.json\`). Do not edit it by hand there; change the factory and rebuild.
+
+## Test
+
+\`npm install\` then \`npm test\`. The tests include the fixture project's ticket run end to end with a fake tracker, agent and GitHub client, so they need no network, tracker or agent.
+
+Licence: MIT.
+`,
+    LICENSE: `MIT License
+
+Copyright (c) software-factory authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+`,
+    "package.json": `${JSON.stringify(
+      {
+        name: "software-factory",
+        version: "0.0.0",
+        description: "The software factory, built from its source commit.",
+        license: "MIT",
+        private: true,
+        type: "module",
+        engines: { node: ">=22" },
+        scripts: { test: testCommand },
+        devDependencies: { tsx: TOOLING_VERSION },
+      },
+      null,
+      2,
+    )}\n`,
+    ".github/workflows/tree-ci.yml": `name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Factory tests and the fixture project ticket
+        run: npm test
+`,
+  };
+}
+
 export function buildTree({ manifest, readFile, dest, commit }) {
   const files = factoryFiles(manifest);
+  const extra = generatedFiles({ tests: testFilesIn(files) });
+  for (const [path, body] of Object.entries(extra)) {
+    mkdirSync(dirname(join(dest, path)), { recursive: true });
+    writeFileSync(join(dest, path), body);
+  }
   for (const path of files) {
     const target = join(dest, path);
     mkdirSync(dirname(target), { recursive: true });
