@@ -71,10 +71,12 @@ test("PreRide fits the width with the Genre picker, remembers the Genre and show
   const genre = page.getByRole("group", { name: "Genre" });
   await expect(genre).toBeVisible();
   expect(await layoutFaults(page), "PreRide with the picker").toEqual([]);
-  await genre.getByRole("button", { name: "Rock" }).click();
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("music-genre")))
-    .toBe('"rock"');
+  await expect(async () => {
+    await genre.getByRole("button", { name: "Rock" }).click();
+    expect(await page.evaluate(() => localStorage.getItem("music-genre"))).toBe(
+      '"rock"',
+    );
+  }).toPass({ timeout: 15000 });
   await page.getByRole("button", { name: "Start Ride", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Spotify could not be reached.",

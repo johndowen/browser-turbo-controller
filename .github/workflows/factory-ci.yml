@@ -264,7 +264,10 @@ jobs:
           node-version: ${{ needs.config.outputs.nodeVersion }}
           cache: pnpm
       - run: ${{ fromJSON(needs.config.outputs.ci).install }}
-      - run: ${{ fromJSON(needs.config.outputs.ci).commands.repoChecks }}
+      - name: Repo checks, with the extraction rehearsal when a factory file changed
+        env:
+          FACTORY_REHEARSAL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: ${{ fromJSON(needs.config.outputs.ci).commands.repoChecks }}
       - run: ${{ fromJSON(needs.config.outputs.ci).commands.factoryTests }}
 
   report:

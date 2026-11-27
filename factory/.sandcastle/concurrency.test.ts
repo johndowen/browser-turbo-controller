@@ -81,7 +81,13 @@ describe("factory install hook", () => {
     );
     assert.match(
       main,
-      /node \$\{factoryFile\("scripts\/factory\/install-deps\.mjs"\)\} \$\{ticket\}/,
+      /node \$\{factoryRel\("scripts\/factory\/install-deps\.mjs"\)\} \$\{ticket\}/,
+    );
+    const hook = main.slice(main.indexOf("onSandboxReady"));
+    assert.doesNotMatch(
+      hook.slice(0, hook.indexOf("timeoutMs")),
+      /factoryFile\(/,
+      "a command run inside the sandbox must not name a host path",
     );
     assert.doesNotMatch(main, /command: "pnpm install/);
     assert.match(main, /hooks: hooksFor\(issue\.id\)/);

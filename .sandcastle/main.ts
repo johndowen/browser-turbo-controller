@@ -74,7 +74,7 @@ import {
 import { readProjectConfig } from "../factory/scripts/config/projectConfig.mjs";
 import { readFactoryLog } from "../factory/scripts/factory/factorylog.mjs";
 import { logSlug } from "../factory/scripts/factory/verdict.mjs";
-import { factoryFile } from "../factory/scripts/packageRoot.mjs";
+import { factoryFile, factoryRel } from "../factory/scripts/packageRoot.mjs";
 import { createClient } from "../factory/scripts/port/client.mjs";
 
 const IMAGE = readProjectConfig(
@@ -186,7 +186,7 @@ function hooksFor(ticket: string) {
     sandbox: {
       onSandboxReady: [
         {
-          command: `node ${factoryFile("scripts/factory/install-deps.mjs")} ${ticket}`,
+          command: `node ${factoryRel("scripts/factory/install-deps.mjs")} ${ticket}`,
           timeoutMs: 330_000,
         },
       ],

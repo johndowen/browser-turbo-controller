@@ -273,8 +273,8 @@
       "reason": "factory process only"
     },
     "factory/.sandcastle/image/compose.test.mjs": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     "factory/.sandcastle/image/stacks/node.Dockerfile": {
       "class": "factory",
@@ -504,6 +504,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/factoryManifest.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/factoryManifest.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/factoryPaths.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -519,10 +527,6 @@
     "factory/scripts/checks/factoryRules.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
-    },
-    "factory/scripts/checks/fixtures/rules-before-split.json": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
@@ -585,6 +589,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/references.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/rehearsalCheck.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/rehearsalCheck.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -741,8 +753,8 @@
       "reason": "factory process only"
     },
     "factory/scripts/config/projectConfig.test.mjs": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+      "class": "factory",
+      "reason": "factory process only"
     },
     "factory/scripts/dead-code/findings.mjs": {
       "class": "factory",
@@ -1044,13 +1056,9 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
-    "scripts/checks/factoryManifest.mjs": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
-    },
-    "scripts/checks/factoryManifest.test.mjs": {
-      "class": "split",
-      "reason": "factory process mixed with app-specific wording; divide before moving"
+    "scripts/checks/fixtures/rules-before-split.json": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
     },
     "scripts/checks/gateRules.test.mjs": {
       "class": "split",

@@ -148,12 +148,12 @@ describe("the extraction rehearsal", () => {
       });
       assert.match(r.stdout, /usage: factory/);
     }
-    assert.equal(seen[0].cwd, result.app);
-    assert.deepEqual(seen[0].tests, [join(pkg, "factory/a.test.mjs")]);
+    assert.equal(seen[0].cwd, result.suite);
+    assert.deepEqual(seen[0].tests, [join(result.suite, "factory/a.test.mjs")]);
     assert.deepEqual(testFilesIn(["x.test.ts", "y.mjs"]), ["x.test.ts"]);
   });
 
-  it("runs the fixture project's ticket from the installed package against the app copy", () => {
+  it("runs the fixture project's ticket from the built tree against the app's own files", () => {
     const manifest = realManifest.files;
     assert.ok(manifest["factory/.sandcastle/fixtureProject.test.ts"]);
     const root = miniRepo({
@@ -171,9 +171,7 @@ describe("the extraction rehearsal", () => {
     assert.equal(result.ok, true, result.error);
     assert.ok(
       ran.tests.some((t) =>
-        t.endsWith(
-          "node_modules/@example-owner/software-factory/factory/.sandcastle/fixtureProject.test.ts",
-        ),
+        t.endsWith("suite/factory/.sandcastle/fixtureProject.test.ts"),
       ),
     );
   });
@@ -293,7 +291,7 @@ describe("the extraction rehearsal", () => {
     );
   });
 
-  it("fails when the installed factory fails its own tests", () => {
+  it("fails when the built tree fails its own tests", () => {
     const result = rehearse({
       root: miniRepo(),
       out: () => {},
