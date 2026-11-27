@@ -3,6 +3,11 @@
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
   "imageProjectLayer": ".sandcastle/project/Dockerfile",
+  "requiredChecks": [
+    "All checks passed",
+    "Checks / Repo checks",
+    "Pull request body follows the template / Pull request body follows the template"
+  ],
   "ci": {
     "nodeVersion": 22,
     "install": "pnpm install --frozen-lockfile",

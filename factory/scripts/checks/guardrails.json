@@ -181,5 +181,11 @@
     "kind": "mechanical",
     "check": "factory-call-paths",
     "incident": "#822 (parent #804): `factory/scripts/checks/callPaths.mjs` fails a call to a missing path; tested by `factory/scripts/checks/callPaths.test.mjs`"
+  },
+  {
+    "name": "A workflow change never silently renames or removes a check the branch ruleset requires",
+    "kind": "mechanical",
+    "check": "factory-required-checks",
+    "incident": "#826 (parent #804): `factory/scripts/checks/requiredChecks.mjs` compares `requiredChecks` in factory.settings.json with the check names the workflows produce; tested by `factory/scripts/checks/requiredChecks.test.mjs`"
   }
 ]

@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (195)
+#### factory (197)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -281,6 +281,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/pushRules.mjs`                                 | factory process only |
 | `factory/scripts/checks/pushRules.test.mjs`                            | factory process only |
 | `factory/scripts/checks/references.mjs`                                | factory process only |
+| `factory/scripts/checks/requiredChecks.mjs`                            | factory process only |
+| `factory/scripts/checks/requiredChecks.test.mjs`                       | factory process only |
 | `factory/scripts/checks/run.mjs`                                       | factory process only |
 | `factory/scripts/checks/runner.mjs`                                    | factory process only |
 | `factory/scripts/checks/runner.test.mjs`                               | factory process only |
@@ -589,3 +591,14 @@ Example for a second stack (a Python project with `uv`; a runnable copy is `fact
   }
 }
 ```
+
+## Required checks
+
+A project lists the checks its branch ruleset requires in one place, the
+`requiredChecks` array in `factory.settings.json`. A check made by a reusable
+workflow is named "caller job / called job" (for example `Checks / Repo checks`).
+The `factory-required-checks` repo check fails when a workflow change renames or
+removes a listed check, naming the old and the new check. `rulesetProblems` in
+`factory/scripts/checks/requiredChecks.mjs` compares a ruleset's required
+contexts with the list. A ruleset change is made by the owner, never by an
+agent: change the list and the ruleset together.
