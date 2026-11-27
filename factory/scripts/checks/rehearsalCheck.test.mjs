@@ -70,5 +70,3 @@ describe("the rehearsal runs when a factory file changes", () => {
     assert.match(problems[0], /factory\/a\.mjs: depends on/);
   });
 });
-
-describe("the real rehearsal on this repository", () => {});

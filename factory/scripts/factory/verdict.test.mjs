@@ -112,5 +112,3 @@ describe("ticket preview label", () => {
     assert.equal(previewLabel, "next launch would pick up:");
   });
 });
-
-describe("factory README verdict line", () => {});

@@ -18,7 +18,6 @@ const scan = fileURLToPath(new URL("./secret-scan.mjs", import.meta.url));
 const hasGitleaks = !spawnSync("gitleaks", ["--version"], { stdio: "ignore" })
   .error;
 const dirs = [];
-const _baseRef = "2fd3abc";
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );

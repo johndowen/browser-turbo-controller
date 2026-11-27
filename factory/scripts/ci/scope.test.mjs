@@ -87,8 +87,6 @@ describe("All checks passed when the scope job fails", () => {
   });
 });
 
-describe("pre-commit", () => {});
-
 describe("door rule", () => {
   it("is unchanged: deploy.yml is one-way, ci.yml and scope.mjs are two-way", () => {
     assert.equal(doorOfFiles([".github/workflows/deploy.yml"]).door, "one-way");
