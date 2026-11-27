@@ -1,8 +1,10 @@
+import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, it as standaloneIt } from "node:test";
 import { pipelineText } from "../../factory/scripts/ci/workflowText.mjs";
+import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../../factory/scripts/factory/tree-test.mjs";
 
 describe("the repository's own dead-code check", () => {
   it("is part of pnpm check and fails when it finds dead code", () => {
@@ -17,3 +19,10 @@ describe("the repository's own dead-code check", () => {
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 });
+
+standaloneIt(
+  "stands alone: the tree tests run against a shipped fixture project",
+  () => {
+    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
+  },
+);

@@ -1,6 +1,8 @@
+import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, it as standaloneIt } from "node:test";
+import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../scripts/factory/tree-test.mjs";
 import type { LogEntry } from "./factoryLog.ts";
 import { runTicket, type StageCall } from "./loop.ts";
 import {
@@ -195,3 +197,10 @@ describe("failure tracking", () => {
     assert.match(main, /failures\.runFailed/);
   });
 });
+
+standaloneIt(
+  "stands alone: the tree tests run against a shipped fixture project",
+  () => {
+    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
+  },
+);

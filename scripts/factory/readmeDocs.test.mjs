@@ -1,6 +1,8 @@
+import standaloneAssert from "node:assert/strict";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, it } from "node:test";
+import { describe, it, it as standaloneIt } from "node:test";
+import { FIXTURE_PROJECT as STANDALONE_FIXTURE } from "../../factory/scripts/factory/tree-test.mjs";
 
 const readme = readFileSync("scripts/factory/README.md", "utf8");
 
@@ -59,3 +61,10 @@ describe("this project's factory README and instructions", () => {
     );
   });
 });
+
+standaloneIt(
+  "stands alone: the tree tests run against a shipped fixture project",
+  () => {
+    standaloneAssert.equal(STANDALONE_FIXTURE, "factory/fixture-project");
+  },
+);
