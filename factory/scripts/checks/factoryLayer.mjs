@@ -11,6 +11,11 @@ import {
   adrMentionProblems,
   readyAssigneeProblems,
 } from "./factoryRules.mjs";
+import {
+  boundaryFiles,
+  footprintProblems,
+  repoFootprint,
+} from "./footprint.mjs";
 import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
@@ -130,6 +135,7 @@ export const factoryChecks = [
   {
     name: "doc-references",
     run: (ctx) => {
+      const docFolders = ctx.config.docFolders ?? [];
       const docFiles = [
         "CLAUDE.md",
         "README.md",
@@ -139,7 +145,7 @@ export const factoryChecks = [
           .filter(
             (f) =>
               /\.md$/.test(f) &&
-              (f.startsWith("docs/") ||
+              (docFolders.some((d) => f.startsWith(`${d}/`)) ||
                 f.startsWith(".sandcastle/") ||
                 f.startsWith("factory/") ||
                 f.startsWith(".github/") ||
@@ -166,15 +172,18 @@ export const factoryChecks = [
         ...JSON.parse(projectLedger),
       ]);
       return [
-        ...guardrailProblems(merged, knownChecks),
+        ...guardrailProblems(merged, [
+          ...knownChecks,
+          ...ctx.projectCheckNames,
+        ]),
         ...ownerRuleProblems({
           factoryRules: ctx.read(factoryRel("OWNER_RULES.md")),
           projectInstructions: ctx.read("CLAUDE.md"),
           factoryLedger: ctx.read(FACTORY_LEDGER),
           projectLedger,
           factoryCheckNames: factoryChecks.map((c) => c.name),
-          projectCheckNames: [],
-          knownChecks,
+          projectCheckNames: ctx.projectCheckNames,
+          knownChecks: [...knownChecks, ...ctx.projectCheckNames],
         }),
       ];
     },
@@ -201,6 +210,22 @@ export const factoryChecks = [
         .map((f) => JSON.parse(ctx.read(f)).name)
         .filter(Boolean);
       return boundaryProblems(manifest, ctx.read, appPackages);
+    },
+  },
+  {
+    name: "factory-footprint",
+    run: (ctx) => {
+      if (!ctx.exists("scripts/factory/manifest.json")) return [];
+      const manifest = JSON.parse(
+        ctx.read("scripts/factory/manifest.json"),
+      ).files;
+      const settings = ctx.exists("factory.settings.json")
+        ? JSON.parse(ctx.read("factory.settings.json"))
+        : {};
+      return footprintProblems(
+        boundaryFiles(manifest, ctx.exists, ctx.read),
+        repoFootprint({ manifest, settings, read: ctx.read }),
+      );
     },
   },
   {

@@ -9,7 +9,6 @@ export const AREAS = [
   "factory/",
   "scripts/",
   ".github/",
-  "port/",
   "patches/",
   "lefthook.yml",
   "factory.settings.json",
@@ -28,19 +27,21 @@ const NAMES_APP = new RegExp(
   "i",
 );
 
-export function inFactoryArea(path) {
-  return AREAS.some((a) => (a.endsWith("/") ? path.startsWith(a) : path === a));
+export function inFactoryArea(path, extraAreas = []) {
+  return [...AREAS, ...extraAreas].some((a) =>
+    a.endsWith("/") ? path.startsWith(a) : path === a,
+  );
 }
 
 export function namesApp(source) {
   return NAMES_APP.test(source);
 }
 
-export function manifestProblems(manifest, tracked, read) {
+export function manifestProblems(manifest, tracked, read, extraAreas = []) {
   const problems = [];
   const entries = manifest.files ?? {};
   const trackedSet = new Set(tracked);
-  for (const path of tracked.filter(inFactoryArea)) {
+  for (const path of tracked.filter((p) => inFactoryArea(p, extraAreas))) {
     if (!(path in entries)) {
       problems.push(
         `${path}: a file in a factory area has no class in ${MANIFEST_PATH}; classify it as factory, project or split.`,
@@ -54,7 +55,7 @@ export function manifestProblems(manifest, tracked, read) {
       );
       continue;
     }
-    if (!inFactoryArea(path)) {
+    if (!inFactoryArea(path, extraAreas)) {
       problems.push(`${MANIFEST_PATH}: "${path}" is not in a factory area.`);
     }
     if (!CLASSES.includes(entry.class)) {
@@ -119,11 +120,22 @@ function trackedFiles() {
     .filter(Boolean);
 }
 
+function projectAreas() {
+  return (
+    JSON.parse(readFileSync("factory.settings.json", "utf8")).factoryAreas ?? []
+  );
+}
+
 export function factoryManifestProblems() {
   const manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
   const tracked = trackedFiles();
   return [
-    ...manifestProblems(manifest, tracked, (p) => readFileSync(p, "utf8")),
+    ...manifestProblems(
+      manifest,
+      tracked,
+      (p) => readFileSync(p, "utf8"),
+      projectAreas(),
+    ),
     ...readmeProblems(
       readFileSync("scripts/factory/README.md", "utf8"),
       manifest,

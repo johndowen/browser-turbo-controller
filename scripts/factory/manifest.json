@@ -464,10 +464,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/checks/boundaries.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/checks/boundaryRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -481,10 +477,6 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/callPaths.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/checks/checks.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -528,6 +520,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/footprint.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/footprint.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -565,10 +565,6 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/ownerRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/checks/ownerRules.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -628,23 +624,7 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/checks/storageRules.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/checks/storageRules.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/checks/unsafe-baseline.txt": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/checks/unsafe.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/ci/audit-exceptions.json": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -944,6 +924,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/port/dir.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/port/drift.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -965,10 +949,6 @@
       "reason": "factory process only"
     },
     "factory/scripts/port/liveTicketResolution.fixture.json": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/port/port.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1056,6 +1036,14 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
+    "scripts/checks/appChecks.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
+    "scripts/checks/coreBoundaries.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
     "scripts/checks/fixtures/rules-before-split.json": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
@@ -1068,17 +1056,61 @@
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
+    "scripts/checks/glossaryChecks.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
     "scripts/checks/guardrails.json": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
+    },
+    "scripts/checks/ownerRules.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
     },
     "scripts/checks/projectLayer.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },
+    "scripts/checks/projectLayer.test.mjs": {
+      "class": "project",
+      "reason": "tests this app's own project layer and config (#853)"
+    },
     "scripts/checks/securityOwner.test.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
+    },
+    "scripts/checks/storageRules.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's storage keys (#853)"
+    },
+    "scripts/checks/storageRules.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's storage keys (#853)"
+    },
+    "scripts/checks/unsafe-baseline.txt": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
+    "scripts/ci/audit-exceptions.json": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
+    "scripts/ci/auditExceptions.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: names this app's structure, data or vendors (#853)"
+    },
+    "scripts/ci/door.project.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own data, vendors or wiring (#853)"
+    },
+    "scripts/ci/knipConfig.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own dead-code folders (#853)"
+    },
+    "scripts/ci/liveCheckRemoved.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own data, vendors or wiring (#853)"
     },
     "scripts/ci/pr-body.test.mjs": {
       "class": "split",
@@ -1115,6 +1147,10 @@
     "scripts/m.tmp": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
+    },
+    "scripts/port/port.test.mjs": {
+      "class": "project",
+      "reason": "moved out of the factory: tests this app's own data, vendors or wiring (#853)"
     },
     "scripts/shots.mjs": {
       "class": "project",

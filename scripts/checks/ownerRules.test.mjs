@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { projectChecks } from "../../../scripts/checks/projectLayer.mjs";
-import { factoryChecks } from "./factoryLayer.mjs";
-import { knownChecks } from "./guardrails.mjs";
+import { factoryChecks } from "../../factory/scripts/checks/factoryLayer.mjs";
+import { knownChecks } from "../../factory/scripts/checks/guardrails.mjs";
 import {
   FACTORY_LEDGER,
   FACTORY_RULES,
   ownerRuleProblems,
   PROJECT_LEDGER,
   ruleBullets,
-} from "./ownerRules.mjs";
+} from "../../factory/scripts/checks/ownerRules.mjs";
+import { ledgerCheckNames } from "./projectLayer.mjs";
 
 const read = (p) => readFileSync(p, "utf8");
 const factoryLedger = JSON.parse(read(FACTORY_LEDGER));
@@ -19,12 +19,7 @@ const before = JSON.parse(
   read("scripts/checks/fixtures/rules-before-split.json"),
 );
 
-const projectCheckNames = () => [
-  ...projectChecks.map((c) => c.name).filter((n) => knownChecks.includes(n)),
-  "core-headless",
-  "core-imports",
-  "device-ports",
-];
+const projectCheckNames = () => ledgerCheckNames;
 
 const inputs = () => ({
   factoryRules: read(FACTORY_RULES),
@@ -33,7 +28,7 @@ const inputs = () => ({
   projectLedger: read(PROJECT_LEDGER),
   factoryCheckNames: factoryChecks.map((c) => c.name),
   projectCheckNames: projectCheckNames(),
-  knownChecks,
+  knownChecks: [...knownChecks, ...ledgerCheckNames],
 });
 
 describe("owner rules split", () => {

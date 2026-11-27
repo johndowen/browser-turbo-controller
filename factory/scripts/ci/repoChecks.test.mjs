@@ -72,7 +72,7 @@ describe("the loop's final steps", () => {
 });
 
 describe("where each check runs", () => {
-  it("`pnpm check:repo` passes, and the entry in `scripts/checks/guardrails.json` or `docs/owner-rules.md` that described the removed step is updated to say where each check now runs.", () => {
+  it("`pnpm check:repo` passes, and the entry in `scripts/checks/guardrails.json` or the project's owner-rules document that described the removed step is updated to say where each check now runs.", () => {
     const entries = JSON.parse(
       readFileSync("factory/scripts/checks/guardrails.json", "utf8"),
     );

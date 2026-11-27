@@ -83,7 +83,7 @@ describe("boundaryRules", () => {
     const root = new URL("../../../", import.meta.url);
     assert.deepEqual(
       boundaryProblems(real, (p) => readFileSync(new URL(p, root), "utf8"), [
-        "@turbo/core",
+        "@app/core",
       ]),
       [],
     );

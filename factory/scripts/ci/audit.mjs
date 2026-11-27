@@ -27,9 +27,15 @@ export function auditVerdict(advisories, exceptions, today) {
   return { ok: failures.length === 0, failures, waived };
 }
 
+export function exceptionsOf(settings, readJson) {
+  const path = settings.audit?.exceptions;
+  return path ? readJson(path) : [];
+}
+
 function main() {
-  const exceptions = JSON.parse(
-    readFileSync(new URL("./audit-exceptions.json", import.meta.url), "utf8"),
+  const exceptions = exceptionsOf(
+    JSON.parse(readFileSync("factory.settings.json", "utf8")),
+    (path) => JSON.parse(readFileSync(path, "utf8")),
   );
   const run = spawnSync("pnpm", ["audit", "--audit-level", "high", "--json"], {
     encoding: "utf8",

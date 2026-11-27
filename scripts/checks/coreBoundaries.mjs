@@ -1,4 +1,4 @@
-import { stripComments } from "./comments.mjs";
+import { stripComments } from "../../factory/scripts/checks/comments.mjs";
 
 const CORE_FORBIDDEN = [
   {

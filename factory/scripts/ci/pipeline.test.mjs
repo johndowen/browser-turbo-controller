@@ -34,14 +34,14 @@ describe("one pipeline on main", () => {
     const d = job(deploy, "deploy");
     assert.doesNotMatch(d, /continue-on-error/);
     assert.doesNotMatch(d, /\|\| true/);
-    assert.match(d, /vercel@latest deploy --prebuilt --prod/);
+    assert.match(d, /@latest deploy --prebuilt --prod/);
     assert.doesNotMatch(ci, /continue-on-error/);
   });
 
   it("the deploy uses the build made in the CI part of the run, with no second build step in the deploy job", () => {
     const d = job(deploy, "deploy");
     assert.match(d, /download-artifact/);
-    assert.doesNotMatch(d, /vercel@latest build|pnpm build|vercel@latest pull/);
+    assert.doesNotMatch(d, /@latest (?:build|pull)\b|pnpm build/);
     assert.match(d, /needs: production-build/);
     assert.match(job(deploy, "production-build"), /upload-artifact/);
   });

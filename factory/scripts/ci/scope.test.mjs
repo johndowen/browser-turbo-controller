@@ -35,7 +35,7 @@ describe("scope of a change", () => {
     ]);
     assert.deepEqual(f, { factory: true, app: false });
     for (const j of APP_JOBS) assert.ok(!expectedJobs(f).includes(j));
-    const a = scopeOfFiles(["packages/web/src/App.tsx"]);
+    const a = scopeOfFiles(["src/ui/src/App.tsx"]);
     assert.deepEqual(a, { factory: false, app: true });
     for (const j of FACTORY_JOBS) assert.ok(!expectedJobs(a).includes(j));
   });
@@ -43,7 +43,7 @@ describe("scope of a change", () => {
   it("a change touching both, or a shared file, or an unknown diff runs everything", () => {
     const both = { factory: true, app: true };
     assert.deepEqual(
-      scopeOfFiles(["factory/.sandcastle/loop.ts", "packages/web/a.ts"]),
+      scopeOfFiles(["factory/.sandcastle/loop.ts", "src/ui/a.ts"]),
       both,
     );
     for (const f of [
@@ -92,7 +92,7 @@ describe("pre-commit", () => {
     const f = precommitCommands(["factory/.sandcastle/loop.ts"]);
     assert.ok(f.includes("pnpm test:factory"));
     assert.ok(!f.includes("pnpm test:coverage"));
-    const a = precommitCommands(["packages/web/a.ts"]);
+    const a = precommitCommands(["src/ui/a.ts"]);
     assert.ok(a.includes("pnpm test:coverage"));
     assert.ok(!a.includes("pnpm test:factory"));
     assert.ok(

@@ -102,12 +102,6 @@
     "incident": "#514: 44 dead-code tickets matched a factory mid-way through another feature; `factory/.sandcastle/grouping.test.ts` proves ungrouped, elsewhere-grouped and gardener tickets are never started, and preflight refuses a branch with no grouped tickets"
   },
   {
-    "name": "The dependency audit waives only a named, expiring advisory",
-    "kind": "mechanical",
-    "check": "unit-tests",
-    "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in factory/scripts/ci/audit-exceptions.json expires 2026-12-15, tested by factory/scripts/ci/audit.test.mjs"
-  },
-  {
     "name": "Stage gates decide from verifiable facts, never from matching wording",
     "kind": "mechanical",
     "check": "gate-facts",
@@ -175,6 +169,12 @@
     "kind": "mechanical",
     "check": "factory-boundary",
     "incident": "#819 (parent #804): `factory/scripts/checks/boundaryRules.mjs` fails a factory-class file that imports app or project-layer code or names the app; tested by `factory/scripts/checks/boundaryRules.test.mjs`"
+  },
+  {
+    "name": "The factory names nothing of the project it is used in",
+    "kind": "mechanical",
+    "check": "factory-footprint",
+    "incident": "#853: the built factory tree still carried the app's folders, workspace packages and vendors, which a hand-written name list could not see"
   },
   {
     "name": "The loop, supervisor and sandbox install hook never call a path that is missing from the checkout",

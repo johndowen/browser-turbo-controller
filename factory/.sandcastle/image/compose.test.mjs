@@ -8,7 +8,12 @@ const settings = readFileSync("factory.settings.json", "utf8");
 const projectFile = (p) => readFileSync(p, "utf8");
 const projectName = JSON.parse(readFileSync("package.json", "utf8")).name;
 const appWords = new RegExp(
-  [["ri", "der"].join(""), projectName, "spotify", "clerk", "vercel"].join("|"),
+  [
+    ["ri", "der"].join(""),
+    projectName,
+    "spotify",
+    ...(JSON.parse(settings).vendors ?? []),
+  ].join("|"),
   "i",
 );
 

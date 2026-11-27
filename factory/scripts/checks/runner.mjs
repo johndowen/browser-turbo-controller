@@ -14,32 +14,36 @@ const SKIPPED_DIRS = new Set([
   "dist",
   "coverage",
   ".pnpm-store",
-  ".vercel",
   "shots",
   "test-results",
   "playwright-report",
 ]);
 
-function listFiles(root) {
+function listFiles(root, ignored) {
   return readdirSync(root, { withFileTypes: true })
     .flatMap((entry) => {
       const path = root === "." ? entry.name : `${root}/${entry.name}`;
       if (entry.isDirectory()) {
-        return SKIPPED_DIRS.has(entry.name) ? [] : listFiles(path);
+        return SKIPPED_DIRS.has(entry.name) || ignored.has(entry.name)
+          ? []
+          : listFiles(path, ignored);
       }
       return entry.isFile() ? [path] : [];
     })
     .sort();
 }
 
-export function createContext(argv = []) {
+export function createContext(argv = [], config = {}) {
   const cache = new Map();
+  const ignored = new Set(config.ignoredDirs ?? []);
   return {
     argv,
+    config,
+    projectCheckNames: [],
     exists: existsSync,
     read: (path) => readFileSync(path, "utf8"),
     list(root = ".") {
-      if (!cache.has(root)) cache.set(root, listFiles(root));
+      if (!cache.has(root)) cache.set(root, listFiles(root, ignored));
       return cache.get(root);
     },
   };

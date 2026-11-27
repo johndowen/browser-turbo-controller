@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createClient, redact } from "./client.mjs";
+import { portDir } from "./dir.mjs";
 
 export function findProblems(entities, limits, now = Date.now()) {
   const problems = [];
@@ -39,7 +40,7 @@ export function findProblems(entities, limits, now = Date.now()) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     const client = createClient(process.env);
-    const limits = JSON.parse(readFileSync("port/checks.json", "utf8"));
+    const limits = JSON.parse(readFileSync(`${portDir()}/checks.json`, "utf8"));
     const data = await client.call(
       "GET",
       "/blueprints/ticketResolution/entities",

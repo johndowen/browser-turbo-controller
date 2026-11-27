@@ -57,7 +57,7 @@ describe("secret scan, TOKEN_KEYS rule", {
 
   it("ignores a documentation placeholder and a read of the variable", () => {
     const dir = repoWith({
-      "README.md": "Set `TOKEN_KEYS=1:<base64>` in Vercel.\n",
+      "README.md": "Set `TOKEN_KEYS=1:<base64>` in the host.\n",
       "code.ts": "const keys = process.env.TOKEN_KEYS;\n",
     });
     assert.equal(run(dir), 0);

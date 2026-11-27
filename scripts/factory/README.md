@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (204)
+#### factory (199)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -251,12 +251,10 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/watchdog.test.ts`                                 | factory process only |
 | `factory/.sandcastle/watchdog.ts`                                      | factory process only |
 | `factory/OWNER_RULES.md`                                               | factory process only |
-| `factory/scripts/checks/boundaries.mjs`                                | factory process only |
 | `factory/scripts/checks/boundaryRules.mjs`                             | factory process only |
 | `factory/scripts/checks/boundaryRules.test.mjs`                        | factory process only |
 | `factory/scripts/checks/callPaths.mjs`                                 | factory process only |
 | `factory/scripts/checks/callPaths.test.mjs`                            | factory process only |
-| `factory/scripts/checks/checks.mjs`                                    | factory process only |
 | `factory/scripts/checks/checks.test.mjs`                               | factory process only |
 | `factory/scripts/checks/comments.mjs`                                  | factory process only |
 | `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
@@ -267,6 +265,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/factoryPaths.test.mjs`                         | factory process only |
 | `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
 | `factory/scripts/checks/factoryRules.test.mjs`                         | factory process only |
+| `factory/scripts/checks/footprint.mjs`                                 | factory process only |
+| `factory/scripts/checks/footprint.test.mjs`                            | factory process only |
 | `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
 | `factory/scripts/checks/guardrails.json`                               | factory process only |
 | `factory/scripts/checks/guardrails.mjs`                                | factory process only |
@@ -277,7 +277,6 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/ownerLogin.mjs`                                | factory process only |
 | `factory/scripts/checks/ownerLogin.test.mjs`                           | factory process only |
 | `factory/scripts/checks/ownerRules.mjs`                                | factory process only |
-| `factory/scripts/checks/ownerRules.test.mjs`                           | factory process only |
 | `factory/scripts/checks/platforms.mjs`                                 | factory process only |
 | `factory/scripts/checks/platforms.test.mjs`                            | factory process only |
 | `factory/scripts/checks/pushRules.mjs`                                 | factory process only |
@@ -292,11 +291,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/runner.test.mjs`                               | factory process only |
 | `factory/scripts/checks/secretRules.mjs`                               | factory process only |
 | `factory/scripts/checks/secretRules.test.mjs`                          | factory process only |
-| `factory/scripts/checks/storageRules.mjs`                              | factory process only |
-| `factory/scripts/checks/storageRules.test.mjs`                         | factory process only |
-| `factory/scripts/checks/unsafe-baseline.txt`                           | factory process only |
 | `factory/scripts/checks/unsafe.mjs`                                    | factory process only |
-| `factory/scripts/ci/audit-exceptions.json`                             | factory process only |
 | `factory/scripts/ci/audit.mjs`                                         | factory process only |
 | `factory/scripts/ci/audit.test.mjs`                                    | factory process only |
 | `factory/scripts/ci/checks.mjs`                                        | factory process only |
@@ -371,19 +366,19 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/packageRoot.test.mjs`                                 | factory process only |
 | `factory/scripts/port/apply.mjs`                                       | factory process only |
 | `factory/scripts/port/client.mjs`                                      | factory process only |
+| `factory/scripts/port/dir.mjs`                                         | factory process only |
 | `factory/scripts/port/drift.mjs`                                       | factory process only |
 | `factory/scripts/port/export.mjs`                                      | factory process only |
 | `factory/scripts/port/incidents-cli.mjs`                               | factory process only |
 | `factory/scripts/port/incidents.mjs`                                   | factory process only |
 | `factory/scripts/port/incidents.test.mjs`                              | factory process only |
 | `factory/scripts/port/liveTicketResolution.fixture.json`               | factory process only |
-| `factory/scripts/port/port.test.mjs`                                   | factory process only |
 | `factory/scripts/port/stale.mjs`                                       | factory process only |
 | `factory/scripts/port/teardown.mjs`                                    | factory process only |
 | `lefthook.yml`                                                         | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
 
-#### project (146)
+#### project (160)
 
 | File                                                      | Reason                                                                                   |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -437,15 +432,29 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery                                            |
 | `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery                                            |
 | `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery                                            |
+| `scripts/checks/appChecks.test.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
+| `scripts/checks/coreBoundaries.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
 | `scripts/checks/fixtures/rules-before-split.json`         | belongs to the app's own product and delivery                                            |
 | `scripts/checks/glossary-baseline.txt`                    | belongs to the app's own product and delivery                                            |
+| `scripts/checks/glossaryChecks.mjs`                       | moved out of the factory: names this app's structure, data or vendors (#853)             |
+| `scripts/checks/ownerRules.test.mjs`                      | moved out of the factory: names this app's structure, data or vendors (#853)             |
 | `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery                                            |
+| `scripts/checks/projectLayer.test.mjs`                    | tests this app's own project layer and config (#853)                                     |
 | `scripts/checks/securityOwner.test.mjs`                   | belongs to the app's own product and delivery                                            |
+| `scripts/checks/storageRules.mjs`                         | moved out of the factory: names this app's storage keys (#853)                           |
+| `scripts/checks/storageRules.test.mjs`                    | moved out of the factory: names this app's storage keys (#853)                           |
+| `scripts/checks/unsafe-baseline.txt`                      | moved out of the factory: names this app's structure, data or vendors (#853)             |
+| `scripts/ci/audit-exceptions.json`                        | moved out of the factory: names this app's structure, data or vendors (#853)             |
+| `scripts/ci/auditExceptions.test.mjs`                     | moved out of the factory: names this app's structure, data or vendors (#853)             |
+| `scripts/ci/door.project.test.mjs`                        | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
+| `scripts/ci/knipConfig.test.mjs`                          | moved out of the factory: tests this app's own dead-code folders (#853)                  |
+| `scripts/ci/liveCheckRemoved.test.mjs`                    | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
 | `scripts/coach-clips/generate.mjs`                        | belongs to the app's own product and delivery                                            |
 | `scripts/coach-clips/generate.test.mjs`                   | belongs to the app's own product and delivery                                            |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery                                            |
 | `scripts/factory/relocated.test.mjs`                      | belongs to the app's own product and delivery                                            |
 | `scripts/m.tmp`                                           | belongs to the app's own product and delivery                                            |
+| `scripts/port/port.test.mjs`                              | moved out of the factory: tests this app's own data, vendors or wiring (#853)            |
 | `scripts/shots.mjs`                                       | belongs to the app's own product and delivery                                            |
 | `scripts/shots/bluetooth.mjs`                             | belongs to the app's own product and delivery                                            |
 | `scripts/shots/fakeBluetooth.mjs`                         | belongs to the app's own product and delivery                                            |
