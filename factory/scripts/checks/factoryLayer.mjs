@@ -1,3 +1,4 @@
+import { rehearse } from "../factory/rehearse.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
 import { factoryRel } from "../packageRoot.mjs";
 import { boundaryProblems } from "./boundaryRules.mjs";
@@ -22,6 +23,7 @@ import {
 } from "./ownerRules.mjs";
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
+import { changedSince, rehearsalProblems } from "./rehearsalCheck.mjs";
 import { missingCheckProblems, requiredChecksOf } from "./requiredChecks.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
 
@@ -249,5 +251,17 @@ export const factoryChecks = [
   {
     name: "factory-manifest",
     run: () => factoryManifestProblems(),
+  },
+  {
+    name: "factory-rehearsal",
+    run: (ctx) =>
+      !ctx.exists("scripts/factory/manifest.json")
+        ? []
+        : rehearsalProblems({
+            env: process.env,
+            manifest: JSON.parse(ctx.read("scripts/factory/manifest.json")),
+            changed: changedSince,
+            rehearse: () => rehearse(),
+          }),
   },
 ];

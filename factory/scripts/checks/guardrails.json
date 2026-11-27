@@ -199,5 +199,12 @@
     "kind": "mechanical",
     "check": "factory-no-literal-paths",
     "incident": "#845 (parent #804): `factory/scripts/checks/factoryPaths.mjs` fails a non-test file under factory/ that contains a literal factory/.sandcastle or factory/scripts path; tested by `factory/scripts/checks/factoryPaths.test.mjs`"
+  },
+  {
+    "name": "The real extraction rehearsal passes whenever a factory file changes",
+    "kind": "mechanical",
+    "check": "factory-rehearsal",
+    "incident": "#848",
+    "reason": "The rehearsal (pnpm factory:rehearse) builds the standalone tree, installs it as a package and runs its tests; CI sets FACTORY_REHEARSAL_BASE on the Repo checks step so the check runs it only when the change touches a file the manifest classes as factory, and a failure fails the required gate. factory/scripts/checks/rehearsalCheck.mjs; tests in rehearsalCheck.test.mjs."
   }
 ]

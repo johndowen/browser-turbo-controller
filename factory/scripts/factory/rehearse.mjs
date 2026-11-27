@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative, resolve } from "node:path";
+import { REHEARSAL_RUNNING_ENV } from "../checks/rehearsalCheck.mjs";
 import { inFactoryFolder } from "../packageRoot.mjs";
 
 export const MANIFEST_PATH = "scripts/factory/manifest.json";
@@ -294,7 +295,11 @@ export function testFilesIn(files) {
 }
 
 function sh(cmd, args, cwd) {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
+  const r = spawnSync(cmd, args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...process.env, [REHEARSAL_RUNNING_ENV]: "1" },
+  });
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
 

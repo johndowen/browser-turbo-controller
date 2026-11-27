@@ -175,7 +175,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 
 <!-- factory-manifest:start -->
 
-#### factory (207)
+#### factory (209)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -289,6 +289,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/pushRules.mjs`                                 | factory process only |
 | `factory/scripts/checks/pushRules.test.mjs`                            | factory process only |
 | `factory/scripts/checks/references.mjs`                                | factory process only |
+| `factory/scripts/checks/rehearsalCheck.mjs`                            | factory process only |
+| `factory/scripts/checks/rehearsalCheck.test.mjs`                       | factory process only |
 | `factory/scripts/checks/requiredChecks.mjs`                            | factory process only |
 | `factory/scripts/checks/requiredChecks.test.mjs`                       | factory process only |
 | `factory/scripts/checks/run.mjs`                                       | factory process only |
@@ -558,7 +560,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 
 ## Extraction rehearsal
 
-`pnpm factory:rehearse` is **the last step before the first publish**. It builds the standalone factory tree from the factory-class files in the manifest alone (with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, then packs the tree into a tarball with `npm pack` and installs the tarball as a real dependency: into a fixture project, and into a copy of this app with the in-repo `factory/` folder removed. It checks that the `factory` command runs from `node_modules` in both, fails if any installed file reads a path (an import or an `import.meta.url` URL) outside the installed package, and runs the factory's own tests from the installed package inside the app copy; these include the fixture project's ticket end to end with a fake tracker, agent and GitHub client, and the app's prompts, gates and settings. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, `LICENSE`, `package.json` (its `test` script runs every factory test) and `tree-ci.yml` workflow, which runs with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository. Until it passes, it names each outside dependency (the manifest check now lives inside the boundary). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
+`pnpm factory:rehearse` is **the last step before the first publish**. It builds the standalone factory tree from the factory-class files in the manifest alone (with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, then packs the tree into a tarball with `npm pack` and installs the tarball as a real dependency: into a fixture project, and into a copy of this app with the in-repo `factory/` folder removed. It checks that the `factory` command runs from `node_modules` in both, fails if any installed file reads a path (an import or an `import.meta.url` URL) outside the installed package, and runs the factory's own tests from the built tree laid over the app's own files in a git checkout of this repository (the factory files come from the tree, never from the checkout, so a file missing from the tree fails); these include the fixture project's ticket end to end with a fake tracker, agent and GitHub client, and the app's prompts, gates and settings. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, `LICENSE`, `package.json` (its `test` script runs every factory test) and `tree-ci.yml` workflow, which runs with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository. It names each outside dependency; the manifest check lives inside the boundary. CI runs it on every pull request that changes a file the manifest classes as factory: the `Repo checks` job sets `FACTORY_REHEARSAL_BASE` and the check `factory-rehearsal` (`factory/scripts/checks/rehearsalCheck.mjs`) runs the rehearsal only then, so the required gate fails when it fails and a change with no factory file pays nothing. Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
 
 ## The project config
 
