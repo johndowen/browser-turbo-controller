@@ -119,7 +119,7 @@
     "kind": "mechanical",
     "check": "factory-manifest",
     "incident": "#811",
-    "reason": "The factory becomes its own product (#804); each file in a factory area is in scripts/factory/manifest.json as factory, project or split (split needs a reason), a factory file may not name the app it sits in, and the README table is generated from it. scripts/checks/factoryManifest.mjs; tests in scripts/checks/factoryManifest.test.mjs."
+    "reason": "The factory becomes its own product (#804); each file in a factory area is in scripts/factory/manifest.json as factory, project or split (split needs a reason), a factory file may not name the app it sits in, and the README table is generated from it. factory/scripts/checks/factoryManifest.mjs; tests in factory/scripts/checks/factoryManifest.test.mjs."
   },
   {
     "name": "The factory reports its state to the supervisor as a typed outcome, never by searching text",

@@ -16,7 +16,7 @@ const read = (p) => readFileSync(p, "utf8");
 const factoryLedger = JSON.parse(read(FACTORY_LEDGER));
 const projectLedger = JSON.parse(read(PROJECT_LEDGER));
 const before = JSON.parse(
-  read("factory/scripts/checks/fixtures/rules-before-split.json"),
+  read("scripts/checks/fixtures/rules-before-split.json"),
 );
 
 const projectCheckNames = () => [

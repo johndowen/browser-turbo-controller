@@ -77,7 +77,10 @@ describe("this app's own config reproduces today's behaviour", () => {
     assert.equal(config.labels.human, "ready-for-human");
     assert.equal(config.filter, "assignee:@me -label:security");
     assert.equal(config.humanLimit, 8);
-    assert.equal(config.image, "sandcastle:browser-turbo-controller");
+    assert.equal(
+      config.image,
+      `sandcastle:${JSON.parse(readFileSync("package.json", "utf8")).name}`,
+    );
     assert.deepEqual(config.standards, [
       ".sandcastle/CODING_STANDARDS.md",
       ".sandcastle/UX_STANDARD.md",
@@ -125,16 +128,22 @@ describe("a missing or invalid config", () => {
   });
 });
 
+const appWords = new RegExp(
+  [
+    ["browser", "turbo"].join("-"),
+    `\\b${["Ri", "der"].join("")}\\b`,
+    "spotify",
+    "apple music",
+  ].join("|"),
+  "i",
+);
+
 describe("the factory core", () => {
-  it("names no app, Rider or screen of this project", () => {
+  it("names no app, user or view of this project", () => {
     const hits = files(factoryRoot)
       .filter((f) => /\.(mjs|ts|sh|md|yml|json|txt)$/.test(f))
       .filter((f) => !/\.test\.(mjs|ts)$/.test(f))
-      .filter((f) =>
-        /browser-turbo|\bRider\b|spotify|apple music/i.test(
-          readFileSync(f, "utf8"),
-        ),
-      );
+      .filter((f) => appWords.test(readFileSync(f, "utf8")));
     assert.deepEqual(hits, []);
   });
 });

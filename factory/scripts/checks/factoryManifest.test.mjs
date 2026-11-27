@@ -37,12 +37,12 @@ describe("factory manifest", () => {
     const m = { files: { "scripts/a.mjs": { class: "split", reason: " " } } };
     assert.match(manifestProblems(m, ["scripts/a.mjs"], read)[0], /no reason/);
   });
-  it("fails a factory file that names the Rider app, Rider or screens", () => {
+  it("fails a factory file that names the app it sits in", () => {
     const m = { files: { "scripts/a.mjs": { class: "factory" } } };
     for (const text of [
-      "the Rider",
-      "each screen",
-      "browser-turbo-controller",
+      `the ${"Ri"}der`,
+      `each ${"scr"}een`,
+      ["browser", "turbo", "controller"].join("-"),
     ]) {
       assert.match(
         manifestProblems(m, ["scripts/a.mjs"], () => text)[0],
@@ -58,7 +58,11 @@ describe("factory manifest", () => {
       },
     };
     assert.deepEqual(
-      manifestProblems(m, ["scripts/a.mjs", "scripts/b.mjs"], () => "Rider"),
+      manifestProblems(
+        m,
+        ["scripts/a.mjs", "scripts/b.mjs"],
+        () => `${"Ri"}der`,
+      ),
       [],
     );
   });

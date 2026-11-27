@@ -174,7 +174,8 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (203)
+
+#### factory (207)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -208,6 +209,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/image/agent.Dockerfile`                           | factory process only |
 | `factory/.sandcastle/image/base.Dockerfile`                            | factory process only |
 | `factory/.sandcastle/image/compose.mjs`                                | factory process only |
+| `factory/.sandcastle/image/compose.test.mjs`                           | factory process only |
 | `factory/.sandcastle/image/stacks/node.Dockerfile`                     | factory process only |
 | `factory/.sandcastle/keeper.test.ts`                                   | factory process only |
 | `factory/.sandcastle/keeper.ts`                                        | factory process only |
@@ -265,6 +267,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/comments.mjs`                                  | factory process only |
 | `factory/scripts/checks/factoryBoundary.test.mjs`                      | factory process only |
 | `factory/scripts/checks/factoryLayer.mjs`                              | factory process only |
+| `factory/scripts/checks/factoryManifest.mjs`                           | factory process only |
+| `factory/scripts/checks/factoryManifest.test.mjs`                      | factory process only |
 | `factory/scripts/checks/factoryPaths.mjs`                              | factory process only |
 | `factory/scripts/checks/factoryPaths.test.mjs`                         | factory process only |
 | `factory/scripts/checks/factoryRules.mjs`                              | factory process only |
@@ -323,6 +327,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/config/fixtures/npm-project/package.json`             | factory process only |
 | `factory/scripts/config/fixtures/python-project/factory.settings.json` | factory process only |
 | `factory/scripts/config/projectConfig.mjs`                             | factory process only |
+| `factory/scripts/config/projectConfig.test.mjs`                        | factory process only |
 | `factory/scripts/dead-code/findings.mjs`                               | factory process only |
 | `factory/scripts/dead-code/findings.test.mjs`                          | factory process only |
 | `factory/scripts/dead-code/fixtures.test.mjs`                          | factory process only |
@@ -382,7 +387,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                                         | factory process only |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                            | factory process only |
 
-#### project (140)
+#### project (141)
 
 | File                                                      | Reason                                        |
 | --------------------------------------------------------- | --------------------------------------------- |
@@ -431,6 +436,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/apple-music-token.mjs`                           | belongs to the app's own product and delivery |
 | `scripts/apple-music-token.test.mjs`                      | belongs to the app's own product and delivery |
 | `scripts/check-playwright-version.mjs`                    | belongs to the app's own product and delivery |
+| `scripts/checks/fixtures/rules-before-split.json`         | belongs to the app's own product and delivery |
 | `scripts/checks/glossary-baseline.txt`                    | belongs to the app's own product and delivery |
 | `scripts/checks/projectLayer.mjs`                         | belongs to the app's own product and delivery |
 | `scripts/checks/securityOwner.test.mjs`                   | belongs to the app's own product and delivery |
@@ -527,36 +533,32 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/spotify-lookup.mjs`                              | belongs to the app's own product and delivery |
 | `scripts/verify-pwa.mjs`                                  | belongs to the app's own product and delivery |
 
-#### split (21)
+#### split (16)
 
-| File                                                      | Reason                                                                           |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `.github/workflows/incidents.yml`                         | factory process mixed with app-specific wording; divide before moving            |
-| `.gitleaks.toml`                                          | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/agentRuns.test.ts`                           | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/CODING_STANDARDS.md`                         | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/factory.env.example`                         | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/gates.test.ts`                               | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/portReporter.test.ts`                        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/projectHooks.test.ts`                        | factory process mixed with app-specific wording; divide before moving            |
-| `.sandcastle/promptSlots.test.ts`                         | factory process mixed with app-specific wording; divide before moving            |
-| `factory.settings.json`                                   | factory process mixed with app-specific wording; divide before moving            |
-| `factory/.sandcastle/image/compose.test.mjs`              | factory process mixed with app-specific wording; divide before moving            |
-| `factory/scripts/checks/fixtures/rules-before-split.json` | factory process mixed with app-specific wording; divide before moving            |
-| `factory/scripts/config/projectConfig.test.mjs`           | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.mjs`                      | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/factoryManifest.test.mjs`                 | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/gateRules.test.mjs`                       | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/checks/guardrails.json`                          | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/ci/pr-body.test.mjs`                             | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/factory.test.mjs`                        | factory process mixed with app-specific wording; divide before moving            |
-| `scripts/factory/manifest.json`                           | its file list names the app's own files, so the list stays while the checks move |
-| `scripts/factory/README.md`                               | factory process mixed with app-specific wording; divide before moving            |
+| File                                | Reason                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/workflows/incidents.yml`   | factory process mixed with app-specific wording; divide before moving            |
+| `.gitleaks.toml`                    | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/agentRuns.test.ts`     | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/CODING_STANDARDS.md`   | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/factory.env.example`   | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/gates.test.ts`         | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/portReporter.test.ts`  | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/projectHooks.test.ts`  | factory process mixed with app-specific wording; divide before moving            |
+| `.sandcastle/promptSlots.test.ts`   | factory process mixed with app-specific wording; divide before moving            |
+| `factory.settings.json`             | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/gateRules.test.mjs` | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/checks/guardrails.json`    | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/ci/pr-body.test.mjs`       | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/factory.test.mjs`  | factory process mixed with app-specific wording; divide before moving            |
+| `scripts/factory/manifest.json`     | its file list names the app's own files, so the list stays while the checks move |
+| `scripts/factory/README.md`         | factory process mixed with app-specific wording; divide before moving            |
+
 <!-- factory-manifest:end -->
 
 ## Extraction rehearsal
 
-`pnpm factory:rehearse` is **the last step before the first publish**. It builds the standalone factory tree from the factory-class files in the manifest alone (with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, then packs the tree into a tarball with `npm pack` and installs the tarball as a real dependency: into a fixture project, and into a copy of this app with the in-repo `factory/` folder removed. It checks that the `factory` command runs from `node_modules` in both, fails if any installed file reads a path (an import or an `import.meta.url` URL) outside the installed package, and runs the factory's own tests from the installed package inside the app copy; these include the fixture project's ticket end to end with a fake tracker, agent and GitHub client, and the app's prompts, gates and settings. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, `LICENSE`, `package.json` (its `test` script runs every factory test) and `tree-ci.yml` workflow, which runs with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository. Until it passes, it names each outside dependency (today `factoryManifest.mjs`, still a split file). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
+`pnpm factory:rehearse` is **the last step before the first publish**. It builds the standalone factory tree from the factory-class files in the manifest alone (with `FACTORY_SOURCE.json` naming the source commit), refuses if any factory file imports a file outside that boundary, then packs the tree into a tarball with `npm pack` and installs the tarball as a real dependency: into a fixture project, and into a copy of this app with the in-repo `factory/` folder removed. It checks that the `factory` command runs from `node_modules` in both, fails if any installed file reads a path (an import or an `import.meta.url` URL) outside the installed package, and runs the factory's own tests from the installed package inside the app copy; these include the fixture project's ticket end to end with a fake tracker, agent and GitHub client, and the app's prompts, gates and settings. The tree is the whole content of the `software-factory` repository: besides the factory files and `FACTORY_SOURCE.json` it holds a generated `README.md`, `LICENSE`, `package.json` (its `test` script runs every factory test) and `tree-ci.yml` workflow, which runs with read-only permissions and no secrets, network, tracker or agent calls. It publishes nothing and changes no repository. Until it passes, it names each outside dependency (the manifest check now lives inside the boundary). Code: `factory/scripts/factory/rehearse.mjs`, tested in `rehearse.test.mjs`.
 
 ## The project config
 

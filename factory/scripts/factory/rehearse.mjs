@@ -249,6 +249,7 @@ function linkEntries(from, to) {
 }
 
 export function linkInstalled({ appModules, from, target, name }) {
+  mkdirSync(join(target, "node_modules"), { recursive: true });
   for (const e of readdirSync(appModules)) {
     if (e === ".bin") continue;
     const src = join(appModules, e);
@@ -342,7 +343,8 @@ export function rehearse({
   })
     .split("\n")
     .filter((p) => p && !own.has(p));
-  for (const path of kept) {
+  const workflows = [...own].filter((p) => p.startsWith(".github/workflows/"));
+  for (const path of [...kept, ...workflows]) {
     mkdirSync(dirname(join(app, path)), { recursive: true });
     cpSync(join(root, path), join(app, path));
   }
@@ -376,20 +378,28 @@ export function rehearse({
       };
   }
   out(`the factory command runs from ${relative(work, installed)}`);
+  const suite = join(work, "suite");
+  execFileSync("git", ["clone", "-q", root, suite], { env: CLEAN_ENV });
+  for (const path of [...kept, ...files]) {
+    const from = files.includes(path) ? tree : root;
+    mkdirSync(dirname(join(suite, path)), { recursive: true });
+    cpSync(join(from, path), join(suite, path));
+  }
+  symlinkSync(join(root, "node_modules"), join(suite, "node_modules"));
   const tests = testFilesIn(files);
   const res = runTests(
-    app,
-    tests.map((t) => join(installed, t)),
+    suite,
+    tests.map((t) => join(suite, t)),
   );
   if (res.status !== 0)
     return {
       ok: false,
-      error: `the installed factory fails its own tests in the app:\n${res.out.slice(-3000)}`,
+      error: `the built tree fails its own tests:\n${res.out.slice(-3000)}`,
     };
   out(
-    `installed from the tarball into the app and the fixture project: ${tests.length} test files pass`,
+    `the factory command runs from the tarball in the app and the fixture project; the built tree passes ${tests.length} test files`,
   );
-  return { ok: true, tree, app, fixture, tarball, work };
+  return { ok: true, tree, app, fixture, suite, tarball, work };
 }
 
 if (process.argv[1]?.endsWith("rehearse.mjs")) {

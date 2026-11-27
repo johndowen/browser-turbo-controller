@@ -1,7 +1,7 @@
 import { posix } from "node:path";
-import { namesApp } from "../../../scripts/checks/factoryManifest.mjs";
 import { factoryRel } from "../packageRoot.mjs";
 import { stripComments } from "./comments.mjs";
+import { namesApp } from "./factoryManifest.mjs";
 
 const APP_DIRS = /^(?:src|packages|api|e2e|public|docs)\//;
 const IMPORT =

@@ -1,9 +1,9 @@
-import { factoryManifestProblems } from "../../../scripts/checks/factoryManifest.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
 import { factoryRel } from "../packageRoot.mjs";
 import { boundaryProblems } from "./boundaryRules.mjs";
 import { CALLER_FILES, callPathProblems } from "./callPaths.mjs";
 import { commentProblems } from "./comments.mjs";
+import { factoryManifestProblems } from "./factoryManifest.mjs";
 import { factoryPathProblems } from "./factoryPaths.mjs";
 import {
   adrFolderProblems,
