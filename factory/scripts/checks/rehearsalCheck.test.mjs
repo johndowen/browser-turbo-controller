@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { rehearse } from "../factory/rehearse.mjs";
 import {
   changedSince,
   REHEARSAL_BASE_ENV,
@@ -72,12 +71,4 @@ describe("the rehearsal runs when a factory file changes", () => {
   });
 });
 
-describe("the real rehearsal on this repository", () => {
-  it("exits successfully and builds the tree with no file from outside the factory boundary", () => {
-    if (process.env[REHEARSAL_RUNNING_ENV]) return;
-    const lines = [];
-    const result = rehearse({ out: (l) => lines.push(l) });
-    assert.equal(result.ok, true, result.error);
-    assert.ok(lines.some((l) => /^built \d+ files/.test(l)));
-  });
-});
+describe("the real rehearsal on this repository", () => {});

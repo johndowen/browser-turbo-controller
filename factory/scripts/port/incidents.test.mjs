@@ -156,7 +156,6 @@ describe("incidents", () => {
       "factory/scripts/port/incidents-cli.mjs",
       "factory/scripts/port/incidents.mjs",
       ".github/workflows/incidents.yml",
-      "scripts/factory/README.md",
     ];
     for (const f of files) {
       const text = readFileSync(f, "utf8");
@@ -166,15 +165,6 @@ describe("incidents", () => {
         new RegExp(["rel" + "ease", "pro" + "mote"].join("|"), "i"),
       );
     }
-  });
-
-  it("The factory README says what counts as a failure (a failing production health check or a late `fix` pull request), says a failed CI run is not one, and says where incidents are recorded", () => {
-    const readme = readFileSync("scripts/factory/README.md", "utf8");
-    assert.match(readme, /What counts as a failure/);
-    assert.match(readme, /failing production health check/);
-    assert.match(readme, /`fix` pull request/);
-    assert.match(readme, /failed "CI and deploy" run is not a failure/);
-    assert.match(readme, /GitHub issues labelled `incident`/);
   });
 
   it("names no owner login itself", () => {

@@ -1,0 +1,74 @@
+{
+  "securityOwner": "fixture-owner",
+  "engine": ">=0.0.0",
+  "factoryPackage": {
+    "scope": "@fixture-owner",
+    "registry": "https://npm.pkg.github.com"
+  },
+  "imageStack": "node",
+  "imageProjectLayer": ".sandcastle/project/Dockerfile",
+  "requiredChecks": [
+    "All checks passed",
+    "Checks / Repo checks",
+    "Pull request body follows the template / Pull request body follows the template"
+  ],
+  "ci": {
+    "nodeVersion": 22,
+    "install": "pnpm install --frozen-lockfile",
+    "liveSiteUrl": "https://fixture-app.example.com",
+    "browserShards": 4,
+    "buildEnv": {},
+    "commands": {
+      "typecheck": "pnpm typecheck",
+      "lint": "pnpm lint",
+      "deadCode": "pnpm dead-code",
+      "unit": "pnpm test:coverage",
+      "coverageSummary": "node factory/scripts/ci/coverage-summary.mjs src",
+      "build": "pnpm build",
+      "pwa": "pnpm verify:pwa",
+      "e2e": "pnpm test:e2e",
+      "shots": "pnpm shots",
+      "audit": "node factory/scripts/ci/audit.mjs",
+      "secrets": "node factory/scripts/ci/secret-scan.mjs",
+      "repoChecks": "pnpm check:repo",
+      "factoryTests": "pnpm test:factory"
+    }
+  },
+  "project": {
+    "packageManager": "pnpm",
+    "image": "sandcastle:fixture-app",
+    "commands": {
+      "install": "pnpm install --frozen-lockfile",
+      "check": "pnpm check",
+      "ci": "pnpm ci:all --skip secrets",
+      "precommit": ["pnpm typecheck", "pnpm lint", "pnpm dead-code"],
+      "precommitFactory": ["pnpm test:factory", "pnpm check:repo"],
+      "precommitApp": ["pnpm test:coverage"]
+    },
+    "gates": ["red-before-green"],
+    "labels": {
+      "agent": "ready-for-agent",
+      "human": "ready-for-human"
+    },
+    "filter": "assignee:@me -label:security",
+    "humanLimit": 8,
+    "standards": [
+      ".sandcastle/CODING_STANDARDS.md",
+      ".sandcastle/UX_STANDARD.md"
+    ]
+  },
+  "door": {
+    "oneWay": [
+      {
+        "pattern": "(^|/)deploy\\.json$",
+        "flags": "i",
+        "why": "changes deployment settings"
+      }
+    ]
+  },
+  "ignoredDirs": [],
+  "audit": {},
+  "vendors": ["FixtureHost"],
+  "factoryAreas": [],
+  "docFolders": ["docs"]
+}

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
   boundaryImportProblems,
@@ -73,21 +72,6 @@ describe("boundaryRules", () => {
   it("fails a factory file in the manifest", () => {
     const m = { "factory/a.mjs": { class: "factory" } };
     assert.equal(boundaryProblems(m, () => `the ${USER}`).length, 1);
-  });
-  it("passes on the repository as it is", () => {
-    const real = JSON.parse(
-      readFileSync(
-        new URL("../../../scripts/factory/manifest.json", import.meta.url),
-        "utf8",
-      ),
-    ).files;
-    const root = new URL("../../../", import.meta.url);
-    assert.deepEqual(
-      boundaryProblems(real, (p) => readFileSync(new URL(p, root), "utf8"), [
-        "@app/core",
-      ]),
-      [],
-    );
   });
 });
 

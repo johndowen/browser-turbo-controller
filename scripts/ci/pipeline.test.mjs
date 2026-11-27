@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { assertNeutralFile } from "../checks/neutralTest.mjs";
-import { doorOfFiles } from "./door.mjs";
-import { callerText, factoryCi, pipelineText } from "./workflowText.mjs";
+import { doorOfFiles } from "../../factory/scripts/ci/door.mjs";
+import {
+  callerText,
+  factoryCi,
+  pipelineText,
+} from "../../factory/scripts/ci/workflowText.mjs";
 
 const ci = callerText();
 const factory = factoryCi();
@@ -135,11 +138,5 @@ describe("one pipeline on main", () => {
     assert.doesNotMatch(workflow, /workflow_run/);
     assert.match(workflow, /schedule:/);
     assert.match(pipelineText(), /incidents-cli\.mjs smoke/);
-  });
-});
-
-describe("factory knowledge of the app", () => {
-  it("this test file names nothing that belongs to the project it runs in", () => {
-    assertNeutralFile(import.meta.url);
   });
 });

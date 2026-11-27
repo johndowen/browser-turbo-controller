@@ -1,0 +1,13 @@
+name: Pull request body
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+jobs:
+  pr-body:
+    name: Pull request body follows the template
+    uses: ./.github/workflows/factory-pr-body.yml
+    with:
+      config: factory.settings.json

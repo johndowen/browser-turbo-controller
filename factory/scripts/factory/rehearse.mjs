@@ -157,6 +157,7 @@ export function vendorDependencies({ names, modulesDir, tree }) {
 }
 
 export const TOOLING_VERSION = "4.23.15";
+export const DEAD_CODE_TOOL_VERSION = "6.45.1";
 export const NEUTRAL_BASELINE_PATH = inFactoryFolder(
   "scripts/checks/glossary-baseline.txt",
 );
@@ -247,13 +248,16 @@ export function packageManifest({
     files: [...files, "LICENSE", "README.md", SOURCE_NOTE],
     engines: { node: ">=22" },
     scripts: {
-      test: `tsx --test ${tests.join(" ")}`,
+      test: `node ${inFactoryFolder("scripts/factory/tree-test.mjs")} ${tests.join(" ")}`,
       prepublishOnly: PUBLIC_GUARD,
     },
     ...(Object.keys(dependencies).length
       ? { dependencies, bundleDependencies: Object.keys(dependencies) }
       : {}),
-    devDependencies: { tsx: TOOLING_VERSION },
+    devDependencies: {
+      tsx: TOOLING_VERSION,
+      knip: DEAD_CODE_TOOL_VERSION,
+    },
   };
 }
 
@@ -286,7 +290,7 @@ The package \`exports\` are \`./cli\`, \`./config\`, \`./package-root\` and \`./
 
 ## Test
 
-\`npm install\` then \`npm test\`. The tests include the fixture project's ticket run end to end with a fake tracker, agent and GitHub client, so they need no network, tracker or agent.
+\`npm install\` then \`npm test\`. The tests run in a throw-away project made of this tree and its fixture project (\`factory/fixture-project\`), so none reads a file the tree does not ship. They include the fixture project's ticket run end to end with a fake tracker, agent and GitHub client, so they need no network, tracker or agent.
 
 Licence: proprietary, all rights reserved (see \`LICENSE\`). This is a private product for the owner's own projects; it is not published. Release notes are written for those projects.
 `,
@@ -601,26 +605,24 @@ function sh(cmd, args, cwd) {
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
+export function runStandalone({ tree, work, run = sh }) {
+  const dir = join(work, "standalone");
+  mkdirSync(dir, { recursive: true });
+  cpSync(tree, dir, {
+    recursive: true,
+    filter: (src) => !/(?:^|[\\/])node_modules$/.test(src),
+  });
+  const install = run("npm", ["install", "--no-audit", "--no-fund"], dir);
+  if (install.status !== 0)
+    return { ...install, dir, out: `npm install failed:\n${install.out}` };
+  return { ...run("npm", ["test"], dir), dir };
+}
+
 export function rehearse({
   root = process.cwd(),
   out = console.log,
   run = sh,
-  runTests = (cwd, tests) => {
-    const usesVitest = (t) =>
-      /from ['"]vitest['"]/.test(readFileSync(t, "utf8"));
-    const node = sh(
-      join(root, "node_modules/.bin/tsx"),
-      ["--test", ...tests.filter((t) => !usesVitest(t))],
-      cwd,
-    );
-    const vitest = tests.filter(usesVitest);
-    if (node.status !== 0 || !vitest.length) return node;
-    return sh(
-      join(root, "node_modules/.bin/vitest"),
-      ["run", "--root", cwd, ...vitest],
-      cwd,
-    );
-  },
+  runTests = runStandalone,
 } = {}) {
   const manifest = JSON.parse(readFileSync(join(root, MANIFEST_PATH), "utf8"));
   const readFile = (p) => readFileSync(join(root, p));
@@ -709,19 +711,8 @@ export function rehearse({
       };
   }
   out(`the factory command runs from ${relative(work, installed)}`);
-  const suite = join(work, "suite");
-  execFileSync("git", ["clone", "-q", root, suite], { env: CLEAN_ENV });
-  for (const path of [...kept, ...files]) {
-    const from = files.includes(path) ? tree : root;
-    mkdirSync(dirname(join(suite, path)), { recursive: true });
-    cpSync(join(from, path), join(suite, path));
-  }
-  symlinkSync(join(root, "node_modules"), join(suite, "node_modules"));
   const tests = testFilesIn(files);
-  const res = runTests(
-    suite,
-    tests.map((t) => join(suite, t)),
-  );
+  const res = runTests({ tree, work, run });
   if (res.status !== 0)
     return {
       ok: false,
@@ -730,7 +721,7 @@ export function rehearse({
   out(
     `the factory command runs from the tarball in the app and the fixture project; the built tree passes ${tests.length} test files`,
   );
-  return { ok: true, tree, app, fixture, suite, tarball, work };
+  return { ok: true, tree, app, fixture, standalone: res.dir, tarball, work };
 }
 
 if (process.argv[1]?.endsWith("rehearse.mjs")) {

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "factory/OWNER_RULES.md": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    ".github/workflows/ci.yml": {
+      "class": "project",
+      "reason": "this project's own caller of the reusable factory workflows"
+    },
+    "package.json": {
+      "class": "project",
+      "reason": "the fixture project's own package"
+    }
+  }
+}

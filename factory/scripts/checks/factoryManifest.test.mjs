@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import {
-  factoryManifestProblems,
   manifestProblems,
   manifestTable,
   readmeProblems,
@@ -11,9 +9,6 @@ import {
 const read = () => "plain";
 
 describe("factory manifest", () => {
-  it("passes for the real repository", () => {
-    assert.deepEqual(factoryManifestProblems(), []);
-  });
   it("fails a new file in a factory area with no class", () => {
     const found = manifestProblems({ files: {} }, [".sandcastle/new.ts"], read);
     assert.equal(found.length, 1);
@@ -74,11 +69,5 @@ describe("factory manifest", () => {
     assert.deepEqual(readmeProblems(readme, m), []);
     assert.equal(readmeProblems("x", m).length, 1);
     assert.equal(readmeProblems(readme.replace("r |", "q |"), m).length, 1);
-  });
-  it("shows the real README carries the table", () => {
-    assert.match(
-      readFileSync("scripts/factory/README.md", "utf8"),
-      /#### split \(\d+\)/,
-    );
   });
 });

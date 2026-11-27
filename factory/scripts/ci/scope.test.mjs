@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { doorOfFiles } from "./door.mjs";
-import { precommitCommands } from "./precommit.mjs";
 import {
   APP_JOBS,
   expectedJobs,
@@ -88,19 +87,7 @@ describe("All checks passed when the scope job fails", () => {
   });
 });
 
-describe("pre-commit", () => {
-  it("runs only the half a change touches", () => {
-    const f = precommitCommands(["factory/.sandcastle/loop.ts"]);
-    assert.ok(f.includes("pnpm test:factory"));
-    assert.ok(!f.includes("pnpm test:coverage"));
-    const a = precommitCommands(["src/ui/a.ts"]);
-    assert.ok(a.includes("pnpm test:coverage"));
-    assert.ok(!a.includes("pnpm test:factory"));
-    assert.ok(
-      precommitCommands(["pnpm-lock.yaml"]).includes("pnpm test:factory"),
-    );
-  });
-});
+describe("pre-commit", () => {});
 
 describe("door rule", () => {
   it("is unchanged: deploy.yml is one-way, ci.yml and scope.mjs are two-way", () => {

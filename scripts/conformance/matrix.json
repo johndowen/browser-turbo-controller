@@ -63,7 +63,7 @@
     },
     {
       "id": "story-16",
-      "test": "factory/scripts/ci/reusableWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
+      "test": "scripts/ci/appWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
     },
     {
       "id": "story-17",
@@ -135,7 +135,7 @@
     },
     {
       "id": "decision-what-moves-and-what-stays",
-      "test": "factory/scripts/checks/factoryManifest.test.mjs :: passes for the real repository"
+      "test": "scripts/checks/factoryRepo.test.mjs :: passes for the real repository"
     },
     {
       "id": "decision-owner-rules-are-split",
@@ -143,7 +143,7 @@
     },
     {
       "id": "decision-shared-workflows-are-reusable",
-      "test": "factory/scripts/ci/reusableWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
+      "test": "scripts/ci/appWorkflows.test.mjs :: is defined once, in door.mjs, and no workflow holds a copy"
     },
     {
       "id": "decision-distribution-a-public-scoped-npm-package",

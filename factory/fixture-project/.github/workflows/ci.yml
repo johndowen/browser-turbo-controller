@@ -1,0 +1,65 @@
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Redeploy this earlier commit of main (full commit hash); leave empty for the tip of main
+        required: false
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/factory-ci.yml
+    permissions:
+      contents: read
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json
+
+  gate:
+    name: All checks passed
+    needs: checks
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node factory/scripts/ci/scope.mjs gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}"
+        env:
+          NEEDS: ${{ needs.checks.outputs.results || '{}' }}
+
+  deploy:
+    name: Deploy
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.checks.outputs.app == 'true' }}
+    needs: [checks, gate]
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    permissions:
+      contents: read
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json
+
+  smoke:
+    name: Smoke check
+    needs: deploy
+    uses: ./.github/workflows/factory-smoke.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      sha: ${{ inputs.sha || github.sha }}
+      config: factory.settings.json

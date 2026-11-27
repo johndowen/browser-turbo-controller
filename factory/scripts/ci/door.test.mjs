@@ -120,13 +120,6 @@ describe("door check", () => {
     assert.match(sh, /"run", "watch", run, "--exit-status"/);
     assert.match(sh, /production check failed[\s\S]*ok: false/);
   });
-  it("CLAUDE.md points at the door rule where it lives", () => {
-    const md = readFileSync(
-      new URL("../../../CLAUDE.md", import.meta.url),
-      "utf8",
-    );
-    assert.match(md, /door rule lives in `factory\/scripts\/ci\/door\.mjs`/);
-  });
   it("a project with different vendors gets its own decisions with the same generic rules", () => {
     const other = projectDoorRules({
       door: { oneWay: [{ pattern: "other\\.toml$", why: "changes hosting" }] },

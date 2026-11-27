@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -11,7 +10,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
-import { pipelineText } from "../ci/workflowText.mjs";
 import { findingFix } from "./findings.mjs";
 import { deadCodeFindings } from "./knip.mjs";
 
@@ -123,18 +121,6 @@ describe("dead-code fixtures", () => {
 });
 
 describe("the repository's own dead-code check", () => {
-  it("is part of pnpm check and fails when it finds dead code", () => {
-    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-    assert.match(pkg.scripts.check, /dead-code/);
-    assert.ok(pkg.scripts["dead-code"]);
-    assert.match(pipelineText(), /dead-code/);
-  });
-
-  it("starts from a clean state with no findings", () => {
-    const result = spawnSync("pnpm", ["dead-code"], { encoding: "utf8" });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-  });
-
   it("records the correction in the guardrail ledger with its check", () => {
     const ledger = JSON.parse(
       readFileSync("factory/scripts/checks/guardrails.json", "utf8"),

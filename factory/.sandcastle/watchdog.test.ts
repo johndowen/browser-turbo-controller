@@ -127,9 +127,6 @@ describe("watchdog", () => {
       silenceSecondsFor("merger", { FACTORY_SILENCE_SECONDS_MERGER: "5" }),
       5,
     );
-    const readme = readFileSync("scripts/factory/README.md", "utf8");
-    assert.match(readme, /FACTORY_SILENCE_SECONDS_IMPLEMENTER/);
-    assert.match(readme, /FACTORY_MAX_SECONDS_RED_TEST/);
   });
   it("the per-step idle limits that exist today are replaced by this rule, with no second timer left in the loop", () => {
     const main = readFileSync(".sandcastle/main.ts", "utf8");
