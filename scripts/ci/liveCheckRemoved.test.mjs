@@ -27,4 +27,9 @@ describe("this project's live sign-in check is gone", () => {
     assert.match(readme, /refresh the recorded responses/i);
     assert.match(readme, /smoke check/i);
   });
+
+  it("names its document folders in factory.settings.json, not in the factory", () => {
+    const settings = JSON.parse(readFileSync("factory.settings.json", "utf8"));
+    assert.deepEqual(settings.docFolders, ["docs"]);
+  });
 });

@@ -11,4 +11,9 @@ describe("this project's dead-code configuration", () => {
     }
     assert.ok(!config.workspaces["."].entry.some((e) => e.startsWith("live")));
   });
+
+  it("names its own ignored folders in factory.settings.json, not in the factory", () => {
+    const settings = JSON.parse(readFileSync("factory.settings.json", "utf8"));
+    assert.ok(settings.ignoredDirs.includes(".vercel"));
+  });
 });
