@@ -177,13 +177,16 @@ describe("the extraction rehearsal", () => {
       return dest;
     };
 
-    it("holds a README, an MIT licence, a package manifest and a CI workflow, and nothing outside the boundary", () => {
+    it("holds a README, a proprietary notice, a package manifest and a CI workflow, and nothing outside the boundary", () => {
       const dest = build();
       const all = listAll(dest);
       for (const p of GENERATED_FILES) assert.ok(all.includes(p), p);
-      assert.match(readFileSync(join(dest, "LICENSE"), "utf8"), /^MIT License/);
+      assert.match(
+        readFileSync(join(dest, "LICENSE"), "utf8"),
+        /^PROPRIETARY NOTICE/,
+      );
       const pkg = JSON.parse(readFileSync(join(dest, "package.json"), "utf8"));
-      assert.equal(pkg.license, "MIT");
+      assert.equal(pkg.license, "UNLICENSED");
       const allowed = new Set([
         ...factoryFiles(realManifest),
         ...GENERATED_FILES,
@@ -193,6 +196,50 @@ describe("the extraction rehearsal", () => {
         all.filter((p) => !allowed.has(p)),
         [],
       );
+    });
+
+    it("holds no open-source licence and carries a proprietary notice", () => {
+      const dest = build();
+      const text = listAll(dest)
+        .filter((p) => /(^|\/)(LICEN[SC]E|COPYING)/i.test(p))
+        .map((p) => readFileSync(join(dest, p), "utf8"))
+        .join("\n");
+      assert.match(text, /PROPRIETARY NOTICE/);
+      assert.doesNotMatch(
+        text,
+        /MIT License|Apache License|GNU General Public|BSD \d-Clause|Mozilla Public|ISC License|Permission is hereby granted/i,
+      );
+      const readme = readFileSync(join(dest, "README.md"), "utf8");
+      assert.doesNotMatch(readme, /\bMIT\b|open.source/i);
+    });
+
+    it("has a restricted package manifest that cannot be published publicly", () => {
+      const pkg = JSON.parse(
+        readFileSync(join(build(), "package.json"), "utf8"),
+      );
+      assert.equal(pkg.private, true);
+      assert.equal(pkg.license, "UNLICENSED");
+      assert.equal(pkg.publishConfig.access, "restricted");
+      assert.notEqual(pkg.publishConfig.access, "public");
+    });
+
+    it("names no private detail outside the allowed list in the project config", () => {
+      const settings = JSON.parse(
+        readFileSync(join(repoRoot, "factory.settings.json"), "utf8"),
+      );
+      const { privateNames, allowed } = settings.treeReview;
+      const names = new RegExp(`\\b(?:${privateNames.join("|")})\\b`);
+      const dest = build();
+      const hits = listAll(dest).filter(
+        (p) =>
+          !(p in allowed) && names.test(readFileSync(join(dest, p), "utf8")),
+      );
+      assert.deepEqual(hits, []);
+      for (const [path, reason] of Object.entries(allowed)) {
+        assert.ok(reason.length > 10, `${path} needs a reason`);
+        assert.ok(listAll(dest).includes(path), `${path} is not in the tree`);
+        assert.match(readFileSync(join(dest, path), "utf8"), names, path);
+      }
     });
 
     it("runs the factory tests and the fixture ticket in CI with no network, tracker or agent calls", () => {
