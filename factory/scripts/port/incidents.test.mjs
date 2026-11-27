@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
+import { readSecurityOwner } from "../factory/settings.mjs";
 import {
   HEALTH_CHECK_INTERVAL_MINUTES,
   isChangeFailure,
@@ -173,5 +175,16 @@ describe("incidents", () => {
     assert.match(readme, /`fix` pull request/);
     assert.match(readme, /failed "CI and deploy" run is not a failure/);
     assert.match(readme, /GitHub issues labelled `incident`/);
+  });
+
+  it("names no owner login itself", () => {
+    const login = readSecurityOwner(
+      readFileSync("factory.settings.json", "utf8"),
+    );
+    const me = readFileSync(new URL(import.meta.url), "utf8");
+    assert.deepEqual(
+      ownerLoginProblems(login, [["incidents.test.mjs", me]]),
+      [],
+    );
   });
 });

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { ownerLoginProblems } from "../checks/ownerLogin.mjs";
 import { readSecurityOwner, securityOwnerProblem } from "./settings.mjs";
 
 describe("securityOwnerProblem", () => {
@@ -26,5 +28,16 @@ describe("securityOwnerProblem", () => {
 
   it("makes readers throw instead of falling back", () => {
     assert.throws(() => readSecurityOwner("{}"), /securityOwner/);
+  });
+
+  it("names no owner login itself", () => {
+    const login = readSecurityOwner(
+      readFileSync("factory.settings.json", "utf8"),
+    );
+    const me = readFileSync(new URL(import.meta.url), "utf8");
+    assert.deepEqual(
+      ownerLoginProblems(login, [["settings.test.mjs", me]]),
+      [],
+    );
   });
 });
