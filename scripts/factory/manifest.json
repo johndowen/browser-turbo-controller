@@ -528,6 +528,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/checks/neutralTest.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/checks/gateRules.mjs": {
       "class": "factory",
       "reason": "factory process only"

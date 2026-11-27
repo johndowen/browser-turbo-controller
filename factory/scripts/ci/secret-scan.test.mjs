@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 
 const scan = fileURLToPath(new URL("./secret-scan.mjs", import.meta.url));
 const hasGitleaks = !spawnSync("gitleaks", ["--version"], { stdio: "ignore" })
@@ -157,5 +158,11 @@ describe("secret scan on staged changes (commit check)", {
       1,
     );
     assert.match(readme, /low-entropy placeholder/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

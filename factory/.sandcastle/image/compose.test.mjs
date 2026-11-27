@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../../scripts/checks/neutralTest.mjs";
 import { composeDockerfile, composeFromSettings } from "./compose.mjs";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -77,5 +78,11 @@ describe("the image layers ship inside the factory package", () => {
         new URL("../../scripts/checks/rehearsalCheck.mjs", import.meta.url),
       ),
     );
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

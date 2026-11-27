@@ -174,7 +174,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (199)
+#### factory (200)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -270,6 +270,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/checks/gateRules.mjs`                                 | factory process only |
 | `factory/scripts/checks/guardrails.json`                               | factory process only |
 | `factory/scripts/checks/guardrails.mjs`                                | factory process only |
+| `factory/scripts/checks/neutralTest.mjs`                               | factory process only |
 | `factory/scripts/checks/notifyRules.mjs`                               | factory process only |
 | `factory/scripts/checks/notifyRules.test.mjs`                          | factory process only |
 | `factory/scripts/checks/outcomeRules.mjs`                              | factory process only |

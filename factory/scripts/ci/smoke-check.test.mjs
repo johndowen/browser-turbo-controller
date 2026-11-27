@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { smokeCheck } from "./smoke-check.mjs";
 import { pipelineText } from "./workflowText.mjs";
 
@@ -73,5 +74,11 @@ describe("smoke check", () => {
         .ok,
       true,
     );
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

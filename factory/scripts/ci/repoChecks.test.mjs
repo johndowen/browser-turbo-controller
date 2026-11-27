@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { CHECKS } from "./checks.mjs";
 import { callerText, factoryCi } from "./workflowText.mjs";
 
@@ -84,5 +85,11 @@ describe("where each check runs", () => {
     assert.match(entry.reason, /Repo checks/);
     assert.match(entry.reason, /pre-commit/);
     assert.match(entry.reason, /merger/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

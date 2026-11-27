@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { doorOfFiles } from "./door.mjs";
 import { precommitCommands } from "./precommit.mjs";
 import {
@@ -109,5 +110,11 @@ describe("door rule", () => {
         .door,
       "two-way",
     );
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

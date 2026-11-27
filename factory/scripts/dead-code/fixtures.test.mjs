@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { pipelineText } from "../ci/workflowText.mjs";
 import { findingFix } from "./findings.mjs";
 import { deadCodeFindings } from "./knip.mjs";
@@ -141,5 +142,11 @@ describe("the repository's own dead-code check", () => {
     const entry = ledger.find((e) => e.check === "dead-code");
     assert.equal(entry.kind, "mechanical");
     assert.match(entry.name, /Unneeded exports/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

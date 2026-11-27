@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { repoFootprint } from "../../factory/scripts/checks/footprint.mjs";
 import { doorOfFiles } from "../../factory/scripts/ci/door.mjs";
 
 describe("this project's door rules, read from factory.settings.json", () => {
@@ -18,5 +20,16 @@ describe("this project's door rules, read from factory.settings.json", () => {
   });
   it("keeps ordinary files two-way", () => {
     assert.equal(doorOfFiles(["packages/web/src/a.ts"]).door, "two-way");
+  });
+});
+
+describe("the project layer holds what the factory does not know", () => {
+  it("the footprint guard learns this project's vendors from factory.settings.json", () => {
+    const settings = JSON.parse(readFileSync("factory.settings.json", "utf8"));
+    const manifest = JSON.parse(
+      readFileSync("scripts/factory/manifest.json", "utf8"),
+    ).files;
+    const { vendors } = repoFootprint({ manifest, settings });
+    assert.ok(vendors.includes("Vercel"));
   });
 });

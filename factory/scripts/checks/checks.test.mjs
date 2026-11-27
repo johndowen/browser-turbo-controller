@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { commentProblems, stripComments } from "./comments.mjs";
 import { guardrailProblems } from "./guardrails.mjs";
+import { assertNeutralFile } from "./neutralTest.mjs";
 import { referenceProblems } from "./references.mjs";
 import { unsafeFindings, unsafeProblems } from "./unsafe.mjs";
 
@@ -163,5 +164,11 @@ describe("guardrail ledger", () => {
   it("fails an entry with no incident or ticket", () => {
     const found = run([{ ...ok[0], incident: "" }, ...ok.slice(1)]);
     assert.match(found.join("\n"), /no incident or ticket/);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

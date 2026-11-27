@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { findingsFromKnip, findingTitle, newFindings } from "./findings.mjs";
 
 const report = {
@@ -50,5 +51,11 @@ describe("dead code findings", () => {
   });
   it("reports nothing for an empty report", () => {
     assert.deepEqual(findingsFromKnip({ issues: [] }), []);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

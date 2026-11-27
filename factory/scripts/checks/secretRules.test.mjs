@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { assertNeutralFile } from "./neutralTest.mjs";
 import { readmeSecretSettings, secretRuleProblems } from "./secretRules.mjs";
 
 const readme =
@@ -36,5 +37,11 @@ describe("secretRuleProblems", () => {
   it("fails a ledger entry that does not name the Accounts release", () => {
     const bad = JSON.stringify([{ check: "secret-rules", incident: "x" }]);
     assert.equal(secretRuleProblems("", "", bad).length, 1);
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });

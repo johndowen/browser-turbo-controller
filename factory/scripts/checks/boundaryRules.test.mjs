@@ -6,6 +6,7 @@ import {
   boundaryNameProblems,
   boundaryProblems,
 } from "./boundaryRules.mjs";
+import { assertNeutralFile } from "./neutralTest.mjs";
 
 const manifest = {
   "factory/a.mjs": { class: "factory" },
@@ -87,5 +88,11 @@ describe("boundaryRules", () => {
       ]),
       [],
     );
+  });
+});
+
+describe("factory knowledge of the app", () => {
+  it("this test file names nothing that belongs to the project it runs in", () => {
+    assertNeutralFile(import.meta.url);
   });
 });
