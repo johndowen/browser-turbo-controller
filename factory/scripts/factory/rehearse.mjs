@@ -75,16 +75,23 @@ export function outsideDependencies(files, read) {
 }
 
 export const TOOLING_VERSION = "4.23.15";
+export const NEUTRAL_BASELINE_PATH =
+  "factory/scripts/checks/glossary-baseline.txt";
+export const NEUTRAL_BASELINE =
+  "# Glossary _Avoid_ terms already in the UI when the check was added. A project keeps its own baseline; this neutral one has none.\n";
+
 export const GENERATED_FILES = [
   "README.md",
   "LICENSE",
   "package.json",
   ".github/workflows/tree-ci.yml",
+  NEUTRAL_BASELINE_PATH,
 ];
 
 export function generatedFiles({ tests }) {
   const testCommand = `tsx --test ${tests.join(" ")}`;
   return {
+    [NEUTRAL_BASELINE_PATH]: NEUTRAL_BASELINE,
     "README.md": `# software-factory
 
 The software factory: the loop, supervisor, gates, prompts, door rule, gardener, generic checks and shared workflows that a project installs at one exact version and configures through its own project config.

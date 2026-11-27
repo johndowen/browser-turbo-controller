@@ -44,7 +44,7 @@ function fakeGithub() {
 const fail = (github, extra = {}) =>
   recordHealthCheck({
     github,
-    owner: "johndowen",
+    owner: "example-owner",
     ok: false,
     reason: "status 503",
     sha: "abc123",
@@ -144,7 +144,7 @@ describe("incidents", () => {
   it("A test shows an incident is assigned to the owner and carries a label that is not `ready-for-agent`, so the factory does not pick it up by accident", async () => {
     const github = fakeGithub();
     await fail(github);
-    assert.equal(github.issues[0].assignee, "johndowen");
+    assert.equal(github.issues[0].assignee, "example-owner");
     assert.ok(github.issues[0].labels.length > 0);
     assert.ok(!github.issues[0].labels.includes("ready-for-agent"));
   });

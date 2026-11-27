@@ -15,6 +15,7 @@ import {
   buildTree,
   factoryFiles,
   GENERATED_FILES,
+  NEUTRAL_BASELINE_PATH,
   outsideDependencies,
   rehearse,
   SOURCE_NOTE,
@@ -176,6 +177,20 @@ describe("the extraction rehearsal", () => {
       });
       return dest;
     };
+
+    it("holds a neutral glossary baseline with no entries, while the app keeps its own", () => {
+      const text = readFileSync(join(build(), NEUTRAL_BASELINE_PATH), "utf8");
+      assert.deepEqual(
+        text.split("\n").filter((l) => l.trim() && !l.startsWith("#")),
+        [],
+      );
+      const own = readFileSync(
+        join(repoRoot, "scripts/checks/glossary-baseline.txt"),
+        "utf8",
+      );
+      assert.ok(own.split("\n").some((l) => l.includes("|")));
+      assert.ok(!(NEUTRAL_BASELINE_PATH in realManifest.files));
+    });
 
     it("holds a README, a proprietary notice, a package manifest and a CI workflow, and nothing outside the boundary", () => {
       const dest = build();

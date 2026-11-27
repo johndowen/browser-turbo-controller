@@ -12,6 +12,7 @@ import { gateTextProblems } from "./gateRules.mjs";
 import { guardrailProblems, knownChecks } from "./guardrails.mjs";
 import { ownerNotifyProblems } from "./notifyRules.mjs";
 import { outcomeTextProblems } from "./outcomeRules.mjs";
+import { ownerLoginProblems } from "./ownerLogin.mjs";
 import {
   FACTORY_LEDGER,
   ownerRuleProblems,
@@ -217,6 +218,20 @@ export const factoryChecks = [
         ctx.list(dir).map((f) => [f.split("/").pop(), ctx.read(f)]),
       );
       return missingCheckProblems(required, workflows);
+    },
+  },
+  {
+    name: "factory-no-owner-login",
+    run: (ctx) => {
+      const manifestPath = "scripts/factory/manifest.json";
+      if (!ctx.exists(manifestPath) || !ctx.exists("factory.settings.json"))
+        return [];
+      const owner = JSON.parse(ctx.read("factory.settings.json")).securityOwner;
+      const manifest = JSON.parse(ctx.read(manifestPath));
+      const files = Object.entries(manifest.files)
+        .filter(([path, e]) => e.class === "factory" && ctx.exists(path))
+        .map(([path]) => [path, ctx.read(path)]);
+      return ownerLoginProblems(owner, files);
     },
   },
   {

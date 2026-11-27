@@ -516,10 +516,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/checks/glossary-baseline.txt": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/checks/guardrails.json": {
       "class": "factory",
       "reason": "factory process only"
@@ -541,6 +537,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/checks/outcomeRules.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/ownerLogin.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/checks/ownerLogin.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1028,11 +1032,19 @@
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
+    "scripts/checks/glossary-baseline.txt": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
     "scripts/checks/guardrails.json": {
       "class": "split",
       "reason": "factory process mixed with app-specific wording; divide before moving"
     },
     "scripts/checks/projectLayer.mjs": {
+      "class": "project",
+      "reason": "belongs to the app's own product and delivery"
+    },
+    "scripts/checks/securityOwner.test.mjs": {
       "class": "project",
       "reason": "belongs to the app's own product and delivery"
     },

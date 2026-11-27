@@ -31,6 +31,7 @@ export const knownChecks = [
   "factory-boundary",
   "factory-call-paths",
   "factory-required-checks",
+  "factory-no-owner-login",
 ];
 
 function entryProblems(entry, label, checks) {

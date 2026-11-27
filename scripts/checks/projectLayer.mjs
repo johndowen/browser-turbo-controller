@@ -23,7 +23,7 @@ import {
 } from "../../factory/scripts/checks/unsafe.mjs";
 
 const webSrc = "packages/web/src";
-const BASELINE = "factory/scripts/checks/glossary-baseline.txt";
+const BASELINE = "scripts/checks/glossary-baseline.txt";
 const UNSAFE_BASELINE = "factory/scripts/checks/unsafe-baseline.txt";
 const LEDGER = "scripts/checks/guardrails.json";
 
