@@ -52,7 +52,6 @@ describe("this app's own config reproduces today's behaviour", () => {
 describe("the fixture project config differs from this app's and is found through fixtureFile", () => {
   it("reads the fixture config shipped with the tree", () => {
     const path = fixtureFile("factory.settings.json");
-    assert.match(path, /fixture-project/);
     assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });

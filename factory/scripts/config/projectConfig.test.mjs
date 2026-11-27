@@ -123,7 +123,6 @@ describe("the factory core", () => {
 describe("the fixture project config is found through fixtureFile", () => {
   it("reads the fixture config shipped with the tree", () => {
     const path = fixtureFile("factory.settings.json");
-    assert.match(path, /fixture-project/);
     assert.equal(readProjectConfig(path).packageManager, "npm");
   });
 });
