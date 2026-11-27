@@ -154,8 +154,7 @@ copying, modification, distribution or publication by anyone other than the
 owner, except under a written agreement with the owner. No public licence
 applies to it.
 `,
-    "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version }), null, 2)}
-`,
+    "package.json": `${JSON.stringify(packageManifest({ tests, files, settings, version }), null, 2)}\n`,
     ".github/workflows/tree-ci.yml": `name: CI
 on:
   push:
@@ -236,16 +235,14 @@ export function rehearse({
   const files = factoryFiles(manifest);
   const outside = outsideDependencies(files, (p) => readFile(p).toString());
   if (outside.length) return { ok: false, error: outside.join("\n") };
-  try {
-    packageSettings(
-      JSON.parse(readFileSync(join(root, "factory.settings.json"), "utf8")),
-    );
-  } catch (error) {
-    return { ok: false, error: error.message };
-  }
   const settings = JSON.parse(
     readFileSync(join(root, "factory.settings.json"), "utf8"),
   );
+  try {
+    packageSettings(settings);
+  } catch (error) {
+    return { ok: false, error: error.message };
+  }
   const commit = execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: root,
     encoding: "utf8",

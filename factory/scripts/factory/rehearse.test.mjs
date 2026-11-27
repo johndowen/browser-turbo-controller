@@ -269,7 +269,7 @@ describe("the extraction rehearsal", () => {
     });
 
     it("stops the build with one line naming the field when the scope is missing", () => {
-      for (const bad of [{}, { factoryPackage: {} }]) {
+      for (const bad of [undefined, {}]) {
         assert.throws(
           () =>
             buildTree({
@@ -277,11 +277,7 @@ describe("the extraction rehearsal", () => {
               readFile: (p) => readFileSync(join(repoRoot, p)),
               dest: mkdtempSync(join(tmpdir(), "tree-")),
               commit: "x",
-              settings: {
-                ...settings,
-                ...bad,
-                factoryPackage: bad.factoryPackage,
-              },
+              settings: { ...settings, factoryPackage: bad },
             }),
           (e) =>
             !e.message.includes("\n") &&
