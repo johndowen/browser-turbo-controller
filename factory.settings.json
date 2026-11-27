@@ -1,5 +1,6 @@
 {
   "securityOwner": "johndowen",
+  "engine": ">=0.0.0",
   "factoryPackage": {
     "scope": "@johndowen",
     "registry": "https://npm.pkg.github.com"

@@ -740,6 +740,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/scripts/config/startup.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/config/startup.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/scripts/dead-code/findings.mjs": {
       "class": "factory",
       "reason": "factory process only"

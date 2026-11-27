@@ -12,6 +12,7 @@ import {
   latestLog,
   loopPids,
   pnpmRun,
+  sandboxContainers,
   sandboxKind,
   sh,
   tsxRun,
@@ -92,8 +93,10 @@ export async function status({ out }) {
     if (r.stdout) out(r.stdout);
   }
   if (kind === "docker") {
-    const ps = sh("docker", ["ps", "--format", "  {{.Names}}  {{.Status}}"]);
-    if (ps.ok) out(`containers:\n${ps.stdout}`);
+    const mine = sandboxContainers(root);
+    out(
+      `containers:\n${mine.map((c) => `  ${c.name}  ${c.status}`).join("\n")}`,
+    );
   }
   if (log) {
     out(`latest log: ${log}`);

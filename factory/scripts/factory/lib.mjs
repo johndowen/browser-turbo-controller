@@ -103,3 +103,32 @@ export function sandboxKind(checkout) {
 export function imageName() {
   return readProjectConfig(projectFile("factory.settings.json")).image;
 }
+
+export function sandboxContainers(root) {
+  const listed = sh("docker", [
+    "ps",
+    "--filter",
+    `ancestor=${imageName()}`,
+    "--format",
+    "{{.ID}}\t{{.Names}}\t{{.Status}}",
+  ]);
+  if (!listed.ok) return [];
+  return listed.stdout
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [id, name, status] = line.split("\t");
+      return { id, name, status };
+    })
+    .filter(({ id }) => {
+      const mounts = sh("docker", [
+        "inspect",
+        "--format",
+        "{{range .Mounts}}{{.Source}} {{end}}",
+        id,
+      ]).stdout;
+      return mounts
+        .split(" ")
+        .some((m) => m === root || m.startsWith(`${root}/`));
+    });
+}

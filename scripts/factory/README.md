@@ -176,7 +176,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (200)
+#### factory (202)
 
 | File                                                                   | Reason               |
 | ---------------------------------------------------------------------- | -------------------- |
@@ -322,6 +322,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/config/fixtures/python-project/factory.settings.json` | factory process only |
 | `factory/scripts/config/projectConfig.mjs`                             | factory process only |
 | `factory/scripts/config/projectConfig.test.mjs`                        | factory process only |
+| `factory/scripts/config/startup.mjs`                                   | factory process only |
+| `factory/scripts/config/startup.test.mjs`                              | factory process only |
 | `factory/scripts/dead-code/findings.mjs`                               | factory process only |
 | `factory/scripts/dead-code/findings.test.mjs`                          | factory process only |
 | `factory/scripts/dead-code/fixtures.test.mjs`                          | factory process only |
