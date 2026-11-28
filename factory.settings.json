@@ -4,7 +4,7 @@
   "factoryPackage": {
     "scope": "@johndowen",
     "registry": "https://npm.pkg.github.com",
-    "version": "0.2.1"
+    "version": "0.2.2"
   },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",

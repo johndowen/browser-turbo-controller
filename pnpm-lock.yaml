@@ -31,8 +31,8 @@ importers:
         specifier: ^3.29.0
         version: 3.29.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@johndowen/software-factory':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: 0.2.2
+        version: 0.2.2
       '@neondatabase/serverless':
         specifier: ^1.2.1
         version: 1.2.1
@@ -631,8 +631,8 @@ packages:
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
     engines: {node: '>=18.0.0'}
 
-  '@johndowen/software-factory@0.2.1':
-    resolution: {integrity: sha512-0HDtEeYDl7Dij5tvax3N6pk7x3UqL9EF4ZCjt9axuS9ah6ivdtwoYNlW07b6SCP75IRh8QlHw+MI+0/1IgATjA==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.2.1/a645465dad6d081a4f2535991ccf36103be7f59d}
+  '@johndowen/software-factory@0.2.2':
+    resolution: {integrity: sha512-9UuRaFJvLB3WO5YN+6nzT8jgsuVqg1hFV11T4oNqV0PvQ7Mo9jeM/ZOt3+PlvAVWSPWl2uHPGPTGbHkHZndwEg==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.2.2/825e412f316b7c5773d087099ddc9d17af61acac}
     engines: {node: '>=22'}
     hasBin: true
     bundledDependencies:
@@ -2884,7 +2884,7 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  '@johndowen/software-factory@0.2.1': {}
+  '@johndowen/software-factory@0.2.2': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

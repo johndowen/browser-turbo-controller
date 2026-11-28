@@ -8,7 +8,7 @@ on:
 jobs:
   pr-body:
     name: Pull request body follows the template
-    uses: johndowen/software-factory/.github/workflows/factory-pr-body.yml@v0.2.1
+    uses: johndowen/software-factory/.github/workflows/factory-pr-body.yml@v0.2.2
     with:
       config: factory.settings.json
     secrets: inherit
