@@ -25,6 +25,7 @@ export function matrixProblems({
   matrix,
   read = (p) => readFileSync(p, "utf8"),
   exists = existsSync,
+  hasFactory = true,
 }) {
   const { stories, decisions } = specEntries(spec);
   const wanted = [...stories, ...decisions];
@@ -49,6 +50,7 @@ export function matrixProblems({
     }
     if (entry.test) {
       const [file, name] = entry.test.split(" :: ");
+      if (!hasFactory && file.startsWith("factory/")) continue;
       if (!name || !exists(file))
         problems.push(`${entry.id}: test file ${file} does not exist`);
       else if (!read(file).includes(name))

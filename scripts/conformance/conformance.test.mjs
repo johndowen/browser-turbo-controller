@@ -28,6 +28,22 @@ const full = [
 ];
 
 describe("the conformance matrix", () => {
+  it("skips tests of the factory's own source in a project that has no factory folder", () => {
+    const entries = [
+      { id: "story-1", test: "factory/a.test.ts :: proves it" },
+      ...full.slice(1),
+    ];
+    const run = (hasFactory) =>
+      matrixProblems({
+        spec,
+        matrix: { entries },
+        read: (p) => files[p],
+        exists: (p) => p in files,
+        hasFactory,
+      });
+    assert.match(run(true)[0], /factory\/a.test.ts does not exist/);
+    assert.deepEqual(run(false), []);
+  });
   it("reads every story and decision from the spec", () => {
     assert.deepEqual(specEntries(spec), {
       stories: ["story-1", "story-2"],

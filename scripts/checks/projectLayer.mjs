@@ -113,6 +113,7 @@ export const projectChecks = [
         matrix,
         read: (path) => ctx.read(path),
         exists: (path) => ctx.exists(path),
+        hasFactory: ctx.list("factory").length > 0,
       });
     },
   },
