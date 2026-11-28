@@ -32,6 +32,10 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    ".github/workflows/factory-publish.yml": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     ".github/workflows/factory-smoke.yml": {
       "class": "factory",
       "reason": "factory process only"
@@ -740,10 +744,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/ci/standaloneWorkflows.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/ci/secret-scan.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
@@ -753,6 +753,10 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/smoke-check.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/standaloneWorkflows.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
@@ -1013,6 +1017,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/port/teardown.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/publish/publish.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/publish/publish.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },

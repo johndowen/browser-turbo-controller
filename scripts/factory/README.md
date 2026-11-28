@@ -176,7 +176,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (213)
+#### factory (216)
 
 | File                                                                        | Reason                                                                   |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -184,6 +184,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `.github/workflows/factory-ci.yml`                                          | factory process only                                                     |
 | `.github/workflows/factory-gardener.yml`                                    | factory process only                                                     |
 | `.github/workflows/factory-pr-body.yml`                                     | factory process only                                                     |
+| `.github/workflows/factory-publish.yml`                                     | factory process only                                                     |
 | `.github/workflows/factory-smoke.yml`                                       | factory process only                                                     |
 | `.sandcastle/main.ts`                                                       | factory process only                                                     |
 | `factory/.sandcastle/.env.example`                                          | factory process only                                                     |
@@ -391,6 +392,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/port/liveTicketResolution.fixture.json`                    | factory process only                                                     |
 | `factory/scripts/port/stale.mjs`                                            | factory process only                                                     |
 | `factory/scripts/port/teardown.mjs`                                         | factory process only                                                     |
+| `factory/scripts/publish/publish.mjs`                                       | factory process only                                                     |
+| `factory/scripts/publish/publish.test.mjs`                                  | factory process only                                                     |
 | `lefthook.yml`                                                              | factory process only                                                     |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                                 | factory process only                                                     |
 
