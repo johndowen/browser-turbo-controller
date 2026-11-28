@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node "$FACTORY_DIR/scripts/ci/scope.mjs" gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}"
+      - run: node "$FACTORY_DIR/scripts/ci/scope.mjs" gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}" "${{ needs.checks.outputs.browser }}"
         env:
           NEEDS: ${{ needs.checks.outputs.results || '{}' }}
 
