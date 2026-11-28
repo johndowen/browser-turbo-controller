@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
 
 const baseRef = "2fd3abc";
 

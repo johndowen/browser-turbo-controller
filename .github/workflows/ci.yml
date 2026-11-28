@@ -17,7 +17,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
-    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.0.0
+    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.2.1
     permissions:
       contents: read
     with:
@@ -76,7 +76,7 @@ jobs:
   smoke:
     name: Smoke check
     needs: deploy
-    uses: ./.github/workflows/factory-smoke.yml
+    uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.2.1
     permissions:
       contents: read
       issues: write

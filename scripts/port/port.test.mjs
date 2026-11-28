@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { pipelineText } from "../../factory/scripts/ci/workflowText.mjs";
+import { pipelineText } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/workflowText.mjs";
 import {
   applyAll,
   applyBlueprint,
@@ -10,20 +10,20 @@ import {
   changesIn,
   dependencyOrder,
   keptFormatNotes,
-} from "../../factory/scripts/port/apply.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/port/apply.mjs";
 import {
   createClient,
   redact,
   requireCredentials,
-} from "../../factory/scripts/port/client.mjs";
-import { findDrift } from "../../factory/scripts/port/drift.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/port/client.mjs";
+import { findDrift } from "../../node_modules/@johndowen/software-factory/factory/scripts/port/drift.mjs";
 import {
   collectExport,
   DORA_SCORECARDS,
   EXPORT_BLUEPRINTS,
-} from "../../factory/scripts/port/export.mjs";
-import { findProblems } from "../../factory/scripts/port/stale.mjs";
-import { teardown } from "../../factory/scripts/port/teardown.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/port/export.mjs";
+import { findProblems } from "../../node_modules/@johndowen/software-factory/factory/scripts/port/stale.mjs";
+import { teardown } from "../../node_modules/@johndowen/software-factory/factory/scripts/port/teardown.mjs";
 
 const desired = JSON.parse(readFileSync("port/ticketResolution.json", "utf8"));
 const limits = JSON.parse(readFileSync("port/checks.json", "utf8"));

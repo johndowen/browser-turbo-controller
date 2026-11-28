@@ -4,13 +4,13 @@ import {
   doorOfFiles,
   GENERATED_MARKER,
   mergeDecision,
-} from "../../factory/scripts/ci/door.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/door.mjs";
 import {
   ATTRIBUTION,
   buildPrBody,
   doorOf,
   prBodyProblems,
-} from "../../factory/scripts/ci/pr-body.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/pr-body.mjs";
 
 const good = `## Summary
 
