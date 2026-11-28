@@ -17,7 +17,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
-    uses: ./.github/workflows/factory-ci.yml
+    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.0.0
     permissions:
       contents: read
     with:

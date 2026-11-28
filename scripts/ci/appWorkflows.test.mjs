@@ -41,17 +41,35 @@ describe("this project's pipeline and workflows", () => {
     assert.doesNotMatch(all, /ONE_WAY_RULES|migrations\?|one-way/);
   });
 
-  it("this repository calls each factory workflow by local path with its config", () => {
+  it("this repository calls the factory's shared workflows by the pinned release, the smoke check by local path, each with its config", () => {
     const callers = [
       callerText(),
       text("pr-body.yml"),
       text("gardener.yml"),
     ].join("\n");
-    for (const name of FACTORY_WORKFLOWS)
-      assert.ok(
-        callers.includes(`uses: ./.github/workflows/${name}`),
-        `no caller of ${name}`,
+    const pinned = FACTORY_WORKFLOWS.filter((n) => n !== "factory-smoke.yml");
+    for (const name of pinned)
+      assert.match(
+        callers,
+        new RegExp(
+          `uses: johndowen/software-factory/\\.github/workflows/${name.replace(".", "\\.")}@v\\d+\\.\\d+\\.\\d+\\n`,
+        ),
+        `${name} is not called by a pinned release`,
       );
+    const refs = new Set(
+      [
+        ...callers.matchAll(
+          /software-factory\/\.github\/workflows\/\S+@(\S+)/g,
+        ),
+      ].map((m) => m[1]),
+    );
+    assert.equal(refs.size, 1, "all calls name the same release");
+    assert.equal(
+      (callers.match(/uses: \.\/\.github\/workflows\//g) ?? []).length,
+      2,
+      "only deploy and smoke stay local",
+    );
+    assert.ok(callers.includes("uses: ./.github/workflows/factory-smoke.yml"));
     assert.equal(
       (callers.match(/config: factory\.settings\.json/g) ?? []).length,
       5,
