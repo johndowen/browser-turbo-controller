@@ -152,7 +152,9 @@ export const factoryChecks = [
                 /^(?:e2e|(?:factory\/)?scripts\/[\w-]+)\/README\.md$/.test(f)),
           ),
       ].filter((path) => ctx.exists(path));
-      const scripts = Object.keys(JSON.parse(ctx.read("package.json")).scripts);
+      const scripts = Object.keys(
+        JSON.parse(ctx.read("package.json")).scripts ?? {},
+      );
       return [...new Set(docFiles)].flatMap((path) =>
         referenceProblems(path, ctx.read(path), {
           exists: ctx.exists,
@@ -209,7 +211,13 @@ export const factoryChecks = [
         .filter((f) => /^packages\/[^/]+\/package\.json$/.test(f))
         .map((f) => JSON.parse(ctx.read(f)).name)
         .filter(Boolean);
-      return boundaryProblems(manifest, ctx.read, appPackages);
+      return boundaryProblems(
+        Object.fromEntries(
+          Object.entries(manifest).filter(([path]) => ctx.exists(path)),
+        ),
+        ctx.read,
+        appPackages,
+      );
     },
   },
   {
@@ -275,7 +283,11 @@ export const factoryChecks = [
   },
   {
     name: "factory-manifest",
-    run: () => factoryManifestProblems(),
+    run: (ctx) =>
+      ctx.exists("scripts/factory/manifest.json") &&
+      ctx.exists("scripts/factory/README.md")
+        ? factoryManifestProblems()
+        : [],
   },
   {
     name: "factory-rehearsal",

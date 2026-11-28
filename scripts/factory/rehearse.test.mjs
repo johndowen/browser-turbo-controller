@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -830,5 +832,69 @@ describe("the installed factory package declares and carries what it needs", () 
       encoding: "utf8",
     });
     assert.equal(res.status, 0, res.stderr);
+  });
+
+  it("runs in a project with no factory/ folder: the checks, the secret scan and the loop start read the project's own files", () => {
+    const { dest } = built();
+    vendorDependencies({
+      names: Object.keys(
+        JSON.parse(readFileSync(join(dest, "package.json"), "utf8"))
+          .dependencies,
+      ),
+      modulesDir,
+      tree: dest,
+    });
+    const work = mkdtempSync(join(tmpdir(), "pkg-project-"));
+    const project = join(work, "project");
+    installTarball({ tarball: packTree({ tree: dest, dest: work }), project });
+    const pkgDir = installedDir(
+      project,
+      `${repoSettings.factoryPackage.scope}/software-factory`,
+    );
+    cpSync(join(pkgDir, "factory/fixture-project"), project, {
+      recursive: true,
+      filter: (src) => !src.endsWith("fixture-project/package.json"),
+    });
+    renameSync(join(project, "gitignore"), join(project, ".gitignore"));
+    writeFileSync(join(project, "README.md"), "# project\n");
+    assert.ok(!existsSync(join(project, "factory")));
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
+    );
+    const sh = (cmd, args, extra = {}) =>
+      spawnSync(cmd, args, {
+        cwd: project,
+        encoding: "utf8",
+        env: { ...env, ...extra },
+        timeout: 120_000,
+      });
+    sh("git", ["init", "-q"]);
+    sh("git", ["add", "-A"]);
+    sh("git", [
+      "-c",
+      "user.email=t@t",
+      "-c",
+      "user.name=t",
+      "commit",
+      "-qm",
+      "x",
+    ]);
+
+    const checks = sh("node", [join(pkgDir, "factory/scripts/checks/run.mjs")]);
+    assert.doesNotMatch(checks.stderr, /ENOENT|\n\s+at /);
+
+    if (!spawnSync("gitleaks", ["version"], { stdio: "ignore" }).error) {
+      const secrets = sh("node", [
+        join(pkgDir, "factory/scripts/ci/secret-scan.mjs"),
+      ]);
+      assert.equal(secrets.status, 0, secrets.stdout + secrets.stderr);
+    }
+
+    const loop = sh(join(modulesDir, ".bin/tsx"), [
+      join(pkgDir, ".sandcastle/main.ts"),
+    ]);
+    const out = loop.stdout + loop.stderr;
+    assert.doesNotMatch(out, /ENOENT|factory\.settings\.json/);
+    assert.match(out, /preflight:/, "the loop reached its start-up checks");
   });
 });

@@ -1,6 +1,6 @@
 import { deadCodeGroupBody } from "../dead-code/findings.mjs";
 
-export const humanLimit = 8;
+export const humanLimit = 15;
 export const filedPerRunLimit = 5;
 
 const checkPrefix = "Repo check: ";

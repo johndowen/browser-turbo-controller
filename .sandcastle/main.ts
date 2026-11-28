@@ -4,7 +4,6 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import * as sandcastle from "@ai-hero/sandcastle";
 import { z } from "zod";
 import {
@@ -74,12 +73,14 @@ import {
 import { readProjectConfig } from "../factory/scripts/config/projectConfig.mjs";
 import { readFactoryLog } from "../factory/scripts/factory/factorylog.mjs";
 import { logSlug } from "../factory/scripts/factory/verdict.mjs";
-import { factoryFile, factoryRel } from "../factory/scripts/packageRoot.mjs";
+import {
+  factoryFile,
+  factoryRel,
+  projectFile,
+} from "../factory/scripts/packageRoot.mjs";
 import { createClient } from "../factory/scripts/port/client.mjs";
 
-const IMAGE = readProjectConfig(
-  fileURLToPath(new URL("../factory.settings.json", import.meta.url)),
-).image;
+const IMAGE = readProjectConfig(projectFile("factory.settings.json")).image;
 
 const planSchema = z.object({
   issues: z.array(

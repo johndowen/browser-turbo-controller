@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { renderProjectPrompt } from "../../.sandcastle/promptSlots.ts";
+import { fixtureFile } from "../factory/tree-test.mjs";
 import {
   checkViolations,
   deadCodeViolations,
@@ -58,6 +59,19 @@ test("no ready-for-human ticket is created while the limit is reached", () => {
   assert.equal(room.create.length, 1);
   assert.ok(room.create[0].labels.includes("ready-for-human"));
   assert.equal(room.held.length, 1);
+});
+
+test("fourteen open human tickets leave room for one more; fifteen do not", () => {
+  assert.equal(humanLimit, 15);
+  assert.equal(planTickets([human("h")], [], 14).create.length, 1);
+  assert.equal(planTickets([human("h")], [], 15).create.length, 0);
+});
+
+test("the fixture project config states the same human ticket limit as humanLimit", () => {
+  const settings = JSON.parse(
+    readFileSync(fixtureFile("factory.settings.json"), "utf8"),
+  );
+  assert.equal(settings.project.humanLimit, humanLimit);
 });
 
 test("a run with no violations says so", () => {
