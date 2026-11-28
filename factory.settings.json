@@ -3,7 +3,8 @@
   "engine": ">=0.0.0",
   "factoryPackage": {
     "scope": "@johndowen",
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npm.pkg.github.com",
+    "version": "0.2.0"
   },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
@@ -16,7 +17,7 @@
   "ci": {
     "nodeVersion": 22,
     "packageManager": "pnpm",
-    "install": "pnpm install --frozen-lockfile",
+    "install": "cp \"$RUNNER_TEMP/factory-package/.npmrc\" \"$HOME/.npmrc\" && pnpm install --frozen-lockfile",
     "liveSiteUrl": "https://browser-turbo-controller.vercel.app",
     "browserShards": 4,
     "buildEnv": {
@@ -34,7 +35,7 @@
       "e2e": "pnpm test:e2e",
       "shots": "pnpm shots",
       "audit": "node \"$FACTORY_DIR/scripts/ci/audit.mjs\"",
-      "secrets": "node \"$FACTORY_DIR/scripts/ci/secret-scan.mjs\"",
+      "secrets": "node factory/scripts/ci/secret-scan.mjs",
       "repoChecks": "pnpm check:repo",
       "factoryTests": "pnpm test:factory"
     }

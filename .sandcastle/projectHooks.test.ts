@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { hooksPathFrom, noHooks } from "../factory/.sandcastle/projectHooks.ts";
-import { sandboxEnv } from "../factory/.sandcastle/sandbox.ts";
+import {
+  hooksPathFrom,
+  noHooks,
+} from "../node_modules/@johndowen/software-factory/factory/.sandcastle/projectHooks.ts";
+import { sandboxEnv } from "../node_modules/@johndowen/software-factory/factory/.sandcastle/sandbox.ts";
 import { hooks } from "./project/hooks.ts";
 
 const spotify = (key: string) =>

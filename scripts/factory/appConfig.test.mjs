@@ -4,9 +4,9 @@ import { describe, it } from "node:test";
 import {
   precommitCommands,
   readProjectConfig,
-} from "../../factory/scripts/config/projectConfig.mjs";
-import { shippedFixtureFile } from "../../factory/scripts/factory/tree-test.mjs";
-import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/config/projectConfig.mjs";
+import { shippedFixtureFile } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
+import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/verify-export.mjs";
 
 const config = readProjectConfig("factory.settings.json");
 

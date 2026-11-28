@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { doorOfFiles } from "../../factory/scripts/ci/door.mjs";
+import { doorOfFiles } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/door.mjs";
 import {
   callerText,
   factoryCi,
   pipelineText,
-} from "../../factory/scripts/ci/workflowText.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/workflowText.mjs";
 
 const ci = callerText();
 const factory = factoryCi();

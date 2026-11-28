@@ -30,6 +30,9 @@ importers:
       '@clerk/backend':
         specifier: ^3.29.0
         version: 3.29.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@johndowen/software-factory':
+        specifier: 0.2.0
+        version: 0.2.0
       '@neondatabase/serverless':
         specifier: ^1.2.1
         version: 1.2.1
@@ -627,6 +630,14 @@ packages:
   '@isaacs/fs-minipass@4.0.1':
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
     engines: {node: '>=18.0.0'}
+
+  '@johndowen/software-factory@0.2.0':
+    resolution: {integrity: sha512-qHsUXIAnSPEFyFLok/WjlDXj21XrIXe7LI3VSZ+I6xJArIn/62IVjmkeut4L0plzrKb1FV+I0lj1ZL0WYPLQIg==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.2.0/4a944956010e89b2fe42849d3652017769a9b137}
+    engines: {node: '>=22'}
+    hasBin: true
+    bundledDependencies:
+      - '@ai-hero/sandcastle'
+      - zod
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -2872,6 +2883,8 @@ snapshots:
   '@isaacs/fs-minipass@4.0.1':
     dependencies:
       minipass: 7.1.3
+
+  '@johndowen/software-factory@0.2.0': {}
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

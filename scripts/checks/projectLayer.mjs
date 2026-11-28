@@ -2,11 +2,11 @@ import { join } from "node:path";
 import {
   configProjects,
   platformProblems,
-} from "../../factory/scripts/checks/platforms.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/platforms.mjs";
 import {
   unsafeFindings,
   unsafeProblems,
-} from "../../factory/scripts/checks/unsafe.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/unsafe.mjs";
 import { MATRIX_PATH, matrixProblems } from "../conformance/conformance.mjs";
 import {
   coreEntryPoints,

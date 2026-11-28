@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { renderProjectPrompt } from "../../factory/.sandcastle/promptSlots.ts";
-import { precommitCommands } from "../../factory/scripts/ci/precommit.mjs";
+import { renderProjectPrompt } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/promptSlots.ts";
+import { precommitCommands } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/precommit.mjs";
 import {
   callerText,
   FACTORY_WORKFLOWS,
-} from "../../factory/scripts/ci/workflowText.mjs";
-import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
-import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/workflowText.mjs";
+import { readProjectConfig } from "../../node_modules/@johndowen/software-factory/factory/scripts/config/projectConfig.mjs";
+import { FIXTURE_PROJECT } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
+import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/verify-export.mjs";
 
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
 

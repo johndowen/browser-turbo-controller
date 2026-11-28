@@ -19,7 +19,7 @@ Features are built by the Sandcastle factory, not by hand. Tickets and specs liv
 
 ## Owner rules
 
-Every rule the owner has given an agent lives here or in a check, never only in session memory. The rules for every project ship with the factory and are written once in `factory/OWNER_RULES.md`; `factory/scripts/checks/guardrails.json` links each to its check or its reason. The rules below are this project's own; `docs/owner-rules.md` lists each rule and where it lives, and `scripts/checks/guardrails.json` links each to its check or its reason.
+Every rule the owner has given an agent lives here or in a check, never only in session memory. The rules for every project ship with the factory and are written once in `node_modules/@johndowen/software-factory/factory/OWNER_RULES.md`; `node_modules/@johndowen/software-factory/factory/scripts/checks/guardrails.json` links each to its check or its reason. The rules below are this project's own; `docs/owner-rules.md` lists each rule and where it lives, and `scripts/checks/guardrails.json` links each to its check or its reason.
 
 - **Only a lookup-only Spotify app's values may be passed to factory sandboxes.** `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` must belong to a dedicated app that can only read the public catalogue, never a Rider or account app.
 - **The Ride File is an append-only log and riding never waits on the network.** Never mutate or rewrite stored Ride lines; starting, riding and finishing a Ride need no sign-in, network or server.

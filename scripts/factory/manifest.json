@@ -1216,6 +1216,10 @@
       "class": "project",
       "reason": "moved out of the factory: tests this app's own data, vendors or wiring (#853)"
     },
+    "scripts/ci/pinnedFactory.test.mjs": {
+      "class": "project",
+      "reason": "tests this app's own pin of the factory package (#877)"
+    },
     "scripts/ci/pipeline.test.mjs": {
       "class": "project",
       "reason": "moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860)"
@@ -1255,6 +1259,10 @@
     "scripts/conformance/matrix.json": {
       "class": "project",
       "reason": "conformance of the extraction spec belongs to the project that extracts the factory (#857)"
+    },
+    "scripts/dead-code.mjs": {
+      "class": "project",
+      "reason": "this app's own knip run, because the package report looks for knip inside the package (#877)"
     },
     "scripts/dev-lan.mjs": {
       "class": "project",

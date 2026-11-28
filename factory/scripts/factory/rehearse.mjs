@@ -540,9 +540,10 @@ export function installTarball({ tarball, project, run = sh }) {
     throw new Error(`installing the tarball failed:\n${r.out.slice(-2000)}`);
 }
 
-function linkEntries(from, to) {
+function linkEntries(from, to, skip = () => false) {
   mkdirSync(to, { recursive: true });
-  for (const e of readdirSync(from)) symlinkSync(join(from, e), join(to, e));
+  for (const e of readdirSync(from))
+    if (!skip(e)) symlinkSync(join(from, e), join(to, e));
 }
 
 export function linkInstalled({ appModules, from, target, name }) {
@@ -550,12 +551,21 @@ export function linkInstalled({ appModules, from, target, name }) {
   for (const e of readdirSync(appModules)) {
     if (e === ".bin") continue;
     const src = join(appModules, e);
-    if (e.startsWith("@")) linkEntries(src, join(target, "node_modules", e));
+    if (e.startsWith("@"))
+      linkEntries(
+        src,
+        join(target, "node_modules", e),
+        (child) => `${e}/${child}` === name,
+      );
     else symlinkSync(src, join(target, "node_modules", e));
   }
   mkdirSync(join(target, "node_modules/.bin"), { recursive: true });
   if (existsSync(join(appModules, ".bin")))
-    linkEntries(join(appModules, ".bin"), join(target, "node_modules/.bin"));
+    linkEntries(
+      join(appModules, ".bin"),
+      join(target, "node_modules/.bin"),
+      (bin) => bin === "factory",
+    );
   const dest = installedDir(target, name);
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(installedDir(from, name), dest, { recursive: true });

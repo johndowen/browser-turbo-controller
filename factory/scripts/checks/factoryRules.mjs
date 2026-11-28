@@ -43,7 +43,7 @@ export function adrFolderProblems(paths) {
 export function adrMentionProblems(file, text) {
   const problems = [];
   text.split("\n").forEach((line, index) => {
-    if (/\bADRs? ?\d{2,4}\b|\/adr\b|\badr\/\d{4}/.test(line)) {
+    if (/\bADRs? ?\d{2,4}\b|[/]adr\b|\badr[/]\d{4}/.test(line)) {
       problems.push(
         `${file}:${index + 1}: points at an ADR; ADRs are not kept. State the rule or name its check instead.`,
       );

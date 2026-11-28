@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { CHECKS } from "../../factory/scripts/ci/checks.mjs";
+import { CHECKS } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/checks.mjs";
 import {
   callerText,
   factoryCi,
-} from "../../factory/scripts/ci/workflowText.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/workflowText.mjs";
 
 const ci = factoryCi();
 const caller = callerText();

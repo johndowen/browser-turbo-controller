@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { repoFootprint } from "../../factory/scripts/checks/footprint.mjs";
-import { doorOfFiles } from "../../factory/scripts/ci/door.mjs";
+import { repoFootprint } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/footprint.mjs";
+import { doorOfFiles } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/door.mjs";
 
 describe("this project's door rules, read from factory.settings.json", () => {
   it("decides the hosting and sign-in files one-way, as before the rules moved", () => {

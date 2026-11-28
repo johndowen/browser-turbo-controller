@@ -16,8 +16,10 @@ import { describe, it } from "node:test";
 
 const FACTORY =
   process.env.FACTORY_BIN_UNDER_TEST ??
-  new URL("../../factory/scripts/factory/factory.mjs", import.meta.url)
-    .pathname;
+  new URL(
+    "../../node_modules/@johndowen/software-factory/factory/scripts/factory/factory.mjs",
+    import.meta.url,
+  ).pathname;
 const CLEAN_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
@@ -339,7 +341,10 @@ describe("the other verbs do what the scripts did", () => {
   });
   it("ship never pushes main and decides the door from the diff", () => {
     const src = readFileSync(
-      join(import.meta.dirname, "../../factory/scripts/factory/ship.mjs"),
+      join(
+        import.meta.dirname,
+        "../../node_modules/@johndowen/software-factory/factory/scripts/factory/ship.mjs",
+      ),
       "utf8",
     );
     assert.match(src, /HEAD:refs\/heads\/\$\{branch\}/);
@@ -419,7 +424,9 @@ describe("one command, nothing host specific", () => {
 describe("factory logs verb and status age", () => {
   it("prints the log and reports the age of the newest progress line", async () => {
     const { appendFactoryLog, newestProgressAgeSeconds, readFactoryLog } =
-      await import("../../factory/scripts/factory/factorylog.mjs");
+      await import(
+        "../../node_modules/@johndowen/software-factory/factory/scripts/factory/factorylog.mjs"
+      );
     const file = join(mkdtempSync(join(tmpdir(), "flog-")), "f.log");
     appendFactoryLog({ type: "start", step: "implementer", ticket: "1" }, file);
     appendFactoryLog(
@@ -455,7 +462,7 @@ describe("factory logs verb and status age", () => {
     });
     await new Promise((r) => setTimeout(r, 500));
     const { appendFactoryLog } = await import(
-      "../../factory/scripts/factory/factorylog.mjs"
+      "../../node_modules/@johndowen/software-factory/factory/scripts/factory/factorylog.mjs"
     );
     appendFactoryLog({ type: "output", step: "x", text: "later" }, file);
     await new Promise((r) => setTimeout(r, 1000));
@@ -468,7 +475,10 @@ describe("factory package layout", () => {
   it("the shared helper sits beside the verbs inside the package", () => {
     assert.ok(
       existsSync(
-        new URL("../../factory/scripts/factory/lib.mjs", import.meta.url),
+        new URL(
+          "../../node_modules/@johndowen/software-factory/factory/scripts/factory/lib.mjs",
+          import.meta.url,
+        ),
       ),
     );
     assert.ok(!existsSync(new URL("./lib.mjs", import.meta.url)));

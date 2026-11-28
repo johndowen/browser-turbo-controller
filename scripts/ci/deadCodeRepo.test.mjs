@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { pipelineText } from "../../factory/scripts/ci/workflowText.mjs";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
+import { pipelineText } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/workflowText.mjs";
+import { FIXTURE_PROJECT } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
 
 describe("the repository's own dead-code check", () => {
   it("is part of pnpm check and fails when it finds dead code", () => {

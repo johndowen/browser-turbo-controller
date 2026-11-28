@@ -12,7 +12,7 @@ import {
   summaryLines,
   tokensOfIterations,
   totalsFor,
-} from "../factory/.sandcastle/agentRuns.ts";
+} from "../node_modules/@johndowen/software-factory/factory/.sandcastle/agentRuns.ts";
 
 const run = (over: Partial<AgentRun>): AgentRun => ({
   ticket: "1",

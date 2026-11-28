@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
+import { FIXTURE_PROJECT } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
 
 const readme = readFileSync("scripts/factory/README.md", "utf8");
 

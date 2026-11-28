@@ -1,8 +1,8 @@
 import {
   factoryPackageEnv,
   readTokenFromEnvFile,
-} from "../../factory/.sandcastle/factoryPackage.ts";
-import type { ProjectHooks } from "../../factory/.sandcastle/projectHooks.ts";
+} from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/factoryPackage.ts";
+import type { ProjectHooks } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/projectHooks.ts";
 import { spotifyEnv } from "./spotifyEnv.ts";
 
 export const hooks: ProjectHooks = {

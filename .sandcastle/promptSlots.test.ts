@@ -9,7 +9,7 @@ import {
   renderAllPrompts,
   renderProjectPrompt,
   renderPrompt,
-} from "../factory/.sandcastle/promptSlots.ts";
+} from "../node_modules/@johndowen/software-factory/factory/.sandcastle/promptSlots.ts";
 
 function fixtureProject(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "slots-"));

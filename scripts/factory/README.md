@@ -405,7 +405,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `lefthook.yml`                                                              | factory process only                                                     |
 | `patches/@ai-hero__sandcastle@0.14.0.patch`                                 | factory process only                                                     |
 
-#### project (175)
+#### project (177)
 
 | File                                                      | Reason                                                                                               |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -481,6 +481,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/ci/door.project.test.mjs`                        | moved out of the factory: tests this app's own data, vendors or wiring (#853)                        |
 | `scripts/ci/knipConfig.test.mjs`                          | moved out of the factory: tests this app's own dead-code folders (#853)                              |
 | `scripts/ci/liveCheckRemoved.test.mjs`                    | moved out of the factory: tests this app's own data, vendors or wiring (#853)                        |
+| `scripts/ci/pinnedFactory.test.mjs`                       | tests this app's own pin of the factory package (#877)                                               |
 | `scripts/ci/pipeline.test.mjs`                            | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/ci/repoChecks.test.mjs`                          | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/ci/secretConfig.test.mjs`                        | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
@@ -490,6 +491,7 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `scripts/conformance/conformance.mjs`                     | conformance of the extraction spec belongs to the project that extracts the factory (#857)           |
 | `scripts/conformance/conformance.test.mjs`                | conformance of the extraction spec belongs to the project that extracts the factory (#857)           |
 | `scripts/conformance/matrix.json`                         | conformance of the extraction spec belongs to the project that extracts the factory (#857)           |
+| `scripts/dead-code.mjs`                                   | this app's own knip run, because the package report looks for knip inside the package (#877)         |
 | `scripts/dev-lan.mjs`                                     | belongs to the app's own product and delivery                                                        |
 | `scripts/factory/appConfig.test.mjs`                      | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |
 | `scripts/factory/readmeDocs.test.mjs`                     | moved out of the factory: tests this app's own files, so it cannot run in the standalone tree (#860) |

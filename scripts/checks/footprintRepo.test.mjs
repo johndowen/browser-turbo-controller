@@ -5,8 +5,8 @@ import {
   boundaryFiles,
   footprintProblems,
   repoFootprint,
-} from "../../factory/scripts/checks/footprint.mjs";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/footprint.mjs";
+import { FIXTURE_PROJECT } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/tree-test.mjs";
 
 describe("the factory boundary of this repository", () => {
   const real = JSON.parse(

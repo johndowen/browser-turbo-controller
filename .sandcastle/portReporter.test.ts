@@ -6,7 +6,7 @@ import {
   type ReporterDeps,
   TICKET_FIELDS,
   type TicketRecord,
-} from "../factory/.sandcastle/portReporter.ts";
+} from "../node_modules/@johndowen/software-factory/factory/.sandcastle/portReporter.ts";
 
 type Body = {
   identifier: string;
@@ -261,7 +261,7 @@ describe("Port reporter", () => {
   it("A test shows every field the reporter sends is declared in the configuration and the apply command reports kept formats", async () => {
     const { readFileSync } = await import("node:fs");
     const { keptFormatNotes } = await import(
-      "../factory/scripts/port/apply.mjs"
+      "../node_modules/@johndowen/software-factory/factory/scripts/port/apply.mjs"
     );
     const cfg = JSON.parse(
       readFileSync(

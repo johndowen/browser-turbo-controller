@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { gateTextProblems } from "../../factory/scripts/checks/gateRules.mjs";
+import { gateTextProblems } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/gateRules.mjs";
 
 describe("gateTextProblems", () => {
   it("fails a gate that matches a phrase in text", () => {
