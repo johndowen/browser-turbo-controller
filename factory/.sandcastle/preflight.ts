@@ -12,6 +12,7 @@ import {
   lookupPullRequest,
   mergedProblem,
 } from "./branchPullRequest.ts";
+import { pinsFactoryPackage, readTokenProblem } from "./factoryPackage.ts";
 import { groupingProblems } from "./grouping.ts";
 import { configuredFilter, filterProblem, laneProblem } from "./readyFilter.ts";
 import {
@@ -50,6 +51,7 @@ export interface Facts {
   groupingProblems?: string[];
   pullRequest?: BranchPullRequest | null;
   mainEnvPath?: string;
+  readTokenProblem?: string | null;
 }
 
 export function linkAdvice(mainEnvPath: string | undefined): string {
@@ -156,6 +158,7 @@ export function problemsFor(facts: Facts, image: string): string[] {
   if (facts.filterProblem) problems.push(facts.filterProblem);
   if (facts.laneProblem) problems.push(facts.laneProblem);
   problems.push(...(facts.groupingProblems ?? []));
+  if (facts.readTokenProblem) problems.push(facts.readTokenProblem);
   const merged = mergedProblem(facts.branch, facts.pullRequest);
   if (merged) problems.push(merged);
   return problems;
@@ -370,6 +373,14 @@ export async function preflight(image: string): Promise<string[]> {
     groupingProblems: groupedTicketProblems(branch, env),
     pullRequest: lookupPullRequest(branch, env.GH_TOKEN),
     mainEnvPath: mainEnvWithWhatIsMissing(env),
+    readTokenProblem: readTokenProblem(
+      pinsFactoryPackage(
+        readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+        readPackageConfig(),
+      ),
+      env.FACTORY_READ_TOKEN,
+      packageName(readPackageConfig() ?? { scope: "", registry: "" }),
+    ),
     ...sandboxFacts(sandbox, image),
   };
   return problemsFor(facts, image);

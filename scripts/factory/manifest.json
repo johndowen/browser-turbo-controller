@@ -240,6 +240,14 @@
       "class": "factory",
       "reason": "factory process only"
     },
+    "factory/.sandcastle/factoryPackage.test.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/.sandcastle/factoryPackage.ts": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
     "factory/.sandcastle/factorySetting.ts": {
       "class": "factory",
       "reason": "factory process only"
@@ -712,14 +720,6 @@
       "class": "factory",
       "reason": "factory process only"
     },
-    "factory/scripts/ci/upgrade.test.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
-    "factory/scripts/ci/upgrade.mjs": {
-      "class": "factory",
-      "reason": "factory process only"
-    },
     "factory/scripts/ci/fixtures/other-project/factory.settings.json": {
       "class": "factory",
       "reason": "factory process only"
@@ -765,6 +765,14 @@
       "reason": "factory process only"
     },
     "factory/scripts/ci/standaloneWorkflows.test.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/upgrade.mjs": {
+      "class": "factory",
+      "reason": "factory process only"
+    },
+    "factory/scripts/ci/upgrade.test.mjs": {
       "class": "factory",
       "reason": "factory process only"
     },
