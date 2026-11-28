@@ -896,5 +896,22 @@ describe("the installed factory package declares and carries what it needs", () 
     const out = loop.stdout + loop.stderr;
     assert.doesNotMatch(out, /ENOENT|factory\.settings\.json/);
     assert.match(out, /preflight:/, "the loop reached its start-up checks");
+
+    const script = join(work, "render.ts");
+    writeFileSync(
+      script,
+      `import { renderProjectPrompt } from ${JSON.stringify(join(pkgDir, "factory/.sandcastle/promptSlots.ts"))};
+console.log(JSON.stringify(["plan", "merge"].map((n) => renderProjectPrompt(n as "plan" | "merge"))));
+`,
+    );
+    const rendered = sh(join(modulesDir, ".bin/tsx"), [script]);
+    assert.equal(rendered.status, 0, rendered.stderr);
+    const [plan, merge] = JSON.parse(rendered.stdout);
+    const planCmd = plan.match(/!`bash (\S+)`/)?.[1];
+    const mergeCmd = merge.match(/node (\S+stream-run\.mjs)/)?.[1];
+    for (const path of [planCmd, mergeCmd]) {
+      assert.ok(path && !path.startsWith("factory/"), `prompt path ${path}`);
+      assert.ok(existsSync(join(project, path)), `${path} exists in project`);
+    }
   });
 });

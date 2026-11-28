@@ -284,6 +284,7 @@ export const factoryChecks = [
   {
     name: "factory-manifest",
     run: (ctx) =>
+      ctx.exists("factory") &&
       ctx.exists("scripts/factory/manifest.json") &&
       ctx.exists("scripts/factory/README.md")
         ? factoryManifestProblems()
