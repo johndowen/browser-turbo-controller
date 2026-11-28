@@ -20,6 +20,7 @@ const SKIPPED_DIRS = new Set([
 ]);
 
 function listFiles(root, ignored) {
+  if (!existsSync(root)) return [];
   return readdirSync(root, { withFileTypes: true })
     .flatMap((entry) => {
       const path = root === "." ? entry.name : `${root}/${entry.name}`;

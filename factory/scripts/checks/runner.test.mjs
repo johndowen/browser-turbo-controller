@@ -139,4 +139,34 @@ describe("check runner layers", () => {
       process.chdir(here);
     }
   });
+
+  it("lists a folder that does not exist as no files", () => {
+    const dir = mkdtempSync(join(tmpdir(), "missing-"));
+    const here = process.cwd();
+    process.chdir(dir);
+    try {
+      assert.deepEqual(createContext([]).list("factory"), []);
+    } finally {
+      process.chdir(here);
+    }
+  });
+
+  it("runs the factory-manifest check only where the factory's own source is", () => {
+    const dir = mkdtempSync(join(tmpdir(), "no-factory-"));
+    for (const path of [
+      "scripts/factory/manifest.json",
+      "scripts/factory/README.md",
+    ]) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), "{}");
+    }
+    const here = process.cwd();
+    process.chdir(dir);
+    try {
+      const check = factoryChecks.find((c) => c.name === "factory-manifest");
+      assert.deepEqual(check.run(createContext([])), []);
+    } finally {
+      process.chdir(here);
+    }
+  });
 });

@@ -6,7 +6,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { factoryFile } from "../scripts/packageRoot.mjs";
+import { factoryFile, factoryRel } from "../scripts/packageRoot.mjs";
 
 export const PROMPT_NAMES = [
   "plan",
@@ -23,6 +23,7 @@ const SLOT_DIR = ".sandcastle/project/prompts";
 const RENDERED_DIR = ".sandcastle/rendered";
 
 const SLOT_MARKER = /\[\[slot:([a-z_]+)\]\]/g;
+const FACTORY_PATH = /\[\[factory:([^\]\s]+)\]\]/g;
 const SLOT_FILE = /^([a-z_]+)\.md$/;
 
 export function promptPath(name: PromptName): string {
@@ -49,7 +50,8 @@ export function renderPrompt(
       new RegExp(`^${SLOT_MARKER.source}\\n`, "gm"),
       (_, slot: string) => (slot in slots ? `${slots[slot]}\n` : ""),
     )
-    .replace(SLOT_MARKER, (_, slot: string) => slots[slot] ?? "");
+    .replace(SLOT_MARKER, (_, slot: string) => slots[slot] ?? "")
+    .replace(FACTORY_PATH, (_, path: string) => factoryRel(path));
 }
 
 function readSlots(name: string, slotRoot: string): Record<string, string> {
