@@ -97,6 +97,14 @@ export function expectedJobs(scope) {
   ];
 }
 
+export function gateScope([app, factory, browser]) {
+  return {
+    app: app === "true",
+    factory: factory === "true",
+    browser: browser ? browser === "true" : app === "true",
+  };
+}
+
 export function gateProblems(scope, results) {
   const problems = [];
   const expected = new Set(expectedJobs(scope));
@@ -143,11 +151,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const s = scopeOfFiles(files);
     console.log(`factory=${s.factory}\napp=${s.app}\nbrowser=${s.browser}`);
   } else if (cmd === "gate") {
-    const scope = {
-      app: rest[0] === "true",
-      factory: rest[1] === "true",
-      browser: rest[2] === "true",
-    };
+    const scope = gateScope(rest);
     const needs = JSON.parse(process.env.NEEDS ?? "{}");
     const results = Object.fromEntries(
       Object.entries(needs).map(([k, v]) => [k, v.result]),

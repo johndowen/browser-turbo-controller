@@ -11,6 +11,7 @@ import {
   expectedJobs,
   FACTORY_JOBS,
   gateProblems,
+  gateScope,
   scopeOfFiles,
 } from "./scope.mjs";
 import { pipelineText } from "./workflowText.mjs";
@@ -131,6 +132,13 @@ describe("browser scope comes from the project config", () => {
 });
 
 describe("All checks passed", () => {
+  it("a missing or empty browser value follows the app value", () => {
+    assert.equal(gateScope(["true", "false"]).browser, true);
+    assert.equal(gateScope(["true", "false", ""]).browser, true);
+    assert.equal(gateScope(["false", "true", ""]).browser, false);
+    assert.equal(gateScope(["true", "true", "false"]).browser, false);
+  });
+
   it("is the always-run gate and passes when every expected job succeeded", () => {
     assert.match(ci, /gate:[\s\S]*?if: \$\{\{ always\(\) \}\}/);
     const s = { factory: true, app: false, browser: false };
