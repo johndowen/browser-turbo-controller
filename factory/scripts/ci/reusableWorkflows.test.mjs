@@ -188,3 +188,22 @@ describe("a fixture project with different commands", () => {
 it("stands alone: the tree tests run against a shipped fixture project", () => {
   assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });
+
+describe("the project install can read the factory package", () => {
+  for (const name of ["factory-ci.yml", "deploy.yml", "factory-gardener.yml"]) {
+    it(`${name} logs in to the registry before every project install, without echoing the token`, () => {
+      const yml = text(name);
+      const jobs = yml.split(/\n(?= {2}[\w-]+:\n)/);
+      for (const job of jobs) {
+        const install = job.search(/run: \$\{\{ fromJSON\(.*\)\.install \}\}/);
+        if (install === -1) continue;
+        const login = job.indexOf('>> "$HOME/.npmrc"');
+        assert.ok(
+          login !== -1 && login < install,
+          `${name}: a job installs the project with no registry login before it`,
+        );
+      }
+      assert.doesNotMatch(yml, /echo[^\n]*\$\{?FACTORY_PACKAGES_TOKEN/);
+    });
+  }
+});

@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { rehearse } from "../factory/rehearse.mjs";
 import { securityOwnerProblem } from "../factory/settings.mjs";
-import { factoryRel } from "../packageRoot.mjs";
+import { factoryFile, factoryRel } from "../packageRoot.mjs";
 import { boundaryProblems } from "./boundaryRules.mjs";
 import { CALLER_FILES, callPathProblems } from "./callPaths.mjs";
 import { commentProblems } from "./comments.mjs";
@@ -29,7 +30,11 @@ import {
 import { pushProblems } from "./pushRules.mjs";
 import { referenceProblems } from "./references.mjs";
 import { changedSince, rehearsalProblems } from "./rehearsalCheck.mjs";
-import { missingCheckProblems, requiredChecksOf } from "./requiredChecks.mjs";
+import {
+  missingCheckProblems,
+  requiredChecksOf,
+  withCalledWorkflows,
+} from "./requiredChecks.mjs";
 import { secretRuleProblems } from "./secretRules.mjs";
 
 export const factoryChecks = [
@@ -254,7 +259,17 @@ export const factoryChecks = [
       const workflows = Object.fromEntries(
         ctx.list(dir).map((f) => [f.split("/").pop(), ctx.read(f)]),
       );
-      return missingCheckProblems(required, workflows);
+      const readPackageCopy = (name) => {
+        try {
+          return readFileSync(factoryFile(".github/workflows", name), "utf8");
+        } catch {
+          return null;
+        }
+      };
+      return missingCheckProblems(
+        required,
+        withCalledWorkflows(workflows, readPackageCopy),
+      );
     },
   },
   {
