@@ -96,7 +96,7 @@ Two jobs, each its own result on GitHub:
 
 ## Production
 
-Production is deployed from `main` by one workflow run. A push to `main` runs `.github/workflows/ci.yml` (named "CI and deploy"): the full CI first, then, only if every check passed, `.github/workflows/deploy.yml` builds with the Vercel CLI (`production-build`), and the `deploy` job downloads that build and runs `vercel deploy --prebuilt --prod`; then the smoke check (`factory/scripts/ci/smoke-check.mjs`) fetches the live site, fails if it does not answer successfully within 15 seconds, and, when the site exposes `/version.json` with a `commit`, fails if that is not the deployed commit. The run fails if any of those fail, so its result is the deploy's real result. A red `main` never reaches production. Pushes to `main` run one at a time and are never cancelled, so two quick merges deploy in order; the deploy job also runs in the `production-deploy` group, one at a time.
+Production is deployed from `main` by one workflow run. A push to `main` runs `.github/workflows/ci.yml` (named "CI and deploy"): the full CI first, then, only if every check passed, `.github/workflows/deploy.yml` builds with the Vercel CLI (`production-build`), and the `deploy` job downloads that build and runs `vercel deploy --prebuilt --prod`; then the smoke check (the factory's smoke-check workflow) fetches the live site, fails if it does not answer successfully within 15 seconds, and, when the site exposes `/version.json` with a `commit`, fails if that is not the deployed commit. The run fails if any of those fail, so its result is the deploy's real result. A red `main` never reaches production. Pushes to `main` run one at a time and are never cancelled, so two quick merges deploy in order; the deploy job also runs in the `production-deploy` group, one at a time.
 
 To redeploy an earlier commit of `main`: Actions, "CI and deploy", Run workflow on `main`, and paste the commit hash into `sha` (or `gh workflow run ci.yml --ref main -f sha=<commit>`). It runs the full CI on that commit and refuses a commit that is not on `main`.
 
@@ -107,12 +107,6 @@ Accounts stay off until the Owner sets them up: create a Clerk project (Google a
 The Clerk calls are pinned by a contract test (`packages/web/src/clerkContract.test.ts`) that runs in the normal tests with no network and no Clerk key, from recorded responses in `packages/web/src/clerkRecorded/responses.json`. To refresh the recorded responses by hand, make each call (sign-up, code request, code submission, a wrong code, a rejected request) against a Clerk development instance with a `+clerk_test` address and code 424242, copy the JSON Clerk returns into that file, and run `pnpm test`.
 
 To see which commit is in production, open the latest production deployment in Vercel.
-
-## Releasing the factory package
-
-The factory prepares a release pull request on a `release/v<version>` branch: the version bump (patch for fixes, minor when a merged ticket is labelled `enhancement`, major when one is labelled `breaking`) and release notes that list the merged tickets and say "Safe to take" or "Needs a project change" (a `breaking` or `needs-project-change` ticket). The notes name no Rider and no secret. **Only the owner merges the release pull request.** Publishing cannot be undone, so it is a one-way door.
-
-After the merge, `.github/workflows/factory-publish.yml` publishes the private package to GitHub Packages (`https://npm.pkg.github.com`, scope the owner's lowercase login) and tags the version. It runs only for a merged `release/` pull request, only from the default branch, only while the repository is private, and uses only the built-in workflow token with package write permission: no stored publish secret. Every other change publishes and tags nothing. A manual run defaults to a dry run, which packs the package and publishes nothing. Code: `factory/scripts/publish/publish.mjs`, tested in `publish.test.mjs`.
 
 ## Checks and the pre-commit hook
 

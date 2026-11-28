@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { renderProjectPrompt } from "../../factory/.sandcastle/promptSlots.ts";
-import { precommitCommands } from "../../factory/scripts/ci/precommit.mjs";
-import {
-  callerText,
-  FACTORY_WORKFLOWS,
-} from "../../factory/scripts/ci/workflowText.mjs";
-import { readProjectConfig } from "../../factory/scripts/config/projectConfig.mjs";
-import { FIXTURE_PROJECT } from "../../factory/scripts/factory/tree-test.mjs";
-import { stepsFor } from "../../factory/scripts/factory/verify-export.mjs";
+import { renderProjectPrompt } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/promptSlots.ts";
+import { precommitCommands } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/precommit.mjs";
+import { readProjectConfig } from "../../node_modules/@johndowen/software-factory/factory/scripts/config/projectConfig.mjs";
+import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory/scripts/factory/verify-export.mjs";
 
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
 
@@ -26,60 +21,61 @@ describe("this project's pipeline and workflows", () => {
 
   it("is defined once, in door.mjs, and no workflow holds a copy", () => {
     assert.match(
-      readFileSync("factory/scripts/ci/door.mjs", "utf8"),
+      readFileSync(
+        "node_modules/@johndowen/software-factory/factory/scripts/ci/door.mjs",
+        "utf8",
+      ),
       /const ONE_WAY_RULES/,
     );
-    const all = [
-      "ci.yml",
-      "deploy.yml",
-      "pr-body.yml",
-      "gardener.yml",
-      ...FACTORY_WORKFLOWS,
-    ]
+    const all = ["ci.yml", "deploy.yml", "pr-body.yml", "gardener.yml"]
       .map(text)
       .join("\n");
     assert.doesNotMatch(all, /ONE_WAY_RULES|migrations\?|one-way/);
   });
 
-  it("this repository calls the factory's shared workflows by the pinned release, the smoke check by local path, each with its config", () => {
-    const callers = [
-      callerText(),
-      text("pr-body.yml"),
-      text("gardener.yml"),
-    ].join("\n");
-    const pinned = FACTORY_WORKFLOWS.filter((n) => n !== "factory-smoke.yml");
-    for (const name of pinned)
-      assert.match(
-        callers,
-        new RegExp(
-          `uses: johndowen/software-factory/\\.github/workflows/${name.replace(".", "\\.")}@v\\d+\\.\\d+\\.\\d+\\n`,
-        ),
-        `${name} is not called by a pinned release`,
-      );
-    const refs = new Set(
-      [
-        ...callers.matchAll(
-          /software-factory\/\.github\/workflows\/\S+@(\S+)/g,
-        ),
-      ].map((m) => m[1]),
+  it("the package, the config and every workflow call name one exact released version", () => {
+    const wanted = JSON.parse(readFileSync("factory.settings.json", "utf8"))
+      .factoryPackage.version;
+    assert.match(
+      wanted,
+      /^\d+\.\d+\.\d+$/,
+      "the config names an exact version",
     );
-    assert.equal(refs.size, 1, "all calls name the same release");
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.equal(
-      (callers.match(/uses: \.\/\.github\/workflows\//g) ?? []).length,
-      2,
-      "only deploy and smoke stay local",
+      pkg.devDependencies["@johndowen/software-factory"] ??
+        pkg.dependencies["@johndowen/software-factory"],
+      wanted,
     );
-    assert.ok(callers.includes("uses: ./.github/workflows/factory-smoke.yml"));
-    assert.equal(
-      (callers.match(/config: factory\.settings\.json/g) ?? []).length,
-      5,
-    );
+    const callers = ["ci.yml", "pr-body.yml", "gardener.yml"]
+      .map(text)
+      .join("\n");
+    const tags = [
+      ...callers.matchAll(/software-factory\/\.github\/workflows\/\S+@(\S+)/g),
+    ].map((m) => m[1]);
+    assert.ok(tags.length >= 4, "ci, smoke, pr-body and gardener are called");
+    assert.deepEqual([...new Set(tags)], [`v${wanted}`]);
     assert.match(text("deploy.yml"), /workflow_call:[\s\S]*config:/);
-    assert.match(text("deploy.yml"), /ci\)\.install/);
+  });
+
+  it("no command, hook, check or workflow runs anything from a factory/ folder of this repository", () => {
+    const workflows = readdirSync(".github/workflows").map(text);
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    const places = [
+      ...workflows,
+      readFileSync("lefthook.yml", "utf8"),
+      readFileSync("knip.json", "utf8"),
+      readFileSync("factory.settings.json", "utf8"),
+      ...Object.values(pkg.scripts),
+    ];
+    const local = /(?<![\w@/.-])(?:\.\/)?factory\/(?:scripts|\.sandcastle)/;
+    for (const place of places) assert.doesNotMatch(place, local);
+    assert.equal(existsSync("factory"), false);
+    assert.equal(existsSync(".sandcastle/main.ts"), false);
   });
 
   it("runs only the half a change touches", () => {
-    const f = precommitCommands(["factory/.sandcastle/loop.ts"]);
+    const f = precommitCommands(["docs/owner-rules.md"]);
     assert.ok(f.includes("pnpm test:factory"));
     assert.ok(!f.includes("pnpm test:coverage"));
     const a = precommitCommands(["src/ui/a.ts"]);
@@ -89,8 +85,4 @@ describe("this project's pipeline and workflows", () => {
       precommitCommands(["pnpm-lock.yaml"]).includes("pnpm test:factory"),
     );
   });
-});
-
-it("stands alone: the tree tests run against a shipped fixture project", () => {
-  assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });

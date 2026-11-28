@@ -3,7 +3,8 @@
   "engine": ">=0.0.0",
   "factoryPackage": {
     "scope": "@johndowen",
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://npm.pkg.github.com",
+    "version": "0.2.1"
   },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",

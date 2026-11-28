@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { sandboxEnv } from "../../factory/.sandcastle/sandbox.ts";
-import { trackedFiles } from "../../factory/.sandcastle/trackedFiles.ts";
+import { sandboxEnv } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/sandbox.ts";
+import { trackedFiles } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/trackedFiles.ts";
 import { lookupTrack } from "../../scripts/spotify-lookup.mjs";
 import { spotifyEnv } from "./spotifyEnv.ts";
 
