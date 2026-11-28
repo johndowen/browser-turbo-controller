@@ -74,3 +74,18 @@ export function readTokenFromEnvFile(
     ? settingFrom(readFileSync(file, "utf8"), READ_TOKEN_KEY)
     : undefined;
 }
+
+export function readTokenProblemForProject(
+  token: string | undefined,
+): string | null {
+  const config = readPackageConfig();
+  const packageJson = readFileSync(
+    new URL("../../package.json", import.meta.url),
+    "utf8",
+  );
+  return readTokenProblem(
+    pinsFactoryPackage(packageJson, config),
+    token,
+    config ? packageName(config) : undefined,
+  );
+}
