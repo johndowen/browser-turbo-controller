@@ -108,6 +108,12 @@ The Clerk calls are pinned by a contract test (`packages/web/src/clerkContract.t
 
 To see which commit is in production, open the latest production deployment in Vercel.
 
+## Releasing the factory package
+
+The factory prepares a release pull request on a `release/v<version>` branch: the version bump (patch for fixes, minor when a merged ticket is labelled `enhancement`, major when one is labelled `breaking`) and release notes that list the merged tickets and say "Safe to take" or "Needs a project change" (a `breaking` or `needs-project-change` ticket). The notes name no Rider and no secret. **Only the owner merges the release pull request.** Publishing cannot be undone, so it is a one-way door.
+
+After the merge, `.github/workflows/factory-publish.yml` publishes the private package to GitHub Packages (`https://npm.pkg.github.com`, scope the owner's lowercase login) and tags the version. It runs only for a merged `release/` pull request, only from the default branch, only while the repository is private, and uses only the built-in workflow token with package write permission: no stored publish secret. Every other change publishes and tags nothing. A manual run defaults to a dry run, which packs the package and publishes nothing. Code: `factory/scripts/publish/publish.mjs`, tested in `publish.test.mjs`.
+
 ## Checks and the pre-commit hook
 
 `pnpm check` runs the type check, Biome and the tests, and fails if any fail. A lefthook pre-commit hook runs it before every commit; it installs itself on `pnpm install` (via `prepare`, which never fails the install). Skip it in an emergency with `git commit --no-verify`.

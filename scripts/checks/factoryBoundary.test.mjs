@@ -9,6 +9,7 @@ const FIXED_LOCATION = new Set([
   ".github/workflows/factory-gardener.yml",
   ".github/workflows/factory-smoke.yml",
   ".github/workflows/factory-pr-body.yml",
+  ".github/workflows/factory-publish.yml",
   ".sandcastle/main.ts",
   "lefthook.yml",
   "patches/@ai-hero__sandcastle@0.14.0.patch",
