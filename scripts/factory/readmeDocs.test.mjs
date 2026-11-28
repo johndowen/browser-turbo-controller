@@ -19,6 +19,12 @@ describe("this project's factory README and instructions", () => {
     );
   });
 
+  it("describes how to upgrade the pinned factory version", () => {
+    assert.match(readme, /## Upgrading the factory/);
+    assert.match(readme, /one change/);
+    assert.match(readme, /refuses to start/);
+  });
+
   it("names the per-step watchdog settings", () => {
     assert.match(readme, /FACTORY_SILENCE_SECONDS_IMPLEMENTER/);
     assert.match(readme, /FACTORY_MAX_SECONDS_RED_TEST/);
