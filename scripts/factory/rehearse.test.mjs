@@ -882,6 +882,11 @@ describe("the installed factory package declares and carries what it needs", () 
 
     const checks = sh("node", [join(pkgDir, "factory/scripts/checks/run.mjs")]);
     assert.doesNotMatch(checks.stderr, /ENOENT|\n\s+at /);
+    assert.doesNotMatch(
+      checks.stdout + checks.stderr,
+      /factory\/\.sandcastle\/\S+\.test\.ts|manifest\.json|story-\d+|decision-/,
+      "no check demands a factory source file",
+    );
 
     if (!spawnSync("gitleaks", ["version"], { stdio: "ignore" }).error) {
       const secrets = sh("node", [
