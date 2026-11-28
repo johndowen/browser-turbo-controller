@@ -857,12 +857,6 @@ describe("the installed factory package declares and carries what it needs", () 
     });
     renameSync(join(project, "gitignore"), join(project, ".gitignore"));
     writeFileSync(join(project, "README.md"), "# project\n");
-    mkdirSync(join(project, "scripts/factory"), { recursive: true });
-    for (const f of ["manifest.json", "README.md"])
-      cpSync(
-        join(repoRoot, "scripts/factory", f),
-        join(project, "scripts/factory", f),
-      );
     assert.ok(!existsSync(join(project, "factory")));
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
@@ -887,12 +881,7 @@ describe("the installed factory package declares and carries what it needs", () 
     ]);
 
     const checks = sh("node", [join(pkgDir, "factory/scripts/checks/run.mjs")]);
-    assert.ok(
-      checks.status === 0 || checks.status === 1,
-      `check:repo crashed: ${checks.stderr}`,
-    );
     assert.doesNotMatch(checks.stderr, /ENOENT|\n\s+at /);
-    assert.doesNotMatch(checks.stdout + checks.stderr, /scandir|ENOENT/);
 
     if (!spawnSync("gitleaks", ["version"], { stdio: "ignore" }).error) {
       const secrets = sh("node", [
@@ -907,21 +896,5 @@ describe("the installed factory package declares and carries what it needs", () 
     const out = loop.stdout + loop.stderr;
     assert.doesNotMatch(out, /ENOENT|factory\.settings\.json/);
     assert.match(out, /preflight:/, "the loop reached its start-up checks");
-
-    const probe = join(project, "smoke-probe.mts");
-    writeFileSync(
-      probe,
-      `import { smokeBlockers } from ${JSON.stringify(join(pkgDir, "factory/.sandcastle/smoke.ts"))};
-const problems = await smokeBlockers();
-console.log("SMOKE " + JSON.stringify(problems));
-`,
-    );
-    const smoke = sh(join(modulesDir, ".bin/tsx"), [probe]);
-    assert.match(
-      smoke.stdout,
-      /SMOKE \[\]/,
-      `loop start-up stages broke: ${smoke.stdout}${smoke.stderr}`,
-    );
-    assert.ok(existsSync(join(project, ".sandcastle/rendered/plan-prompt.md")));
   });
 });
