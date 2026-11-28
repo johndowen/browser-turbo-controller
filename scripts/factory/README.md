@@ -92,6 +92,10 @@ The loop runs at most `DEFAULT_MAX_SANDBOXES` (`factory/.sandcastle/concurrency.
 
 Set `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` (git-ignored) to the values of a dedicated Spotify app that can only read the public catalogue. Both reach every sandbox, and an agent runs `node scripts/spotify-lookup.mjs <track id>` to get the track's id and length. With either value missing, no sandbox sees a Spotify variable. Never use a Rider-facing or account app's values.
 
+## Installing the private factory package
+
+Set `FACTORY_READ_TOKEN` in `.sandcastle/.env` (git-ignored) to a classic token with only the `read:packages` scope. Every sandbox then gets it, plus the npm registry auth setting for `npm.pkg.github.com`, so `npm view @johndowen/software-factory` and installs work (the project `.npmrc` names the registry and never holds the token). A checkout that pins no factory package needs no token. One that pins `@johndowen/software-factory` in `package.json` without it stops at preflight with one line naming `FACTORY_READ_TOKEN`. The token is never written to a committed file, the image or a log.
+
 ## Smoke check
 
 `factory/.sandcastle/smoke.ts` drives the loop (plan, implement, review, every registered gate, merge) over a fixture ticket with a stub agent, in `pnpm test:factory` (so in `pnpm check` and CI) and in the loop's own preflight (a failure prints `smoke: stage <name> broke: prompt <file>: argument <X> is empty`). A prompt argument left empty or unpassed, or a gate that throws, fails it by name. Run it alone with `pnpm exec tsx factory/.sandcastle/smoke.ts`.
@@ -176,7 +180,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (218)
+#### factory (220)
 
 | File                                                                        | Reason                                                                   |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -197,6 +201,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/.sandcastle/concurrency.ts`                                        | factory process only                                                     |
 | `factory/.sandcastle/factoryLog.test.ts`                                    | factory process only                                                     |
 | `factory/.sandcastle/factoryLog.ts`                                         | factory process only                                                     |
+| `factory/.sandcastle/factoryPackage.test.ts`                                | factory process only                                                     |
+| `factory/.sandcastle/factoryPackage.ts`                                     | factory process only                                                     |
 | `factory/.sandcastle/factorySetting.ts`                                     | factory process only                                                     |
 | `factory/.sandcastle/fixtureProject.test.ts`                                | factory process only                                                     |
 | `factory/.sandcastle/gates.ts`                                              | factory process only                                                     |
