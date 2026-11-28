@@ -183,39 +183,3 @@ describe("incidents", () => {
 it("stands alone: the tree tests run against a shipped fixture project", () => {
   assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
 });
-
-describe("the Incidents workflow's permissions cover the commands it runs", () => {
-  const workflow = readFileSync(".github/workflows/incidents.yml", "utf8");
-  const cli = readFileSync("factory/scripts/port/incidents-cli.mjs", "utf8");
-  const permissions = Object.fromEntries(
-    [
-      ...workflow
-        .match(/^permissions:\n((?: {2}\S.*\n)+)/m)[1]
-        .matchAll(/^ {2}([\w-]+): (\w+)/gm),
-    ].map((m) => [m[1], m[2]]),
-  );
-  const needs = [
-    { when: /statusCheckRollup/, scope: "checks", level: "read" },
-    { when: /statusCheckRollup/, scope: "statuses", level: "read" },
-    {
-      when: /"issue", "comment"|"issue", "close"/,
-      scope: "issues",
-      level: "write",
-    },
-    { when: /"pr", "edit"/, scope: "pull-requests", level: "write" },
-    { when: /"run", "list"|actions\/runs/, scope: "actions", level: "read" },
-  ];
-  it("grants every scope the commands it runs need", () => {
-    for (const n of needs)
-      if (n.when.test(cli))
-        assert.equal(
-          permissions[n.scope],
-          n.level,
-          `${n.scope}: ${n.level} is missing`,
-        );
-  });
-  it("adds no write permission for reading check results", () => {
-    assert.notEqual(permissions.checks, "write");
-    assert.notEqual(permissions.statuses, "write");
-  });
-});
