@@ -31,6 +31,7 @@ function inProject(scopeConfig, fn) {
     process.chdir(here);
   }
 }
+
 const all = (scope, result) =>
   Object.fromEntries(
     [
