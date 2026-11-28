@@ -17,7 +17,9 @@ const jobsOf = (yml) => {
     }
     const name = line.match(/^ {4}name:\s*(.+?)\s*$/);
     if (name && job) job.name = name[1].replace(/^(["'])(.*)\1$/, "$2");
-    const uses = line.match(/^ {4}uses:\s*\.\/\.github\/workflows\/(\S+)\s*$/);
+    const uses = line.match(
+      /^ {4}uses:\s*(?:\.\/|[\w.-]+\/[\w.-]+\/)\.github\/workflows\/([^\s@]+)(?:@\S+)?\s*$/,
+    );
     if (uses && job) job.uses = uses[1];
   }
   return jobs;

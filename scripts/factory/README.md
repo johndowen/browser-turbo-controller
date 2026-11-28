@@ -664,3 +664,9 @@ removes a listed check, naming the old and the new check. `rulesetProblems` in
 `factory/scripts/checks/requiredChecks.mjs` compares a ruleset's required
 contexts with the list. A ruleset change is made by the owner, never by an
 agent: change the list and the ruleset together.
+
+## Calling the factory's shared workflows
+
+`ci.yml`, `gardener.yml` and `pr-body.yml` call the factory's reusable workflows by a pinned version tag, for example `johndowen/software-factory/.github/workflows/factory-ci.yml@v0.0.0`, not by local path, so CI upgrades with the factory version. All three name the same tag; raise them together with `factoryPackage.version`. The smoke check and deploy stay local. The check names the ruleset requires are unchanged (`factory-required-checks` resolves a pinned call to the same names).
+
+The private `software-factory` repository must allow this one to call its workflows: in that repository, Settings, Actions, General, Access, choose "Accessible from repositories owned by johndowen". When it is off, the pull request run fails at once with a "workflow was not found" error on the call; turn the setting on and rerun. This and the cross-repository call itself can only be confirmed by the first real run on a pull request.
