@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { doorOf } from "./pr-body.mjs";
+import { upgradeHold } from "./upgrade.mjs";
 
 export const GENERATED_MARKER = "<!-- ship-generated-body -->";
 
@@ -85,6 +86,15 @@ export function mergeDecision({ files, checks, body, doorRules }) {
   };
 }
 
+function factoryPackageName() {
+  const settings = existsSync("factory.settings.json")
+    ? JSON.parse(readFileSync("factory.settings.json", "utf8"))
+    : {};
+  return settings.factoryPackage?.scope
+    ? `${settings.factoryPackage.scope}/software-factory`
+    : "";
+}
+
 function git(...args) {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
@@ -101,7 +111,9 @@ function main(argv) {
       checks,
       body: process.env.PR_BODY,
     });
-    console.log(`${d.action}: ${d.reason}`);
+    const hold = upgradeHold(process.env.PR_TITLE, factoryPackageName());
+    if (d.action === "merge" && hold) console.log(`hold: ${hold}`);
+    else console.log(`${d.action}: ${d.reason}`);
   } else {
     console.error("usage: door.mjs --decide [base]");
     process.exit(2);

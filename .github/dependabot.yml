@@ -1,12 +1,21 @@
 version: 2
+registries:
+  factory-packages:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{secrets.FACTORY_PACKAGES_READ_TOKEN}}
 updates:
   - package-ecosystem: npm
     directory: /
+    registries:
+      - factory-packages
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
       minor-and-patch:
+        exclude-patterns:
+          - "@johndowen/software-factory"
         update-types:
           - minor
           - patch
