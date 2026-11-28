@@ -23,11 +23,14 @@ export const FACTORY_PATHS = [
   "CLAUDE.md",
 ];
 
-function projectFactoryPaths() {
+function projectScope() {
   return existsSync("factory.settings.json")
-    ? (JSON.parse(readFileSync("factory.settings.json", "utf8")).scope
-        ?.factoryPaths ?? [])
-    : [];
+    ? (JSON.parse(readFileSync("factory.settings.json", "utf8")).scope ?? {})
+    : {};
+}
+
+function projectFactoryPaths() {
+  return projectScope().factoryPaths ?? [];
 }
 
 export const SHARED_PATHS = [
@@ -51,18 +54,31 @@ export function classifyPath(path) {
   return "app";
 }
 
+export function runsBrowser(path, config = projectScope()) {
+  if (matches(config.browserPaths ?? [], path)) return true;
+  const known =
+    matches(SHARED_PATHS, path) ||
+    matches([...FACTORY_PATHS, ...(config.factoryPaths ?? [])], path);
+  return !known && config.unmatchedRunsBrowser === true;
+}
+
 export function scopeOfFiles(files) {
-  if (files === null) return { factory: true, app: true };
-  const scope = { factory: false, app: false };
+  if (files === null) return { factory: true, app: true, browser: true };
+  const scope = { factory: false, app: false, browser: false };
+  const config = projectScope();
   for (const file of files) {
+    if (runsBrowser(file, config)) scope.browser = true;
     const kind = classifyPath(file);
-    if (kind === "shared") return { factory: true, app: true };
-    scope[kind] = true;
+    if (kind === "shared") {
+      scope.factory = true;
+      scope.app = true;
+    } else scope[kind] = true;
   }
   return scope;
 }
 
-export const APP_JOBS = ["test", "build", "browser", "browser-shard"];
+export const APP_JOBS = ["test", "build"];
+export const BROWSER_JOBS = ["browser", "browser-shard"];
 export const FACTORY_JOBS = ["repo-checks"];
 export const ALWAYS_JOBS = [
   "typecheck",
@@ -76,8 +92,17 @@ export function expectedJobs(scope) {
   return [
     ...ALWAYS_JOBS,
     ...(scope.app ? APP_JOBS : []),
+    ...(scope.browser ? BROWSER_JOBS : []),
     ...(scope.factory ? FACTORY_JOBS : []),
   ];
+}
+
+export function gateScope([app, factory, browser]) {
+  return {
+    app: app === "true",
+    factory: factory === "true",
+    browser: browser ? browser === "true" : app === "true",
+  };
 }
 
 export function gateProblems(scope, results) {
@@ -124,9 +149,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (cmd === "outputs") {
     const files = changedFiles(rest[0], rest[1] ?? "HEAD");
     const s = scopeOfFiles(files);
-    console.log(`factory=${s.factory}\napp=${s.app}`);
+    console.log(`factory=${s.factory}\napp=${s.app}\nbrowser=${s.browser}`);
   } else if (cmd === "gate") {
-    const scope = { app: rest[0] === "true", factory: rest[1] === "true" };
+    const scope = gateScope(rest);
     const needs = JSON.parse(process.env.NEEDS ?? "{}");
     const results = Object.fromEntries(
       Object.entries(needs).map(([k, v]) => [k, v.result]),

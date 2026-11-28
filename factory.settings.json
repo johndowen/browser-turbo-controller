@@ -108,6 +108,17 @@
     "dir": "port"
   },
   "scope": {
-    "factoryPaths": ["docs/owner-rules.md"]
+    "factoryPaths": ["docs/owner-rules.md"],
+    "browserPaths": [
+      "packages/",
+      "e2e/",
+      "vite.config.ts",
+      "playwright.config.ts",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "package.json",
+      ".github/workflows/ci.yml"
+    ],
+    "unmatchedRunsBrowser": false
   }
 }

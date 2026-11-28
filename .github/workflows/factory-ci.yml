@@ -23,6 +23,9 @@ on:
       factory:
         description: Whether the factory half of the change needs checking
         value: ${{ jobs.scope.outputs.factory }}
+      browser:
+        description: Whether the change can affect what the browser tests exercise
+        value: ${{ jobs.scope.outputs.browser }}
       results:
         description: Result of every check job, as JSON, for the gate
         value: ${{ jobs.report.outputs.results }}
@@ -71,6 +74,7 @@ jobs:
     outputs:
       app: ${{ steps.scope.outputs.app }}
       factory: ${{ steps.scope.outputs.factory }}
+      browser: ${{ steps.scope.outputs.browser }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -303,7 +307,7 @@ jobs:
   browser:
     name: Browser check
     needs: [scope, browser-shard]
-    if: ${{ always() && needs.scope.outputs.app == 'true' }}
+    if: ${{ always() && needs.scope.outputs.browser == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -312,7 +316,7 @@ jobs:
   browser-shard:
     name: Browser tests (shard ${{ matrix.shard }} of ${{ needs.config.outputs.shardCount }})
     needs: [config, scope]
-    if: ${{ needs.scope.outputs.app == 'true' }}
+    if: ${{ needs.scope.outputs.browser == 'true' }}
     strategy:
       fail-fast: false
       matrix:
