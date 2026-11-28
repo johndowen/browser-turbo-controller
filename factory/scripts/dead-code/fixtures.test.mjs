@@ -12,7 +12,7 @@ import { after, describe, it } from "node:test";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
 import { findingFix } from "./findings.mjs";
-import { deadCodeFindings } from "./knip.mjs";
+import { deadCodeFindings, knipBinary } from "./knip.mjs";
 
 const dirs = [];
 after(() => {
@@ -140,4 +140,24 @@ describe("factory knowledge of the app", () => {
 
 it("stands alone: the tree tests run against a shipped fixture project", () => {
   assert.equal(FIXTURE_PROJECT, "factory/fixture-project");
+});
+
+describe("knip is found in the project first", () => {
+  it("runs the knip in the project's node_modules/.bin", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dead-code-bin-"));
+    dirs.push(dir);
+    mkdirSync(join(dir, "node_modules", ".bin"), { recursive: true });
+    const bin = join(dir, "node_modules", ".bin", "knip");
+    writeFileSync(bin, '#!/bin/sh\necho \'{"files":[],"issues":[]}\'\n', {
+      mode: 0o755,
+    });
+    const before = process.cwd();
+    process.chdir(dir);
+    try {
+      assert.equal(knipBinary(), join(dir, "node_modules", ".bin", "knip"));
+      assert.deepEqual(deadCodeFindings(dir), []);
+    } finally {
+      process.chdir(before);
+    }
+  });
 });

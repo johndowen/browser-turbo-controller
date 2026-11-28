@@ -6,6 +6,7 @@ import {
   producedChecks,
   requiredChecksOf,
   rulesetProblems,
+  withCalledWorkflows,
 } from "./requiredChecks.mjs";
 
 const caller = (name) =>
@@ -79,5 +80,31 @@ describe("producedChecks with a pinned remote call", () => {
     });
     assert.deepEqual(pinned, ["Checks / Repo checks"]);
     assert.deepEqual(pinned, local);
+  });
+});
+
+describe("a project that calls the pinned package workflow", () => {
+  const remote = (name) =>
+    `name: C\njobs:\n  checks:\n    name: ${name}\n    uses: some-owner/software-factory/.github/workflows/lib.yml@v0.2.1\n`;
+
+  it("reports no missing required check when the package copy produces it", () => {
+    const local = { "ci.yml": remote("Checks") };
+    const readCalled = (name) => (name === "lib.yml" ? lib : null);
+    const workflows = withCalledWorkflows(local, readCalled);
+    assert.deepEqual(
+      missingCheckProblems(["Checks / Repo checks"], workflows),
+      [],
+    );
+    assert.equal(
+      missingCheckProblems(["Checks / Repo checks"], local).length,
+      1,
+    );
+  });
+  it("keeps a local copy over the package's", () => {
+    const local = { "ci.yml": remote("Checks"), "lib.yml": lib };
+    assert.deepEqual(
+      withCalledWorkflows(local, () => "x"),
+      local,
+    );
   });
 });

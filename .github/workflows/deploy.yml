@@ -46,6 +46,7 @@ jobs:
             dir="$RUNNER_TEMP/factory-package"
             mkdir -p "$dir"
             printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            cat "$dir/.npmrc" >> "$HOME/.npmrc"
             (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
             echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
           fi
@@ -104,6 +105,7 @@ jobs:
             dir="$RUNNER_TEMP/factory-package"
             mkdir -p "$dir"
             printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            cat "$dir/.npmrc" >> "$HOME/.npmrc"
             (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
             echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
           fi

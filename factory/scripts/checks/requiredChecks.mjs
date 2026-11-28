@@ -25,6 +25,11 @@ const jobsOf = (yml) => {
   return jobs;
 };
 
+export const calledWorkflows = (yml) =>
+  jobsOf(yml)
+    .map((job) => job.uses)
+    .filter(Boolean);
+
 const dynamic = (name) => name.includes("${{");
 
 export function producedChecks(workflows) {
@@ -44,6 +49,17 @@ export function producedChecks(workflows) {
     }
   }
   return [...out];
+}
+
+export function withCalledWorkflows(workflows, readCalled) {
+  const out = { ...workflows };
+  for (const yml of Object.values(workflows))
+    for (const name of calledWorkflows(yml)) {
+      if (name in out) continue;
+      const text = readCalled(name);
+      if (text != null) out[name] = text;
+    }
+  return out;
 }
 
 export function missingCheckProblems(required, workflows) {
