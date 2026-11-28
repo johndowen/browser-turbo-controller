@@ -60,3 +60,24 @@ describe("this repository", () => {
     assert.deepEqual(missingCheckProblems(required, wf), []);
   });
 });
+
+describe("producedChecks with a pinned remote call", () => {
+  it("reports the same check names as a local call", () => {
+    const lib =
+      "name: L\non:\n  workflow_call:\njobs:\n  repo:\n    name: Repo checks\n";
+    const caller = (uses) =>
+      `name: C\non:\n  pull_request:\njobs:\n  checks:\n    name: Checks\n    uses: ${uses}\n`;
+    const local = producedChecks({
+      "c.yml": caller("./.github/workflows/lib.yml"),
+      "lib.yml": lib,
+    });
+    const pinned = producedChecks({
+      "c.yml": caller(
+        "some-owner/factory-repo/.github/workflows/lib.yml@v0.0.0",
+      ),
+      "lib.yml": lib,
+    });
+    assert.deepEqual(pinned, ["Checks / Repo checks"]);
+    assert.deepEqual(pinned, local);
+  });
+});
