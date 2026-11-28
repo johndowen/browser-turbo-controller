@@ -6,11 +6,11 @@ Proves `port/` can rebuild Port from nothing.
 
 Set `PORT_CLIENT_ID` and `PORT_CLIENT_SECRET` for the scratch org, and `PORT_SCRATCH_ORG` to that org's id or name, then:
 
-    node factory/scripts/port/teardown.mjs --rebuild
+    node node_modules/@johndowen/software-factory/factory/scripts/port/teardown.mjs --rebuild
 
 It tears down, applies `port/`, runs the drift check, and prints `PASS` or `FAIL` (exit code 0 or 1).
 
-`node factory/scripts/port/teardown.mjs` alone only tears down.
+`node node_modules/@johndowen/software-factory/factory/scripts/port/teardown.mjs` alone only tears down.
 
 ## Safety
 

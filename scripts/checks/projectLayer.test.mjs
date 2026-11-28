@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { factoryChecks } from "../../factory/scripts/checks/factoryLayer.mjs";
+import { factoryChecks } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/factoryLayer.mjs";
 import {
   createContext,
   runChecks,
-} from "../../factory/scripts/checks/runner.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/runner.mjs";
 import { ledgerCheckNames, projectChecks } from "./projectLayer.mjs";
 
 const settings = JSON.parse(readFileSync("factory.settings.json", "utf8"));

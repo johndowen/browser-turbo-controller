@@ -1,9 +1,0 @@
-{
-  "name": "fixture-app",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "check": "npm test",
-    "test": "node --test"
-  }
-}

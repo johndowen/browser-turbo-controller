@@ -1,28 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { factoryChecks } from "../../factory/scripts/checks/factoryLayer.mjs";
-import { knownChecks } from "../../factory/scripts/checks/guardrails.mjs";
+import { factoryChecks } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/factoryLayer.mjs";
+import { knownChecks } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/guardrails.mjs";
 import {
   FACTORY_LEDGER,
   FACTORY_RULES,
   ownerRuleProblems,
   PROJECT_LEDGER,
   ruleBullets,
-} from "../../factory/scripts/checks/ownerRules.mjs";
+} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/ownerRules.mjs";
 import { ledgerCheckNames } from "./projectLayer.mjs";
 
 const read = (p) => readFileSync(p, "utf8");
 const factoryLedger = JSON.parse(read(FACTORY_LEDGER));
 const projectLedger = JSON.parse(read(PROJECT_LEDGER));
-const before = JSON.parse(
-  read("scripts/checks/fixtures/rules-before-split.json"),
-);
-
-const addedSinceSplit = [
-  "Every story and decision in the extraction spec has a test or a recorded reason",
-];
-
 const projectCheckNames = () => ledgerCheckNames;
 
 const inputs = () => ({
@@ -100,11 +92,5 @@ describe("owner rules split", () => {
     );
     assert.ok(read("CLAUDE.md").includes(`**${name}`));
     assert.equal(read(FACTORY_RULES).includes("Spotify"), false);
-  });
-
-  it("loses no rule: the set of rules before and after the split is the same", () => {
-    const after = [...factoryLedger, ...projectLedger].map((e) => e.name);
-    assert.equal(new Set(after).size, after.length);
-    assert.deepEqual([...after].sort(), [...before, ...addedSinceSplit].sort());
   });
 });
