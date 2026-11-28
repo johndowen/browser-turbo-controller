@@ -52,7 +52,7 @@
       "human": "ready-for-human"
     },
     "filter": "assignee:@me -label:security",
-    "humanLimit": 8,
+    "humanLimit": 15,
     "standards": [
       ".sandcastle/CODING_STANDARDS.md",
       ".sandcastle/UX_STANDARD.md"

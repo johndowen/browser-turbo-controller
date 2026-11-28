@@ -1,11 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { factoryRel } from "../packageRoot.mjs";
+import { factoryRel, projectFile } from "../packageRoot.mjs";
 
-const config = fileURLToPath(
-  new URL("../../../.gitleaks.toml", import.meta.url),
-);
+const projectConfig = projectFile(".gitleaks.toml");
+const configArgs = existsSync(projectConfig) ? ["--config", projectConfig] : [];
 
 const local = existsSync("./gitleaks") ? "./gitleaks" : "gitleaks";
 const found = spawnSync(local, ["--version"], { stdio: "ignore" });
@@ -32,8 +30,7 @@ const scan = spawnSync(
   [
     "git",
     ...(staged ? ["--staged"] : []),
-    "--config",
-    config,
+    ...configArgs,
     "--redact",
     "--verbose",
     ".",

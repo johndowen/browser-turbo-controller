@@ -23,6 +23,16 @@ const env = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")),
 );
 
+const PROJECT_RULES = `[extend]
+useDefault = true
+
+[[rules]]
+id = "token-keys"
+description = "Connection-token encryption key committed"
+regex = '''TOKEN_KEYS["']?\\s*[:=]\\s*["']?(?:\\d+:[A-Za-z0-9+/]{43}=)'''
+keywords = ["token_keys"]
+`;
+
 function repoWith(files) {
   const dir = mkdtempSync(join(tmpdir(), "secret-scan-"));
   dirs.push(dir);
@@ -32,7 +42,10 @@ function repoWith(files) {
       env,
     });
   git("init", "-q");
-  for (const [name, text] of Object.entries(files)) {
+  for (const [name, text] of Object.entries({
+    ".gitleaks.toml": PROJECT_RULES,
+    ...files,
+  })) {
     mkdirSync(join(dir, name, ".."), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
@@ -80,7 +93,32 @@ describe("secret scan --staged hands the staged diff to gitleaks", () => {
       encoding: "utf8",
     });
     assert.equal(r.status, 0);
-    assert.match(readFileSync(log, "utf8"), /git --staged --config/);
+    assert.match(readFileSync(log, "utf8"), /git --staged/);
+  });
+
+  it("uses the project's own rules file, and none when the project has none", () => {
+    const dir = mkdtempSync(join(tmpdir(), "secret-fake-"));
+    dirs.push(dir);
+    const log = join(dir, "args.txt");
+    writeFileSync(
+      join(dir, "gitleaks"),
+      `#!/bin/sh\necho "$@" >> "${log}"\nexit 0\n`,
+      { mode: 0o755 },
+    );
+    const scanWith = () =>
+      spawnSync("node", [scan, "--staged"], {
+        cwd: dir,
+        env: { ...env, PATH: `${dir}:${env.PATH}` },
+        encoding: "utf8",
+      });
+    scanWith();
+    assert.doesNotMatch(readFileSync(log, "utf8"), /--config/);
+    writeFileSync(join(dir, ".gitleaks.toml"), PROJECT_RULES);
+    scanWith();
+    assert.match(
+      readFileSync(log, "utf8"),
+      new RegExp(`--config ${join(dir, ".gitleaks.toml")}`),
+    );
   });
 });
 
@@ -103,7 +141,10 @@ describe("secret scan on staged changes (commit check)", {
     const dir = mkdtempSync(join(tmpdir(), "secret-staged-"));
     dirs.push(dir);
     spawnSync("git", ["init", "-q"], { cwd: dir, env });
-    for (const [name, text] of Object.entries(files)) {
+    for (const [name, text] of Object.entries({
+      ".gitleaks.toml": PROJECT_RULES,
+      ...files,
+    })) {
       writeFileSync(join(dir, name), text);
     }
     spawnSync("git", ["add", "."], { cwd: dir, env });

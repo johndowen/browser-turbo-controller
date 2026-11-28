@@ -37,7 +37,7 @@ describe("this app's own config reproduces today's behaviour", () => {
     assert.equal(config.labels.agent, "ready-for-agent");
     assert.equal(config.labels.human, "ready-for-human");
     assert.equal(config.filter, "assignee:@me -label:security");
-    assert.equal(config.humanLimit, 8);
+    assert.equal(config.humanLimit, 15);
     assert.equal(
       config.image,
       `sandcastle:${JSON.parse(readFileSync("package.json", "utf8")).name}`,
