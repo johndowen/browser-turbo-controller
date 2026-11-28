@@ -646,6 +646,12 @@ Example for a second stack (a Python project with `uv`; a runnable copy is `fact
 }
 ```
 
+## Upgrading the factory
+
+This app pins one exact factory version in `factory.settings.json` (`factoryPackage.version`, for example `1.4.0`; never a range). Upgrading is one change: edit that one value (Dependabot opens the pull request), let the project's CI run, merge. Rolling back is the same change with the previous version.
+
+`engine` in the same file is the range of factory versions this config supports. The factory refuses to start with one line (`engine ... does not support factory version ...`) on a version outside it, so raise `engine` in the same pull request when a new version needs a project change (its notes say so). Do not edit a copy of the factory in this repo: until the pinned version is first run on a real ticket, the in-repo `factory/` folder stays as the working copy and is removed in the same change that proves that run.
+
 ## Required checks
 
 A project lists the checks its branch ruleset requires in one place, the
