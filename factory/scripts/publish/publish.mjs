@@ -32,18 +32,17 @@ export function needsProjectChange(tickets) {
   );
 }
 
+const markFor = (ticket) => {
+  if (has(ticket, BREAKING_LABEL)) return " (breaking)";
+  if (has(ticket, PROJECT_CHANGE_LABEL)) return " (needs a project change)";
+  return "";
+};
+
 export function releaseNotes(version, tickets) {
   const verdict = needsProjectChange(tickets)
     ? "Needs a project change: read the tickets marked below before taking this release."
     : "Safe to take: no project change is needed.";
-  const lines = tickets.map((t) => {
-    const mark = has(t, BREAKING_LABEL)
-      ? " (breaking)"
-      : has(t, PROJECT_CHANGE_LABEL)
-        ? " (needs a project change)"
-        : "";
-    return `- #${t.number} ${t.title}${mark}`;
-  });
+  const lines = tickets.map((t) => `- #${t.number} ${t.title}${markFor(t)}`);
   return [`## ${version}`, "", verdict, "", ...lines, ""].join("\n");
 }
 

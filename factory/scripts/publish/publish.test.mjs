@@ -100,7 +100,7 @@ describe("publishing", () => {
 
   it("the workflow refuses other branches and public repositories, and a dry run publishes nothing", () => {
     assert.match(workflow, /REPOSITORY_PRIVATE" = "true"/);
-    assert.match(workflow, /GITHUB_REF" = "refs\/heads\/\$DEFAULT_BRANCH"/);
+    assert.match(workflow, /TARGET_BRANCH" = "\$DEFAULT_BRANCH"/);
     const publish = workflow.split("- name: Publish")[1];
     assert.match(publish, /if: env\.DRY_RUN != 'true'/);
     const tag = workflow.split("- name: Tag")[1];
