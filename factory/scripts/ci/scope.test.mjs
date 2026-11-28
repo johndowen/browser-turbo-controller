@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { assertNeutralFile } from "../checks/neutralTest.mjs";
 import { FIXTURE_PROJECT } from "../factory/tree-test.mjs";
@@ -13,6 +16,21 @@ import {
 import { pipelineText } from "./workflowText.mjs";
 
 const ci = pipelineText();
+
+function inProject(scopeConfig, fn) {
+  const here = process.cwd();
+  const dir = mkdtempSync(join(tmpdir(), "scope-"));
+  writeFileSync(
+    join(dir, "factory.settings.json"),
+    JSON.stringify({ scope: scopeConfig }),
+  );
+  process.chdir(dir);
+  try {
+    return fn();
+  } finally {
+    process.chdir(here);
+  }
+}
 const all = (scope, result) =>
   Object.fromEntries(
     [
@@ -34,15 +52,15 @@ describe("scope of a change", () => {
       "factory/.sandcastle/loop.ts",
       "factory/scripts/factory/ship.mjs",
     ]);
-    assert.deepEqual(f, { factory: true, app: false });
+    assert.deepEqual(f, { factory: true, app: false, browser: false });
     for (const j of APP_JOBS) assert.ok(!expectedJobs(f).includes(j));
     const a = scopeOfFiles(["src/ui/src/App.tsx"]);
-    assert.deepEqual(a, { factory: false, app: true });
+    assert.deepEqual(a, { factory: false, app: true, browser: false });
     for (const j of FACTORY_JOBS) assert.ok(!expectedJobs(a).includes(j));
   });
 
   it("a change touching both, or a shared file, or an unknown diff runs everything", () => {
-    const both = { factory: true, app: true };
+    const both = { factory: true, app: true, browser: false };
     assert.deepEqual(
       scopeOfFiles(["factory/.sandcastle/loop.ts", "src/ui/a.ts"]),
       both,
@@ -52,26 +70,74 @@ describe("scope of a change", () => {
       "pnpm-workspace.yaml",
       ".github/workflows/ci.yml",
     ])
-      assert.deepEqual(scopeOfFiles([f]), both);
-    assert.deepEqual(scopeOfFiles(null), both);
+      assert.deepEqual({ ...scopeOfFiles([f]), browser: false }, both);
+    assert.deepEqual(scopeOfFiles(null), { ...both, browser: true });
   });
 
   it("the workflow gates jobs on the scope outputs and the deploy on the app", () => {
-    assert.match(ci, /browser-shard:[\s\S]*?needs\.scope\.outputs\.app/);
+    assert.match(ci, /test:[\s\S]*?needs\.scope\.outputs\.app/);
     assert.match(ci, /repo-checks:[\s\S]*?needs\.scope\.outputs\.factory/);
     assert.match(ci, /deploy:[\s\S]*?needs\.scope\.outputs\.app == 'true'/);
+  });
+});
+
+describe("browser scope comes from the project config", () => {
+  const config = {
+    browserPaths: ["ui/", "checks-ui/", "app.lock"],
+    factoryPaths: ["tools/"],
+  };
+  const browser = (files, c = config) =>
+    inProject(c, () => scopeOfFiles(files).browser);
+
+  it("factory, documentation and check files skip the browser shards; ui, e2e and lockfile paths run them", () => {
+    assert.equal(
+      browser(["factory/a.mjs", "scripts/checks/x.mjs", "tools/y"]),
+      false,
+    );
+    assert.equal(browser(["README.md"]), false);
+    for (const f of ["ui/a.tsx", "checks-ui/a.spec.ts", "app.lock"])
+      assert.equal(browser([f]), true);
+    assert.equal(browser(["factory/a.mjs", "ui/a.tsx"]), true);
+    inProject(config, () => {
+      assert.ok(
+        !expectedJobs(scopeOfFiles(["README.md"])).includes("browser-shard"),
+      );
+      assert.ok(expectedJobs(scopeOfFiles(["ui/a"])).includes("browser-shard"));
+    });
+  });
+
+  it("a file matching no known path runs the browser tests only if the project config says so", () => {
+    assert.equal(browser(["mystery/file.ts"]), false);
+    assert.equal(
+      browser(["mystery/file.ts"], { ...config, unmatchedRunsBrowser: true }),
+      true,
+    );
+    assert.equal(
+      browser(["tools/y"], { ...config, unmatchedRunsBrowser: true }),
+      false,
+    );
+  });
+
+  it("another project's own paths decide it", () => {
+    assert.equal(browser(["ui/a"], { browserPaths: ["site/"] }), false);
+    assert.equal(browser(["site/a"], { browserPaths: ["site/"] }), true);
+  });
+
+  it("the workflow gates the browser jobs on the browser output and the gate still always runs", () => {
+    assert.match(ci, /browser-shard:[\s\S]*?needs\.scope\.outputs\.browser/);
+    assert.match(ci, /browser:[\s\S]*?needs\.scope\.outputs\.browser/);
   });
 });
 
 describe("All checks passed", () => {
   it("is the always-run gate and passes when every expected job succeeded", () => {
     assert.match(ci, /gate:[\s\S]*?if: \$\{\{ always\(\) \}\}/);
-    const s = { factory: true, app: false };
+    const s = { factory: true, app: false, browser: false };
     assert.deepEqual(gateProblems(s, all(s, "success")), []);
   });
 
   it("fails when a check that should have run was skipped or failed", () => {
-    const s = { factory: false, app: true };
+    const s = { factory: false, app: true, browser: true };
     const r = all(s, "success");
     r["browser-shard"] = "skipped";
     assert.match(gateProblems(s, r).join("\n"), /browser-shard.*skipped/);

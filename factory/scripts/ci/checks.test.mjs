@@ -66,7 +66,7 @@ describe("CI and the shared check list", () => {
     for (const job of ["test", "build", "browser-shard", "repo-checks"])
       assert.match(
         jobText(job),
-        /needs\.scope\.outputs\.(app|factory) == 'true'/,
+        /needs\.scope\.outputs\.(app|factory|browser) == 'true'/,
         `${job} is not gated by the Scope job`,
       );
     assert.ok(jobText("scope"), "ci.yml has no scope job");
