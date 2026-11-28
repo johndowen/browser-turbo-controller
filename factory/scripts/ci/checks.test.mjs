@@ -69,6 +69,11 @@ describe("CI and the shared check list", () => {
         /needs\.scope\.outputs\.(app|factory|browser) == 'true'/,
         `${job} is not gated by the Scope job`,
       );
+    assert.match(
+      jobText("browser-shard"),
+      /needs\.scope\.outputs\.browser == 'true'/,
+      "browser-shard is not gated by the browser scope output",
+    );
     assert.ok(jobText("scope"), "ci.yml has no scope job");
     assert.ok(
       jobText("gate", callerText()).includes(
