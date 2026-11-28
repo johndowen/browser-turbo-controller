@@ -176,7 +176,7 @@ Every agent run (planner, implementer, reviewer, merger, browser-suite fixer) ap
 Every file in a factory area is factory (moves to the factory repository), project (stays with the app) or split (needs dividing first). The classification lives in `scripts/factory/manifest.json`; `pnpm check:repo` keeps it true.
 
 <!-- factory-manifest:start -->
-#### factory (216)
+#### factory (218)
 
 | File                                                                        | Reason                                                                   |
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -327,6 +327,8 @@ Every file in a factory area is factory (moves to the factory repository), proje
 | `factory/scripts/ci/smoke-check.mjs`                                        | factory process only                                                     |
 | `factory/scripts/ci/smoke-check.test.mjs`                                   | factory process only                                                     |
 | `factory/scripts/ci/standaloneWorkflows.test.mjs`                           | factory process only                                                     |
+| `factory/scripts/ci/upgrade.mjs`                                            | factory process only                                                     |
+| `factory/scripts/ci/upgrade.test.mjs`                                       | factory process only                                                     |
 | `factory/scripts/ci/workflowText.mjs`                                       | factory process only                                                     |
 | `factory/scripts/config/fixtures/npm-project/factory.settings.json`         | factory process only                                                     |
 | `factory/scripts/config/fixtures/npm-project/package.json`                  | factory process only                                                     |

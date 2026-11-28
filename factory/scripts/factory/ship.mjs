@@ -113,9 +113,19 @@ async function waitAndMerge({ root, pr, out }) {
       ["pr", "view", pr, "--json", "body", "--jq", ".body"],
       { cwd: root },
     ).stdout;
+    const title = sh(
+      "gh",
+      ["pr", "view", pr, "--json", "title", "--jq", ".title"],
+      { cwd: root },
+    ).stdout;
     const decided = sh("node", [door, "--decide", "origin/main"], {
       cwd: root,
-      env: { ...process.env, PR_BODY: body, CHECKS_JSON: checks },
+      env: {
+        ...process.env,
+        PR_BODY: body,
+        PR_TITLE: title,
+        CHECKS_JSON: checks,
+      },
     }).stdout;
     out(decided);
     if (decided.startsWith("merge:")) break;
