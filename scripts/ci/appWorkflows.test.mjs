@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import { renderProjectPrompt } from "../../node_modules/@johndowen/software-factory/factory/.sandcastle/promptSlots.ts";
 import { precommitCommands } from "../../node_modules/@johndowen/software-factory/factory/scripts/ci/precommit.mjs";
@@ -9,6 +10,33 @@ import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
 
 describe("this project's pipeline and workflows", () => {
+  it("every test file under api/ is run by the API job, which has no browser and no condition", () => {
+    const script = JSON.parse(readFileSync("package.json", "utf8")).scripts[
+      "test:api"
+    ];
+    const globs = [...(script ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    const files = readdirSync("api", { recursive: true })
+      .map((f) => `api/${f}`.replaceAll("\\", "/"))
+      .filter((f) => /\.test\.[cm]?[jt]sx?$/.test(f));
+    assert.ok(files.length > 0);
+    for (const file of files)
+      assert.ok(
+        globs.some((g) => path.matchesGlob(file, g)),
+        `${file} is not run by the API job (pnpm test:api)`,
+      );
+    const ci = text("ci.yml");
+    const job = /^ {2}api:\n([\s\S]*?)(?=^ {2}\w+:\n)/m.exec(ci)?.[1] ?? "";
+    assert.match(job, /pnpm test:api/);
+    assert.doesNotMatch(job, /^ {4}if:|playwright|browser/im);
+  });
+
+  it("the gate fails when the API job fails, is skipped or is cancelled, and deploy needs it", () => {
+    const ci = text("ci.yml");
+    assert.match(ci, /^ {2}gate:\n[\s\S]*?needs: \[checks, api\]/m);
+    assert.match(ci, /\$API_RESULT" != "success"/);
+    assert.match(ci, /^ {2}deploy:\n[\s\S]*?needs: \[checks, api, gate\]/m);
+  });
+
   it("the gate passes the browser scope so skipped browser jobs are not required", () => {
     assert.match(
       text("ci.yml"),

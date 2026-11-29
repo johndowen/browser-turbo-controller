@@ -10,7 +10,7 @@ import {
   type RidesDb,
 } from "./rides.js";
 
-const NOW = 1_000_000_000_000;
+const NOW = 1_700_000_100_000;
 const auth: Auth = {
   verify: async (t) => (t === "a" ? { userId: "u1" } : null),
 };
