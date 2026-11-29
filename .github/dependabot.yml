@@ -3,7 +3,7 @@ registries:
   factory-packages:
     type: npm-registry
     url: https://npm.pkg.github.com
-    token: ${{secrets.FACTORY_PACKAGES_READ_TOKEN}}
+    token: ${{secrets.FACTORY_READ_TOKEN}}
 updates:
   - package-ecosystem: npm
     directory: /
