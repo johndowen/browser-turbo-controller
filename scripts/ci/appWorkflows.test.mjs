@@ -9,6 +9,13 @@ import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
 
 describe("this project's pipeline and workflows", () => {
+  it("the gate passes the browser scope so skipped browser jobs are not required", () => {
+    assert.match(
+      text("ci.yml"),
+      /scope\.mjs" gate .*outputs\.app.*outputs\.factory.*outputs\.browser/,
+    );
+  });
+
   it("the Incidents workflow grants checks: read so fix-merged can read a merged pull request's checks", () => {
     const head = text("incidents.yml").split(/^jobs:/m)[0];
     assert.match(head, /^permissions:\n(?: {2}.*\n)*? {2}checks: read$/m);
