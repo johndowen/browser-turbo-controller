@@ -1,0 +1,1 @@
+export const CONTRACT_NOW = 1_700_000_100_000;

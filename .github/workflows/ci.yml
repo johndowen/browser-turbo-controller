@@ -25,9 +25,38 @@ jobs:
       config: factory.settings.json
     secrets: inherit
 
+  api:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - name: Let pnpm read the factory package
+        env:
+          FACTORY_CONFIG: factory.settings.json
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          read -r scope registry <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry].join(" "))')"
+          if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
+            echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
+            exit 1
+          fi
+          printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" >> "$HOME/.npmrc"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:api
+
   gate:
     name: All checks passed
-    needs: checks
+    needs: [checks, api]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -57,14 +86,22 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node "$FACTORY_DIR/scripts/ci/scope.mjs" gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}"
+      - run: node "$FACTORY_DIR/scripts/ci/scope.mjs" gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}" "${{ needs.checks.outputs.browser }}"
         env:
           NEEDS: ${{ needs.checks.outputs.results || '{}' }}
+      - name: The API tests passed
+        env:
+          API_RESULT: ${{ needs.api.result }}
+        run: |
+          if [ "$API_RESULT" != "success" ]; then
+            echo "api: should have run and its result was $API_RESULT, not success."
+            exit 1
+          fi
 
   deploy:
     name: Deploy
     if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.checks.outputs.app == 'true' }}
-    needs: [checks, gate]
+    needs: [checks, api, gate]
     uses: ./.github/workflows/deploy.yml
     secrets: inherit
     permissions:
