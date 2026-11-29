@@ -126,3 +126,13 @@ describe("this project's pipeline and workflows", () => {
     );
   });
 });
+
+describe("dependabot configuration", () => {
+  it("the package registry logs in with the Dependabot secret that exists, FACTORY_READ_TOKEN", () => {
+    const yml = readFileSync(".github/dependabot.yml", "utf8");
+    const names = [...yml.matchAll(/\$\{\{\s*secrets\.(\w+)\s*\}\}/g)].map(
+      (m) => m[1],
+    );
+    assert.deepEqual(names, ["FACTORY_READ_TOKEN"]);
+  });
+});
