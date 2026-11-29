@@ -9,6 +9,11 @@ import { stepsFor } from "../../node_modules/@johndowen/software-factory/factory
 const text = (name) => readFileSync(`.github/workflows/${name}`, "utf8");
 
 describe("this project's pipeline and workflows", () => {
+  it("the Incidents workflow grants checks: read so fix-merged can read a merged pull request's checks", () => {
+    const head = text("incidents.yml").split(/^jobs:/m)[0];
+    assert.match(head, /^permissions:\n(?: {2}.*\n)*? {2}checks: read$/m);
+  });
+
   it("the merger does not rerun the full serial CI, the verify script does", () => {
     const merge = renderProjectPrompt("merge");
     assert.ok(merge.includes("Never run `pnpm ci:all`"));

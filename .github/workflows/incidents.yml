@@ -12,6 +12,7 @@ permissions:
   issues: write
   pull-requests: write
   actions: read
+  checks: read
 
 concurrency:
   group: incidents-health
