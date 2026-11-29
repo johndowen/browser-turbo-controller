@@ -9,8 +9,9 @@ import {
   type RideRow,
   type RidesDb,
 } from "./rides.js";
+import { CONTRACT_NOW } from "./testClock.js";
 
-const NOW = 1_700_000_100_000;
+const NOW = CONTRACT_NOW;
 const auth: Auth = {
   verify: async (t) => (t === "a" ? { userId: "u1" } : null),
 };
