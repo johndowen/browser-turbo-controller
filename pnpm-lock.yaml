@@ -21,9 +21,6 @@ importers:
         specifier: ^3.11.3
         version: 3.11.3(ws@8.21.0)
     devDependencies:
-      '@ai-hero/sandcastle':
-        specifier: ^0.14.0
-        version: 0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)
       '@biomejs/biome':
         specifier: 2.6.6
         version: 2.6.6
@@ -31,8 +28,8 @@ importers:
         specifier: ^3.29.0
         version: 3.29.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@johndowen/software-factory':
-        specifier: 0.2.2
-        version: 0.2.2
+        specifier: 0.2.6
+        version: 0.2.6
       '@neondatabase/serverless':
         specifier: ^1.2.1
         version: 1.2.1
@@ -60,9 +57,6 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
 
   packages/core:
     devDependencies:
@@ -631,13 +625,10 @@ packages:
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
     engines: {node: '>=18.0.0'}
 
-  '@johndowen/software-factory@0.2.2':
-    resolution: {integrity: sha512-9UuRaFJvLB3WO5YN+6nzT8jgsuVqg1hFV11T4oNqV0PvQ7Mo9jeM/ZOt3+PlvAVWSPWl2uHPGPTGbHkHZndwEg==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.2.2/825e412f316b7c5773d087099ddc9d17af61acac}
+  '@johndowen/software-factory@0.2.6':
+    resolution: {integrity: sha512-BxEvVMUYOwaUT9gtV5VINMkbBPWaZwx3NRBSiB7PqlqvOk/62QhTzSXLz1VLeYSuolv6a2mzHysxI1eyhQ7New==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.2.6/94d0d06262a0878914512c734efe6fb3460d2d47}
     engines: {node: '>=22'}
     hasBin: true
-    bundledDependencies:
-      - '@ai-hero/sandcastle'
-      - zod
 
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
@@ -2884,7 +2875,16 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  '@johndowen/software-factory@0.2.2': {}
+  '@johndowen/software-factory@0.2.6':
+    dependencies:
+      '@ai-hero/sandcastle': 0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - '@daytona/sdk'
+      - '@fly/sprites'
+      - '@vercel/sandbox'
+      - e2b
+      - modal
 
   '@jridgewell/resolve-uri@3.1.2': {}
 

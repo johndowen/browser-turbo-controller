@@ -7,7 +7,7 @@ on:
 
 jobs:
   report:
-    uses: johndowen/software-factory/.github/workflows/factory-gardener.yml@v0.2.2
+    uses: johndowen/software-factory/.github/workflows/factory-gardener.yml@v0.2.6
     permissions:
       contents: read
       issues: write
