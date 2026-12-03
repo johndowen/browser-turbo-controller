@@ -10,6 +10,11 @@
       "destination": "/index.html"
     }
   ],
+  "functions": {
+    "api/handshake.ts": {
+      "regions": ["iad1"]
+    }
+  },
   "git": {
     "deploymentEnabled": false
   },

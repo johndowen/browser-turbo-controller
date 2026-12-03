@@ -9,6 +9,10 @@ import {
 const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
 const POLL_MS = 2000;
 const OFFER_LIFETIME_MS = 25_000;
+const SLOW_OFFER_LIFETIME_MS = 50_000;
+const FAST_POLL_WINDOW_MS = 60_000;
+const MAX_POLL_MS = 16_000;
+export const IDLE_GIVE_UP_MS = 10 * 60_000;
 export const CONNECT_GIVE_UP_MS = 60_000;
 const GATHER_TIMEOUT_MS = 3000;
 
@@ -65,9 +69,20 @@ interface Environment {
   readonly createPeer: () => RTCPeerConnection;
   readonly newId: () => string;
   readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
+  readonly visibility?: {
+    readonly visible: () => boolean;
+    readonly onChange: (listener: () => void) => () => void;
+  };
 }
 
 const browserEnvironment: Environment = {
+  visibility: {
+    visible: () => document.visibilityState !== "hidden",
+    onChange: (listener) => {
+      document.addEventListener("visibilitychange", listener);
+      return () => document.removeEventListener("visibilitychange", listener);
+    },
+  },
   createPeer: () =>
     new RTCPeerConnection({ iceServers: [{ urls: STUN_SERVERS }] }),
   newId: () =>
@@ -184,9 +199,20 @@ export function webrtcLink(
   const states = new Set<(state: LinkState) => void>();
   let state: LinkState = "idle";
   let channel: RTCDataChannel | null = null;
+  let wanted = false;
   let running: AbortController | null = null;
+  let windowStart = Date.now();
+  let unwatchVisibility: (() => void) | null = null;
   let heardAt = Date.now();
   let said = false;
+
+  const pollDelay = () => {
+    const quiet = Date.now() - windowStart;
+    if (quiet < FAST_POLL_WINDOW_MS) return POLL_MS;
+    const steps = Math.floor((quiet - FAST_POLL_WINDOW_MS) / 30_000) + 1;
+    return Math.min(POLL_MS * 2 ** steps, MAX_POLL_MS);
+  };
+  const givenUp = () => Date.now() - windowStart >= IDLE_GIVE_UP_MS;
 
   const set = (next: LinkState) => {
     if (state === next) return;
@@ -222,9 +248,12 @@ export function webrtcLink(
         id,
         description: { type: "offer", sdp: local.sdp },
       });
-      const until = Date.now() + OFFER_LIFETIME_MS;
+      const lifetime =
+        pollDelay() === POLL_MS ? OFFER_LIFETIME_MS : SLOW_OFFER_LIFETIME_MS;
+      const until = Date.now() + lifetime;
       while (posted && !signal.aborted && Date.now() < until) {
-        await env.sleep(POLL_MS, signal);
+        await env.sleep(pollDelay(), signal);
+        if (signal.aborted) return;
         const answer = await handshake.get("answer");
         if (!answer || answer.id !== id) continue;
         await peer.setRemoteDescription(answer.description);
@@ -255,9 +284,10 @@ export function webrtcLink(
 
   const remoteRound = async (signal: AbortSignal, lastId: { v: string }) => {
     if (state !== "unreachable") set("waiting");
+    if (signal.aborted) return;
     const offer = await handshake.get("offer");
     if (!offer || offer.id === lastId.v) {
-      await env.sleep(POLL_MS, signal);
+      await env.sleep(pollDelay(), signal);
       return;
     }
     lastId.v = offer.id;
@@ -305,28 +335,61 @@ export function webrtcLink(
 
   const run = async (signal: AbortSignal) => {
     const lastId = { v: "" };
-    while (!signal.aborted) {
+    while (!signal.aborted && !givenUp()) {
       try {
         if (role === "host") await hostRound(signal);
         else await remoteRound(signal, lastId);
       } catch {
-        await env.sleep(POLL_MS, signal);
+        await env.sleep(pollDelay(), signal);
       }
+      if (state === "connected" || state === "connecting")
+        windowStart = Date.now();
       if (!signal.aborted && role === "host") set("waiting");
     }
+    if (!signal.aborted) {
+      if (running?.signal === signal) running = null;
+      if (role === "host") void handshake.remove("offer");
+      set("idle");
+    }
+  };
+
+  const hiddenNow = () => env.visibility?.visible() === false;
+
+  const begin = () => {
+    if (running || !wanted || hiddenNow()) return;
+    running = new AbortController();
+    windowStart = Date.now();
+    set("waiting");
+    void run(running.signal);
+  };
+
+  const pause = () => {
+    if (!running) return;
+    running.abort();
+    running = null;
+    if (role === "host") void handshake.remove("offer");
+    set("idle");
+  };
+
+  const visibilityChanged = () => {
+    if (!wanted) return;
+    if (!hiddenNow()) begin();
+    else if (state !== "connected") pause();
   };
 
   return {
     connect() {
-      if (running) return;
-      running = new AbortController();
-      set("waiting");
-      void run(running.signal);
+      wanted = true;
+      unwatchVisibility ??= env.visibility?.onChange(visibilityChanged) ?? null;
+      begin();
     },
     close() {
       try {
         if (channel?.readyState === "open") channel.send(BYE);
       } catch {}
+      wanted = false;
+      unwatchVisibility?.();
+      unwatchVisibility = null;
       running?.abort();
       running = null;
       if (role === "host") void handshake.remove("offer");

@@ -10,6 +10,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [showing, setShowing] = useState(false);
   useEffect(() => remote.subscribe(refresh), [remote]);
+  useEffect(() => remote.resume(), [remote]);
   const secret = remote.secret();
   const connected = remote.connected();
   const waiting = remote.waiting() && !connected;

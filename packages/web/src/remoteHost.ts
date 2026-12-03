@@ -9,6 +9,7 @@ export interface RemoteHost {
   forget(): void;
   start(): void;
   stop(): void;
+  resume(): void;
   subscribe(listener: () => void): () => void;
   publish(message: string): void;
   send(message: string): void;
@@ -89,6 +90,9 @@ export function createRemoteHost(deps: {
       started = false;
       disconnect();
       changed();
+    },
+    resume() {
+      if (started) link?.connect();
     },
     publish(message) {
       latest = message;
