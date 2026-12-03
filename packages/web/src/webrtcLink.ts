@@ -12,6 +12,7 @@ const OFFER_LIFETIME_MS = 25_000;
 const SLOW_OFFER_LIFETIME_MS = 50_000;
 const FAST_POLL_WINDOW_MS = 60_000;
 const MAX_POLL_MS = 16_000;
+const POLL_BACKOFF_STEP_MS = 30_000;
 export const IDLE_GIVE_UP_MS = 10 * 60_000;
 export const CONNECT_GIVE_UP_MS = 60_000;
 const GATHER_TIMEOUT_MS = 3000;
@@ -209,7 +210,8 @@ export function webrtcLink(
   const pollDelay = () => {
     const quiet = Date.now() - windowStart;
     if (quiet < FAST_POLL_WINDOW_MS) return POLL_MS;
-    const steps = Math.floor((quiet - FAST_POLL_WINDOW_MS) / 30_000) + 1;
+    const steps =
+      Math.floor((quiet - FAST_POLL_WINDOW_MS) / POLL_BACKOFF_STEP_MS) + 1;
     return Math.min(POLL_MS * 2 ** steps, MAX_POLL_MS);
   };
   const givenUp = () => Date.now() - windowStart >= IDLE_GIVE_UP_MS;

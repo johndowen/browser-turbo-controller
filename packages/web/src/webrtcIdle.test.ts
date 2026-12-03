@@ -1,4 +1,4 @@
-import type { ConnectionDetails } from "@turbo/core";
+import { type ConnectionDetails, handleHandshake } from "@turbo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Handshake, IDLE_GIVE_UP_MS, webrtcLink } from "./webrtcLink.js";
 
@@ -118,7 +118,6 @@ describe("an idle handshake", () => {
 
 describe("the handshake round trip", () => {
   it("an offer written by one side is read by the other through the store", async () => {
-    const { handleHandshake } = await import("@turbo/core");
     const data = new Map<string, string>();
     const store = {
       put: async (k: string, v: string) => void data.set(k, v),
