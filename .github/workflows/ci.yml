@@ -2,7 +2,7 @@ name: CI and deploy
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       sha:
@@ -24,22 +24,6 @@ jobs:
       sha: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       config: factory.settings.json
     secrets: inherit
-
-  dispatch-deploy:
-    name: Deploy the promoted commit from main
-    needs: checks
-    if: ${{ github.event_name == 'pull_request' && needs.checks.outputs.promoted == 'true' }}
-    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Start this workflow on main with the merge commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          MERGE_SHA: ${{ needs.checks.outputs.sha }}
-        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA"
 
   production-build:
     needs: checks
