@@ -6,7 +6,7 @@ import { parse } from "yaml";
 const dir = ".github/workflows";
 const load = (f) => parse(readFileSync(`${dir}/${f}`, "utf8"));
 const ci = load("ci.yml");
-const jobs = Object.entries(ci.jobs);
+const jobs = Object.entries(load("approval.yml").jobs);
 const PROD = ["production-build", "deploy", "smoke"];
 const RUNNER = `\${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}`;
 
@@ -24,7 +24,7 @@ describe("919-S1 a promoted pull request starts a dispatch on main", () => {
     assert.ok(job, "a job runs `gh workflow run ci.yml --ref main -f sha=...`");
     assert.equal(job[1].permissions?.actions, "write");
     assert.match(String(job[1].if), /promoted/);
-    assert.match(JSON.stringify(job[1]), /needs\.checks\.outputs\.sha/);
+    assert.match(JSON.stringify(job[1]), /needs\.approve\.outputs\.sha/);
   });
 });
 
