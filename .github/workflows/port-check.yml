@@ -12,7 +12,7 @@ concurrency:
 jobs:
   check:
     name: Flag stuck or missing factories
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     env:
