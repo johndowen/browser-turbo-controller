@@ -4,16 +4,12 @@
   "factoryPackage": {
     "scope": "@johndowen",
     "registry": "https://npm.pkg.github.com",
-    "version": "0.2.6"
+    "version": "0.6.84"
   },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
-  "imageProjectLayer": ".sandcastle/project/Dockerfile",
-  "requiredChecks": [
-    "All checks passed",
-    "Checks / Repo checks",
-    "Pull request body follows the template / Pull request body follows the template"
-  ],
+  "release": { "kind": "deploy" },
+  "requiredChecks": ["Checks / Results"],
   "ci": {
     "nodeVersion": 22,
     "packageManager": "pnpm",
@@ -28,7 +24,7 @@
       "typecheck": "pnpm typecheck",
       "lint": "pnpm lint",
       "deadCode": "pnpm dead-code",
-      "unit": "pnpm test:coverage",
+      "unit": "pnpm test:coverage && pnpm test:api",
       "coverageSummary": "node \"$FACTORY_DIR/scripts/ci/coverage-summary.mjs\" packages/core packages/web",
       "build": "pnpm build",
       "pwa": "pnpm verify:pwa",

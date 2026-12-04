@@ -2,68 +2,47 @@ name: CI and deploy
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       sha:
-        description: Redeploy this earlier commit of main (full commit hash); leave empty for the tip of main
-        required: false
+        description: Redeploy this earlier commit of main (full commit hash)
+        required: true
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
 
 jobs:
   checks:
     name: Checks
-    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.2.6
+    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.6.84
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
+      packages: read
     with:
-      sha: ${{ inputs.sha || github.sha }}
+      sha: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       config: factory.settings.json
     secrets: inherit
 
-  api:
-    name: API tests
-    runs-on: ubuntu-latest
+  production-build:
+    needs: checks
+    if: ${{ needs.checks.outputs.promoted == 'true' || github.event_name == 'workflow_dispatch' }}
+    name: Vercel production build
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
+    environment: production
     permissions:
       contents: read
+    env:
+      COMMIT: ${{ needs.checks.outputs.sha || inputs.sha }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.sha || github.sha }}
-      - name: Let pnpm read the factory package
-        env:
-          FACTORY_CONFIG: factory.settings.json
-          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
-        run: |
-          read -r scope registry <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry].join(" "))')"
-          if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
-            echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
-            exit 1
-          fi
-          printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" >> "$HOME/.npmrc"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test:api
-
-  gate:
-    name: All checks passed
-    needs: [checks, api]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.sha || github.sha }}
+          ref: ${{ needs.checks.outputs.sha || inputs.sha }}
       - name: Install the factory
         env:
           FACTORY_CONFIG: factory.settings.json
@@ -80,44 +59,108 @@ jobs:
             dir="$RUNNER_TEMP/factory-package"
             mkdir -p "$dir"
             printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            cat "$dir/.npmrc" >> "$HOME/.npmrc"
             (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
             echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
           fi
+      - id: config
+        run: node "$FACTORY_DIR/scripts/ci/config.mjs" outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+        if: ${{ fromJSON(steps.config.outputs.ci).packageManager == 'pnpm' }}
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - run: node "$FACTORY_DIR/scripts/ci/scope.mjs" gate "${{ needs.checks.outputs.app }}" "${{ needs.checks.outputs.factory }}" "${{ needs.checks.outputs.browser }}"
-        env:
-          NEEDS: ${{ needs.checks.outputs.results || '{}' }}
-      - name: The API tests passed
-        env:
-          API_RESULT: ${{ needs.api.result }}
-        run: |
-          if [ "$API_RESULT" != "success" ]; then
-            echo "api: should have run and its result was $API_RESULT, not success."
-            exit 1
-          fi
+          node-version: ${{ steps.config.outputs.nodeVersion }}
+          cache: ${{ steps.config.outputs.cache }}
+      - run: ${{ fromJSON(steps.config.outputs.ci).install }}
+      - run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-output
+          path: .vercel/output
+          include-hidden-files: true
+          retention-days: 1
 
   deploy:
-    name: Deploy
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.checks.outputs.app == 'true' }}
-    needs: [checks, api, gate]
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit
+    name: Vercel production
+    needs: [checks, production-build]
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     permissions:
       contents: read
-    with:
-      sha: ${{ inputs.sha || github.sha }}
-      config: factory.settings.json
+    env:
+      COMMIT: ${{ needs.checks.outputs.sha || inputs.sha }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.checks.outputs.sha || inputs.sha }}
+          fetch-depth: 0
+      - name: Install the factory
+        env:
+          FACTORY_CONFIG: factory.settings.json
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          read -r scope registry version <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry,c.version].join(" "))')"
+          if [ -z "$version" ]; then
+            echo "FACTORY_DIR=$GITHUB_WORKSPACE/factory" >> "$GITHUB_ENV"
+          else
+            if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
+              echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
+              exit 1
+            fi
+            dir="$RUNNER_TEMP/factory-package"
+            mkdir -p "$dir"
+            printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            cat "$dir/.npmrc" >> "$HOME/.npmrc"
+            (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
+            echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
+          fi
+      - id: config
+        run: node "$FACTORY_DIR/scripts/ci/config.mjs" outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
+      - name: Refuse a commit that is not on main
+        run: git merge-base --is-ancestor "$COMMIT" origin/main
+      - uses: pnpm/action-setup@v6
+        if: ${{ fromJSON(steps.config.outputs.ci).packageManager == 'pnpm' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.config.outputs.nodeVersion }}
+          cache: ${{ steps.config.outputs.cache }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: vercel-output
+          path: .vercel/output
+      - name: Upload source maps to Sentry, then remove them from the deploy
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          out=.vercel/output/static
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "Sentry source map upload skipped: SENTRY_AUTH_TOKEN (production secret), SENTRY_ORG or SENTRY_PROJECT (production variables) is not set."
+          else
+            pnpm dlx @sentry/cli@2 sourcemaps inject "$out"
+            pnpm dlx @sentry/cli@2 sourcemaps upload --release "$COMMIT" "$out"
+          fi
+          find "$out" -name '*.map' -delete
+          if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
+      - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
   smoke:
     name: Smoke check
     needs: deploy
-    uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.2.6
+    uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.6.84
     permissions:
       contents: read
       issues: write
     with:
-      sha: ${{ inputs.sha || github.sha }}
+      sha: ${{ needs.checks.outputs.sha || inputs.sha }}
       config: factory.settings.json
     secrets: inherit
