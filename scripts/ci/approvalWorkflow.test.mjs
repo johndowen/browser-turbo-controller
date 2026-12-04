@@ -62,15 +62,11 @@ describe("921-S2 approval.yml promotes without a second CI run", () => {
 
 describe("921-S3 one factory version, at least 0.6.88", () => {
   it("921-S3 package.json, factory.settings.json and every workflow agree", () => {
-    const versions = new Set([
-      JSON.parse(readFileSync("package.json", "utf8")).devDependencies?.[
-        "@johndowen/software-factory"
-      ] ??
-        JSON.parse(readFileSync("package.json", "utf8")).dependencies[
-          "@johndowen/software-factory"
-        ],
-      pinned,
-    ]);
+    const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+    const installed =
+      manifest.devDependencies?.["@johndowen/software-factory"] ??
+      manifest.dependencies["@johndowen/software-factory"];
+    const versions = new Set([installed, pinned]);
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".yml"))) {
       for (const m of read(f).matchAll(
         /software-factory\/\.github\/workflows\/[\w.-]+@v([\d.]+)/g,
