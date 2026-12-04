@@ -15,7 +15,7 @@ permissions:
 jobs:
   checks:
     name: Checks
-    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.6.84
+    uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.6.88
     permissions:
       contents: write
       pull-requests: write
@@ -174,7 +174,7 @@ jobs:
     name: Smoke check
     needs: [checks, deploy]
     if: ${{ github.event_name == 'workflow_dispatch' }}
-    uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.6.84
+    uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.6.88
     permissions:
       contents: read
       issues: write

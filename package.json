@@ -9,7 +9,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
     "@clerk/backend": "^3.29.0",
-    "@johndowen/software-factory": "0.6.84",
+    "@johndowen/software-factory": "0.6.88",
     "@neondatabase/serverless": "^1.2.1",
     "@playwright/test": "1.65.0",
     "@types/node": "22.20.5",
