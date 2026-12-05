@@ -25,6 +25,22 @@ jobs:
       config: factory.settings.json
     secrets: inherit
 
+  dispatch-deploy:
+    name: Deploy the promoted commit from main
+    needs: checks
+    if: ${{ needs.checks.outputs.promoted == 'true' }}
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start ci.yml on main with the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MERGE_SHA: ${{ needs.checks.outputs.sha }}
+        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA"
+
   production-build:
     needs: checks
     if: ${{ github.event_name == 'workflow_dispatch' }}
