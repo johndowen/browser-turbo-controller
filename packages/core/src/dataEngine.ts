@@ -19,9 +19,14 @@ export interface OutboxDelete {
   readonly failures: number;
   readonly lastTriedAt: number;
 }
+export interface OutboxStore {
+  load(key: string): Promise<readonly OutboxDelete[]>;
+  save(key: string, entries: readonly OutboxDelete[]): Promise<void>;
+}
 export interface DeviceStore<T> {
   load(kind: string): Promise<readonly T[]>;
   save(kind: string, records: readonly T[]): Promise<void>;
+  readonly outbox: OutboxStore;
 }
 export interface DataEngine<T> {
   save(record: T): Promise<void>;
@@ -36,10 +41,17 @@ export const memoryDeviceStore = <T>(
   initial: Readonly<Record<string, readonly T[]>> = {},
 ): DeviceStore<T> => {
   const held = new Map<string, readonly T[]>(Object.entries(initial));
+  const waiting = new Map<string, readonly OutboxDelete[]>();
   return {
     load: async (kind) => held.get(kind) ?? [],
     save: async (kind, records) => {
       held.set(kind, records);
+    },
+    outbox: {
+      load: async (key) => waiting.get(key) ?? [],
+      save: async (key, entries) => {
+        waiting.set(key, entries);
+      },
     },
   };
 };
@@ -52,14 +64,12 @@ export const createDataEngine = <T>(
 ): DataEngine<T> => {
   const list = () => store.load(kind.name);
   const outboxKey = `${kind.name}.outbox`;
-  const outboxStore = store as unknown as DeviceStore<OutboxDelete>;
-  const outbox = () => outboxStore.load(outboxKey);
+  const outbox = () => store.outbox.load(outboxKey);
   const now = () => options.clock?.() ?? 0;
-  // Send each waiting delete; a failure is counted, scheduled and thrown.
   const flush = async (): Promise<void> => {
     if (!server?.delete) return;
     const waiting = [...(await outbox())];
-    let failed: Error | undefined;
+    let failure: { readonly error: unknown } | undefined;
     const rest: OutboxDelete[] = [];
     for (const entry of waiting) {
       try {
@@ -67,14 +77,14 @@ export const createDataEngine = <T>(
       } catch (e) {
         const failures = entry.failures + 1;
         rest.push({ id: entry.id, failures, lastTriedAt: now() });
-        failed = e as Error;
+        failure = { error: e };
         options.scheduler?.(backoffMs(failures), () => {
           flush().catch(() => undefined);
         });
       }
     }
-    await outboxStore.save(outboxKey, rest);
-    if (failed) throw failed;
+    await store.outbox.save(outboxKey, rest);
+    if (failure) throw failure.error;
   };
   const confirmed = new Map<string, string>();
   return {
@@ -89,7 +99,7 @@ export const createDataEngine = <T>(
       await store.save(kind.name, kept);
       confirmed.delete(id);
       if (!server?.delete) return;
-      await outboxStore.save(outboxKey, [
+      await store.outbox.save(outboxKey, [
         ...(await outbox()),
         { id, failures: 0, lastTriedAt: now() },
       ]);

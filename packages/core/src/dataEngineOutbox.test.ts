@@ -56,9 +56,7 @@ it("931-S1 removes an unreachable-server delete from the list and queues it in t
   down.value = true;
   await notes.delete("a");
   expect(await notes.list()).toEqual([]);
-  const outbox = await (store as { load(k: string): Promise<unknown> }).load(
-    "note.outbox",
-  );
+  const outbox = await store.outbox.load("note.outbox");
   expect(outbox).toHaveLength(1);
 });
 
@@ -70,9 +68,7 @@ it("931-S2 sends the waiting delete on sync, empties the outbox and keeps the no
   down.value = false;
   await notes.sync();
   expect(server.deleted).toEqual(["a"]);
-  expect(
-    await (store as { load(k: string): Promise<unknown> }).load("note.outbox"),
-  ).toEqual([]);
+  expect(await store.outbox.load("note.outbox")).toEqual([]);
   expect(await notes.list()).toEqual([]);
 });
 
