@@ -173,10 +173,13 @@ export const createDataEngine = <T>(
         merged.set(id, r);
         continue;
       }
+      if (kind.merge) {
+        merged.set(id, kind.merge(mine, r));
+        continue;
+      }
       const deviceChangeUnconfirmed =
         confirmed.get(id) !== JSON.stringify(mine);
-      const fallback = deviceChangeUnconfirmed ? mine : r;
-      merged.set(id, kind.merge ? kind.merge(mine, r) : fallback);
+      merged.set(id, deviceChangeUnconfirmed ? mine : r);
     }
     const all = [...merged.values()];
     await store.save(kind.name, all);
