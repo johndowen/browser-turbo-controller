@@ -11,7 +11,7 @@ jobs:
   approve:
     name: Approve
     if: ${{ github.event.label.name == 'owner-approved' }}
-    uses: johndowen/software-factory/.github/workflows/factory-approval.yml@v0.6.88
+    uses: johndowen/software-factory/.github/workflows/factory-approval.yml@v0.6.90
     permissions:
       actions: read
       contents: write
@@ -34,4 +34,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MERGE_SHA: ${{ needs.approve.outputs.sha }}
-        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA"
+        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA" -f promoted=true
