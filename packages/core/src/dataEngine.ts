@@ -16,6 +16,7 @@ export interface DataEngine<T> {
   list(): Promise<readonly T[]>;
   open(id: string): Promise<T | undefined>;
   sync(): Promise<void>;
+  isConfirmed(id: string): Promise<boolean>;
 }
 
 export const memoryDeviceStore = <T>(
@@ -36,6 +37,7 @@ export const createDataEngine = <T>(
   server?: ServerAdapter<T>,
 ): DataEngine<T> => {
   const list = () => store.load(kind.name);
+  const confirmed = new Map<string, string>();
   return {
     list,
     async save(record) {
@@ -59,6 +61,11 @@ export const createDataEngine = <T>(
       const all = [...merged.values()];
       await store.save(kind.name, all);
       await server.push(kind.name, all);
+      for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
+    },
+    async isConfirmed(id) {
+      const r = (await list()).find((x) => kind.keyOf(x) === id);
+      return r !== undefined && confirmed.get(id) === JSON.stringify(r);
     },
     async open(id) {
       return (await list()).find((r) => kind.keyOf(r) === id);
