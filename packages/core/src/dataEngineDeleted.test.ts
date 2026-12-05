@@ -49,11 +49,15 @@ it("941-S1 removes a confirmed note the server no longer has and does not push i
   expect(server.pushes.flat()).toEqual([]);
 });
 
-it("941-S2 pushes a note the server never confirmed and keeps it", async () => {
+it("941-S2 pushes a note the server never confirmed and keeps it, while a server-deleted one is not pushed", async () => {
   const { notes, server } = setup();
-  await notes.save({ id: "a", text: "x" });
+  await notes.save({ id: "old", text: "x" });
   await notes.sync();
-  expect(ids(server.pushes.flat())).toEqual(["a"]);
+  server.forget("old");
+  await notes.save({ id: "a", text: "y" });
+  server.pushes.length = 0;
+  await notes.sync();
+  expect(server.pushes.map(ids)).toEqual([["a"]]);
   expect(ids(await notes.list())).toEqual(["a"]);
 });
 
