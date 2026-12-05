@@ -17,7 +17,7 @@ it("944-S1 counts a delete the server reports as not found as done", async () =>
   const e = need();
   const store = e.memoryDeviceStore<Note>({ note: [{ id: "a", text: "x" }] });
   const server = {
-    pull: async () => [] as Note[],
+    pull: async (): Promise<Note[]> => [],
     push: async () => undefined,
     delete: async () => {
       throw notFound();
@@ -34,7 +34,7 @@ it("944-S2 empties both outboxes when two devices delete the same note", async (
   const e = need();
   const held = new Set(["a"]);
   const server = {
-    pull: async () => [] as Note[],
+    pull: async (): Promise<Note[]> => [],
     push: async () => undefined,
     delete: async (_k: string, id: string) => {
       if (!held.delete(id)) throw notFound();
