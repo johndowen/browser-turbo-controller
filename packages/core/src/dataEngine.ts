@@ -128,8 +128,16 @@ export const createDataEngine = <T>(
     timing = [];
     await timed("outbox", flush);
     const remote = await timed("pull", () => server.pull(kind.name));
+    const onServer = new Set(remote.map(kind.keyOf));
     const merged = new Map<string, T>();
-    for (const r of await list()) merged.set(kind.keyOf(r), r);
+    for (const r of await list()) {
+      const id = kind.keyOf(r);
+      if (confirmed.has(id) && !onServer.has(id)) {
+        confirmed.delete(id);
+        continue;
+      }
+      merged.set(id, r);
+    }
     for (const r of remote) {
       const id = kind.keyOf(r);
       const mine = merged.get(id);
@@ -140,7 +148,10 @@ export const createDataEngine = <T>(
     }
     const all = [...merged.values()];
     await store.save(kind.name, all);
-    await timed("push", () => server.push(kind.name, all));
+    const unconfirmed = all.filter(
+      (r) => confirmed.get(kind.keyOf(r)) !== JSON.stringify(r),
+    );
+    await timed("push", () => server.push(kind.name, unconfirmed));
     for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
   };
   const run = async (): Promise<void> => {
