@@ -709,6 +709,7 @@ export interface RecoverOptions {
 }
 
 export interface RideOptions {
+  readonly id?: string;
   readonly name: string;
   readonly text: string;
   readonly ftp: number | null;
@@ -755,7 +756,14 @@ const refuse = (message: string): ActionResult => ({ ok: false, message });
 
 const MUSIC_DUCK_FACTOR = 0.3;
 
+const newRideId = (): string =>
+  (
+    globalThis as unknown as { crypto: { randomUUID(): string } }
+  ).crypto.randomUUID();
+
 export class Ride {
+  id: string = newRideId();
+  readonly source = "recorded" as const;
   private discarded = false;
   private lastSent: number | null = null;
   private musicVolume = 1;
@@ -834,6 +842,7 @@ export class Ride {
     };
     options.file.append(JSON.stringify(event));
     const ride = new Ride(begin(event), options.file, options.clock);
+    if (options.id) ride.id = options.id;
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
     ride.meter = options.powerMeter ?? null;

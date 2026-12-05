@@ -618,6 +618,7 @@ export function RideScreen({
       heartRateStrap: strapToPair,
       powerMeter,
       clock: sim.clock,
+      id: rideId,
       file: rideFiles.file(rideId),
       ...(music ? { music } : {}),
     });
