@@ -28,7 +28,13 @@ export interface DeviceStore<T> {
   save(kind: string, records: readonly T[]): Promise<void>;
   readonly outbox: OutboxStore;
 }
+export interface SyncStepTiming {
+  readonly step: "outbox" | "pull" | "push";
+  readonly outcome: "ok" | "failed";
+  readonly durationMs: number;
+}
 export interface DataEngine<T> {
+  lastSyncTiming(): readonly SyncStepTiming[];
   save(record: T): Promise<void>;
   list(): Promise<readonly T[]>;
   open(id: string): Promise<T | undefined>;
@@ -86,9 +92,25 @@ export const createDataEngine = <T>(
     await store.outbox.save(outboxKey, rest);
     if (failure) throw failure.error;
   };
+  let timing: SyncStepTiming[] = [];
+  const timed = async <R>(
+    step: SyncStepTiming["step"],
+    run: () => Promise<R>,
+  ): Promise<R> => {
+    const began = now();
+    try {
+      const result = await run();
+      timing.push({ step, outcome: "ok", durationMs: now() - began });
+      return result;
+    } catch (e) {
+      timing.push({ step, outcome: "failed", durationMs: now() - began });
+      throw e;
+    }
+  };
   const confirmed = new Map<string, string>();
   return {
     list,
+    lastSyncTiming: () => [...timing],
     async save(record) {
       const id = kind.keyOf(record);
       const kept = (await list()).filter((r) => kind.keyOf(r) !== id);
@@ -107,8 +129,9 @@ export const createDataEngine = <T>(
     },
     async sync() {
       if (!server) return;
-      await flush();
-      const remote = await server.pull(kind.name);
+      timing = [];
+      await timed("outbox", flush);
+      const remote = await timed("pull", () => server.pull(kind.name));
       const merged = new Map<string, T>();
       for (const r of await list()) merged.set(kind.keyOf(r), r);
       for (const r of remote) {
@@ -121,7 +144,7 @@ export const createDataEngine = <T>(
       }
       const all = [...merged.values()];
       await store.save(kind.name, all);
-      await server.push(kind.name, all);
+      await timed("push", () => server.push(kind.name, all));
       for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
     },
     async isConfirmed(id) {
