@@ -4,8 +4,9 @@
   "factoryPackage": {
     "scope": "@johndowen",
     "registry": "https://npm.pkg.github.com",
-    "version": "0.6.109"
+    "version": "0.6.110"
   },
+  "tickets": { "branch": "per-ticket" },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
   "release": { "kind": "deploy" },

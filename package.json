@@ -9,7 +9,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
     "@clerk/backend": "^3.29.0",
-    "@johndowen/software-factory": "0.6.109",
+    "@johndowen/software-factory": "0.6.110",
     "@neondatabase/serverless": "^1.2.1",
     "@playwright/test": "1.65.0",
     "@types/node": "22.20.5",
@@ -29,7 +29,7 @@
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e && pnpm typecheck:api",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm dead-code && pnpm test:coverage",
     "test:api": "tsx --test \"api/**/*.test.ts\"",
-    "test:factory": "tsx --test .sandcastle/project/spotifyEnv.test.ts scripts/checks/projectLayer.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs api/_lib/me.test.ts api/_lib/settings.test.ts api/_lib/workouts.test.ts api/_lib/plans.test.ts api/_lib/rides.test.ts api/_lib/account.test.ts api/_lib/tokenCrypto.test.ts api/_lib/coreBoundary.test.ts",
+    "test:factory": "tsx --test .sandcastle/project/spotifyEnv.test.ts scripts/checks/projectLayer.test.mjs scripts/checks/ticketBranch.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs api/_lib/me.test.ts api/_lib/settings.test.ts api/_lib/workouts.test.ts api/_lib/plans.test.ts api/_lib/rides.test.ts api/_lib/account.test.ts api/_lib/tokenCrypto.test.ts api/_lib/coreBoundary.test.ts",
     "dead-code": "node node_modules/@johndowen/software-factory/factory/scripts/dead-code/report.mjs",
     "ci:all": "node node_modules/@johndowen/software-factory/factory/scripts/ci/run.mjs",
     "coach-clips": "tsx scripts/coach-clips/generate.mjs",

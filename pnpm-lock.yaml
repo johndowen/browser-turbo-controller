@@ -31,8 +31,8 @@ importers:
         specifier: ^3.29.0
         version: 3.29.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@johndowen/software-factory':
-        specifier: 0.6.109
-        version: 0.6.109
+        specifier: 0.6.110
+        version: 0.6.110
       '@neondatabase/serverless':
         specifier: ^1.2.1
         version: 1.2.1
@@ -624,8 +624,8 @@ packages:
   '@garmin/fitsdk@21.221.0':
     resolution: {integrity: sha512-dZiBXPNFowe8VhjHUAoRMFW0sgI6SZaqb3OhOX5UjdLuRmtCoC/bXDJPOObDzyPP68CoEBLv6ueGXayT2tohjw==}
 
-  '@johndowen/software-factory@0.6.109':
-    resolution: {integrity: sha512-m9EiakbDV9mkHT9W4VFPS/szYbuEAVNSfz+oELli+o8LaA/vMvnn1J0roc+5Qc0bwiv2QPMF7qzkWXahnLFoFg==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.6.109/d311b9d3b677d266a0ff4970b47d66d61da904e7}
+  '@johndowen/software-factory@0.6.110':
+    resolution: {integrity: sha512-dL5aRFZ53MkZDNttw+WisnG7Kpq7FfB5BkyAtJ41rAHimvTPKSsKXTr2VpjwMVYtFb817yyjwGhpJlLzPon6Jw==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.6.110/6a157650b63f23ad7a4da40e07f91aea028607a0}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2854,7 +2854,7 @@ snapshots:
 
   '@garmin/fitsdk@21.221.0': {}
 
-  '@johndowen/software-factory@0.6.109':
+  '@johndowen/software-factory@0.6.110':
     dependencies:
       '@ai-hero/sandcastle': 0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)
       zod: 4.6.7
