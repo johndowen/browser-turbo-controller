@@ -37,6 +37,11 @@ export interface DeviceStore<T> {
   load(kind: string): Promise<readonly T[]>;
   save(kind: string, records: readonly T[]): Promise<void>;
   readonly outbox: OutboxStore;
+  readonly confirmed?: ConfirmedStore;
+}
+export interface ConfirmedStore {
+  load(kind: string): Promise<Readonly<Record<string, string>>>;
+  save(kind: string, held: Readonly<Record<string, string>>): Promise<void>;
 }
 export interface SyncStepTiming {
   readonly step: "outbox" | "pull" | "push";
@@ -59,7 +64,14 @@ export const memoryDeviceStore = <T>(
 ): DeviceStore<T> => {
   const held = new Map<string, readonly T[]>(Object.entries(initial));
   const waiting = new Map<string, readonly OutboxDelete[]>();
+  const kept = new Map<string, Readonly<Record<string, string>>>();
   return {
+    confirmed: {
+      load: async (kind) => kept.get(kind) ?? {},
+      save: async (kind, held) => {
+        kept.set(kind, held);
+      },
+    },
     load: async (kind) => held.get(kind) ?? [],
     save: async (kind, records) => {
       held.set(kind, records);
@@ -121,11 +133,24 @@ export const createDataEngine = <T>(
     }
   };
   const confirmed = new Map<string, string>();
+  let restored = false;
+  const restore = async (): Promise<void> => {
+    if (restored) return;
+    restored = true;
+    if (!store.confirmed) return;
+    const held = await store.confirmed.load(kind.name);
+    for (const [id, json] of Object.entries(held))
+      if (!confirmed.has(id)) confirmed.set(id, json);
+  };
+  const persist = async (): Promise<void> => {
+    await store.confirmed?.save(kind.name, Object.fromEntries(confirmed));
+  };
   let current: SyncStatus = { state: "idle" };
   let syncFailures = 0;
   const attempt = async (): Promise<void> => {
     if (!server) return;
     timing = [];
+    await restore();
     await timed("outbox", flush);
     const remote = await timed("pull", () => server.pull(kind.name));
     const onServer = new Set(remote.map(kind.keyOf));
@@ -148,11 +173,13 @@ export const createDataEngine = <T>(
     }
     const all = [...merged.values()];
     await store.save(kind.name, all);
+    await persist();
     const unconfirmed = all.filter(
       (r) => confirmed.get(kind.keyOf(r)) !== JSON.stringify(r),
     );
     await timed("push", () => server.push(kind.name, unconfirmed));
     for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
+    await persist();
   };
   const run = async (): Promise<void> => {
     if (!server) return;
@@ -193,7 +220,9 @@ export const createDataEngine = <T>(
     async delete(id) {
       const kept = (await list()).filter((r) => kind.keyOf(r) !== id);
       await store.save(kind.name, kept);
+      await restore();
       confirmed.delete(id);
+      await persist();
       if (!server?.delete) return;
       await store.outbox.save(outboxKey, [
         ...(await outbox()),
@@ -203,6 +232,7 @@ export const createDataEngine = <T>(
     },
     sync: run,
     async isConfirmed(id) {
+      await restore();
       const r = (await list()).find((x) => kind.keyOf(x) === id);
       return r !== undefined && confirmed.get(id) === JSON.stringify(r);
     },
