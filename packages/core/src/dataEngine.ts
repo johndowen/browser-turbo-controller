@@ -9,7 +9,17 @@ export interface ServerAdapter<T> {
   pull(kind: string): Promise<readonly T[]>;
   push(kind: string, records: readonly T[]): Promise<void>;
   delete?(kind: string, id: string): Promise<void>;
+  signedIn?(): Promise<boolean>;
 }
+export class ServerRefusedError extends Error {
+  constructor(readonly reason: string) {
+    super(reason);
+  }
+}
+export type SyncStatus =
+  | { readonly state: "idle" | "syncing" | "signedOut" }
+  | { readonly state: "waiting"; readonly nextTryAt: number }
+  | { readonly state: "failed"; readonly reason: string };
 export interface EngineOptions {
   readonly clock?: () => number;
   readonly scheduler?: (ms: number, run: () => void) => void;
@@ -34,6 +44,7 @@ export interface SyncStepTiming {
   readonly durationMs: number;
 }
 export interface DataEngine<T> {
+  status(): SyncStatus;
   lastSyncTiming(): readonly SyncStepTiming[];
   save(record: T): Promise<void>;
   list(): Promise<readonly T[]>;
@@ -72,6 +83,7 @@ export const createDataEngine = <T>(
   const outboxKey = `${kind.name}.outbox`;
   const outbox = () => store.outbox.load(outboxKey);
   const now = () => options.clock?.() ?? 0;
+  let outboxWait: number | undefined;
   const flush = async (): Promise<void> => {
     if (!server?.delete) return;
     const waiting = [...(await outbox())];
@@ -84,7 +96,8 @@ export const createDataEngine = <T>(
         const failures = entry.failures + 1;
         rest.push({ id: entry.id, failures, lastTriedAt: now() });
         failure = { error: e };
-        options.scheduler?.(backoffMs(failures), () => {
+        outboxWait = backoffMs(failures);
+        options.scheduler?.(outboxWait, () => {
           flush().catch(() => undefined);
         });
       }
@@ -108,8 +121,58 @@ export const createDataEngine = <T>(
     }
   };
   const confirmed = new Map<string, string>();
+  let current: SyncStatus = { state: "idle" };
+  let syncFailures = 0;
+  const attempt = async (): Promise<void> => {
+    if (!server) return;
+    timing = [];
+    await timed("outbox", flush);
+    const remote = await timed("pull", () => server.pull(kind.name));
+    const merged = new Map<string, T>();
+    for (const r of await list()) merged.set(kind.keyOf(r), r);
+    for (const r of remote) {
+      const id = kind.keyOf(r);
+      const mine = merged.get(id);
+      merged.set(
+        id,
+        mine !== undefined && kind.merge ? kind.merge(mine, r) : r,
+      );
+    }
+    const all = [...merged.values()];
+    await store.save(kind.name, all);
+    await timed("push", () => server.push(kind.name, all));
+    for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
+  };
+  const run = async (): Promise<void> => {
+    if (!server) return;
+    current = { state: "syncing" };
+    outboxWait = undefined;
+    try {
+      if (server.signedIn && !(await server.signedIn())) {
+        current = { state: "signedOut" };
+        return;
+      }
+      await attempt();
+      syncFailures = 0;
+      current = { state: "idle" };
+    } catch (e) {
+      if (e instanceof ServerRefusedError) {
+        current = { state: "failed", reason: e.reason };
+      } else {
+        syncFailures += 1;
+        const wait = outboxWait ?? backoffMs(syncFailures);
+        current = { state: "waiting", nextTryAt: now() + wait };
+        if (outboxWait === undefined)
+          options.scheduler?.(wait, () => {
+            run().catch(() => undefined);
+          });
+      }
+      throw e;
+    }
+  };
   return {
     list,
+    status: () => current,
     lastSyncTiming: () => [...timing],
     async save(record) {
       const id = kind.keyOf(record);
@@ -127,26 +190,7 @@ export const createDataEngine = <T>(
       ]);
       await flush().catch(() => undefined);
     },
-    async sync() {
-      if (!server) return;
-      timing = [];
-      await timed("outbox", flush);
-      const remote = await timed("pull", () => server.pull(kind.name));
-      const merged = new Map<string, T>();
-      for (const r of await list()) merged.set(kind.keyOf(r), r);
-      for (const r of remote) {
-        const id = kind.keyOf(r);
-        const mine = merged.get(id);
-        merged.set(
-          id,
-          mine !== undefined && kind.merge ? kind.merge(mine, r) : r,
-        );
-      }
-      const all = [...merged.values()];
-      await store.save(kind.name, all);
-      await timed("push", () => server.push(kind.name, all));
-      for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
-    },
+    sync: run,
     async isConfirmed(id) {
       const r = (await list()).find((x) => kind.keyOf(x) === id);
       return r !== undefined && confirmed.get(id) === JSON.stringify(r);
