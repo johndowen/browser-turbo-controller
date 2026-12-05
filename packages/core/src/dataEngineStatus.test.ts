@@ -1,44 +1,34 @@
 import { expect, it } from "vitest";
-
-const engine = await import("./dataEngine.js").catch(() => undefined);
+import {
+  createDataEngine,
+  memoryDeviceStore,
+  ServerRefusedError,
+} from "./dataEngine.js";
 
 interface Note {
   id: string;
   text: string;
 }
 const noteKind = { name: "note", keyOf: (n: Note) => n.id };
-const need = () => {
-  if (!engine) throw new Error("dataEngine is missing");
-  return engine;
-};
-const status = (n: unknown) =>
-  (n as { status?: () => unknown }).status?.() as
-    | { state: string; nextTryAt?: number; reason?: string }
-    | undefined;
+const none: readonly Note[] = [];
 
 it("932-S1 says syncing during a sync and idle once it succeeds", async () => {
-  const e = need();
   let during: unknown;
-  let notes: ReturnType<typeof e.createDataEngine<Note>> | undefined;
+  let notes: ReturnType<typeof createDataEngine<Note>> | undefined;
   const server = {
     pull: async () => {
-      during = status(notes);
-      return [] as Note[];
+      during = notes?.status();
+      return none;
     },
     push: async () => undefined,
   };
-  notes = e.createDataEngine<Note>(
-    noteKind,
-    e.memoryDeviceStore<Note>(),
-    server,
-  );
+  notes = createDataEngine<Note>(noteKind, memoryDeviceStore<Note>(), server);
   await notes.sync();
   expect(during).toMatchObject({ state: "syncing" });
-  expect(status(notes)).toMatchObject({ state: "idle" });
+  expect(notes.status()).toMatchObject({ state: "idle" });
 });
 
 it("932-S2 says waiting to retry with the next try time, then syncs by itself when the scheduler fires", async () => {
-  const e = need();
   let time = 1000;
   const down = { value: true };
   let pulls = 0;
@@ -47,13 +37,13 @@ it("932-S2 says waiting to retry with the next try time, then syncs by itself wh
     pull: async () => {
       pulls += 1;
       if (down.value) throw new Error("down");
-      return [] as Note[];
+      return none;
     },
     push: async () => undefined,
   };
-  const notes = e.createDataEngine<Note>(
+  const notes = createDataEngine<Note>(
     noteKind,
-    e.memoryDeviceStore<Note>(),
+    memoryDeviceStore<Note>(),
     server,
     {
       clock: () => time,
@@ -63,55 +53,55 @@ it("932-S2 says waiting to retry with the next try time, then syncs by itself wh
     },
   );
   await notes.sync().catch(() => undefined);
-  const s = status(notes);
-  expect(s?.state).toBe("waiting");
-  expect(s?.nextTryAt).toBe(1000 + (fired[0]?.ms ?? -1));
+  const s = notes.status();
+  expect(s).toEqual({
+    state: "waiting",
+    nextTryAt: 1000 + (fired[0]?.ms ?? -1),
+  });
   down.value = false;
-  time = s?.nextTryAt ?? 0;
+  time = s.state === "waiting" ? s.nextTryAt : 0;
   const before = pulls;
   fired[0]?.run();
   for (let i = 0; i < 20; i += 1) await Promise.resolve();
   expect(pulls).toBe(before + 1);
-  expect(status(notes)).toMatchObject({ state: "idle" });
+  expect(notes.status()).toMatchObject({ state: "idle" });
 });
 
 it("932-S3 says signed out and pushes nothing when the adapter says the Rider is signed out", async () => {
-  const e = need();
   const pushed: unknown[] = [];
   const server = {
     signedIn: async () => false,
-    pull: async () => [] as Note[],
+    pull: async () => none,
     push: async (_k: string, r: readonly Note[]) => {
       pushed.push(r);
     },
   };
-  const notes = e.createDataEngine<Note>(
+  const notes = createDataEngine<Note>(
     noteKind,
-    e.memoryDeviceStore<Note>(),
+    memoryDeviceStore<Note>(),
     server,
   );
   await notes.save({ id: "a", text: "hi" });
   await notes.sync().catch(() => undefined);
-  expect(status(notes)).toMatchObject({ state: "signedOut" });
+  expect(notes.status()).toMatchObject({ state: "signedOut" });
   expect(pushed).toEqual([]);
 });
 
 it("932-S4 says failed with the reason when the server refuses a note", async () => {
-  const e = need();
   const server = {
-    pull: async () => [] as Note[],
+    pull: async () => none,
     push: async () => {
-      throw new e.ServerRefusedError("text too long");
+      throw new ServerRefusedError("text too long");
     },
   };
-  const notes = e.createDataEngine<Note>(
+  const notes = createDataEngine<Note>(
     noteKind,
-    e.memoryDeviceStore<Note>(),
+    memoryDeviceStore<Note>(),
     server,
   );
   await notes.save({ id: "a", text: "hi" });
   await notes.sync().catch(() => undefined);
-  expect(status(notes)).toMatchObject({
+  expect(notes.status()).toMatchObject({
     state: "failed",
     reason: "text too long",
   });
