@@ -16,6 +16,7 @@ export class ServerRefusedError extends Error {
     super(reason);
   }
 }
+export class ServerNotFoundError extends Error {}
 export type SyncStatus =
   | { readonly state: "idle" | "syncing" | "signedOut" }
   | { readonly state: "waiting"; readonly nextTryAt: number }
@@ -105,6 +106,7 @@ export const createDataEngine = <T>(
       try {
         await server.delete(kind.name, entry.id);
       } catch (e) {
+        if (e instanceof ServerNotFoundError) continue;
         const failures = entry.failures + 1;
         rest.push({ id: entry.id, failures, lastTriedAt: now() });
         failure = { error: e };
