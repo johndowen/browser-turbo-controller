@@ -169,14 +169,14 @@ export const createDataEngine = <T>(
       const id = kind.keyOf(r);
       if (deletedDuringSync.has(id)) continue;
       const mine = merged.get(id);
-      if (mine !== undefined && confirmed.get(id) !== JSON.stringify(mine)) {
-        merged.set(id, kind.merge ? kind.merge(mine, r) : mine);
+      if (mine === undefined) {
+        merged.set(id, r);
         continue;
       }
-      merged.set(
-        id,
-        mine !== undefined && kind.merge ? kind.merge(mine, r) : r,
-      );
+      const deviceChangeUnconfirmed =
+        confirmed.get(id) !== JSON.stringify(mine);
+      const fallback = deviceChangeUnconfirmed ? mine : r;
+      merged.set(id, kind.merge ? kind.merge(mine, r) : fallback);
     }
     const all = [...merged.values()];
     await store.save(kind.name, all);
