@@ -47,6 +47,7 @@ it("942-S2 a confirmed note changed on the device is not confirmed by a new engi
   const first = make();
   await first.save({ id: "a", text: "x" });
   await first.sync();
+  expect(await make().isConfirmed("a")).toBe(true);
   await first.save({ id: "a", text: "changed" });
   expect(await make().isConfirmed("a")).toBe(false);
 });
