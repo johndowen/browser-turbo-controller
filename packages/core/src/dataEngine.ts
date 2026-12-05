@@ -145,12 +145,14 @@ export const createDataEngine = <T>(
   const persist = async (): Promise<void> => {
     await store.confirmed?.save(kind.name, Object.fromEntries(confirmed));
   };
+  let deletedDuringSync = new Set<string>();
   let current: SyncStatus = { state: "idle" };
   let syncFailures = 0;
   const attempt = async (): Promise<void> => {
     if (!server) return;
     timing = [];
     await restore();
+    deletedDuringSync = new Set();
     await timed("outbox", flush);
     const remote = await timed("pull", () => server.pull(kind.name));
     const onServer = new Set(remote.map(kind.keyOf));
@@ -165,7 +167,12 @@ export const createDataEngine = <T>(
     }
     for (const r of remote) {
       const id = kind.keyOf(r);
+      if (deletedDuringSync.has(id)) continue;
       const mine = merged.get(id);
+      if (mine !== undefined && confirmed.get(id) !== JSON.stringify(mine)) {
+        merged.set(id, kind.merge ? kind.merge(mine, r) : mine);
+        continue;
+      }
       merged.set(
         id,
         mine !== undefined && kind.merge ? kind.merge(mine, r) : r,
@@ -220,6 +227,7 @@ export const createDataEngine = <T>(
     async delete(id) {
       const kept = (await list()).filter((r) => kind.keyOf(r) !== id);
       await store.save(kind.name, kept);
+      deletedDuringSync.add(id);
       await restore();
       confirmed.delete(id);
       await persist();
