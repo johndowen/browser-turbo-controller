@@ -8,6 +8,10 @@ on:
       sha:
         description: Redeploy this earlier commit of main (full commit hash)
         required: true
+      promoted:
+        description: The commit's pull request already passed the checks, so skip them
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,6 +19,7 @@ permissions:
 jobs:
   checks:
     name: Checks
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.promoted != true }}
     uses: johndowen/software-factory/.github/workflows/factory-ci.yml@v0.6.90
     permissions:
       contents: write
@@ -39,11 +44,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MERGE_SHA: ${{ needs.checks.outputs.sha }}
-        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA"
+        run: gh workflow run ci.yml --ref main -f sha="$MERGE_SHA" -f promoted=true
 
   production-build:
     needs: checks
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.checks.result != 'failure' && needs.checks.result != 'cancelled' }}
     name: Vercel production build
     runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
@@ -100,7 +105,7 @@ jobs:
   deploy:
     name: Vercel production
     needs: [checks, production-build]
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.checks.result != 'failure' && needs.checks.result != 'cancelled' }}
     runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     environment: production
@@ -173,7 +178,7 @@ jobs:
   smoke:
     name: Smoke check
     needs: [checks, deploy]
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.checks.result != 'failure' && needs.checks.result != 'cancelled' }}
     uses: johndowen/software-factory/.github/workflows/factory-smoke.yml@v0.6.90
     permissions:
       contents: read
