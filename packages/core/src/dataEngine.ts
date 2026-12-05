@@ -41,7 +41,7 @@ export interface DeviceStore<T> {
 }
 export interface ConfirmedStore {
   load(kind: string): Promise<Readonly<Record<string, string>>>;
-  save(kind: string, held: Readonly<Record<string, string>>): Promise<void>;
+  save(kind: string, snapshot: Readonly<Record<string, string>>): Promise<void>;
 }
 export interface SyncStepTiming {
   readonly step: "outbox" | "pull" | "push";
@@ -64,12 +64,12 @@ export const memoryDeviceStore = <T>(
 ): DeviceStore<T> => {
   const held = new Map<string, readonly T[]>(Object.entries(initial));
   const waiting = new Map<string, readonly OutboxDelete[]>();
-  const kept = new Map<string, Readonly<Record<string, string>>>();
+  const confirmedByKind = new Map<string, Readonly<Record<string, string>>>();
   return {
     confirmed: {
-      load: async (kind) => kept.get(kind) ?? {},
-      save: async (kind, held) => {
-        kept.set(kind, held);
+      load: async (kind) => confirmedByKind.get(kind) ?? {},
+      save: async (kind, snapshot) => {
+        confirmedByKind.set(kind, snapshot);
       },
     },
     load: async (kind) => held.get(kind) ?? [],
