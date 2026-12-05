@@ -709,6 +709,7 @@ export interface RecoverOptions {
 }
 
 export interface RideOptions {
+  readonly id?: string;
   readonly name: string;
   readonly text: string;
   readonly ftp: number | null;
@@ -755,7 +756,26 @@ const refuse = (message: string): ActionResult => ({ ok: false, message });
 
 const MUSIC_DUCK_FACTOR = 0.3;
 
+const hasRandomUuid = (
+  value: unknown,
+): value is { crypto: { randomUUID(): string } } =>
+  typeof value === "object" &&
+  value !== null &&
+  "crypto" in value &&
+  typeof value.crypto === "object" &&
+  value.crypto !== null &&
+  "randomUUID" in value.crypto &&
+  typeof value.crypto.randomUUID === "function";
+
+const newRideId = (): string => {
+  const scope: unknown = globalThis;
+  if (!hasRandomUuid(scope))
+    throw new Error("A secure random source is required to start a Ride.");
+  return scope.crypto.randomUUID();
+};
+
 export class Ride {
+  readonly source = "recorded" as const;
   private discarded = false;
   private lastSent: number | null = null;
   private musicVolume = 1;
@@ -776,6 +796,7 @@ export class Ride {
     private readonly s: State,
     private readonly file: RideFile,
     private readonly clock: Clock,
+    readonly id: string = newRideId(),
   ) {}
 
   static start(options: RideOptions): StartResult {
@@ -833,7 +854,12 @@ export class Ride {
       thresholdHeartRate: options.thresholdHeartRate ?? null,
     };
     options.file.append(JSON.stringify(event));
-    const ride = new Ride(begin(event), options.file, options.clock);
+    const ride = new Ride(
+      begin(event),
+      options.file,
+      options.clock,
+      options.id,
+    );
     ride.connectTurbo(options.turbo);
     if (options.heartRateStrap) ride.connectStrap(options.heartRateStrap);
     ride.meter = options.powerMeter ?? null;
