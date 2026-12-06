@@ -13,6 +13,7 @@ import {
   coreImportProblems,
   devicePortProblems,
 } from "./coreBoundaries.mjs";
+import { dataLayerProblems } from "./dataLayer.mjs";
 import {
   avoidTerms,
   glossaryProblems,
@@ -100,6 +101,16 @@ export const projectChecks = [
         ctx
           .list("packages")
           .filter((f) => /\/src\/.*\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "data-layer",
+    run: (ctx) =>
+      dataLayerProblems(
+        ctx
+          .list("packages")
+          .filter((f) => /\/src\/.*\.tsx?$/.test(f))
           .map((f) => [f, ctx.read(f)]),
       ),
   },
