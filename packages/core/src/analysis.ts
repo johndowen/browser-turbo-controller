@@ -1,4 +1,5 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
+
 import { calculate, type PowerStats } from "./calc.js";
 import {
   combineHeartRateLapStats,
@@ -22,6 +23,7 @@ import {
   type RideState,
 } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
+import type { RideListCache } from "./rideListCache.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow extends HeartRateLapStats {
@@ -341,9 +343,18 @@ function powerGraph(powers: readonly number[], ftp: number): PowerSlice[] {
   return slices;
 }
 
-export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
+export async function listRides(
+  store: RideFileStore,
+  cache?: RideListCache,
+): Promise<RideSummary[]> {
   const rides: RideSummary[] = [];
+  const known = cache ? await cache.load() : new Map<string, RideSummary>();
   for (const id of await store.ids()) {
+    const cached = known.get(id);
+    if (cached) {
+      rides.push(cached);
+      continue;
+    }
     try {
       const lines = await store.read(id);
       const outdoor = readOutdoorRide(lines);
@@ -392,6 +403,7 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
       });
     } catch {}
   }
+  if (cache) await cache.save(new Map(rides.map((r) => [r.id, r])));
   const own = rides.filter((r) => !isOutdoorRideId(r.id));
   const shown = rides.filter(
     (r) =>
