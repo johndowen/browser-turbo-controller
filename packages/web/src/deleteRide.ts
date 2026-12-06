@@ -3,11 +3,10 @@ import {
   type RideFileStore,
   type RideSummary,
   remainingCopiesNote,
-  rideDeletion,
 } from "@turbo/core";
 import { clearCoachLog } from "./coachLog.js";
 import { askConfirm } from "./confirm.js";
-import { deletedRides } from "./deletedRides.js";
+import { deleteRideThroughRides } from "./ridesSync.js";
 import { isSignedIn } from "./signedIn.js";
 import { syncNow } from "./syncStatus.js";
 
@@ -21,11 +20,8 @@ export async function deleteRideWithApproval(
     !(await askConfirm(deleteConfirmation(ride.name, when, await isSignedIn())))
   )
     return null;
-  await rideDeletion({
-    store: rideFiles,
-    deleted: deletedRides,
-    clearTraces: clearCoachLog,
-  }).remove(ride.id);
+  await deleteRideThroughRides(ride.id, rideFiles);
+  clearCoachLog(ride.id);
   syncNow();
   return remainingCopiesNote(intervalsConnected);
 }

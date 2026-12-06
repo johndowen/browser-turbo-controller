@@ -3,7 +3,6 @@ import {
   type DeviceStore,
   importedServerId,
   isOutdoorRideId,
-  isRideDeleted,
   outdoorRideId,
   type RecordsRideClient,
   type RideFileStore,
@@ -11,7 +10,6 @@ import {
   type RideUpload,
   readOutdoorRide,
 } from "@turbo/core";
-import { deletedRides } from "./deletedRides.js";
 import type { RunnerOptions } from "./workoutSync.js";
 import { runner } from "./workoutSync.js";
 
@@ -75,6 +73,7 @@ const httpRecordsClient = (
     },
     async remove(id) {
       const response = await fetcher(one(id), { method: "DELETE", headers });
+      if (response.status === 404) return;
       if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
     },
   };
@@ -83,12 +82,17 @@ const httpRecordsClient = (
 const wireId = (id: string): string =>
   isOutdoorRideId(id) ? importedServerId(id) : id;
 
+let deleter: ((id: string) => Promise<void>) | null = null;
+
 export function startRidesSync(
   options: RunnerOptions & {
     store: RideFileStore;
     device: DeviceStore<RideUpload>;
   },
-): { trigger(fresh?: boolean): void } {
+): {
+  trigger(fresh?: boolean): void;
+  delete(id: string): Promise<void>;
+} {
   const files = options.store;
   const toLocal = new Map<string, string>();
   const view: RideFileStore = {
@@ -125,23 +129,18 @@ export function startRidesSync(
     try {
       const wires = await view.ids();
       const held = new Set((await rides.list()).map((r) => r.id));
+      const confirmed = new Set<string>();
       for (const wire of held)
-        if (
-          deletedRides.has(wire) ||
-          isRideDeleted(deletedRides, toLocal.get(wire) ?? wire)
-        )
-          await rides.delete(wire);
-      for (const wire of wires) {
-        const id = toLocal.get(wire) ?? wire;
-        if (isRideDeleted(deletedRides, id)) continue;
-        if (!held.has(wire)) await rides.finish(wire);
-      }
+        if (await rides.reachedAccount(wire)) confirmed.add(wire);
+      for (const wire of wires) if (!held.has(wire)) await rides.finish(wire);
       await rides.sync();
+      const after = new Set((await rides.list()).map((r) => r.id));
+      for (const wire of confirmed)
+        if (!after.has(wire)) files.file(toLocal.get(wire) ?? wire).clear();
       for (const ride of await rides.list()) {
         if (wires.includes(ride.id)) continue;
         const outdoor = readOutdoorRide([...ride.lines]);
         const id = outdoor ? outdoorRideId(outdoor) : ride.id;
-        if (isRideDeleted(deletedRides, id)) continue;
         if ((await files.ids()).includes(id)) continue;
         const file = files.file(id);
         for (const line of ride.lines) file.append(line);
@@ -167,5 +166,20 @@ export function startRidesSync(
     server: (token, fetcher) => httpRecordsClient(token, fetcher),
     snapshot: async () => JSON.stringify(await files.ids()),
   });
-  return { trigger };
+  const remove = async (id: string): Promise<void> => {
+    const wire = wireId(id);
+    toLocal.set(wire, id);
+    files.file(id).clear();
+    await rides.delete(wire);
+  };
+  deleter = remove;
+  return { trigger, delete: remove };
+}
+
+export async function deleteRideThroughRides(
+  id: string,
+  files: RideFileStore,
+): Promise<void> {
+  if (deleter) await deleter(id);
+  else files.file(id).clear();
 }
