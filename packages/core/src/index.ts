@@ -105,7 +105,6 @@ export type {
   HeartRateLapStats,
   HeartRateLapTarget,
 } from "./heartRateLap.js";
-export * from "./importedRideSync.js";
 export {
   type IntervalsGet,
   intervalsIcuActivitySource,
@@ -268,7 +267,7 @@ export {
   type TrackEnd,
   targetPower,
 } from "./ride.js";
-export * from "./rideDeletion.js";
+export * from "./rideDeletionText.js";
 export {
   type DeletedRides,
   findInterruptedRide,
@@ -281,7 +280,6 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
-export * from "./rideServerAdapter.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
 export {

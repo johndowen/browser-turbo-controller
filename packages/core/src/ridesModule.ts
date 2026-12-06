@@ -17,13 +17,11 @@ import {
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
 import type { RideFileStore } from "./ridefile.js";
-import { rideServerAdapter } from "./rideServerAdapter.js";
-import type { RideServer, RideUpload } from "./rideSync.js";
+import type { RideUpload } from "./rideSync.js";
 
 export interface RidesModuleOptions {
   readonly files: RideFileStore;
   readonly device: DeviceStore<RideUpload>;
-  readonly server?: RideServer;
   readonly records?: RecordsRideClient;
   readonly engine?: EngineOptions;
 }
@@ -50,9 +48,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
   const engine = createDataEngine(
     rideKind,
     options.device,
-    options.records
-      ? recordsRideAdapter(options.records)
-      : options.server && rideServerAdapter(options.server),
+    options.records && recordsRideAdapter(options.records),
     options.engine,
   );
   const finish = async (id: string): Promise<void> => {

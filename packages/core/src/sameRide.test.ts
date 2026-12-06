@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  fakeRideServer,
   isSameRide,
   listRides,
   memoryRideFileStore,
   Ride,
-  RideSync,
   simulatedTurbo,
 } from "./index.js";
 
@@ -97,30 +95,6 @@ function finishedRide(
 }
 
 describe("sync recognises the same Ride with far-apart starts", () => {
-  it("sync arrival: the same Workout started hours later on the same day is not doubled", async () => {
-    const server = fakeRideServer();
-    const a = memoryRideFileStore();
-    finishedRide(a, "a1", MORNING);
-    await new RideSync(a).sync(server);
-    const b = memoryRideFileStore();
-    finishedRide(b, "b1", EVENING);
-    await new RideSync(b).sync(server);
-    expect((await listRides(b)).length).toBe(1);
-    expect(server.rows.size).toBe(1);
-  });
-
-  it("the same Workout ridden on two days stays two Rides", async () => {
-    const server = fakeRideServer();
-    const a = memoryRideFileStore();
-    finishedRide(a, "a1", MORNING);
-    await new RideSync(a).sync(server);
-    const b = memoryRideFileStore();
-    finishedRide(b, "b1", NEXT_DAY);
-    await new RideSync(b).sync(server);
-    expect((await listRides(b)).length).toBe(2);
-    expect(server.rows.size).toBe(2);
-  });
-
   it("two identical Rides the same day are both kept and flagged as a possible duplicate", async () => {
     const store = memoryRideFileStore();
     finishedRide(store, "r1", MORNING);
