@@ -147,12 +147,11 @@ const account = async (failFirst: "none" | "error" | "hang") => {
           },
         ],
       });
-    if (u.startsWith("/api/plans"))
+    if (u.startsWith("/api/records-plans"))
       return json({
         plans: [
           {
-            id: "2026-01-02",
-            deleted: false,
+            date: "2026-01-02",
             name: "Remote P",
             text: "Warmup\n-2m 50%",
             load: null,

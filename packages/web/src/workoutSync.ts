@@ -1,21 +1,13 @@
 import {
-  asSyncedPlan,
+  createPlansModule,
   createWorkoutsModule,
   type DeviceStore,
   type LibraryStore,
-  memoryWorkoutSyncState,
   type OutboxDelete,
-  type PlannedWorkout,
-  planShape,
+  type PlanRecord,
+  type RecordsPlanClient,
   type RecordsWorkoutClient,
-  type RemoteWorkout,
-  type SyncedPlan,
-  type SyncedWorkout,
   type WorkoutRecord,
-  type WorkoutServer,
-  WorkoutSync,
-  type WorkoutSyncState,
-  type WorkoutSyncStateStore,
 } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import {
@@ -24,100 +16,6 @@ import {
   type SyncKind,
   setSyncStatus,
 } from "./syncStatus.js";
-
-const isRemote = (r: unknown): r is RemoteWorkout =>
-  typeof r === "object" &&
-  r !== null &&
-  "id" in r &&
-  typeof r.id === "string" &&
-  "deleted" in r &&
-  typeof r.deleted === "boolean" &&
-  "name" in r &&
-  typeof r.name === "string" &&
-  "text" in r &&
-  typeof r.text === "string" &&
-  "at" in r &&
-  typeof r.at === "number";
-const isRemotePlan = (r: unknown): r is RemoteWorkout<SyncedPlan> =>
-  isRemote(r) && "load" in r && (r.load === null || typeof r.load === "number");
-
-const numberMap = (v: object): Record<string, number> =>
-  Object.fromEntries(
-    Object.entries(v).filter(
-      (e): e is [string, number] => typeof e[1] === "number",
-    ),
-  );
-
-const stateStore = <T extends SyncedWorkout>(
-  key: string,
-  isRecord: (r: unknown) => r is RemoteWorkout<T>,
-): WorkoutSyncStateStore<T> => {
-  const fallback = memoryWorkoutSyncState<T>().load();
-  return {
-    load(): WorkoutSyncState<T> {
-      try {
-        const v: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
-        if (typeof v === "object" && v !== null)
-          return {
-            stamps:
-              "stamps" in v && typeof v.stamps === "object" && v.stamps
-                ? numberMap(v.stamps)
-                : fallback.stamps,
-            outbox:
-              "outbox" in v && Array.isArray(v.outbox)
-                ? v.outbox.filter(isRecord)
-                : fallback.outbox,
-            merged:
-              "merged" in v && typeof v.merged === "string" ? v.merged : null,
-          };
-      } catch {}
-      return fallback;
-    },
-    save(state) {
-      try {
-        localStorage.setItem(key, JSON.stringify(state));
-      } catch {}
-    },
-  };
-};
-
-const localStoragePlanState = () =>
-  stateStore<SyncedPlan>("plan-sync", isRemotePlan);
-
-const httpServer = <T extends SyncedWorkout>(
-  endpoint: string,
-  listKey: string,
-  isRecord: (r: unknown) => r is RemoteWorkout<T>,
-  token: string,
-  fetcher: typeof fetch,
-): WorkoutServer<T> => {
-  const headers = { Authorization: `Bearer ${token}` };
-  return {
-    async push(change) {
-      const response = await fetcher(endpoint, {
-        method: "PUT",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(change),
-      });
-      if (response.status === 422 || response.status === 400) return "rejected";
-      if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
-      return "accepted";
-    },
-    async pull() {
-      const response = await fetcher(endpoint, { headers });
-      if (!response.ok) throw new Error(`${endpoint} ${response.status}`);
-      const body: unknown = await response.json();
-      const list =
-        typeof body === "object" && body !== null
-          ? Object.entries(body).find(([k]) => k === listKey)?.[1]
-          : null;
-      return Array.isArray(list) ? list.filter(isRecord) : [];
-    },
-  };
-};
-
-const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
-  httpServer("/api/plans", "plans", isRemotePlan, token, fetcher);
 
 export interface RunnerOptions {
   onApplied: () => void;
@@ -477,43 +375,160 @@ export function startWorkoutSync(
   return { store, trigger };
 }
 
-export function startPlanSync(options: SyncOptions): {
+const isPlanRecord = (r: unknown): r is PlanRecord =>
+  typeof r === "object" &&
+  r !== null &&
+  "date" in r &&
+  typeof r.date === "string" &&
+  "name" in r &&
+  typeof r.name === "string" &&
+  "text" in r &&
+  typeof r.text === "string" &&
+  "load" in r &&
+  (r.load === null || typeof r.load === "number") &&
+  "at" in r &&
+  typeof r.at === "number";
+
+const planDevice = (storage: StorageLike): DeviceStore<PlanRecord> => ({
+  load: async (kind) => readList(storage, `records:${kind}`, isPlanRecord),
+  save: async (kind, records) => writeJson(storage, `records:${kind}`, records),
+  outbox: {
+    load: async (key) =>
+      readList(storage, `records-outbox:${key}`, isOutboxDelete),
+    save: async (key, entries) =>
+      writeJson(storage, `records-outbox:${key}`, entries),
+  },
+  confirmed: {
+    load: async (kind) => readSnapshot(storage, `records-confirmed:${kind}`),
+    save: async (kind, snapshot) =>
+      writeJson(storage, `records-confirmed:${kind}`, snapshot),
+  },
+});
+
+const PLAN_ENDPOINT = "/api/records-plans";
+
+const httpRecordsPlans = (
+  token: string,
+  fetcher: typeof fetch,
+): RecordsPlanClient => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    async list() {
+      const response = await fetcher(PLAN_ENDPOINT, { headers });
+      if (!response.ok) throw new Error(`${PLAN_ENDPOINT} ${response.status}`);
+      const body: unknown = await response.json();
+      const list =
+        typeof body === "object" && body !== null
+          ? Object.entries(body).find(([k]) => k === "plans")?.[1]
+          : null;
+      return Array.isArray(list) ? list.filter(isPlanRecord) : [];
+    },
+    async upload(plan) {
+      const response = await fetcher(PLAN_ENDPOINT, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(plan),
+      });
+      if (response.status === 422 || response.status === 400) return;
+      if (!response.ok) throw new Error(`${PLAN_ENDPOINT} ${response.status}`);
+    },
+    async remove(date) {
+      const response = await fetcher(
+        `${PLAN_ENDPOINT}?id=${encodeURIComponent(date)}`,
+        { method: "DELETE", headers },
+      );
+      if (response.status === 404) return;
+      if (!response.ok) throw new Error(`${PLAN_ENDPOINT} ${response.status}`);
+    },
+  };
+};
+
+export function startPlanSync(
+  options: SyncOptions & { storage?: StorageLike },
+): {
   readonly store: LibraryStore;
   trigger(fresh?: boolean): void;
 } {
   const raw = options.store;
-  const fromPlan = (p: SyncedPlan): PlannedWorkout => ({
-    date: p.id,
-    name: p.name,
-    text: p.text,
-    load: p.load,
-  });
-  const sync = new WorkoutSync<SyncedPlan>({
-    state: localStoragePlanState(),
-    local: {
-      list: async () => (await raw.listPlans()).map(asSyncedPlan),
-      put: (p) => raw.putPlan(fromPlan(p)),
-      remove: (date) => raw.deletePlan(date),
+  const now = options.now ?? Date.now;
+  let current: RecordsPlanClient | null = null;
+  const active = (): RecordsPlanClient => {
+    if (!current) throw new Error("Plans sync has no records client");
+    return current;
+  };
+  const engine = createPlansModule({
+    device: planDevice(options.storage ?? localStorage),
+    records: {
+      list: () => active().list(),
+      upload: (p) => active().upload(p),
+      remove: (d) => active().remove(d),
     },
-    now: options.now ?? Date.now,
-    shape: planShape,
   });
-  const trigger = runner(options, {
+  let queue: Promise<unknown> = Promise.resolve();
+  let failures = 0;
+  const reconcile = (server: RecordsPlanClient): Promise<boolean> => {
+    const next = queue.then(() => reconcileNow(server));
+    queue = next;
+    return next;
+  };
+  const reconcileNow = async (server: RecordsPlanClient): Promise<boolean> => {
+    current = server;
+    try {
+      const known = new Set((await engine.list()).map((p) => p.date));
+      for (const p of await raw.listPlans())
+        if (!known.has(p.date)) await engine.save({ ...p, at: now() });
+      const before = new Set((await engine.list()).map((p) => p.date));
+      await engine.sync();
+      const after = await engine.list();
+      const have = new Map((await raw.listPlans()).map((p) => [p.date, p]));
+      for (const p of after) {
+        const mine = have.get(p.date);
+        if (
+          !mine ||
+          mine.name !== p.name ||
+          mine.text !== p.text ||
+          mine.load !== p.load
+        )
+          await raw.putPlan({
+            date: p.date,
+            name: p.name,
+            text: p.text,
+            load: p.load,
+          });
+      }
+      const kept = new Set(after.map((p) => p.date));
+      for (const d of before) if (!kept.has(d)) await raw.deletePlan(d);
+      return true;
+    } catch {
+      failures++;
+      return false;
+    }
+  };
+  const trigger = runner<RecordsPlanClient>(options, {
     kind: "plans",
-    sync,
-    server: (token, fetcher) => httpPlanServer(token, fetcher),
+    sync: {
+      sync: async (_userId, server) => {
+        const ok = await reconcile(server);
+        if (ok) failures = 0;
+        return ok;
+      },
+      get retryInMs() {
+        return Math.min(2 ** failures * 1000, 60_000);
+      },
+    },
+    server: (token, fetcher) => httpRecordsPlans(token, fetcher),
     snapshot: async () => JSON.stringify(await raw.listPlans()),
   });
   const store: LibraryStore = {
     ...raw,
     async putPlan(plan) {
       await raw.putPlan(plan);
-      sync.saved(asSyncedPlan(plan));
+      await engine.save({ ...plan, at: now() });
       trigger();
     },
     async deletePlan(date) {
       await raw.deletePlan(date);
-      sync.deleted(date);
+      await engine.delete(date);
       trigger();
     },
   };

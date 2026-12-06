@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
+import type { PlanRecordsDb } from "./planRecords.js";
 import type { PlansDb } from "./plans.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { RidesDb } from "./rides.js";
@@ -352,6 +353,49 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
       await sql`
         delete from rider_workout_records
         where user_id = ${userId} and id = ${id}`;
+    },
+  };
+};
+
+export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_plan_records (
+    user_id text not null,
+    date text not null,
+    name text not null,
+    body text not null,
+    load double precision,
+    at double precision not null,
+    primary key (user_id, date)
+  )`;
+  return {
+    async list(userId) {
+      await ready;
+      const rows = await sql`
+        select date, name, body, load, at from rider_plan_records
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        date: String(r.date),
+        name: String(r.name),
+        text: String(r.body),
+        load: r.load === null ? null : Number(r.load),
+        at: Number(r.at),
+      }));
+    },
+    async put(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_plan_records (user_id, date, name, body, load, at)
+        values (${userId}, ${row.date}, ${row.name}, ${row.text}, ${row.load}, ${row.at})
+        on conflict (user_id, date) do update set
+          name = excluded.name, body = excluded.body,
+          load = excluded.load, at = excluded.at`;
+    },
+    async remove(userId, date) {
+      await ready;
+      await sql`
+        delete from rider_plan_records
+        where user_id = ${userId} and date = ${date}`;
     },
   };
 };

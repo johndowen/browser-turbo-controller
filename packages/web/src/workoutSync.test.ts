@@ -101,11 +101,18 @@ describe("web workout sync", () => {
 describe("web plan sync", () => {
   it("sends a planned and a removed plan, and the Calendar keeps local plans when offline", async () => {
     browser();
-    const sent: { id: string; deleted: boolean; load: number | null }[] = [];
+    const sent: [string, string | null, number | null][] = [];
     const fetcher: typeof fetch = async (u, init) => {
-      if (String(u) !== "/api/plans") return new Response("{}");
+      if (!String(u).startsWith("/api/records-plans"))
+        return new Response("{}");
       if (init?.method === "PUT") {
-        sent.push(JSON.parse(String(init.body)));
+        const c = JSON.parse(String(init.body));
+        sent.push(["put", c.date, c.load]);
+        return new Response("{}");
+      }
+      if (init?.method === "DELETE") {
+        const id = new URL(String(u), "http://x").searchParams.get("id");
+        sent.push(["delete", id, null]);
         return new Response("{}");
       }
       return new Response(JSON.stringify({ plans: [] }));
@@ -123,9 +130,9 @@ describe("web plan sync", () => {
     await settle();
     await sync.store.deletePlan("2026-12-01");
     await settle();
-    expect(sent.map((c) => [c.id, c.deleted, c.load])).toEqual([
-      ["2026-12-01", false, 40],
-      ["2026-12-01", true, null],
+    expect(sent).toEqual([
+      ["put", "2026-12-01", 40],
+      ["delete", "2026-12-01", null],
     ]);
 
     const offline = startPlanSync({
