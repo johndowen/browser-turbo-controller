@@ -9,6 +9,7 @@ import {
   Library,
   Ride,
   type RideFileStore,
+  type RideUpload,
   SpotifyAccount,
 } from "@turbo/core";
 import {
@@ -33,6 +34,7 @@ import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
+import { indexedDbDeviceStore } from "./deviceStore.js";
 import { FitnessView } from "./FitnessView.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
@@ -55,7 +57,7 @@ import {
 import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
-import { startImportedRideSync, startRideSync } from "./rideSync.js";
+import { startRidesSync } from "./ridesSync.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -257,14 +259,12 @@ export function App() {
       .then(async (store) => {
         setRideFiles(store);
         const applied = () => setDataVersion((v) => v + 1);
-        const recorded = startRideSync({ store, onApplied: applied });
-        const imported = startImportedRideSync({ store, onApplied: applied });
-        rideSync.current = {
-          trigger: (fresh) => {
-            recorded.trigger(fresh);
-            imported.trigger(fresh);
-          },
-        };
+        const device = await indexedDbDeviceStore<RideUpload>();
+        rideSync.current = startRidesSync({
+          store,
+          device,
+          onApplied: applied,
+        });
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
