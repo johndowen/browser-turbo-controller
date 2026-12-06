@@ -1,5 +1,4 @@
 import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
-import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react", async (orig) => {
@@ -17,15 +16,16 @@ const { ImportFit } = await import("./ImportFit.js");
 const status = await import("./syncStatus.js");
 const library = await Library.open(memoryLibraryStore(), () => "id");
 
-type Node = { type?: unknown; props?: Record<string, unknown> };
-const findInput = (n: unknown): Node | null => {
-  if (!n || typeof n !== "object") return null;
-  const node = n as Node;
-  if (node.type === "input") return node;
-  const kids = node.props?.children;
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+
+const findInput = (n: unknown): Record<string, unknown> | null => {
+  if (!isRecord(n)) return null;
+  if (n.type === "input") return n;
+  const kids = isRecord(n.props) ? n.props.children : undefined;
   for (const k of Array.isArray(kids) ? kids : [kids]) {
-    const f = findInput(k);
-    if (f) return f;
+    const found = findInput(k);
+    if (found) return found;
   }
   return null;
 };
@@ -38,10 +38,11 @@ const runImport = async () => {
     library,
     onImported: () => void imported++,
     onError: (m) => void errors.push(m),
-  }) as ReactElement;
+  });
   const input = findInput(el);
   const file = { name: "a.fit", arrayBuffer: async () => new ArrayBuffer(0) };
-  const onChange = input?.props?.onChange as (e: unknown) => void;
+  const onChange = isRecord(input?.props) ? input.props.onChange : undefined;
+  if (typeof onChange !== "function") throw new Error("no file input");
   onChange({ target: { files: [file] } });
   await vi.waitFor(() => expect(imported + errors.length).toBeGreaterThan(0));
   return { imported, errors };
