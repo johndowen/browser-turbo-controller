@@ -198,7 +198,7 @@ export function startRidesSync(
         for (const line of ride.lines) file.append(line);
       }
       failures = 0;
-      notify(JSON.stringify((await rides.list()).map((r) => r.id).sort()));
+      await notifyHeld();
       return true;
     } catch {
       failures++;
