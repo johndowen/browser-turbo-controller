@@ -15,7 +15,6 @@ import {
   type RecordsRideClient,
   type RideFileStore,
   type RideRecordInfo,
-  type RidesModule,
   type RideUpload,
   readOutdoorRide,
   type SyncResult,
@@ -205,20 +204,19 @@ export function startRidesSync(
       held.set(kind, Promise.resolve(records));
     },
   };
-  const module = createRidesModule({
+  const rides = createRidesModule({
     files: view,
     device,
     records: client,
   });
-  const rides: RidesModule = module;
   const HELD_IDS = "rideHeldIds.v1";
   const storedIds = (): string[] | null => {
     try {
-      const held: unknown = JSON.parse(
+      const stored: unknown = JSON.parse(
         globalThis.localStorage?.getItem(HELD_IDS) ?? "null",
       );
-      return Array.isArray(held)
-        ? held.filter((i): i is string => typeof i === "string")
+      return Array.isArray(stored)
+        ? stored.filter((i): i is string => typeof i === "string")
         : null;
     } catch {
       return null;
