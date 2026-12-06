@@ -1,5 +1,4 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
-
 import { calculate, type PowerStats } from "./calc.js";
 import {
   combineHeartRateLapStats,

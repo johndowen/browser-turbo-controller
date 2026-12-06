@@ -12,15 +12,23 @@ export interface CacheStorage {
 
 const KEY = "rideListCache.v1";
 
+function isEntry(value: unknown): value is [string, RideSummary] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === "string" &&
+    typeof value[1] === "object" &&
+    value[1] !== null
+  );
+}
+
 export function rideListCacheOn(storage: CacheStorage): RideListCache {
   return {
     async load() {
       try {
         const held = storage.getItem(KEY);
-        const entries = held
-          ? (JSON.parse(held) as [string, RideSummary][])
-          : [];
-        return new Map(entries);
+        const entries: unknown = held ? JSON.parse(held) : [];
+        return new Map(Array.isArray(entries) ? entries.filter(isEntry) : []);
       } catch {
         return new Map();
       }
