@@ -1,17 +1,21 @@
 import {
   asSyncedPlan,
+  createWorkoutsModule,
+  type DeviceStore,
   type LibraryStore,
   memoryWorkoutSyncState,
+  type OutboxDelete,
   type PlannedWorkout,
   planShape,
+  type RecordsWorkoutClient,
   type RemoteWorkout,
   type SyncedPlan,
   type SyncedWorkout,
+  type WorkoutRecord,
   type WorkoutServer,
   WorkoutSync,
   type WorkoutSyncState,
   type WorkoutSyncStateStore,
-  workoutShape,
 } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import {
@@ -77,8 +81,6 @@ const stateStore = <T extends SyncedWorkout>(
   };
 };
 
-const localStorageWorkoutState = () =>
-  stateStore<SyncedWorkout>("workout-sync", isRemote);
 const localStoragePlanState = () =>
   stateStore<SyncedPlan>("plan-sync", isRemotePlan);
 
@@ -114,8 +116,6 @@ const httpServer = <T extends SyncedWorkout>(
   };
 };
 
-const httpWorkoutServer = (token: string, fetcher: typeof fetch = fetch) =>
-  httpServer("/api/workouts", "workouts", isRemote, token, fetcher);
 const httpPlanServer = (token: string, fetcher: typeof fetch = fetch) =>
   httpServer("/api/plans", "plans", isRemotePlan, token, fetcher);
 
@@ -261,37 +261,216 @@ export function runner<S>(
   return trigger;
 }
 
-export function startWorkoutSync(options: SyncOptions): {
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const storedJson = (storage: StorageLike, key: string): unknown => {
+  try {
+    return JSON.parse(storage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+const isString = (v: unknown): v is string => typeof v === "string";
+
+const isOutboxDelete = (r: unknown): r is OutboxDelete =>
+  typeof r === "object" &&
+  r !== null &&
+  "id" in r &&
+  typeof r.id === "string" &&
+  "failures" in r &&
+  typeof r.failures === "number" &&
+  "lastTriedAt" in r &&
+  typeof r.lastTriedAt === "number";
+
+const readList = <T>(
+  storage: StorageLike,
+  key: string,
+  guard: (r: unknown) => r is T,
+): T[] => {
+  const v = storedJson(storage, key);
+  return Array.isArray(v) ? v.filter(guard) : [];
+};
+
+const readSnapshot = (
+  storage: StorageLike,
+  key: string,
+): Record<string, string> => {
+  const v = storedJson(storage, key);
+  const snapshot: Record<string, string> = {};
+  if (typeof v === "object" && v !== null && !Array.isArray(v))
+    for (const [k, value] of Object.entries(v))
+      if (isString(value)) snapshot[k] = value;
+  return snapshot;
+};
+
+const writeJson = (storage: StorageLike, key: string, value: unknown) => {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+  } catch {}
+};
+
+const workoutDevice = (storage: StorageLike): DeviceStore<WorkoutRecord> => ({
+  load: async (kind) => readList(storage, `records:${kind}`, isWorkoutRecord),
+  save: async (kind, records) => writeJson(storage, `records:${kind}`, records),
+  outbox: {
+    load: async (key) =>
+      readList(storage, `records-outbox:${key}`, isOutboxDelete),
+    save: async (key, entries) =>
+      writeJson(storage, `records-outbox:${key}`, entries),
+  },
+  confirmed: {
+    load: async (kind) => readSnapshot(storage, `records-confirmed:${kind}`),
+    save: async (kind, snapshot) =>
+      writeJson(storage, `records-confirmed:${kind}`, snapshot),
+  },
+});
+
+const ENDPOINT = "/api/records-workouts";
+
+const isWorkoutRecord = (r: unknown): r is WorkoutRecord =>
+  typeof r === "object" &&
+  r !== null &&
+  "id" in r &&
+  typeof r.id === "string" &&
+  "name" in r &&
+  typeof r.name === "string" &&
+  "text" in r &&
+  typeof r.text === "string" &&
+  "at" in r &&
+  typeof r.at === "number";
+
+const httpRecordsWorkouts = (
+  token: string,
+  fetcher: typeof fetch,
+): RecordsWorkoutClient => {
+  const headers = { Authorization: `Bearer ${token}` };
+  return {
+    async list() {
+      const response = await fetcher(ENDPOINT, { headers });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const body: unknown = await response.json();
+      const list =
+        typeof body === "object" && body !== null
+          ? Object.entries(body).find(([k]) => k === "workouts")?.[1]
+          : null;
+      return Array.isArray(list) ? list.filter(isWorkoutRecord) : [];
+    },
+    async upload(workout) {
+      const response = await fetcher(ENDPOINT, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(workout),
+      });
+      if (response.status === 422 || response.status === 400) return;
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+    },
+    async remove(id) {
+      const response = await fetcher(
+        `${ENDPOINT}?id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers,
+        },
+      );
+      if (response.status === 404) return;
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+    },
+  };
+};
+
+export function startWorkoutSync(
+  options: SyncOptions & { storage?: StorageLike },
+): {
   readonly store: LibraryStore;
   trigger(fresh?: boolean): void;
 } {
   const raw = options.store;
-  const sync = new WorkoutSync({
-    state: localStorageWorkoutState(),
-    local: {
-      list: () => raw.listWorkouts(),
-      put: (w) => raw.putWorkout(w),
-      remove: (id) => raw.deleteWorkout(id),
+  const now = options.now ?? Date.now;
+  let current: RecordsWorkoutClient | null = null;
+  const active = (): RecordsWorkoutClient => {
+    if (!current) throw new Error("Workouts sync has no records client");
+    return current;
+  };
+  const engine = createWorkoutsModule({
+    device: workoutDevice(options.storage ?? localStorage),
+    records: {
+      list: () => active().list(),
+      upload: (w) => active().upload(w),
+      remove: (id) => active().remove(id),
     },
-    now: options.now ?? Date.now,
-    shape: workoutShape,
   });
-  const trigger = runner(options, {
+  let queue: Promise<unknown> = Promise.resolve();
+  const reconcile = (server: RecordsWorkoutClient): Promise<boolean> => {
+    const next = queue.then(() => reconcileNow(server));
+    queue = next;
+    return next;
+  };
+  const reconcileNow = async (
+    server: RecordsWorkoutClient,
+  ): Promise<boolean> => {
+    current = server;
+    try {
+      const known = new Set((await engine.list()).map((w) => w.id));
+      for (const w of await raw.listWorkouts())
+        if (!known.has(w.id))
+          await engine.save({
+            id: w.id,
+            name: w.name,
+            text: w.text,
+            at: now(),
+          });
+      const before = new Set((await engine.list()).map((w) => w.id));
+      await engine.sync();
+      const after = await engine.list();
+      const have = new Map((await raw.listWorkouts()).map((w) => [w.id, w]));
+      for (const w of after) {
+        const mine = have.get(w.id);
+        if (!mine || mine.name !== w.name || mine.text !== w.text)
+          await raw.putWorkout({ id: w.id, name: w.name, text: w.text });
+      }
+      const kept = new Set(after.map((w) => w.id));
+      for (const id of before) if (!kept.has(id)) await raw.deleteWorkout(id);
+      return true;
+    } catch {
+      failures++;
+      return false;
+    }
+  };
+  let failures = 0;
+  const trigger = runner<RecordsWorkoutClient>(options, {
     kind: "workouts",
-    sync,
-    server: (token, fetcher) => httpWorkoutServer(token, fetcher),
+    sync: {
+      sync: async (_userId, server) => {
+        const ok = await reconcile(server);
+        if (ok) failures = 0;
+        return ok;
+      },
+      get retryInMs() {
+        return Math.min(2 ** failures * 1000, 60_000);
+      },
+    },
+    server: (token, fetcher) => httpRecordsWorkouts(token, fetcher),
     snapshot: async () => JSON.stringify(await raw.listWorkouts()),
   });
   const store: LibraryStore = {
     ...raw,
     async putWorkout(workout) {
       await raw.putWorkout(workout);
-      sync.saved(workout);
+      await engine.save({
+        id: workout.id,
+        name: workout.name,
+        text: workout.text,
+        at: now(),
+      });
       trigger();
     },
     async deleteWorkout(id) {
       await raw.deleteWorkout(id);
-      sync.deleted(id);
+      await engine.delete(id);
       trigger();
     },
   };
