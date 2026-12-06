@@ -21,35 +21,36 @@ Database `browser-turbo-controller`.
 
 ## localStorage
 
-| Key                              | Holds                                        | If lost                                                    | On the server                                 |
-| -------------------------------- | -------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
-| `turbo.deletedRides`             | Ids of Rides the Rider deleted               | **Deleted Rides come back after the next sync**            | No                                            |
-| `settings-sync`                  | Sync state for settings (what was last sent) | Next sync re-sends; a conflict may pick the server's value | No                                            |
-| `workout-sync`                   | Sync state for Workouts                      | Deleted Workouts may come back                             | No                                            |
-| `plan-sync`                      | Sync state for Planned Workouts              | Deleted plans may come back                                | No                                            |
-| `spotify-sign-in`                | Spotify sign-in tokens                       | Rider signs in to Spotify again                            | Synced as a connection setting when signed in |
-| `spotify-music-sources`          | Chosen playlists per genre and tier          | Rider picks again                                          | Yes (settings sync)                           |
-| `music-genre`                    | Chosen genre, or off                         | Rider picks again                                          | Yes (settings sync)                           |
-| `apple-music-sign-in`            | Apple Music user token                       | Rider signs in again                                       | Synced as a connection setting when signed in |
-| `apple-music-sources`            | Chosen Apple Music playlists                 | Rider picks again                                          | Yes (settings sync)                           |
-| `known-devices`                  | Bluetooth devices seen before                | Rider pairs again                                          | No                                            |
-| `remote-pairing`                 | Pairing host details for the Remote          | Pair again                                                 | No                                            |
-| `remote-pairing-confirmed`       | That the pairing was confirmed               | Confirm again                                              | No                                            |
-| `remote-paired-host`             | The paired host on the Remote                | Pair again                                                 | No                                            |
-| `turbo-theme`                    | Light or dark choice                         | Back to default                                            | No                                            |
-| `turbo-energy-unit`              | kJ or calories                               | Back to default                                            | No                                            |
-| `turbo-distance-view`            | Speed or Distance on the Ride screen         | Back to default                                            | No                                            |
-| `turbo-step-countdown`           | Step countdown on or off                     | Back to default                                            | No                                            |
-| `turbo-timer-size`               | Timer size                                   | Back to default                                            | No                                            |
-| `turbo-coach`                    | Coach settings                               | Back to default                                            | No                                            |
-| `turbo-coach-log`                | Recent Coach messages                        | Log empties                                                | No                                            |
-| `turbo-ride-controls-dock`       | Ride controls at top or bottom               | Back to default                                            | No                                            |
-| `turbo-ride-music-dock-position` | Where the Ride music dock sits               | Back to default                                            | No                                            |
-| `sidebar-collapsed`              | Whether the sidebar is collapsed             | Back to default                                            | No                                            |
-| `turbo.crashReports`             | Whether crash reports are off                | Reports go back on                                         | No                                            |
-| `turbo.storageWarningShown`      | That the storage warning was shown           | Warning shows again                                        | No                                            |
-| `bluetooth-log`                  | Bluetooth trail, development builds only     | Nothing                                                    | No                                            |
-| `fake-auth`                      | Fake sign-in, tests and development only     | Nothing                                                    | No                                            |
+| Key                              | Holds                                                                 | If lost                                                    | On the server                                 |
+| -------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| `rideListCache.v1`               | Summaries of every Ride, so the lists open without reading Ride Files | The next list reads each Ride File once again              | No                                            |
+| `turbo.deletedRides`             | Ids of Rides the Rider deleted                                        | **Deleted Rides come back after the next sync**            | No                                            |
+| `settings-sync`                  | Sync state for settings (what was last sent)                          | Next sync re-sends; a conflict may pick the server's value | No                                            |
+| `workout-sync`                   | Sync state for Workouts                                               | Deleted Workouts may come back                             | No                                            |
+| `plan-sync`                      | Sync state for Planned Workouts                                       | Deleted plans may come back                                | No                                            |
+| `spotify-sign-in`                | Spotify sign-in tokens                                                | Rider signs in to Spotify again                            | Synced as a connection setting when signed in |
+| `spotify-music-sources`          | Chosen playlists per genre and tier                                   | Rider picks again                                          | Yes (settings sync)                           |
+| `music-genre`                    | Chosen genre, or off                                                  | Rider picks again                                          | Yes (settings sync)                           |
+| `apple-music-sign-in`            | Apple Music user token                                                | Rider signs in again                                       | Synced as a connection setting when signed in |
+| `apple-music-sources`            | Chosen Apple Music playlists                                          | Rider picks again                                          | Yes (settings sync)                           |
+| `known-devices`                  | Bluetooth devices seen before                                         | Rider pairs again                                          | No                                            |
+| `remote-pairing`                 | Pairing host details for the Remote                                   | Pair again                                                 | No                                            |
+| `remote-pairing-confirmed`       | That the pairing was confirmed                                        | Confirm again                                              | No                                            |
+| `remote-paired-host`             | The paired host on the Remote                                         | Pair again                                                 | No                                            |
+| `turbo-theme`                    | Light or dark choice                                                  | Back to default                                            | No                                            |
+| `turbo-energy-unit`              | kJ or calories                                                        | Back to default                                            | No                                            |
+| `turbo-distance-view`            | Speed or Distance on the Ride screen                                  | Back to default                                            | No                                            |
+| `turbo-step-countdown`           | Step countdown on or off                                              | Back to default                                            | No                                            |
+| `turbo-timer-size`               | Timer size                                                            | Back to default                                            | No                                            |
+| `turbo-coach`                    | Coach settings                                                        | Back to default                                            | No                                            |
+| `turbo-coach-log`                | Recent Coach messages                                                 | Log empties                                                | No                                            |
+| `turbo-ride-controls-dock`       | Ride controls at top or bottom                                        | Back to default                                            | No                                            |
+| `turbo-ride-music-dock-position` | Where the Ride music dock sits                                        | Back to default                                            | No                                            |
+| `sidebar-collapsed`              | Whether the sidebar is collapsed                                      | Back to default                                            | No                                            |
+| `turbo.crashReports`             | Whether crash reports are off                                         | Reports go back on                                         | No                                            |
+| `turbo.storageWarningShown`      | That the storage warning was shown                                    | Warning shows again                                        | No                                            |
+| `bluetooth-log`                  | Bluetooth trail, development builds only                              | Nothing                                                    | No                                            |
+| `fake-auth`                      | Fake sign-in, tests and development only                              | Nothing                                                    | No                                            |
 
 ## sessionStorage
 

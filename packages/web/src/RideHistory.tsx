@@ -33,6 +33,7 @@ import {
 import { Icon } from "./icons.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
+import { rideListCache } from "./rideListStorage.js";
 import { shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -86,7 +87,7 @@ export function RideHistory({
   useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) =>
+    listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version]);

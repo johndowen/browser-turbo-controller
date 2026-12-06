@@ -26,6 +26,7 @@ import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
+import { rideListCache } from "./rideListStorage.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
@@ -68,7 +69,7 @@ export function CalendarView({
   const [planDate, setPlanDate] = useState<string | null>(null);
 
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) =>
+    listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version]);
