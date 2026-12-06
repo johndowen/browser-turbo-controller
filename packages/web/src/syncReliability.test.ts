@@ -133,8 +133,8 @@ const account = async (failFirst: "none" | "error" | "hang") => {
       if (failFirst === "error") return json({}, 500);
       if (failFirst === "hang") return new Promise<Response>(() => {});
     }
-    if (u.startsWith("/api/settings"))
-      return json({ settings: { ftp: { value: 310, at: 5 } } });
+    if (u.startsWith("/api/records-settings"))
+      return json({ settings: [{ key: "ftp", value: 310, at: 5 }] });
     if (u.startsWith("/api/records-workouts"))
       return json({
         workouts: [
