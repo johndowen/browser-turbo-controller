@@ -1,6 +1,7 @@
 {
   "steps": [
     { "click": "Calendar" },
+    { "click": "Plan ahead" },
     { "click": { "css": ".plan-add" } },
     { "shot": "plan-picker" },
     { "click": "Workout Library" },
