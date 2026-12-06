@@ -35,6 +35,10 @@ import { Button, Card, Chip, FilterBar, PageHeader } from "./components.js";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
+const isNarrowScreen = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width: 800px)").matches;
 export function CalendarView({
   rideFiles,
   library,
@@ -63,11 +67,7 @@ export function CalendarView({
   const [rides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
   );
-  const narrow =
-    narrowProp ??
-    (typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(max-width: 800px)").matches);
+  const narrow = narrowProp ?? isNarrowScreen();
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
     null,
   );
