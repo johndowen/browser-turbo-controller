@@ -8,13 +8,12 @@ import {
   type SyncProgress,
   type SyncRangeOption,
   type SyncResult,
-  syncIntervalsIcu,
   syncRangeFor,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
-import { deletedRides } from "./deletedRides.js";
+import { syncIntervalsThroughRides } from "./ridesSync.js";
 import { BrowserStorageError, getFromIntervals } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
 
@@ -135,13 +134,13 @@ export function SyncIntervals({
     setProgress(null);
     try {
       setResult(
-        await syncIntervalsIcu(
+        await syncIntervalsThroughRides(
           range,
           credentials,
           source,
           { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
           rideFiles,
-          { cancel: token, onProgress: setProgress, deleted: deletedRides },
+          { cancel: token, onProgress: setProgress },
         ),
       );
       onSynced();

@@ -1,9 +1,12 @@
 import {
+  type ActivitySource,
   createRidesModule,
+  type DateRange,
   type DeletedRides,
   type DeviceStore,
   type FileImport,
   type FitFile,
+  type IntervalsCredentials,
   importedServerId,
   importFitFiles,
   isOutdoorRideId,
@@ -14,6 +17,8 @@ import {
   type RideRecordInfo,
   type RideUpload,
   readOutdoorRide,
+  type SyncResult,
+  syncIntervalsIcu,
   type Thresholds,
 } from "@turbo/core";
 import type { RunnerOptions } from "./workoutSync.js";
@@ -96,12 +101,24 @@ const isFinishLine = (line: string): boolean => {
 const wireId = (id: string): string =>
   isOutdoorRideId(id) ? importedServerId(id) : id;
 
+type IntervalsOptions = NonNullable<Parameters<typeof syncIntervalsIcu>[5]>;
+
 let importer:
   | ((
       files: readonly FitFile[],
       thresholds: Thresholds,
       store: RideFileStore,
     ) => Promise<FileImport[]>)
+  | null = null;
+let intervals:
+  | ((
+      range: DateRange,
+      credentials: IntervalsCredentials | null,
+      source: ActivitySource,
+      thresholds: Thresholds,
+      store: RideFileStore,
+      sync?: IntervalsOptions,
+    ) => Promise<SyncResult>)
   | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
 
@@ -241,6 +258,11 @@ export function startRidesSync(
     await rides.delete(wire);
   };
   deleter = remove;
+  intervals = (range, credentials, source, thresholds, _store, sync) =>
+    syncIntervalsIcu(range, credentials, source, thresholds, screens, {
+      ...sync,
+      ...(options.deleted ? { deleted: options.deleted } : {}),
+    });
   importer = (found, thresholds) =>
     importFitFiles(found, thresholds, screens, options.deleted);
   return {
@@ -270,4 +292,17 @@ export async function importFitThroughRides(
   return importer
     ? importer(files, thresholds, store)
     : importFitFiles(files, thresholds, store);
+}
+
+export async function syncIntervalsThroughRides(
+  range: DateRange,
+  credentials: IntervalsCredentials | null,
+  source: ActivitySource,
+  thresholds: Thresholds,
+  store: RideFileStore,
+  options?: IntervalsOptions,
+): Promise<SyncResult> {
+  return intervals
+    ? intervals(range, credentials, source, thresholds, store, options)
+    : syncIntervalsIcu(range, credentials, source, thresholds, store, options);
 }
