@@ -82,6 +82,8 @@ const httpRecordsClient = (
 const wireId = (id: string): string =>
   isOutdoorRideId(id) ? importedServerId(id) : id;
 
+let deleter: ((id: string) => Promise<void>) | null = null;
+
 export function startRidesSync(
   options: RunnerOptions & {
     store: RideFileStore;
@@ -173,8 +175,6 @@ export function startRidesSync(
   deleter = remove;
   return { trigger, delete: remove };
 }
-
-let deleter: ((id: string) => Promise<void>) | null = null;
 
 export async function deleteRideThroughRides(
   id: string,
