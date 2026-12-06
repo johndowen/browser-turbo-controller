@@ -11,7 +11,7 @@ jobs:
   approve:
     name: Approve
     if: ${{ github.event.label.name == 'owner-approved' }}
-    uses: johndowen/software-factory/.github/workflows/factory-approval.yml@v0.6.112
+    uses: ./.github/workflows/factory-approval.yml
     permissions:
       actions: read
       contents: write
