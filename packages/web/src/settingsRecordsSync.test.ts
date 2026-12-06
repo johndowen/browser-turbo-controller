@@ -1,4 +1,4 @@
-import { memoryLibraryStore } from "@turbo/core";
+import { type LibraryStore, memoryLibraryStore } from "@turbo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startSettingsSync } from "./settingsSync.js";
@@ -80,8 +80,7 @@ const instance = (
 };
 
 const settle = () => vi.advanceTimersByTimeAsync(5000);
-const ftp = async (i: { raw: { getProfile(): Promise<unknown> } }) =>
-  ((await i.raw.getProfile()) as { ftp?: number | null } | null)?.ftp;
+const ftp = async (i: { raw: LibraryStore }) => (await i.raw.getProfile())?.ftp;
 
 it("799-S1 a Setting changed on one instance reaches the other", async () => {
   const api = recordsApi();
@@ -133,9 +132,7 @@ it("799-S3 a Setting changed offline arrives later and device-only Settings stay
   b.sync.trigger();
   await settle();
   expect(await ftp(b)).toBe(280);
-  expect(
-    ((await b.raw.getProfile()) as { theme?: string } | null)?.theme,
-  ).toBeUndefined();
+  expect((await b.raw.getProfile())?.theme).toBeUndefined();
   expect([...api.rows.keys()]).toEqual(["ftp"]);
 });
 
@@ -147,9 +144,6 @@ it("799-S4 a wiped device gets the Rider's Settings from the account", async () 
   await settle();
   const wiped = instance(api, { at: 100 });
   await settle();
-  const profile = (await wiped.raw.getProfile()) as {
-    ftp?: number;
-    riderWeight?: number;
-  } | null;
+  const profile = await wiped.raw.getProfile();
   expect([profile?.ftp, profile?.riderWeight]).toEqual([240, 70]);
 });

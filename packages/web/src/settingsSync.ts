@@ -91,12 +91,16 @@ const httpRecordsSettings = (
   };
 };
 
+const byKey = ([a]: [string, unknown], [b]: [string, unknown]): number => {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
+
 const canonical = (v: unknown): string =>
   JSON.stringify(v ?? null, (_k, x: unknown) =>
     typeof x === "object" && x !== null && !Array.isArray(x)
-      ? Object.fromEntries(
-          Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-        )
+      ? Object.fromEntries(Object.entries(x).sort(byKey))
       : x,
   );
 
