@@ -44,6 +44,9 @@ export function CalendarView({
   onOpenSettings,
   onStartRide,
   onRidePlan,
+  initialRides,
+  today: todayProp,
+  narrow: narrowProp,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -53,8 +56,18 @@ export function CalendarView({
   onOpenSettings: () => void;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
+  initialRides?: RideSummary[] | undefined;
+  today?: string | undefined;
+  narrow?: boolean | undefined;
 }) {
-  const [rides, setRides] = useState<RideSummary[] | null>(null);
+  const [rides, setRides] = useState<RideSummary[] | null>(
+    initialRides ?? null,
+  );
+  const narrow =
+    narrowProp ??
+    (typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 800px)").matches);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
     null,
   );
@@ -124,7 +137,7 @@ export function CalendarView({
       />
     );
   }
-  const today = localDay(Date.now());
+  const today = todayProp ?? localDay(Date.now());
   const start = fitnessStart(startingForm);
   const { weeks, projections } = trainingCalendar({
     rides: rides ?? [],
@@ -240,7 +253,10 @@ export function CalendarView({
                     <p className="calendar-empty">No Rides this week.</p>
                   ) : null}
                   <div className="calendar-days">
-                    {w.days.map((d) => (
+                    {(narrow
+                      ? w.days.filter((d) => d.date <= today).reverse()
+                      : w.days
+                    ).map((d) => (
                       <div
                         className={
                           d.rides.length || canPlanDay(d, today)
@@ -268,7 +284,12 @@ export function CalendarView({
                             Plan
                           </Button>
                         ) : null}
-                        {d.rides.map((r) => {
+                        {(narrow
+                          ? [...d.rides].sort(
+                              (a, b) => b.startedAt - a.startedAt,
+                            )
+                          : d.rides
+                        ).map((r) => {
                           const { actions, message } = actionsFor(
                             r,
                             () => void show(r.id),
