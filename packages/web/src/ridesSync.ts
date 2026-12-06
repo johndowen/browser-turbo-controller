@@ -184,11 +184,51 @@ export function startRidesSync(
     upload: (ride) => active().upload(ride),
     remove: (id) => active().remove(id),
   };
+  const held = new Map<string, Promise<readonly RideUpload[]>>();
+  const device: DeviceStore<RideUpload> = {
+    ...options.device,
+    load(kind) {
+      let loaded = held.get(kind);
+      if (!loaded) {
+        loaded = options.device.load(kind);
+        held.set(kind, loaded);
+        loaded.catch(() => {
+          if (held.get(kind) === loaded) held.delete(kind);
+        });
+      }
+      return loaded;
+    },
+    async save(kind, records) {
+      held.delete(kind);
+      await options.device.save(kind, records);
+      held.set(kind, Promise.resolve(records));
+    },
+  };
   const rides = createRidesModule({
     files: view,
-    device: options.device,
+    device,
     records: client,
   });
+  const HELD_IDS = "rideHeldIds.v1";
+  const storedIds = (): string[] | null => {
+    try {
+      const stored: unknown = JSON.parse(
+        globalThis.localStorage?.getItem(HELD_IDS) ?? "null",
+      );
+      return Array.isArray(stored)
+        ? stored.filter((i): i is string => typeof i === "string")
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const remember = (list: readonly RideUpload[]): string[] => {
+    const ids = list.map(localId);
+    try {
+      globalThis.localStorage?.setItem(HELD_IDS, JSON.stringify(ids));
+    } catch {}
+    return ids;
+  };
   const listeners = new Set<() => void>();
   let lastHeld = "";
   const notify = (held: string) => {
@@ -203,7 +243,9 @@ export function startRidesSync(
   const screens: RideFileStore = {
     async ids() {
       const ids = new Set(await files.ids());
-      for (const ride of await rides.list()) ids.add(localId(ride));
+      const known = storedIds();
+      if (known) for (const id of known) ids.add(id);
+      else for (const id of remember(await rides.list())) ids.add(id);
       return [...ids];
     },
     async read(id) {
@@ -229,8 +271,11 @@ export function startRidesSync(
       };
     },
   };
-  const notifyHeld = async () =>
-    notify(JSON.stringify((await rides.list()).map((r) => r.id).sort()));
+  const notifyHeld = async () => {
+    const list = await rides.list();
+    remember(list);
+    notify(JSON.stringify(list.map((r) => r.id).sort()));
+  };
   let failures = 0;
   const run = async (): Promise<boolean> => {
     try {
@@ -280,6 +325,7 @@ export function startRidesSync(
     files.file(id).clear();
     if (options.deleted) markRideDeleted(options.deleted, id);
     await rides.delete(wire);
+    await notifyHeld();
   };
   deleter = remove;
   intervals = (range, credentials, source, thresholds, _store, sync) =>
