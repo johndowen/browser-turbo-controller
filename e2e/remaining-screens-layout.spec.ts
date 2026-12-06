@@ -115,9 +115,14 @@ for (const theme of ["Dark", "Light"] as const) {
         page.getByRole("button", { name: "Help for Calendar" }),
       ).toHaveCount(0);
       await fits(page, "Calendar Weeks, Plan ahead collapsed");
+      const narrow = (page.viewportSize()?.width ?? 1280) <= 800;
+      if (narrow) {
+        await planAhead.click();
+        await expect(planAhead).toHaveAttribute("aria-expanded", "true");
+      }
       for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
         await page
-          .locator(".calendar-day")
+          .locator(narrow ? ".plan-day" : ".calendar-day")
           .getByRole("button", { name: `Plan a Workout on ${day}` })
           .click();
         await page

@@ -33,6 +33,7 @@ import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Button, Card, Chip, FilterBar, PageHeader } from "./components.js";
 
+const NARROW_QUERY = "(max-width: 800px)";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
@@ -45,6 +46,9 @@ export function CalendarView({
   onOpenSettings,
   onStartRide,
   onRidePlan,
+  narrow: narrowProp,
+  today: todayProp,
+  initialRides,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -54,8 +58,26 @@ export function CalendarView({
   onOpenSettings: () => void;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
+  narrow?: boolean | undefined;
+  today?: string | undefined;
+  initialRides?: RideSummary[] | undefined;
 }) {
-  const [rides, setRides] = useState<RideSummary[] | null>(null);
+  const [rides, setRides] = useState<RideSummary[] | null>(
+    initialRides ?? null,
+  );
+  const [narrowMedia, setNarrowMedia] = useState(() =>
+    typeof window === "undefined"
+      ? false
+      : (window.matchMedia?.(NARROW_QUERY).matches ?? false),
+  );
+  useEffect(() => {
+    const query = window.matchMedia?.(NARROW_QUERY);
+    if (!query) return;
+    const update = () => setNarrowMedia(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const narrow = narrowProp ?? narrowMedia;
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
     null,
   );
@@ -125,7 +147,7 @@ export function CalendarView({
       />
     );
   }
-  const today = localDay(Date.now());
+  const today = todayProp ?? localDay(Date.now());
   const start = fitnessStart(startingForm);
   const { weeks, projections } = trainingCalendar({
     rides: rides ?? [],
@@ -241,7 +263,10 @@ export function CalendarView({
                     <p className="calendar-empty">No Rides this week.</p>
                   ) : null}
                   <div className="calendar-days">
-                    {w.days.map((d) => (
+                    {(narrow
+                      ? w.days.filter((d) => d.date <= today).reverse()
+                      : w.days
+                    ).map((d) => (
                       <div
                         className={
                           d.rides.length || canPlanDay(d, today)
@@ -269,7 +294,12 @@ export function CalendarView({
                             Plan
                           </Button>
                         ) : null}
-                        {d.rides.map((r) => {
+                        {(narrow
+                          ? [...d.rides].sort(
+                              (a, b) => b.startedAt - a.startedAt,
+                            )
+                          : d.rides
+                        ).map((r) => {
                           const { actions, message } = actionsFor(
                             r,
                             () => void show(r.id),
