@@ -231,18 +231,18 @@ export function App() {
         const open = () =>
           Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
         const reload = () =>
-          void open().then((lib) => {
+          open().then((lib) => {
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
         const settings = startSettingsSync({ store: raw, onApplied: reload });
         const workouts = startWorkoutSync({
           store: settings.store,
-          onApplied: reload,
+          onApplied: () => void reload(),
         });
         const plans = startPlanSync({
           store: workouts.store,
-          onApplied: reload,
+          onApplied: () => void reload(),
         });
         sync.current = {
           store: plans.store,

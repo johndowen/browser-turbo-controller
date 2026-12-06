@@ -2,19 +2,15 @@ import type { Genre } from "@turbo/core";
 import {
   applySettingsToProfile,
   changedSettings,
-  emptySyncState,
+  createSettingsModule,
+  type DeviceStore,
   GENRES,
   isSettingKey,
   type LibraryStore,
-  type LocalSettings,
-  type RemoteSetting,
-  type SettingChange,
-  type SettingKey,
-  type SettingsServer,
-  SettingsSync,
+  type RecordsSettingClient,
+  type SettingRecord,
   type SettingValues,
-  type SyncState,
-  type SyncStateStore,
+  SYNCED_SETTINGS,
   settingsOfProfile,
 } from "@turbo/core";
 import {
@@ -30,79 +26,83 @@ import {
   saveGenre,
   storedGenre,
 } from "./spotifyLink.js";
-import { type RunnerOptions, runner } from "./workoutSync.js";
+import {
+  isOutboxDelete,
+  type RunnerOptions,
+  readList,
+  readSnapshot,
+  runner,
+  type StorageLike,
+  writeJson,
+} from "./workoutSync.js";
 
-const STATE_KEY = "settings-sync";
+const ENDPOINT = "/api/records-settings";
 
-const localStorageSyncState = (): SyncStateStore => ({
-  load(): SyncState {
-    try {
-      const v: unknown = JSON.parse(localStorage.getItem(STATE_KEY) ?? "null");
-      if (typeof v === "object" && v !== null)
-        return {
-          stamps:
-            "stamps" in v && typeof v.stamps === "object" && v.stamps
-              ? v.stamps
-              : emptySyncState.stamps,
-          outbox:
-            "outbox" in v && Array.isArray(v.outbox)
-              ? v.outbox
-              : emptySyncState.outbox,
-          merged:
-            "merged" in v && typeof v.merged === "string" ? v.merged : null,
-          ...("known" in v && typeof v.known === "object" && v.known
-            ? { known: v.known }
-            : {}),
-        };
-    } catch {}
-    return emptySyncState;
+const isSettingRecord = (r: unknown): r is SettingRecord =>
+  typeof r === "object" &&
+  r !== null &&
+  "key" in r &&
+  typeof r.key === "string" &&
+  isSettingKey(r.key) &&
+  "at" in r &&
+  typeof r.at === "number";
+
+const settingDevice = (storage: StorageLike): DeviceStore<SettingRecord> => ({
+  load: async (kind) => readList(storage, `records:${kind}`, isSettingRecord),
+  save: async (kind, records) => writeJson(storage, `records:${kind}`, records),
+  outbox: {
+    load: async (key) =>
+      readList(storage, `records-outbox:${key}`, isOutboxDelete),
+    save: async (key, entries) =>
+      writeJson(storage, `records-outbox:${key}`, entries),
   },
-  save(state) {
-    try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-    } catch {}
+  confirmed: {
+    load: async (kind) => readSnapshot(storage, `records-confirmed:${kind}`),
+    save: async (kind, snapshot) =>
+      writeJson(storage, `records-confirmed:${kind}`, snapshot),
   },
 });
 
-const httpSettingsServer = (
+const httpRecordsSettings = (
   token: string,
-  fetcher: typeof fetch = fetch,
-): SettingsServer => {
+  fetcher: typeof fetch,
+): RecordsSettingClient => {
   const headers = { Authorization: `Bearer ${token}` };
   return {
-    async push(change: SettingChange) {
-      const response = await fetcher("/api/settings", {
-        method: "PUT",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify(change),
-      });
-      if (response.status === 422 || response.status === 400) return "rejected";
-      if (!response.ok) throw new Error(`settings ${response.status}`);
-      return "accepted";
-    },
-    async pull() {
-      const response = await fetcher("/api/settings", { headers });
-      if (!response.ok) throw new Error(`settings ${response.status}`);
+    async list() {
+      const response = await fetcher(ENDPOINT, { headers });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
       const body: unknown = await response.json();
-      const out: Partial<Record<SettingKey, RemoteSetting>> = {};
-      const settings =
+      const list =
         typeof body === "object" && body !== null && "settings" in body
           ? body.settings
           : null;
-      if (typeof settings !== "object" || settings === null) return out;
-      for (const [key, row] of Object.entries(settings))
-        if (
-          isSettingKey(key) &&
-          typeof row === "object" &&
-          row !== null &&
-          "at" in row &&
-          typeof row.at === "number"
-        )
-          out[key] = { value: "value" in row ? row.value : null, at: row.at };
-      return out;
+      return Array.isArray(list) ? list.filter(isSettingRecord) : [];
+    },
+    async upload(setting) {
+      const response = await fetcher(ENDPOINT, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(setting),
+      });
+      if (response.status === 422 || response.status === 400) return;
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
     },
   };
 };
+
+const byKey = ([a]: [string, unknown], [b]: [string, unknown]): number => {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
+
+const canonical = (v: unknown): string =>
+  JSON.stringify(v ?? null, (_k, x: unknown) =>
+    typeof x === "object" && x !== null && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(byKey))
+      : x,
+  );
 
 const validGenre = (v: unknown): Genre | "off" | null =>
   v === "off" ? "off" : (GENRES.find((g) => g === v) ?? null);
@@ -162,59 +162,122 @@ export interface SettingsSyncController {
 }
 
 export function startSettingsSync(
-  options: RunnerOptions & { store: LibraryStore },
+  options: RunnerOptions & { store: LibraryStore; storage?: StorageLike },
 ): SettingsSyncController {
   const now = options.now ?? Date.now;
   const raw = options.store;
   let applying = false;
-  const local: LocalSettings = {
-    async read() {
-      const values: SettingValues = settingsOfProfile(await raw.getProfile());
-      const genre = storedGenre();
-      if (genre !== undefined) values.genre = genre;
-      for (const key of CONNECTION_KEYS) {
-        const v = readConnection(key);
-        if (v !== undefined) values[key] = v;
-      }
-      return values;
-    },
-    async apply(values) {
-      if ("genre" in values) {
-        const genre = validGenre(values.genre);
-        if (genre) saveGenre(genre, true);
-      }
-      applying = true;
-      for (const key of CONNECTION_KEYS)
-        if (key in values) writeConnection(key, values[key]);
-      applying = false;
-      const profileKeys = Object.keys(values).filter(
-        (k) => k !== "genre" && !CONNECTION_KEYS.some((c) => c === k),
-      );
-      if (profileKeys.length > 0)
-        await raw.putProfile(
-          applySettingsToProfile(await raw.getProfile(), values),
-        );
-      options.onApplied();
-    },
+  const readLocal = async (): Promise<SettingValues> => {
+    const values: SettingValues = settingsOfProfile(await raw.getProfile());
+    const genre = storedGenre();
+    if (genre !== undefined) values.genre = genre;
+    for (const key of CONNECTION_KEYS) {
+      const v = readConnection(key);
+      if (v !== undefined) values[key] = v;
+    }
+    return values;
   };
-  const sync = new SettingsSync({
-    state: localStorageSyncState(),
-    local,
-    now,
-  });
-  const trigger = runner<SettingsServer>(options, {
-    kind: "settings",
-    sync: {
-      sync: (userId, server) => sync.sync(userId, server),
-      get retryInMs() {
-        return sync.retryInMs;
+  const applyLocal = async (values: SettingValues): Promise<void> => {
+    if ("genre" in values) {
+      const genre = validGenre(values.genre);
+      if (genre) saveGenre(genre, true);
+    }
+    applying = true;
+    for (const key of CONNECTION_KEYS)
+      if (key in values) writeConnection(key, values[key]);
+    applying = false;
+    const profileKeys = Object.keys(values).filter(
+      (k) => k !== "genre" && !CONNECTION_KEYS.some((c) => c === k),
+    );
+    if (profileKeys.length > 0)
+      await raw.putProfile(
+        applySettingsToProfile(await raw.getProfile(), values),
+      );
+  };
+  let current: RecordsSettingClient | null = null;
+  const active = (): RecordsSettingClient => {
+    if (!current) throw new Error("Settings sync has no records client");
+    return current;
+  };
+  const pulled = new Map<string, string>();
+  const engine = createSettingsModule({
+    device: settingDevice(options.storage ?? localStorage),
+    records: {
+      async list() {
+        const rows = await active().list();
+        pulled.clear();
+        for (const r of rows) pulled.set(r.key, canonical([r.value, r.at]));
+        return rows;
+      },
+      async upload(s) {
+        if (pulled.get(s.key) === canonical([s.value, s.at])) return;
+        await active().upload(s);
       },
     },
-    server: (token, fetcher) => httpSettingsServer(token, fetcher),
+  });
+  let queue: Promise<unknown> = Promise.resolve();
+  let failures = 0;
+  const inQueue = <R>(work: () => Promise<R>): Promise<R> => {
+    const next = queue.then(work, work);
+    queue = next.catch(() => undefined);
+    return next;
+  };
+  const noticeLocal = async (): Promise<void> => {
+    const held = new Map((await engine.list()).map((r) => [r.key, r]));
+    const local = await readLocal();
+    for (const key of SYNCED_SETTINGS) {
+      const have = held.get(key);
+      const mine = local[key] ?? null;
+      if (have ? canonical(have.value) !== canonical(mine) : mine !== null)
+        await engine.save({ key, value: mine, at: now() });
+    }
+  };
+  const reconcile = (server: RecordsSettingClient): Promise<boolean> =>
+    inQueue(async () => {
+      current = server;
+      try {
+        if ((await engine.list()).length === 0) {
+          await engine.sync();
+          await applyHeld();
+        }
+        await noticeLocal();
+        await engine.sync();
+        await applyHeld();
+        failures = 0;
+        return true;
+      } catch {
+        failures++;
+        return false;
+      }
+    });
+  const applyHeld = async (): Promise<void> => {
+    const local = await readLocal();
+    const incoming: SettingValues = {};
+    for (const r of await engine.list())
+      if (canonical(r.value) !== canonical(local[r.key] ?? null))
+        incoming[r.key] = r.value;
+    if (Object.keys(incoming).length > 0) {
+      await applyLocal(incoming);
+      await options.onApplied();
+    }
+  };
+  const trigger = runner<RecordsSettingClient>(options, {
+    kind: "settings",
+    sync: {
+      sync: (_userId, server) => reconcile(server),
+      get retryInMs() {
+        return Math.min(2 ** failures * 1000, 60_000);
+      },
+    },
+    server: (token, fetcher) => httpRecordsSettings(token, fetcher),
   });
   const edited = (changes: SettingValues) => {
-    sync.edited(changes);
-    trigger();
+    void inQueue(async () => {
+      const at = now();
+      for (const key of SYNCED_SETTINGS)
+        if (key in changes)
+          await engine.save({ key, value: changes[key] ?? null, at });
+    }).then(() => trigger());
   };
   onGenreSaved((genre) => edited({ genre }));
   onConnectionChanged((key) => {

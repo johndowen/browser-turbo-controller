@@ -640,17 +640,20 @@ test("Account sync panel fits the width while syncing, failed and synced", async
   await withFakeAuth(page, true);
   const releases: (() => void)[] = [];
   let mode: "hang" | "fail" | "ok" = "hang";
-  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
-    if (mode === "hang")
-      await new Promise<void>((resolve) => {
-        releases.push(resolve);
-      });
-    if (mode === "ok")
-      return route.fulfill({
-        json: { settings: {}, workouts: [], plans: [], rides: [] },
-      });
-    return route.fulfill({ status: 500, body: "no" });
-  });
+  await page.route(
+    /\/api\/records-(settings|workouts|plans|rides)/,
+    async (route) => {
+      if (mode === "hang")
+        await new Promise<void>((resolve) => {
+          releases.push(resolve);
+        });
+      if (mode === "ok")
+        return route.fulfill({
+          json: { settings: [], workouts: [], plans: [], rides: [] },
+        });
+      return route.fulfill({ status: 500, body: "no" });
+    },
+  );
   await openAccountScreen(page);
   const panel = page.getByRole("region", { name: "Your data on this device" });
   await expect(panel.getByText("Syncing…").first()).toBeVisible();
@@ -673,22 +676,25 @@ test("Settings shows who is signed in and the account's values as they arrive, i
   await withFakeAuth(page, true);
   const releases: (() => void)[] = [];
   let mode: "hang" | "fail" | "ok" = "hang";
-  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
-    if (mode === "hang")
-      await new Promise<void>((resolve) => {
-        releases.push(resolve);
-      });
-    if (mode === "ok")
-      return route.fulfill({
-        json: {
-          settings: { ftp: { value: 287, at: 5 } },
-          workouts: [],
-          plans: [],
-          rides: [],
-        },
-      });
-    return route.fulfill({ status: 500, body: "no" });
-  });
+  await page.route(
+    /\/api\/records-(settings|workouts|plans|rides)/,
+    async (route) => {
+      if (mode === "hang")
+        await new Promise<void>((resolve) => {
+          releases.push(resolve);
+        });
+      if (mode === "ok")
+        return route.fulfill({
+          json: {
+            settings: [{ key: "ftp", value: 287, at: 4_000_000_000_000 }],
+            workouts: [],
+            plans: [],
+            rides: [],
+          },
+        });
+      return route.fulfill({ status: 500, body: "no" });
+    },
+  );
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("region", { name: "Settings" });
@@ -722,19 +728,22 @@ test("whole path with a fake account: sign in, land on Settings, see the email, 
 }) => {
   await withFakeAuth(page, false);
   const releases: (() => void)[] = [];
-  await page.route(/\/api\/(settings|workouts|plans|rides)/, async (route) => {
-    await new Promise<void>((resolve) => {
-      releases.push(resolve);
-    });
-    return route.fulfill({
-      json: {
-        settings: { ftp: { value: 287, at: 5 } },
-        workouts: [],
-        plans: [],
-        rides: [],
-      },
-    });
-  });
+  await page.route(
+    /\/api\/records-(settings|workouts|plans|rides)/,
+    async (route) => {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+      return route.fulfill({
+        json: {
+          settings: [{ key: "ftp", value: 287, at: 4_000_000_000_000 }],
+          workouts: [],
+          plans: [],
+          rides: [],
+        },
+      });
+    },
+  );
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
@@ -902,9 +911,22 @@ test("the Remote page fits the width with a Heart-rate Step running", async ({
 test.describe("Welcome dialog offers signing in to a returning Rider", () => {
   test.use({ storageState: FRESH_STATE });
 
-  const route = (page: Page, settings: object) =>
-    page.route(/\/api\/(settings|workouts|plans|rides)/, (r) =>
-      r.fulfill({ json: { settings, workouts: [], plans: [], rides: [] } }),
+  const route = (
+    page: Page,
+    settings: Record<string, { value: unknown; at: number }>,
+  ) =>
+    page.route(/\/api\/records-(settings|workouts|plans|rides)/, (r) =>
+      r.fulfill({
+        json: {
+          settings: Object.entries(settings).map(([key, v]) => ({
+            key,
+            ...v,
+          })),
+          workouts: [],
+          plans: [],
+          rides: [],
+        },
+      }),
     );
   const popup = (page: Page) =>
     page.getByRole("dialog", { name: "Getting started" });
@@ -972,7 +994,7 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     page,
   }) => {
     await withFakeAuth(page, false);
-    await route(page, { ftp: { value: 287, at: 5 } });
+    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
     await page.goto("/");
     await signInByEmail(page);
     const settings = page.getByRole("region", { name: "Settings" });
@@ -1003,7 +1025,7 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     page,
   }) => {
     await withFakeAuth(page, true);
-    await route(page, { ftp: { value: 287, at: 5 } });
+    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
     await page.goto("/");
     await expect(mainMenu(page)).toBeVisible();
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();

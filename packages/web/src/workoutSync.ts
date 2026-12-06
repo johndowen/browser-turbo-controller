@@ -18,7 +18,7 @@ import {
 } from "./syncStatus.js";
 
 export interface RunnerOptions {
-  onApplied: () => void;
+  onApplied: () => void | Promise<void>;
   now?: () => number;
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;
@@ -174,7 +174,7 @@ const storedJson = (storage: StorageLike, key: string): unknown => {
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
-const isOutboxDelete = (r: unknown): r is OutboxDelete =>
+export const isOutboxDelete = (r: unknown): r is OutboxDelete =>
   typeof r === "object" &&
   r !== null &&
   "id" in r &&
@@ -184,7 +184,7 @@ const isOutboxDelete = (r: unknown): r is OutboxDelete =>
   "lastTriedAt" in r &&
   typeof r.lastTriedAt === "number";
 
-const readList = <T>(
+export const readList = <T>(
   storage: StorageLike,
   key: string,
   guard: (r: unknown) => r is T,
@@ -193,7 +193,7 @@ const readList = <T>(
   return Array.isArray(v) ? v.filter(guard) : [];
 };
 
-const readSnapshot = (
+export const readSnapshot = (
   storage: StorageLike,
   key: string,
 ): Record<string, string> => {
@@ -205,7 +205,11 @@ const readSnapshot = (
   return snapshot;
 };
 
-const writeJson = (storage: StorageLike, key: string, value: unknown) => {
+export const writeJson = (
+  storage: StorageLike,
+  key: string,
+  value: unknown,
+) => {
   try {
     storage.setItem(key, JSON.stringify(value));
   } catch {}

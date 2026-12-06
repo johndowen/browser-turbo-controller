@@ -1,10 +1,10 @@
 import { memoryLibraryStore } from "@turbo/core";
 import { describe, expect, it, vi } from "vitest";
 import {
-  handleSettings,
-  type SettingsDb,
-  type StoredSetting,
-} from "../../../api/_lib/settings.js";
+  handleSettingRecords,
+  type SettingRecordRow,
+  type SettingRecordsDb,
+} from "../../../api/_lib/settingRecords.js";
 import { tokenCrypto } from "../../../api/_lib/tokenCrypto.js";
 import type { AuthClient } from "./auth.js";
 import { startSettingsSync } from "./settingsSync.js";
@@ -50,7 +50,7 @@ describe("web settings sync", () => {
         sent.push(JSON.parse(String(init.body)));
         return new Response("{}");
       }
-      return new Response(JSON.stringify({ settings: {} }));
+      return new Response(JSON.stringify({ settings: [] }));
     };
     const sync = startSettingsSync({
       store: memoryStore(),
@@ -80,7 +80,7 @@ describe("web settings sync", () => {
     const applied = vi.fn();
     const fetcher: typeof fetch = async () =>
       new Response(
-        JSON.stringify({ settings: { ftp: { value: 310, at: 5 } } }),
+        JSON.stringify({ settings: [{ key: "ftp", value: 310, at: 5 }] }),
       );
     startSettingsSync({
       store,
@@ -147,10 +147,10 @@ describe("web settings sync", () => {
       }
       return new Response(
         JSON.stringify({
-          settings: {
-            appleMusicToken: { value: "MUT", at: 5 },
-            spotifySources: { value: { "rock/high": "p1" }, at: 5 },
-          },
+          settings: [
+            { key: "appleMusicToken", value: "MUT", at: 5 },
+            { key: "spotifySources", value: { "rock/high": "p1" }, at: 5 },
+          ],
         }),
       );
     };
@@ -196,13 +196,13 @@ describe("two browsers on one account, against a server that encrypts secrets", 
   const tokens = { accessToken: "a", refreshToken: "r", expiresAt: 1 };
   const sources = { "rock/high": "p1" };
   const serverFetch = () => {
-    const rows = new Map<string, StoredSetting>();
-    const db: SettingsDb = {
-      allSettings: async () => Object.fromEntries(rows),
-      putSetting: async (_u, key, s) => void rows.set(key, s),
+    const rows = new Map<string, SettingRecordRow>();
+    const db: SettingRecordsDb = {
+      list: async () => [...rows.values()],
+      put: async (_u, row) => void rows.set(row.key, row),
     };
     const fetcher: typeof fetch = async (_url, init) => {
-      const { status, body } = await handleSettings(
+      const { status, body } = await handleSettingRecords(
         {
           method: init?.method ?? "GET",
           authorization: "Bearer a",
