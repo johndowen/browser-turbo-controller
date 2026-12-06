@@ -1,17 +1,35 @@
 {
   "steps": [
-    { "click": "Settings" },
-    { "click": { "css": "summary:has-text(\"Connections\")" } },
+    {
+      "click": "Settings"
+    },
+    {
+      "click": {
+        "css": "summary:has-text(\"Connections\")"
+      }
+    },
     {
       "type": {
         "css": "label:has-text(\"athlete ID\") input",
         "text": "i12345"
       }
     },
-    { "type": { "css": "input[type=password]", "text": "secret" } },
-    { "click": "Save intervals.icu" },
-    { "click": "Calendar" },
-    { "click": { "css": "label:has-text(\"Since start\")" } },
-    { "shot": "calendar-sync-range" }
+    {
+      "type": {
+        "css": "input[type=password]",
+        "text": "secret"
+      }
+    },
+    {
+      "click": "Save intervals.icu"
+    },
+    {
+      "click": {
+        "css": "button:has-text(\"Since start\")"
+      }
+    },
+    {
+      "shot": "calendar-sync-range"
+    }
   ]
 }

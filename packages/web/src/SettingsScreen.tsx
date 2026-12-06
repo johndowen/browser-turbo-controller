@@ -34,6 +34,7 @@ import { PrivacyStatement } from "./PrivacyStatement.js";
 import { RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
+import { SyncIntervals } from "./SyncIntervals.js";
 import {
   browserSpotifyLink,
   localStorageMusicSourceStore,
@@ -430,6 +431,14 @@ export function SettingsScreen({
                   return result;
                 }}
               />
+              {rideFiles && library.intervalsCredentials ? (
+                <SyncIntervals
+                  rideFiles={rideFiles}
+                  library={library}
+                  onSynced={onChange}
+                  onOpenSettings={() => undefined}
+                />
+              ) : null}
               <SpotifyConnection
                 account={account}
                 sources={sources}

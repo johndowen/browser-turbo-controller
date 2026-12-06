@@ -506,12 +506,12 @@ test("A browser test in the Simulator rides a short Ride, deletes it, waits long
     .or(page.getByRole("button", { name: "Weeks" }))
     .first()
     .click();
-  await expect(page.getByRole("region", { name: "This week" })).toContainText(
-    "0 Rides",
+  await expect(page.locator(".calendar-week").first()).toContainText(
+    "No Rides this week",
   );
   await page.clock.fastForward(30_000);
-  await expect(page.getByRole("region", { name: "This week" })).toContainText(
-    "0 Rides",
+  await expect(page.locator(".calendar-week").first()).toContainText(
+    "No Rides this week",
   );
   await page
     .getByRole("radio", { name: "List" })
@@ -521,8 +521,8 @@ test("A browser test in the Simulator rides a short Ride, deletes it, waits long
   await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await expect(page.getByRole("region", { name: "This week" })).toContainText(
-    "0 Rides",
+  await expect(page.locator(".calendar-week").first()).toContainText(
+    "No Rides this week",
   );
 });
 

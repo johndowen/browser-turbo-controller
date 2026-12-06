@@ -156,6 +156,7 @@ export function FitnessBody({
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}
+      {!series && !error ? <p role="status">Loading your Rides…</p> : null}
       {series && !today ? (
         <EmptyState
           icon={<Icon name="fitness" />}
