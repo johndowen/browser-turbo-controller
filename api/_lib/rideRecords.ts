@@ -1,0 +1,143 @@
+import { gunzipSync, gzipSync } from "node:zlib";
+import type { Auth } from "./auth.js";
+import type { RideBlobs } from "./rides.js";
+import { MAX_FUTURE_MS, type Reply } from "./workouts.js";
+
+const MAX_RIDE_LINES = 200_000;
+const ID = /^[A-Za-z0-9_-]{1,100}$/;
+
+export interface RideRecord {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly durationSeconds: number;
+  readonly load: number | null;
+  readonly source: string;
+  readonly name: string;
+  readonly version: number;
+  readonly deleted: boolean;
+  readonly pointer: string;
+}
+export interface RideRecordsDb {
+  listRecords(userId: string): Promise<RideRecord[]>;
+  getRecord(userId: string, id: string): Promise<RideRecord | null>;
+  putRecord(userId: string, row: RideRecord): Promise<void>;
+}
+
+const refused = { status: 401, body: { error: "Sign in required." } };
+const pointerFor = (userId: string, id: string) =>
+  `rides/${encodeURIComponent(userId)}/${id}.records.json.gz`;
+const details = ({ pointer: _p, deleted: _d, ...r }: RideRecord) => r;
+
+export async function handleRideRecords(
+  request: {
+    method: string;
+    authorization: string | undefined;
+    query: { id?: string };
+    body: unknown;
+    now: number;
+  },
+  deps: { auth: Auth; db: RideRecordsDb; blobs: RideBlobs },
+): Promise<Reply> {
+  const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
+  if (!token) return refused;
+  const identity = await deps.auth.verify(token);
+  if (!identity) return refused;
+  const { userId } = identity;
+  try {
+    if (request.method === "GET") {
+      if (request.query.id === undefined) {
+        const rows = await deps.db.listRecords(userId);
+        return {
+          status: 200,
+          body: { rides: rows.filter((r) => !r.deleted).map(details) },
+        };
+      }
+      const row = await deps.db.getRecord(userId, request.query.id);
+      const file = row && !row.deleted && (await deps.blobs.get(row.pointer));
+      if (!file) return { status: 404, body: { error: "No such Ride." } };
+      return {
+        status: 200,
+        body: { lines: JSON.parse(gunzipSync(file).toString("utf8")) },
+      };
+    }
+    if (request.method === "DELETE") {
+      const target = request.query.id;
+      if (target === undefined || !ID.test(target))
+        return { status: 400, body: { error: "Bad Ride." } };
+      const row = await deps.db.getRecord(userId, target);
+      if (row?.deleted) return { status: 200, body: { ok: true } };
+      await deps.db.putRecord(userId, {
+        id: target,
+        startedAt: row?.startedAt ?? 0,
+        durationSeconds: row?.durationSeconds ?? 0,
+        load: row?.load ?? null,
+        source: row?.source ?? "",
+        name: row?.name ?? "",
+        version: (row?.version ?? 0) + 1,
+        deleted: true,
+        pointer: row?.pointer ?? pointerFor(userId, target),
+      });
+      if (row) await deps.blobs.remove([row.pointer]);
+      return { status: 200, body: { ok: true } };
+    }
+    if (request.method !== "PUT")
+      return { status: 405, body: { error: "Not allowed." } };
+    const c = request.body;
+    if (typeof c !== "object" || c === null)
+      return { status: 400, body: { error: "Bad Ride." } };
+    const { id, startedAt, durationSeconds, load, source, name, lines } =
+      c as Record<string, unknown>;
+    if (
+      typeof id !== "string" ||
+      !ID.test(id) ||
+      typeof startedAt !== "number" ||
+      !Number.isFinite(startedAt) ||
+      typeof durationSeconds !== "number" ||
+      !Number.isFinite(durationSeconds) ||
+      (load !== null && (typeof load !== "number" || !Number.isFinite(load))) ||
+      typeof source !== "string" ||
+      source.length > 40 ||
+      typeof name !== "string" ||
+      name.length > 200 ||
+      !Array.isArray(lines) ||
+      lines.length > MAX_RIDE_LINES ||
+      !lines.every((l) => typeof l === "string")
+    )
+      return { status: 400, body: { error: "Bad Ride." } };
+    if (startedAt > request.now + MAX_FUTURE_MS)
+      return { status: 422, body: { error: "That time is in the future." } };
+    const held = await deps.db.getRecord(userId, id);
+    if (held?.deleted)
+      return { status: 200, body: { ok: true, deleted: true } };
+    const pointer = pointerFor(userId, id);
+    const data = gzipSync(JSON.stringify(lines));
+    const old = held && (await deps.blobs.get(pointer));
+    const same =
+      held &&
+      old !== null &&
+      Buffer.compare(Buffer.from(old), data) === 0 &&
+      held.startedAt === startedAt &&
+      held.durationSeconds === durationSeconds &&
+      held.load === load &&
+      held.source === source &&
+      held.name === name;
+    if (held && same)
+      return { status: 200, body: { ok: true, version: held.version } };
+    await deps.blobs.put(pointer, data);
+    const version = (held?.version ?? 0) + 1;
+    await deps.db.putRecord(userId, {
+      id,
+      startedAt,
+      durationSeconds,
+      load,
+      source,
+      name,
+      version,
+      deleted: false,
+      pointer,
+    });
+    return { status: 200, body: { ok: true, version } };
+  } catch {
+    return { status: 503, body: { error: "The store is unavailable." } };
+  }
+}
