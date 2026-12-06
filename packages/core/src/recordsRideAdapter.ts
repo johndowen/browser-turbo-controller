@@ -3,7 +3,6 @@ import type { RideInfo, RideUpload } from "./rideSync.js";
 
 export type RideRecordInfo = RideInfo & { readonly version: number };
 export interface RecordsRideClient {
-  /** Changes since a sync position; null asks for the full set. */
   changes?(since: number | null): Promise<{
     readonly rides: readonly RideRecordInfo[];
     readonly deleted: readonly string[];

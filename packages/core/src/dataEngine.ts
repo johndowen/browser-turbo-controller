@@ -15,9 +15,7 @@ export interface ServerAdapter<T> {
 export interface ServerChanges<T> {
   readonly records: readonly T[];
   readonly deleted: readonly string[];
-  /** true: `records` is the full set, so a record missing from it is gone. */
   readonly full: boolean;
-  /** Called once the device has kept the changes, to keep its position. */
   commit?(): Promise<void>;
 }
 export class ServerRefusedError extends Error {

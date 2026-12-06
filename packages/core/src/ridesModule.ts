@@ -42,8 +42,6 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
-// The sync position lives beside the Rides on the device, in the outbox
-// store under its own key, so it follows the device's Rides.
 const POSITION_KEY = "rides.position";
 const positionOn = (device: DeviceStore<RideUpload>): SyncPosition => ({
   async load() {

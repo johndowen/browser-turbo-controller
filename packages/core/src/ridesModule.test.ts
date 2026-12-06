@@ -7,6 +7,7 @@ import {
   Ride,
   simulatedTurbo,
 } from "./index.js";
+import type { RideUpload } from "./rideSync.js";
 
 const mod = await import("./ridesModule.js").catch(() => undefined);
 
@@ -164,7 +165,6 @@ it("948-S4 an imported FIT file is listed with source fit", async () => {
 it("982 the Rides module keeps its sync position beside the device's Rides", async () => {
   expect(mod).toBeDefined();
   const asked: (number | null)[] = [];
-  const device = memoryDeviceStore<never>();
   const records = {
     list: async () => [],
     changes: async (since: number | null) => {
@@ -175,10 +175,11 @@ it("982 the Rides module keeps its sync position beside the device's Rides", asy
     upload: async () => null,
     remove: async () => {},
   };
+  const device = memoryDeviceStore<RideUpload>();
   const make = () =>
     mod?.createRidesModule({
       files: memoryRideFileStore(),
-      device: device as never,
+      device,
       records,
     });
   await make()?.sync();
