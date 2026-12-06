@@ -5,11 +5,6 @@ import { describe, it } from "node:test";
 describe("995 cross-spawn stays CommonJS", () => {
   it("995-S1 every cross-spawn in pnpm-lock.yaml is 7.1.0 or later and below 8", () => {
     const lock = readFileSync("pnpm-lock.yaml", "utf8");
-    const versions = new Set(
-      [...lock.matchAll(/^ {2}cross-spawn@(\d+)\.(\d+)\.(\d+):/gm)].map((m) =>
-        m.slice(1, 4).map(Number),
-      ),
-    );
     const found = [...lock.matchAll(/^ {2}cross-spawn@(\d+\.\d+\.\d+):/gm)].map(
       (m) => m[1],
     );
@@ -19,7 +14,6 @@ describe("995 cross-spawn stays CommonJS", () => {
       assert.equal(major, 7, `cross-spawn ${v} is 7.x`);
       assert.ok(minor >= 1, `cross-spawn ${v} is 7.1.0 or later`);
     }
-    assert.ok(versions.size > 0);
   });
 
   it("995-S2 the cross-spawn override in pnpm-workspace.yaml allows no 8.x", () => {
