@@ -261,8 +261,13 @@ export const neonRideRecordsDb = (url: string): RideRecordsDb => {
     version integer not null,
     deleted boolean not null default false,
     pointer text not null,
+    seq integer not null default 0,
     primary key (user_id, id)
   )`;
+  const upgraded = ready.then(
+    () =>
+      sql`alter table rider_ride_records add column if not exists seq integer not null default 0`,
+  );
   const toRow = (r: Record<string, unknown>) => ({
     id: String(r.id),
     startedAt: Number(r.started_at),
@@ -273,36 +278,38 @@ export const neonRideRecordsDb = (url: string): RideRecordsDb => {
     version: Number(r.version),
     deleted: Boolean(r.deleted),
     pointer: String(r.pointer),
+    seq: Number(r.seq ?? 0),
   });
   return {
     async listRecords(userId) {
-      await ready;
+      await upgraded;
       const rows = await sql`
         select * from rider_ride_records where user_id = ${userId}`;
       return rows.map(toRow);
     },
     async getRecord(userId, id) {
-      await ready;
+      await upgraded;
       const rows = await sql`
         select * from rider_ride_records
         where user_id = ${userId} and id = ${id}`;
       return rows[0] ? toRow(rows[0]) : null;
     },
     async putRecord(userId, row) {
-      await ready;
+      await upgraded;
       await sql`
         insert into rider_ride_records
           (user_id, id, started_at, duration_seconds, load, source, name,
-           version, deleted, pointer)
+           version, deleted, pointer, seq)
         values (${userId}, ${row.id}, ${row.startedAt}, ${row.durationSeconds},
           ${row.load}, ${row.source}, ${row.name}, ${row.version},
-          ${row.deleted}, ${row.pointer})
+          ${row.deleted}, ${row.pointer}, ${row.seq ?? 0})
         on conflict (user_id, id) do update set
           started_at = excluded.started_at,
           duration_seconds = excluded.duration_seconds,
           load = excluded.load, source = excluded.source,
           name = excluded.name, version = excluded.version,
-          deleted = excluded.deleted, pointer = excluded.pointer
+          deleted = excluded.deleted, pointer = excluded.pointer,
+          seq = excluded.seq
         where not rider_ride_records.deleted`;
     },
   };

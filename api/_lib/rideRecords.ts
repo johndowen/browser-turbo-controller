@@ -16,6 +16,7 @@ export interface RideRecord {
   readonly version: number;
   readonly deleted: boolean;
   readonly pointer: string;
+  readonly seq?: number;
 }
 export interface RideRecordsDb {
   listRecords(userId: string): Promise<RideRecord[]>;
@@ -26,13 +27,17 @@ export interface RideRecordsDb {
 const refused = { status: 401, body: { error: "Sign in required." } };
 const pointerFor = (userId: string, id: string) =>
   `rides/${encodeURIComponent(userId)}/${id}.records.json.gz`;
-const details = ({ pointer: _p, deleted: _d, ...r }: RideRecord) => r;
+const details = ({ pointer: _p, deleted: _d, seq: _s, ...r }: RideRecord) => r;
+
+const nextSeq = async (db: RideRecordsDb, userId: string) =>
+  (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
+  1;
 
 export async function handleRideRecords(
   request: {
     method: string;
     authorization: string | undefined;
-    query: { id?: string };
+    query: { id?: string; since?: string };
     body: unknown;
     now: number;
   },
@@ -47,9 +52,27 @@ export async function handleRideRecords(
     if (request.method === "GET") {
       if (request.query.id === undefined) {
         const rows = await deps.db.listRecords(userId);
+        const cursor = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
+        const since =
+          request.query.since === undefined
+            ? undefined
+            : Number(request.query.since);
+        if (since === undefined || !Number.isFinite(since))
+          return {
+            status: 200,
+            body: {
+              rides: rows.filter((r) => !r.deleted).map(details),
+              cursor,
+            },
+          };
+        const changed = rows.filter((r) => (r.seq ?? 0) > since);
         return {
           status: 200,
-          body: { rides: rows.filter((r) => !r.deleted).map(details) },
+          body: {
+            rides: changed.filter((r) => !r.deleted).map(details),
+            deleted: changed.filter((r) => r.deleted).map((r) => r.id),
+            cursor,
+          },
         };
       }
       const row = await deps.db.getRecord(userId, request.query.id);
@@ -66,7 +89,9 @@ export async function handleRideRecords(
         return { status: 400, body: { error: "Bad Ride." } };
       const row = await deps.db.getRecord(userId, target);
       if (row?.deleted) return { status: 200, body: { ok: true } };
+      const seq = await nextSeq(deps.db, userId);
       await deps.db.putRecord(userId, {
+        seq,
         id: target,
         startedAt: row?.startedAt ?? 0,
         durationSeconds: row?.durationSeconds ?? 0,
@@ -125,7 +150,9 @@ export async function handleRideRecords(
       return { status: 200, body: { ok: true, version: held.version } };
     await deps.blobs.put(pointer, data);
     const version = (held?.version ?? 0) + 1;
+    const seq = await nextSeq(deps.db, userId);
     await deps.db.putRecord(userId, {
+      seq,
       id,
       startedAt,
       durationSeconds,

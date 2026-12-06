@@ -8,8 +8,17 @@ export interface Kind<T> {
 export interface ServerAdapter<T> {
   pull(kind: string): Promise<readonly T[]>;
   push(kind: string, records: readonly T[]): Promise<void>;
+  pullChanges?(kind: string): Promise<ServerChanges<T>>;
   delete?(kind: string, id: string): Promise<void>;
   signedIn?(): Promise<boolean>;
+}
+export interface ServerChanges<T> {
+  readonly records: readonly T[];
+  readonly deleted: readonly string[];
+  /** true: `records` is the full set, so a record missing from it is gone. */
+  readonly full: boolean;
+  /** Called once the device has kept the changes, to keep its position. */
+  commit?(): Promise<void>;
 }
 export class ServerRefusedError extends Error {
   constructor(readonly reason: string) {
@@ -156,12 +165,24 @@ export const createDataEngine = <T>(
     await restore();
     deletedDuringSync = new Set();
     await timed("outbox", flush);
-    const remote = await timed("pull", () => server.pull(kind.name));
+    const pullChanges = server.pullChanges?.bind(server);
+    const delta = pullChanges
+      ? await timed("pull", () => pullChanges(kind.name))
+      : undefined;
+    const remote = delta
+      ? delta.records
+      : await timed("pull", () => server.pull(kind.name));
+    const partial = delta !== undefined && !delta.full;
+    const gone = new Set(delta?.deleted ?? []);
     const onServer = new Set(remote.map(kind.keyOf));
     const merged = new Map<string, T>();
     for (const r of await list()) {
       const id = kind.keyOf(r);
-      if (confirmed.has(id) && !onServer.has(id)) {
+      if (gone.has(id)) {
+        confirmed.delete(id);
+        continue;
+      }
+      if (confirmed.has(id) && !onServer.has(id) && !partial) {
         confirmed.delete(id);
         continue;
       }
@@ -186,6 +207,7 @@ export const createDataEngine = <T>(
     const all = [...merged.values()];
     await store.save(kind.name, all);
     await persist();
+    await delta?.commit?.();
     const unconfirmed = all.filter(
       (r) => confirmed.get(kind.keyOf(r)) !== JSON.stringify(r),
     );

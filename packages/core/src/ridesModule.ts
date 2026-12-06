@@ -15,6 +15,7 @@ import {
 import {
   type RecordsRideClient,
   recordsRideAdapter,
+  type SyncPosition,
 } from "./recordsRideAdapter.js";
 import type { RideFileStore } from "./ridefile.js";
 import { rideServerAdapter } from "./rideServerAdapter.js";
@@ -41,6 +42,21 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
+// The sync position lives beside the Rides on the device, in the outbox
+// store under its own key, so it follows the device's Rides.
+const POSITION_KEY = "rides.position";
+const positionOn = (device: DeviceStore<RideUpload>): SyncPosition => ({
+  async load() {
+    const held = (await device.outbox.load(POSITION_KEY))[0];
+    return held ? Number(held.id) : null;
+  },
+  async save(position) {
+    await device.outbox.save(POSITION_KEY, [
+      { id: String(position), failures: 0, lastTriedAt: 0 },
+    ]);
+  },
+});
+
 const rideKind: Kind<RideUpload> = {
   name: "rides",
   keyOf: (ride) => ride.id,
@@ -51,7 +67,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     rideKind,
     options.device,
     options.records
-      ? recordsRideAdapter(options.records)
+      ? recordsRideAdapter(options.records, positionOn(options.device))
       : options.server && rideServerAdapter(options.server),
     options.engine,
   );

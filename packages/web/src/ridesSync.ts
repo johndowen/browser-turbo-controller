@@ -62,6 +62,23 @@ const httpRecordsClient = (
       const rides = field(await response.json(), "rides");
       return Array.isArray(rides) ? rides.filter(isRecordInfo) : [];
     },
+    async changes(since) {
+      const url = since === null ? ENDPOINT : `${ENDPOINT}?since=${since}`;
+      const response = await fetcher(url, { headers });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const body = await response.json();
+      const rides = field(body, "rides");
+      const deleted = field(body, "deleted");
+      const cursor = field(body, "cursor");
+      return {
+        rides: Array.isArray(rides) ? rides.filter(isRecordInfo) : [],
+        deleted: Array.isArray(deleted)
+          ? deleted.filter((d): d is string => typeof d === "string")
+          : [],
+        cursor: typeof cursor === "number" ? cursor : 0,
+        full: since === null || typeof cursor !== "number",
+      };
+    },
     async download(id) {
       const response = await fetcher(one(id), { headers });
       if (response.status === 404) return null;
@@ -157,6 +174,12 @@ export function startRidesSync(
   };
   const client: RecordsRideClient = {
     list: () => active().list(),
+    changes: (since) => {
+      const c = active();
+      return c.changes
+        ? c.changes(since)
+        : Promise.reject(new Error("no changes"));
+    },
     download: (id) => active().download(id),
     upload: (ride) => active().upload(ride),
     remove: (id) => active().remove(id),

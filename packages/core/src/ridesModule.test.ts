@@ -160,3 +160,28 @@ it("948-S4 an imported FIT file is listed with source fit", async () => {
   const listed = await rides.list();
   expect(listed.map((r) => r.source)).toEqual(["fit"]);
 });
+
+it("982 the Rides module keeps its sync position beside the device's Rides", async () => {
+  expect(mod).toBeDefined();
+  const asked: (number | null)[] = [];
+  const device = memoryDeviceStore<never>();
+  const records = {
+    list: async () => [],
+    changes: async (since: number | null) => {
+      asked.push(since);
+      return { rides: [], deleted: [], cursor: 7, full: since === null };
+    },
+    download: async () => null,
+    upload: async () => null,
+    remove: async () => {},
+  };
+  const make = () =>
+    mod?.createRidesModule({
+      files: memoryRideFileStore(),
+      device: device as never,
+      records,
+    });
+  await make()?.sync();
+  await make()?.sync();
+  expect(asked).toEqual([null, 7]);
+});

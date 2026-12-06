@@ -17,7 +17,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     {
       method: req.method ?? "GET",
       authorization: req.headers.authorization,
-      query: { id: typeof id === "string" ? id : undefined },
+      query: {
+        id: typeof id === "string" ? id : undefined,
+        since:
+          typeof req.query.since === "string" ? req.query.since : undefined,
+      },
       body: req.body,
       now: Date.now(),
     },
