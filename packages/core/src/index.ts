@@ -28,6 +28,7 @@ export * from "./coachClips.js";
 export * from "./coachPhrases.js";
 export * from "./coachSettings.js";
 export type { DeviceKind, DeviceState } from "./connectedDevices.js";
+export * from "./dataEngine.js";
 export {
   type Device,
   type Reading,
