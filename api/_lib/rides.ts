@@ -1,8 +1,6 @@
 import type { Reply } from "./workouts.js";
 
 export const ORPHAN_GRACE_MS = 60 * 60 * 1000;
-export const MAX_RIDE_LINES = 200_000;
-const _ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 export interface RideRow {
   readonly id: string;
@@ -28,10 +26,6 @@ export interface RideBlobs {
   list(): Promise<{ pathname: string; uploadedAt: number }[]>;
   remove(pathnames: string[]): Promise<void>;
 }
-
-const _refused = { status: 401, body: { error: "Sign in required." } };
-const _pointerFor = (userId: string, id: string) =>
-  `rides/${encodeURIComponent(userId)}/${id}.json.gz`;
 
 export async function handlePurgeRideFiles(
   request: { authorization: string | undefined; now: number },
