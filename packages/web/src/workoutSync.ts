@@ -4,6 +4,7 @@ import {
   type DeviceStore,
   type LibraryStore,
   memoryWorkoutSyncState,
+  type OutboxDelete,
   type PlannedWorkout,
   planShape,
   type RecordsWorkoutClient,
@@ -273,30 +274,60 @@ const storedJson = (storage: StorageLike, key: string): unknown => {
   }
 };
 
-const workoutDevice = (storage: StorageLike): DeviceStore<WorkoutRecord> => {
-  const read = <V>(key: string, fallback: V): V => {
-    const v = storedJson(storage, key);
-    return v === null || v === undefined ? fallback : (v as V);
-  };
-  const write = (key: string, value: unknown) => {
-    try {
-      storage.setItem(key, JSON.stringify(value));
-    } catch {}
-  };
-  return {
-    load: async (kind) => read(`records:${kind}`, []),
-    save: async (kind, records) => write(`records:${kind}`, records),
-    outbox: {
-      load: async (key) => read(`records-outbox:${key}`, []),
-      save: async (key, entries) => write(`records-outbox:${key}`, entries),
-    },
-    confirmed: {
-      load: async (kind) => read(`records-confirmed:${kind}`, {}),
-      save: async (kind, snapshot) =>
-        write(`records-confirmed:${kind}`, snapshot),
-    },
-  };
+const isString = (v: unknown): v is string => typeof v === "string";
+
+const isOutboxDelete = (r: unknown): r is OutboxDelete =>
+  typeof r === "object" &&
+  r !== null &&
+  "id" in r &&
+  typeof r.id === "string" &&
+  "failures" in r &&
+  typeof r.failures === "number" &&
+  "lastTriedAt" in r &&
+  typeof r.lastTriedAt === "number";
+
+const readList = <T>(
+  storage: StorageLike,
+  key: string,
+  guard: (r: unknown) => r is T,
+): T[] => {
+  const v = storedJson(storage, key);
+  return Array.isArray(v) ? v.filter(guard) : [];
 };
+
+const readSnapshot = (
+  storage: StorageLike,
+  key: string,
+): Record<string, string> => {
+  const v = storedJson(storage, key);
+  const snapshot: Record<string, string> = {};
+  if (typeof v === "object" && v !== null && !Array.isArray(v))
+    for (const [k, value] of Object.entries(v))
+      if (isString(value)) snapshot[k] = value;
+  return snapshot;
+};
+
+const writeJson = (storage: StorageLike, key: string, value: unknown) => {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+  } catch {}
+};
+
+const workoutDevice = (storage: StorageLike): DeviceStore<WorkoutRecord> => ({
+  load: async (kind) => readList(storage, `records:${kind}`, isWorkoutRecord),
+  save: async (kind, records) => writeJson(storage, `records:${kind}`, records),
+  outbox: {
+    load: async (key) =>
+      readList(storage, `records-outbox:${key}`, isOutboxDelete),
+    save: async (key, entries) =>
+      writeJson(storage, `records-outbox:${key}`, entries),
+  },
+  confirmed: {
+    load: async (kind) => readSnapshot(storage, `records-confirmed:${kind}`),
+    save: async (kind, snapshot) =>
+      writeJson(storage, `records-confirmed:${kind}`, snapshot),
+  },
+});
 
 const ENDPOINT = "/api/records-workouts";
 
