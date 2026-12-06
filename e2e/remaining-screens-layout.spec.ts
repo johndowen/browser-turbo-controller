@@ -121,6 +121,12 @@ for (const theme of ["Dark", "Light"] as const) {
         await expect(planAhead).toHaveAttribute("aria-expanded", "true");
       }
       for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
+        if (!narrow) {
+          await page
+            .locator(".calendar-day")
+            .getByLabel(`Menu for ${day}`)
+            .click();
+        }
         await page
           .locator(narrow ? ".plan-day" : ".calendar-day")
           .getByRole("button", { name: `Plan a Workout on ${day}` })
