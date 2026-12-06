@@ -92,6 +92,8 @@ export function startRidesSync(
 ): {
   trigger(fresh?: boolean): void;
   delete(id: string): Promise<void>;
+  rides: RideFileStore;
+  subscribe(listener: () => void): () => void;
 } {
   const files = options.store;
   const toLocal = new Map<string, string>();
@@ -124,6 +126,31 @@ export function startRidesSync(
     device: options.device,
     records: client,
   });
+  const listeners = new Set<() => void>();
+  let lastHeld = "";
+  const notify = (held: string) => {
+    if (held === lastHeld) return;
+    lastHeld = held;
+    for (const l of listeners) l();
+  };
+  const localId = (ride: RideUpload): string => {
+    const outdoor = readOutdoorRide([...ride.lines]);
+    return outdoor ? outdoorRideId(outdoor) : ride.id;
+  };
+  const screens: RideFileStore = {
+    async ids() {
+      const ids = new Set(await files.ids());
+      for (const ride of await rides.list()) ids.add(localId(ride));
+      return [...ids];
+    },
+    async read(id) {
+      const lines = await files.read(id);
+      if (lines.length > 0) return lines;
+      const held = (await rides.list()).find((r) => localId(r) === id);
+      return held ? [...held.lines] : lines;
+    },
+    file: (id, lines) => files.file(id, lines),
+  };
   let failures = 0;
   const run = async (): Promise<boolean> => {
     try {
@@ -146,6 +173,7 @@ export function startRidesSync(
         for (const line of ride.lines) file.append(line);
       }
       failures = 0;
+      notify(JSON.stringify((await rides.list()).map((r) => r.id).sort()));
       return true;
     } catch {
       failures++;
@@ -173,7 +201,15 @@ export function startRidesSync(
     await rides.delete(wire);
   };
   deleter = remove;
-  return { trigger, delete: remove };
+  return {
+    trigger,
+    delete: remove,
+    rides: screens,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
 }
 
 export async function deleteRideThroughRides(

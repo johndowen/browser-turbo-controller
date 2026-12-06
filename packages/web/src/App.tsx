@@ -106,6 +106,7 @@ function opensCalendarInList(state: unknown): boolean {
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
+  const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
@@ -210,7 +211,7 @@ export function App() {
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
   const sync = useRef<SettingsSyncController | null>(null);
-  const rideSync = useRef<{ trigger(fresh?: boolean): void } | null>(null);
+  const rideSync = useRef<ReturnType<typeof startRidesSync> | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -265,6 +266,8 @@ export function App() {
           device,
           onApplied: applied,
         });
+        setScreenRides(rideSync.current.rides);
+        rideSync.current.subscribe(applied);
         setInterrupted(await findInterruptedRide(store));
       })
       .catch((e: unknown) => setError(message(e)));
@@ -512,7 +515,7 @@ export function App() {
             <>
               {screen === "calendar" && (
                 <CalendarView
-                  rideFiles={rideFiles}
+                  rideFiles={screenRides ?? rideFiles}
                   library={library}
                   refreshKey={viewRefreshKey}
                   startingForm={library.startingForm}
@@ -527,7 +530,7 @@ export function App() {
               {screen === "fitness" && (
                 <FitnessView
                   library={library}
-                  rideFiles={rideFiles}
+                  rideFiles={screenRides ?? rideFiles}
                   refreshKey={viewRefreshKey}
                   startingForm={library.startingForm}
                   onStartRide={showWorkouts}
