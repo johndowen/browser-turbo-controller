@@ -79,6 +79,14 @@ const httpRecordsClient = (
   };
 };
 
+const isFinishLine = (line: string): boolean => {
+  try {
+    return field(JSON.parse(line), "type") === "finish";
+  } catch {
+    return false;
+  }
+};
+
 const wireId = (id: string): string =>
   isOutdoorRideId(id) ? importedServerId(id) : id;
 
@@ -149,8 +157,25 @@ export function startRidesSync(
       const held = (await rides.list()).find((r) => localId(r) === id);
       return held ? [...held.lines] : lines;
     },
-    file: (id, lines) => files.file(id, lines),
+    file(id, lines) {
+      const file = files.file(id, lines);
+      return {
+        ...file,
+        append(line) {
+          file.append(line);
+          if (!isFinishLine(line)) return;
+          toLocal.set(wireId(id), id);
+          void rides
+            .finish(wireId(id))
+            .then(() => notifyHeld())
+            .then(() => trigger())
+            .catch(() => {});
+        },
+      };
+    },
   };
+  const notifyHeld = async () =>
+    notify(JSON.stringify((await rides.list()).map((r) => r.id).sort()));
   let failures = 0;
   const run = async (): Promise<boolean> => {
     try {
@@ -173,7 +198,7 @@ export function startRidesSync(
         for (const line of ride.lines) file.append(line);
       }
       failures = 0;
-      notify(JSON.stringify((await rides.list()).map((r) => r.id).sort()));
+      await notifyHeld();
       return true;
     } catch {
       failures++;

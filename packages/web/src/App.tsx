@@ -443,7 +443,7 @@ export function App() {
           ftp={library.ftp}
           thresholdHeartRate={library.thresholdHeartRate}
           riderWeight={library.riderWeight}
-          rideFiles={rideFiles}
+          rideFiles={screenRides ?? rideFiles}
           devices={devices}
           onOpenDevices={() => setDetour(openDevices)}
           remote={remote}
