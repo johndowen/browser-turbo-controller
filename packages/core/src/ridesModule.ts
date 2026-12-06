@@ -70,7 +70,14 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     options.engine,
   );
   const finish = async (id: string): Promise<void> => {
-    const summary = (await listRides(options.files)).find((r) => r.id === id);
+    const one: RideFileStore = {
+      ...options.files,
+      ids: async () => {
+        await options.files.ids();
+        return [id];
+      },
+    };
+    const summary = (await listRides(one))[0];
     if (!summary) return;
     await engine.save({
       id,
