@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "node:test";
 
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0")
@@ -27,7 +28,7 @@ describe("958-S1 this repository reaches the factory only through exports and it
         ),
       )
       .map(([f]) => f);
-    expect(offenders).toEqual([]);
+    assert.deepEqual(offenders, []);
   });
 });
 
@@ -43,6 +44,9 @@ describe("958-S2 this repository keeps only tests of this app", () => {
       "scripts/checks/ticketBranch.test.mjs",
       ".sandcastle/project/spotifyEnv.test.ts",
     ];
-    expect(gone.filter((f) => existsSync(f))).toEqual([]);
+    assert.deepEqual(
+      gone.filter((f) => existsSync(f)),
+      [],
+    );
   });
 });
