@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const dockerfile = readFileSync(
-  "node_modules/@johndowen/software-factory/factory/.sandcastle/image/stacks/node.Dockerfile",
+  createRequire(import.meta.url).resolve(
+    "@johndowen/software-factory/image/node.Dockerfile",
+  ),
   "utf8",
 );
 

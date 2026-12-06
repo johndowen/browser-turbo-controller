@@ -1,11 +1,11 @@
 pre-commit:
   commands:
     secret-scan-staged:
-      run: node node_modules/@johndowen/software-factory/factory/scripts/ci/secret-scan.mjs --staged
+      run: pnpm exec factory secret-scan --staged
     check:
-      run: node node_modules/@johndowen/software-factory/factory/scripts/ci/precommit.mjs
+      run: pnpm exec factory precommit
 
 post-checkout:
   commands:
     link-factory-settings:
-      run: node node_modules/@johndowen/software-factory/factory/scripts/factory/link-settings.mjs
+      run: pnpm exec factory link-settings
