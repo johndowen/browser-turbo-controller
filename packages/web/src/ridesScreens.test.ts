@@ -121,13 +121,8 @@ const instance = (
   return { store, device, sync };
 };
 
-const open = (i: ReturnType<typeof instance>) => {
-  const view = (i.sync as unknown as { rides?: RideFileStore }).rides;
-  expect(view).toBeDefined();
-  return view as RideFileStore;
-};
 const names = async (i: ReturnType<typeof instance>) =>
-  (await listRides(open(i))).map((r) => r.id).sort();
+  (await listRides(i.sync.rides)).map((r) => r.id).sort();
 const settle = async (...syncs: ReturnType<typeof instance>[]) => {
   for (const s of syncs) s.sync.trigger();
   await vi.advanceTimersByTimeAsync(2000);
@@ -143,7 +138,7 @@ it("975-S1 the Rides module holding three finished Rides shows all three to the 
   await settle(first);
   await settle(second);
   expect(await names(second)).toEqual(["ride-a", "ride-b", "ride-c"]);
-  expect(await open(second).read("ride-a")).not.toEqual([]);
+  expect(await second.sync.rides.read("ride-a")).not.toEqual([]);
 });
 
 it("975-S2 a Ride brought by a sync shows on screens without a reload", async () => {
@@ -152,11 +147,7 @@ it("975-S2 a Ride brought by a sync shows on screens without a reload", async ()
   const second = instance(api);
   await vi.advanceTimersByTimeAsync(2000);
   const changes = vi.fn();
-  const subscribe = (
-    second.sync as unknown as { subscribe?: (f: () => void) => () => void }
-  ).subscribe;
-  expect(subscribe).toBeDefined();
-  subscribe?.(changes);
+  second.sync.subscribe(changes);
   expect(await names(second)).toEqual([]);
   finish(first.store, "ride-n", 1_700_000_000_000);
   await settle(first);
@@ -175,9 +166,7 @@ it("975-S3 a Ride deleted on another device disappears from screens after a sync
   await settle(second);
   expect(await names(second)).toEqual(["ride-d"]);
   const changes = vi.fn();
-  (
-    second.sync as unknown as { subscribe?: (f: () => void) => () => void }
-  ).subscribe?.(changes);
+  second.sync.subscribe(changes);
   await first.sync.delete("ride-d");
   await settle(first);
   await settle(second);
