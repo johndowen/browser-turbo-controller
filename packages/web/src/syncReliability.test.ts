@@ -1,4 +1,5 @@
 import {
+  memoryDeviceStore,
   memoryLibraryStore,
   memoryRideFileStore,
   Ride,
@@ -6,7 +7,7 @@ import {
 } from "@turbo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
-import { startImportedRideSync, startRideSync } from "./rideSync.js";
+import { startRidesSync } from "./ridesSync.js";
 import { startSettingsSync } from "./settingsSync.js";
 import { getSyncStatuses, plainError } from "./syncStatus.js";
 import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
@@ -124,7 +125,7 @@ const account = async (failFirst: "none" | "error" | "hang") => {
     const u = String(url);
     const path = u.split("?")[0] ?? u;
     const key =
-      path === "/api/rides" && !u.includes("id=")
+      path === "/api/records-rides" && !u.includes("id=")
         ? `${path}${seen.has(path) ? "2" : ""}`
         : path;
     if (init?.method !== "PUT" && !seen.has(key)) {
@@ -162,7 +163,12 @@ const account = async (failFirst: "none" | "error" | "hang") => {
     if (u.includes(`id=${imported.info.id}`))
       return json({ lines: imported.lines });
     if (u.includes("id=")) return json({ lines: ride.lines });
-    return json({ rides: [ride.info, imported.info] });
+    return json({
+      rides: [
+        { ...ride.info, version: 1 },
+        { ...imported.info, version: 1 },
+      ],
+    });
   };
   return fetcher;
 };
@@ -183,8 +189,7 @@ const devices = (opts: {
   const settings = startSettingsSync({ store: lib, ...common });
   const workouts = startWorkoutSync({ store: lib, ...common });
   const plans = startPlanSync({ store: lib, ...common });
-  startRideSync({ store: rides, ...common });
-  startImportedRideSync({ store: rides, ...common });
+  startRidesSync({ store: rides, device: memoryDeviceStore(), ...common });
   return { lib, rides, settings, workouts, plans };
 };
 
@@ -257,16 +262,15 @@ describe("a server that fails or hangs on the first request", () => {
       expect(await arrived(d)).toEqual(everything);
       expect(getSyncStatuses().workouts.phase).toBe("synced");
       expect(getSyncStatuses().rides.lastSyncedAt).not.toBeNull();
-      expect(getSyncStatuses().imported.phase).toBe("synced");
-      expect(getSyncStatuses().imported.lastSyncedAt).not.toBeNull();
     },
   );
 
   it("tells the screen to redraw once Rides have arrived", async () => {
     let redraws = 0;
     const rides = memoryRideFileStore();
-    startRideSync({
+    startRidesSync({
       store: rides,
+      device: memoryDeviceStore(),
       load: async () => signedIn(),
       fetcher: await account("none"),
       onApplied: () => {
@@ -277,7 +281,10 @@ describe("a server that fails or hangs on the first request", () => {
       timeoutMs: 10_000,
     });
     await vi.advanceTimersByTimeAsync(5000);
-    expect(await rides.ids()).toEqual(["r1"]);
+    expect((await rides.ids()).sort()).toEqual([
+      "outdoor:1700000500000:file one",
+      "r1",
+    ]);
     expect(redraws).toBeGreaterThan(0);
   });
 

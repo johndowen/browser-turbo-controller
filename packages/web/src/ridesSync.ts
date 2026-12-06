@@ -1,0 +1,171 @@
+import {
+  createRidesModule,
+  type DeviceStore,
+  importedServerId,
+  isOutdoorRideId,
+  isRideDeleted,
+  outdoorRideId,
+  type RecordsRideClient,
+  type RideFileStore,
+  type RideRecordInfo,
+  type RideUpload,
+  readOutdoorRide,
+} from "@turbo/core";
+import { deletedRides } from "./deletedRides.js";
+import type { RunnerOptions } from "./workoutSync.js";
+import { runner } from "./workoutSync.js";
+
+const ENDPOINT = "/api/records-rides";
+
+const isRecordInfo = (r: unknown): r is RideRecordInfo =>
+  typeof r === "object" &&
+  r !== null &&
+  "id" in r &&
+  typeof r.id === "string" &&
+  "startedAt" in r &&
+  typeof r.startedAt === "number" &&
+  "durationSeconds" in r &&
+  typeof r.durationSeconds === "number" &&
+  "load" in r &&
+  (r.load === null || typeof r.load === "number") &&
+  "source" in r &&
+  typeof r.source === "string" &&
+  "name" in r &&
+  typeof r.name === "string" &&
+  "version" in r &&
+  typeof r.version === "number";
+
+const field = (body: unknown, key: string): unknown =>
+  typeof body === "object" && body !== null
+    ? Object.entries(body).find(([k]) => k === key)?.[1]
+    : undefined;
+
+const httpRecordsClient = (
+  token: string,
+  fetcher: typeof fetch = fetch,
+): RecordsRideClient => {
+  const headers = { Authorization: `Bearer ${token}` };
+  const one = (id: string) => `${ENDPOINT}?id=${encodeURIComponent(id)}`;
+  return {
+    async list() {
+      const response = await fetcher(ENDPOINT, { headers });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const rides = field(await response.json(), "rides");
+      return Array.isArray(rides) ? rides.filter(isRecordInfo) : [];
+    },
+    async download(id) {
+      const response = await fetcher(one(id), { headers });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const lines = field(await response.json(), "lines");
+      return Array.isArray(lines) && lines.every((l) => typeof l === "string")
+        ? lines
+        : null;
+    },
+    async upload(ride) {
+      const response = await fetcher(ENDPOINT, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(ride),
+      });
+      if (response.status === 422 || response.status === 400) return null;
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const version = field(await response.json(), "version");
+      return typeof version === "number" ? version : null;
+    },
+    async remove(id) {
+      const response = await fetcher(one(id), { method: "DELETE", headers });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+    },
+  };
+};
+
+const wireId = (id: string): string =>
+  isOutdoorRideId(id) ? importedServerId(id) : id;
+
+export function startRidesSync(
+  options: RunnerOptions & {
+    store: RideFileStore;
+    device: DeviceStore<RideUpload>;
+  },
+): { trigger(fresh?: boolean): void } {
+  const files = options.store;
+  const toLocal = new Map<string, string>();
+  const view: RideFileStore = {
+    async ids() {
+      toLocal.clear();
+      const ids: string[] = [];
+      for (const id of await files.ids()) {
+        toLocal.set(wireId(id), id);
+        ids.push(wireId(id));
+      }
+      return ids;
+    },
+    read: (id) => files.read(toLocal.get(id) ?? id),
+    file: (id, lines) => files.file(toLocal.get(id) ?? id, lines),
+  };
+  let current: RecordsRideClient | null = null;
+  const active = (): RecordsRideClient => {
+    if (!current) throw new Error("Rides sync has no records client");
+    return current;
+  };
+  const client: RecordsRideClient = {
+    list: () => active().list(),
+    download: (id) => active().download(id),
+    upload: (ride) => active().upload(ride),
+    remove: (id) => active().remove(id),
+  };
+  const rides = createRidesModule({
+    files: view,
+    device: options.device,
+    records: client,
+  });
+  let failures = 0;
+  const run = async (): Promise<boolean> => {
+    try {
+      const wires = await view.ids();
+      const held = new Set((await rides.list()).map((r) => r.id));
+      for (const wire of held)
+        if (
+          deletedRides.has(wire) ||
+          isRideDeleted(deletedRides, toLocal.get(wire) ?? wire)
+        )
+          await rides.delete(wire);
+      for (const wire of wires) {
+        const id = toLocal.get(wire) ?? wire;
+        if (isRideDeleted(deletedRides, id)) continue;
+        if (!held.has(wire)) await rides.finish(wire);
+      }
+      await rides.sync();
+      for (const ride of await rides.list()) {
+        if (wires.includes(ride.id)) continue;
+        const outdoor = readOutdoorRide([...ride.lines]);
+        const id = outdoor ? outdoorRideId(outdoor) : ride.id;
+        if (isRideDeleted(deletedRides, id)) continue;
+        if ((await files.ids()).includes(id)) continue;
+        const file = files.file(id);
+        for (const line of ride.lines) file.append(line);
+      }
+      failures = 0;
+      return true;
+    } catch {
+      failures++;
+      return false;
+    }
+  };
+  const trigger = runner<RecordsRideClient>(options, {
+    kind: "rides",
+    sync: {
+      sync: async (_userId, server) => {
+        current = server;
+        return run();
+      },
+      get retryInMs() {
+        return Math.min(2 ** failures * 1000, 60_000);
+      },
+    },
+    server: (token, fetcher) => httpRecordsClient(token, fetcher),
+    snapshot: async () => JSON.stringify(await files.ids()),
+  });
+  return { trigger };
+}
