@@ -254,7 +254,9 @@ export function CalendarView({
                   ) : null}
                   <div className="calendar-days">
                     {(narrow
-                      ? w.days.filter((d) => d.date <= today).reverse()
+                      ? w.days
+                          .filter((d) => d.date <= today || d.rides.length > 0)
+                          .reverse()
                       : w.days
                     ).map((d) => (
                       <div
