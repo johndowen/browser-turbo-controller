@@ -17,6 +17,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useState } from "react";
 import { EmptyCalendar } from "./calendarGuide.js";
+import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
@@ -281,19 +282,18 @@ export function CalendarView({
                         {d.status === "not ridden" ? (
                           <NotRiddenCard name={d.plan?.name ?? ""} />
                         ) : null}
-                        {canPlanDay(d, today) ? (
-                          <Button
-                            compact
-                            className="plan-add"
-                            aria-label={`Plan a Workout on ${dayLabel(d.date)}`}
-                            onClick={() => {
-                              setPlanDate(d.date);
-                              setPlanKey((k) => k + 1);
-                            }}
-                          >
-                            Plan
-                          </Button>
-                        ) : null}
+                        <DayMenu
+                          label={dayLabel(d.date)}
+                          canPlan={canPlanDay(d, today)}
+                          onPlan={() => {
+                            setPlanDate(d.date);
+                            setPlanKey((k) => k + 1);
+                          }}
+                          rideFiles={rideFiles}
+                          library={library}
+                          onImported={() => setVersion((v) => v + 1)}
+                          onError={(m) => setError(m)}
+                        />
                         {(narrow
                           ? [...d.rides].sort(
                               (a, b) => b.startedAt - a.startedAt,

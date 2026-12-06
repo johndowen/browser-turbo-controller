@@ -143,3 +143,18 @@
   z-index: 5;
   min-height: 44px;
 }
+
+.day-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.day-menu > summary {
+  cursor: pointer;
+}
+
+.day-menu[open] > button {
+  width: 100%;
+}
