@@ -9,7 +9,7 @@ import {
   type RideUpload,
   simulatedTurbo,
 } from "@turbo/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
 
@@ -114,58 +114,54 @@ const instance = (
   return { store, device, sync };
 };
 
-describe("963 the app syncs Rides through the records API", () => {
-  it("963-S1 old finished Ride Files are listed by the Rides module and pushed once", async () => {
-    const api = recordsApi();
-    const store = memoryRideFileStore();
-    finish(store, "old1", 1_700_000_000_000);
-    finish(store, "old2", 1_700_001_000_000);
-    const { device, sync } = instance(api, () => true, store);
-    await vi.advanceTimersByTimeAsync(2000);
-    sync.trigger();
-    await vi.advanceTimersByTimeAsync(2000);
-    expect((await device.load("rides")).map((r) => r.id).sort()).toEqual([
-      "old1",
-      "old2",
-    ]);
-    expect([...api.puts].sort()).toEqual(["old1", "old2"]);
-  });
+it("963-S1 old finished Ride Files are listed by the Rides module and pushed once", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "old1", 1_700_000_000_000);
+  finish(store, "old2", 1_700_001_000_000);
+  const { device, sync } = instance(api, () => true, store);
+  await vi.advanceTimersByTimeAsync(2000);
+  sync.trigger();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect((await device.load("rides")).map((r) => r.id).sort()).toEqual([
+    "old1",
+    "old2",
+  ]);
+  expect([...api.puts].sort()).toEqual(["old1", "old2"]);
+});
 
-  it("963-S2 a Ride finished on one instance reaches the other as a Ride File and in its history", async () => {
-    const api = recordsApi();
-    const first = instance(api);
-    const second = instance(api);
-    await vi.advanceTimersByTimeAsync(2000);
-    finish(first.store, "ride-a", 1_700_000_000_000);
-    first.sync.trigger();
-    await vi.advanceTimersByTimeAsync(2000);
-    second.sync.trigger();
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(await second.store.ids()).toEqual(["ride-a"]);
-    expect((await listRides(second.store)).map((r) => r.id)).toEqual([
-      "ride-a",
-    ]);
-  });
+it("963-S2 a Ride finished on one instance reaches the other as a Ride File and in its history", async () => {
+  const api = recordsApi();
+  const first = instance(api);
+  const second = instance(api);
+  await vi.advanceTimersByTimeAsync(2000);
+  finish(first.store, "ride-a", 1_700_000_000_000);
+  first.sync.trigger();
+  await vi.advanceTimersByTimeAsync(2000);
+  second.sync.trigger();
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await second.store.ids()).toEqual(["ride-a"]);
+  expect((await listRides(second.store)).map((r) => r.id)).toEqual(["ride-a"]);
+});
 
-  it("963-S3 finishing needs no sign-in or network, and the Ride is pushed once signed in", async () => {
-    const api = recordsApi();
-    let signedIn = false;
-    const a = instance(api, () => signedIn);
-    finish(a.store, "offline", 1_700_000_000_000);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(api.calls()).toBe(0);
-    expect(await a.store.ids()).toEqual(["offline"]);
-    signedIn = true;
-    a.sync.trigger(true);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(api.puts).toEqual(["offline"]);
-  });
+it("963-S3 finishing needs no sign-in or network, and the Ride is pushed once signed in", async () => {
+  const api = recordsApi();
+  let signedIn = false;
+  const a = instance(api, () => signedIn);
+  finish(a.store, "offline", 1_700_000_000_000);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(api.calls()).toBe(0);
+  expect(await a.store.ids()).toEqual(["offline"]);
+  signedIn = true;
+  a.sync.trigger(true);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(api.puts).toEqual(["offline"]);
+});
 
-  it("963-S4 no web code calls the old Ride endpoint /api/rides", () => {
-    const dir = join(__dirname);
-    const offenders = readdirSync(dir)
-      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => /\/api\/rides\b/.test(readFileSync(join(dir, f), "utf8")));
-    expect(offenders).toEqual([]);
-  });
+it("963-S4 no web code calls the old Ride endpoint /api/rides", () => {
+  const dir = join(__dirname);
+  const offenders = readdirSync(dir)
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .filter((f) => /\/api\/rides\b/.test(readFileSync(join(dir, f), "utf8")));
+  expect(offenders).toEqual([]);
 });
