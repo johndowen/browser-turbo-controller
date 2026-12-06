@@ -3,7 +3,6 @@ import { Button } from "./components.js";
 import { Icon, type IconName } from "./icons.js";
 
 export interface AccountState {
-  /** Name shown to the Rider when signed in, null when signed out. */
   readonly who: string | null;
   readonly open: () => void;
 }

@@ -1,28 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 
-const mod: Record<string, unknown> = await import("./ScreenHeader.js").catch(
-  () => ({}),
-);
-const ScreenHeader =
-  typeof mod.ScreenHeader === "function" ? mod.ScreenHeader : null;
-const AccountContext = mod.AccountContext as React.Context<unknown> | undefined;
-
-const render = (who: string | null, action?: string) => {
-  if (!ScreenHeader || !AccountContext) return "";
-  const Header = ScreenHeader as (
-    p: Record<string, unknown>,
-  ) => React.ReactNode;
-  const Provider = AccountContext.Provider;
-  return renderToStaticMarkup(
-    <Provider value={{ who, open: () => undefined }}>
-      <Header
+const render = (who: string | null, action?: string) =>
+  renderToStaticMarkup(
+    <AccountContext.Provider value={{ who, open: () => undefined }}>
+      <ScreenHeader
         title="Calendar"
         action={action ? <button type="button">{action}</button> : null}
       />
-    </Provider>,
+    </AccountContext.Provider>,
   );
-};
 
 it("1005-S1 the header shows the screen name and no subtitle", () => {
   const html = render(null);
