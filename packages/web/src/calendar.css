@@ -129,7 +129,7 @@
 }
 .calendar-sync-panel .filter-bar {
   flex-wrap: nowrap;
-  gap: var(--space-1, 4px);
+  gap: var(--space-1);
   margin: 0;
 }
 .calendar-sync-panel .filter-bar .chip {
