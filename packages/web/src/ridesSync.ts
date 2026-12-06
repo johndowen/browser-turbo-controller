@@ -132,6 +132,7 @@ export function startRidesSync(
   trigger(fresh?: boolean): void;
   delete(id: string): Promise<void>;
   rides: RideFileStore;
+  deleted: DeletedRides | undefined;
   subscribe(listener: () => void): () => void;
 } {
   const files = options.store;
@@ -269,6 +270,7 @@ export function startRidesSync(
     trigger,
     delete: remove,
     rides: screens,
+    deleted: options.deleted,
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

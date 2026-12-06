@@ -476,7 +476,7 @@ export function App() {
           appleMusicSources={appleMusicSources}
           onOpenAccount={() => setAccount(true)}
           library={library}
-          rideFiles={rideFiles}
+          rideFiles={screenRides ?? rideFiles}
           onChange={refresh}
           onBack={() => setScreen("workouts")}
           onRunSetup={() => setOnboarding("setup")}
