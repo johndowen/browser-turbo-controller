@@ -71,7 +71,7 @@ jobs:
         run: |
           read -r scope registry version <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry,c.version].join(" "))')"
           if [ -z "$version" ]; then
-            echo "FACTORY_DIR=$GITHUB_WORKSPACE/factory" >> "$GITHUB_ENV"
+            echo "FACTORY_CLI=node $GITHUB_WORKSPACE/factory/scripts/factory/factory.mjs" >> "$GITHUB_ENV"
           else
             if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
               echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
@@ -82,10 +82,10 @@ jobs:
             printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
             cat "$dir/.npmrc" >> "$HOME/.npmrc"
             (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
-            echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
+            echo "FACTORY_CLI=$dir/node_modules/.bin/factory" >> "$GITHUB_ENV"
           fi
       - id: config
-        run: node "$FACTORY_DIR/scripts/ci/config.mjs" outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
+        run: $FACTORY_CLI config outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v6
         if: ${{ fromJSON(steps.config.outputs.ci).packageManager == 'pnpm' }}
       - uses: actions/setup-node@v7
@@ -131,7 +131,7 @@ jobs:
         run: |
           read -r scope registry version <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry,c.version].join(" "))')"
           if [ -z "$version" ]; then
-            echo "FACTORY_DIR=$GITHUB_WORKSPACE/factory" >> "$GITHUB_ENV"
+            echo "FACTORY_CLI=node $GITHUB_WORKSPACE/factory/scripts/factory/factory.mjs" >> "$GITHUB_ENV"
           else
             if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
               echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
@@ -142,10 +142,10 @@ jobs:
             printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
             cat "$dir/.npmrc" >> "$HOME/.npmrc"
             (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
-            echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
+            echo "FACTORY_CLI=$dir/node_modules/.bin/factory" >> "$GITHUB_ENV"
           fi
       - id: config
-        run: node "$FACTORY_DIR/scripts/ci/config.mjs" outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
+        run: $FACTORY_CLI config outputs "factory.settings.json" >> "$GITHUB_OUTPUT"
       - name: Refuse a commit that is not on main
         run: git merge-base --is-ancestor "$COMMIT" origin/main
       - uses: pnpm/action-setup@v6

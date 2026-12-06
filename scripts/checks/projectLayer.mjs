@@ -2,11 +2,11 @@ import { join } from "node:path";
 import {
   configProjects,
   platformProblems,
-} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/platforms.mjs";
+} from "@johndowen/software-factory/checks/platforms";
 import {
   unsafeFindings,
   unsafeProblems,
-} from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/unsafe.mjs";
+} from "@johndowen/software-factory/checks/unsafe";
 import {
   coreEntryPoints,
   coreHeadlessProblems,

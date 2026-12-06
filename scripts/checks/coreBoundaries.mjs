@@ -1,4 +1,4 @@
-import { stripComments } from "../../node_modules/@johndowen/software-factory/factory/scripts/checks/comments.mjs";
+import { stripComments } from "@johndowen/software-factory/checks/comments";
 
 const CORE_FORBIDDEN = [
   {
