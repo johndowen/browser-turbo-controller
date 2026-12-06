@@ -4,6 +4,7 @@ import type { PlansDb } from "./plans.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { RidesDb } from "./rides.js";
 import type { SettingsDb } from "./settings.js";
+import type { WorkoutRecordsDb } from "./workoutRecords.js";
 import type { WorkoutsDb } from "./workouts.js";
 export interface Db {
   touchRider(userId: string): Promise<{ createdAt: string }>;
@@ -311,6 +312,46 @@ export const neonRideRecordsDb = (url: string): RideRecordsDb => {
           deleted = excluded.deleted, pointer = excluded.pointer,
           seq = excluded.seq
         where not rider_ride_records.deleted`;
+    },
+  };
+};
+
+export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_workout_records (
+    user_id text not null,
+    id text not null,
+    name text not null,
+    body text not null,
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+  return {
+    async list(userId) {
+      await ready;
+      const rows = await sql`
+        select id, name, body, at from rider_workout_records
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        text: String(r.body),
+        at: Number(r.at),
+      }));
+    },
+    async put(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_workout_records (user_id, id, name, body, at)
+        values (${userId}, ${row.id}, ${row.name}, ${row.text}, ${row.at})
+        on conflict (user_id, id) do update set
+          name = excluded.name, body = excluded.body, at = excluded.at`;
+    },
+    async remove(userId, id) {
+      await ready;
+      await sql`
+        delete from rider_workout_records
+        where user_id = ${userId} and id = ${id}`;
     },
   };
 };

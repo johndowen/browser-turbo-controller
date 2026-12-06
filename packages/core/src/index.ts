@@ -381,4 +381,5 @@ export {
 } from "./workoutModel.js";
 export * from "./workoutModelEdit.js";
 export * from "./workoutSync.js";
+export * from "./workoutsModule.js";
 export { ZONES, type Zone, zoneOf } from "./zones.js";

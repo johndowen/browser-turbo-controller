@@ -27,9 +27,16 @@ const auth = (id: string | null): AuthClient => ({
 const settle = () => new Promise((r) => setTimeout(r, 20));
 const server = () => {
   const sent: { id: string; deleted: boolean }[] = [];
-  const fetcher: typeof fetch = async (_u, init) => {
+  const fetcher: typeof fetch = async (u, init) => {
     if (init?.method === "PUT") {
-      sent.push(JSON.parse(String(init.body)));
+      sent.push({ ...JSON.parse(String(init.body)), deleted: false });
+      return new Response("{}");
+    }
+    if (init?.method === "DELETE") {
+      sent.push({
+        id: new URL(String(u), "http://x").searchParams.get("id") ?? "",
+        deleted: true,
+      });
       return new Response("{}");
     }
     return new Response(JSON.stringify({ workouts: [] }));

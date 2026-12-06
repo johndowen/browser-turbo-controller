@@ -135,7 +135,7 @@ const account = async (failFirst: "none" | "error" | "hang") => {
     }
     if (u.startsWith("/api/settings"))
       return json({ settings: { ftp: { value: 310, at: 5 } } });
-    if (u.startsWith("/api/workouts"))
+    if (u.startsWith("/api/records-workouts"))
       return json({
         workouts: [
           {
