@@ -78,7 +78,7 @@ const recordsApi = () => {
     if (u.pathname !== "/api/records-rides") return json({}, 404);
     const id = u.searchParams.get("id");
     if (init?.method === "PUT") {
-      const ride = JSON.parse(String(init.body)) as RideUpload;
+      const ride: RideUpload = JSON.parse(String(init.body));
       puts.push(ride.id);
       const held = rows.get(ride.id);
       const version = (held?.version ?? 0) + 1;
@@ -98,8 +98,8 @@ const recordsApi = () => {
 const instance = (
   api: ReturnType<typeof recordsApi>,
   signedIn: () => boolean = () => true,
+  store: RideFileStore = memoryRideFileStore(),
 ) => {
-  const store = memoryRideFileStore();
   const device = memoryDeviceStore<RideUpload>();
   const sync = startRidesSync({
     store,
@@ -120,17 +120,7 @@ describe("963 the app syncs Rides through the records API", () => {
     const store = memoryRideFileStore();
     finish(store, "old1", 1_700_000_000_000);
     finish(store, "old2", 1_700_001_000_000);
-    const device = memoryDeviceStore<RideUpload>();
-    const sync = startRidesSync({
-      store,
-      device,
-      load: async () => auth(() => true),
-      fetcher: api.fetcher,
-      onApplied: () => {},
-      enabled: () => true,
-      signInWaitMs: () => 1000,
-      timeoutMs: 10_000,
-    });
+    const { device, sync } = instance(api, () => true, store);
     await vi.advanceTimersByTimeAsync(2000);
     sync.trigger();
     await vi.advanceTimersByTimeAsync(2000);

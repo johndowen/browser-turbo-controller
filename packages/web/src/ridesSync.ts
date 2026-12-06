@@ -105,11 +105,15 @@ export function startRidesSync(
     file: (id, lines) => files.file(toLocal.get(id) ?? id, lines),
   };
   let current: RecordsRideClient | null = null;
+  const active = (): RecordsRideClient => {
+    if (!current) throw new Error("Rides sync has no records client");
+    return current;
+  };
   const client: RecordsRideClient = {
-    list: () => (current as RecordsRideClient).list(),
-    download: (id) => (current as RecordsRideClient).download(id),
-    upload: (ride) => (current as RecordsRideClient).upload(ride),
-    remove: (id) => (current as RecordsRideClient).remove(id),
+    list: () => active().list(),
+    download: (id) => active().download(id),
+    upload: (ride) => active().upload(ride),
+    remove: (id) => active().remove(id),
   };
   const rides = createRidesModule({
     files: view,
