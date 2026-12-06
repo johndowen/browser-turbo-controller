@@ -5,11 +5,11 @@ import {
   type EngineOptions,
   type Kind,
 } from "./dataEngine.js";
+import { importFitFilesOnce } from "./fitImportModule.js";
 import type { Thresholds } from "./outdoorLoad.js";
 import {
   type FileImport,
   type FitFile,
-  importFitFiles,
   isOutdoorRideId,
 } from "./outdoorStore.js";
 import {
@@ -95,7 +95,11 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     finish,
     async importFit(files, thresholds) {
       const before = new Set(await options.files.ids());
-      const results = await importFitFiles(files, thresholds, options.files);
+      const results = await importFitFilesOnce(
+        files,
+        thresholds,
+        options.files,
+      );
       for (const id of await options.files.ids())
         if (!before.has(id)) await finish(id);
       return results;

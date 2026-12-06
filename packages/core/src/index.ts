@@ -69,6 +69,7 @@ export {
   type OutdoorSample,
   type OutdoorSummary,
 } from "./fitImport.js";
+export { importFitFilesOnce } from "./fitImportModule.js";
 export {
   type DayReadout,
   dailyLoads,

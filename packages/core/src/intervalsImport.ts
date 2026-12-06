@@ -1,9 +1,9 @@
 import { listRides } from "./analysis.js";
+import { importFitFilesOnce } from "./fitImportModule.js";
 import { localDay } from "./fitness.js";
 import type { Thresholds } from "./outdoorLoad.js";
 import {
   classifySyncedRide,
-  importFitFiles,
   isOutdoorRideId,
   readOutdoorRide,
   startsSameRide,
@@ -218,7 +218,7 @@ export async function syncIntervalsIcu(
     const bytes = got.value;
     const saved = saving.then(async () => {
       if (cancel.cancelled) return;
-      const [r] = await importFitFiles(
+      const [r] = await importFitFilesOnce(
         [
           {
             name: a.name,

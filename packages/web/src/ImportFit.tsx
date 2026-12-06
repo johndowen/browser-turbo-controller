@@ -2,23 +2,10 @@
 import type { FileImport, Library, RideFileStore } from "@turbo/core";
 import { useRef, useState } from "react";
 import { Button } from "./components.js";
-import { importFitThroughRides } from "./ridesSync.js";
-import { syncNow } from "./syncStatus.js";
+import { importFitForDay, importResultText } from "./dayImportFit.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
-
-const importResultText = (r: FileImport) => {
-  switch (r.status) {
-    case "imported":
-      return "Imported";
-    case "duplicate":
-    case "recorded":
-      return `Skipped. ${r.message}`;
-    case "failed":
-      return `Failed. ${r.message}`;
-  }
-};
 
 export function ImportFit({
   rideFiles,
@@ -46,14 +33,13 @@ export function ImportFit({
         })),
       );
       setResults(
-        await importFitThroughRides(
+        await importFitForDay(
           read,
           { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
           rideFiles,
         ),
       );
       onImported();
-      syncNow();
     } catch (e) {
       onError(errorMessage(e));
     } finally {

@@ -8,7 +8,7 @@ import {
   type FitFile,
   type IntervalsCredentials,
   importedServerId,
-  importFitFiles,
+  importFitFilesOnce,
   isOutdoorRideId,
   markRideDeleted,
   outdoorRideId,
@@ -334,7 +334,7 @@ export function startRidesSync(
       ...(options.deleted ? { deleted: options.deleted } : {}),
     });
   importer = (found, thresholds) =>
-    importFitFiles(found, thresholds, screens, options.deleted);
+    importFitFilesOnce(found, thresholds, screens, options.deleted);
   return {
     trigger,
     delete: remove,
@@ -362,7 +362,7 @@ export async function importFitThroughRides(
 ): Promise<FileImport[]> {
   return importer
     ? importer(files, thresholds, store)
-    : importFitFiles(files, thresholds, store);
+    : importFitFilesOnce(files, thresholds, store);
 }
 
 export async function syncIntervalsThroughRides(
