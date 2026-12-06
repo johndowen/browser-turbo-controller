@@ -7,12 +7,11 @@ import {
   type LoadSource,
   MAX_ENTERED_LOAD,
   type RideFileStore,
-  rideDeletion,
 } from "@turbo/core";
 import { useState } from "react";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
-import { deletedRides } from "./deletedRides.js";
+import { deleteRideThroughRides } from "./ridesSync.js";
 import { isSignedIn } from "./signedIn.js";
 import { syncNow } from "./syncStatus.js";
 
@@ -62,9 +61,7 @@ export function OutdoorRidePanel({
       return;
     const result = await deleteOutdoorRide(rideFiles, id);
     if (result.ok) {
-      await rideDeletion({ store: rideFiles, deleted: deletedRides }).remove(
-        id,
-      );
+      await deleteRideThroughRides(id, rideFiles);
       syncNow();
       onDeleted();
     } else setError(result.message);
