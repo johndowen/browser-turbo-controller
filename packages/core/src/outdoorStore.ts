@@ -264,7 +264,7 @@ export const isSameRide = (a: RideFingerprint, b: RideFingerprint): boolean => {
   return true;
 };
 
-export const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
+const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
   startedAt: ride.startedAt,
   durationSeconds: ride.summary.durationSeconds,
   load: ride.load.load,
