@@ -1,11 +1,10 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 import { expect, it } from "vitest";
 import {
+  fakeRideServer,
   memoryDeviceStore,
   memoryRideFileStore,
-  type RecordsRideClient,
   Ride,
-  type RideUpload,
   simulatedTurbo,
 } from "./index.js";
 
@@ -85,39 +84,15 @@ function fit(
   return Uint8Array.from([...all, ...le(crc16(all), 2)]);
 }
 
-const recordsServer = () => {
-  const rows = new Map<string, { version: number; ride: RideUpload }>();
-  const files = new Map<string, readonly string[]>();
-  const client: RecordsRideClient = {
-    list: async () =>
-      [...rows.values()].map(({ version, ride: { lines: _l, ...info } }) => ({
-        ...info,
-        version,
-      })),
-    download: async (id) => files.get(id) ?? null,
-    upload: async (ride) => {
-      const version = (rows.get(ride.id)?.version ?? 0) + 1;
-      rows.set(ride.id, { version, ride });
-      files.set(ride.id, ride.lines);
-      return version;
-    },
-    remove: async (id) => {
-      rows.delete(id);
-      files.delete(id);
-    },
-  };
-  return { rows, files, client };
-};
-
 const setup = () => {
   const files = memoryRideFileStore();
-  const server = recordsServer();
+  const server = fakeRideServer();
   const create = mod?.createRidesModule;
   if (!create) throw new Error("the Rides module is missing");
   const rides = create({
     files,
     device: memoryDeviceStore(),
-    records: server.client,
+    server,
   });
   return { files, server, rides };
 };

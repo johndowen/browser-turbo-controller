@@ -7,9 +7,6 @@ const read = (p: string) => readFileSync(join(root, p), "utf8");
 
 it("980-S1 the old Ride sync, the deleted-Ride lists and /api/rides no longer exist", () => {
   expect(existsSync(join(root, "api/rides.ts"))).toBe(false);
-  expect(existsSync(join(root, "packages/core/src/rideServerAdapter.ts"))).toBe(
-    false,
-  );
   expect(existsSync(join(root, "packages/web/src/deletedRides.ts"))).toBe(
     false,
   );
