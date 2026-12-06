@@ -3,6 +3,7 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
+
 import {
   type Analysis,
   analyseRide,
@@ -31,18 +32,13 @@ import {
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import {
-  Button,
-  Card,
-  EmptyState,
-  FilterBar,
-  PageHeader,
-} from "./components.js";
+import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
 import { AnalysisView } from "./RideHistory.js";
 import { rideListCache } from "./rideListStorage.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import "./fitness.css";
@@ -112,10 +108,7 @@ export function FitnessView({
     return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
   return (
     <section className="fitness">
-      <PageHeader
-        title="Fitness"
-        tagline="See how your training is building, and when to rest."
-      />
+      <ScreenHeader title="Fitness" />
       <FitnessBody
         series={series}
         forecast={forecast}

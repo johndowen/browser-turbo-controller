@@ -7,7 +7,7 @@ import type {
 import { useEffect, useReducer, useState } from "react";
 import { BluetoothTrail } from "./BluetoothTrail.js";
 import { btLog, TRAIL_ENABLED } from "./btLog.js";
-import { Button, Card, PageHeader, StatusPill } from "./components.js";
+import { Button, Card, StatusPill } from "./components.js";
 import {
   ADAPTER_MESSAGE,
   ADAPTER_STEPS,
@@ -17,6 +17,7 @@ import {
 import { Icon, type IconName } from "./icons.js";
 import { RemoteCard } from "./RemoteCard.js";
 import type { RemoteHost } from "./remoteHost.js";
+import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./devices.css";
 
@@ -99,23 +100,17 @@ export function DevicesScreen({
 
   return (
     <section className="devices" aria-label="Devices">
-      <PageHeader
+      <ScreenHeader
         title="Devices"
-        tagline="Connect your equipment and get ready to ride."
-        leading={
+        action={
           onBack ? (
-            <Button onClick={onBack}>
-              <Icon name="back" />
-              Back
-            </Button>
+            <HeaderAction label="Back" icon="back" onClick={onBack} />
           ) : null
         }
-        trailing={
-          <StatusPill tone={pairedCount > 0 ? "ok" : "idle"}>
-            {pairedCount} of {KINDS.length} paired
-          </StatusPill>
-        }
       />
+      <StatusPill tone={pairedCount > 0 ? "ok" : "idle"}>
+        {pairedCount} of {KINDS.length} paired
+      </StatusPill>
       {supported ? null : (
         <p role="alert" className="devices__unsupported">
           {bluetoothUnsupported}

@@ -65,7 +65,7 @@ describe("Devices tab", () => {
     );
     for (const label of ["Turbo", "Heart-rate strap", "Power meter"])
       expect(html).toContain(label);
-    expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(6);
+    expect(html.match(/<button[^>]*type="button"/g)).toHaveLength(7);
     expect(html).toContain("0 of 3 paired");
     expect(html).toContain("Before you pair");
     expect(html).toContain("Pair your turbo first");

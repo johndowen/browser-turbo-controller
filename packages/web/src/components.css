@@ -325,3 +325,29 @@
   padding: var(--space-5);
   box-sizing: border-box;
 }
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  max-height: 56px;
+  margin: 0 0 var(--space-2);
+}
+.screen-header__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.screen-header__icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+.screen-header__account--in {
+  color: var(--color-accent, currentColor);
+  border-color: currentColor;
+}

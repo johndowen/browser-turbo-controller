@@ -20,6 +20,7 @@ import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
+import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import {
@@ -28,13 +29,7 @@ import {
   useSessionFilter,
 } from "./workoutFilters.js";
 import "./workouts.css";
-import {
-  Button,
-  Card,
-  EmptyState,
-  FilterBar,
-  PageHeader,
-} from "./components.js";
+import { Button, Card, EmptyState, FilterBar } from "./components.js";
 
 export { CLEARED_FILTERS, type Source };
 
@@ -325,16 +320,14 @@ export function WorkoutsScreen({
   };
   return (
     <section className="wk-screen">
-      <PageHeader
+      <ScreenHeader
         title="Workouts"
-        tagline="Find your next session. Make every Step count."
-        trailing={
-          <Button
-            variant="primary"
+        action={
+          <HeaderAction
+            label="New Workout"
+            icon="plus"
             onClick={() => setView({ kind: "edit", isNew: true })}
-          >
-            New Workout
-          </Button>
+          />
         }
       />
       <div className="wk-controls">

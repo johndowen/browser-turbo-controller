@@ -32,7 +32,8 @@ import { SyncIntervals } from "./SyncIntervals.js";
 import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
-import { Button, Card, Chip, FilterBar, PageHeader } from "./components.js";
+import { Card, Chip, FilterBar } from "./components.js";
+import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
@@ -163,20 +164,18 @@ export function CalendarView({
     <section className="calendar">
       {listOpen ? null : (
         <>
-          <PageHeader
+          <ScreenHeader
             title="Calendar"
-            tagline="Your Rides and Planned Workouts, week by week."
-            trailing={
-              <Button
-                variant="primary"
+            action={
+              <HeaderAction
+                label="Plan a Workout"
+                icon="calendar"
                 onClick={() => {
                   setMode("weeks");
                   setPlanDate(null);
                   setPlanKey((k) => k + 1);
                 }}
-              >
-                Plan a Workout
-              </Button>
+              />
             }
           />
           <FilterBar
