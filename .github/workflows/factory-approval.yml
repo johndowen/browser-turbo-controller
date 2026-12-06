@@ -1,0 +1,79 @@
+name: Factory approval
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: Path of the project config the settings are read from
+        type: string
+        required: false
+        default: factory.settings.json
+      ci-workflow:
+        description: File name of the project workflow that runs the factory CI
+        type: string
+        required: false
+        default: ci.yml
+    secrets:
+      FACTORY_PACKAGES_TOKEN:
+        description: Token that can read the private factory package (needed once the project pins a factory version)
+        required: false
+    outputs:
+      promoted:
+        description: Whether the approval merged and tagged the pull request
+        value: ${{ jobs.approve.outputs.promoted }}
+      sha:
+        description: The merge commit when the pull request was promoted
+        value: ${{ jobs.approve.outputs.sha }}
+
+jobs:
+  approve:
+    name: Approve
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.label.name == 'owner-approved' }}
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    concurrency:
+      group: promote-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    outputs:
+      promoted: ${{ steps.approve.outputs.promoted }}
+      sha: ${{ steps.approve.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the factory
+        env:
+          FACTORY_CONFIG: ${{ inputs.config }}
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          read -r scope registry version <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry,c.version].join(" "))')"
+          if [ -z "$version" ]; then
+            echo "FACTORY_DIR=$GITHUB_WORKSPACE/factory" >> "$GITHUB_ENV"
+          else
+            if [ -z "$FACTORY_PACKAGES_TOKEN" ]; then
+              echo "::error::The secret FACTORY_PACKAGES_TOKEN is missing: add it to this repository (a token that can read the factory package) and pass it to the workflow."
+              exit 1
+            fi
+            dir="$RUNNER_TEMP/factory-package"
+            mkdir -p "$dir"
+            printf '%s:registry=%s\n//%s/:_authToken=%s\n' "$scope" "$registry" "${registry#https://}" "$FACTORY_PACKAGES_TOKEN" > "$dir/.npmrc"
+            (cd "$dir" && npm init -y > /dev/null && npm install "$scope/software-factory@$version")
+            echo "FACTORY_DIR=$dir/node_modules/$scope/software-factory/factory" >> "$GITHUB_ENV"
+          fi
+      - id: approve
+        name: Promote the commit whose factory CI run succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_CONFIG: ${{ inputs.config }}
+          CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node "$FACTORY_DIR/scripts/ci/approve.mjs"
