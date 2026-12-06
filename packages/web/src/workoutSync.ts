@@ -18,7 +18,7 @@ import {
 } from "./syncStatus.js";
 
 export interface RunnerOptions {
-  onApplied: () => void;
+  onApplied: () => void | Promise<void>;
   now?: () => number;
   load?: () => Promise<AuthClient>;
   fetcher?: typeof fetch;

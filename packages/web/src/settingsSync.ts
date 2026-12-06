@@ -258,7 +258,7 @@ export function startSettingsSync(
         incoming[r.key] = r.value;
     if (Object.keys(incoming).length > 0) {
       await applyLocal(incoming);
-      options.onApplied();
+      await options.onApplied();
     }
   };
   const trigger = runner<RecordsSettingClient>(options, {
