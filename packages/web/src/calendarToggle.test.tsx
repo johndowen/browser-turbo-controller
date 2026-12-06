@@ -38,8 +38,9 @@ describe("Calendar screen", () => {
 });
 
 describe("Calendar redesign", () => {
-  it("has Plan a Workout as the primary button, a This week summary and no week paging buttons", () => {
-    expect(html).toMatch(/btn--primary[^>]*>Plan a Workout</);
+  it("has Plan a Workout as a header icon, a This week summary and no week paging buttons", () => {
+    expect(html).toContain('aria-label="Plan a Workout"');
+    expect(html).not.toMatch(/btn--primary[^>]*>Plan a Workout</);
     expect(html).toContain('aria-label="This week"');
     expect(html).not.toContain("Previous week");
     expect(html).not.toContain("Next week");

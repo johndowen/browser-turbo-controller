@@ -20,7 +20,7 @@ import {
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
-import { Button, PageHeader, Section } from "./components.js";
+import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import { deletedRides } from "./deletedRides.js";
 import {
@@ -29,10 +29,10 @@ import {
 } from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
-import { Icon } from "./icons.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { RiderForm } from "./RiderForm.js";
+import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import {
   browserSpotifyLink,
@@ -356,14 +356,9 @@ export function SettingsScreen({
   };
   return (
     <section aria-label="Settings" className="settings">
-      <PageHeader
+      <ScreenHeader
         title="Settings"
-        className="settings__title"
-        leading={
-          <Button onClick={onBack}>
-            <Icon name="back" /> Back
-          </Button>
-        }
+        action={<HeaderAction label="Back" icon="back" onClick={onBack} />}
       />
       <div className="settings__column">
         {showAccount ? (

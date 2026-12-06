@@ -264,11 +264,10 @@ describe("Clear filters", () => {
 });
 
 describe("Workouts redesign", () => {
-  it("has the tagline, one primary New Workout, labelled filter rows, library heading and FTP footnote", async () => {
+  it("has no tagline, New Workout as a header icon, labelled filter rows, library heading and FTP footnote", async () => {
     const html = render(await Library.open(memoryLibraryStore(), () => "w1"));
-    expect(html).toContain("Find your next session.");
-    expect(html.match(/btn--primary/g)).toHaveLength(1);
-    expect(html).toMatch(/btn--primary[^>]*>New Workout</);
+    expect(html).not.toContain("Find your next session.");
+    expect(html).toContain('aria-label="New Workout"');
     expect(html).toContain(">TYPE<");
     expect(html).toContain(">DURATION<");
     expect(html).toContain(">Any duration<");

@@ -30,9 +30,16 @@ export type IconName =
   | "info"
   | "warning"
   | "remote"
-  | "menu";
+  | "menu"
+  | "user";
 
 const PATHS: Record<IconName, ReactNode> = {
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
   calendar: (
