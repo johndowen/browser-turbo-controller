@@ -1,14 +1,20 @@
 import {
   createRidesModule,
+  type DeletedRides,
   type DeviceStore,
+  type FileImport,
+  type FitFile,
   importedServerId,
+  importFitFiles,
   isOutdoorRideId,
+  markRideDeleted,
   outdoorRideId,
   type RecordsRideClient,
   type RideFileStore,
   type RideRecordInfo,
   type RideUpload,
   readOutdoorRide,
+  type Thresholds,
 } from "@turbo/core";
 import type { RunnerOptions } from "./workoutSync.js";
 import { runner } from "./workoutSync.js";
@@ -90,12 +96,20 @@ const isFinishLine = (line: string): boolean => {
 const wireId = (id: string): string =>
   isOutdoorRideId(id) ? importedServerId(id) : id;
 
+let importer:
+  | ((
+      files: readonly FitFile[],
+      thresholds: Thresholds,
+      store: RideFileStore,
+    ) => Promise<FileImport[]>)
+  | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
 
 export function startRidesSync(
   options: RunnerOptions & {
     store: RideFileStore;
     device: DeviceStore<RideUpload>;
+    deleted?: DeletedRides;
   },
 ): {
   trigger(fresh?: boolean): void;
@@ -163,7 +177,7 @@ export function startRidesSync(
         ...file,
         append(line) {
           file.append(line);
-          if (!isFinishLine(line)) return;
+          if (!isFinishLine(line) && !readOutdoorRide([line])) return;
           toLocal.set(wireId(id), id);
           void rides
             .finish(wireId(id))
@@ -223,9 +237,12 @@ export function startRidesSync(
     const wire = wireId(id);
     toLocal.set(wire, id);
     files.file(id).clear();
+    if (options.deleted) markRideDeleted(options.deleted, id);
     await rides.delete(wire);
   };
   deleter = remove;
+  importer = (found, thresholds) =>
+    importFitFiles(found, thresholds, screens, options.deleted);
   return {
     trigger,
     delete: remove,
@@ -243,4 +260,14 @@ export async function deleteRideThroughRides(
 ): Promise<void> {
   if (deleter) await deleter(id);
   else files.file(id).clear();
+}
+
+export async function importFitThroughRides(
+  files: readonly FitFile[],
+  thresholds: Thresholds,
+  store: RideFileStore,
+): Promise<FileImport[]> {
+  return importer
+    ? importer(files, thresholds, store)
+    : importFitFiles(files, thresholds, store);
 }

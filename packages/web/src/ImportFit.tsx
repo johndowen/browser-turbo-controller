@@ -1,13 +1,8 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-import {
-  type FileImport,
-  importFitFiles,
-  type Library,
-  type RideFileStore,
-} from "@turbo/core";
+import type { FileImport, Library, RideFileStore } from "@turbo/core";
 import { useRef, useState } from "react";
 import { Button } from "./components.js";
-import { deletedRides } from "./deletedRides.js";
+import { importFitThroughRides } from "./ridesSync.js";
 import { isSignedIn } from "./signedIn.js";
 import { syncNow, syncRidesNow } from "./syncStatus.js";
 
@@ -60,11 +55,10 @@ export function ImportFit({
         setUnsynced(!got);
       }
       setResults(
-        await importFitFiles(
+        await importFitThroughRides(
           read,
           { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
           rideFiles,
-          deletedRides,
         ),
       );
       onImported();
