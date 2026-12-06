@@ -36,6 +36,12 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
+    "name": "Only the data layer touches Ride storage or the Ride API",
+    "kind": "mechanical",
+    "check": "data-layer",
+    "incident": "#981 (parent #974, asked for in #796)"
+  },
+  {
     "name": "Lint is clean",
     "kind": "mechanical",
     "check": "lint",
