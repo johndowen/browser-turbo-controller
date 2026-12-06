@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
 import type { PlansDb } from "./plans.js";
+import type { RideRecordsDb } from "./rideRecords.js";
 import type { RidesDb } from "./rides.js";
 import type { SettingsDb } from "./settings.js";
 import type { WorkoutsDb } from "./workouts.js";
@@ -243,6 +244,66 @@ export const neonAccountDb = (url: string): AccountDb => {
         if (found[0]?.t === null) continue;
         await sql.query(`delete from ${table} where user_id = $1`, [userId]);
       }
+    },
+  };
+};
+
+export const neonRideRecordsDb = (url: string): RideRecordsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_ride_records (
+    user_id text not null,
+    id text not null,
+    started_at double precision not null,
+    duration_seconds double precision not null,
+    load double precision,
+    source text not null,
+    name text not null,
+    version integer not null,
+    deleted boolean not null default false,
+    pointer text not null,
+    primary key (user_id, id)
+  )`;
+  const toRow = (r: Record<string, unknown>) => ({
+    id: String(r.id),
+    startedAt: Number(r.started_at),
+    durationSeconds: Number(r.duration_seconds),
+    load: r.load === null ? null : Number(r.load),
+    source: String(r.source),
+    name: String(r.name),
+    version: Number(r.version),
+    deleted: Boolean(r.deleted),
+    pointer: String(r.pointer),
+  });
+  return {
+    async listRecords(userId) {
+      await ready;
+      const rows = await sql`
+        select * from rider_ride_records where user_id = ${userId}`;
+      return rows.map(toRow);
+    },
+    async getRecord(userId, id) {
+      await ready;
+      const rows = await sql`
+        select * from rider_ride_records
+        where user_id = ${userId} and id = ${id}`;
+      return rows[0] ? toRow(rows[0]) : null;
+    },
+    async putRecord(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_ride_records
+          (user_id, id, started_at, duration_seconds, load, source, name,
+           version, deleted, pointer)
+        values (${userId}, ${row.id}, ${row.startedAt}, ${row.durationSeconds},
+          ${row.load}, ${row.source}, ${row.name}, ${row.version},
+          ${row.deleted}, ${row.pointer})
+        on conflict (user_id, id) do update set
+          started_at = excluded.started_at,
+          duration_seconds = excluded.duration_seconds,
+          load = excluded.load, source = excluded.source,
+          name = excluded.name, version = excluded.version,
+          deleted = excluded.deleted, pointer = excluded.pointer
+        where not rider_ride_records.deleted`;
     },
   };
 };
