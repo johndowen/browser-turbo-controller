@@ -105,7 +105,6 @@ export type {
   HeartRateLapStats,
   HeartRateLapTarget,
 } from "./heartRateLap.js";
-export * from "./importedRideSync.js";
 export {
   type IntervalsGet,
   intervalsIcuActivitySource,
