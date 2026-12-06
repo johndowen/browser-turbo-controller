@@ -100,7 +100,7 @@
     "exceptions": "scripts/ci/audit-exceptions.json"
   },
   "vendors": ["Vercel", "Clerk"],
-  "factoryAreas": ["port/"],
+  "factoryAreas": [],
   "docFolders": ["docs"],
   "port": {
     "dir": "port"
