@@ -3,8 +3,7 @@ import type { FileImport, Library, RideFileStore } from "@turbo/core";
 import { useRef, useState } from "react";
 import { Button } from "./components.js";
 import { importFitThroughRides } from "./ridesSync.js";
-import { isSignedIn } from "./signedIn.js";
-import { syncNow, syncRidesNow } from "./syncStatus.js";
+import { syncNow } from "./syncStatus.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
@@ -34,8 +33,6 @@ export function ImportFit({
 }) {
   const [results, setResults] = useState<FileImport[] | null>(null);
   const [importing, setImporting] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-  const [unsynced, setUnsynced] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const importFiles = async (files: FileList | null) => {
@@ -48,12 +45,6 @@ export function ImportFit({
           bytes: new Uint8Array(await f.arrayBuffer()),
         })),
       );
-      setUnsynced(false);
-      if (await isSignedIn()) {
-        setWaiting(true);
-        const got = await syncRidesNow().finally(() => setWaiting(false));
-        setUnsynced(!got);
-      }
       setResults(
         await importFitThroughRides(
           read,
@@ -77,12 +68,6 @@ export function ImportFit({
         <Button disabled={importing} onClick={() => fileInput.current?.click()}>
           {importing ? "Importing…" : "Import FIT files"}
         </Button>
-        {waiting ? (
-          <span className="muted" role="status">
-            {" "}
-            Getting your synced Rides first, so none is added twice…
-          </span>
-        ) : null}
         <input
           ref={fileInput}
           type="file"
@@ -92,12 +77,6 @@ export function ImportFit({
           onChange={(e) => void importFiles(e.target.files)}
         />
       </p>
-      {unsynced ? (
-        <p className="muted" role="status">
-          Could not get your synced Rides, so a Ride already on another device
-          may be added again here.
-        </p>
-      ) : null}
       {results ? (
         <ul className="calendar-import-results" aria-label="Import results">
           {results.map((r, i) => (
