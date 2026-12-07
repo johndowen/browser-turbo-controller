@@ -283,6 +283,10 @@ function InnerRing({
   );
 }
 
+function roundedOrPlaceholder(value: number | null): string {
+  return value === null ? PLACEHOLDER : String(Math.round(value));
+}
+
 function RingLabel({
   name,
   value,
@@ -415,20 +419,12 @@ export function PowerDial({
         <div className="ride-ring-labels">
           <RingLabel
             name="heart-rate"
-            value={
-              rings.heartRate.bpm === null
-                ? PLACEHOLDER
-                : String(Math.round(rings.heartRate.bpm))
-            }
+            value={roundedOrPlaceholder(rings.heartRate.bpm)}
             unit="bpm"
           />
           <RingLabel
             name="cadence"
-            value={
-              rings.cadence === null
-                ? PLACEHOLDER
-                : String(Math.round(rings.cadence))
-            }
+            value={roundedOrPlaceholder(rings.cadence)}
             unit="rpm"
           />
           {rings.load ? (

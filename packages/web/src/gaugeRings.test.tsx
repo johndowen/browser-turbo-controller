@@ -18,7 +18,7 @@ const render = (rings: Rings, power: number | null = 200) =>
       target={210}
       finished={false}
       zone={{ id: "Z3", name: "Tempo", colour: "#ffaa00" }}
-      {...({ rings } as object)}
+      rings={rings}
     />,
   );
 
