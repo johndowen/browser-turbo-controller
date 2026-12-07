@@ -1302,6 +1302,10 @@ button.ride-pill--button {
   .control-bar__row .control-bar__intensity button {
     flex: 1 1 0;
   }
+  .control-bar__row > button:not(.control-bar__handle) {
+    padding-inline: var(--space-1);
+    font-size: var(--text-sm);
+  }
   .control-bar__row .control-bar__free-ride {
     flex: 1 1 100%;
   }
@@ -1348,14 +1352,14 @@ button.ride-pill--button {
 }
 .control-bar__row .control-bar__intensity {
   box-sizing: border-box;
-  height: 56px;
+  min-height: 56px;
   padding: 0 var(--space-1);
   background: var(--color-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-button);
 }
 .control-bar__row .control-bar__intensity button {
-  min-height: 44px;
+  min-height: 56px;
   min-width: 44px;
 }
 .control-bar__row .control-bar__finish {
