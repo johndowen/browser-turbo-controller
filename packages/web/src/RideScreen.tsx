@@ -206,6 +206,7 @@ export interface RideScreenProps {
   readonly appleMusicSources?: MusicSourceStore;
   readonly onOpenSettings?: () => void;
   readonly onOpenCalendar?: () => void;
+  readonly onFinished?: (rideId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -225,6 +226,7 @@ export function RideScreen({
   appleMusicSources,
   onOpenSettings,
   onOpenCalendar,
+  onFinished,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -813,7 +815,11 @@ export function RideScreen({
         onRaise={() => act(`${adjustedLabel} raised`, ride.adjust(1))}
         onSkip={() => act("Step skipped", ride.skip())}
         onLap={() => act("Lap added", ride.lap())}
-        onFinish={() => act("Ride saved", ride.finish())}
+        onFinish={() => {
+          const result = ride.finish();
+          act("Ride saved", result);
+          if (result.ok) onFinished?.(ride.id);
+        }}
         onDiscard={() => void discard()}
         extra={
           <>
@@ -926,7 +932,7 @@ export function RideScreen({
         ) : null}
       </div>
 
-      {saved && state ? (
+      {saved && state && !onFinished ? (
         <RideSaved
           duration={formatClock(liveStats(state).elapsedSeconds)}
           distance={(state.distance / 1000).toFixed(2)}

@@ -12,7 +12,6 @@
     { "click": "+1 min" },
     { "click": "+1 min" },
     { "click": "Finish" },
-    { "click": "Back to library" },
     { "click": "Fitness" },
     { "shot": "fitness" }
   ]

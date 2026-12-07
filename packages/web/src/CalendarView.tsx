@@ -46,6 +46,7 @@ export function CalendarView({
   refreshKey,
   startingForm,
   startInList,
+  justFinishedId,
   onOpenSettings,
   onStartRide,
   onRidePlan,
@@ -58,6 +59,7 @@ export function CalendarView({
   refreshKey: unknown;
   startingForm: StartingForm | null;
   startInList?: boolean | undefined;
+  justFinishedId?: string | undefined;
   onOpenSettings: () => void;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
@@ -106,6 +108,15 @@ export function CalendarView({
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version, syncedAt]);
+
+  const justFinishedShown =
+    justFinishedId !== undefined && rides?.some((r) => r.id === justFinishedId);
+  useEffect(() => {
+    if (!justFinishedShown) return;
+    document
+      .querySelector("[data-just-finished]")
+      ?.scrollIntoView?.({ block: "center" });
+  }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
   const actionsFor = useRideActions(rideFiles, library, setError);
@@ -334,6 +345,11 @@ export function CalendarView({
                                         </span>
                                       ) : null}
                                       {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                      {r.id === justFinishedId ? (
+                                        <span data-just-finished>
+                                          <Chip>Just finished</Chip>
+                                        </span>
+                                      ) : null}
                                     </span>
                                     <PowerGraph ride={r} />
                                     <dl className="card__facts">

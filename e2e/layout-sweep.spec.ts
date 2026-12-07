@@ -447,7 +447,7 @@ test("the Ride screen keeps a moved music player on screen, panel open, after a 
   expect(await layoutFaults(page), "Ride, player at the top").toEqual([]);
 });
 
-test("the finished Ride screen fits the width and shows the Ride saved", async ({
+test("the Calendar after Finish fits the width and marks the Ride just finished", async ({
   page,
 }) => {
   await completeSetup(page);
@@ -461,10 +461,11 @@ test("the finished Ride screen fits the width and shows the Ride saved", async (
   await expect(page.getByLabel("Power", { exact: true })).not.toHaveText("–");
   await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  const saved = page.getByRole("region", { name: "Ride saved" });
-  await expect(saved).toContainText("Ride saved");
+  const mark = page.getByText("Just finished");
+  await expect(mark).toBeVisible();
+  await expect(mark).toBeInViewport();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(await layoutFaults(page), "Ride screen, finished").toEqual([]);
+  expect(await layoutFaults(page), "Calendar, just finished").toEqual([]);
 });
 
 test("the catalogue Ride readouts fit the width", async ({ page }) => {
