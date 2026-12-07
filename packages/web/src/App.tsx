@@ -105,6 +105,15 @@ function opensCalendarInList(state: unknown): boolean {
   );
 }
 
+function justFinishedId(state: unknown): string | undefined {
+  return typeof state === "object" &&
+    state !== null &&
+    "justFinishedId" in state &&
+    typeof state.justFinishedId === "string"
+    ? state.justFinishedId
+    : undefined;
+}
+
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
@@ -483,6 +492,12 @@ export function App() {
               setRiding(null);
               setScreen("settings");
             }}
+            onFinished={(rideId) => {
+              setRiding(null);
+              navigate(screenPath("calendar"), {
+                state: { justFinishedId: rideId },
+              });
+            }}
             onOpenCalendar={() => {
               setRiding(null);
               navigate(screenPath("calendar"), {
@@ -550,6 +565,7 @@ export function App() {
                     refreshKey={viewRefreshKey}
                     startingForm={library.startingForm}
                     startInList={opensCalendarInList(location.state)}
+                    justFinishedId={justFinishedId(location.state)}
                     onOpenSettings={() => setScreen("settings")}
                     onStartRide={showWorkouts}
                     onRidePlan={(plan) =>

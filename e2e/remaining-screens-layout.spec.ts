@@ -4,7 +4,6 @@ import {
   layoutFaults,
   mainMenu,
   openSimulatedRide,
-  rideStatus,
   saveWorkout,
   simulator,
 } from "./helpers";
@@ -103,10 +102,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await page.clock.runFor(250);
       await page.clock.fastForward("10:00");
       await button(page, "Finish").click();
-      await expect(rideStatus(page)).toHaveText("Finished");
-      await button(page, "Back to library").click();
-
-      await goTo(page, "Calendar");
+      await expect(page.getByText("Just finished")).toBeVisible();
       const planAhead = page.getByRole("button", { name: "Plan ahead" });
       await expect(planAhead).toHaveAttribute("aria-expanded", "false");
       await expect(page.locator(".calendar-explainer")).toHaveCount(0);

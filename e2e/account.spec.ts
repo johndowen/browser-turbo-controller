@@ -79,9 +79,6 @@ for (const condition of [
     await expect(rideStatus(page)).not.toContainText("Paused");
     await page.clock.fastForward("01:00");
     await page.getByRole("button", { name: "Finish", exact: true }).click();
-    await expect(rideStatus(page)).toHaveText("Finished");
-    await expect(
-      page.getByRole("region", { name: "Ride saved" }),
-    ).toContainText("Ride saved");
+    await expect(page.getByText("Just finished")).toBeVisible();
   });
 }

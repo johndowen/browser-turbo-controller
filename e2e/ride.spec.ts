@@ -90,25 +90,13 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("100");
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(rideStatus(page)).toHaveText("Finished");
-  const saved = page.getByRole("region", { name: "Ride saved" });
-  await expect(saved).toContainText("Ride saved");
-  await expect(saved).toContainText("Duration");
-  await expect(saved).toContainText("Distance");
-  await expect(saved).toContainText("Load");
-  await expect(saved.locator(".btn--primary")).toHaveCount(1);
+  const mark = page.getByText("Just finished");
+  await expect(mark).toBeVisible();
+  await expect(mark).toBeInViewport();
+  await expect(page.getByRole("region", { name: "Ride saved" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ride controls" })).toHaveCount(
     0,
   );
-  for (const name of ["Pause", "Resume"]) {
-    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(
-      0,
-    );
-  }
-  await expect(page.getByLabel("Power", { exact: true })).toHaveText("–");
-  await page.getByRole("button", { name: "Back to library" }).click();
-  await expect(mainMenu(page)).toBeVisible();
-  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Calendar", exact: true }),
@@ -385,25 +373,6 @@ test("a finished Lap shows the time it took, not the planned time", async ({
   await expect(firstRow.locator("td").nth(2)).toHaveText("5:00");
 });
 
-test("after Finish the dial, tiles and Laps card no longer look live", async ({
-  page,
-}) => {
-  await prepareRide(page);
-  await startPedalling(page);
-  await page.clock.fastForward("01:00");
-  await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
-  await expect(page.getByLabel("Power", { exact: true })).toHaveText("–");
-  await expect(rideTile(page, "Speed").locator("b")).toHaveText("–");
-  for (const ring of ["heart-rate", "cadence"]) {
-    await expect(page.locator(`[data-ring-label=${ring}] b`)).toHaveText("–");
-  }
-  await expect(
-    page.getByRole("region", { name: "Lap and Workout profile" }),
-  ).toContainText("Ride finished");
-  await expect(page.getByRole("alert")).toHaveCount(0);
-});
-
 test("the Simulator is one collapsed disclosure in the status line", async ({
   page,
 }) => {
@@ -463,8 +432,8 @@ async function finishAndOpenCalendar(page: Page) {
   await startPedalling(page);
   await page.clock.fastForward("01:00");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
-  await page.getByRole("button", { name: "View on Calendar" }).click();
+  await expect(page.getByText("Just finished")).toBeVisible();
+  await page.getByRole("button", { name: "List", exact: true }).click();
 }
 
 test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({

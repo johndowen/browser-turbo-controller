@@ -4,7 +4,6 @@ import {
   layoutFaults,
   mainMenu,
   openSimulatedRide,
-  rideStatus,
   saveWorkout,
   simulator,
 } from "./helpers";
@@ -26,8 +25,7 @@ test("the Fitness tab shows the best power card with a Ride and a link to it", a
     .click();
   await page.clock.runFor(30_000);
   await page.getByRole("button", { name: "Finish", exact: true }).click();
-  await expect(rideStatus(page)).toHaveText("Finished");
-  await page.getByRole("button", { name: "Back to library" }).click();
+  await expect(page.getByText("Just finished")).toBeVisible();
 
   await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
   const card = page.locator(".fitness-bests");
