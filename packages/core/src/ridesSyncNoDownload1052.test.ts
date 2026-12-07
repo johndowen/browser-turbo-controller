@@ -3,15 +3,21 @@ import {
   type RecordsRideClient,
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
+import type { RideSummaryData } from "./rideSync.js";
 
-const summary = {
+const summary: RideSummaryData = {
+  name: "n",
   startedAt: 1,
   durationSeconds: 60,
   load: 5,
-  source: "recorded",
-  name: "n",
-  avgPower: 150,
-} as never;
+  plannedLoad: null,
+  outdoor: false,
+  loadSource: "power",
+  averagePower: 150,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [],
+};
 const account = (withSummary: { current: boolean }) => {
   const downloads: string[] = [];
   const client: RecordsRideClient = {
@@ -57,7 +63,7 @@ it("1052-S2 a Ride without a summary has none, and a later sync brings it", asyn
   expect(first[40]?.lines).toEqual([]);
   flag.current = true;
   const again = await adapter.pull("rides");
-  expect(again[40]?.summary).toMatchObject({ avgPower: 150 });
+  expect(again[40]?.summary).toMatchObject({ averagePower: 150 });
 });
 
 it("1052-S3 opening is left to the Ride file download, not the sync", async () => {

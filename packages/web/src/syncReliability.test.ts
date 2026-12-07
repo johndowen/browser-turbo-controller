@@ -202,7 +202,7 @@ const everything = {
   ftp: 310,
   workouts: ["Remote W"],
   plans: ["Remote P"],
-  rides: [] as string[], // 1052: a sync downloads no Ride file
+  rides: [],
 };
 
 beforeEach(() => {
@@ -280,7 +280,7 @@ describe("a server that fails or hangs on the first request", () => {
       timeoutMs: 10_000,
     });
     await vi.advanceTimersByTimeAsync(5000);
-    expect(await rides.ids()).toEqual([]); // 1052: no Ride file downloaded
+    expect(await rides.ids()).toEqual([]);
     expect(redraws).toBeGreaterThan(0);
   });
 
