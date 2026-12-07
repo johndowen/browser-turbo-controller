@@ -13,9 +13,16 @@ import {
   type RiderEntry,
   type RiderError,
   type RiderField,
+  type SettingKey,
   validateRider,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+
+export interface AccountRider {
+  readonly values: Partial<Record<string, unknown>> | undefined;
+  readonly saveNote: string | null;
+  readonly onSave: (key: SettingKey, value: unknown) => void;
+}
 
 function todayText(): string {
   const d = new Date();
@@ -23,7 +30,26 @@ function todayText(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function savedEntry(library: Library): Required<RiderEntry> {
+const text = (v: unknown, fallback: string): string =>
+  typeof v === "number" && Number.isFinite(v) ? String(v) : fallback;
+
+function savedEntry(
+  library: Library,
+  account?: AccountRider,
+): Required<RiderEntry> {
+  const held = account?.values ?? {};
+  const own = ownEntry(library);
+  return {
+    ...own,
+    ftp: text(held.ftp, own.ftp),
+    wPrime:
+      typeof held.wPrime === "number" ? held.wPrime.toFixed(1) : own.wPrime,
+    weight: text(held.riderWeight, own.weight),
+    thresholdHeartRate: text(held.thresholdHeartRate, own.thresholdHeartRate),
+  };
+}
+
+function ownEntry(library: Library): Required<RiderEntry> {
   return {
     ftp: library.ftp === null ? "" : String(library.ftp),
     wPrime: library.wPrime.toFixed(1),
@@ -45,23 +71,26 @@ function savedEntry(library: Library): Required<RiderEntry> {
 export function RiderForm({
   library,
   onChange,
+  account,
 }: {
   library: Library;
   onChange: () => void;
+  account?: AccountRider | undefined;
 }) {
-  const [entry, setEntry] = useState(() => savedEntry(library));
+  const [entry, setEntry] = useState(() => savedEntry(library, account));
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
   const latest = useRef(0);
 
   const apply = async (next: Required<RiderEntry>) => {
     const turn = ++latest.current;
+    if (account?.saveNote) return;
     const checked = validateRider(next, todayText());
     const bad = new Set<RiderField>(
       checked.ok ? [] : checked.errors.map((e) => e.field),
     );
     const notApplied: RiderError[] = checked.ok ? [] : [...checked.errors];
-    const base = savedEntry(library);
+    const base = savedEntry(library, account);
     for (const field of ["weight", "thresholdHeartRate"] as const) {
       if (next[field].trim() === "" && base[field] !== "" && !bad.has(field)) {
         bad.add(field);
@@ -92,7 +121,20 @@ export function RiderForm({
     };
     const result = await library.setRider(send, todayText());
     if (turn !== latest.current) return;
-    if (result.ok) onChange();
+    if (result.ok) {
+      onChange();
+      if (account && !account.saveNote) {
+        const sent = {
+          ftp: library.ftp,
+          wPrime: library.wPrime,
+          riderWeight: library.riderWeight,
+          thresholdHeartRate: library.thresholdHeartRate,
+        } as const;
+        const held = account.values ?? {};
+        for (const key of Object.keys(sent) as (keyof typeof sent)[])
+          if (sent[key] !== held[key]) account.onSave(key, sent[key]);
+      }
+    }
     setErrors(notApplied);
     setSaved(result.ok && notApplied.length === 0);
   };
@@ -118,6 +160,11 @@ export function RiderForm({
       aria-label="Rider profile"
       className="form-stack"
     >
+      {account?.saveNote ? (
+        <p role="status" className="note">
+          {account.saveNote}
+        </p>
+      ) : null}
       <div className="field">
         <label className="field__label">
           FTP
