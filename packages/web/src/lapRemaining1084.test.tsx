@@ -29,3 +29,10 @@ it("1084-S1 a Lap with 8:17 left shows 8:17 with the word remaining on its own l
 it("1084-S1 a Free Ride shows no remaining word under the gauge", () => {
   expect(dial(null)).not.toContain("remaining");
 });
+
+it("1084-S2 the Lap time on the gauge keeps its 4:59 reading after the remaining word was added", () => {
+  const out = dial("4:59").match(
+    /<output[^>]*aria-label="Lap left"[^>]*>(.*?)<\/output>/,
+  )?.[1];
+  expect(out).toBe("4:59");
+});

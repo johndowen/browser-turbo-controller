@@ -63,8 +63,3 @@ it("1041-S1 a Lap with 4:59 left shows 4:59 on the gauge; a Free Ride shows no L
   expect(gaugeLap(dial(null))).toBeUndefined();
   expect(gaugeLap(workout)).toBe("5:00");
 });
-
-it("1084-S2 the Lap time on the gauge keeps its 4:59 and 5:00 readings after the remaining word was added", () => {
-  expect(gaugeLap(dial("4:59"))).toBe("4:59");
-  expect(gaugeLap(workout)).toBe("5:00");
-});
