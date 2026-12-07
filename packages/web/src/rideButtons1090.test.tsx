@@ -106,3 +106,11 @@ describe("1090-S5 tiles and lap line", () => {
     }
   });
 });
+
+describe("1090-S6 the Ride control bar keeps its controls", () => {
+  it("1090-S6 still draws every control with its accessible name", () => {
+    for (const name of ["Pause", "Skip step", "Lap", "Finish", "Discard"]) {
+      expect(html, name).toContain(name);
+    }
+  });
+});
