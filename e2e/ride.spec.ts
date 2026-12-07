@@ -445,6 +445,13 @@ test("a Heart-rate Step shows heart rate against the target and changes power af
   await expect(rideTile(page, "Power").locator("b")).not.toHaveText("130");
 });
 
+async function expectEmptyCalendar(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "Nothing on the Calendar yet" }),
+  ).toBeVisible();
+  await expect(page.locator(".calendar-week")).toHaveCount(0);
+}
+
 async function finishAndOpenCalendar(page: Page) {
   await prepareRide(page);
   await startPedalling(page);
@@ -506,15 +513,9 @@ test("A browser test in the Simulator rides a short Ride, deletes it, waits long
     .or(page.getByRole("button", { name: "Weeks" }))
     .first()
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Nothing on the Calendar yet" }),
-  ).toBeVisible();
-  await expect(page.locator(".calendar-week")).toHaveCount(0);
+  await expectEmptyCalendar(page);
   await page.clock.fastForward(30_000);
-  await expect(
-    page.getByRole("heading", { name: "Nothing on the Calendar yet" }),
-  ).toBeVisible();
-  await expect(page.locator(".calendar-week")).toHaveCount(0);
+  await expectEmptyCalendar(page);
   await page
     .getByRole("radio", { name: "List" })
     .or(page.getByRole("button", { name: "List", exact: true }))
@@ -523,10 +524,7 @@ test("A browser test in the Simulator rides a short Ride, deletes it, waits long
   await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Nothing on the Calendar yet" }),
-  ).toBeVisible();
-  await expect(page.locator(".calendar-week")).toHaveCount(0);
+  await expectEmptyCalendar(page);
 });
 
 test("each Ride's actions in the Calendar List are visible without sideways scrolling at phone width", async ({
