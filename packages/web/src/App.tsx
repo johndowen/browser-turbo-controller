@@ -205,6 +205,10 @@ export function App() {
     onDevices: false,
   });
   const riding = detour.workout;
+  const remoteNeeded = screen === "devices" || riding !== null;
+  useEffect(() => {
+    remote.needed(remoteNeeded);
+  }, [remote, remoteNeeded]);
   const [spotify] = useState(
     () => new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
   );

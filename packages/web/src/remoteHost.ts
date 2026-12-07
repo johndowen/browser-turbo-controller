@@ -7,6 +7,7 @@ export interface RemoteHost {
   waiting(): boolean;
   pair(): void;
   forget(): void;
+  needed(on: boolean): void;
   start(): void;
   stop(): void;
   resume(): void;
@@ -28,6 +29,7 @@ export function createRemoteHost(deps: {
   let link: Link | null = null;
   let unwatch: (() => void) | null = null;
   let started = false;
+  let wanted = true;
   let latest: string | null = null;
   const messages = new Set<(message: string) => void>();
   let unmessage: (() => void) | null = null;
@@ -47,7 +49,7 @@ export function createRemoteHost(deps: {
 
   const connect = () => {
     disconnect();
-    if (!started || secret === null) return;
+    if (!started || !wanted || secret === null) return;
     const pairedSecret = secret;
     const mine = deps.makeLink(secret);
     link = mine;
@@ -78,6 +80,12 @@ export function createRemoteHost(deps: {
       pairing.clear();
       confirmed.clear();
       disconnect();
+      changed();
+    },
+    needed(on) {
+      wanted = on;
+      if (!on && link?.state() !== "connected") disconnect();
+      else if (on && link === null) connect();
       changed();
     },
     start() {

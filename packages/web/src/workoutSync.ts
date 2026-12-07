@@ -76,6 +76,7 @@ export function runner<S>(
   let lastFailure: unknown = null;
   let busyFailures = 0;
   let current: AuthClient | null = null;
+  let lastSyncedAt: number | null = null;
   const send = async (
     input: Parameters<typeof fetch>[0],
     init: RequestInit | undefined,
@@ -171,6 +172,7 @@ export function runner<S>(
         options.onApplied();
       if (ok) {
         busyFailures = 0;
+        lastSyncedAt = now();
         setSyncStatus(parts.kind, {
           phase: "synced",
           lastSyncedAt: now(),
@@ -201,8 +203,12 @@ export function runner<S>(
   const regain = () => {
     if (document.visibilityState === "visible" && busyFailures === 0) trigger();
   };
-  document.addEventListener("visibilitychange", regain);
-  window.addEventListener("focus", regain);
+  const regainFocus = () => {
+    if (lastSyncedAt !== null && now() - lastSyncedAt < 300_000) return;
+    regain();
+  };
+  document.addEventListener("visibilitychange", regainFocus);
+  window.addEventListener("focus", regainFocus);
   window.addEventListener("online", regain);
   registerSyncTrigger(parts.kind, trigger);
   trigger();
