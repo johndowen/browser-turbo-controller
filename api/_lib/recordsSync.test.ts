@@ -117,7 +117,7 @@ test("962-S1 device B lists a Ride device A synced, with its Ride File", async (
   await a.engine.save(ride);
   await a.engine.sync();
   await b.engine.sync();
-  assert.deepEqual(await b.engine.list(), [{ ...ride, summary: null }]);
+  assert.deepEqual(await b.engine.list(), [ride]);
 });
 
 test("962-S2 a Ride held at an unchanged version is not downloaded again", async () => {
@@ -130,7 +130,7 @@ test("962-S2 a Ride held at an unchanged version is not downloaded again", async
   assert.equal(stats.downloads, 1);
   await b.engine.sync();
   assert.equal(stats.downloads, 1);
-  assert.deepEqual(await b.engine.list(), [{ ...ride, summary: null }]);
+  assert.deepEqual(await b.engine.list(), [ride]);
 });
 
 test("962-S3 a Ride deleted on A and synced is gone from B and not pushed", async () => {
