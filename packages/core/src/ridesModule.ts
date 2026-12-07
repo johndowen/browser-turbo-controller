@@ -70,8 +70,11 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     options.engine,
   );
   const finish = async (id: string): Promise<void> => {
+    const lines = await options.files.read(id);
+    if (lines.length === 0) return;
     const one: RideFileStore = {
       ...options.files,
+      read: async () => lines,
       ids: async () => {
         await options.files.ids();
         return [id];
@@ -87,7 +90,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       source: isOutdoorRideId(id) ? "fit" : "recorded",
       name: summary.name,
       summary: (({ id: _id, ...rest }) => rest)(summary),
-      lines: await options.files.read(id),
+      lines,
     });
   };
   return {

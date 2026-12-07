@@ -268,24 +268,26 @@ export function CalendarView({
                           }
                           key={d.date}
                         >
-                          <div className="calendar-day-name">
-                            {dayLabel(d.date)}
+                          <div className="calendar-day-head">
+                            <div className="calendar-day-name">
+                              {dayLabel(d.date)}
+                            </div>
+                            <DayMenu
+                              label={dayLabel(d.date)}
+                              canPlan={canPlanDay(d, today)}
+                              onPlan={() => {
+                                setPlanDate(d.date);
+                                setPlanKey((k) => k + 1);
+                              }}
+                              rideFiles={rideFiles}
+                              library={library}
+                              onImported={() => setVersion((v) => v + 1)}
+                              onError={(m) => setError(m)}
+                            />
                           </div>
                           {d.status === "not ridden" ? (
                             <NotRiddenCard name={d.plan?.name ?? ""} />
                           ) : null}
-                          <DayMenu
-                            label={dayLabel(d.date)}
-                            canPlan={canPlanDay(d, today)}
-                            onPlan={() => {
-                              setPlanDate(d.date);
-                              setPlanKey((k) => k + 1);
-                            }}
-                            rideFiles={rideFiles}
-                            library={library}
-                            onImported={() => setVersion((v) => v + 1)}
-                            onError={(m) => setError(m)}
-                          />
                           {(narrow
                             ? [...d.rides].sort(
                                 (a, b) => b.startedAt - a.startedAt,
