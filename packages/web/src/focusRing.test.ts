@@ -9,7 +9,7 @@ const css = (f: string) =>
 describe("every control shows the same focus ring", () => {
   it("focus.css gives every focused element a thick accent outline, and main.tsx loads it", () => {
     expect(css("focus.css")).toMatch(
-      /(^|\n):focus\s*\{[^}]*outline:\s*4px solid var\(--color-accent\)/,
+      /(^|\n):focus-visible\s*\{[^}]*outline:\s*4px solid var\(--color-accent\)/,
     );
     expect(readFileSync(new URL("main.tsx", dir), "utf8")).toContain(
       'import "./focus.css"',
@@ -19,11 +19,11 @@ describe("every control shows the same focus ring", () => {
   it("button, link, summary, radio and checkbox also get the halo", () => {
     const source = css("focus.css");
     for (const sel of [
-      "button:focus",
-      "a:focus",
-      "summary:focus",
-      'input[type="radio"]:focus',
-      'input[type="checkbox"]:focus',
+      "button:focus-visible",
+      "a:focus-visible",
+      "summary:focus-visible",
+      'input[type="radio"]:focus-visible',
+      'input[type="checkbox"]:focus-visible',
     ]) {
       expect(source).toContain(sel);
     }

@@ -453,6 +453,8 @@ export function App() {
   return (
     <AccountContext.Provider value={accountState}>
       <main
+        id="main"
+        tabIndex={-1}
         className={`app-main${library ? " app-main--sidebar" : ""}${library && navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
       >
         <ConfirmHost />

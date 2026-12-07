@@ -22,6 +22,7 @@ import {
   spacingTokens,
 } from "./glossaryChecks.mjs";
 import { storageDocProblems } from "./storageRules.mjs";
+import { ellipsisProblems, motionProblems } from "./uiRules.mjs";
 
 const webSrc = "packages/web/src";
 const BASELINE = "scripts/checks/glossary-baseline.txt";
@@ -57,6 +58,26 @@ export const projectChecks = [
         .filter((f) => f.endsWith(".css") && !f.endsWith("/tokens.css"))
         .flatMap((path) => spacingProblems(path, ctx.read(path), sizes));
     },
+  },
+  {
+    name: "ellipsis",
+    run: (ctx) =>
+      ellipsisProblems(
+        ctx
+          .list(webSrc)
+          .filter((f) => /\.tsx$/.test(f) && !f.includes(".test."))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "reduced-motion",
+    run: (ctx) =>
+      motionProblems(
+        ctx
+          .list(webSrc)
+          .filter((f) => f.endsWith(".css"))
+          .map((f) => [f, ctx.read(f)]),
+      ),
   },
   {
     name: "core-boundaries",

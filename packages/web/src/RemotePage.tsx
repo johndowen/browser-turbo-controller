@@ -209,7 +209,7 @@ export function RemotePage({
   usable.current = !reconnecting;
   if (view === "connected" && outOfDate)
     return (
-      <main className="remote-page" aria-label="Remote">
+      <main id="main" tabIndex={-1} className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <Card className="remote-page__status">
           <StatusPill tone="busy">Update the page</StatusPill>
@@ -220,7 +220,7 @@ export function RemotePage({
   const heartRateStep = ride?.stepKind === "heart-rate" && !ride.over;
   if (ride && !cantReach)
     return (
-      <main className="remote-page" aria-label="Remote">
+      <main id="main" tabIndex={-1} className="remote-page" aria-label="Remote">
         <h1>Remote</h1>
         <RemoteReadouts
           readings={reconnecting ? null : ride.readings}
@@ -318,7 +318,7 @@ export function RemotePage({
       </main>
     );
   return (
-    <main className="remote-page" aria-label="Remote">
+    <main id="main" tabIndex={-1} className="remote-page" aria-label="Remote">
       <h1>Remote</h1>
       <RemoteStatus view={view} slow={slow} onRetry={retry} />
     </main>

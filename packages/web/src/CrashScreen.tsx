@@ -4,7 +4,7 @@ import { reportCrash } from "./errorReporting.js";
 
 export function CrashScreen() {
   return (
-    <main className="crash-screen">
+    <main id="main" tabIndex={-1} className="crash-screen">
       <EmptyState
         title="Something went wrong"
         actions={
