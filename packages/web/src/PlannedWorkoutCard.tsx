@@ -44,7 +44,7 @@ export function PlannedWorkoutCard({
   };
   const remove = async () => {
     await library.removePlan(date);
-    onRemoved?.(`Removed the plan for ${dayLabel(date)}`);
+    onRemoved?.(`Removed the Planned Workout for ${dayLabel(date)}`);
     onChange();
   };
   return (
