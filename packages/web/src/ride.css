@@ -947,3 +947,31 @@ button.ride-pill--button {
 .ride-live .ride-grid9 .ride-pill b {
   font-size: var(--text-lg);
 }
+.ride-ring-labels {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+.ride-ring-label b {
+  font-weight: 600;
+}
+.ride-ring-glow[data-ring="heart-rate"] {
+  filter: drop-shadow(0 0 3px #ff5d73);
+}
+.ride-ring-glow[data-ring="cadence"] {
+  filter: drop-shadow(0 0 3px #4fd1c5);
+}
+.ride-ring-glow[data-ring="load"] {
+  filter: drop-shadow(0 0 3px #a78bfa);
+}
+.ride-ring-label[data-ring-label="heart-rate"] {
+  color: #ff5d73;
+}
+.ride-ring-label[data-ring-label="cadence"] {
+  color: #4fd1c5;
+}
+.ride-ring-label[data-ring-label="load"] {
+  color: #a78bfa;
+}
