@@ -155,3 +155,19 @@ test("1058-S4 the summary the account works out equals the summary the app works
   assert.ok(account, "account summary present");
   assert.deepEqual(account, app);
 });
+
+test("1058-S5 a Ride that already has a summary is listed as stored, with no file read and no save", async () => {
+  const w = world();
+  w.seed("done", null);
+  const row = w.rows.get("done");
+  if (!row) throw new Error("seed failed");
+  const summary = { stored: true };
+  w.rows.set("done", { ...row, summary } as RideRecord);
+  const res = await w.list();
+  assert.equal(res.status, 200);
+  assert.equal(res.body.rides.length, 1);
+  assert.deepEqual(res.body.rides[0]?.summary, summary);
+  assert.equal(res.body.rides[0]?.version, 1);
+  assert.equal(w.stats.reads, 0);
+  assert.equal(w.stats.puts, 0);
+});
