@@ -38,16 +38,15 @@ const world = (answers: Response[]) => {
   let requests = 0;
   const waits: { ms: number; run: () => void }[] = [];
   const real = globalThis.setTimeout;
-  vi.spyOn(globalThis, "setTimeout").mockImplementation(((
-    fn: () => void,
-    ms?: number,
-  ) => {
-    if ((ms ?? 0) > LONG) {
-      waits.push({ ms: ms ?? 0, run: fn });
-      return 0 as never;
-    }
-    return real(fn, ms);
-  }) as never);
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(
+    (fn: () => void, ms?: number) => {
+      if ((ms ?? 0) > LONG) {
+        waits.push({ ms: ms ?? 0, run: fn });
+        return real(() => undefined, 0);
+      }
+      return real(fn, ms);
+    },
+  );
   const fetcher: typeof fetch = async () => {
     requests++;
     return (
