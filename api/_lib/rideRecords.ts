@@ -110,8 +110,8 @@ async function backfillSummaries(
   let seq = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
   let tried = 0;
   const out = [...rows];
-  for (let i = 0; i < out.length && tried < MAX_BACKFILL; i++) {
-    const row = out[i] as RideRecord;
+  for (const [i, row] of rows.entries()) {
+    if (tried >= MAX_BACKFILL) break;
     if (row.deleted || row.summary) continue;
     tried += 1;
     try {
