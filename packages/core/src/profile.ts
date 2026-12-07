@@ -1,4 +1,5 @@
 import { MAX_RIDER_WEIGHT, MIN_RIDER_WEIGHT } from "./virtualSpeed.js";
+import { MAX_W_PRIME, MIN_W_PRIME } from "./wPrimeBalance.js";
 
 export const MIN_FTP = 50;
 export const MAX_FTP = 600;
@@ -9,6 +10,7 @@ export const MAX_STARTING_LOAD = 300;
 
 export type RiderField =
   | "ftp"
+  | "wPrime"
   | "weight"
   | "thresholdHeartRate"
   | "startingFitness"
@@ -17,6 +19,7 @@ export type RiderField =
 
 export interface RiderEntry {
   readonly ftp?: string;
+  readonly wPrime?: string;
   readonly weight?: string;
   readonly thresholdHeartRate?: string;
   readonly startingFitness?: string;
@@ -26,6 +29,7 @@ export interface RiderEntry {
 
 export interface RiderValues {
   readonly ftp?: number;
+  readonly wPrime?: number;
   readonly weight?: number;
   readonly thresholdHeartRate?: number;
   readonly startingForm?: {
@@ -100,6 +104,16 @@ export function validateRider(entry: RiderEntry, today: string): RiderResult {
 
   const ftp = number("ftp", "FTP", entry.ftp, MIN_FTP, MAX_FTP, " W", true);
   if (ftp !== undefined) values.ftp = ftp;
+  const wPrime = number(
+    "wPrime",
+    "W′",
+    entry.wPrime,
+    MIN_W_PRIME,
+    MAX_W_PRIME,
+    " kJ",
+    false,
+  );
+  if (wPrime !== undefined) values.wPrime = wPrime;
   const weight = number(
     "weight",
     "Weight",

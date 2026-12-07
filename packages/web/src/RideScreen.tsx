@@ -195,6 +195,7 @@ export interface RideScreenProps {
   readonly ftp: number | null;
   readonly thresholdHeartRate?: number | null;
   readonly riderWeight: number;
+  readonly wPrime?: number;
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
@@ -213,6 +214,7 @@ export function RideScreen({
   ftp,
   thresholdHeartRate = null,
   riderWeight,
+  wPrime,
   rideFiles,
   devices,
   onOpenDevices,
@@ -1026,6 +1028,7 @@ export function RideScreen({
           onOpenDevices={onOpenDevices}
           simulator={simulator}
           thresholdHeartRate={thresholdHeartRate}
+          wPrime={wPrime}
         />
       ) : (
         <>
@@ -1077,12 +1080,14 @@ function RideStatus({
   onOpenDevices,
   simulator,
   thresholdHeartRate,
+  wPrime,
 }: {
   state: RideState;
   discarded: boolean;
   onOpenDevices: () => void;
   simulator: ReactNode;
   thresholdHeartRate: number | null;
+  wPrime: number | undefined;
 }) {
   const timerSize = useTimerSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
@@ -1252,6 +1257,7 @@ function RideStatus({
               plan={state.plan}
               percent={state.plan.percent}
               ftp={state.ftp}
+              {...(wPrime === undefined ? {} : { wPrime })}
               ride={{
                 samples: state.samples,
                 playhead: state.workoutSeconds + state.cooldownSeconds,

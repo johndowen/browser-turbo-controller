@@ -4,10 +4,12 @@ import {
   MAX_RIDER_WEIGHT,
   MAX_STARTING_LOAD,
   MAX_THRESHOLD_HEART_RATE,
+  MAX_W_PRIME,
   MIN_FTP,
   MIN_RIDER_WEIGHT,
   MIN_STARTING_LOAD,
   MIN_THRESHOLD_HEART_RATE,
+  MIN_W_PRIME,
   type RiderEntry,
   type RiderError,
   type RiderField,
@@ -24,6 +26,7 @@ function todayText(): string {
 function savedEntry(library: Library): Required<RiderEntry> {
   return {
     ftp: library.ftp === null ? "" : String(library.ftp),
+    wPrime: library.wPrime.toFixed(1),
     weight: String(library.riderWeight),
     thresholdHeartRate:
       library.thresholdHeartRate === null
@@ -80,6 +83,7 @@ export function RiderForm({
         : next[f];
     const send: Required<RiderEntry> = {
       ftp: pick("ftp"),
+      wPrime: pick("wPrime"),
       weight: pick("weight"),
       thresholdHeartRate: pick("thresholdHeartRate"),
       startingFitness: pick("startingFitness"),
@@ -134,6 +138,27 @@ export function RiderForm({
         <p className="note">
           Changing FTP affects future Loads only; Loads already calculated stay
           as they were.
+        </p>
+      </div>
+      <div className="field">
+        <label className="field__label">
+          W′
+          <span className="field__control">
+            <input
+              type="number"
+              min={MIN_W_PRIME}
+              max={MAX_W_PRIME}
+              step={0.1}
+              value={entry.wPrime}
+              onChange={set("wPrime")}
+              className="input--short"
+            />{" "}
+            kJ
+          </span>
+        </label>
+        {messages("wPrime")}
+        <p className="note">
+          Your anaerobic reserve above FTP. The live chart plots its balance.
         </p>
       </div>
       <div className="field">
