@@ -143,7 +143,7 @@ export function PlanningCalendar({
           <Button onClick={() => setPickDate(null)}>Cancel</Button>
         </Card>
       ) : null}
-      {horizon.map((week) => {
+      {[...horizon].reverse().map((week) => {
         return (
           <div key={week.weekStart}>
             {week.projection ? (
