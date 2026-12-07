@@ -22,6 +22,7 @@ import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
+import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
@@ -283,7 +284,9 @@ export function CalendarView({
                     ) : null}
                     <div className="calendar-days">
                       {(narrow
-                        ? w.days.filter((d) => d.date <= today).reverse()
+                        ? w.days
+                            .filter((d) => d.date <= today || d.plan !== null)
+                            .reverse()
                         : w.days
                       ).map((d) => (
                         <div
@@ -313,6 +316,17 @@ export function CalendarView({
                           </div>
                           {d.status === "not ridden" ? (
                             <NotRiddenCard name={d.plan?.name ?? ""} />
+                          ) : null}
+                          {d.status === "planned" && d.plan ? (
+                            <PlannedWorkoutCard
+                              library={library}
+                              plan={d.plan}
+                              date={d.date}
+                              today={today}
+                              onRide={onRidePlan}
+                              onFailed={setError}
+                              onChange={() => setVersion((v) => v + 1)}
+                            />
                           ) : null}
                           {(narrow
                             ? [...d.rides].sort(

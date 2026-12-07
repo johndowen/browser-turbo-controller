@@ -9,23 +9,19 @@ import {
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
-import { dayLabel, formatDuration } from "./format.js";
+import { dayLabel } from "./format.js";
+import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import {
   canPlanDay,
-  movePlanTo,
   type PlanOutcome,
   type PlanSource,
-  planDuration,
   planOnDate,
 } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 
-const WEEKS = 4;
-
-const planLoadText = (plan: PlannedWorkout) =>
-  plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
+const WEEKS = 3;
 
 export function PlanningCalendar({
   library,
@@ -67,18 +63,6 @@ export function PlanningCalendar({
     const outcome = await planOnDate(library, date, source, askConfirm);
     setPickDate(null);
     finish(outcome, `Planned for ${dayLabel(date)}`);
-  };
-  const move = async (from: string, to: string) => {
-    if (!to) return;
-    finish(
-      await movePlanTo(library, from, to, askConfirm),
-      `Moved to ${dayLabel(to)}`,
-    );
-  };
-  const remove = async (date: string) => {
-    await library.removePlan(date);
-    setMessage(`Removed the plan for ${dayLabel(date)}`);
-    onChange();
   };
 
   const { horizon } = trainingCalendar({
@@ -172,9 +156,6 @@ export function PlanningCalendar({
               {week.days.map((link) => {
                 const date = link.date;
                 const p = link.plan;
-                const seconds = p
-                  ? planDuration(p, library.thresholdHeartRate)
-                  : null;
                 return (
                   <div
                     className={
@@ -191,33 +172,17 @@ export function PlanningCalendar({
                     ) : link.status === "not ridden" ? (
                       <NotRiddenCard name={p?.name ?? ""} />
                     ) : p ? (
-                      <Card compact>
-                        <b>{p.name}</b>
-                        <span>
-                          {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
-                          {planLoadText(p)}
-                        </span>
-                        {onRide ? (
-                          <Button
-                            aria-label={`Ride ${p.name}`}
-                            onClick={() => onRide(p)}
-                          >
-                            Ride
-                          </Button>
-                        ) : null}
-                        <label className="plan-move">
-                          Move to
-                          <input
-                            type="date"
-                            min={today}
-                            value={date}
-                            onChange={(e) => void move(date, e.target.value)}
-                          />
-                        </label>
-                        <Button onClick={() => void remove(date)}>
-                          Remove
-                        </Button>
-                      </Card>
+                      <PlannedWorkoutCard
+                        library={library}
+                        plan={p}
+                        date={date}
+                        today={today}
+                        onRide={onRide}
+                        onMoved={setMessage}
+                        onRemoved={setMessage}
+                        onFailed={setMessage}
+                        onChange={onChange}
+                      />
                     ) : canPlanDay(link, today) ? (
                       <Button
                         compact

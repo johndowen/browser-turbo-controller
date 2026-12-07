@@ -170,21 +170,23 @@ describe("trainingCalendar cases", () => {
     expect(onlyPlans.projections.map((w) => w.plannedLoad)).toEqual([50]);
   });
 
-  it("lists the horizon weeks from the Monday of today, with plan status and projection", () => {
+  it("lists the horizon weeks from the Monday after today, with plan status and projection", () => {
     const tc = trainingCalendar({
       rides: [],
       plans: [plan("2026-11-12", 50)],
       today,
-      horizonWeeks: 4,
+      horizonWeeks: 3,
     });
-    expect(tc.horizon).toHaveLength(4);
+    expect(tc.horizon.map((w) => w.weekStart)).toEqual([
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+    ]);
     const first = tc.horizon[0]!;
-    expect(first.weekStart).toBe("2026-11-09");
+    expect(first.weekStart).toBe("2026-11-16");
     expect(first.days).toHaveLength(7);
-    expect(first.days[3]!.status).toBe("planned");
+    expect(first.projection).toBeNull();
     expect(first.isProjected).toBe(true);
-    expect(first.projection).toEqual(tc.projections[0]);
-    expect(tc.horizon[1]!.projection).toBeNull();
     expect(trainingCalendar({ rides: [], plans: [], today }).horizon).toEqual(
       [],
     );

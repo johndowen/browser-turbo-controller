@@ -1,6 +1,12 @@
-import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
+import {
+  Library,
+  memoryLibraryStore,
+  memoryRideFileStore,
+  STARTER_WORKOUTS,
+} from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { CalendarView } from "./CalendarView.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { movePlanTo, planOnDate } from "./planning.js";
 import { present } from "./testing/present.js";
@@ -20,13 +26,11 @@ describe("Calendar planning", () => {
         initialOpen
         library={await open()}
         onChange={noop}
-        today="2030-01-09"
+        today="2030-01-06"
       />,
     );
     expect(html).toContain('aria-label="Plan a Workout on');
-    expect(html.match(/class="btn btn--compact plan-add"/g)).toHaveLength(
-      28 - 2,
-    );
+    expect(html.match(/class="btn btn--compact plan-add"/g)).toHaveLength(21);
   });
 
   it("offers Browse and Workout Library after tapping a day", async () => {
@@ -34,7 +38,7 @@ describe("Calendar planning", () => {
       <PlanningCalendar
         library={await open()}
         onChange={noop}
-        today="2030-01-09"
+        today="2030-01-06"
         initialPickDate="2030-01-10"
       />,
     );
@@ -50,7 +54,7 @@ describe("Calendar planning", () => {
       <PlanningCalendar
         library={library}
         onChange={noop}
-        today="2030-01-09"
+        today="2030-01-06"
         initialOpen
       />,
     );
@@ -72,7 +76,7 @@ describe("Calendar with no FTP", () => {
         library={library}
         onChange={noop}
         onOpenSettings={noop}
-        today="2030-01-09"
+        today="2030-01-06"
       />,
     );
     expect(html).toContain("Your FTP is not set");
@@ -89,7 +93,7 @@ describe("Calendar with no FTP", () => {
       <PlanningCalendar
         library={library}
         onChange={noop}
-        today="2030-01-09"
+        today="2030-01-06"
         initialOpen
       />,
     );
@@ -111,7 +115,7 @@ describe("Plan on Workout detail", () => {
           ftp={200}
           initialView={view}
           initialPlanning={planning}
-          today="2030-01-09"
+          today="2030-01-06"
           onChange={noop}
           onRide={noop}
           onOpenSettings={noop}
@@ -152,9 +156,9 @@ describe("Ride replaces its plan", () => {
 
   it("shows the percent achieved instead of the plan, including above 100%", async () => {
     const library = await open();
-    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+    await library.planWorkout("2030-01-14", "Steady", "-60m 100%");
     const planned = library.plans[0]?.load ?? 0;
-    const html = render(library, [ride(10, planned * 1.5)]);
+    const html = render(library, [ride(14, planned * 1.5)]);
     expect(html).toContain("150% of plan");
     expect(html).not.toContain(">Steady<");
   });
@@ -162,7 +166,18 @@ describe("Ride replaces its plan", () => {
   it("shows a never-ridden past plan as Not ridden, muted", async () => {
     const library = await open();
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
-    const html = render(library, []);
+    const html = renderToStaticMarkup(
+      <CalendarView
+        rideFiles={memoryRideFileStore()}
+        library={library}
+        refreshKey={0}
+        startingForm={null}
+        onOpenSettings={noop}
+        onStartRide={noop}
+        today="2030-01-12"
+        initialRides={[ride(8, 10)]}
+      />,
+    );
     expect(html).toContain("Not ridden");
     expect(html).toContain("plan-not-ridden");
   });
@@ -196,7 +211,7 @@ describe("Ride from a plan card", () => {
           initialOpen
           library={library}
           onChange={noop}
-          today="2030-01-09"
+          today="2030-01-06"
           onRide={onRide}
         />,
       );
@@ -222,7 +237,7 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
       <PlanningCalendar
         library={library}
         onChange={noop}
-        today="2030-01-09"
+        today="2030-01-06"
         initialOpen
       />,
     );

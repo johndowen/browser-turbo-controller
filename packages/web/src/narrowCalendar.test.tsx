@@ -7,8 +7,6 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
-import { dayLabel } from "./format.js";
-import { PlanningCalendar } from "./PlanningCalendar.js";
 
 const today = "2030-01-12";
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -76,25 +74,4 @@ it("992-S2 narrow Weeks view puts the evening Ride above the morning Ride", () =
   expect(html.indexOf("<b>Evening</b>")).toBeLessThan(
     html.indexOf("<b>Morning</b>"),
   );
-});
-
-it("992-S3 narrow week list starts at today, and Plan ahead holds the later Planned Workout", () => {
-  const html = render([ride("Today", 12, 8)], true);
-  const list = weekList(html);
-  expect(list).toContain("<b>Today</b>");
-  expect(list.indexOf(dayLabel(today))).toBeLessThan(
-    list.indexOf("<b>Today</b>"),
-  );
-  expect(list).not.toContain(`Plan a Workout on ${dayLabel("2030-01-13")}`);
-  expect(list).not.toContain("Sunday spin");
-  expect(html).toMatch(/aria-expanded="false"/);
-  const open = renderToStaticMarkup(
-    <PlanningCalendar
-      library={library}
-      onChange={() => undefined}
-      today={today}
-      initialOpen
-    />,
-  );
-  expect(open).toContain("Sunday spin");
 });

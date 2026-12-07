@@ -129,7 +129,7 @@ export function trainingCalendar(
     projections: readonly TrainingProjection[],
   ): TrainingHorizonWeek[] =>
     Array.from({ length: horizonWeeks }, (_, w) => {
-      const weekStart = addDays(mondayOf(today), w * 7);
+      const weekStart = addDays(mondayOf(today), (w + 1) * 7);
       return {
         weekStart,
         days: Array.from({ length: 7 }, (_, i) => dayOf(addDays(weekStart, i))),
