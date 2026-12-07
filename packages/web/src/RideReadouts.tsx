@@ -283,6 +283,12 @@ function InnerRing({
   );
 }
 
+function loadFraction(load: { done: number; planned: number }): number {
+  return load.planned > 0
+    ? Math.min(1, Math.max(0, load.done / load.planned))
+    : 0;
+}
+
 function roundedOrPlaceholder(value: number | null): string {
   return value === null ? PLACEHOLDER : String(Math.round(value));
 }
@@ -371,14 +377,7 @@ export function PowerDial({
               <InnerRing
                 name="load"
                 radius={54}
-                fraction={
-                  rings.load.planned > 0
-                    ? Math.min(
-                        1,
-                        Math.max(0, rings.load.done / rings.load.planned),
-                      )
-                    : 0
-                }
+                fraction={loadFraction(rings.load)}
                 colour={LOAD_COLOUR}
               />
             ) : null}
