@@ -1599,19 +1599,17 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
   const all = await cards.count();
   await expect(page.locator(".wk-heart-rate-tag").first()).toBeVisible();
   expect(await layoutFaults(page), "Library with tag").toEqual([]);
-  const filter = page
-    .getByRole("group", { name: "Target", exact: true })
-    .getByRole("button", { name: "Heart rate", exact: true });
-  await filter.click();
+  await page
+    .getByRole("combobox", { name: "Heart rate" })
+    .selectOption({ label: "With HR" });
   expect(await layoutFaults(page), "Library filtered").toEqual([]);
   const tagged = await cards.count();
   expect(tagged).toBeGreaterThan(0);
   expect(tagged).toBeLessThan(all);
   await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(tagged);
   await page
-    .getByRole("group", { name: "Type", exact: true })
-    .getByRole("button", { name: "Endurance", exact: true })
-    .click();
+    .getByRole("combobox", { name: "Type" })
+    .selectOption({ label: "Endurance" });
   await expect(cards.first()).toBeVisible();
   await expect(page.locator(".wk-grid .wk-heart-rate-tag")).toHaveCount(
     await cards.count(),

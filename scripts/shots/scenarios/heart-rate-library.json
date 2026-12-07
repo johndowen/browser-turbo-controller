@@ -2,7 +2,7 @@
   "steps": [
     { "click": "Workouts" },
     { "shot": "heart-rate-library-tags" },
-    { "click": "Heart rate" },
+    { "select": { "css": "select[aria-label='Heart rate']", "value": "hr" } },
     { "shot": "heart-rate-library-filtered" }
   ]
 }
