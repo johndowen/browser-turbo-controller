@@ -21,12 +21,17 @@ export const neonRideFiles = (
   now: () => number = Date.now,
 ): { rideBlobs: RideBlobs; accountBlobs: AccountBlobs } => {
   let created: Promise<unknown> | undefined;
-  const ready = () =>
-    (created ??= sql`create table if not exists ride_files (
+  const ready = () => {
+    created ??= sql`create table if not exists ride_files (
     pathname text primary key,
     data bytea not null,
     uploaded_at bigint not null
-  )`);
+  )`.catch((error: unknown) => {
+      created = undefined;
+      throw error;
+    });
+    return created;
+  };
   const rideBlobs: RideBlobs = {
     async put(pathname, data) {
       await ready();
