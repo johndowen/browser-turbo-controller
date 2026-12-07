@@ -54,7 +54,6 @@ for (const narrow of [true, false]) {
     const title = card.indexOf("</span>");
     expect(card.indexOf("<dl", title)).toBeGreaterThan(title);
     expect(card).toContain("card__facts");
-    // the menu button overlays the card, so it takes no column of its own
     expect(block(".ride-menu-button")).toContain("position: absolute");
   });
 }
