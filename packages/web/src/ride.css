@@ -845,14 +845,13 @@ button.ride-pill--button {
 }
 
 .ride-live {
-  position: relative;
-  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .ride-live__chart {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: 0.4;
+  width: 100%;
+  height: 9rem;
 }
 .ride-live .ride-grid,
 .ride-live .ride-readouts,

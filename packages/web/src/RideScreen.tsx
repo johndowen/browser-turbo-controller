@@ -1141,26 +1141,6 @@ function RideStatus({
   return (
     <>
       <div className="ride-live">
-        <div
-          className="ride-live__chart"
-          data-testid="ride-live-chart"
-          ref={chartRef}
-        >
-          {state.plan.percent ? (
-            <WorkoutGraph
-              plan={state.plan}
-              percent={state.plan.percent}
-              ftp={state.ftp}
-              ride={{
-                samples: state.samples,
-                playhead: state.workoutSeconds + state.cooldownSeconds,
-              }}
-              compact
-              backdrop
-              fit={chartSize}
-            />
-          ) : null}
-        </div>
         <div className="ride-grid">
           <section aria-label="Ride readouts" className="ride-readouts">
             <PowerDial
@@ -1266,6 +1246,26 @@ function RideStatus({
               lapLeft={timeLeft ?? PLACEHOLDER}
             />
           </section>
+        </div>
+        <div
+          className="ride-live__chart"
+          data-testid="ride-live-chart"
+          ref={chartRef}
+        >
+          {state.plan.percent ? (
+            <WorkoutGraph
+              plan={state.plan}
+              percent={state.plan.percent}
+              ftp={state.ftp}
+              ride={{
+                samples: state.samples,
+                playhead: state.workoutSeconds + state.cooldownSeconds,
+              }}
+              compact
+              backdrop
+              fit={chartSize}
+            />
+          ) : null}
         </div>
       </div>
       <LapsCard
