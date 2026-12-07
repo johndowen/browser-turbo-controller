@@ -15,9 +15,11 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the outbox when the Calendar refreshes
   useEffect(() => {
     if (!accountEnabled()) return;
-    void loadAuth().then((a) => {
-      if (a.user() !== null) setToken(() => () => a.token());
-    });
+    void loadAuth()
+      .then((a) => {
+        if (a.user() !== null) setToken(() => () => a.token());
+      })
+      .catch(() => {});
     void indexedDbDeviceStore<unknown>().then(async (d) =>
       setWaiting(
         new Set((await d.outbox.load("rides.outbox")).map((e) => e.id)),
