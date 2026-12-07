@@ -1089,13 +1089,9 @@ button.ride-pill--button {
 @media (min-width: 1024px) {
   .ride-live .ride-dial {
     width: min(40vw, 20dvh);
-    --dial-digit-size: 5dvh;
   }
   .ride-live .ride-grid9 .ride-pill b {
     font-size: var(--text-xl);
     line-height: 1.1;
-  }
-  .ride-live__chart {
-    height: 5rem;
   }
 }
