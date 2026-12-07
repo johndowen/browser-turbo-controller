@@ -106,7 +106,16 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       return results;
     },
     delete: (id) => engine.delete(id),
-    sync: () => engine.sync(),
+    async sync() {
+      await engine.sync();
+      const held = new Set(await options.files.ids());
+      const missing = (await engine.list()).filter(
+        (r) => !r.summary && held.has(r.id),
+      );
+      if (missing.length === 0) return;
+      for (const r of missing) await finish(r.id);
+      await engine.sync();
+    },
     reachedAccount: (id) => engine.isConfirmed(id),
   };
 };
