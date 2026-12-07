@@ -147,9 +147,13 @@ export async function handleFitness(
     return { status: 400, body: { error: "Bad date range." } };
   await fillOnFirstUse(deps, identity.userId, request.now);
   const rows = await deps.daily.range(identity.userId, from, to);
-  const planRows = deps.plans ? await deps.plans.list(identity.userId) : [];
   const projected = deps.plans
-    ? await projectThisWeek(deps.daily, identity.userId, planRows, request.now)
+    ? await projectThisWeek(
+        deps.daily,
+        identity.userId,
+        await deps.plans.list(identity.userId),
+        request.now,
+      )
     : null;
   return {
     status: 200,
@@ -219,13 +223,10 @@ export async function projectThisWeek(
   const rows = await daily.range(userId, "0000-01-01", today);
   const last = rows[rows.length - 1];
   if (!last) return null;
-  const loads = new Map<string, number>();
+  const loads = new Map<string, number>([[last.day, last.load]]);
   let riddenLoad = 0;
   let plannedLoad = 0;
-  for (const r of rows) {
-    if (r.day >= last.day) loads.set(r.day, r.load);
-    if (r.day >= monday) riddenLoad += r.load;
-  }
+  for (const r of rows) if (r.day >= monday) riddenLoad += r.load;
   const rodeToday = (day: string) => (loads.get(day) ?? 0) > 0;
   for (const p of plans) {
     if (p.date < today || p.date > sunday || rodeToday(p.date)) continue;
