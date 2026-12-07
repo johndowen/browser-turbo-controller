@@ -1081,7 +1081,7 @@ button.ride-pill--button {
 .ride-live .ride-dial {
   width: min(86vw, 680px, 24dvh);
   margin: 0 auto;
-  --dial-digit-size: 10dvh;
+  --dial-digit-size: 5.5dvh;
 }
 .ride-live .ride-dial-unit,
 .ride-live .ride-dial-target {
