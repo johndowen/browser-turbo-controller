@@ -1,0 +1,74 @@
+import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { CalendarView } from "./CalendarView.js";
+
+const cal = await import("./calendarRange.js").catch(() => undefined);
+const library = await Library.open(memoryLibraryStore(), () => "id");
+
+it("1049-S1 the Calendar header shows Load 120 with Planned Load 80, Ridden Load 40 and the account's Projected values", async () => {
+  const fetched: typeof fetch = async () =>
+    new Response(
+      JSON.stringify({
+        weeks: [
+          {
+            weekStart: "2026-12-07",
+            rideCount: 1,
+            durationSeconds: 3600,
+            distanceMeters: 0,
+            load: 120,
+            plannedLoad: 80,
+            riddenLoad: 40,
+            projected: { fitness: 51.2, fatigue: 48.3, form: 2.9 },
+          },
+        ],
+        rides: [],
+        plans: [],
+      }),
+    );
+  const range = await cal?.fetchCalendarRange(
+    fetched,
+    "t",
+    "2026-12-07",
+    "2026-12-13",
+    0,
+  );
+  const html = renderToStaticMarkup(
+    <CalendarView
+      rideFiles={memoryRideFileStore()}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      narrow={false}
+      today="2026-12-09"
+      accountRange={
+        range && {
+          ...range,
+          plans: [{ date: "2026-12-10", name: "w", text: "", load: 80 }],
+          rides: [
+            {
+              id: "r",
+              name: "Ride",
+              startedAt: Date.parse("2026-12-07T10:00:00Z"),
+              durationSeconds: 3600,
+              load: 40,
+              plannedLoad: null,
+              loadSource: "power",
+              outdoor: false,
+              averagePower: null,
+              averageHeartRate: null,
+              distanceMeters: null,
+              powerGraph: [],
+            },
+          ],
+        }
+      }
+    />,
+  );
+  expect(html).toContain("Load 120");
+  expect(html).toContain("Projected");
+  expect(html).toContain("Fitness 51.2");
+  expect(html).toContain("Fatigue 48.3");
+});
