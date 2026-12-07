@@ -44,7 +44,9 @@ export function ControlBar(p: ControlBarProps) {
       className={`control-bar control-bar--${p.dock}`}
       aria-label="Ride controls"
     >
-      <div className="control-bar__row">
+      <div
+        className={`control-bar__row${bpm || typeof p.freeRideWatts === "number" ? " control-bar__row--wide" : ""}`}
+      >
         <Button
           compact
           ref={handle}
@@ -72,7 +74,7 @@ export function ControlBar(p: ControlBarProps) {
           }}
         >
           <Icon name="grip" />
-          <span>Move controls</span>
+          <span className="control-bar__label">Move controls</span>
         </Button>
         <Button
           variant="primary"
@@ -81,7 +83,9 @@ export function ControlBar(p: ControlBarProps) {
           onClick={p.onToggle}
         >
           <Icon name={p.paused ? "play" : "pause"} />
-          {p.paused ? "Resume" : "Pause"}
+          <span className="control-bar__label">
+            {p.paused ? "Resume" : "Pause"}
+          </span>
         </Button>
         {typeof p.freeRideWatts === "number" ? (
           <section className="control-bar__free-ride" aria-label="Target power">
@@ -135,23 +139,24 @@ export function ControlBar(p: ControlBarProps) {
         )}
         <Button disabled={p.over} onClick={p.onSkip}>
           <Icon name="skip" />
-          Skip step
+          <span className="control-bar__label">Skip step</span>
         </Button>
         <Button disabled={p.over} onClick={p.onLap}>
           <Icon name="lap" />
-          Lap
+          <span className="control-bar__label">Lap</span>
         </Button>
         <Button disabled={p.over} onClick={p.onFinish}>
           <Icon name="finish" />
-          Finish
+          <span className="control-bar__label">Finish</span>
         </Button>
+        <hr className="control-bar__divider" />
         <Button
           variant="danger"
           disabled={p.discardDisabled}
           onClick={p.onDiscard}
         >
           <Icon name="trash" />
-          Discard…
+          <span className="control-bar__label">Discard…</span>
         </Button>
       </div>
       {p.extra ? <div className="control-bar__pair">{p.extra}</div> : null}
