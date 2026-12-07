@@ -1,4 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
+import { listRides } from "../../packages/core/src/analysis.js";
 import type { Auth } from "./auth.js";
 import type { RideBlobs } from "./rides.js";
 import { MAX_FUTURE_MS, type Reply } from "./workouts.js";
@@ -98,6 +99,48 @@ const nextSeq = async (db: RideRecordsDb, userId: string) =>
   (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
   1;
 
+const MAX_BACKFILL = 10;
+
+async function backfillSummaries(
+  db: RideRecordsDb,
+  blobs: RideBlobs,
+  userId: string,
+  rows: RideRecord[],
+): Promise<RideRecord[]> {
+  let seq = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
+  let tried = 0;
+  const out = [...rows];
+  for (const [i, row] of rows.entries()) {
+    if (tried >= MAX_BACKFILL) break;
+    if (row.deleted || row.summary) continue;
+    tried += 1;
+    try {
+      const file = await blobs.get(row.pointer);
+      if (!file) continue;
+      const lines = JSON.parse(gunzipSync(file).toString("utf8")) as string[];
+      const found = (
+        await listRides({
+          ids: async () => [row.id],
+          read: async () => lines,
+          file: () => ({ append() {}, lines: () => lines, clear() {} }),
+        })
+      )[0];
+      if (!found) continue;
+      const { id: _id, ...rest } = found;
+      if (!validSummary(rest)) continue;
+      const saved: RideRecord = {
+        ...row,
+        summary: keep(rest),
+        version: row.version + 1,
+        seq: ++seq,
+      };
+      await db.putRecord(userId, saved);
+      out[i] = saved;
+    } catch {}
+  }
+  return out;
+}
+
 export async function handleRideRecords(
   request: {
     method: string;
@@ -116,7 +159,12 @@ export async function handleRideRecords(
   try {
     if (request.method === "GET") {
       if (request.query.id === undefined) {
-        const rows = await deps.db.listRecords(userId);
+        const rows = await backfillSummaries(
+          deps.db,
+          deps.blobs,
+          userId,
+          await deps.db.listRecords(userId),
+        );
         const cursor = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
         const since =
           request.query.since === undefined
