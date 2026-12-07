@@ -64,32 +64,34 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
     .filter({ hasText: "Planned hour" })
     .click();
   await page.getByRole("button", { name: "Plan", exact: true }).click();
-  await page.getByLabel("Plan for", { exact: true }).fill("2026-11-12");
+  await page.getByLabel("Plan for", { exact: true }).fill("2026-11-16");
   await page
     .getByRole("button", { name: "Add to Calendar", exact: true })
     .click();
   await expect(
     page.getByRole("region", { name: "Workout detail" }),
-  ).toContainText('Planned "Planned hour" for 2026-11-12');
+  ).toContainText('Planned "Planned hour" for 2026-11-16');
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
     .click();
+  await page.getByRole("button", { name: "Plan ahead" }).click();
   const day = page
-    .locator(".calendar-day")
+    .locator(".plan-day")
     .filter({ has: page.getByText("Planned hour", { exact: true }) });
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
-    "2026-11-12",
+    "2026-11-16",
   );
-  await day.getByLabel("Move to", { exact: true }).fill("2026-11-13");
+  await day.getByLabel("Move to", { exact: true }).fill("2026-11-17");
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
-    "2026-11-13",
+    "2026-11-17",
   );
   await page.reload();
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
     .click();
+  await page.getByRole("button", { name: "Plan ahead" }).click();
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
-    "2026-11-13",
+    "2026-11-17",
   );
   await day.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(day).toHaveCount(0);

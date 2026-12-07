@@ -116,7 +116,10 @@ for (const theme of ["Dark", "Light"] as const) {
         await planAhead.click();
         await expect(planAhead).toHaveAttribute("aria-expanded", "true");
       }
-      for (const day of ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"]) {
+      const days = narrow
+        ? ["Mon, Nov 16", "Tue, Nov 17", "Wed, Nov 18"]
+        : ["Thu, Nov 12", "Fri, Nov 13", "Sat, Nov 14"];
+      for (const day of days) {
         if (!narrow) {
           await page
             .locator(".calendar-day")
