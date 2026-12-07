@@ -1,8 +1,24 @@
 import type { RideSummary } from "@turbo/core";
-import { type ReactNode, useEffect, useRef } from "react";
-import { Icon } from "./icons.js";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { Icon, type IconName } from "./icons.js";
 import type { RideAction, RideActionMessage } from "./rideActions.js";
 import "./rideMenu.css";
+
+const ICONS: Record<RideAction["key"], IconName> = {
+  open: "open",
+  download: "download",
+  upload: "upload",
+  uploaded: "check",
+  strava: "external",
+  delete: "trash",
+};
 
 export function RideMenuMessage({ message }: { message: RideActionMessage }) {
   return (
@@ -34,6 +50,7 @@ export function RideMenu({
   const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
+  const [placed, setPlaced] = useState(false);
   const close = useRef(onOpenChange);
   close.current = onOpenChange;
 
@@ -46,20 +63,65 @@ export function RideMenu({
 
   useEffect(() => {
     if (open) {
-      wasOpen.current = true;
-      menu.current
-        ?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')
-        ?.focus();
+      if (placed && !wasOpen.current) {
+        wasOpen.current = true;
+        menu.current
+          ?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')
+          ?.focus({ preventScroll: true });
+      }
     } else if (wasOpen.current) {
       wasOpen.current = false;
       trigger.current?.focus();
     }
+  }, [open, placed]);
+
+  const reposition = useRef(() => {});
+  reposition.current = () => {
+    const button =
+      root.current?.querySelector<HTMLElement>(".ride-menu-button");
+    const el = menu.current;
+    if (!button || !el) return;
+    const b = button.getBoundingClientRect();
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const gap = 8;
+    const left = Math.max(
+      gap,
+      Math.min(b.right - w, window.innerWidth - w - gap),
+    );
+    const below = b.bottom + 4;
+    const top =
+      below + h > window.innerHeight - gap && b.top - 4 - h >= gap
+        ? b.top - 4 - h
+        : Math.max(gap, Math.min(below, window.innerHeight - h - gap));
+    el.style.setProperty("--menu-top", `${top}px`);
+    el.style.setProperty("--menu-left", `${left}px`);
+    setPlaced(true);
+  };
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlaced(false);
+      return;
+    }
+    reposition.current();
+    const again = () => reposition.current();
+    window.addEventListener("resize", again);
+    window.addEventListener("scroll", again, true);
+    return () => {
+      window.removeEventListener("resize", again);
+      window.removeEventListener("scroll", again, true);
+    };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Node && !root.current?.contains(e.target))
+      if (
+        e.target instanceof Node &&
+        !root.current?.contains(e.target) &&
+        !menu.current?.contains(e.target)
+      )
         close.current(false);
     };
     document.addEventListener("pointerdown", outside);
@@ -103,57 +165,63 @@ export function RideMenu({
           open ? onOpenChange(false) : openFrom(e.currentTarget)
         }
       >
-        <Icon name="menu" />
+        <Icon name="more" />
       </button>
-      {open ? (
-        <div
-          ref={menu}
-          className="ride-menu"
-          role="menu"
-          aria-label={`Actions for ${ride.name}`}
-          onKeyDown={onKeyDown}
-        >
-          {actions.map((a) =>
-            a.kind === "button" ? (
-              <button
-                key={a.key}
-                type="button"
-                role="menuitem"
-                disabled={a.disabled}
-                className={a.apart ? "ride-menu__apart" : undefined}
-                onClick={() => {
-                  if (a.key === "open" || a.key === "delete")
-                    onOpenChange(false);
-                  a.run();
-                }}
-              >
-                {a.label}
-              </button>
-            ) : a.kind === "link" ? (
-              <a
-                key={a.key}
-                role="menuitem"
-                href={a.href}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => onOpenChange(false)}
-              >
-                {a.label}
-              </a>
-            ) : (
-              <span
-                key={a.key}
-                role="menuitem"
-                aria-disabled="true"
-                tabIndex={-1}
-              >
-                <Icon name="check" /> {a.label}
-              </span>
-            ),
-          )}
-          {message ? <RideMenuMessage message={message} /> : null}
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div
+              ref={menu}
+              className={placed ? "ride-menu" : "ride-menu ride-menu--pending"}
+              role="menu"
+              aria-label={`Actions for ${ride.name}`}
+              onKeyDown={onKeyDown}
+            >
+              {actions.map((a) =>
+                a.kind === "button" ? (
+                  <button
+                    key={a.key}
+                    type="button"
+                    role="menuitem"
+                    disabled={a.disabled}
+                    className={a.apart ? "ride-menu__apart" : undefined}
+                    onClick={() => {
+                      if (a.key === "open" || a.key === "delete")
+                        onOpenChange(false);
+                      a.run();
+                    }}
+                  >
+                    <Icon name={ICONS[a.key]} />
+                    {a.label}
+                  </button>
+                ) : a.kind === "link" ? (
+                  <a
+                    key={a.key}
+                    role="menuitem"
+                    href={a.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <Icon name={ICONS[a.key]} />
+                    {a.label}
+                  </a>
+                ) : (
+                  <span
+                    key={a.key}
+                    role="menuitem"
+                    aria-disabled="true"
+                    tabIndex={-1}
+                  >
+                    <Icon name="check" />
+                    {a.label}
+                  </span>
+                ),
+              )}
+              {message ? <RideMenuMessage message={message} /> : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

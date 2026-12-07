@@ -31,6 +31,11 @@ export type IconName =
   | "warning"
   | "remote"
   | "menu"
+  | "more"
+  | "download"
+  | "upload"
+  | "external"
+  | "open"
   | "user";
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -41,6 +46,11 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  more: <path d="M12 5h.01M12 12h.01M12 19h.01" />,
+  download: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
+  upload: <path d="M12 16V5M7 9l5-5 5 5M5 20h14" />,
+  external: <path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" />,
+  open: <path d="M5 12h14M13 6l6 6-6 6" />,
   workouts: <path d="M3 12h3l2-6 4 12 3-9 2 3h4" />,
   calendar: (
     <>
