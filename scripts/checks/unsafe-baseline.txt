@@ -297,8 +297,6 @@ packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.fi
 packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.find((w) => w.weekStart === "2026-11-02")!;
 packages/core/src/trainingCalendar.test.ts | non-null | const week = tc.weeks.find((w) => w.weekStart === "2026-11-09")!;
 packages/core/src/trainingCalendar.test.ts | non-null | expect(done.fitness!.fitness).toBe(
-packages/core/src/trainingCalendar.test.ts | non-null | expect(first.days[3]!.status).toBe("planned");
-packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.horizon[1]!.projection).toBeNull();
 packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.links[0]!.rides.map((r) => r.id)).toEqual(["a", "b"]);
 packages/core/src/trainingCalendar.test.ts | non-null | expect(tc.projections.at(-1)!.weekStart).toBe("2026-10-12");
 packages/core/src/trainingCalendar.test.ts | non-null | expect(week.days[2]!.rides.map((r) => r.id)).toEqual(["c"]);

@@ -29,14 +29,14 @@ describe("screens show what the Training Calendar module returns", () => {
   it("shows the weekly plan summary and the percent achieved from the module", async () => {
     const library = await Library.open(memoryLibraryStore(), () => "id");
     await library.setFtp(200);
-    await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
-    await library.planWorkout("2030-01-14", "Later", "-30m 100%");
-    const rides = [ride(10, (library.plans[0]?.load ?? 0) * 0.5)];
+    await library.planWorkout("2030-01-14", "Steady", "-60m 100%");
+    await library.planWorkout("2030-01-17", "Later", "-30m 100%");
+    const rides = [ride(14, (library.plans[0]?.load ?? 0) * 0.5)];
     const tc = trainingCalendar({
       rides,
       plans: library.plans,
       today,
-      horizonWeeks: 4,
+      horizonWeeks: 3,
     });
     const html = renderToStaticMarkup(
       <PlanningCalendar
@@ -56,7 +56,7 @@ describe("screens show what the Training Calendar module returns", () => {
     expect(text).toContain(`Ridden Load ${Math.round(week?.riddenLoad ?? 0)}`);
     expect(text).toContain(`Fitness ${week?.projected?.fitness.toFixed(1)}`);
     expect(text).toContain("50% of plan");
-    expect(tc.horizon[0]?.days[3]?.percent).toBeCloseTo(50);
+    expect(tc.horizon[0]?.days[0]?.percent).toBeCloseTo(50);
   });
 
   it("labels a week Projected from the module's flag", () => {
