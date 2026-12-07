@@ -90,17 +90,6 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
 }
-.calendar-sync-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-}
-.calendar-sync-option {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  gap: var(--space-2);
-}
 .calendar-sync-note {
   margin: var(--space-2) 0 0;
   overflow-wrap: anywhere;
@@ -110,26 +99,6 @@
   height: auto;
   margin-bottom: var(--space-1);
   border-radius: var(--radius-sm);
-}
-.calendar-summary {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-.calendar-summary h3 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-.calendar-summary p {
-  margin: 0;
-}
-.calendar-summary__load b {
-  font-size: var(--text-xl, 1.5rem);
-}
-.calendar-summary__facts {
-  color: var(--color-muted);
 }
 .calendar-weeks__note {
   text-align: center;
@@ -157,4 +126,13 @@
 
 .day-menu[open] > button {
   width: 100%;
+}
+.calendar-sync-panel .filter-bar {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  margin: 0;
+}
+.calendar-sync-panel .filter-bar .chip {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
 }

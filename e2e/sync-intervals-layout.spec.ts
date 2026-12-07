@@ -22,19 +22,16 @@ async function openSyncForm(page: Page, requests: string[]) {
   await page.getByLabel("API key").fill("secret");
   await page.getByRole("button", { name: "Save intervals.icu" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
-  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   const form = page.getByRole("region", { name: "Sync from intervals.icu" });
   await expect(form).toBeVisible();
   return form;
 }
 
 async function setTheme(page: Page, theme: "Dark" | "Light") {
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   const radio = page.getByRole("radio", { name: theme, exact: true });
   if (!(await radio.isVisible()))
     await page.locator("summary", { hasText: "Appearance" }).click();
   await radio.click();
-  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
 }
 
 for (const theme of ["Dark", "Light"] as const) {
@@ -49,7 +46,7 @@ for (const theme of ["Dark", "Light"] as const) {
     const sync = form.getByRole("button", { name: "Sync from intervals.icu" });
     const options = ["6 weeks", "This season", "Since start"];
     for (const name of options)
-      await expect(form.getByRole("radio", { name })).toBeVisible();
+      await expect(form.getByRole("button", { name })).toBeVisible();
     await expect(sync).toBeVisible();
     await expect(form.getByLabel("From")).toHaveCount(0);
     await expect(form.locator('input[type="date"]')).toHaveCount(0);
@@ -82,21 +79,17 @@ for (const theme of ["Dark", "Light"] as const) {
     }, width);
     expect(faults).toEqual([]);
 
-    const sixWeeks = form.getByRole("radio", { name: "6 weeks" });
-    await expect(sixWeeks).toBeChecked();
+    const sixWeeks = form.getByRole("button", { name: "6 weeks" });
+    await expect(sixWeeks).toHaveAttribute("aria-pressed", "true");
     await expect(form.getByText(/large range/)).toHaveCount(0);
-    await sixWeeks.focus();
-    await page.keyboard.press("Tab");
-    await expect(sync).toBeFocused();
-    await sixWeeks.focus();
-    await page.keyboard.press("ArrowRight");
+    await form.getByRole("button", { name: "This season" }).click();
     await expect(
-      form.getByRole("radio", { name: "This season" }),
-    ).toBeChecked();
-    await page.keyboard.press("ArrowRight");
+      form.getByRole("button", { name: "This season" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await form.getByRole("button", { name: "Since start" }).click();
     await expect(
-      form.getByRole("radio", { name: "Since start" }),
-    ).toBeChecked();
+      form.getByRole("button", { name: "Since start" }),
+    ).toHaveAttribute("aria-pressed", "true");
     if (width >= 600) {
       const tops = await Promise.all(
         [sixWeeks, sync].map((l) =>

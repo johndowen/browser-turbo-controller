@@ -11,7 +11,7 @@ import {
   syncRangeFor,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Dialog } from "./components.js";
+import { Button, Card, Dialog, FilterBar } from "./components.js";
 import { useBack } from "./confirm.js";
 import { syncIntervalsThroughRides } from "./ridesSync.js";
 import { BrowserStorageError, getFromIntervals } from "./storage.js";
@@ -159,24 +159,18 @@ export function SyncIntervals({
   return (
     <section className="calendar-sync" aria-label="Sync from intervals.icu">
       <Card className="calendar-sync-panel">
-        <div
-          className="calendar-sync-options"
-          role="radiogroup"
-          aria-label="Date range"
-        >
-          {RANGE_OPTIONS.map(([o, label]) => (
-            <label key={o} className="calendar-sync-option">
-              <input
-                type="radio"
-                name="sync-range"
-                checked={option === o}
-                disabled={running}
-                onChange={() => setOption(o)}
-              />{" "}
-              {label}
-            </label>
-          ))}
-        </div>
+        <FilterBar
+          label="Date range"
+          value={option}
+          onChange={(o) => {
+            if (!running) setOption(o);
+          }}
+          options={RANGE_OPTIONS.map(([value, label]) => ({
+            value,
+            label,
+            disabled: running,
+          }))}
+        />
         <div className="calendar-sync-controls">
           <Button
             disabled={running}

@@ -23,12 +23,11 @@ import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
-import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
+import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import { rideListCache } from "./rideListStorage.js";
-import { SyncIntervals } from "./SyncIntervals.js";
 import { shownError } from "./storage.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
@@ -157,8 +156,6 @@ export function CalendarView({
     today,
     start,
   });
-  const thisWeek = weeks[0];
-  const rideCount = thisWeek?.rideCount ?? 0;
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   return (
     <section className="calendar">
@@ -200,12 +197,6 @@ export function CalendarView({
         />
       ) : (
         <>
-          <SyncIntervals
-            rideFiles={rideFiles}
-            library={library}
-            onSynced={() => setVersion((v) => v + 1)}
-            onOpenSettings={onOpenSettings}
-          />
           {error ? <p role="alert">{error}</p> : null}
           <PlanningCalendar
             key={planKey}
@@ -217,7 +208,7 @@ export function CalendarView({
             onOpenSettings={onOpenSettings}
             onChange={() => setVersion((v) => v + 1)}
           />
-          {rides && rides.length === 0 ? (
+          {rides?.length === 0 ? (
             <EmptyCalendar
               onRide={onStartRide}
               onPlan={() => {
@@ -226,140 +217,147 @@ export function CalendarView({
               }}
             />
           ) : null}
-          <section className="calendar-summary" aria-label="This week">
-            <h3>This week</h3>
-            <p className="calendar-summary__load">
-              Load <b>{Math.round(thisWeek?.load ?? 0)}</b>
+          {rides === null && !error ? (
+            <p role="status" className="calendar-loading">
+              Loading your Rides…
             </p>
-            <p className="calendar-summary__facts">
-              {rideCount} {rideCount === 1 ? "Ride" : "Rides"} ·{" "}
-              {formatDuration(thisWeek?.durationSeconds ?? 0)}
-            </p>
-          </section>
-          <WeeksScroller
-            weeks={weeks}
-            renderWeek={(w) => {
-              const weekPlan = projectionByWeek.get(w.weekStart);
-              return (
-                <div className="calendar-week" key={w.weekStart}>
-                  <header className="calendar-week-total">
-                    <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
-                    <span>{formatDuration(w.durationSeconds)}</span>
-                    <span>
-                      {w.rideCount > 0 && w.distanceMeters === 0
-                        ? "–"
-                        : km(w.distanceMeters)}
-                    </span>
-                    <span>Load {Math.round(w.load)}</span>
-                    <WeekFitnessValues fitness={w.fitness} />
-                  </header>
-                  {weekPlan && weekPlan.plannedLoad > 0 ? (
-                    <WeekPlanSummary
-                      week={weekPlan}
-                      projected={w.isProjected}
-                    />
-                  ) : null}
-                  {w.rideCount === 0 ? (
-                    <p className="calendar-empty">No Rides this week.</p>
-                  ) : null}
-                  <div className="calendar-days">
-                    {(narrow
-                      ? w.days.filter((d) => d.date <= today).reverse()
-                      : w.days
-                    ).map((d) => (
-                      <div
-                        className={
-                          d.rides.length || canPlanDay(d, today)
-                            ? "calendar-day"
-                            : "calendar-day calendar-day-empty"
-                        }
-                        key={d.date}
-                      >
-                        <div className="calendar-day-name">
-                          {dayLabel(d.date)}
+          ) : (
+            <WeeksScroller
+              weeks={weeks}
+              renderWeek={(w) => {
+                const weekPlan = projectionByWeek.get(w.weekStart);
+                return (
+                  <div className="calendar-week" key={w.weekStart}>
+                    <header className="calendar-week-total">
+                      <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
+                      <span>{formatDuration(w.durationSeconds)}</span>
+                      <span>
+                        {w.rideCount > 0 && w.distanceMeters === 0
+                          ? "–"
+                          : km(w.distanceMeters)}
+                      </span>
+                      <span>Load {Math.round(w.load)}</span>
+                      {weekPlan && weekPlan.plannedLoad > 0 ? (
+                        <WeekPlanLoads week={weekPlan} />
+                      ) : null}
+                      <WeekFitnessValues fitness={w.fitness} />
+                      {!w.fitness &&
+                      weekPlan?.projected &&
+                      weekPlan.plannedLoad > 0 ? (
+                        <span>
+                          <i className="plan-projected">Projected </i>
+                          Fitness {oneDecimal(weekPlan.projected.fitness)} ·
+                          Fatigue {oneDecimal(weekPlan.projected.fatigue)} ·
+                          Form {signed(weekPlan.projected.form)}
+                        </span>
+                      ) : null}
+                    </header>
+                    {w.rideCount === 0 ? (
+                      <p className="calendar-empty">No Rides this week.</p>
+                    ) : null}
+                    <div className="calendar-days">
+                      {(narrow
+                        ? w.days.filter((d) => d.date <= today).reverse()
+                        : w.days
+                      ).map((d) => (
+                        <div
+                          className={
+                            d.rides.length || canPlanDay(d, today)
+                              ? "calendar-day"
+                              : "calendar-day calendar-day-empty"
+                          }
+                          key={d.date}
+                        >
+                          <div className="calendar-day-name">
+                            {dayLabel(d.date)}
+                          </div>
+                          {d.status === "not ridden" ? (
+                            <NotRiddenCard name={d.plan?.name ?? ""} />
+                          ) : null}
+                          <DayMenu
+                            label={dayLabel(d.date)}
+                            canPlan={canPlanDay(d, today)}
+                            onPlan={() => {
+                              setPlanDate(d.date);
+                              setPlanKey((k) => k + 1);
+                            }}
+                            rideFiles={rideFiles}
+                            library={library}
+                            onImported={() => setVersion((v) => v + 1)}
+                            onError={(m) => setError(m)}
+                          />
+                          {(narrow
+                            ? [...d.rides].sort(
+                                (a, b) => b.startedAt - a.startedAt,
+                              )
+                            : d.rides
+                          ).map((r) => {
+                            const { actions, message } = actionsFor(
+                              r,
+                              () => void show(r.id),
+                              () => void remove(r),
+                            );
+                            return (
+                              <RideMenu
+                                key={r.id}
+                                ride={r}
+                                open={menuRide === r.id}
+                                onOpenChange={(o) =>
+                                  setMenuRide(o ? r.id : null)
+                                }
+                                actions={actions}
+                                message={message}
+                                card={(openMenu) => (
+                                  <Card compact onSelect={openMenu}>
+                                    <b>{r.name}</b>
+                                    {percentText(d) ? (
+                                      <span className="calendar-achieved">
+                                        {percentText(d)}
+                                      </span>
+                                    ) : null}
+                                    {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                    <PowerGraph ride={r} />
+                                    <dl className="card__facts">
+                                      <dt>Time</dt>
+                                      <dd>
+                                        {formatDuration(r.durationSeconds)}
+                                      </dd>
+                                      <dt>Distance</dt>
+                                      <dd>{km(r.distanceMeters)}</dd>
+                                      <dt>Avg power</dt>
+                                      <dd>
+                                        {r.averagePower === null
+                                          ? "–"
+                                          : `${num(r.averagePower)} W`}
+                                      </dd>
+                                      <dt>Avg HR</dt>
+                                      <dd>
+                                        {r.averageHeartRate === null
+                                          ? "–"
+                                          : `${num(r.averageHeartRate)} bpm`}
+                                      </dd>
+                                      <dt>Load</dt>
+                                      <dd>
+                                        {r.loadSource === "none"
+                                          ? "–"
+                                          : num(r.load)}
+                                      </dd>
+                                      <dt>Load source</dt>
+                                      <dd>{loadSourceText(r.loadSource)}</dd>
+                                    </dl>
+                                  </Card>
+                                )}
+                              />
+                            );
+                          })}
                         </div>
-                        {d.status === "not ridden" ? (
-                          <NotRiddenCard name={d.plan?.name ?? ""} />
-                        ) : null}
-                        <DayMenu
-                          label={dayLabel(d.date)}
-                          canPlan={canPlanDay(d, today)}
-                          onPlan={() => {
-                            setPlanDate(d.date);
-                            setPlanKey((k) => k + 1);
-                          }}
-                          rideFiles={rideFiles}
-                          library={library}
-                          onImported={() => setVersion((v) => v + 1)}
-                          onError={(m) => setError(m)}
-                        />
-                        {(narrow
-                          ? [...d.rides].sort(
-                              (a, b) => b.startedAt - a.startedAt,
-                            )
-                          : d.rides
-                        ).map((r) => {
-                          const { actions, message } = actionsFor(
-                            r,
-                            () => void show(r.id),
-                            () => void remove(r),
-                          );
-                          return (
-                            <RideMenu
-                              key={r.id}
-                              ride={r}
-                              open={menuRide === r.id}
-                              onOpenChange={(o) => setMenuRide(o ? r.id : null)}
-                              actions={actions}
-                              message={message}
-                              card={(openMenu) => (
-                                <Card compact onSelect={openMenu}>
-                                  <b>{r.name}</b>
-                                  {percentText(d) ? (
-                                    <span className="calendar-achieved">
-                                      {percentText(d)}
-                                    </span>
-                                  ) : null}
-                                  {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                                  <PowerGraph ride={r} />
-                                  <dl className="card__facts">
-                                    <dt>Time</dt>
-                                    <dd>{formatDuration(r.durationSeconds)}</dd>
-                                    <dt>Distance</dt>
-                                    <dd>{km(r.distanceMeters)}</dd>
-                                    <dt>Avg power</dt>
-                                    <dd>
-                                      {r.averagePower === null
-                                        ? "–"
-                                        : `${num(r.averagePower)} W`}
-                                    </dd>
-                                    <dt>Avg HR</dt>
-                                    <dd>
-                                      {r.averageHeartRate === null
-                                        ? "–"
-                                        : `${num(r.averageHeartRate)} bpm`}
-                                    </dd>
-                                    <dt>Load</dt>
-                                    <dd>
-                                      {r.loadSource === "none"
-                                        ? "–"
-                                        : num(r.load)}
-                                    </dd>
-                                    <dt>Load source</dt>
-                                    <dd>{loadSourceText(r.loadSource)}</dd>
-                                  </dl>
-                                </Card>
-                              )}
-                            />
-                          );
-                        })}
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            }}
-          />
+                );
+              }}
+            />
+          )}
         </>
       )}
     </section>

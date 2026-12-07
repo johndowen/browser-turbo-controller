@@ -24,7 +24,6 @@ async function openCalendar(
   await page.getByLabel("API key").fill("secret");
   await page.getByRole("button", { name: "Save intervals.icu" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
-  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
 }
 
 const syncButton = (page: Page) =>
