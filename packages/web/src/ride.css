@@ -936,8 +936,8 @@ button.ride-pill--button {
   box-sizing: border-box;
   padding: var(--space-2) var(--space-3);
   background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-tile);
   opacity: 0.9;
   pointer-events: none;
 }
@@ -1145,8 +1145,8 @@ button.ride-pill--button {
   padding: var(--space-1) var(--space-2);
   text-align: center;
   background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-tile);
 }
 .ride-live .ride-grid9 > :nth-child(4):nth-last-child(2),
 .ride-live .ride-grid9 > :nth-child(5):last-child {
@@ -1338,4 +1338,35 @@ button.ride-pill--button {
 }
 .ride-back {
   margin-right: var(--space-3);
+}
+
+.control-bar__row {
+  justify-content: flex-start;
+}
+.control-bar__row .control-bar__intensity {
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 var(--space-1);
+  background: var(--color-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-button);
+}
+.control-bar__row .control-bar__intensity button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.control-bar__row .control-bar__finish {
+  margin-inline-start: auto;
+  background: var(--color-finish-fill);
+  border-color: var(--color-success);
+  color: var(--color-finish-text);
+}
+.control-bar__row .control-bar__discard {
+  width: 56px;
+  height: 56px;
+  margin-inline-start: var(--space-2);
+  padding: 0;
+  background: var(--color-discard-fill);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }

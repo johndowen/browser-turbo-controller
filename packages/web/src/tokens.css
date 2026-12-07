@@ -25,6 +25,8 @@
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 22px;
+  --radius-button: 14px;
+  --radius-tile: 16px;
   --radius-pill: 999px;
 
   --motion-fast: 120ms;
@@ -43,6 +45,11 @@
   --color-bg: #0f1115;
   --color-card: #171a23;
   --color-border: #6a748a;
+  --color-border-subtle: #2b3142;
+  --color-surface-raised: #1f2430;
+  --color-finish-fill: #14301f;
+  --color-finish-text: #a8f0bb;
+  --color-discard-fill: #3a1a1c;
   --color-text: #e8eaf0;
   --color-muted: #9aa1b4;
   --color-accent: #7c9cff;
@@ -74,6 +81,11 @@
   --color-bg: #f6f7fa;
   --color-card: #ffffff;
   --color-border: #7a8396;
+  --color-border-subtle: #d3d8e3;
+  --color-surface-raised: #eef0f6;
+  --color-finish-fill: #dff3e3;
+  --color-finish-text: #145221;
+  --color-discard-fill: #fbe3e1;
   --color-text: #1a1d26;
   --color-muted: #545d70;
   --color-accent: #2849c9;

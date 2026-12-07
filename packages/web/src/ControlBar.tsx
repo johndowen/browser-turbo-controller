@@ -113,8 +113,10 @@ export function ControlBar(p: ControlBarProps) {
             ))}
           </section>
         ) : (
+          // biome-ignore lint/a11y/useSemanticElements: rideLayout.test pins the section element
           <section
             className="control-bar__intensity"
+            role="group"
             aria-label={bpm ? "Target heart rate" : "Intensity"}
           >
             <Button disabled={p.over || p.lowerDisabled} onClick={p.onLower}>
@@ -145,13 +147,18 @@ export function ControlBar(p: ControlBarProps) {
           <Icon name="lap" />
           <span className="control-bar__label">Lap</span>
         </Button>
-        <Button disabled={p.over} onClick={p.onFinish}>
+        <Button
+          className="control-bar__finish"
+          disabled={p.over}
+          onClick={p.onFinish}
+        >
           <Icon name="finish" />
           <span className="control-bar__label">Finish</span>
         </Button>
         <hr className="control-bar__divider" />
         <Button
           variant="danger"
+          className="control-bar__discard"
           disabled={p.discardDisabled}
           onClick={p.onDiscard}
         >
