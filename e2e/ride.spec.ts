@@ -46,7 +46,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
   ).toContainText("Current Lap · 2 of 3");
-  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("30:00");
+  await expect(page.getByLabel("Lap left")).toHaveText("30:00");
   await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
   await expect(
@@ -353,7 +353,7 @@ test("the active Lap's Duration counts down with the Current Lap card, holds whi
   await startPedalling(page);
   await page.clock.fastForward("05:00");
   await expect(activeDuration).toHaveText("15:00");
-  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("15:00");
+  await expect(page.getByLabel("Lap left")).toHaveText("15:00");
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await page.clock.fastForward("01:00");
   await expect(activeDuration).toHaveText("15:00");
@@ -363,7 +363,7 @@ test("the active Lap's Duration counts down with the Current Lap card, holds whi
     page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
   ).toContainText("Main set");
   await expect(activeDuration).toHaveText("30:00");
-  await expect(rideTile(page, "Lap left").locator("b")).toHaveText("30:00");
+  await expect(page.getByLabel("Lap left")).toHaveText("30:00");
 });
 
 test("a finished Lap shows the time it took, not the planned time", async ({
@@ -389,8 +389,9 @@ test("after Finish the dial, tiles and Laps card no longer look live", async ({
   await page.getByRole("button", { name: "Finish", exact: true }).click();
   await expect(page.getByRole("region", { name: "Ride saved" })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("–");
-  for (const label of ["Heart rate", "Cadence", "Speed"]) {
-    await expect(rideTile(page, label).locator("b")).toHaveText("–");
+  await expect(rideTile(page, "Speed").locator("b")).toHaveText("–");
+  for (const ring of ["heart-rate", "cadence"]) {
+    await expect(page.locator(`[data-ring-label=${ring}] b`)).toHaveText("–");
   }
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),

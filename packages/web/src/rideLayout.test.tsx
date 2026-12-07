@@ -71,17 +71,13 @@ describe("Ride screen layout", () => {
       (m) => m[1],
     );
     expect(labels).toEqual([
-      "Heart rate",
-      "Cadence",
       "Speed",
       "Average power",
       "Work",
-      "Load",
       "Elapsed",
       "To go",
-      "Lap left",
     ]);
-    expect(html.match(/ride-pill-label">/g)?.length).toBe(10);
+    expect(html.match(/ride-pill-label">/g)?.length).toBe(6);
     expect(css).toMatch(/\.ride-grid9 \{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
   });
 

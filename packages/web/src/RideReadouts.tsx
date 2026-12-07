@@ -107,8 +107,7 @@ export function LapLine(p: LapLineProps) {
 }
 
 export interface PillGridProps {
-  readonly heartRate: { label: string; value: string; unit: string };
-  readonly cadence: string;
+  readonly heartRate?: { label: string; value: string; unit: string } | null;
   readonly speed: string;
   readonly distance: string;
   readonly distanceView: DistanceView;
@@ -121,7 +120,6 @@ export interface PillGridProps {
   readonly plannedLoad: string;
   readonly elapsed: string;
   readonly toGo: string;
-  readonly lapLeft: string;
 }
 
 export function PillGrid(p: PillGridProps) {
@@ -134,8 +132,7 @@ export function PillGrid(p: PillGridProps) {
       className="ride-pills ride-tiles ride-grid9"
       aria-label="Ride numbers"
     >
-      <ReadoutTile {...p.heartRate} />
-      <ReadoutTile label="Cadence" value={p.cadence} unit="rpm" />
+      {p.heartRate ? <ReadoutTile {...p.heartRate} /> : null}
       <button
         type="button"
         className="ride-pill ride-pill--button"
@@ -154,10 +151,11 @@ export function PillGrid(p: PillGridProps) {
         energyUnit={p.energyUnit}
         onCycleEnergy={p.onCycleEnergy}
       />
-      <ReadoutTile label="Load" value={p.load} unit={p.plannedLoad} />
+      {p.plannedLoad === "" ? (
+        <ReadoutTile label="Load" value={p.load} unit="" />
+      ) : null}
       <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
       <ReadoutTile label="To go" value={p.toGo} unit="" />
-      <ReadoutTile label="Lap left" value={p.lapLeft} unit="" />
     </section>
   );
 }
@@ -226,6 +224,7 @@ export interface PowerDialProps {
     readonly scale: DialScale;
   } | null;
   readonly rings?: DialRings | null;
+  readonly lapLeft?: string | null;
 }
 
 interface DialRings {
@@ -325,6 +324,7 @@ export function PowerDial({
   zone,
   heartRate = null,
   rings = null,
+  lapLeft = null,
 }: PowerDialProps) {
   const scale = heartRate ? heartRate.scale : POWER_SCALE;
   const shown = heartRate ? heartRate.bpm : power;
@@ -414,6 +414,11 @@ export function PowerDial({
         )}
         {zone === null ? null : <ZonePill {...zone} />}
       </div>
+      {lapLeft === null ? null : (
+        <output className="ride-dial-lap" aria-label="Lap left" aria-live="off">
+          {lapLeft}
+        </output>
+      )}
       {rings ? (
         <div className="ride-ring-labels">
           <RingLabel
@@ -429,7 +434,7 @@ export function PowerDial({
           {rings.load ? (
             <RingLabel
               name="load"
-              value={`${Math.round(rings.load.done)} / ${Math.round(rings.load.planned)}`}
+              value={`${rings.load.done.toFixed(1)} / ${rings.load.planned.toFixed(1)}`}
               unit="Load"
             />
           ) : null}

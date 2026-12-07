@@ -5,14 +5,14 @@ for (const [name, width, height] of [
   ["1280x720", 1280, 720],
   ["390x844", 390, 844],
 ] as const) {
-  test(`1023-S1 the Workout profile is a full-width strip below the nine pills with nothing over it at ${name}`, async ({
+  test(`1023-S1 the Workout profile is a full-width strip below the five pills with nothing over it at ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await completeSetup(page);
     await saveWorkout(page, "Profile strip", "-10m 60%\n-10m 90%");
     await openSimulatedRide(page);
-    await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(9);
+    await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(5);
     const boxes = await page.evaluate(() => {
       const r = (e: Element) => {
         const b = e.getBoundingClientRect();
@@ -30,7 +30,7 @@ for (const [name, width, height] of [
           ".ride-live .ride-dial",
           ".ride-lapline",
           ...Array.from(
-            { length: 9 },
+            { length: 5 },
             (_, i) => `.ride-grid9 .ride-pill:nth-child(${i + 1})`,
           ),
         ].map(one),
@@ -41,7 +41,7 @@ for (const [name, width, height] of [
     expect(Math.abs(chart.left - live.left)).toBeLessThan(2);
     expect(Math.abs(chart.right - live.right)).toBeLessThan(2);
     expect(svg.bottom - svg.top).toBeGreaterThan(40);
-    expect(boxes.over.length).toBe(11);
+    expect(boxes.over.length).toBe(7);
     for (const b of boxes.over) {
       if (!b) throw new Error("missing gauge, pill or Lap line");
       expect(b.bottom).toBeLessThanOrEqual(chart.top + 1);

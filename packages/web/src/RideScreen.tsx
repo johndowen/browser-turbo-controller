@@ -1148,6 +1148,7 @@ function RideStatus({
               target={targetWatts}
               finished={state.phase === "finished"}
               zone={zone}
+              lapLeft={timeLeft}
               rings={{
                 heartRate: {
                   bpm: current?.heartRate ?? null,
@@ -1210,13 +1211,8 @@ function RideStatus({
               heartRate={
                 hold
                   ? { label: "Power", value: number(power), unit: "W" }
-                  : {
-                      label: "Heart rate",
-                      value: number(current?.heartRate),
-                      unit: "bpm",
-                    }
+                  : null
               }
-              cadence={number(current?.cadence)}
               speed={number(speedKmh, 1)}
               distance={
                 state.distance > 0 || last?.distance != null
@@ -1235,7 +1231,7 @@ function RideStatus({
                 saveEnergyUnit(next);
                 setEnergyUnit(next);
               }}
-              load={live.load === null ? PLACEHOLDER : live.load.toFixed(0)}
+              load={live.load === null ? PLACEHOLDER : live.load.toFixed(1)}
               plannedLoad={
                 live.plannedLoad === null
                   ? ""
@@ -1243,7 +1239,6 @@ function RideStatus({
               }
               elapsed={formatClock(live.elapsedSeconds)}
               toGo={formatClock(live.remainingSeconds)}
-              lapLeft={timeLeft ?? PLACEHOLDER}
             />
           </section>
         </div>
