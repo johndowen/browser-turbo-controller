@@ -21,6 +21,7 @@ import { findStarterWorkout } from "./starterWorkouts.js";
 import { DEFAULT_THEME_CHOICE, type ThemeChoice } from "./theme.js";
 import { DEFAULT_RIDER_WEIGHT } from "./virtualSpeed.js";
 import { parseWorkout, type WorkoutError } from "./workout.js";
+import { DEFAULT_W_PRIME } from "./wPrimeBalance.js";
 
 export interface StoredWorkout {
   readonly id: string;
@@ -39,6 +40,7 @@ export type BuilderMode = "visual" | "text";
 export interface Profile {
   readonly ftp: number | null;
   readonly riderWeight?: number;
+  readonly wPrime?: number;
   readonly thresholdHeartRate?: number;
   readonly startingForm?: StartingForm;
   readonly theme?: ThemeChoice;
@@ -250,6 +252,10 @@ export class Library {
     return this.profile.ftp;
   }
 
+  get wPrime(): number {
+    return this.profile.wPrime ?? DEFAULT_W_PRIME;
+  }
+
   get riderWeight(): number {
     return this.profile.riderWeight ?? DEFAULT_RIDER_WEIGHT;
   }
@@ -445,6 +451,7 @@ export class Library {
     const {
       ftp: _f,
       riderWeight: _w,
+      wPrime: _k,
       thresholdHeartRate: _t,
       startingForm: _s,
       ...rest
@@ -453,6 +460,7 @@ export class Library {
       ...rest,
       ftp: values.ftp ?? null,
       ...(values.weight !== undefined ? { riderWeight: values.weight } : {}),
+      ...(values.wPrime !== undefined ? { wPrime: values.wPrime } : {}),
       ...(values.thresholdHeartRate !== undefined
         ? { thresholdHeartRate: values.thresholdHeartRate }
         : {}),

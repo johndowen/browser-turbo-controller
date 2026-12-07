@@ -27,6 +27,7 @@ export interface BackupInput {
 function backedUpProfile(profile: Profile): Profile {
   return {
     ftp: profile.ftp,
+    ...(profile.wPrime !== undefined ? { wPrime: profile.wPrime } : {}),
     ...(profile.riderWeight !== undefined
       ? { riderWeight: profile.riderWeight }
       : {}),
@@ -106,7 +107,7 @@ const isStrings = (v: unknown): v is string[] =>
 
 function readProfile(v: unknown): Profile | null {
   if (!isObj(v) || !(v.ftp === null || isNum(v.ftp))) return null;
-  for (const key of ["riderWeight", "thresholdHeartRate"])
+  for (const key of ["riderWeight", "wPrime", "thresholdHeartRate"])
     if (v[key] !== undefined && !isNum(v[key])) return null;
   let startingForm: StartingForm | undefined;
   if (v.startingForm !== undefined) {
@@ -124,6 +125,7 @@ function readProfile(v: unknown): Profile | null {
   if (v.uploadedRides !== undefined && !isStrings(v.uploadedRides)) return null;
   return {
     ftp: v.ftp,
+    ...(v.wPrime !== undefined ? { wPrime: v.wPrime as number } : {}),
     ...(v.riderWeight !== undefined
       ? { riderWeight: v.riderWeight as number }
       : {}),

@@ -203,6 +203,22 @@
   stroke: var(--color-chart-hr);
   stroke-width: 1.6;
 }
+.wk-graph__cadence {
+  fill: none;
+  stroke: var(--color-chart-cadence);
+  stroke-width: 1.4;
+}
+.wk-graph__wbal {
+  fill: none;
+  stroke: var(--color-chart-wbal);
+  stroke-width: 1.4;
+}
+.wk-graph__legend-cadence {
+  fill: var(--color-chart-cadence);
+}
+.wk-graph__legend-wbal {
+  fill: var(--color-chart-wbal);
+}
 .wk-graph__legend text {
   font-size: calc(var(--text-xs) * 1.5);
 }

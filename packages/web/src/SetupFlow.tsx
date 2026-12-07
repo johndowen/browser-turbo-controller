@@ -122,6 +122,10 @@ export function SetupFlow({
     const saved = !library.needsSetup;
     return {
       ftp: library.ftp === null ? "" : String(library.ftp),
+      wPrime:
+        library.profileData.wPrime === undefined
+          ? ""
+          : String(library.profileData.wPrime),
       weight:
         saved && library.profileData.riderWeight !== undefined
           ? String(library.riderWeight)

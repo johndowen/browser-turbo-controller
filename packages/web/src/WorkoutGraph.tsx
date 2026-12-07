@@ -3,11 +3,13 @@
 // biome-ignore-all lint/a11y/noStaticElementInteractions: existing interaction handled elsewhere; separate accessibility review
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
+  DEFAULT_W_PRIME,
   heartRateTargetText,
   type Plan,
   type PlannedStep,
   type RideSample,
   type Target,
+  wPrimeBalance,
   ZONES,
   zoneOf,
 } from "@turbo/core";
@@ -84,6 +86,24 @@ function heartRatePolyline(
   return d;
 }
 
+const MAX_CADENCE = 120;
+
+function cadencePolyline(
+  samples: readonly RideSample[],
+  x: (t: number) => number,
+  y: (rpm: number) => number,
+) {
+  let d = "";
+  let previous: number | null = null;
+  for (const s of samples) {
+    if (s.cadence === null) continue;
+    const command = previous === s.workoutSecond - 1 ? "L" : "M";
+    d += `${command}${x(s.workoutSecond + 0.5).toFixed(2)} ${y(s.cadence).toFixed(2)}`;
+    previous = s.workoutSecond;
+  }
+  return d;
+}
+
 const FULL_LAYOUT = { padLeft: PAD_LEFT_FULL, tickCount: 7, wattScale: true };
 const COMPACT_LAYOUT = {
   padLeft: PAD_LEFT_COMPACT,
@@ -95,6 +115,7 @@ export function WorkoutGraph({
   plan,
   percent,
   ftp,
+  wPrime = DEFAULT_W_PRIME,
   ride,
   selectedStep = null,
   onSelectStep,
@@ -106,6 +127,7 @@ export function WorkoutGraph({
   plan: Plan;
   percent: readonly number[];
   ftp: number | null;
+  wPrime?: number;
   ride?: RideOverlay;
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
@@ -159,6 +181,29 @@ export function WorkoutGraph({
   const y = (p: number) => PAD_TOP + GRAPH_H - (p / max) * GRAPH_H;
   const dx = GRAPH_W / total;
   const hrY = (bpm: number) => y(toPercent(bpm));
+  const hasCadence = ride
+    ? ride.samples.some((s) => s.cadence !== null)
+    : false;
+  const cadenceY = (rpm: number) =>
+    PAD_TOP + GRAPH_H - (Math.min(rpm, MAX_CADENCE) / MAX_CADENCE) * GRAPH_H;
+  const wBalY = (kj: number) =>
+    PAD_TOP + GRAPH_H - (Math.max(0, kj) / wPrime) * GRAPH_H;
+  const wBalances =
+    ride && ftp
+      ? wPrimeBalance(
+          ride.samples.map((s) => s.power),
+          ftp,
+          wPrime,
+        )
+      : [];
+  const wBalPath = ride
+    ? ride.samples.reduce((d, s, i) => {
+        const prev = ride.samples[i - 1];
+        const command =
+          prev && prev.workoutSecond === s.workoutSecond - 1 ? "L" : "M";
+        return `${d}${command}${x(s.workoutSecond + 0.5).toFixed(2)} ${wBalY(wBalances[i] ?? wPrime).toFixed(2)}`;
+      }, "")
+    : "";
 
   const paths = ZONES.map(() => "");
   percent.forEach((p, t) => {
@@ -392,6 +437,20 @@ export function WorkoutGraph({
                 data-testid="wk-graph-heart-rate-line"
               />
             ) : null}
+            {hasCadence ? (
+              <path
+                d={cadencePolyline(ride.samples, x, cadenceY)}
+                className="wk-graph__cadence"
+                data-testid="wk-graph-cadence-line"
+              />
+            ) : null}
+            {wBalPath ? (
+              <path
+                d={wBalPath}
+                className="wk-graph__wbal"
+                data-testid="wk-graph-wbal-line"
+              />
+            ) : null}
             {lastSample ? (
               <text
                 data-testid="wk-graph-live-power"
@@ -427,15 +486,27 @@ export function WorkoutGraph({
         >
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
-        {ride && ftp && beats.length ? (
+        {ride && ftp && (beats.length || hasCadence) ? (
           <g data-testid="wk-graph-legend" className="wk-graph__legend">
-            <text
-              x={PAD_LEFT + 140}
-              y={PAD_TOP + 26}
-              className="wk-graph__legend-hr"
-            >
-              HR (bpm)
-            </text>
+            {beats.length ? (
+              <text
+                x={PAD_LEFT + 140}
+                y={PAD_TOP + 26}
+                className="wk-graph__legend-hr"
+              >
+                HR (bpm)
+              </text>
+            ) : null}
+            {hasCadence ? (
+              <text
+                x={PAD_LEFT + 4}
+                y={PAD_TOP + 44}
+                className="wk-graph__legend-cadence"
+              >
+                Cadence
+              </text>
+            ) : null}
+
             <text
               x={PAD_LEFT + 4}
               y={PAD_TOP + 26}
@@ -449,6 +520,17 @@ export function WorkoutGraph({
               className="wk-graph__legend-target"
             >
               Target
+            </text>
+          </g>
+        ) : null}
+        {ride && ftp ? (
+          <g data-testid="wk-graph-wbal-key" className="wk-graph__legend">
+            <text
+              x={PAD_LEFT + 80}
+              y={PAD_TOP + 44}
+              className="wk-graph__legend-wbal"
+            >
+              W′ bal
             </text>
           </g>
         ) : null}

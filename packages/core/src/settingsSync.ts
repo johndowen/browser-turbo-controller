@@ -2,6 +2,7 @@ import type { BuilderMode, Profile, StartingForm } from "./library.js";
 
 export const SYNCED_SETTINGS = [
   "ftp",
+  "wPrime",
   "riderWeight",
   "thresholdHeartRate",
   "startingForm",
@@ -81,6 +82,7 @@ export function settingsOfProfile(profile: Profile | null): SettingValues {
   if (!profile) return {};
   const values: SettingValues = {};
   if (profile.ftp !== null) values.ftp = profile.ftp;
+  if (profile.wPrime !== undefined) values.wPrime = profile.wPrime;
   if (profile.riderWeight !== undefined)
     values.riderWeight = profile.riderWeight;
   if (profile.thresholdHeartRate !== undefined)
@@ -120,6 +122,7 @@ export function applySettingsToProfile(
 ): Profile {
   const {
     ftp,
+    wPrime,
     riderWeight,
     thresholdHeartRate,
     startingForm,
@@ -134,6 +137,7 @@ export function applySettingsToProfile(
   ): T | undefined =>
     !(key in values) ? current : ok(values[key]) ? values[key] : undefined;
   const nextFtp = pick("ftp", ftp ?? undefined, isNumber);
+  const nextWPrime = pick("wPrime", wPrime, isNumber);
   const weight = pick("riderWeight", riderWeight, isNumber);
   const heartRate = pick("thresholdHeartRate", thresholdHeartRate, isNumber);
   const form = pick("startingForm", startingForm, isStartingForm);
@@ -142,6 +146,7 @@ export function applySettingsToProfile(
   return {
     ...rest,
     ftp: nextFtp ?? null,
+    ...(nextWPrime !== undefined && { wPrime: nextWPrime }),
     ...(weight !== undefined && { riderWeight: weight }),
     ...(heartRate !== undefined && { thresholdHeartRate: heartRate }),
     ...(form !== undefined && { startingForm: form }),
