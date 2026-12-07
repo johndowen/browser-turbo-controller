@@ -449,9 +449,18 @@ export function PowerDial({
         {zone === null ? null : <ZonePill {...zone} />}
       </div>
       {lapLeft === null ? null : (
-        <output className="ride-dial-lap" aria-label="Lap left" aria-live="off">
-          {lapLeft}
-        </output>
+        <div className="ride-dial-lapblock">
+          <output
+            className="ride-dial-lap"
+            aria-label="Lap left"
+            aria-live="off"
+          >
+            {lapLeft}
+          </output>
+          <span className="ride-dial-lap-word" aria-hidden="true">
+            remaining
+          </span>
+        </div>
       )}
       {rings ? (
         <div className="ride-ring-readings">
