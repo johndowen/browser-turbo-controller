@@ -113,3 +113,23 @@ it("1091-S3 a Ride still in the outbox shows Waiting to upload", async () => {
   expect(html).toContain("Local Spin");
   expect(html).toContain("Waiting to upload");
 });
+
+it("1091-S4 the Calendar without an account range still shows this device's Rides", () => {
+  const local: RideSummary = {
+    outdoor: false,
+    loadSource: "power",
+    id: "kept",
+    name: "Kept Spin",
+    startedAt: at(8, 12),
+    durationSeconds: 900,
+    load: 20,
+    plannedLoad: null,
+    averagePower: 100,
+    averageHeartRate: null,
+    distanceMeters: null,
+    powerGraph: [],
+  };
+  const html = view({ initialRides: [local] });
+  expect(html).toContain("Kept Spin");
+  expect(html).not.toContain("Waiting to upload");
+});
