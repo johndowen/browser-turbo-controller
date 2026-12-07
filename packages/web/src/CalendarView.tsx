@@ -77,12 +77,12 @@ export function CalendarView({
     initialRides ?? null,
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const isWaiting = (id: string) =>
+    waitingIds?.has(id) === true && !accountIds.has(id);
   const rides: RideSummary[] | null = accountRange
     ? [
         ...accountRange.rides,
-        ...(localRides ?? []).filter(
-          (r) => waitingIds?.has(r.id) && !accountIds.has(r.id),
-        ),
+        ...(localRides ?? []).filter((r) => isWaiting(r.id)),
       ]
     : localRides;
   const [narrowMedia, setNarrowMedia] = useState(() =>
@@ -373,8 +373,7 @@ export function CalendarView({
                                         </span>
                                       ) : null}
                                       {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                                      {waitingIds?.has(r.id) &&
-                                      !accountIds.has(r.id) ? (
+                                      {isWaiting(r.id) ? (
                                         <Chip>Waiting to upload</Chip>
                                       ) : null}
                                       {r.id === justFinishedId ? (
