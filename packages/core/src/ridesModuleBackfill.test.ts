@@ -58,7 +58,6 @@ const setup = async () => {
   const files = memoryRideFileStore();
   rideOn(files);
   const lines = await files.read("r1");
-  // The account holds the Ride from before summaries existed.
   account.rows.set("r1", {
     info: {
       id: "r1",
