@@ -488,7 +488,7 @@ test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Di
   await openSimulatedRide(page);
   const ride = page.getByRole("region", { name: "Ride controls", exact: true });
   await expect(ride.locator(".btn--primary")).toHaveText("Resume");
-  const intensity = ride.getByRole("region", { name: "Intensity" });
+  const intensity = ride.getByRole("group", { name: "Intensity" });
   await expect(intensity.getByRole("button").first()).toHaveText("−1%");
   await expect(intensity.getByRole("button").last()).toHaveText("+1%");
   const row = ride.locator(".control-bar__row");

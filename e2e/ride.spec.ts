@@ -149,7 +149,7 @@ test("ride Intensity buttons enforce the 75–125% limits and update the target"
   page,
 }) => {
   await prepareRide(page);
-  const intensity = page.getByRole("region", {
+  const intensity = page.getByRole("group", {
     name: "Intensity",
     exact: true,
   });
