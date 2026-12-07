@@ -50,35 +50,40 @@ export function DayMenu({
   return (
     <details className="day-menu">
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
-      {canPlan ? (
-        <Button
-          compact
-          className="plan-add"
-          aria-label={`Plan a Workout on ${label}`}
-          onClick={onPlan}
-        >
-          Plan
+      <div className="day-menu__panel">
+        {canPlan ? (
+          <Button
+            compact
+            className="plan-add"
+            aria-label={`Plan a Workout on ${label}`}
+            onClick={onPlan}
+          >
+            Plan
+          </Button>
+        ) : null}
+        <Button compact onClick={() => input.current?.click()}>
+          Import a FIT file
         </Button>
-      ) : null}
-      <Button compact onClick={() => input.current?.click()}>
-        Import a FIT file
-      </Button>
-      <input
-        ref={input}
-        type="file"
-        accept=".fit"
-        hidden
-        onChange={(e) => void pick(e.target.files)}
-      />
-      {result ? (
-        <ul aria-label={`Import results for ${label}`}>
-          {result.map((r) => (
-            <li key={r.name} role={r.status === "failed" ? "alert" : undefined}>
-              <b>{r.name}</b>: {importResultText(r)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+        <input
+          ref={input}
+          type="file"
+          accept=".fit"
+          hidden
+          onChange={(e) => void pick(e.target.files)}
+        />
+        {result ? (
+          <ul aria-label={`Import results for ${label}`}>
+            {result.map((r) => (
+              <li
+                key={r.name}
+                role={r.status === "failed" ? "alert" : undefined}
+              >
+                <b>{r.name}</b>: {importResultText(r)}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </details>
   );
 }
