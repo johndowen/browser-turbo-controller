@@ -1,7 +1,7 @@
 export type Dock = "top" | "bottom";
 
 export const DOCK_STORAGE_KEY = "turbo-ride-controls-dock";
-const DEFAULT_DOCK: Dock = "top";
+const DEFAULT_DOCK: Dock = "bottom";
 
 export interface DockStorage {
   getItem(key: string): string | null;

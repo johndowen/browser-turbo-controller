@@ -156,7 +156,9 @@ export function ControlBar(p: ControlBarProps) {
           onClick={p.onDiscard}
         >
           <Icon name="trash" />
-          <span className="control-bar__label">Discard…</span>
+          <span className="control-bar__label control-bar__label--icon">
+            Discard…
+          </span>
         </Button>
       </div>
       {p.extra ? <div className="control-bar__pair">{p.extra}</div> : null}

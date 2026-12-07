@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
-const desktop = css.slice(css.lastIndexOf("@media (min-width: 1024px)"));
+const desktop = css.slice(css.indexOf("/* 1079"));
 const body = (src: string, selector: string) =>
   [
     ...src.matchAll(
@@ -18,7 +18,7 @@ const body = (src: string, selector: string) =>
 
 it("1024-S2 at 1280 wide each pill value, Lap left and To go included, is at least 28px", () => {
   const size = body(desktop, ".ride-live .ride-grid9 .ride-pill b");
-  expect(size).toContain("font-size: var(--text-xl)");
-  const xl = /--text-xl:\s*([\d.]+)rem/.exec(tokens);
+  expect(size).toContain("font-size: var(--text-tile)");
+  const xl = /--text-tile:\s*([\d.]+)rem/.exec(tokens);
   expect(Number(xl?.[1]) * 16).toBeGreaterThanOrEqual(28);
 });

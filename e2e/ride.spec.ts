@@ -184,7 +184,7 @@ test("the Ride screen keeps the sidebar entries disabled, and no way out skips t
 
   const dialog = page.getByRole("dialog", { name: "Confirm" });
   const leave = [
-    () => page.getByRole("button", { name: "Back to library" }).click(),
+    () => page.getByRole("button", { name: "Library" }).click(),
     () => page.goBack(),
     () => page.keyboard.press("Escape"),
   ];
