@@ -1043,3 +1043,50 @@ button.ride-pill--button {
 .control-bar-catalogue .control-bar__row {
   flex-wrap: wrap;
 }
+
+/* The whole live view fits one screen (#1024). */
+.ride-header {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "back text chip";
+  gap: var(--space-2);
+}
+.ride-back {
+  margin-top: 0;
+}
+.ride-messages {
+  min-height: 0;
+  gap: var(--space-1);
+}
+.ride-live {
+  gap: var(--space-1);
+}
+.ride-live .ride-readouts {
+  gap: var(--space-1);
+  padding: 0;
+}
+.ride-live .ride-dial {
+  width: min(86vw, 22dvh);
+  margin: 0 auto;
+}
+.ride-live .ride-grid9 {
+  gap: var(--space-1);
+}
+.ride-live .ride-grid9 .ride-pill {
+  padding: var(--space-0) var(--space-1);
+}
+.ride-live__chart {
+  height: 5rem;
+}
+@media (min-width: 1024px) {
+  .ride-live .ride-dial {
+    width: min(40vw, 20dvh);
+    --dial-digit-size: 6dvh;
+  }
+  .ride-live .ride-grid9 .ride-pill b {
+    font-size: var(--text-xl);
+    line-height: 1.1;
+  }
+  .ride-live__chart {
+    height: 5rem;
+  }
+}
