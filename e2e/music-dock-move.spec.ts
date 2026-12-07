@@ -105,7 +105,7 @@ test("arrow keys move the player when the handle has focus, the position is reme
   await rideWithDock(page);
   const handle = page.getByRole("button", { name: "Move music player" });
   await handle.focus();
-  for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowLeft");
+  for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
   const before = await box(page);
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowLeft");

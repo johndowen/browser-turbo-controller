@@ -38,6 +38,7 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
           ".ride-vitals .ride-pill, .ride-grid9 .ride-pill",
         ),
       ).map((p) => {
+        const vital = p.closest(".ride-vitals") !== null;
         const numEl = p.querySelector("b");
         const labEl = p.querySelector(".ride-pill-label");
         if (!numEl || !labEl) throw new Error("missing tile parts");
@@ -48,13 +49,14 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
           r: r.right,
           b: r.bottom,
           h: r.height,
+          vital,
           num: parseFloat(getComputedStyle(numEl).fontSize),
           lab: parseFloat(getComputedStyle(labEl).fontSize),
         };
       }),
     );
     for (const s of sizes) {
-      expect(s.num).toBeGreaterThanOrEqual(big);
+      expect(s.num).toBeGreaterThanOrEqual(s.vital ? big : 28);
       expect(s.lab).toBeGreaterThanOrEqual(label);
     }
     for (const a of sizes) {

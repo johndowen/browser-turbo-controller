@@ -229,23 +229,23 @@ test("one primary button toggles Pause and Resume, and the bar keeps its buttons
   await expect(bar.locator(".btn--primary")).toHaveText("Pause");
 });
 
-test("the control bar docks at the top, moves to the bottom by keyboard, and stays there after a reload", async ({
+test("the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload", async ({
   page,
 }) => {
   await prepareRide(page);
   const bar = page.locator(".control-bar");
-  await expect(bar).toHaveClass(/control-bar--top/);
+  await expect(bar).toHaveClass(/control-bar--bottom/);
   const barBox = await bar.boundingBox();
   const viewport = page.viewportSize();
-  expect(barBox?.y ?? 1e9).toBeLessThan((viewport?.height ?? 0) / 4);
+  expect(barBox?.y ?? 0).toBeGreaterThan(((viewport?.height ?? 0) * 3) / 4);
   const handle = page.getByRole("button", { name: "Move controls" });
   await handle.focus();
   await page.keyboard.press("Enter");
-  await expect(bar).toHaveClass(/control-bar--bottom/);
-  await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--top/);
   await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--bottom/);
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveClass(/control-bar--top/);
   await startPedalling(page);
   await page.clock.fastForward("00:30");
   await page.reload();
@@ -253,15 +253,15 @@ test("the control bar docks at the top, moves to the bottom by keyboard, and sta
     .getByRole("button", { name: "Workouts", exact: true })
     .click();
   await page.getByRole("button", { name: "Resume Ride" }).click();
-  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--bottom/);
+  await expect(page.locator(".control-bar")).toHaveClass(/control-bar--top/);
 });
 
-test("dragging the Move controls handle to the bottom docks the bar there, wherever it is released", async ({
+test("dragging the Move controls handle to the top docks the bar there, wherever it is released", async ({
   page,
 }) => {
   await prepareRide(page);
   const bar = page.locator(".control-bar");
-  await expect(bar).toHaveClass(/control-bar--top/);
+  await expect(bar).toHaveClass(/control-bar--bottom/);
   const box = await page
     .getByRole("button", { name: "Move controls" })
     .boundingBox();
@@ -269,11 +269,11 @@ test("dragging the Move controls handle to the bottom docks the bar there, where
   const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, (page.viewportSize()?.height ?? 700) - 5, {
+  await page.mouse.move(x, 5, {
     steps: 8,
   });
   await page.mouse.up();
-  await expect(bar).toHaveClass(/control-bar--bottom/);
+  await expect(bar).toHaveClass(/control-bar--top/);
 });
 
 test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
@@ -388,6 +388,9 @@ test("a message while the control bar is docked at the top does not cover a cont
   await prepareRide(page);
   await startPedalling(page);
   const bar = page.getByRole("region", { name: "Ride controls", exact: true });
+  await expect(bar).toHaveClass(/control-bar--bottom/);
+  await page.getByRole("button", { name: "Move controls" }).focus();
+  await page.keyboard.press("Enter");
   await expect(bar).toHaveClass(/control-bar--top/);
   await page.getByRole("button", { name: "Lap", exact: true }).click();
   const toast = page.locator(".ride-toast__text");
