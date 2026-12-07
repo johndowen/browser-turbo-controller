@@ -18,6 +18,7 @@ import {
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
+import type { CalendarRange } from "./calendarRange.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
@@ -54,6 +55,8 @@ export function CalendarView({
   narrow: narrowProp,
   today: todayProp,
   initialRides,
+  accountRange,
+  waitingIds,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -67,10 +70,21 @@ export function CalendarView({
   narrow?: boolean | undefined;
   today?: string | undefined;
   initialRides?: RideSummary[] | undefined;
+  accountRange?: CalendarRange | undefined;
+  waitingIds?: ReadonlySet<string> | undefined;
 }) {
-  const [rides, setRides] = useState<RideSummary[] | null>(
+  const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
   );
+  const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const isWaiting = (id: string) =>
+    waitingIds?.has(id) === true && !accountIds.has(id);
+  const rides: RideSummary[] | null = accountRange
+    ? [
+        ...accountRange.rides,
+        ...(localRides ?? []).filter((r) => isWaiting(r.id)),
+      ]
+    : localRides;
   const [narrowMedia, setNarrowMedia] = useState(() =>
     typeof window === "undefined"
       ? false
@@ -174,7 +188,7 @@ export function CalendarView({
   const start = fitnessStart(startingForm);
   const { weeks, projections } = trainingCalendar({
     rides: rides ?? [],
-    plans: library.plans,
+    plans: accountRange ? [...accountRange.plans] : library.plans,
     today,
     start,
   });
@@ -359,6 +373,9 @@ export function CalendarView({
                                         </span>
                                       ) : null}
                                       {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                      {isWaiting(r.id) ? (
+                                        <Chip>Waiting to upload</Chip>
+                                      ) : null}
                                       {r.id === justFinishedId ? (
                                         <span data-just-finished>
                                           <Chip>Just finished</Chip>

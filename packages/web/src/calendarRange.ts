@@ -1,0 +1,103 @@
+import { useQuery } from "@tanstack/react-query";
+import type {
+  LoadSource,
+  PlannedWorkout,
+  PowerSlice,
+  RideSummary,
+} from "@turbo/core";
+
+export interface CalendarRange {
+  readonly rides: readonly RideSummary[];
+  readonly plans: readonly PlannedWorkout[];
+}
+
+const asRecord = (v: unknown): Record<string, unknown> =>
+  typeof v === "object" && v !== null
+    ? Object.fromEntries(Object.entries(v))
+    : {};
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
+const SOURCES: readonly LoadSource[] = [
+  "power",
+  "heart rate",
+  "entered",
+  "none",
+];
+const sourceOf = (v: unknown, fallback: LoadSource): LoadSource =>
+  SOURCES.find((x) => x === v) ?? fallback;
+const sliceOf = (v: unknown): PowerSlice[] => {
+  if (!Array.isArray(v)) return [];
+  return v.flatMap((x) => {
+    const o = asRecord(x);
+    return typeof o.percentOfFtp === "number" && typeof o.zone === "number"
+      ? [{ percentOfFtp: o.percentOfFtp, zone: o.zone }]
+      : [];
+  });
+};
+
+const toSummary = (raw: unknown): RideSummary => {
+  const r = asRecord(raw);
+  const s = asRecord(r.summary);
+  const has = typeof s.name === "string";
+  const pick = (k: string) => (has ? s : r)[k];
+  return {
+    id: String(r.id),
+    name: String(pick("name")),
+    startedAt: Number(pick("startedAt")),
+    durationSeconds: Number(pick("durationSeconds")),
+    load: num(pick("load")),
+    plannedLoad: has ? num(s.plannedLoad) : null,
+    loadSource: sourceOf(s.loadSource, num(r.load) === null ? "none" : "power"),
+    outdoor: has ? s.outdoor === true : false,
+    averagePower: has ? num(s.averagePower) : null,
+    averageHeartRate: has ? num(s.averageHeartRate) : null,
+    distanceMeters: has ? num(s.distanceMeters) : null,
+    powerGraph: has ? sliceOf(s.powerGraph) : [],
+  };
+};
+
+export async function fetchCalendarRange(
+  fetcher: typeof fetch,
+  token: string,
+  from: string,
+  to: string,
+  tzMinutes = new Date().getTimezoneOffset(),
+): Promise<CalendarRange> {
+  const response = await fetcher(
+    `/api/calendar?from=${from}&to=${to}&tz=${tzMinutes}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!response.ok) throw new Error(`/api/calendar ${response.status}`);
+  const body = asRecord(await response.json());
+  const rides = Array.isArray(body.rides) ? body.rides : [];
+  const plans = Array.isArray(body.plans) ? body.plans : [];
+  return {
+    rides: rides.map(toSummary),
+    plans: plans.map((p) => {
+      const o = asRecord(p);
+      return {
+        date: String(o.date),
+        name: String(o.name),
+        text: String(o.text),
+        load: num(o.load),
+      };
+    }),
+  };
+}
+
+export function useCalendarRange(
+  token: (() => Promise<string | null>) | null,
+  from: string,
+  to: string,
+): CalendarRange | undefined {
+  const query = useQuery({
+    queryKey: ["calendar", from, to],
+    enabled: token !== null,
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchCalendarRange(fetch, t, from, to);
+    },
+  });
+  return query.data;
+}

@@ -1,0 +1,82 @@
+import type { Auth } from "./auth.js";
+import type { PlanRecordRow, PlanRecordsDb } from "./planRecords.js";
+import type { RideRecord, RideRecordsDb } from "./rideRecords.js";
+import type { Reply } from "./workouts.js";
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const refused = { status: 401, body: { error: "Sign in required." } };
+
+const dayOf = (ms: number, tzMinutes: number) =>
+  new Date(ms - tzMinutes * 60_000).toISOString().slice(0, 10);
+
+export function fulfilments(
+  plans: readonly PlanRecordRow[],
+  rides: readonly RideRecord[],
+  tzMinutes: number,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const plan of plans) {
+    const same = rides
+      .filter((r) => dayOf(r.startedAt, tzMinutes) === plan.date)
+      .sort((a, b) => a.startedAt - b.startedAt);
+    const pick = same.find((r) => r.name === plan.name) ?? same[0];
+    if (pick) out.set(plan.date, pick.id);
+  }
+  return out;
+}
+
+export async function handleCalendarRange(
+  request: {
+    method: string;
+    authorization: string | undefined;
+    query: { from?: string; to?: string; tz?: string };
+  },
+  deps: { auth: Auth; rides: RideRecordsDb; plans: PlanRecordsDb },
+): Promise<Reply> {
+  const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
+  if (!token) return refused;
+  const identity = await deps.auth.verify(token);
+  if (!identity) return refused;
+  if (request.method !== "GET")
+    return { status: 405, body: { error: "Not allowed." } };
+  const { from, to } = request.query;
+  const tz = Number(request.query.tz ?? 0);
+  if (
+    !from ||
+    !to ||
+    !DATE.test(from) ||
+    !DATE.test(to) ||
+    !Number.isFinite(tz)
+  )
+    return { status: 400, body: { error: "Bad date range." } };
+  const [records, planRows] = await Promise.all([
+    deps.rides.listRecords(identity.userId),
+    deps.plans.list(identity.userId),
+  ]);
+  const rides = records.filter((r) => {
+    const day = dayOf(r.startedAt, tz);
+    return !r.deleted && day >= from && day <= to;
+  });
+  const plans = planRows.filter((p) => p.date >= from && p.date <= to);
+  const matched = fulfilments(plans, rides, tz);
+  return {
+    status: 200,
+    body: {
+      rides: rides.map((r) => ({
+        id: r.id,
+        startedAt: r.startedAt,
+        durationSeconds: r.durationSeconds,
+        load: r.load,
+        name: r.name,
+        summary: r.summary ?? null,
+      })),
+      plans: plans.map((p) => ({
+        date: p.date,
+        name: p.name,
+        text: p.text,
+        load: p.load,
+        fulfilledBy: matched.get(p.date) ?? null,
+      })),
+    },
+  };
+}

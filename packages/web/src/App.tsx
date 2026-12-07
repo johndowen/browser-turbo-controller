@@ -20,6 +20,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { AccountCalendar } from "./AccountCalendar.js";
 import { AccountScreen } from "./AccountScreen.js";
 import {
   browserAppleMusicLink,
@@ -29,7 +30,6 @@ import {
 import { accountEnabled, loadAuth } from "./auth.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { btLog, logAdapter } from "./btLog.js";
-import { CalendarView } from "./CalendarView.js";
 import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
@@ -565,7 +565,7 @@ export function App() {
             {rideFiles ? (
               <>
                 {screen === "calendar" && (
-                  <CalendarView
+                  <AccountCalendar
                     rideFiles={screenRides ?? rideFiles}
                     library={library}
                     refreshKey={viewRefreshKey}
