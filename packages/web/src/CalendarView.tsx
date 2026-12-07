@@ -20,7 +20,7 @@ import { EmptyCalendar } from "./calendarGuide.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
-import { loadSourceText, OutdoorRidePanel } from "./OutdoorRidePanel.js";
+import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
@@ -309,13 +309,15 @@ export function CalendarView({
                                 message={message}
                                 card={(openMenu) => (
                                   <Card compact onSelect={openMenu}>
-                                    <b>{r.name}</b>
-                                    {percentText(d) ? (
-                                      <span className="calendar-achieved">
-                                        {percentText(d)}
-                                      </span>
-                                    ) : null}
-                                    {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                    <span className="ride-card-title">
+                                      <b>{r.name}</b>
+                                      {percentText(d) ? (
+                                        <span className="calendar-achieved">
+                                          {percentText(d)}
+                                        </span>
+                                      ) : null}
+                                      {r.outdoor ? <Chip>Outdoor</Chip> : null}
+                                    </span>
                                     <PowerGraph ride={r} />
                                     <dl className="card__facts">
                                       <dt>Time</dt>
@@ -341,9 +343,12 @@ export function CalendarView({
                                         {r.loadSource === "none"
                                           ? "–"
                                           : num(r.load)}
+                                        {r.loadSource === "none" ? null : (
+                                          <span className="ride-load-tag">
+                                            {loadTag(r.loadSource)}
+                                          </span>
+                                        )}
                                       </dd>
-                                      <dt>Load source</dt>
-                                      <dd>{loadSourceText(r.loadSource)}</dd>
                                     </dl>
                                   </Card>
                                 )}
@@ -363,6 +368,8 @@ export function CalendarView({
     </section>
   );
 }
+
+const loadTag = (source: string) => (source === "heart rate" ? "HR" : source);
 
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;

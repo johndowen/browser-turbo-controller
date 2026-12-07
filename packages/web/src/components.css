@@ -222,7 +222,7 @@
 
 .card__facts {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 var(--space-2);
   margin: 0;
   font-size: var(--text-xs);
@@ -232,6 +232,7 @@
 }
 .card__facts dd {
   margin: 0;
+  white-space: nowrap;
   text-align: right;
 }
 

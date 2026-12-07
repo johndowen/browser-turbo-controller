@@ -4,7 +4,23 @@
 }
 .ride-menu-host > .card--select {
   margin-bottom: 0;
-  padding-right: calc(var(--space-6) + var(--space-5));
+}
+.ride-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  padding-right: var(--space-6);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.ride-load-tag {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-highlight);
+  white-space: nowrap;
 }
 .ride-menu-button {
   position: absolute;
@@ -13,22 +29,39 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  box-shadow: none;
+}
+.ride-menu-button:hover,
+.ride-menu-button[aria-expanded="true"] {
+  color: inherit;
+  background: var(--color-highlight);
+}
+@media (pointer: coarse) {
+  .ride-menu-button::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
 }
 .ride-menu {
-  position: absolute;
-  z-index: 20;
-  top: 48px;
-  right: var(--space-1);
+  position: fixed;
+  top: var(--menu-top, 0);
+  left: var(--menu-left, 0);
+  z-index: 40;
   box-sizing: border-box;
-  max-width: 100%;
+  max-width: calc(100vw - 16px);
   min-width: 200px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  padding: var(--space-1) 0;
   background: var(--color-surface, Canvas);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -37,18 +70,37 @@
 .ride-menu > [role="menuitem"] {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: 44px;
   box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
+  text-decoration: none;
+  cursor: pointer;
   overflow-wrap: anywhere;
 }
+.ride-menu
+  > [role="menuitem"]:hover:not([aria-disabled="true"]):not(:disabled) {
+  background: var(--color-highlight);
+}
+.ride-menu > [role="menuitem"]:disabled,
+.ride-menu > [role="menuitem"][aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
 .ride-menu-host .card--select b {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .ride-menu > .ride-menu__apart {
   margin-top: var(--space-1);
-  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
   color: var(--color-danger, inherit);
+}
+.ride-menu--pending {
+  visibility: hidden;
 }

@@ -15,7 +15,7 @@ import { deleteRideThroughRides } from "./ridesSync.js";
 import { isSignedIn } from "./signedIn.js";
 import { syncNow } from "./syncStatus.js";
 
-export const loadSourceText = (source: LoadSource) =>
+const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;
 
 export function OutdoorRidePanel({
