@@ -29,7 +29,7 @@ import {
   useSessionFilter,
 } from "./workoutFilters.js";
 import "./workouts.css";
-import { Button, Card, EmptyState, FilterBar } from "./components.js";
+import { Button, Card, Chip, EmptyState } from "./components.js";
 
 export { CLEARED_FILTERS, type Source };
 
@@ -318,6 +318,27 @@ export function WorkoutsScreen({
     setHeartRateOnly(CLEARED_FILTERS.heartRate);
     setBandId(CLEARED_FILTERS.band);
   };
+  const activeTags: { label: string; remove: () => void }[] = [
+    ...(zoneId !== null
+      ? [
+          {
+            label: workoutType(zoneId)?.name ?? zoneId,
+            remove: () => setZoneId(null),
+          },
+        ]
+      : []),
+    ...(bandId !== null
+      ? [
+          {
+            label: DURATION_BANDS.find((b) => b.id === bandId)?.label ?? bandId,
+            remove: () => setBandId(null),
+          },
+        ]
+      : []),
+    ...(heartRateOnly !== null
+      ? [{ label: "Heart rate", remove: () => setHeartRateOnly(null) }]
+      : []),
+  ];
   return (
     <section className="wk-screen">
       <ScreenHeader
@@ -331,19 +352,28 @@ export function WorkoutsScreen({
         }
       />
       <div className="wk-controls">
-        <FilterBar
-          label="Source"
-          value={source}
-          onChange={(v) => {
-            setSource(v);
-            setNotice(null);
-          }}
-          options={[
-            { value: "all", label: "All" },
-            { value: "starter", label: "Starter" },
-            { value: "mine", label: "Mine" },
-          ]}
-        />
+        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and legend */}
+        <div role="group" aria-label="Source" className="wk-segmented">
+          {(
+            [
+              ["all", "All"],
+              ["starter", "Starter"],
+              ["mine", "Mine"],
+            ] as const
+          ).map(([value, label]) => (
+            <Chip
+              key={value}
+              className="wk-segmented__option"
+              selected={source === value}
+              onClick={() => {
+                setSource(value);
+                setNotice(null);
+              }}
+            >
+              {label}
+            </Chip>
+          ))}
+        </div>
         <label className="wk-searchbox">
           <Icon name="search" />
           <input
@@ -357,38 +387,58 @@ export function WorkoutsScreen({
         </label>
       </div>
       <div className="wk-filters">
-        <FilterBar
-          label="Type"
-          heading="TYPE"
-          value={zoneId}
-          onChange={(v) => setZoneId(v === zoneId ? null : v)}
-          options={WORKOUT_TYPES.map((z) => ({
-            value: z.id as string | null,
-            label: z.name,
-            disabled: !zonesInUse.has(z.id),
-          }))}
-        />
-        <FilterBar
-          label="Target"
-          heading="TARGET"
-          value={heartRateOnly}
-          onChange={(v) => setHeartRateOnly(v === heartRateOnly ? null : v)}
-          options={[{ value: "hr", label: "Heart rate" }]}
-        />
-        <FilterBar
-          label="Duration"
-          heading="DURATION"
-          value={bandId}
-          onChange={(v) => setBandId(v === bandId ? null : v)}
-          options={[
-            { value: null as string | null, label: "Any duration" },
-            ...DURATION_BANDS.map((b) => ({
-              value: b.id as string | null,
-              label: b.label,
-            })),
-          ]}
-        />
+        <select
+          className="wk-select"
+          aria-label="Type"
+          value={zoneId ?? ""}
+          onChange={(e) => setZoneId(e.target.value || null)}
+        >
+          <option value="">Type</option>
+          {WORKOUT_TYPES.map((z) => (
+            <option key={z.id} value={z.id} disabled={!zonesInUse.has(z.id)}>
+              {z.name}
+            </option>
+          ))}
+        </select>
+        <select
+          className="wk-select"
+          aria-label="Duration"
+          value={bandId ?? ""}
+          onChange={(e) => setBandId(e.target.value || null)}
+        >
+          <option value="">Duration</option>
+          {DURATION_BANDS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </select>
+        <select
+          className="wk-select"
+          aria-label="Heart rate"
+          value={heartRateOnly ?? ""}
+          onChange={(e) => setHeartRateOnly(e.target.value || null)}
+        >
+          <option value="">Heart rate</option>
+          <option value="hr">Heart rate steps</option>
+        </select>
       </div>
+      {activeTags.length > 0 ? (
+        <ul className="wk-tags-active" aria-label="Active filters">
+          {activeTags.map((t) => (
+            <li key={t.label}>
+              <Chip
+                className="wk-filter-tag"
+                selected
+                label={`Remove ${t.label}`}
+                onClick={t.remove}
+              >
+                {t.label} ×
+              </Chip>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <hr className="wk-divider" />
       <div className="wk-library-heading">
         <h3>Workout library</h3>

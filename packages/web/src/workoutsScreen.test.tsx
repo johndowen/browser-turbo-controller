@@ -264,13 +264,12 @@ describe("Clear filters", () => {
 });
 
 describe("Workouts redesign", () => {
-  it("has no tagline, New Workout as a header icon, labelled filter rows, library heading and FTP footnote", async () => {
+  it("has no tagline, New Workout as a header icon, compact filters, library heading and FTP footnote", async () => {
     const html = render(await Library.open(memoryLibraryStore(), () => "w1"));
     expect(html).not.toContain("Find your next session.");
     expect(html).toContain('aria-label="New Workout"');
-    expect(html).toContain(">TYPE<");
-    expect(html).toContain(">DURATION<");
-    expect(html).toContain(">Any duration<");
+    expect(html).toContain('aria-label="Type"');
+    expect(html).toContain('aria-label="Duration"');
     expect(html).toContain("Workout library");
     expect(html).toContain("Ready-made sessions · select a workout to explore");
     expect(html).toContain("Power profiles are relative to your FTP of 200 W.");
@@ -303,7 +302,7 @@ describe("Heart rate tag in the Library", () => {
     const html = render(lib, "mine");
     expect(html.match(/wk-heart-rate-tag/g)).toHaveLength(1);
     expect(html).toContain("Heart rate</span>");
-    expect(html).toContain(">TARGET<");
+    expect(html).toContain('aria-label="Heart rate"');
   });
 });
 

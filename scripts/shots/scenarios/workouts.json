@@ -14,24 +14,6 @@
     },
     {
       "click": "All"
-    },
-    {
-      "click": "Tempo"
-    },
-    {
-      "shot": "workouts-tempo"
-    },
-    {
-      "click": "Over 120"
-    },
-    {
-      "shot": "workouts-empty-filters"
-    },
-    {
-      "click": "Clear filters"
-    },
-    {
-      "shot": "workouts-cleared"
     }
   ]
 }

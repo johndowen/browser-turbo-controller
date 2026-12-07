@@ -53,9 +53,9 @@ for (const theme of ["Dark", "Light"] as const) {
       });
       const controls = [
         search,
-        ...["Type", "Duration", "Source"].map((g) =>
-          page.getByRole("group", { name: g, exact: true }),
-        ),
+        page.getByRole("group", { name: "Source", exact: true }),
+        page.getByRole("combobox", { name: "Type" }),
+        page.getByRole("combobox", { name: "Duration" }),
       ];
       for (const c of controls) {
         await expect(c).toBeVisible();
@@ -67,7 +67,7 @@ for (const theme of ["Dark", "Light"] as const) {
           .locator(".wk-filters")
           .evaluate((el) => el.scrollWidth > el.clientWidth + 1),
       ).toBe(false);
-      for (const g of ["Type", "Duration", "Source"]) {
+      for (const g of ["Source"]) {
         const buttons = page
           .getByRole("group", { name: g, exact: true })
           .getByRole("button");
@@ -128,13 +128,11 @@ for (const theme of ["Dark", "Light"] as const) {
       await expect(names.first()).toBeVisible();
       const full = await names.count();
       await page
-        .getByRole("group", { name: "Type", exact: true })
-        .getByRole("button", { name: "Tempo", exact: true })
-        .click();
+        .getByRole("combobox", { name: "Type" })
+        .selectOption({ label: "Tempo" });
       await page
-        .getByRole("group", { name: "Duration", exact: true })
-        .getByRole("button", { name: "Over 120", exact: true })
-        .click();
+        .getByRole("combobox", { name: "Duration" })
+        .selectOption({ label: "Over 120" });
       const clear = page.getByRole("button", { name: "Clear filters" });
       await expect(clear).toBeVisible();
       expect(await controlFaults(page, ".wk-controls")).toEqual([]);
