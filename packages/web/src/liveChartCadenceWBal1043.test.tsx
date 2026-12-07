@@ -46,7 +46,6 @@ const pathOf = (html: string, cls: string) =>
   html.match(new RegExp(`<path d="([^"]*)" class="${cls}"`))?.[1] ?? "";
 const ys = (d: string) =>
   [...d.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
-// Full chart: top of plot at y 8, plot height 172, W′ scale 0..W′ kJ.
 const deficitKj = (y: number, wPrime: number) => ((y - 8) / 172) * wPrime;
 
 it("1043-S1 draws a cadence line with its own colour and key entry, with gaps where there is no cadence", () => {

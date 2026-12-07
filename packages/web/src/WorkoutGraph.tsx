@@ -506,7 +506,6 @@ export function WorkoutGraph({
                 Cadence
               </text>
             ) : null}
-
             <text
               x={PAD_LEFT + 4}
               y={PAD_TOP + 26}
@@ -526,7 +525,7 @@ export function WorkoutGraph({
         {ride && ftp ? (
           <g data-testid="wk-graph-wbal-key" className="wk-graph__legend">
             <text
-              x={PAD_LEFT + 80}
+              x={PAD_LEFT + 140}
               y={PAD_TOP + 44}
               className="wk-graph__legend-wbal"
             >

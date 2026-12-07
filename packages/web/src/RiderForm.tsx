@@ -158,8 +158,7 @@ export function RiderForm({
         </label>
         {messages("wPrime")}
         <p className="note">
-          Your anaerobic reserve above FTP. Drawn as W′ balance on the live
-          chart.
+          Your anaerobic reserve above FTP. The live chart plots its balance.
         </p>
       </div>
       <div className="field">

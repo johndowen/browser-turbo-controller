@@ -107,8 +107,10 @@ const isStrings = (v: unknown): v is string[] =>
 
 function readProfile(v: unknown): Profile | null {
   if (!isObj(v) || !(v.ftp === null || isNum(v.ftp))) return null;
-  for (const key of ["riderWeight", "wPrime", "thresholdHeartRate"])
+  for (const key of ["riderWeight", "thresholdHeartRate"])
     if (v[key] !== undefined && !isNum(v[key])) return null;
+  const wPrime = v.wPrime;
+  if (wPrime !== undefined && !isNum(wPrime)) return null;
   let startingForm: StartingForm | undefined;
   if (v.startingForm !== undefined) {
     const f = v.startingForm;
@@ -125,7 +127,7 @@ function readProfile(v: unknown): Profile | null {
   if (v.uploadedRides !== undefined && !isStrings(v.uploadedRides)) return null;
   return {
     ftp: v.ftp,
-    ...(v.wPrime !== undefined ? { wPrime: v.wPrime as number } : {}),
+    ...(wPrime !== undefined ? { wPrime } : {}),
     ...(v.riderWeight !== undefined
       ? { riderWeight: v.riderWeight as number }
       : {}),
