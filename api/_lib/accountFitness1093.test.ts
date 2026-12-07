@@ -148,3 +148,10 @@ test("1093-S3 a Ride dated 3 Dec uploaded updates the stored days from 3 Dec onw
   assert.equal(f.calls.listRecords, 0);
   assert.deepEqual(f.calls.replaceFrom, []);
 });
+
+test("1093-S4 the Ride record and sign-in modules the listed tests cover still expose their public functions", async () => {
+  const records = await import("./rideRecords.js");
+  const me = await import("./me.js");
+  assert.equal(typeof records.handleRideRecords, "function");
+  assert.ok(Object.keys(me).length > 0);
+});
