@@ -12,7 +12,7 @@ for (const [name, width, height] of [
   ["390x844", 390, 844],
   ["1280x720", 1280, 720],
 ] as const) {
-  test(`1024-S1 the controls, gauge, Lap line, five pills and profile chart are inside the viewport at ${name}`, async ({
+  test(`1042-S2 the controls, gauge, Lap line, five pills and profile chart are inside the viewport and the chart is taller than 5rem at ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -49,6 +49,8 @@ for (const [name, width, height] of [
       expect(b.bottom, b.s).toBeLessThanOrEqual(height + 0.5);
       expect(b.right, b.s).toBeLessThanOrEqual(width + 0.5);
     }
+    const chart = boxes[boxes.length - 1];
+    expect((chart?.bottom ?? 0) - (chart?.top ?? 0)).toBeGreaterThan(80);
   });
 }
 

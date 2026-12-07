@@ -1097,7 +1097,7 @@ button.ride-pill--button {
   padding: var(--space-0) var(--space-1);
 }
 .ride-live__chart {
-  height: 5rem;
+  height: 7rem;
 }
 @media (min-width: 1024px) {
   .ride-live .ride-dial {

@@ -213,8 +213,7 @@ test("a saved position over a control is not restored onto it", async ({
   await openSimulatedRide(page);
   await expect(page.locator(".ride-dock")).toBeVisible();
   const target = await page
-    .getByRole("button", { name: "Hide" })
-    .first()
+    .getByRole("button", { name: /^Show \d+ laps?$/ })
     .boundingBox();
   if (!target) throw new Error("no control");
   await page.evaluate(

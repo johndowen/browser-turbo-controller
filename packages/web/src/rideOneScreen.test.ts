@@ -18,7 +18,7 @@ const body = (src: string, selector: string) =>
 
 it("1024-S1 the Ride live view is sized by viewport height so controls, gauge, Lap line, nine pills and chart fit 390x844 and 1280x720", () => {
   expect(body(css, ".ride-live .ride-dial")).toMatch(/\d+dvh/);
-  expect(body(css, ".ride-live__chart")).toContain("height: 5rem");
+  expect(body(css, ".ride-live__chart")).toContain("height: 7rem");
   expect(body(css, ".ride-messages")).toContain("min-height: 0");
   expect(body(css, ".ride-header")).toContain('"back text chip"');
   expect(body(desktop, ".ride-live .ride-dial")).toMatch(/\d+dvh/);

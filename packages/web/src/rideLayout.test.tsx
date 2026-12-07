@@ -63,7 +63,7 @@ describe("Ride screen layout", () => {
     expect(live.indexOf("ride-lapline")).toBeLessThan(
       live.indexOf("ride-grid9"),
     );
-    expect(live.indexOf("ride-grid9")).toBeLessThan(live.indexOf("lap-table"));
+    expect(live.indexOf("ride-grid9")).toBeLessThan(live.indexOf("laps__head"));
     expect(live).not.toContain("ride-profile");
     const grid =
       live.match(/<section[^>]*ride-grid9[\s\S]*?<\/section>/)?.[0] ?? "";
