@@ -15,6 +15,9 @@ export interface AccountWeek {
   readonly load: number;
   readonly plannedLoad: number;
   readonly riddenLoad: number;
+  readonly projected?:
+    | { fitness: number; fatigue: number; form: number }
+    | undefined;
 }
 
 export interface CalendarRange {
@@ -68,6 +71,15 @@ const toSummary = (raw: unknown): RideSummary => {
   };
 };
 
+const projectedOf = (v: unknown): AccountWeek["projected"] => {
+  const o = asRecord(v);
+  return typeof o.fitness === "number" &&
+    typeof o.fatigue === "number" &&
+    typeof o.form === "number"
+    ? { fitness: o.fitness, fatigue: o.fatigue, form: o.form }
+    : undefined;
+};
+
 export async function fetchCalendarRange(
   fetcher: typeof fetch,
   token: string,
@@ -94,6 +106,7 @@ export async function fetchCalendarRange(
           load: Number(o.load),
           plannedLoad: Number(o.plannedLoad),
           riddenLoad: Number(o.riddenLoad),
+          projected: projectedOf(o.projected),
         };
       })
     : undefined;

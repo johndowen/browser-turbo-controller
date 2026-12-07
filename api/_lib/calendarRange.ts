@@ -3,6 +3,7 @@ import {
   type DailyFitnessDb,
   fillOnFirstUse,
   mondayOf,
+  projectThisWeek,
   weekTotals,
 } from "./dailyFitness.js";
 import type { PlanRecordRow, PlanRecordsDb } from "./planRecords.js";
@@ -36,6 +37,7 @@ export async function handleCalendarRange(
     method: string;
     authorization: string | undefined;
     query: { from?: string; to?: string; tz?: string };
+    now?: number;
   },
   deps: {
     auth: Auth;
@@ -87,10 +89,32 @@ export async function handleCalendarRange(
         return { ...w, plannedLoad, riddenLoad: w.load };
       })
     : undefined;
+  const now = request.now ?? Date.now();
+  const current = deps.daily
+    ? await projectThisWeek(deps.daily, identity.userId, planRows, now)
+    : null;
+  const shownWeeks =
+    weeks && current
+      ? weeks.map((w) =>
+          w.weekStart === current.weekStart
+            ? {
+                ...w,
+                load: current.riddenLoad + current.plannedLoad,
+                plannedLoad: current.plannedLoad,
+                riddenLoad: current.riddenLoad,
+                projected: {
+                  fitness: current.fitness,
+                  fatigue: current.fatigue,
+                  form: current.form,
+                },
+              }
+            : w,
+        )
+      : weeks;
   return {
     status: 200,
     body: {
-      ...(weeks ? { weeks } : {}),
+      ...(shownWeeks ? { weeks: shownWeeks } : {}),
       rides: rides.map((r) => ({
         id: r.id,
         startedAt: r.startedAt,

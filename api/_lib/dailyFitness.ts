@@ -1,5 +1,6 @@
 import { fitnessSeries } from "../../packages/core/src/fitness.js";
 import type { Auth } from "./auth.js";
+import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord, RideRecordsDb } from "./rideRecords.js";
 import type { Reply } from "./workouts.js";
 
@@ -127,7 +128,12 @@ export async function handleFitness(
     query: { from?: string; to?: string };
     now: number;
   },
-  deps: { auth: Auth; daily: DailyFitnessDb; rides: RideRecordsDb },
+  deps: {
+    auth: Auth;
+    daily: DailyFitnessDb;
+    rides: RideRecordsDb;
+    plans?: PlanRecordsDb;
+  },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
   if (!token) return refused;
@@ -141,9 +147,18 @@ export async function handleFitness(
     return { status: 400, body: { error: "Bad date range." } };
   await fillOnFirstUse(deps, identity.userId, request.now);
   const rows = await deps.daily.range(identity.userId, from, to);
+  const projected = deps.plans
+    ? await projectThisWeek(
+        deps.daily,
+        identity.userId,
+        await deps.plans.list(identity.userId),
+        request.now,
+      )
+    : null;
   return {
     status: 200,
     body: {
+      ...(projected ? { projected } : {}),
       days: rows.map((r) => ({
         date: r.day,
         load: r.load,
@@ -184,4 +199,55 @@ export function weekTotals(rows: readonly DailyFitnessRow[]) {
     });
   }
   return [...weeks.values()];
+}
+
+export interface ProjectedWeek {
+  readonly weekStart: string;
+  readonly plannedLoad: number;
+  readonly riddenLoad: number;
+  readonly day: string;
+  readonly fitness: number;
+  readonly fatigue: number;
+  readonly form: number;
+}
+
+export async function projectThisWeek(
+  daily: DailyFitnessDb,
+  userId: string,
+  plans: readonly { date: string; load: number | null }[],
+  now: number,
+): Promise<ProjectedWeek | null> {
+  const today = utcDay(now);
+  const monday = mondayOf(today);
+  const sunday = addDay(monday, 6);
+  const rows = await daily.range(userId, "0000-01-01", today);
+  const last = rows[rows.length - 1];
+  if (!last) return null;
+  const loads = new Map<string, number>([[last.day, last.load]]);
+  let riddenLoad = 0;
+  let plannedLoad = 0;
+  for (const r of rows) if (r.day >= monday) riddenLoad += r.load;
+  const rodeToday = (day: string) => (loads.get(day) ?? 0) > 0;
+  for (const p of plans) {
+    if (p.date < today || p.date > sunday || rodeToday(p.date)) continue;
+    const load = p.load ?? 0;
+    loads.set(p.date, (loads.get(p.date) ?? 0) + load);
+    plannedLoad += load;
+  }
+  const series = fitnessSeries({
+    loads,
+    start: { date: last.day, fitness: last.fitness, fatigue: last.fatigue },
+    finalDay: sunday,
+  });
+  const end = series.find((d) => d.date === sunday);
+  if (!end) return null;
+  return {
+    weekStart: monday,
+    plannedLoad,
+    riddenLoad,
+    day: sunday,
+    fitness: end.fitness,
+    fatigue: end.fatigue,
+    form: end.form,
+  };
 }

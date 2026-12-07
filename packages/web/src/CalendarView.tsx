@@ -288,6 +288,11 @@ export function CalendarView({
                         riddenLoad: account.riddenLoad,
                       }
                     : weekPlan;
+                const planProjected =
+                  !w.fitness && weekPlan && weekPlan.plannedLoad > 0
+                    ? weekPlan.projected
+                    : undefined;
+                const shownProjected = account?.projected ?? planProjected;
                 return (
                   <div className="calendar-week" key={w.weekStart}>
                     <header className="calendar-week-total">
@@ -303,14 +308,12 @@ export function CalendarView({
                         <WeekPlanLoads week={shownPlan} />
                       ) : null}
                       <WeekFitnessValues fitness={w.fitness} />
-                      {!w.fitness &&
-                      weekPlan?.projected &&
-                      weekPlan.plannedLoad > 0 ? (
+                      {shownProjected ? (
                         <span>
                           <i className="plan-projected">Projected </i>
-                          Fitness {oneDecimal(weekPlan.projected.fitness)} ·
-                          Fatigue {oneDecimal(weekPlan.projected.fatigue)} ·
-                          Form {signed(weekPlan.projected.form)}
+                          Fitness {oneDecimal(shownProjected.fitness)} · Fatigue{" "}
+                          {oneDecimal(shownProjected.fatigue)} · Form{" "}
+                          {signed(shownProjected.form)}
                         </span>
                       ) : null}
                     </header>

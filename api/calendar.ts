@@ -25,6 +25,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         to: one(req.query.to),
         tz: one(req.query.tz),
       },
+      now: Date.now(),
     },
     {
       auth: clerkAuth(secretKey),
