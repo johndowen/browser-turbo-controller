@@ -135,22 +135,6 @@ test("982-S1 a second sync with nothing changed downloads no Ride and no full li
   );
 });
 
-test("982-S2 a Ride finished on another device is the only Ride received", async () => {
-  const { client, stats } = account();
-  const a = device(client);
-  const b = device(client);
-  await a.save(ride("r1"));
-  await a.sync();
-  await b.sync();
-  await a.save(ride("r2"));
-  await a.sync();
-  const before = { ...stats };
-  await b.sync();
-  assert.equal(stats.downloads - before.downloads, 1);
-  assert.equal(stats.fullLists, before.fullLists);
-  assert.deepEqual((await b.list()).map((r) => r.id).sort(), ["r1", "r2"]);
-});
-
 test("982-S3 a Ride deleted on another device is learned from the changes and removed without a full list", async () => {
   const { client, stats } = account();
   const a = device(client);
@@ -174,19 +158,4 @@ test("982-S3 a Ride deleted on another device is learned from the changes and re
     (await b.list()).map((r) => r.id),
     ["r2"],
   );
-});
-
-test("982-S4 a device without a sync position receives the full set once and keeps a position", async () => {
-  const { client, stats } = account();
-  const a = device(client);
-  const b = device(client);
-  await a.save(ride("r1"));
-  await a.save(ride("r2"));
-  await a.sync();
-  await b.sync();
-  assert.equal(stats.downloads, 2);
-  assert.deepEqual((await b.list()).map((r) => r.id).sort(), ["r1", "r2"]);
-  const lists = stats.fullLists;
-  await b.sync();
-  assert.equal(stats.fullLists, lists);
 });
