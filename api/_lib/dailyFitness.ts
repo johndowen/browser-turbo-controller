@@ -36,12 +36,12 @@ export const mondayOf = (day: string) => {
 const KEEP_FITNESS = Math.exp(-1 / 42);
 const KEEP_FATIGUE = Math.exp(-1 / 7);
 const distanceOf = (r: RideRecord) => {
-  const d = (r.summary as { distanceMeters?: unknown } | null | undefined)
-    ?.distanceMeters;
+  const summary = r.summary;
+  if (typeof summary !== "object" || summary === null) return 0;
+  const d = Object.fromEntries(Object.entries(summary)).distanceMeters;
   return typeof d === "number" ? d : 0;
 };
 
-/** Works the stored days out again from `day` forward (the Ride's day). */
 export async function recomputeFrom(
   deps: { daily: DailyFitnessDb; rides: RideRecordsDb },
   userId: string,
@@ -109,7 +109,6 @@ export async function recomputeFrom(
   );
 }
 
-/** Fills the stored days once for a Rider whose Rides were there first. */
 export async function fillOnFirstUse(
   deps: { daily: DailyFitnessDb; rides: RideRecordsDb },
   userId: string,
