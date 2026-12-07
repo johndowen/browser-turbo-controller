@@ -8,6 +8,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { offlineNote } from "./accountCache.js";
+import {
+  accountPlanLibrary,
+  useAccountPlans,
+  useSavePlan,
+} from "./accountPlans.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
@@ -43,11 +48,23 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
+  const accountPlans = useAccountPlans(token);
+  const savePlan = useSavePlan(token);
+  const planLibrary = useMemo(
+    () =>
+      token && accountPlans
+        ? accountPlanLibrary(props.library, accountPlans, (c) =>
+            savePlan.mutateAsync(c),
+          )
+        : props.library,
+    [token, accountPlans, props.library, savePlan.mutateAsync],
+  );
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   return (
     <CalendarView
       {...props}
+      library={planLibrary}
       accountRange={range}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}

@@ -5,6 +5,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import {
+  byPlanDate,
+  estimatePlanLoad,
+  findStarterWorkout,
+  type Library,
+  OCCUPIED_PLAN_DATE,
+  type PlanResult,
+  planRefused,
+} from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
 import { NEEDS_CONNECTION } from "./accountWorkouts.js";
 
@@ -67,6 +76,80 @@ export const planForDay = (
   day: string,
 ): AccountPlan | null => plans.find((p) => p.date === day) ?? null;
 
+export function accountPlanLibrary(
+  library: Library,
+  accountPlans: readonly AccountPlan[],
+  save: (change: PlanChange) => Promise<void>,
+): Library {
+  const plans = [...accountPlans].sort(byPlanDate);
+  const attempt = async (
+    change: PlanChange,
+    plan: AccountPlan,
+  ): Promise<PlanResult> =>
+    save(change).then(
+      () => ({ ok: true as const, plan }),
+      (e: unknown) =>
+        planRefused(e instanceof Error ? e.message : NEEDS_CONNECTION),
+    );
+  const put = (
+    date: string,
+    name: string,
+    text: string,
+    replace: boolean | undefined,
+  ): Promise<PlanResult> => {
+    if (plans.some((p) => p.date === date) && !replace)
+      return Promise.resolve(planRefused(OCCUPIED_PLAN_DATE, true));
+    const plan = {
+      date,
+      name: name.trim(),
+      text,
+      load: estimatePlanLoad(text, library.ftp, library.thresholdHeartRate),
+    };
+    return attempt({ kind: "put", plan }, plan);
+  };
+  const overrides = {
+    plans,
+    planWorkout: (
+      date: string,
+      name: string,
+      text: string,
+      options: { readonly replace?: boolean } = {},
+    ) => put(date, name, text, options.replace),
+    planStarterWorkout: (
+      date: string,
+      starterId: string,
+      options: { readonly replace?: boolean } = {},
+    ) => {
+      const starter = findStarterWorkout(starterId);
+      return starter
+        ? put(date, starter.name, starter.text, options.replace)
+        : Promise.resolve(planRefused("That Starter Workout does not exist"));
+    },
+    movePlan: async (
+      from: string,
+      to: string,
+      options: { readonly replace?: boolean } = {},
+    ): Promise<PlanResult> => {
+      const plan = plans.find((p) => p.date === from);
+      if (!plan) return planRefused("There is no Planned Workout on that day");
+      if (from === to) return { ok: true, plan };
+      if (plans.some((p) => p.date === to) && !options.replace)
+        return planRefused(OCCUPIED_PLAN_DATE, true);
+      const moved = { ...plan, date: to };
+      const result = await attempt({ kind: "put", plan: moved }, moved);
+      if (result.ok) await save({ kind: "remove", date: from }).catch(() => {});
+      return result;
+    },
+    removePlan: (date: string) => save({ kind: "remove", date }),
+  };
+  const isOverride = (key: string | symbol): key is keyof typeof overrides =>
+    typeof key === "string" && Object.hasOwn(overrides, key);
+  return new Proxy(library, {
+    get: (target, key) =>
+      isOverride(key) ? overrides[key] : Reflect.get(target, key, target),
+  });
+}
+
 export function savePlanOptions(
   client: QueryClient,
   fetcher: typeof fetch,
@@ -122,6 +205,9 @@ export function useSavePlan(token: (() => Promise<string | null>) | null) {
       if (!t) throw new Error("Sign in required.");
       await savePlanOptions(client, fetch, t).mutationFn(change);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: PLANS_KEY }),
+    onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: ["calendar"] });
+      await client.invalidateQueries({ queryKey: PLANS_KEY });
+    },
   });
 }
