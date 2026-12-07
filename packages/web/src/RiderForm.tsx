@@ -14,6 +14,7 @@ import {
   type RiderError,
   type RiderField,
   type SettingKey,
+  SYNCED_SETTINGS,
   validateRider,
 } from "@turbo/core";
 import { useRef, useState } from "react";
@@ -23,6 +24,9 @@ export interface AccountRider {
   readonly saveNote: string | null;
   readonly onSave: (key: SettingKey, value: unknown) => void;
 }
+
+const isSettingKey = (k: string): k is SettingKey =>
+  SYNCED_SETTINGS.some((s) => s === k);
 
 function todayText(): string {
   const d = new Date();
@@ -129,10 +133,11 @@ export function RiderForm({
           wPrime: library.wPrime,
           riderWeight: library.riderWeight,
           thresholdHeartRate: library.thresholdHeartRate,
-        } as const;
+        };
         const held = account.values ?? {};
-        for (const key of Object.keys(sent) as (keyof typeof sent)[])
-          if (sent[key] !== held[key]) account.onSave(key, sent[key]);
+        for (const [key, value] of Object.entries(sent))
+          if (value !== held[key] && isSettingKey(key))
+            account.onSave(key, value);
       }
     }
     setErrors(notApplied);

@@ -115,12 +115,9 @@ function justFinishedId(state: unknown): string | undefined {
     : undefined;
 }
 
-const rideValuesOf = rideSettings;
-
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
   const cachedAccountSettings = useCachedSettings();
-  const rideValues = (l: Library) => rideValuesOf(l, cachedAccountSettings);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
@@ -487,10 +484,7 @@ export function App() {
         ) : library && rideFiles && riding ? (
           <RideScreen
             source={riding}
-            ftp={rideValues(library).ftp}
-            thresholdHeartRate={rideValues(library).thresholdHeartRate}
-            riderWeight={rideValues(library).riderWeight}
-            wPrime={rideValues(library).wPrime}
+            {...rideSettings(library, cachedAccountSettings)}
             rideFiles={screenRides ?? rideFiles}
             devices={devices}
             onOpenDevices={() => setDetour(openDevices)}
