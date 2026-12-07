@@ -19,7 +19,7 @@ async function openRide(page: Page, text = "-10m 60%\n-10m 90%") {
   await completeSetup(page);
   await saveWorkout(page, "Live layout", text);
   await openSimulatedRide(page);
-  await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(9);
+  await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(5);
 }
 
 async function pedal(page: Page) {
@@ -71,7 +71,7 @@ test("the gauge is centred and the chart keeps its proportions", async ({
   }
 });
 
-test("nine pills sit in three columns and three rows under the Lap line", async ({
+test("five pills sit in three columns and two rows under the Lap line", async ({
   page,
 }) => {
   await openRide(page);
@@ -87,7 +87,7 @@ test("nine pills sit in three columns and three rows under the Lap line", async 
   const lefts = new Set(boxes.map((b) => Math.round(b.left)));
   const tops = new Set(boxes.map((b) => Math.round(b.top)));
   expect(lefts.size).toBe(3);
-  expect(tops.size).toBe(3);
+  expect(tops.size).toBe(2);
   const line = await page.locator(".ride-lapline").boundingBox();
   const dial = await page.locator(".ride-live .ride-dial").boundingBox();
   if (!line || !dial) throw new Error("missing");
@@ -102,7 +102,7 @@ test("the Speed or Distance pill switches and is remembered, and Work still swit
   page,
 }) => {
   await openRide(page);
-  const pill = page.locator(".ride-grid9 .ride-pill").nth(2);
+  const pill = page.locator(".ride-grid9 .ride-pill").nth(0);
   await expect(pill).toContainText("Speed");
   await pill.click();
   await expect(pill).toContainText("Distance");
@@ -158,7 +158,7 @@ test("the gauge and pills are 90% opaque with readable text, running or paused",
         return { alpha, ratio, bgAlpha: bg[3] ?? 1 };
       });
     });
-    expect(out.length).toBe(11);
+    expect(out.length).toBe(7);
     for (const o of out) {
       expect(o.alpha).toBeCloseTo(0.9, 2);
       expect(o.bgAlpha).toBeGreaterThan(0);

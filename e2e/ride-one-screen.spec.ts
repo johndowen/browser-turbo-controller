@@ -5,14 +5,14 @@ async function openRide(page: import("@playwright/test").Page) {
   await completeSetup(page);
   await saveWorkout(page, "One screen", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
-  await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(9);
+  await expect(page.locator(".ride-grid9 .ride-pill")).toHaveCount(5);
 }
 
 for (const [name, width, height] of [
   ["390x844", 390, 844],
   ["1280x720", 1280, 720],
 ] as const) {
-  test(`1024-S1 the controls, gauge, Lap line, nine pills and profile chart are inside the viewport at ${name}`, async ({
+  test(`1024-S1 the controls, gauge, Lap line, five pills and profile chart are inside the viewport at ${name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
@@ -36,7 +36,7 @@ for (const [name, width, height] of [
         ".ride-live .ride-dial",
         ".ride-lapline",
         ...Array.from(
-          { length: 9 },
+          { length: 5 },
           (_, i) => `.ride-grid9 .ride-pill:nth-child(${i + 1})`,
         ),
         ".ride-live__chart svg",
@@ -52,7 +52,7 @@ for (const [name, width, height] of [
   });
 }
 
-test("1024-S2 pill values are at least 28px and Lap left and To go too at 1280x720", async ({
+test("1024-S2 pill values are at least 28px and To go too at 1280x720", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
