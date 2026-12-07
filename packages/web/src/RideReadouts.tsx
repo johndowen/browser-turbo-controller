@@ -225,6 +225,88 @@ export interface PowerDialProps {
     readonly target: number;
     readonly scale: DialScale;
   } | null;
+  readonly rings?: DialRings | null;
+}
+
+interface DialRings {
+  readonly heartRate: {
+    readonly bpm: number | null;
+    readonly scale: DialScale;
+  };
+  readonly cadence: number | null;
+  readonly load: { readonly done: number; readonly planned: number } | null;
+}
+
+const CADENCE_SCALE: DialScale = { min: 0, max: 120 };
+const INNER_RING_WIDTH = 8;
+const HEART_RATE_COLOUR = "#ff5d73";
+const CADENCE_COLOUR = "#4fd1c5";
+const LOAD_COLOUR = "#a78bfa";
+
+function InnerRing({
+  name,
+  radius,
+  fraction,
+  colour,
+}: {
+  name: string;
+  radius: number;
+  fraction: number;
+  colour: string;
+}) {
+  const length = 2 * Math.PI * radius;
+  return (
+    <g
+      transform="rotate(135 110 110)"
+      fill="none"
+      strokeWidth={INNER_RING_WIDTH}
+      strokeLinecap="round"
+    >
+      <circle
+        cx="110"
+        cy="110"
+        r={radius}
+        stroke="var(--color-track)"
+        strokeDasharray={`${RING_SWEEP * length} ${length}`}
+      />
+      <circle
+        data-ring={name}
+        cx="110"
+        cy="110"
+        r={radius}
+        stroke={colour}
+        strokeOpacity={fraction > 0 ? 1 : 0}
+        className="ride-ring-glow"
+        strokeDasharray={`${fraction * RING_SWEEP * length} ${length}`}
+      />
+    </g>
+  );
+}
+
+function loadFraction(load: { done: number; planned: number }): number {
+  return load.planned > 0
+    ? Math.min(1, Math.max(0, load.done / load.planned))
+    : 0;
+}
+
+function roundedOrPlaceholder(value: number | null): string {
+  return value === null ? PLACEHOLDER : String(Math.round(value));
+}
+
+function RingLabel({
+  name,
+  value,
+  unit,
+}: {
+  name: string;
+  value: string;
+  unit: string;
+}) {
+  return (
+    <span className="ride-ring-label" data-ring-label={name}>
+      <b>{value}</b> {unit}
+    </span>
+  );
 }
 
 function dialTargetText(
@@ -242,6 +324,7 @@ export function PowerDial({
   finished,
   zone,
   heartRate = null,
+  rings = null,
 }: PowerDialProps) {
   const scale = heartRate ? heartRate.scale : POWER_SCALE;
   const shown = heartRate ? heartRate.bpm : power;
@@ -267,6 +350,7 @@ export function PowerDial({
             strokeDasharray={arc(RING_SWEEP * RING_LENGTH)}
           />
           <circle
+            data-ring="power"
             cx="110"
             cy="110"
             r={RING_RADIUS}
@@ -275,6 +359,30 @@ export function PowerDial({
             strokeDasharray={arc(filled)}
           />
         </g>
+        {rings ? (
+          <>
+            <InnerRing
+              name="heart-rate"
+              radius={78}
+              fraction={arcFraction(rings.heartRate.bpm, rings.heartRate.scale)}
+              colour={HEART_RATE_COLOUR}
+            />
+            <InnerRing
+              name="cadence"
+              radius={66}
+              fraction={arcFraction(rings.cadence, CADENCE_SCALE)}
+              colour={CADENCE_COLOUR}
+            />
+            {rings.load ? (
+              <InnerRing
+                name="load"
+                radius={54}
+                fraction={loadFraction(rings.load)}
+                colour={LOAD_COLOUR}
+              />
+            ) : null}
+          </>
+        ) : null}
         {angle === null ? null : (
           <g transform={`rotate(${angle} 110 110)`} data-testid="dial-target">
             <line
@@ -306,6 +414,27 @@ export function PowerDial({
         )}
         {zone === null ? null : <ZonePill {...zone} />}
       </div>
+      {rings ? (
+        <div className="ride-ring-labels">
+          <RingLabel
+            name="heart-rate"
+            value={roundedOrPlaceholder(rings.heartRate.bpm)}
+            unit="bpm"
+          />
+          <RingLabel
+            name="cadence"
+            value={roundedOrPlaceholder(rings.cadence)}
+            unit="rpm"
+          />
+          {rings.load ? (
+            <RingLabel
+              name="load"
+              value={`${Math.round(rings.load.done)} / ${Math.round(rings.load.planned)}`}
+              unit="Load"
+            />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1168,6 +1168,20 @@ function RideStatus({
               target={targetWatts}
               finished={state.phase === "finished"}
               zone={zone}
+              rings={{
+                heartRate: {
+                  bpm: current?.heartRate ?? null,
+                  scale:
+                    thresholdHeartRate !== null && thresholdHeartRate > 0
+                      ? heartRateScale(thresholdHeartRate, 0)
+                      : { min: 40, max: 200 },
+                },
+                cadence: current?.cadence ?? null,
+                load:
+                  live.plannedLoad === null || live.load === null
+                    ? null
+                    : { done: live.load, planned: live.plannedLoad },
+              }}
               heartRate={
                 hold
                   ? {
