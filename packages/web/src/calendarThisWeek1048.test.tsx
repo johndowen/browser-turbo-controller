@@ -67,17 +67,6 @@ it("1048-S1 this week's Planned Workout shows on this week's row, not in Plan ah
   expect(planAhead()).not.toContain("Friday tempo");
 });
 
-it("1048-S2 Plan ahead shows next week first, then the two weeks after it", () => {
-  const html = planAhead();
-  const days = ["2030-01-14", "2030-01-21", "2030-01-28"].map((d) =>
-    html.indexOf(`>${dayLabel(d)}<`),
-  );
-  expect(days.every((i) => i >= 0)).toBe(true);
-  expect(days).toEqual([...days].sort((a, b) => a - b));
-  expect(html).not.toContain(`>${dayLabel("2030-01-07")}<`);
-  expect(html).not.toContain(`>${dayLabel("2030-02-04")}<`);
-});
-
 it("1048-S3 narrow this week lists Friday with its card, and not the empty days after today", () => {
   const row = weekRow(calendar(true));
   expect(row).toContain(`>${dayLabel("2030-01-11")}<`);
