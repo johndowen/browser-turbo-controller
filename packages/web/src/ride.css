@@ -1088,7 +1088,6 @@ button.ride-pill--button {
   }
 }
 
-/* 1079: two-column Ride screen, big tiles, labelled bottom control bar */
 .ride-live .ride-readouts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

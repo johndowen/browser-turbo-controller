@@ -6,14 +6,6 @@ import {
   simulator,
 } from "./helpers";
 
-const _LABELS = [
-  /^Speed$|^Distance$/,
-  "Average power",
-  "Work",
-  "Elapsed",
-  "To go",
-];
-
 async function openRide(page: Page, text = "-10m 60%\n-10m 90%") {
   await completeSetup(page);
   await saveWorkout(page, "Live layout", text);

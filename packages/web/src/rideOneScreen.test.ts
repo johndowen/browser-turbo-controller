@@ -3,7 +3,9 @@ import { expect, it } from "vitest";
 
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
 const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
-const desktop = css.slice(css.indexOf("/* 1079"));
+const desktop = css.slice(
+  css.indexOf(".ride-live .ride-readouts {\n  display: grid"),
+);
 const body = (src: string, selector: string) =>
   [
     ...src.matchAll(

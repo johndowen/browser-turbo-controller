@@ -19,9 +19,7 @@
     { "click": "Lap" },
     { "shot": "ride-toast" },
     { "click": { "css": ".ride-statusbar summary" } },
-    { "click": "Move controls" },
-    { "shot": "ride-controls-top" },
-    { "click": "Back to library" },
+    { "click": "Library" },
     { "shot": "ride-leave-confirm" },
     { "click": "Keep riding" }
   ]

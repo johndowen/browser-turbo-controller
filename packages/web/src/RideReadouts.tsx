@@ -322,26 +322,6 @@ function loadFraction(load: { done: number; planned: number }): number {
     : 0;
 }
 
-function _roundedOrPlaceholder(value: number | null): string {
-  return value === null ? PLACEHOLDER : String(Math.round(value));
-}
-
-function _RingLabel({
-  name,
-  value,
-  unit,
-}: {
-  name: string;
-  value: string;
-  unit: string;
-}) {
-  return (
-    <span className="ride-ring-label" data-ring-label={name}>
-      <b>{value}</b> {unit}
-    </span>
-  );
-}
-
 function dialTargetText(
   target: number | null,
   heartRate: PowerDialProps["heartRate"],

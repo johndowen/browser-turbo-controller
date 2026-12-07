@@ -38,6 +38,9 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
           ".ride-vitals .ride-pill, .ride-grid9 .ride-pill",
         ),
       ).map((p) => {
+        const numEl = p.querySelector("b");
+        const labEl = p.querySelector(".ride-pill-label");
+        if (!numEl || !labEl) throw new Error("missing tile parts");
         const r = p.getBoundingClientRect();
         return {
           x: r.x,
@@ -45,13 +48,8 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
           r: r.right,
           b: r.bottom,
           h: r.height,
-          num: parseFloat(
-            getComputedStyle(p.querySelector("b") as Element).fontSize,
-          ),
-          lab: parseFloat(
-            getComputedStyle(p.querySelector(".ride-pill-label") as Element)
-              .fontSize,
-          ),
+          num: parseFloat(getComputedStyle(numEl).fontSize),
+          lab: parseFloat(getComputedStyle(labEl).fontSize),
         };
       }),
     );
@@ -66,7 +64,8 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
       if (next) expect(next.x - a.r).toBeCloseTo(gap, 0);
     }
     const bottom = await page.evaluate(() => {
-      const barEl = document.querySelector(".control-bar") as HTMLElement;
+      const barEl = document.querySelector(".control-bar");
+      if (!barEl) throw new Error("missing control bar");
       const buttons = Array.from(barEl.querySelectorAll("button")).map((b) => ({
         t: b.textContent?.trim() ?? "",
         w: b.getBoundingClientRect().width,

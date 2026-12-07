@@ -39,11 +39,6 @@ function screen(text: string): string {
 }
 
 const workout = screen("Warmup\n- 5m 50%\n- 5m 90%");
-const _pillLabels = (html: string) => {
-  const grid =
-    html.match(/<section[^>]*ride-grid9[\s\S]*?<\/section>/)?.[0] ?? "";
-  return [...grid.matchAll(/ride-pill-label">([^<]+)</g)].map((m) => m[1]);
-};
 const gaugeLap = (html: string) =>
   html.match(/<output[^>]*aria-label="Lap left"[^>]*>(.*?)<\/output>/)?.[1];
 
