@@ -291,7 +291,7 @@ export function CalendarView({
                       ).map((d) => (
                         <div
                           className={
-                            d.rides.length || canPlanDay(d, today)
+                            d.rides.length || d.plan || canPlanDay(d, today)
                               ? "calendar-day"
                               : "calendar-day calendar-day-empty"
                           }

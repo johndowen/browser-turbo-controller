@@ -85,3 +85,11 @@ it("1048-S3 narrow this week lists Friday with its card, and not the empty days 
   for (const d of ["2030-01-10", "2030-01-12", "2030-01-13"])
     expect(row).not.toContain(`>${dayLabel(d)}<`);
 });
+
+it("1048-S3 narrow Friday with a Planned Workout is not hidden as an empty day", () => {
+  const row = weekRow(calendar(true));
+  const friday = row.slice(0, row.indexOf(`>${dayLabel("2030-01-11")}<`));
+  expect(friday.slice(friday.lastIndexOf("calendar-day"))).not.toContain(
+    "calendar-day-empty",
+  );
+});
