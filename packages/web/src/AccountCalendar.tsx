@@ -1,5 +1,13 @@
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { localDay } from "@turbo/core";
-import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import {
+  type ComponentProps,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { offlineNote } from "./accountCache.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
@@ -32,10 +40,16 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
   const range = useCalendarRange(token, from, to, props.refreshKey);
+  const online = useSyncExternalStore(onlineManager.subscribe, () =>
+    onlineManager.isOnline(),
+  );
+  const updatedAt =
+    useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   return (
     <CalendarView
       {...props}
       accountRange={range}
+      offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
       downloadRide={token ? downloadRideFile(token) : undefined}
     />

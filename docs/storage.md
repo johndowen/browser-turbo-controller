@@ -19,6 +19,12 @@ Database `browser-turbo-controller`.
 | `profile` (record `rider`)    | The Rider's settings (weight, threshold, Fitness and so on) | Rider must set up again              | Yes, synced when signed in                                         |
 | `rides.position` (outbox key) | The sync position: which changes this device already has    | Next sync receives the full set once | No                                                                 |
 
+Database `browser-turbo-controller-answers`:
+
+| Store or key           | Holds                                                                           | If lost                        | On the server     |
+| ---------------------- | ------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
+| `answers` (key `last`) | The account's last answers (Calendar, Fitness), copied read-only with their age | Screens wait for the next read | Yes, it is a copy |
+
 ## localStorage
 
 | Key                              | Holds                                                                           | If lost                                                    | On the server                                 |

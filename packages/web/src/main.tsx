@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.js";
+import { ANSWER_MAX_AGE, answerPersister } from "./accountCache.js";
 import { Catalogue } from "./Catalogue.js";
 import { CrashBoundary, CrashTest } from "./CrashScreen.js";
 import "./tokens.css";
@@ -20,7 +22,10 @@ if (import.meta.env.PROD) {
   });
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { gcTime: ANSWER_MAX_AGE } },
+});
+const persister = answerPersister();
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 
@@ -37,9 +42,12 @@ createRoot(root).render(
         <CrashTest />
       ) : (
         <BrowserRouter useTransitions={false}>
-          <QueryClientProvider client={queryClient}>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={{ persister, maxAge: ANSWER_MAX_AGE }}
+          >
             <App />
-          </QueryClientProvider>
+          </PersistQueryClientProvider>
         </BrowserRouter>
       )}
     </CrashBoundary>
