@@ -1,4 +1,10 @@
-import { onlineManager, type QueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { StoredWorkout } from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
 
@@ -73,4 +79,31 @@ export function saveWorkoutOptions(
     },
     onSuccess: () => client.invalidateQueries({ queryKey: WORKOUTS_KEY }),
   };
+}
+
+export function useSavedWorkouts(
+  token: (() => Promise<string | null>) | null,
+): readonly StoredWorkout[] | undefined {
+  return useQuery({
+    queryKey: WORKOUTS_KEY,
+    enabled: token !== null,
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchSavedWorkouts(fetch, t);
+    },
+  }).data;
+}
+
+export function useSaveWorkout(token: (() => Promise<string | null>) | null) {
+  const client = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (workout: StoredWorkout): Promise<void> => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      await saveWorkoutOptions(client, fetch, t).mutationFn(workout);
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: WORKOUTS_KEY }),
+  });
 }
