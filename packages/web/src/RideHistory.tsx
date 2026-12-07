@@ -9,13 +9,13 @@ import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
   type Analysis,
-  analyseRide,
   type HeartRateLapStats,
   type Library,
   listRides,
   type RideFileStore,
   type RideSummary,
 } from "@turbo/core";
+import type { CalendarRange } from "./calendarRange.js";
 import {
   builtInMoments,
   type CoachDelivery,
@@ -31,6 +31,7 @@ import {
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
+import { openAccountRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import { rideListCache } from "./rideListStorage.js";
@@ -68,6 +69,8 @@ export function RideHistory({
   onStartRide,
   onOpenChange,
   onChanged,
+  accountRange,
+  downloadRide,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -75,8 +78,10 @@ export function RideHistory({
   onStartRide: () => void;
   onOpenChange?: (open: boolean) => void;
   onChanged?: () => void;
+  accountRange?: CalendarRange | undefined;
+  downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
 }) {
-  const [rides, setRides] = useState<RideSummary[] | null>(null);
+  const [localRides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
     null,
   );
@@ -86,15 +91,23 @@ export function RideHistory({
 
   useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
+  const rides = accountRange
+    ? [...accountRange.rides].sort((a, b) => b.startedAt - a.startedAt)
+    : localRides;
+
   useEffect(() => {
+    if (accountRange) return;
     listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
-  }, [rideFiles, refreshKey, version]);
+  }, [rideFiles, refreshKey, version, accountRange]);
 
   const show = async (id: string) => {
     try {
-      setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+      setOpen({
+        id,
+        analysis: await openAccountRide(rideFiles, id, downloadRide),
+      });
     } catch (e) {
       setError(shownError(e));
     }

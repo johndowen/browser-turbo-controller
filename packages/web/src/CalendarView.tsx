@@ -57,6 +57,7 @@ export function CalendarView({
   initialRides,
   accountRange,
   waitingIds,
+  downloadRide,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -72,6 +73,7 @@ export function CalendarView({
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
+  downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
@@ -234,6 +236,8 @@ export function CalendarView({
           refreshKey={`${String(refreshKey)}:${version}`}
           onStartRide={onStartRide}
           onOpenChange={setListOpen}
+          accountRange={accountRange}
+          downloadRide={downloadRide}
           onChanged={() => setVersion((v) => v + 1)}
         />
       ) : (

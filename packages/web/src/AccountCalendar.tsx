@@ -4,6 +4,7 @@ import { accountEnabled, loadAuth } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
+import { downloadRideFile } from "./openAccountRide.js";
 
 const DAY = 86_400_000;
 
@@ -31,5 +32,12 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
   const range = useCalendarRange(token, from, to);
-  return <CalendarView {...props} accountRange={range} waitingIds={waiting} />;
+  return (
+    <CalendarView
+      {...props}
+      accountRange={range}
+      waitingIds={waiting}
+      downloadRide={token ? downloadRideFile(token) : undefined}
+    />
+  );
 }
