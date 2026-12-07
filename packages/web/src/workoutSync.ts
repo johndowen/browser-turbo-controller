@@ -74,12 +74,28 @@ export function runner<S>(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
   let lastFailure: unknown = null;
+  let current: AuthClient | null = null;
+  const send = async (
+    input: Parameters<typeof fetch>[0],
+    init: RequestInit | undefined,
+  ) => {
+    const token = await current?.token();
+    const signed =
+      token && init
+        ? {
+            ...init,
+            headers: {
+              ...(init.headers as Record<string, string>),
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        : init;
+    return withTimeout((options.fetcher ?? fetch)(input, signed), timeoutMs);
+  };
   const observed: typeof fetch = async (input, init) => {
     try {
-      const response = await withTimeout(
-        (options.fetcher ?? fetch)(input, init),
-        timeoutMs,
-      );
+      let response = await send(input, init);
+      if (response.status === 401) response = await send(input, init);
       if (!response.ok && response.status !== 400 && response.status !== 422)
         lastFailure = new Error(`status ${response.status}`);
       return response;
@@ -123,6 +139,7 @@ export function runner<S>(
       }
       waits = 0;
       lastFailure = null;
+      current = client ?? null;
       setSyncStatus(parts.kind, { phase: "syncing" });
       const before = parts.snapshot ? await parts.snapshot() : null;
       const ok = await parts.sync.sync(userId, parts.server(token, observed));
