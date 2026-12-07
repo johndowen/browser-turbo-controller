@@ -142,11 +142,11 @@ export function accountPlanLibrary(
     },
     removePlan: (date: string) => save({ kind: "remove", date }),
   };
+  const isOverride = (key: string | symbol): key is keyof typeof overrides =>
+    typeof key === "string" && Object.hasOwn(overrides, key);
   return new Proxy(library, {
     get: (target, key) =>
-      key in overrides
-        ? overrides[key as keyof typeof overrides]
-        : Reflect.get(target, key, target),
+      isOverride(key) ? overrides[key] : Reflect.get(target, key, target),
   });
 }
 
