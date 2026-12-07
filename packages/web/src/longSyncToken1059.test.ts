@@ -20,7 +20,6 @@ const browser = () => {
 beforeEach(browser);
 afterEach(() => vi.unstubAllGlobals());
 
-// A fake account whose tokens expire: token n is only valid until `lifetime` requests passed.
 const world = (rejectFresh: number) => {
   let issued = 0;
   const seen: string[] = [];
@@ -33,16 +32,15 @@ const world = (rejectFresh: number) => {
     verifyEmailCode: async () => {},
     signOut: async () => {},
   };
-  const fetcher = (async (_url: unknown, init?: RequestInit) => {
-    const headers = (init?.headers ?? {}) as Record<string, string>;
-    const auth = headers.Authorization ?? "";
+  const fetcher: typeof fetch = async (_url, init) => {
+    const auth = new Headers(init?.headers).get("Authorization") ?? "";
     seen.push(auth);
     if (freshRejects > 0) {
       freshRejects--;
       return new Response("{}", { status: 401 });
     }
     return new Response(JSON.stringify({ records: [] }), { status: 200 });
-  }) as typeof fetch;
+  };
   return { client, fetcher, seen, issued: () => issued };
 };
 
@@ -54,7 +52,7 @@ const start = (w: ReturnType<typeof world>) =>
     enabled: () => true,
     onApplied: () => {},
     signInWaitMs: () => 0,
-  } as never);
+  });
 
 const settle = async (check: () => boolean) => {
   for (let i = 0; i < 200 && !check(); i++) await Promise.resolve();
@@ -74,7 +72,6 @@ it("1059-S2 each request asks the sign-in for the current token", async () => {
   const w = world(0);
   start(w);
   await new Promise((r) => setTimeout(r, 0));
-  // one token for the sign-in check plus one per request
   expect(w.issued()).toBeGreaterThanOrEqual(w.seen.length + 1);
   expect(w.seen.length).toBeGreaterThan(0);
 });

@@ -80,17 +80,14 @@ export function runner<S>(
     init: RequestInit | undefined,
   ) => {
     const token = await current?.token();
-    const signed =
-      token && init
-        ? {
-            ...init,
-            headers: {
-              ...(init.headers as Record<string, string>),
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        : init;
-    return withTimeout((options.fetcher ?? fetch)(input, signed), timeoutMs);
+    if (!token || !init)
+      return withTimeout((options.fetcher ?? fetch)(input, init), timeoutMs);
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    return withTimeout(
+      (options.fetcher ?? fetch)(input, { ...init, headers }),
+      timeoutMs,
+    );
   };
   const observed: typeof fetch = async (input, init) => {
     try {
