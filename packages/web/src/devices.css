@@ -1,6 +1,5 @@
 .devices {
-  max-width: 640px;
-  margin: 0 auto;
+  width: 100%;
 }
 .devices__list {
   display: flex;

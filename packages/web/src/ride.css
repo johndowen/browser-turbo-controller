@@ -1,7 +1,6 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: selector order is intentional; reordering CSS risks visual change */
 .ride-screen {
-  max-width: 1100px;
-  margin: 0 auto;
+  width: 100%;
 }
 .ride-header {
   display: grid;
@@ -935,7 +934,7 @@ button.ride-pill--button {
 }
 .ride-live .ride-grid9 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100%, 36rem);
+  width: 100%;
   margin: 0;
   pointer-events: none;
 }
@@ -1077,9 +1076,9 @@ button.ride-pill--button {
   padding: 0;
 }
 .ride-live .ride-dial {
-  width: min(86vw, 22dvh);
+  width: min(86vw, 680px, 40dvh);
   margin: 0 auto;
-  --dial-digit-size: 5dvh;
+  --dial-digit-size: 10dvh;
 }
 .ride-live .ride-dial-unit,
 .ride-live .ride-dial-target {
@@ -1097,11 +1096,12 @@ button.ride-pill--button {
   padding: var(--space-0) var(--space-1);
 }
 .ride-live__chart {
-  height: 7rem;
+  height: 14rem;
+  max-height: 16dvh;
 }
 @media (min-width: 1024px) {
   .ride-live .ride-dial {
-    width: min(40vw, 20dvh);
+    width: min(40vw, 680px, 40dvh);
   }
   .ride-live .ride-grid9 .ride-pill b {
     font-size: var(--text-xl);
