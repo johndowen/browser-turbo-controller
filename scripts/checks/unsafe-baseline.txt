@@ -361,9 +361,6 @@ packages/web/src/WorkoutEditor.tsx | non-null | setFixLine(modelResult.errors[0]
 packages/web/src/WorkoutEditor.tsx | non-null | {modelResult.errors[0]!.message}
 packages/web/src/WorkoutGraph.tsx | non-null | const zone = p === undefined ? undefined : ZONES[zoneOf(p)]!;
 packages/web/src/WorkoutGraph.tsx | non-null | fill={ZONES[z]!.colour}
-packages/web/src/WorkoutsScreen.tsx | cast | value: b.id as string | null,
-packages/web/src/WorkoutsScreen.tsx | cast | value: z.id as string | null,
-packages/web/src/WorkoutsScreen.tsx | cast | { value: null as string | null, label: "Any duration" },
 packages/web/src/btLog.ts | cast | available: (event as Event & { value?: boolean }).value,
 packages/web/src/btLog.ts | cast | const bt = (navigator as { bluetooth?: AdapterWatch }).bluetooth;
 packages/web/src/devices.test.tsx | cast | ) as Devices;

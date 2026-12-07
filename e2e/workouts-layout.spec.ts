@@ -67,15 +67,13 @@ for (const theme of ["Dark", "Light"] as const) {
           .locator(".wk-filters")
           .evaluate((el) => el.scrollWidth > el.clientWidth + 1),
       ).toBe(false);
-      for (const g of ["Source"]) {
-        const buttons = page
-          .getByRole("group", { name: g, exact: true })
-          .getByRole("button");
-        for (const b of await buttons.all()) {
-          await b.scrollIntoViewIfNeeded();
-          await expect(b).toBeVisible();
-          if (await b.isEnabled()) await b.click({ trial: true });
-        }
+      const sourceButtons = page
+        .getByRole("group", { name: "Source", exact: true })
+        .getByRole("button");
+      for (const b of await sourceButtons.all()) {
+        await b.scrollIntoViewIfNeeded();
+        await expect(b).toBeVisible();
+        if (await b.isEnabled()) await b.click({ trial: true });
       }
       await search.click({ trial: true });
       await search.fill("Recovery");

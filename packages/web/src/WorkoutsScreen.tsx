@@ -380,7 +380,7 @@ export function WorkoutsScreen({
             type="search"
             className="wk-search"
             aria-label="Search Workouts by name"
-            placeholder="Search by name"
+            placeholder="Search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

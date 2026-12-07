@@ -11,8 +11,8 @@ const block = (selector: string) =>
   )?.[1] ?? "";
 const library = await Library.open(memoryLibraryStore(), () => "w1");
 const noop = () => undefined;
-const render = (zone: string | null = null, band: string | null = null) => {
-  return renderToStaticMarkup(
+const render = (zone: string | null = null, band: string | null = null) =>
+  renderToStaticMarkup(
     <WorkoutsScreen
       library={library}
       ftp={200}
@@ -23,7 +23,6 @@ const render = (zone: string | null = null, band: string | null = null) => {
       onOpenSettings={noop}
     />,
   );
-};
 
 it("1008-S1 search and all filters sit in two rows, with no chip rows", () => {
   const html = render();
