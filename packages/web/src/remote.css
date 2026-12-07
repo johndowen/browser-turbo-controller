@@ -24,7 +24,8 @@
   fill: var(--color-qr-dark);
 }
 .remote-page {
-  max-width: 32rem;
+  box-sizing: border-box;
+  width: 100%;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4);
   display: flex;

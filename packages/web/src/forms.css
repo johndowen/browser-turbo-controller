@@ -1,6 +1,6 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: selector order is intentional; reordering CSS risks visual change */
 .settings {
-  max-width: 640px;
+  width: 100%;
   margin: 0 auto;
 }
 .settings__column {
@@ -13,7 +13,8 @@
   margin-top: 0;
 }
 .setup {
-  max-width: 560px;
+  box-sizing: border-box;
+  width: 100%;
   margin: var(--space-6) auto 0;
   padding: var(--space-5);
 }
