@@ -13,6 +13,7 @@ export interface RideRecord {
   readonly load: number | null;
   readonly source: string;
   readonly name: string;
+  readonly summary?: unknown;
   readonly version: number;
   readonly deleted: boolean;
   readonly pointer: string;
@@ -27,7 +28,60 @@ export interface RideRecordsDb {
 const refused = { status: 401, body: { error: "Sign in required." } };
 const pointerFor = (userId: string, id: string) =>
   `rides/${encodeURIComponent(userId)}/${id}.records.json.gz`;
-const details = ({ pointer: _p, deleted: _d, seq: _s, ...r }: RideRecord) => r;
+const details = ({ pointer: _p, deleted: _d, seq: _s, ...r }: RideRecord) => ({
+  ...r,
+  summary: r.summary ?? null,
+});
+const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const orNull = (v: unknown) => v === null || num(v);
+const validSummary = (s: unknown): boolean => {
+  if (s === undefined || s === null) return true;
+  if (typeof s !== "object") return false;
+  const o = s as Record<string, unknown>;
+  return (
+    typeof o.name === "string" &&
+    o.name.length <= 200 &&
+    num(o.startedAt) &&
+    num(o.durationSeconds) &&
+    orNull(o.load) &&
+    orNull(o.plannedLoad) &&
+    typeof o.loadSource === "string" &&
+    o.loadSource.length <= 40 &&
+    typeof o.outdoor === "boolean" &&
+    orNull(o.averagePower) &&
+    orNull(o.averageHeartRate) &&
+    orNull(o.distanceMeters) &&
+    Array.isArray(o.powerGraph) &&
+    o.powerGraph.length <= 48 &&
+    o.powerGraph.every(
+      (p) =>
+        typeof p === "object" &&
+        p !== null &&
+        num((p as Record<string, unknown>).percentOfFtp) &&
+        num((p as Record<string, unknown>).zone),
+    )
+  );
+};
+const keep = (s: unknown) => {
+  if (s === undefined || s === null) return null;
+  const o = s as Record<string, unknown>;
+  return {
+    name: o.name,
+    startedAt: o.startedAt,
+    durationSeconds: o.durationSeconds,
+    load: o.load,
+    loadSource: o.loadSource,
+    plannedLoad: o.plannedLoad,
+    outdoor: o.outdoor,
+    averagePower: o.averagePower,
+    averageHeartRate: o.averageHeartRate,
+    distanceMeters: o.distanceMeters,
+    powerGraph: (o.powerGraph as Record<string, unknown>[]).map((p) => ({
+      percentOfFtp: p.percentOfFtp,
+      zone: p.zone,
+    })),
+  };
+};
 
 const nextSeq = async (db: RideRecordsDb, userId: string) =>
   (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
@@ -98,6 +152,7 @@ export async function handleRideRecords(
         load: row?.load ?? null,
         source: row?.source ?? "",
         name: row?.name ?? "",
+        summary: row?.summary ?? null,
         version: (row?.version ?? 0) + 1,
         deleted: true,
         pointer: row?.pointer ?? pointerFor(userId, target),
@@ -110,8 +165,16 @@ export async function handleRideRecords(
     const c = request.body;
     if (typeof c !== "object" || c === null)
       return { status: 400, body: { error: "Bad Ride." } };
-    const { id, startedAt, durationSeconds, load, source, name, lines } =
-      c as Record<string, unknown>;
+    const {
+      id,
+      startedAt,
+      durationSeconds,
+      load,
+      source,
+      name,
+      lines,
+      summary,
+    } = c as Record<string, unknown>;
     if (
       typeof id !== "string" ||
       !ID.test(id) ||
@@ -126,7 +189,8 @@ export async function handleRideRecords(
       name.length > 200 ||
       !Array.isArray(lines) ||
       lines.length > MAX_RIDE_LINES ||
-      !lines.every((l) => typeof l === "string")
+      !lines.every((l) => typeof l === "string") ||
+      !validSummary(summary)
     )
       return { status: 400, body: { error: "Bad Ride." } };
     if (startedAt > request.now + MAX_FUTURE_MS)
@@ -145,7 +209,8 @@ export async function handleRideRecords(
       held.durationSeconds === durationSeconds &&
       held.load === load &&
       held.source === source &&
-      held.name === name;
+      held.name === name &&
+      JSON.stringify(held.summary ?? null) === JSON.stringify(keep(summary));
     if (held && same)
       return { status: 200, body: { ok: true, version: held.version } };
     await deps.blobs.put(pointer, data);
@@ -159,6 +224,7 @@ export async function handleRideRecords(
       load,
       source,
       name,
+      summary: keep(summary),
       version,
       deleted: false,
       pointer,

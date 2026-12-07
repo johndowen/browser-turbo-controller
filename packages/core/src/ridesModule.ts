@@ -86,6 +86,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       load: summary.load,
       source: isOutdoorRideId(id) ? "fit" : "recorded",
       name: summary.name,
+      summary: (({ id: _id, ...rest }) => rest)(summary),
       lines: await options.files.read(id),
     });
   };

@@ -1,5 +1,7 @@
+import type { RideSummary } from "./analysis.js";
 import type { RideFingerprint } from "./outdoorStore.js";
 
+export type RideSummaryData = Omit<RideSummary, "id">;
 export interface RideInfo {
   readonly id: string;
   readonly startedAt: number;
@@ -7,6 +9,7 @@ export interface RideInfo {
   readonly load: number | null;
   readonly source: string;
   readonly name: string;
+  readonly summary?: RideSummaryData | null;
 }
 export const rideInfoFingerprint = (info: RideInfo): RideFingerprint => ({
   ...info,
