@@ -4,6 +4,7 @@ import {
   type RideRecordInfo,
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
+import type { RideSummaryData } from "./rideSync.js";
 
 const base = {
   startedAt: 1,
@@ -11,9 +12,19 @@ const base = {
   load: 50,
   source: "recorded",
 };
-const summary = { avgPower: 150 } as unknown as NonNullable<
-  RideRecordInfo["summary"]
->;
+const summary: RideSummaryData = {
+  name: "Ride",
+  startedAt: 1,
+  durationSeconds: 60,
+  load: 50,
+  plannedLoad: null,
+  outdoor: false,
+  loadSource: "power",
+  averagePower: 150,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [],
+};
 const account = (withSummary: boolean) => {
   const downloads: string[] = [];
   const rides: RideRecordInfo[] = Array.from({ length: 58 }, (_, i) => ({
@@ -48,7 +59,7 @@ it("1052-S2 a Ride without a summary has none, and a later sync brings it", asyn
   const { client, rides } = account(false);
   const adapter = recordsRideAdapter(client);
   expect((await adapter.pull("rides"))[0]?.summary).toBeUndefined();
-  rides[0] = { ...rides[0], version: 2, summary } as RideRecordInfo;
+  rides[0] = { ...base, id: "r0", name: "Ride 0", version: 2, summary };
   expect((await adapter.pull("rides"))[0]?.summary).toEqual(summary);
 });
 

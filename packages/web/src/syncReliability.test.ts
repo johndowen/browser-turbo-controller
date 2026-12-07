@@ -202,7 +202,7 @@ const everything = {
   ftp: 310,
   workouts: ["Remote W"],
   plans: ["Remote P"],
-  rides: [], // a sync lists Rides and downloads no Ride file (#1052)
+  rides: [],
 };
 
 beforeEach(() => {

@@ -36,13 +36,9 @@ export const recordsRideAdapter = (
         pulled.push(have.ride);
         continue;
       }
-      if (summary) {
-        const ride = { ...info, summary, lines: [] };
-        held.set(info.id, { version, ride });
-        pulled.push(ride);
-        continue;
-      }
-      const ride = { ...info, lines: [] };
+      const ride = summary
+        ? { ...info, summary, lines: [] }
+        : { ...info, lines: [] };
       held.set(info.id, { version, ride });
       pulled.push(ride);
     }
