@@ -62,16 +62,15 @@ const validSummary = (s: unknown): boolean => {
     )
   );
 };
-const canon = (v: unknown): unknown =>
-  Array.isArray(v)
-    ? v.map(canon)
-    : v !== null && typeof v === "object"
-      ? Object.fromEntries(
-          Object.entries(v as Record<string, unknown>)
-            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-            .map(([k, x]) => [k, canon(x)]),
-        )
-      : v;
+const canon = (v: unknown): unknown => {
+  if (Array.isArray(v)) return v.map(canon);
+  if (v === null || typeof v !== "object") return v;
+  return Object.fromEntries(
+    Object.entries(v as Record<string, unknown>)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([k, x]) => [k, canon(x)]),
+  );
+};
 const sameSummary = (a: unknown, b: unknown) =>
   JSON.stringify(canon(a ?? null)) === JSON.stringify(canon(b ?? null));
 const keep = (s: unknown) => {
