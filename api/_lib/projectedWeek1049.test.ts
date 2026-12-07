@@ -9,7 +9,7 @@ type Plans = import("./planRecords.js").PlanRecordsDb;
 type Rides = import("./rideRecords.js").RideRecordsDb;
 
 const auth: Auth = { verify: async () => ({ userId: "u1" }) };
-const NOW = Date.parse("2026-12-09T12:00:00Z"); // Wednesday
+const NOW = Date.parse("2026-12-09T12:00:00Z");
 const row = (day: string, load: number, fitness: number, fatigue: number) =>
   ({
     day,
