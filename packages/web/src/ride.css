@@ -1044,7 +1044,6 @@ button.ride-pill--button {
   flex-wrap: wrap;
 }
 
-/* The whole live view fits one screen (#1024). */
 .ride-header {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "back text chip";
@@ -1067,6 +1066,16 @@ button.ride-pill--button {
 .ride-live .ride-dial {
   width: min(86vw, 22dvh);
   margin: 0 auto;
+  --dial-digit-size: 5dvh;
+}
+.ride-live .ride-dial-unit,
+.ride-live .ride-dial-target {
+  font-size: var(--text-sm);
+  min-height: 0;
+}
+.ride-live .ride-zone {
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
 }
 .ride-live .ride-grid9 {
   gap: var(--space-1);
@@ -1080,7 +1089,7 @@ button.ride-pill--button {
 @media (min-width: 1024px) {
   .ride-live .ride-dial {
     width: min(40vw, 20dvh);
-    --dial-digit-size: 6dvh;
+    --dial-digit-size: 5dvh;
   }
   .ride-live .ride-grid9 .ride-pill b {
     font-size: var(--text-xl);

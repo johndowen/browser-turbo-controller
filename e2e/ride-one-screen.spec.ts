@@ -61,9 +61,7 @@ test("1024-S2 pill values are at least 28px and Lap left and To go too at 1280x7
     Array.from(document.querySelectorAll(".ride-grid9 .ride-pill")).map(
       (p) => ({
         label: p.querySelector(".ride-pill-label")?.textContent ?? "",
-        size: parseFloat(
-          getComputedStyle(p.querySelector("b") as Element).fontSize,
-        ),
+        size: parseFloat(getComputedStyle(p.querySelector("b") ?? p).fontSize),
       }),
     ),
   );
