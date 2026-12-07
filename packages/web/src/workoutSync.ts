@@ -53,6 +53,8 @@ const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
     );
   });
 
+const FOCUS_SYNC_MIN_GAP_MS = 300_000;
+
 export function runner<S>(
   options: RunnerOptions,
   parts: {
@@ -172,10 +174,11 @@ export function runner<S>(
         options.onApplied();
       if (ok) {
         busyFailures = 0;
-        lastSyncedAt = now();
+        const syncedAt = now();
+        lastSyncedAt = syncedAt;
         setSyncStatus(parts.kind, {
           phase: "synced",
-          lastSyncedAt: now(),
+          lastSyncedAt: syncedAt,
           error: null,
         });
       } else {
@@ -204,7 +207,8 @@ export function runner<S>(
     if (document.visibilityState === "visible" && busyFailures === 0) trigger();
   };
   const regainFocus = () => {
-    if (lastSyncedAt !== null && now() - lastSyncedAt < 300_000) return;
+    if (lastSyncedAt !== null && now() - lastSyncedAt < FOCUS_SYNC_MIN_GAP_MS)
+      return;
     regain();
   };
   document.addEventListener("visibilitychange", regainFocus);
