@@ -69,6 +69,8 @@ const weekDay = (offset: number) => {
   return d.setHours(8, 0, 0, 0);
 };
 
+const daysSinceMonday = () => (new Date().getDay() + 6) % 7;
+
 const openCalendar = async (
   page: Page,
   size: { width: number; height: number },
@@ -78,14 +80,12 @@ const openCalendar = async (
   await seed(
     page,
     "card-first",
-    size.width < 600
-      ? weekDay(-0 + ((new Date().getDay() + 6) % 7))
-      : weekDay(0),
+    size.width < 600 ? weekDay(daysSinceMonday()) : weekDay(0),
   );
   await seed(
     page,
     "card-last",
-    size.width < 600 ? weekDay((new Date().getDay() + 6) % 7) : weekDay(6),
+    size.width < 600 ? weekDay(daysSinceMonday()) : weekDay(6),
   );
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
@@ -145,7 +145,6 @@ for (const size of SIZES) {
       const { x, width } = m ?? { x: -1, width: 9999 };
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + width).toBeLessThanOrEqual(size.width);
-      // not clipped: the element at each menu corner and centre is the menu
       const hit = await menu.evaluate((el) => {
         const r = el.getBoundingClientRect();
         return [
@@ -157,16 +156,7 @@ for (const size of SIZES) {
           el.contains(document.elementFromPoint(x ?? 0, y ?? 0)),
         );
       });
-      const info = await menu.evaluate((e) => {
-        const r = e.getBoundingClientRect();
-        const x = document.elementFromPoint(r.left + 8, r.top + 8);
-        return JSON.stringify({
-          s: e.getAttribute("style"),
-          r: [r.left, r.top, r.width, r.height],
-          at: x?.outerHTML.slice(0, 80),
-        });
-      });
-      expect(hit, info).toEqual([true, true, true, true]);
+      expect(hit).toEqual([true, true, true, true]);
       const items = menu.getByRole("menuitem");
       const rows = await items.evaluateAll((els) =>
         els.map((el) => {
