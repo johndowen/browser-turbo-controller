@@ -174,23 +174,21 @@ export function CalendarView({
           <ScreenHeader
             title="Calendar"
             action={
-              <>
-                <CalendarSync
-                  signedIn={account.who !== null}
-                  state={syncState}
-                  onSync={syncNow}
-                />
-                <HeaderAction
-                  label="Plan a Workout"
-                  icon="calendar"
-                  onClick={() => {
-                    setMode("weeks");
-                    setPlanDate(null);
-                    setPlanKey((k) => k + 1);
-                  }}
-                />
-              </>
+              <HeaderAction
+                label="Plan a Workout"
+                icon="calendar"
+                onClick={() => {
+                  setMode("weeks");
+                  setPlanDate(null);
+                  setPlanKey((k) => k + 1);
+                }}
+              />
             }
+          />
+          <CalendarSync
+            signedIn={account.who !== null}
+            state={syncState}
+            onSync={syncNow}
           />
           <FilterBar
             label="Calendar view"

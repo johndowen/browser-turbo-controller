@@ -16,10 +16,13 @@ export function calendarSyncState(s: SyncStatuses): CalendarSyncState {
       phase: "failed",
       reason: failed.error ?? "Something went wrong while syncing.",
     };
-  const times = list.map((x) => x.lastSyncedAt);
-  if (list.every((x) => x.phase === "synced") && times.every((t) => t !== null))
-    return { phase: "synced", at: Math.max(...(times as number[])) };
-  return { phase: "never" };
+  const times: number[] = [];
+  for (const x of list) {
+    if (x.phase !== "synced" || x.lastSyncedAt === null)
+      return { phase: "never" };
+    times.push(x.lastSyncedAt);
+  }
+  return { phase: "synced", at: Math.max(...times) };
 }
 
 export function CalendarSync({
@@ -40,20 +43,20 @@ export function CalendarSync({
         ? state.reason
         : null;
   return (
-    <>
+    <div className="calendar-sync-bar">
       <Button
         compact
-        className="calendar-sync"
+        className="calendar-sync-bar__button"
         disabled={syncing}
         onClick={onSync}
       >
         {syncing ? "Syncing…" : "Sync"}
       </Button>
       {note ? (
-        <span role="status" className="calendar-sync__note">
+        <span role="status" className="calendar-sync-bar__note">
           {note}
         </span>
       ) : null}
-    </>
+    </div>
   );
 }

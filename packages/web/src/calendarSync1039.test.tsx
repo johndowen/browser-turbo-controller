@@ -1,5 +1,5 @@
 import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
-import type { ReactElement } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
@@ -30,6 +30,13 @@ const calendar = (who: string | null) =>
     </AccountContext.Provider>,
   );
 const noop = () => undefined;
+const firstChild = (el: unknown): { onClick: () => void } | null => {
+  if (!isValidElement<{ children?: ReactNode }>(el)) return null;
+  const [first] = Children.toArray(el.props.children);
+  if (!isValidElement<{ onClick?: () => void }>(first)) return null;
+  const { onClick } = first.props;
+  return onClick ? { onClick } : null;
+};
 
 it("1039-S1 tapping Sync on the Calendar starts the app's sync", () => {
   const fresh: unknown[] = [];
@@ -43,11 +50,10 @@ it("1039-S1 tapping Sync on the Calendar starts the app's sync", () => {
     signedIn: true,
     state: calendarSyncState(getSyncStatuses()),
     onSync: syncNow,
-  }) as ReactElement<{ children: ReactElement[] }>;
-  const button = (
-    Array.isArray(el.props.children) ? el.props.children[0] : el.props.children
-  ) as ReactElement<{ onClick: () => void }>;
-  button.props.onClick();
+  });
+  const button = firstChild(el);
+  if (!button) throw new Error("no Sync button rendered");
+  button.onClick();
   expect(fresh).toEqual([true]);
   expect(calendar("me")).toContain("Syncing…");
 });
