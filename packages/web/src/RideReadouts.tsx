@@ -107,6 +107,12 @@ export function LapLine(p: LapLineProps) {
 }
 
 export interface PillGridProps {
+  readonly vitals?: {
+    readonly heartRate: string;
+    readonly cadence: string;
+    readonly load: string;
+    readonly plannedLoad: string;
+  };
   readonly heartRate?: { label: string; value: string; unit: string } | null;
   readonly speed: string;
   readonly distance: string;
@@ -128,35 +134,63 @@ export function PillGrid(p: PillGridProps) {
   const value = showSpeed ? p.speed : p.distance;
   const unit = showSpeed ? "km/h" : "km";
   return (
-    <section
-      className="ride-pills ride-tiles ride-grid9"
-      aria-label="Ride numbers"
-    >
-      {p.heartRate ? <ReadoutTile {...p.heartRate} /> : null}
-      <button
-        type="button"
-        className="ride-pill ride-pill--button"
-        aria-label={`${label} in ${unit}. Activate to change the view.`}
-        onClick={() => p.onCycleDistanceView(nextDistanceView(p.distanceView))}
-      >
-        <span className="ride-pill-label">{label}</span>
-        <b>{value}</b>
-        <span className="ride-pill-unit">
-          {value === PLACEHOLDER ? "" : unit}
-        </span>
-      </button>
-      <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
-      <WorkPill
-        workKj={p.workKj}
-        energyUnit={p.energyUnit}
-        onCycleEnergy={p.onCycleEnergy}
-      />
-      {p.plannedLoad === "" ? (
-        <ReadoutTile label="Load" value={p.load} unit="" />
+    <>
+      {p.vitals ? (
+        <section
+          className="ride-vitals"
+          aria-label="Heart rate, Cadence and Load"
+        >
+          <div className="ride-pill" data-vital="heart-rate">
+            <span className="ride-pill-label">Heart rate</span>
+            <b>{p.vitals.heartRate}</b>
+            <span className="ride-pill-unit">bpm</span>
+          </div>
+          <div className="ride-pill" data-vital="cadence">
+            <span className="ride-pill-label">Cadence</span>
+            <b>{p.vitals.cadence}</b>
+            <span className="ride-pill-unit">rpm</span>
+          </div>
+          <div className="ride-pill" data-vital="load">
+            <span className="ride-pill-label">Load</span>
+            <b>{p.vitals.load}</b>
+            <span className="ride-pill-unit">
+              {p.vitals.plannedLoad === "" ? "" : `of ${p.vitals.plannedLoad}`}
+            </span>
+          </div>
+        </section>
       ) : null}
-      <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
-      <ReadoutTile label="To go" value={p.toGo} unit="" />
-    </section>
+      <section
+        className="ride-pills ride-tiles ride-grid9"
+        aria-label="Ride numbers"
+      >
+        {p.heartRate ? <ReadoutTile {...p.heartRate} /> : null}
+        <button
+          type="button"
+          className="ride-pill ride-pill--button"
+          aria-label={`${label} in ${unit}. Activate to change the view.`}
+          onClick={() =>
+            p.onCycleDistanceView(nextDistanceView(p.distanceView))
+          }
+        >
+          <span className="ride-pill-label">{label}</span>
+          <b>{value}</b>
+          <span className="ride-pill-unit">
+            {value === PLACEHOLDER ? "" : unit}
+          </span>
+        </button>
+        <ReadoutTile label="Average power" value={p.averagePower} unit="W" />
+        <WorkPill
+          workKj={p.workKj}
+          energyUnit={p.energyUnit}
+          onCycleEnergy={p.onCycleEnergy}
+        />
+        {p.vitals || p.plannedLoad !== "" ? null : (
+          <ReadoutTile label="Load" value={p.load} unit="" />
+        )}
+        <ReadoutTile label="Elapsed" value={p.elapsed} unit="" />
+        <ReadoutTile label="To go" value={p.toGo} unit="" />
+      </section>
+    </>
   );
 }
 
@@ -420,7 +454,7 @@ export function PowerDial({
         </output>
       )}
       {rings ? (
-        <div className="ride-ring-labels">
+        <div className="ride-ring-readings">
           <RingLabel
             name="heart-rate"
             value={roundedOrPlaceholder(rings.heartRate.bpm)}

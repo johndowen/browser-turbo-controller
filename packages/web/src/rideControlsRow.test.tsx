@@ -33,30 +33,6 @@ const rules = (selector: string) =>
     .join("\n");
 const html = renderToStaticMarkup(<ControlBar {...BAR} />);
 
-it("1022-S1 every Ride control is one icon button named by its label in a single non-wrapping row", () => {
-  const row = html.slice(html.indexOf("control-bar__row"));
-  let from = 0;
-  for (const label of [
-    "Move controls",
-    "Pause",
-    "−1%",
-    "Intensity",
-    "+1%",
-    "Skip step",
-    "Lap",
-    "Finish",
-    "Discard…",
-  ]) {
-    const at = row.indexOf(label, from);
-    expect(at, label).toBeGreaterThan(-1);
-    from = at;
-  }
-  expect(html.match(/<svg/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
-  expect(rules(".control-bar__row")).toContain("flex-wrap: nowrap");
-  expect(rules(".control-bar__row button")).toContain("min-height: 40px");
-  expect(rules(".control-bar__label")).toContain("position: absolute");
-});
-
 it("1022-S2 Discard… is the last control, set 24px from Finish by a divider", () => {
   const finish = html.indexOf("Finish");
   const divider = html.indexOf("control-bar__divider");

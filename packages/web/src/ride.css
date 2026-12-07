@@ -548,6 +548,9 @@ button.ride-pill--button {
 .ride-statusbar .preride-sim[open] {
   flex-basis: 100%;
 }
+.ride-ring-readings {
+  display: none;
+}
 .ride-back,
 .ride-back.btn {
   background: none;
@@ -961,16 +964,6 @@ button.ride-pill--button {
 .ride-live .ride-grid9 .ride-pill b {
   font-size: var(--text-lg);
 }
-.ride-ring-labels {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
-}
-.ride-ring-label b {
-  font-weight: 600;
-}
 .ride-ring-glow[data-ring="heart-rate"] {
   filter: drop-shadow(0 0 3px #ff5d73);
 }
@@ -980,22 +973,8 @@ button.ride-pill--button {
 .ride-ring-glow[data-ring="load"] {
   filter: drop-shadow(0 0 3px #a78bfa);
 }
-.ride-ring-label[data-ring-label="heart-rate"] {
-  color: #ff5d73;
-}
-.ride-ring-label[data-ring-label="cadence"] {
-  color: #4fd1c5;
-}
-.ride-ring-label[data-ring-label="load"] {
-  color: #a78bfa;
-}
 
 .control-bar__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
   white-space: nowrap;
 }
 .control-bar__divider {
@@ -1110,4 +1089,241 @@ button.ride-pill--button {
     font-size: var(--text-xl);
     line-height: 1.1;
   }
+}
+
+.ride-live .ride-readouts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  padding: 0;
+}
+.ride-live .ride-dial {
+  width: min(100%, 440px, 36dvh);
+  margin: 0 auto;
+}
+.ride-live__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ride-live .ride-lapline {
+  width: 100%;
+  justify-content: flex-start;
+}
+.ride-vitals,
+.ride-live .ride-grid9 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+}
+.ride-vitals .ride-pill,
+.ride-live .ride-grid9 .ride-pill {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: var(--space-1) var(--space-2);
+  text-align: center;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.ride-live .ride-grid9 > :nth-child(4):nth-last-child(2),
+.ride-live .ride-grid9 > :nth-child(5):last-child {
+  grid-column: span 3;
+}
+.ride-vitals .ride-pill b,
+.ride-live .ride-grid9 .ride-pill b {
+  font-size: var(--text-xl);
+  line-height: 1.1;
+}
+.ride-vitals .ride-pill-label,
+.ride-live .ride-grid9 .ride-pill-label {
+  font-size: var(--text-xs);
+}
+.ride-vitals .ride-pill-unit,
+.ride-live .ride-grid9 .ride-pill-unit {
+  font-size: var(--text-xs);
+}
+.ride-vitals [data-vital="heart-rate"] b {
+  color: #ff5d73;
+}
+.ride-vitals [data-vital="cadence"] b {
+  color: #4fd1c5;
+}
+.ride-vitals [data-vital="load"] b {
+  color: #a78bfa;
+}
+.ride-live__chart {
+  height: 12rem;
+  max-height: none;
+}
+@media (max-width: 480px) {
+  .ride-vitals,
+  .ride-live .ride-grid9 {
+    gap: var(--space-2);
+  }
+}
+@media (min-width: 1024px) {
+  .ride-live .ride-readouts {
+    grid-template-columns: minmax(400px, 44%) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .ride-live .ride-dial {
+    width: min(100%, 440px);
+  }
+  .ride-vitals,
+  .ride-live .ride-grid9,
+  .ride-live__side {
+    gap: var(--space-3);
+  }
+  .ride-vitals .ride-pill b {
+    font-size: var(--text-tile);
+  }
+  .ride-vitals .ride-pill-label,
+  .ride-live .ride-grid9 .ride-pill-label,
+  .ride-vitals .ride-pill-unit,
+  .ride-live .ride-grid9 .ride-pill-unit {
+    font-size: var(--text-tile-label);
+  }
+}
+.control-bar--bottom {
+  bottom: 0;
+  margin-inline: 0;
+  border-radius: var(--radius-lg);
+}
+.control-bar__row {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.control-bar__row button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+.control-bar__row .control-bar__primary {
+  flex: 2 1 auto;
+}
+.control-bar__row .control-bar__handle {
+  flex: none;
+  min-width: 48px;
+}
+.control-bar__row .control-bar__handle .control-bar__label {
+  display: none;
+}
+.control-bar__intensity {
+  flex: 1 1 auto;
+  gap: var(--space-1);
+}
+.control-bar__intensity button {
+  font-size: var(--text-md, 1rem);
+}
+.control-bar__intensity output b {
+  font-size: var(--text-md, 1rem);
+}
+.control-bar__row .control-bar__divider {
+  display: block;
+  flex: none;
+  margin: 0 var(--space-3);
+}
+.control-bar__row > :last-child {
+  flex: none;
+  min-width: 56px;
+}
+@media (min-width: 1024px) {
+  .control-bar__row {
+    flex-wrap: nowrap;
+  }
+  .control-bar__row button {
+    min-height: 56px;
+  }
+}
+.ride-back,
+.ride-back.btn {
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .ride-live__chart {
+    height: 6.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .ride-back {
+    margin-left: calc(var(--space-6) + var(--space-3) + var(--space-3));
+  }
+  .ride-live .ride-grid9 .ride-pill b {
+    font-size: var(--text-xl);
+  }
+}
+@media (max-width: 480px) {
+  .control-bar__row .control-bar__handle {
+    display: none;
+  }
+  .control-bar__row button {
+    padding-inline: var(--space-2);
+  }
+  .control-bar__row .control-bar__divider {
+    margin: 0 var(--space-1);
+  }
+  .control-bar__row > :last-child {
+    min-width: 48px;
+  }
+}
+@media (max-width: 480px) {
+  .control-bar__row .control-bar__primary {
+    flex: 1 1 35%;
+  }
+  .control-bar__row .control-bar__intensity {
+    flex: 1 1 60%;
+  }
+  .control-bar__row .control-bar__intensity button {
+    flex: 1 1 0;
+  }
+  .control-bar__row
+    > button:not(.control-bar__primary):not(.control-bar__handle) {
+    flex: 1 1 0;
+  }
+  .control-bar__row > :last-child {
+    flex: none;
+  }
+  .control-bar__row .control-bar__label ~ *,
+  .control-bar__row button svg {
+    display: none;
+  }
+  .control-bar__row .control-bar__primary svg,
+  .control-bar__row > :last-child svg {
+    display: inline-block;
+  }
+  .ride-vitals .ride-pill,
+  .ride-live .ride-grid9 .ride-pill {
+    min-height: 3.25rem;
+    padding: var(--space-0) var(--space-1);
+  }
+  .ride-live__chart {
+    height: 7rem;
+  }
+  .ride-live .ride-dial {
+    width: min(100%, 260px);
+  }
+}
+.control-bar__label--icon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ride-back {
+  margin-right: var(--space-3);
 }

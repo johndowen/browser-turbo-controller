@@ -861,7 +861,7 @@ export function RideScreen({
         {saved ? null : (
           <Button className="ride-back" onClick={() => void close()}>
             <Icon name="back" />
-            Back to library
+            Library
           </Button>
         )}
         <div className="ride-header__text">
@@ -1152,105 +1152,127 @@ function RideStatus({
   return (
     <>
       <div className="ride-live">
-        <div className="ride-grid">
+        <div className="ride-grid ride-live__main">
           <section aria-label="Ride readouts" className="ride-readouts">
-            <PowerDial
-              power={power}
-              target={targetWatts}
-              finished={state.phase === "finished"}
-              zone={zone}
-              lapLeft={timeLeft}
-              rings={{
-                heartRate: {
-                  bpm: current?.heartRate ?? null,
-                  scale:
-                    thresholdHeartRate !== null && thresholdHeartRate > 0
-                      ? heartRateScale(thresholdHeartRate, 0)
-                      : { min: 40, max: 200 },
-                },
-                cadence: current?.cadence ?? null,
-                load:
-                  live.plannedLoad === null || live.load === null
-                    ? null
-                    : { done: live.load, planned: live.plannedLoad },
-              }}
-              heartRate={
-                hold
-                  ? {
-                      bpm: current?.heartRate ?? null,
-                      target: hold.targetBpm,
-                      scale: heartRateScale(
-                        thresholdHeartRate,
-                        hold.targetBpm - hold.adjustmentBpm,
-                      ),
-                    }
-                  : null
-              }
-            />
-            {problem ? (
-              <p className="ride-hold-limit" role="status">
-                {HEART_RATE_PROBLEM_TEXT[problem]}
-              </p>
-            ) : null}
-            {!problem && hold && settleSecondsLeft > 0 ? (
-              <p className="ride-hold-limit" role="status">
-                {holdSettlingText(settleSecondsLeft)}
-              </p>
-            ) : null}
-            {!problem && hold?.limit ? (
-              <p className="ride-hold-limit" role="status">
-                {holdCeilingText(hold.ceilingWatts)}
-              </p>
-            ) : null}
-            <LapLine
-              position={lapPosition(rows, currentRow)}
-              name={currentLapName}
-              target={
-                currentRow
-                  ? lapDescription(
-                      currentRow,
-                      hold
-                        ? heartRateZoneOfBpm(hold.targetBpm, thresholdHeartRate)
-                        : null,
-                      hold?.targetBpm ?? null,
-                    )
-                  : null
-              }
-              finished={state.phase === "finished" && !discarded}
-            />
-            <PillGrid
-              heartRate={
-                hold
-                  ? { label: "Power", value: number(power), unit: "W" }
-                  : null
-              }
-              speed={number(speedKmh, 1)}
-              distance={
-                state.distance > 0 || last?.distance != null
-                  ? (state.distance / 1000).toFixed(2)
-                  : PLACEHOLDER
-              }
-              distanceView={distanceView}
-              onCycleDistanceView={(next) => {
-                saveDistanceView(next);
-                setDistanceView(next);
-              }}
-              averagePower={number(live.averagePower)}
-              workKj={live.averagePower === null ? null : live.workKj}
-              energyUnit={energyUnit}
-              onCycleEnergy={(next) => {
-                saveEnergyUnit(next);
-                setEnergyUnit(next);
-              }}
-              load={live.load === null ? PLACEHOLDER : live.load.toFixed(1)}
-              plannedLoad={
-                live.plannedLoad === null
-                  ? ""
-                  : `of ${Math.round(live.plannedLoad)} planned`
-              }
-              elapsed={formatClock(live.elapsedSeconds)}
-              toGo={formatClock(live.remainingSeconds)}
-            />
+            <div className="ride-live__gauge">
+              <PowerDial
+                power={power}
+                target={targetWatts}
+                finished={state.phase === "finished"}
+                zone={zone}
+                lapLeft={timeLeft}
+                rings={{
+                  heartRate: {
+                    bpm: current?.heartRate ?? null,
+                    scale:
+                      thresholdHeartRate !== null && thresholdHeartRate > 0
+                        ? heartRateScale(thresholdHeartRate, 0)
+                        : { min: 40, max: 200 },
+                  },
+                  cadence: current?.cadence ?? null,
+                  load:
+                    live.plannedLoad === null || live.load === null
+                      ? null
+                      : { done: live.load, planned: live.plannedLoad },
+                }}
+                heartRate={
+                  hold
+                    ? {
+                        bpm: current?.heartRate ?? null,
+                        target: hold.targetBpm,
+                        scale: heartRateScale(
+                          thresholdHeartRate,
+                          hold.targetBpm - hold.adjustmentBpm,
+                        ),
+                      }
+                    : null
+                }
+              />
+            </div>
+            <div className="ride-live__side">
+              {problem ? (
+                <p className="ride-hold-limit" role="status">
+                  {HEART_RATE_PROBLEM_TEXT[problem]}
+                </p>
+              ) : null}
+              {!problem && hold && settleSecondsLeft > 0 ? (
+                <p className="ride-hold-limit" role="status">
+                  {holdSettlingText(settleSecondsLeft)}
+                </p>
+              ) : null}
+              {!problem && hold?.limit ? (
+                <p className="ride-hold-limit" role="status">
+                  {holdCeilingText(hold.ceilingWatts)}
+                </p>
+              ) : null}
+              <LapLine
+                position={lapPosition(rows, currentRow)}
+                name={currentLapName}
+                target={
+                  currentRow
+                    ? lapDescription(
+                        currentRow,
+                        hold
+                          ? heartRateZoneOfBpm(
+                              hold.targetBpm,
+                              thresholdHeartRate,
+                            )
+                          : null,
+                        hold?.targetBpm ?? null,
+                      )
+                    : null
+                }
+                finished={state.phase === "finished" && !discarded}
+              />
+              <PillGrid
+                vitals={{
+                  heartRate:
+                    current?.heartRate == null
+                      ? PLACEHOLDER
+                      : String(Math.round(current.heartRate)),
+                  cadence:
+                    current?.cadence == null
+                      ? PLACEHOLDER
+                      : String(Math.round(current.cadence)),
+                  load: live.load === null ? PLACEHOLDER : live.load.toFixed(1),
+                  plannedLoad:
+                    live.plannedLoad === null
+                      ? ""
+                      : live.plannedLoad.toFixed(1),
+                }}
+                heartRate={
+                  hold
+                    ? { label: "Power", value: number(power), unit: "W" }
+                    : null
+                }
+                speed={number(speedKmh, 1)}
+                distance={
+                  state.distance > 0 || last?.distance != null
+                    ? (state.distance / 1000).toFixed(2)
+                    : PLACEHOLDER
+                }
+                distanceView={distanceView}
+                onCycleDistanceView={(next) => {
+                  saveDistanceView(next);
+                  setDistanceView(next);
+                }}
+                averagePower={number(live.averagePower)}
+                workKj={live.averagePower === null ? null : live.workKj}
+                energyUnit={energyUnit}
+                onCycleEnergy={(next) => {
+                  saveEnergyUnit(next);
+                  setEnergyUnit(next);
+                }}
+                load={live.load === null ? PLACEHOLDER : live.load.toFixed(1)}
+                plannedLoad={
+                  live.plannedLoad === null
+                    ? ""
+                    : `of ${Math.round(live.plannedLoad)} planned`
+                }
+                elapsed={formatClock(live.elapsedSeconds)}
+                toGo={formatClock(live.remainingSeconds)}
+              />
+            </div>
           </section>
         </div>
         <div

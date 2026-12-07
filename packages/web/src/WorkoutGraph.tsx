@@ -490,8 +490,8 @@ export function WorkoutGraph({
           <g data-testid="wk-graph-legend" className="wk-graph__legend">
             {beats.length ? (
               <text
-                x={PAD_LEFT + 140}
-                y={PAD_TOP + 26}
+                x={PAD_LEFT + 150}
+                y={PAD_TOP + 14}
                 className="wk-graph__legend-hr"
               >
                 HR (bpm)
@@ -499,8 +499,8 @@ export function WorkoutGraph({
             ) : null}
             {hasCadence ? (
               <text
-                x={PAD_LEFT + 4}
-                y={PAD_TOP + 44}
+                x={PAD_LEFT + 240}
+                y={PAD_TOP + 14}
                 className="wk-graph__legend-cadence"
               >
                 Cadence
@@ -508,14 +508,14 @@ export function WorkoutGraph({
             ) : null}
             <text
               x={PAD_LEFT + 4}
-              y={PAD_TOP + 26}
+              y={PAD_TOP + 14}
               className="wk-graph__legend-power"
             >
               Power
             </text>
             <text
-              x={PAD_LEFT + 72}
-              y={PAD_TOP + 26}
+              x={PAD_LEFT + 76}
+              y={PAD_TOP + 14}
               className="wk-graph__legend-target"
             >
               Target
@@ -525,8 +525,8 @@ export function WorkoutGraph({
         {ride && ftp ? (
           <g data-testid="wk-graph-wbal-key" className="wk-graph__legend">
             <text
-              x={PAD_LEFT + 140}
-              y={PAD_TOP + 44}
+              x={PAD_LEFT + 320}
+              y={PAD_TOP + 14}
               className="wk-graph__legend-wbal"
             >
               W′ bal
