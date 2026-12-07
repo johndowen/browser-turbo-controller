@@ -241,7 +241,9 @@ export async function handleRideRecords(
       pointer,
     });
     return { status: 200, body: { ok: true, version } };
-  } catch {
-    return { status: 503, body: { error: "The store is unavailable." } };
+  } catch (e) {
+    const err = e instanceof Error ? e : new Error(String(e));
+    console.error(`ride store unavailable: ${err.name}: ${err.message}`);
+    return { status: 503, body: { error: "storage-unavailable" } };
   }
 }

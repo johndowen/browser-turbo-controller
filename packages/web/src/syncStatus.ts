@@ -76,6 +76,8 @@ export function plainError(e: unknown): string {
   const text = e instanceof Error ? e.message : "";
   if (e instanceof Error && e.name === "SyncTimeout")
     return "The server took too long to answer.";
+  if (e instanceof Error && e.name === "StorageUnavailable")
+    return "Your account storage is unavailable. New Rides stay on this device and will upload later.";
   const code = /\b([45]\d\d)\b/.exec(text)?.[1];
   if (code === "401" || code === "403")
     return "The server did not accept your sign-in.";
