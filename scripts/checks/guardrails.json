@@ -130,6 +130,12 @@
     "incident": "#792 (Rides deleted on one device came back on a kiosk Chromium)"
   },
   {
+    "name": "Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired",
+    "kind": "prose",
+    "reason": "Whether a screen feels consistent and well made is judged by looking at it; review reads the checklist in .sandcastle/UX_STANDARD.md.",
+    "incident": "#1082"
+  },
+  {
     "name": "Windows: run from WSL2",
     "kind": "prose",
     "reason": "Where a developer runs the factory is their own machine choice; nothing in the repository shows it.",

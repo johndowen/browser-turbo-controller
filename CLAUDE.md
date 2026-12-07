@@ -22,10 +22,11 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **Outside activity sites are not integrated, except intervals.icu.** No sign-in, stored credentials, server functions or automatic upload for any other site, and a new outside service is the owner's decision. Connection tokens never reach a Ride File, export or backup.
 - **The browser suite starts from a saved set-up app.** New browser tests start from the saved state in `e2e/global-setup.ts`; only tests of setup itself opt out.
 - **Error reports carry nothing about the Rider.** Reports are built by allow-listing fields, so adding a field needs the owner's approval in the ticket.
+- **Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired.**
 
 ## UX standard
 
-Every screen follows `.sandcastle/UX_STANDARD.md` (guided, uncluttered screens). The plan, implement and review prompts point at it, and review rejects breaches.
+Every screen follows Vercel's Web Interface Guidelines in `.sandcastle/UX_STANDARD.md`. The plan, implement and review prompts point at it, and review rejects breaches.
 
 ## Issue tracker
 

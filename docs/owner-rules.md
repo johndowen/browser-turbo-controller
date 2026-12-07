@@ -10,5 +10,6 @@ The local memory folder for this project held no rules when this report was writ
 | No code comments                                                                                                                                                | CLAUDE.md, Owner rules | check `comments`                                |
 | No ADR folder; nothing points at an ADR                                                                                                                         | CLAUDE.md, Owner rules | checks `no-adr-folder` and `adr-mentions`       |
 | The factory only labels tickets assigned to its own developer                                                                                                   | CLAUDE.md, Owner rules | check `ready-assignee`                          |
+| Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired                                                                    | CLAUDE.md, Owner rules | prose entry                                     |
 
 `pnpm check:repo` also fails when a prose entry's name is missing from CLAUDE.md.
