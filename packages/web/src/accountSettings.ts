@@ -1,0 +1,145 @@
+import {
+  onlineManager,
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  type Library,
+  type SettingKey,
+  type SettingValues,
+  SYNCED_SETTINGS,
+} from "@turbo/core";
+import { readAnswer } from "./accountCache.js";
+
+const ENDPOINT = "/api/records-settings";
+export const SETTINGS_KEY = ["settings"] as const;
+export const NEEDS_CONNECTION = "Needs a connection to save";
+
+export const ACCOUNT_SETTINGS = [
+  "ftp",
+  "wPrime",
+  "riderWeight",
+  "thresholdHeartRate",
+] as const satisfies readonly SettingKey[];
+
+const isKey = (k: unknown): k is SettingKey =>
+  SYNCED_SETTINGS.some((s) => s === k);
+
+const isAccountKey = (k: unknown): boolean =>
+  ACCOUNT_SETTINGS.some((s) => s === k);
+
+export async function fetchAccountSettings(
+  fetcher: typeof fetch,
+  token: string,
+): Promise<SettingValues> {
+  const response = await fetcher(ENDPOINT, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+  const body: unknown = await response.json();
+  const list =
+    typeof body === "object" && body !== null && "settings" in body
+      ? body.settings
+      : null;
+  const values: SettingValues = {};
+  if (Array.isArray(list))
+    for (const r of list)
+      if (
+        typeof r === "object" &&
+        r !== null &&
+        "key" in r &&
+        isKey(r.key) &&
+        isAccountKey(r.key) &&
+        "value" in r
+      ) {
+        const key: SettingKey = r.key;
+        values[key] = r.value;
+      }
+  return values;
+}
+
+export async function cachedSettings(dbName: string): Promise<SettingValues> {
+  const found = await readAnswer(dbName, SETTINGS_KEY);
+  return typeof found === "object" && found !== null && !Array.isArray(found)
+    ? { ...found }
+    : {};
+}
+
+export interface SettingSave {
+  readonly key: SettingKey;
+  readonly value: unknown;
+}
+
+export function saveSettingOptions(
+  client: QueryClient,
+  fetcher: typeof fetch,
+  token: string,
+  now: () => number = Date.now,
+) {
+  return {
+    networkMode: "always" as const,
+    mutationFn: async (change: SettingSave): Promise<void> => {
+      if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
+      const response = await fetcher(ENDPOINT, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...change, at: now() }),
+      });
+      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+  };
+}
+
+export function rideSettings(library: Library, account: SettingValues) {
+  const num = (v: unknown): number | undefined =>
+    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  return {
+    ftp: num(account.ftp) ?? library.ftp,
+    wPrime: num(account.wPrime) ?? library.wPrime,
+    riderWeight: num(account.riderWeight) ?? library.riderWeight,
+    thresholdHeartRate:
+      num(account.thresholdHeartRate) ?? library.thresholdHeartRate,
+  };
+}
+
+export function useAccountSettings(
+  token: (() => Promise<string | null>) | null,
+): SettingValues | undefined {
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    enabled: token !== null,
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchAccountSettings(fetch, t);
+    },
+  }).data;
+}
+
+export function useSaveSetting(token: (() => Promise<string | null>) | null) {
+  const client = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (change: SettingSave): Promise<void> => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      await saveSettingOptions(client, fetch, t).mutationFn(change);
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+  });
+}
+
+export function useCachedSettings(): SettingValues {
+  return (
+    useQuery<SettingValues>({
+      queryKey: SETTINGS_KEY,
+      enabled: false,
+    }).data ?? {}
+  );
+}

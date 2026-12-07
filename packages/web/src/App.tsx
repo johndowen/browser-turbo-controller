@@ -23,7 +23,9 @@ import { useLocation, useNavigate } from "react-router";
 import { AccountCalendar } from "./AccountCalendar.js";
 import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
+import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import { rideSettings, useCachedSettings } from "./accountSettings.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -61,7 +63,6 @@ import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRidesSync } from "./ridesSync.js";
 import { AccountContext } from "./ScreenHeader.js";
-import { SettingsScreen } from "./SettingsScreen.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
@@ -116,6 +117,7 @@ function justFinishedId(state: unknown): string | undefined {
 
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
+  const cachedAccountSettings = useCachedSettings();
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
@@ -482,10 +484,7 @@ export function App() {
         ) : library && rideFiles && riding ? (
           <RideScreen
             source={riding}
-            ftp={library.ftp}
-            thresholdHeartRate={library.thresholdHeartRate}
-            riderWeight={library.riderWeight}
-            wPrime={library.wPrime}
+            {...rideSettings(library, cachedAccountSettings)}
             rideFiles={screenRides ?? rideFiles}
             devices={devices}
             onOpenDevices={() => setDetour(openDevices)}
@@ -515,7 +514,7 @@ export function App() {
         ) : library && screen === "settings" && account ? (
           <AccountScreen onSignedIn={leaveAccount} onBack={leaveAccount} />
         ) : library && screen === "settings" ? (
-          <SettingsScreen
+          <AccountSettings
             connectionsOpen={openConnections}
             deviceSearch={devices}
             onForgetRemote={remote.forget}

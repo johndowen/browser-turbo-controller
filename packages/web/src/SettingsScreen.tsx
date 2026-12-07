@@ -31,7 +31,7 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
-import { RiderForm } from "./RiderForm.js";
+import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -207,6 +207,7 @@ export function SettingsScreen({
   appleMusic,
   appleMusicSources,
   loadAccount = loadAuth,
+  account: accountRider,
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
@@ -223,6 +224,7 @@ export function SettingsScreen({
   appleMusic?: AppleMusicAccount;
   appleMusicSources?: MusicSourceStore;
   loadAccount?: () => Promise<AuthClient>;
+  account?: AccountRider | undefined;
 }) {
   useBack(onBack);
   const showAccount = accountEnabled();
@@ -390,7 +392,11 @@ export function SettingsScreen({
         {settingsLoading || settingsFailed ? null : (
           <>
             <Section title="Profile" defaultOpen>
-              <RiderForm library={library} onChange={onChange} />
+              <RiderForm
+                library={library}
+                onChange={onChange}
+                account={accountRider}
+              />
               <div className="form-actions">
                 <Button onClick={onRunSetup}>Run setup again</Button>
               </div>
