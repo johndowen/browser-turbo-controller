@@ -119,6 +119,7 @@
   align-items: flex-end;
   gap: var(--space-1);
   min-width: 0;
+  position: relative;
 }
 
 .day-menu > summary {
@@ -144,9 +145,6 @@
   margin-top: var(--space-2);
 }
 
-.day-menu {
-  position: relative;
-}
 .day-menu__panel {
   position: absolute;
   right: 0;
