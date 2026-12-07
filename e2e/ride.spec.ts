@@ -604,7 +604,7 @@ test("a returning Rider who collapsed the navigation finds it collapsed after a 
   await expect(page.locator(".sidebar")).toBeVisible();
 });
 
-test("the chart sits behind the dial and every live number, and the Laps table is below the live view", async ({
+test("the chart sits below the dial and every live number, and the Laps table is below the live view", async ({
   page,
 }) => {
   await prepareRide(page);
@@ -612,7 +612,16 @@ test("the chart sits behind the dial and every live number, and the Laps table i
   const chart = page.getByTestId("ride-live-chart");
   const liveBox = await live.boundingBox();
   const chartBox = await chart.boundingBox();
-  expect(chartBox?.height).toBeGreaterThanOrEqual((liveBox?.height ?? 1) - 1);
+  expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual((liveBox?.y ?? 1e9) - 1);
+  expect((chartBox?.y ?? 1e9) + (chartBox?.height ?? 0)).toBeLessThanOrEqual(
+    (liveBox?.y ?? 0) + (liveBox?.height ?? 0) + 1,
+  );
+  const readoutsBox = await page
+    .getByRole("region", { name: "Ride readouts" })
+    .boundingBox();
+  expect(chartBox?.y ?? 0).toBeGreaterThanOrEqual(
+    (readoutsBox?.y ?? 1e9) + (readoutsBox?.height ?? 0) - 1,
+  );
   for (const name of ["Ride readouts", "Lap and Workout profile"]) {
     const box = await page.getByRole("region", { name }).boundingBox();
     expect((box?.y ?? 0) >= (liveBox?.y ?? 1e9) - 1).toBe(true);
