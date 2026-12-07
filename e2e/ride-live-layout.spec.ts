@@ -8,15 +8,11 @@ import {
 } from "./helpers";
 
 const LABELS = [
-  "Heart rate",
-  "Cadence",
   /^Speed$|^Distance$/,
   "Average power",
   "Work",
-  "Load",
   "Elapsed",
   "To go",
-  "Lap left",
 ];
 
 async function openRide(page: Page, text = "-10m 60%\n-10m 90%") {

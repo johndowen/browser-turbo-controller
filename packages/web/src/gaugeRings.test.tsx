@@ -79,7 +79,7 @@ it("1021-S3 Workout Ride with 20 of 81 Load fills the innermost ring to 20/81 la
   expect(load).not.toBeNull();
   expect(load?.fraction).toBeCloseTo(20 / 81, 2);
   expect(load?.radius).toBeLessThan(ring(html, "cadence")?.radius ?? 0);
-  expect(text(label(html, "load"))).toContain("20 / 81");
+  expect(text(label(html, "load"))).toContain("20.0 / 81.0");
   expect(text(label(html, "load"))).toContain("Load");
   const free = render({ ...full, load: null });
   expect(ring(free, "load")).toBeNull();

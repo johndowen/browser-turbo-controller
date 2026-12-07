@@ -65,9 +65,8 @@ test("1024-S2 pill values are at least 28px and Lap left and To go too at 1280x7
       }),
     ),
   );
-  expect(sizes.length).toBe(9);
+  expect(sizes.length).toBe(5);
   for (const s of sizes) expect(s.size, s.label).toBeGreaterThanOrEqual(28);
   const labels = sizes.map((s) => s.label);
-  expect(labels).toContain("Lap left");
   expect(labels).toContain("To go");
 });

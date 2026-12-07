@@ -47,8 +47,10 @@ test("scripted Bluetooth Turbo and strap pair, send readings and pause the Ride 
     .catch(() => undefined);
   await page.clock.runFor(1500);
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
-  await expect(rideTile(page, "Heart rate").locator("b")).toHaveText("142");
-  await expect(rideTile(page, "Cadence").locator("b")).toHaveText("88");
+  await expect(page.locator("[data-ring-label=heart-rate] b")).toHaveText(
+    "142",
+  );
+  await expect(page.locator("[data-ring-label=cadence] b")).toHaveText("88");
   await page.evaluate(() => {
     (
       window as unknown as { __fakeBluetoothDrop: (name: string) => void }

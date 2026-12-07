@@ -203,6 +203,17 @@ button.ride-pill--button {
   gap: var(--space-1) var(--space-3);
   margin-top: var(--space-2);
 }
+.ride-dial-lap {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: calc(var(--dial-digit-size) * 0.7);
+  font-weight: 300;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 .ride-dial-scale {
   position: absolute;
   bottom: 4%;
