@@ -322,6 +322,26 @@ function loadFraction(load: { done: number; planned: number }): number {
     : 0;
 }
 
+function roundedOrPlaceholder(value: number | null): string {
+  return value === null ? PLACEHOLDER : String(Math.round(value));
+}
+
+function RingLabel({
+  name,
+  value,
+  unit,
+}: {
+  name: string;
+  value: string;
+  unit: string;
+}) {
+  return (
+    <span className="ride-ring-label" data-ring-label={name}>
+      <b>{value}</b> {unit}
+    </span>
+  );
+}
+
 function dialTargetText(
   target: number | null,
   heartRate: PowerDialProps["heartRate"],
@@ -433,6 +453,27 @@ export function PowerDial({
           {lapLeft}
         </output>
       )}
+      {rings ? (
+        <div className="ride-ring-readings">
+          <RingLabel
+            name="heart-rate"
+            value={roundedOrPlaceholder(rings.heartRate.bpm)}
+            unit="bpm"
+          />
+          <RingLabel
+            name="cadence"
+            value={roundedOrPlaceholder(rings.cadence)}
+            unit="rpm"
+          />
+          {rings.load ? (
+            <RingLabel
+              name="load"
+              value={`${rings.load.done.toFixed(1)} / ${rings.load.planned.toFixed(1)}`}
+              unit="Load"
+            />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
