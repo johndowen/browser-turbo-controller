@@ -420,7 +420,7 @@ export function WorkoutsScreen({
           onChange={(e) => setHeartRateOnly(e.target.value || null)}
         >
           <option value="">Heart rate</option>
-          <option value="hr">Heart rate steps</option>
+          <option value="hr">With HR</option>
         </select>
       </div>
       {activeTags.length > 0 ? (

@@ -1601,7 +1601,7 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
   expect(await layoutFaults(page), "Library with tag").toEqual([]);
   await page
     .getByRole("combobox", { name: "Heart rate" })
-    .selectOption({ label: "Heart rate steps" });
+    .selectOption({ label: "With HR" });
   expect(await layoutFaults(page), "Library filtered").toEqual([]);
   const tagged = await cards.count();
   expect(tagged).toBeGreaterThan(0);

@@ -258,6 +258,18 @@ async function run(name, scenario, width, base, problems) {
           );
           return;
         }
+      } else if (step.select !== undefined) {
+        try {
+          await page
+            .locator(step.select.css)
+            .first()
+            .selectOption(step.select.value, { timeout: STEP_TIMEOUT });
+        } catch {
+          problems.push(
+            `${where}: select target missing: ${JSON.stringify(step.select)}`,
+          );
+          return;
+        }
       } else if (step.drop !== undefined || step.restore !== undefined) {
         const [call, device] =
           step.drop !== undefined
