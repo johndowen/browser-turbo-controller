@@ -334,7 +334,11 @@ export function startRidesSync(
       },
     },
     server: (token, fetcher) => httpRecordsClient(token, fetcher),
-    snapshot: async () => JSON.stringify(await files.ids()),
+    snapshot: async () =>
+      JSON.stringify([
+        await files.ids(),
+        (await rides.list()).map((r) => r.id).sort(),
+      ]),
   });
   const remove = async (id: string): Promise<void> => {
     const wire = wireId(id);

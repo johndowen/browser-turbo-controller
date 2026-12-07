@@ -42,9 +42,7 @@ export const recordsRideAdapter = (
         pulled.push(ride);
         continue;
       }
-      const lines = await client.download(info.id);
-      if (!lines) continue;
-      const ride = { ...info, lines };
+      const ride = { ...info, lines: [] };
       held.set(info.id, { version, ride });
       pulled.push(ride);
     }

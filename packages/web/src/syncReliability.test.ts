@@ -202,7 +202,7 @@ const everything = {
   ftp: 310,
   workouts: ["Remote W"],
   plans: ["Remote P"],
-  rides: ["outdoor:1700000500000:file one", "r1"],
+  rides: [], // a sync lists Rides and downloads no Ride file (#1052)
 };
 
 beforeEach(() => {
@@ -280,10 +280,7 @@ describe("a server that fails or hangs on the first request", () => {
       timeoutMs: 10_000,
     });
     await vi.advanceTimersByTimeAsync(5000);
-    expect((await rides.ids()).sort()).toEqual([
-      "outdoor:1700000500000:file one",
-      "r1",
-    ]);
+    expect(await rides.ids()).toEqual([]);
     expect(redraws).toBeGreaterThan(0);
   });
 
