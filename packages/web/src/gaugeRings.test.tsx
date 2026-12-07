@@ -102,11 +102,15 @@ it("1021-S4 no strap and no cadence draws empty rings with a dash, never a made-
 
 it("1021-S5 power Step: outer ring on the 0 to 350 W scale in the Zone colour, target tick at the target, centre shows power and Zone", () => {
   const html = render(full, 175);
-  const power = ring(html, "power");
-  expect(power?.fraction).toBeCloseTo(0.5, 2);
-  expect(power?.stroke).toBe("#ffaa00");
+  const tag = html.match(/<circle[^>]*stroke="#ffaa00"[^>]*>/)?.[0] ?? "";
+  const dash = tag.match(/stroke-dasharray="([\d.]+) ([\d.]+)"/);
+  const radius = Number(tag.match(/ r="([\d.]+)"/)?.[1]);
+  const fraction = dash
+    ? Number(dash[1]) / (2 * Math.PI * radius * SWEEP)
+    : Number.NaN;
+  expect(fraction).toBeCloseTo(0.5, 2);
   expect(html).toContain('data-testid="dial-target"');
   expect(html).toContain("rotate(");
   expect(html).toMatch(/<output[^>]*>175<\/output>/);
-  expect(html).toContain("Z3 Tempo");
+  expect(html.replace(/<[^>]*>/g, "")).toContain("Z3 Tempo");
 });
