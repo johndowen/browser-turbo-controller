@@ -56,9 +56,12 @@ it("1052-S1 a sync lists all 58 Rides and downloads no Ride file", async () => {
 });
 
 it("1052-S2 a Ride without a summary has none, and a later sync brings it", async () => {
-  const { client, rides } = account(false);
+  const { client, rides, downloads } = account(false);
   const adapter = recordsRideAdapter(client);
-  expect((await adapter.pull("rides"))[0]?.summary).toBeUndefined();
+  const first = (await adapter.pull("rides"))[0];
+  expect(first?.summary).toBeUndefined();
+  expect(first?.lines).toEqual([]);
+  expect(downloads).toEqual([]);
   rides[0] = { ...base, id: "r0", name: "Ride 0", version: 2, summary };
   expect((await adapter.pull("rides"))[0]?.summary).toEqual(summary);
 });
