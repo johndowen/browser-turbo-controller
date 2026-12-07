@@ -171,3 +171,13 @@ body {
     margin-left: auto;
   }
 }
+
+button,
+input,
+select,
+output,
+table,
+td,
+th {
+  font-variant-numeric: tabular-nums;
+}

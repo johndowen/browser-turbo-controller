@@ -12,6 +12,18 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
+    "name": "Text uses the single character … never three dots",
+    "kind": "mechanical",
+    "check": "ellipsis",
+    "incident": "#1083 (Web Interface Guidelines)"
+  },
+  {
+    "name": "Every animation and transition is covered by the reduced-motion rule; no transition: all",
+    "kind": "mechanical",
+    "check": "reduced-motion",
+    "incident": "#1083 (Web Interface Guidelines)"
+  },
+  {
     "name": "Core stays headless",
     "kind": "mechanical",
     "check": "core-headless",

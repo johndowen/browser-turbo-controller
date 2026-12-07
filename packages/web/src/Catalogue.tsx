@@ -124,7 +124,7 @@ export function Catalogue() {
   const [range, setRange] = useState<string>("6w");
   const [open, setOpen] = useState(false);
   return (
-    <main className="catalogue">
+    <main id="main" tabIndex={-1} className="catalogue">
       <PageHeader
         title="Component catalogue"
         tagline="Every component in every state."
