@@ -1,6 +1,7 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 import { listRides } from "../../packages/core/src/analysis.js";
 import type { Auth } from "./auth.js";
+import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import type { RideBlobs } from "./rides.js";
 import { MAX_FUTURE_MS, type Reply } from "./workouts.js";
 
@@ -149,13 +150,31 @@ export async function handleRideRecords(
     body: unknown;
     now: number;
   },
-  deps: { auth: Auth; db: RideRecordsDb; blobs: RideBlobs },
+  deps: {
+    auth: Auth;
+    db: RideRecordsDb;
+    blobs: RideBlobs;
+    daily?: DailyFitnessDb;
+  },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
   if (!token) return refused;
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
   const { userId } = identity;
+  const refreshDays = async (...times: number[]) => {
+    if (!deps.daily) return;
+    try {
+      await recomputeFrom(
+        { daily: deps.daily, rides: deps.db },
+        userId,
+        utcDay(Math.min(...times)),
+        request.now,
+      );
+    } catch (e) {
+      console.error(`daily fitness not updated: ${String(e)}`);
+    }
+  };
   try {
     if (request.method === "GET") {
       if (request.query.id === undefined) {
@@ -217,6 +236,7 @@ export async function handleRideRecords(
         pointer: row?.pointer ?? pointerFor(userId, target),
       });
       if (row) await deps.blobs.remove([row.pointer]);
+      if (row) await refreshDays(row.startedAt);
       return { status: 200, body: { ok: true } };
     }
     if (request.method !== "PUT")
@@ -288,6 +308,7 @@ export async function handleRideRecords(
       deleted: false,
       pointer,
     });
+    await refreshDays(startedAt, held?.startedAt ?? startedAt);
     return { status: 200, body: { ok: true, version } };
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));

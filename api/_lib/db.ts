@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
+import type { DailyFitnessDb } from "./dailyFitness.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { PlansDb } from "./plans.js";
 import type { RideRecordsDb } from "./rideRecords.js";
@@ -436,6 +437,78 @@ export const neonSettingRecordsDb = (url: string): SettingRecordsDb => {
         values (${userId}, ${row.key}, ${row.value}, ${row.at})
         on conflict (user_id, key) do update
           set body = excluded.body, at = excluded.at`;
+    },
+  };
+};
+
+export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_daily_fitness (
+    user_id text not null,
+    day text not null,
+    load double precision not null,
+    ride_count integer not null,
+    duration_seconds double precision not null,
+    distance_meters double precision not null,
+    fitness double precision not null,
+    fatigue double precision not null,
+    form double precision not null,
+    primary key (user_id, day)
+  )`;
+  const toRow = (r: Record<string, unknown>) => ({
+    day: String(r.day),
+    load: Number(r.load),
+    rideCount: Number(r.ride_count),
+    durationSeconds: Number(r.duration_seconds),
+    distanceMeters: Number(r.distance_meters),
+    fitness: Number(r.fitness),
+    fatigue: Number(r.fatigue),
+    form: Number(r.form),
+  });
+  return {
+    async range(userId, from, to) {
+      await ready;
+      const rows = await sql`
+        select * from rider_daily_fitness
+        where user_id = ${userId} and day >= ${from} and day <= ${to}
+        order by day`;
+      return rows.map(toRow);
+    },
+    async before(userId, day) {
+      await ready;
+      const rows = await sql`
+        select * from rider_daily_fitness
+        where user_id = ${userId} and day < ${day}
+        order by day desc limit 1`;
+      return rows[0] ? toRow(rows[0]) : null;
+    },
+    async count(userId) {
+      await ready;
+      const rows = await sql`
+        select count(*)::int as n from rider_daily_fitness
+        where user_id = ${userId}`;
+      return Number(rows[0]?.n ?? 0);
+    },
+    async replaceFrom(userId, day, rows) {
+      await ready;
+      await sql`
+        delete from rider_daily_fitness
+        where user_id = ${userId} and day >= ${day}`;
+      if (rows.length === 0) return;
+      await sql`
+        insert into rider_daily_fitness
+          (user_id, day, load, ride_count, duration_seconds, distance_meters,
+           fitness, fatigue, form)
+        select ${userId}, * from unnest(
+          ${rows.map((r) => r.day)}::text[],
+          ${rows.map((r) => r.load)}::double precision[],
+          ${rows.map((r) => r.rideCount)}::integer[],
+          ${rows.map((r) => r.durationSeconds)}::double precision[],
+          ${rows.map((r) => r.distanceMeters)}::double precision[],
+          ${rows.map((r) => r.fitness)}::double precision[],
+          ${rows.map((r) => r.fatigue)}::double precision[],
+          ${rows.map((r) => r.form)}::double precision[])
+        on conflict (user_id, day) do nothing`;
     },
   };
 };

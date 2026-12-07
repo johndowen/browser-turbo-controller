@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { clerkAuth } from "./_lib/auth.js";
-import { neonRideRecordsDb } from "./_lib/db.js";
+import { neonDailyFitnessDb, neonRideRecordsDb } from "./_lib/db.js";
 import { chooseRideFileStore } from "./_lib/rideFileStore.js";
 import { handleRideRecords } from "./_lib/rideRecords.js";
 
@@ -37,6 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       auth: clerkAuth(secretKey),
       db: neonRideRecordsDb(databaseUrl),
       blobs: store.rideBlobs,
+      daily: neonDailyFitnessDb(databaseUrl),
     },
   );
   res.status(status).json(body);

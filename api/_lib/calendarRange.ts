@@ -1,4 +1,10 @@
 import type { Auth } from "./auth.js";
+import {
+  type DailyFitnessDb,
+  fillOnFirstUse,
+  mondayOf,
+  weekTotals,
+} from "./dailyFitness.js";
 import type { PlanRecordRow, PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord, RideRecordsDb } from "./rideRecords.js";
 import type { Reply } from "./workouts.js";
@@ -31,7 +37,12 @@ export async function handleCalendarRange(
     authorization: string | undefined;
     query: { from?: string; to?: string; tz?: string };
   },
-  deps: { auth: Auth; rides: RideRecordsDb; plans: PlanRecordsDb },
+  deps: {
+    auth: Auth;
+    rides: RideRecordsDb;
+    plans: PlanRecordsDb;
+    daily?: DailyFitnessDb;
+  },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
   if (!token) return refused;
@@ -59,9 +70,27 @@ export async function handleCalendarRange(
   });
   const plans = planRows.filter((p) => p.date >= from && p.date <= to);
   const matched = fulfilments(plans, rides, tz);
+  if (deps.daily)
+    await fillOnFirstUse(
+      { daily: deps.daily, rides: deps.rides },
+      identity.userId,
+      Date.now(),
+    );
+  const stored = deps.daily
+    ? await deps.daily.range(identity.userId, mondayOf(from), to)
+    : null;
+  const weeks = stored
+    ? weekTotals(stored).map((w) => {
+        let plannedLoad = 0;
+        for (const p of planRows)
+          if (mondayOf(p.date) === w.weekStart) plannedLoad += p.load ?? 0;
+        return { ...w, plannedLoad, riddenLoad: w.load };
+      })
+    : undefined;
   return {
     status: 200,
     body: {
+      ...(weeks ? { weeks } : {}),
       rides: rides.map((r) => ({
         id: r.id,
         startedAt: r.startedAt,

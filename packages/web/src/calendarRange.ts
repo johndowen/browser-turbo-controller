@@ -1,12 +1,24 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   LoadSource,
   PlannedWorkout,
   PowerSlice,
   RideSummary,
 } from "@turbo/core";
+import { useEffect } from "react";
+
+export interface AccountWeek {
+  readonly weekStart: string;
+  readonly rideCount: number;
+  readonly durationSeconds: number;
+  readonly distanceMeters: number;
+  readonly load: number;
+  readonly plannedLoad: number;
+  readonly riddenLoad: number;
+}
 
 export interface CalendarRange {
+  readonly weeks?: readonly AccountWeek[] | undefined;
   readonly rides: readonly RideSummary[];
   readonly plans: readonly PlannedWorkout[];
 }
@@ -71,7 +83,22 @@ export async function fetchCalendarRange(
   const body = asRecord(await response.json());
   const rides = Array.isArray(body.rides) ? body.rides : [];
   const plans = Array.isArray(body.plans) ? body.plans : [];
+  const weeks = Array.isArray(body.weeks)
+    ? body.weeks.map((w): AccountWeek => {
+        const o = asRecord(w);
+        return {
+          weekStart: String(o.weekStart),
+          rideCount: Number(o.rideCount),
+          durationSeconds: Number(o.durationSeconds),
+          distanceMeters: Number(o.distanceMeters),
+          load: Number(o.load),
+          plannedLoad: Number(o.plannedLoad),
+          riddenLoad: Number(o.riddenLoad),
+        };
+      })
+    : undefined;
   return {
+    weeks,
     rides: rides.map(toSummary),
     plans: plans.map((p) => {
       const o = asRecord(p);
@@ -89,7 +116,13 @@ export function useCalendarRange(
   token: (() => Promise<string | null>) | null,
   from: string,
   to: string,
+  refreshKey?: unknown,
 ): CalendarRange | undefined {
+  const client = useQueryClient();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ["calendar"] });
+  }, [client, refreshKey]);
   const query = useQuery({
     queryKey: ["calendar", from, to],
     enabled: token !== null,

@@ -57,7 +57,9 @@ export function FitnessView({
   refreshKey,
   startingForm,
   onStartRide,
+  accountDays,
 }: {
+  accountDays?: readonly FitnessDay[] | undefined;
   library: Library;
   rideFiles: RideFileStore;
   refreshKey: unknown;
@@ -90,7 +92,9 @@ export function FitnessView({
           today: localDay(Date.now()),
           start: fitnessStart(startingForm),
         });
-        setSeries(tc.series);
+        setSeries(
+          accountDays && accountDays.length > 0 ? accountDays : tc.series,
+        );
         setForecast(tc.forecast);
       },
       (e: unknown) => setError(shownError(e)),
@@ -101,6 +105,7 @@ export function FitnessView({
     startingForm?.asOf,
     startingForm?.fitness,
     startingForm?.fatigue,
+    accountDays,
   ]);
 
   if (open)

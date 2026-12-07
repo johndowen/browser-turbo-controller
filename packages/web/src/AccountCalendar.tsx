@@ -31,7 +31,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     const now = Date.now();
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
-  const range = useCalendarRange(token, from, to);
+  const range = useCalendarRange(token, from, to, props.refreshKey);
   return (
     <CalendarView
       {...props}
