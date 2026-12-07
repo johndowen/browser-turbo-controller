@@ -1,0 +1,50 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FitnessDay } from "@turbo/core";
+import { useEffect } from "react";
+
+const asRecord = (v: unknown): Record<string, unknown> =>
+  typeof v === "object" && v !== null
+    ? Object.fromEntries(Object.entries(v))
+    : {};
+
+export async function fetchAccountFitness(
+  fetcher: typeof fetch,
+  token: string,
+): Promise<FitnessDay[]> {
+  const response = await fetcher("/api/fitness", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`/api/fitness ${response.status}`);
+  const body = asRecord(await response.json());
+  return (Array.isArray(body.days) ? body.days : []).map((d): FitnessDay => {
+    const o = asRecord(d);
+    return {
+      date: String(o.date),
+      load: Number(o.load),
+      fitness: Number(o.fitness),
+      fatigue: Number(o.fatigue),
+      form: Number(o.form),
+    };
+  });
+}
+
+export function useAccountFitness(
+  token: (() => Promise<string | null>) | null,
+  refreshKey?: unknown,
+): readonly FitnessDay[] | undefined {
+  const client = useQueryClient();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ["fitness"] });
+  }, [client, refreshKey]);
+  const query = useQuery({
+    queryKey: ["fitness"],
+    enabled: token !== null,
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchAccountFitness(fetch, t);
+    },
+  });
+  return query.data;
+}

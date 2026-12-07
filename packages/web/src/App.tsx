@@ -21,6 +21,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { AccountCalendar } from "./AccountCalendar.js";
+import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import {
   browserAppleMusicLink,
@@ -36,7 +37,6 @@ import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { deletedRides } from "./deletedRides.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
-import { FitnessView } from "./FitnessView.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -584,7 +584,7 @@ export function App() {
                   />
                 )}
                 {screen === "fitness" && (
-                  <FitnessView
+                  <AccountFitness
                     library={library}
                     rideFiles={screenRides ?? rideFiles}
                     refreshKey={viewRefreshKey}

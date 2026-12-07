@@ -271,19 +271,36 @@ export function CalendarView({
               weeks={weeks}
               renderWeek={(w) => {
                 const weekPlan = projectionByWeek.get(w.weekStart);
+                const account = accountRange?.weeks?.find(
+                  (a) => a.weekStart === w.weekStart,
+                );
+                const shownDuration =
+                  account?.durationSeconds ?? w.durationSeconds;
+                const shownDistance =
+                  account?.distanceMeters ?? w.distanceMeters;
+                const shownRideCount = account?.rideCount ?? w.rideCount;
+                const shownLoad = account?.load ?? w.load;
+                const shownPlan =
+                  weekPlan && account
+                    ? {
+                        ...weekPlan,
+                        plannedLoad: account.plannedLoad,
+                        riddenLoad: account.riddenLoad,
+                      }
+                    : weekPlan;
                 return (
                   <div className="calendar-week" key={w.weekStart}>
                     <header className="calendar-week-total">
                       <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
-                      <span>{formatDuration(w.durationSeconds)}</span>
+                      <span>{formatDuration(shownDuration)}</span>
                       <span>
-                        {w.rideCount > 0 && w.distanceMeters === 0
+                        {shownRideCount > 0 && shownDistance === 0
                           ? "–"
-                          : km(w.distanceMeters)}
+                          : km(shownDistance)}
                       </span>
-                      <span>Load {Math.round(w.load)}</span>
-                      {weekPlan && weekPlan.plannedLoad > 0 ? (
-                        <WeekPlanLoads week={weekPlan} />
+                      <span>Load {Math.round(shownLoad)}</span>
+                      {shownPlan && shownPlan.plannedLoad > 0 ? (
+                        <WeekPlanLoads week={shownPlan} />
                       ) : null}
                       <WeekFitnessValues fitness={w.fitness} />
                       {!w.fitness &&
