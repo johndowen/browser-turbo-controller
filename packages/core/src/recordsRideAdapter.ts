@@ -30,7 +30,7 @@ export const recordsRideAdapter = (
     infos: readonly RideRecordInfo[],
   ): Promise<RideUpload[]> => {
     const pulled: RideUpload[] = [];
-    for (const { version, ...info } of infos) {
+    for (const { version, summary, ...info } of infos) {
       const have = held.get(info.id);
       if (have && have.version === version) {
         pulled.push(have.ride);
@@ -38,7 +38,7 @@ export const recordsRideAdapter = (
       }
       const lines = await client.download(info.id);
       if (!lines) continue;
-      const ride = { ...info, lines };
+      const ride = summary ? { ...info, summary, lines } : { ...info, lines };
       held.set(info.id, { version, ride });
       pulled.push(ride);
     }
