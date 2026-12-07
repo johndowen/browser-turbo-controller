@@ -199,7 +199,7 @@ test("the ride controls are at the top by default, a moved position is kept, and
   ).toBe("bottom");
 });
 
-test("the Laps table is below the live view, open and can hide", async ({
+test("the Laps table is below the live view, starts closed, opens and can hide", async ({
   page,
 }) => {
   await openRide(page);
@@ -207,6 +207,7 @@ test("the Laps table is below the live view, open and can hide", async ({
   const laps = await page.locator(".laps__head").boundingBox();
   if (!live || !laps) throw new Error("missing");
   expect(laps.y).toBeGreaterThanOrEqual(live.y + live.height - 1);
+  await page.getByRole("button", { name: /^Show \d+ laps?/ }).click();
   await page.getByRole("button", { name: "Hide" }).click();
   await expect(
     page.getByRole("button", { name: /^Show \d+ laps?/ }),

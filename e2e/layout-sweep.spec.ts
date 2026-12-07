@@ -365,6 +365,7 @@ test("the Lap table with its Avg W column fits the width", async ({ page }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
+  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   const laps = page.getByRole("table", { name: "Laps" });
   await expect(laps.getByRole("columnheader", { name: "Avg W" })).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, Lap table").toEqual([]);
@@ -390,7 +391,6 @@ test("the Ride screen fits the width with the Laps card hidden", async ({
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
-  await page.getByRole("button", { name: "Hide", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /^Show \d+ laps$/ }),
   ).toBeVisible();
@@ -1572,6 +1572,7 @@ test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
   await completeSetup(page);
   await saveWorkout(page, "Sweep adjusted", "-20m 140bpm\n-5m 50%");
   await openSimulatedRide(page);
+  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   await simulator(page).locator("summary").click();
   await simulator(page)
     .getByRole("button", { name: "Start pedalling", exact: true })

@@ -37,6 +37,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideStatus(page)).toContainText("Paused: start pedalling");
   await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("0:00");
   await expect(simulator(page)).not.toHaveAttribute("open", "");
+  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   await startPedalling(page);
   await simulator(page).locator("summary").click();
 
@@ -292,7 +293,9 @@ test("the Laps card hides and shows with the keyboard and keeps its state across
 }) => {
   await prepareRide(page);
   const laps = page.getByRole("region", { name: "Laps", exact: true });
-  await expect(laps.getByText("3 Laps")).toBeVisible();
+  await expect(laps.getByText("3 Laps", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await laps.getByRole("button", { name: "Show 3 laps" }).click();
   await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
   await expect(
     page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
@@ -345,6 +348,7 @@ test("the active Lap's Duration counts down with the Current Lap card, holds whi
   page,
 }) => {
   await prepareRide(page);
+  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   const activeDuration = page
     .getByRole("table", { name: "Laps" })
     .locator('[aria-current="step"] td')
@@ -370,6 +374,7 @@ test("a finished Lap shows the time it took, not the planned time", async ({
   page,
 }) => {
   await prepareRide(page);
+  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   await startPedalling(page);
   await page.clock.fastForward("05:00");
   await page.getByRole("button", { name: "Skip step", exact: true }).click();

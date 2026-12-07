@@ -1087,7 +1087,7 @@ function RideStatus({
   const timerSize = useTimerSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [distanceView, setDistanceView] = useState(() => readDistanceView());
-  const [lapsOpen, setLapsOpen] = useState(true);
+  const [lapsOpen, setLapsOpen] = useState(false);
   const [chartSize, chartRef] = useElementSize();
   const live = liveStats(state);
   const total = state.plan.durationSeconds;
