@@ -826,7 +826,7 @@ button.ride-pill--button {
   margin: 0;
   pointer-events: none;
   opacity: 0.8;
-  --dial-digit-size: 10dvh;
+  --dial-digit-size: 5.5dvh;
   font-size: calc(3 * var(--dial-digit-size));
   font-weight: 700;
   line-height: 1;
