@@ -105,16 +105,20 @@ test("1060-S1 the same Ride pushed again with keys handed back in another order 
 test("1060-S2 the same Ride pushed again with one summary figure changed saves a new version", async () => {
   const { call } = account();
   const first = await call("PUT", ride);
+  const same = await call("PUT", ride);
   const again = await call("PUT", {
     ...ride,
     summary: { ...summary, averagePower: 151 },
   });
+  assert.equal(same.body.version, first.body.version);
   assert.equal(again.body.version, (first.body.version as number) + 1);
 });
 
 test("1060-S3 a device whose Rides have summaries in the account pushes no Ride on a second sync", async () => {
   assert.ok(mod?.recordsRideAdapter, "the records adapter module exists");
-  const { call } = account();
+  const { call, stats } = account();
+  await call("PUT", ride);
+  const putsBefore = stats.puts;
   const client = {
     list: async () => (await call("GET")).body.rides as never,
     download: async (id: string) => {
@@ -143,8 +147,6 @@ test("1060-S3 a device whose Rides have summaries in the account pushes no Ride 
   await engine.save(ride);
   await engine.sync();
   await engine.sync();
-  const after = pushes.length;
   await engine.sync();
-  assert.equal(pushes.length, after);
-  assert.equal(pushes.length, 1);
+  assert.equal(stats.puts, putsBefore);
 });
