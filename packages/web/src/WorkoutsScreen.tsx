@@ -95,7 +95,13 @@ export function WorkoutsScreen({
   initialView = { kind: "list" },
   initialPlanning = false,
   today = localDay(Date.now()),
+  accountWorkouts = [],
+  saveNote = null,
+  onSaved,
 }: {
+  accountWorkouts?: readonly StoredWorkout[];
+  saveNote?: string | null;
+  onSaved?: (workout: StoredWorkout) => void;
   initialPlanning?: boolean;
   today?: string;
   initialSource?: Source;
@@ -132,6 +138,8 @@ export function WorkoutsScreen({
         initialId={view.id}
         startNew={view.isNew}
         onBack={list}
+        saveNote={saveNote}
+        {...(onSaved ? { onSaved } : {})}
       />
     );
   }
@@ -140,7 +148,10 @@ export function WorkoutsScreen({
     const starter =
       view.source === "starter" ? findStarterWorkout(view.id) : undefined;
     const saved: StoredWorkout | undefined =
-      view.source === "saved" ? library.find(view.id) : undefined;
+      view.source === "saved"
+        ? (library.find(view.id) ??
+          accountWorkouts.find((w) => w.id === view.id))
+        : undefined;
     const item = starter ?? saved;
     if (!item) {
       return (
@@ -286,7 +297,10 @@ export function WorkoutsScreen({
         }))),
     ...(source === "starter"
       ? []
-      : library.workouts.map((w) => ({
+      : [
+          ...library.workouts,
+          ...accountWorkouts.filter((a) => !library.find(a.id)),
+        ].map((w) => ({
           key: `saved:${w.id}`,
           view: { kind: "detail", source: "saved", id: w.id } as const,
           name: w.name,

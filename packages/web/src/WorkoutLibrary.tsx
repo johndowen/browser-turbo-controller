@@ -52,7 +52,11 @@ export function WorkoutLibrary({
   initialId,
   startNew = false,
   onBack,
+  saveNote = null,
+  onSaved,
 }: {
+  saveNote?: string | null;
+  onSaved?: (workout: StoredWorkout) => void;
   library: Library;
   ftp: number | null;
   onChange: () => void;
@@ -119,8 +123,10 @@ export function WorkoutLibrary({
 
   const applied = (result: SaveResult, message: string) => {
     onChange();
-    if (result.ok) show(draftOf(result.workout), message);
-    else setErrors(result.errors);
+    if (result.ok) {
+      onSaved?.(result.workout);
+      show(draftOf(result.workout), message);
+    } else setErrors(result.errors);
   };
 
   const save = async () => {
@@ -252,8 +258,12 @@ export function WorkoutLibrary({
             </div>
           ) : null}
           <div className="wk-actions">
-            <Button variant="primary" onClick={save} disabled={!canSave}>
-              Save
+            <Button
+              variant="primary"
+              onClick={save}
+              disabled={!canSave || saveNote !== null}
+            >
+              {saveNote ?? "Save"}
             </Button>
             {saved ? (
               <>

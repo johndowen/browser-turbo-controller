@@ -23,6 +23,7 @@ import { useLocation, useNavigate } from "react-router";
 import { AccountCalendar } from "./AccountCalendar.js";
 import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
+import { AccountWorkouts } from "./AccountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -83,7 +84,6 @@ import { storageWarning } from "./storageWarning.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
 import { applyTimerSize, readTimerSize } from "./timerSize.js";
-import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
 import {
@@ -548,7 +548,7 @@ export function App() {
               />
             ) : null}
             {screen === "workouts" && (
-              <WorkoutsScreen
+              <AccountWorkouts
                 library={library}
                 ftp={library.ftp}
                 onChange={refresh}
