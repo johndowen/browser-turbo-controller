@@ -15,7 +15,8 @@ import {
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
@@ -29,10 +30,11 @@ import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import { rideListCache } from "./rideListStorage.js";
 import { shownError } from "./storage.js";
+import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Card, Chip, FilterBar } from "./components.js";
-import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
@@ -91,11 +93,19 @@ export function CalendarView({
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
 
+  const account = useContext(AccountContext);
+  const statuses = useSyncExternalStore(
+    subscribeSyncStatus,
+    getSyncStatuses,
+    getSyncStatuses,
+  );
+  const syncState = calendarSyncState(statuses);
+  const syncedAt = syncState.phase === "synced" ? syncState.at : 0;
   useEffect(() => {
     listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
-  }, [rideFiles, refreshKey, version]);
+  }, [rideFiles, refreshKey, version, syncedAt]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
   const actionsFor = useRideActions(rideFiles, library, setError);
@@ -174,6 +184,11 @@ export function CalendarView({
                 }}
               />
             }
+          />
+          <CalendarSync
+            signedIn={account.who !== null}
+            state={syncState}
+            onSync={syncNow}
           />
           <FilterBar
             label="Calendar view"

@@ -1,0 +1,4 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "steps": [{ "click": "Calendar" }, { "shot": "calendar-sync-button" }]
+}

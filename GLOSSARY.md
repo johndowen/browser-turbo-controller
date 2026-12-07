@@ -114,7 +114,10 @@ _Avoid_: Scheduled Workout, session, booking
 
 **Upload**:
 Sending a finished Ride to an outside service (intervals.icu) so it appears in the Rider's activity history there. Upload is one-way: the app never pulls Rides or other data back from that service.
-_Avoid_: Sync, share, send
+_Avoid_: share, send
+
+**Sync**:
+For a signed-in Rider, bringing the Rides and imported Rides held in the Account up to date on this device, started by the Sync button on the Calendar. It is separate from Upload to an outside service.
 
 **Import**:
 Bringing an Outdoor Ride into the app from a FIT file or from intervals.icu. Import is add-only and the opposite direction to Upload.
