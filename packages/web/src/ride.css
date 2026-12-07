@@ -1352,14 +1352,15 @@ button.ride-pill--button {
 }
 .control-bar__row .control-bar__intensity {
   box-sizing: border-box;
-  min-height: 56px;
+  height: 56px;
   padding: 0 var(--space-1);
   background: var(--color-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-button);
 }
 .control-bar__row .control-bar__intensity button {
-  min-height: 56px;
+  min-height: 44px;
+  height: 56px;
   min-width: 44px;
 }
 .control-bar__row .control-bar__finish {

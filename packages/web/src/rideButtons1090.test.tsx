@@ -53,15 +53,14 @@ describe("1090-S1 the shared Button is a solid rounded button with a subtle bord
 });
 
 describe("1090-S2 intensity group", () => {
-  it("1090-S2 is a bordered group named Intensity of 56px with 56px buttons", () => {
+  it("1090-S2 is a bordered group named Intensity of 56px with 44px buttons", () => {
     expect(html).toMatch(/role="group"[^>]*aria-label="Intensity"/);
     const g = rules(ride, ".control-bar__row .control-bar__intensity");
     expect(g).toContain("height: 56px");
-    expect(g).toContain("min-height: 56px");
     expect(g).toContain("1px solid var(--color-border-subtle)");
     expect(
       rules(ride, ".control-bar__row .control-bar__intensity button"),
-    ).toContain("min-height: 56px");
+    ).toContain("min-height: 44px");
   });
 });
 
