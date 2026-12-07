@@ -29,10 +29,12 @@ it("1109-S2 removed routes are gone and every called or cron route keeps its fil
     for (const m of readFileSync(f, "utf8").matchAll(
       /(?<![./a-z])\/api\/([a-z][a-z-]*)/g,
     )) {
-      names.add(m[1] as string);
+      if (m[1]) names.add(m[1]);
     }
   }
-  const vercel = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
+  const vercel: { crons?: { path: string }[] } = JSON.parse(
+    readFileSync(join(root, "vercel.json"), "utf8"),
+  );
   for (const c of vercel.crons ?? []) names.add(c.path.replace("/api/", ""));
   assert.ok(names.size > 0);
   for (const n of names) {
