@@ -89,6 +89,7 @@
   position: relative;
   width: min(86vw, 460px, 30dvh);
   margin: var(--space-2) auto;
+  container-type: inline-size;
 }
 .ride-dial svg {
   width: 100%;
@@ -205,7 +206,7 @@ button.ride-pill--button {
 }
 .ride-dial-lap {
   position: absolute;
-  bottom: 6%;
+  top: 80cqw;
   left: 50%;
   transform: translateX(-50%);
   font-size: calc(var(--dial-digit-size) * 0.7);
