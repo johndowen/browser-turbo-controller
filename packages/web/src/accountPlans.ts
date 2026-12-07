@@ -62,7 +62,6 @@ export async function cachedPlans(
   return Array.isArray(found) ? found.filter(isPlan) : [];
 }
 
-/** Today's Plan from a list of Plans (the pre-ride screen reads the cache). */
 export const planForDay = (
   plans: readonly AccountPlan[],
   day: string,
