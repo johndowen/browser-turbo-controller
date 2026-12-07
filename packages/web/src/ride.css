@@ -975,3 +975,72 @@ button.ride-pill--button {
 .ride-ring-label[data-ring-label="load"] {
   color: #a78bfa;
 }
+
+.control-bar__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.control-bar__divider {
+  align-self: stretch;
+  flex: none;
+  width: 1px;
+  margin: 0 var(--space-3);
+  border: 0;
+  background: var(--color-border);
+}
+.control-bar {
+  padding: var(--space-1);
+}
+.control-bar__row {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+@media (max-width: 480px) {
+  .control-bar {
+    margin-inline: calc(-1 * var(--space-4));
+    border-radius: 0;
+  }
+}
+.control-bar__row button {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: 0;
+}
+.control-bar__intensity {
+  flex: none;
+  gap: 0;
+}
+.control-bar__intensity button {
+  font-size: var(--text-sm);
+}
+.control-bar__intensity output {
+  min-width: 0;
+}
+.control-bar__intensity output b {
+  font-size: var(--text-sm);
+}
+.control-bar__intensity .ride-pill-label {
+  display: none;
+}
+
+.control-bar__row.control-bar__row--wide {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.control-bar__row--wide .control-bar__divider {
+  display: none;
+}
+.control-bar__row--wide .control-bar__intensity .ride-pill-label {
+  display: block;
+}
+.control-bar-catalogue .control-bar {
+  margin-inline: 0;
+}
+.control-bar-catalogue .control-bar__row {
+  flex-wrap: wrap;
+}
