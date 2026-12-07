@@ -133,7 +133,7 @@ it("964-S1 a Ride deleted on one instance is gone from both and stays deleted on
   await vi.advanceTimersByTimeAsync(2000);
   second.sync.trigger();
   await vi.advanceTimersByTimeAsync(2000);
-  expect(await second.store.ids()).toEqual(["ride-a"]);
+  expect(await second.sync.rides.ids()).toEqual(["ride-a"]);
   await second.sync.delete("ride-a");
   second.sync.trigger();
   await vi.advanceTimersByTimeAsync(2000);

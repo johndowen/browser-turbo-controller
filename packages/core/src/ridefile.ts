@@ -1,10 +1,12 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { foldRideFile, type RideFile, type RideState } from "./ride.js";
+import type { RideSummaryData } from "./rideSync.js";
 
 export interface RideFileStore {
   ids(): Promise<string[]>;
   read(id: string): Promise<string[]>;
   file(id: string, lines?: readonly string[]): RideFile;
+  summary?(id: string): Promise<RideSummaryData | null>;
 }
 
 const IMPORTED_PREFIX = "imp_";

@@ -354,6 +354,11 @@ export async function listRides(
       rides.push(cached);
       continue;
     }
+    const held = store.summary ? await store.summary(id) : null;
+    if (held) {
+      rides.push({ ...held, id });
+      continue;
+    }
     try {
       const lines = await store.read(id);
       const outdoor = readOutdoorRide(lines);
