@@ -34,6 +34,9 @@
   .ride-header {
     grid-template-areas: "back chip" "text chip";
   }
+  .ride-back {
+    margin-left: calc(var(--space-6) + var(--space-3));
+  }
 }
 .ride-grid {
   display: grid;
@@ -823,7 +826,7 @@ button.ride-pill--button {
   margin: 0;
   pointer-events: none;
   opacity: 0.8;
-  --dial-digit-size: 5dvh;
+  --dial-digit-size: 10dvh;
   font-size: calc(3 * var(--dial-digit-size));
   font-weight: 700;
   line-height: 1;
@@ -1076,7 +1079,7 @@ button.ride-pill--button {
   padding: 0;
 }
 .ride-live .ride-dial {
-  width: min(86vw, 680px, 40dvh);
+  width: min(86vw, 680px, 24dvh);
   margin: 0 auto;
   --dial-digit-size: 10dvh;
 }
@@ -1101,7 +1104,7 @@ button.ride-pill--button {
 }
 @media (min-width: 1024px) {
   .ride-live .ride-dial {
-    width: min(40vw, 680px, 40dvh);
+    width: min(40vw, 680px, 24dvh);
   }
   .ride-live .ride-grid9 .ride-pill b {
     font-size: var(--text-xl);
