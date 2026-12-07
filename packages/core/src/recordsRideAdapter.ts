@@ -36,9 +36,15 @@ export const recordsRideAdapter = (
         pulled.push(have.ride);
         continue;
       }
+      if (summary) {
+        const ride = { ...info, summary, lines: [] };
+        held.set(info.id, { version, ride });
+        pulled.push(ride);
+        continue;
+      }
       const lines = await client.download(info.id);
       if (!lines) continue;
-      const ride = summary ? { ...info, summary, lines } : { ...info, lines };
+      const ride = { ...info, lines };
       held.set(info.id, { version, ride });
       pulled.push(ride);
     }
@@ -70,6 +76,7 @@ export const recordsRideAdapter = (
     },
     async push(_kind, rides) {
       for (const ride of rides) {
+        if (ride.lines.length === 0) continue;
         const version = await client.upload(ride);
         if (version !== null) held.set(ride.id, { version, ride });
       }

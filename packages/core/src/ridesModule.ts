@@ -92,7 +92,13 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
   };
   return {
     list: () => engine.list(),
-    open: (id) => engine.open(id),
+    async open(id) {
+      const ride = await engine.open(id);
+      if (!ride || ride.lines.length > 0 || !options.records) return ride;
+      const lines = await options.records.download(id);
+      if (!lines) throw new Error("This Ride needs a connection to open.");
+      return { ...ride, lines };
+    },
     finish,
     async importFit(files, thresholds) {
       const before = new Set(await options.files.ids());

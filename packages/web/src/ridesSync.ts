@@ -243,16 +243,33 @@ export function startRidesSync(
   const screens: RideFileStore = {
     async ids() {
       const ids = new Set(await files.ids());
+      const held = new Set([...ids].map(wireId));
       const known = storedIds();
-      if (known) for (const id of known) ids.add(id);
-      else for (const id of remember(await rides.list())) ids.add(id);
+      if (known) {
+        for (const id of known) if (!held.has(id) || ids.has(id)) ids.add(id);
+      } else for (const id of remember(await rides.list())) ids.add(id);
       return [...ids];
     },
+    async summary(id) {
+      if (await files.read(toLocal.get(id) ?? id).then((l) => l.length)) {
+        return null;
+      }
+      const ride = (await rides.list()).find((r) => r.id === id);
+      return ride?.lines.length === 0 ? (ride.summary ?? null) : null;
+    },
     async read(id) {
-      const lines = await files.read(id);
+      const lines = await files.read(toLocal.get(id) ?? id);
       if (lines.length > 0) return lines;
       const held = (await rides.list()).find((r) => localId(r) === id);
-      return held ? [...held.lines] : lines;
+      if (!held) return lines;
+      const full = held.lines.length > 0 ? held : await rides.open(held.id);
+      if (!full) return lines;
+      const outdoor = readOutdoorRide([...full.lines]);
+      const local = outdoor ? outdoorRideId(outdoor) : full.id;
+      const file = files.file(local);
+      for (const line of full.lines) file.append(line);
+      toLocal.set(full.id, local);
+      return [...full.lines];
     },
     file(id, lines) {
       const file = files.file(id, lines);
@@ -290,7 +307,7 @@ export function startRidesSync(
       for (const wire of confirmed)
         if (!after.has(wire)) files.file(toLocal.get(wire) ?? wire).clear();
       for (const ride of await rides.list()) {
-        if (wires.includes(ride.id)) continue;
+        if (wires.includes(ride.id) || ride.lines.length === 0) continue;
         const outdoor = readOutdoorRide([...ride.lines]);
         const id = outdoor ? outdoorRideId(outdoor) : ride.id;
         if ((await files.ids()).includes(id)) continue;
