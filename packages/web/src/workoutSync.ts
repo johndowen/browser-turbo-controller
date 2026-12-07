@@ -74,6 +74,7 @@ export function runner<S>(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
   let lastFailure: unknown = null;
+  let busyFailures = 0;
   let current: AuthClient | null = null;
   const send = async (
     input: Parameters<typeof fetch>[0],
@@ -93,8 +94,24 @@ export function runner<S>(
     try {
       let response = await send(input, init);
       if (response.status === 401) response = await send(input, init);
-      if (!response.ok && response.status !== 400 && response.status !== 422)
-        lastFailure = new Error(`status ${response.status}`);
+      if (!response.ok && response.status !== 400 && response.status !== 422) {
+        const failure = new Error(`status ${response.status}`);
+        lastFailure = failure;
+        if (response.status === 503) {
+          const body: unknown = await response
+            .clone()
+            .json()
+            .catch(() => null);
+          if (
+            body &&
+            typeof body === "object" &&
+            "error" in body &&
+            body.error === "storage-unavailable"
+          ) {
+            failure.name = "StorageUnavailable";
+          }
+        }
+      }
       return response;
     } catch (e) {
       lastFailure = e;
@@ -118,6 +135,16 @@ export function runner<S>(
   };
   const retry = (ms: number) => {
     timer = setTimeout(attempt, ms);
+  };
+  const retryAfterFailure = (normalMs: number) => {
+    const text = lastFailure instanceof Error ? lastFailure.message : "";
+    if (/\b(503|429)\b/.test(text)) {
+      retry(Math.min(30_000 * 2 ** busyFailures, 1_800_000));
+      busyFailures++;
+    } else {
+      busyFailures = 0;
+      retry(normalMs);
+    }
   };
   const run = async () => {
     try {
@@ -143,6 +170,7 @@ export function runner<S>(
       if (parts.snapshot && (await parts.snapshot()) !== before)
         options.onApplied();
       if (ok) {
+        busyFailures = 0;
         setSyncStatus(parts.kind, {
           phase: "synced",
           lastSyncedAt: now(),
@@ -155,15 +183,23 @@ export function runner<S>(
             ? plainError(lastFailure)
             : "Some changes could not be sent yet. Trying again.",
         });
-        retry(parts.sync.retryInMs);
+        retryAfterFailure(parts.sync.retryInMs);
       }
     } catch (e) {
-      setSyncStatus(parts.kind, { phase: "failed", error: plainError(e) });
-      retry(parts.sync.retryInMs);
+      setSyncStatus(parts.kind, {
+        phase: "failed",
+        error: plainError(
+          lastFailure instanceof Error &&
+            lastFailure.name === "StorageUnavailable"
+            ? lastFailure
+            : e,
+        ),
+      });
+      retryAfterFailure(parts.sync.retryInMs);
     }
   };
   const regain = () => {
-    if (document.visibilityState === "visible") trigger();
+    if (document.visibilityState === "visible" && busyFailures === 0) trigger();
   };
   document.addEventListener("visibilitychange", regain);
   window.addEventListener("focus", regain);
