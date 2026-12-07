@@ -43,7 +43,12 @@ export function PlannedWorkoutCard({
     } else if (!outcome.cancelled) onFailed?.(outcome.message);
   };
   const remove = async () => {
-    await library.removePlan(date);
+    try {
+      await library.removePlan(date);
+    } catch (e) {
+      onFailed?.(e instanceof Error ? e.message : "Could not remove the Plan");
+      return;
+    }
     onRemoved?.(`Removed the Planned Workout for ${dayLabel(date)}`);
     onChange();
   };
