@@ -60,21 +60,19 @@ function finishedScreen(onFinished?: (id: string) => void) {
     file: memoryRideFileStore().file("r"),
   });
   if (!started.ok) throw new Error(started.message);
-  const html = (() => {
-    started.ride.pause();
-    return renderToStaticMarkup(
-      <RideScreen
-        source={{ kind: "recovered", ride: started.ride, sim }}
-        ftp={200}
-        riderWeight={75}
-        rideFiles={memoryRideFileStore()}
-        devices={fresh()}
-        onOpenDevices={() => undefined}
-        onClose={() => undefined}
-        {...(onFinished ? { onFinished } : {})}
-      />,
-    );
-  })();
+  started.ride.pause();
+  const html = renderToStaticMarkup(
+    <RideScreen
+      source={{ kind: "recovered", ride: started.ride, sim }}
+      ftp={200}
+      riderWeight={75}
+      rideFiles={memoryRideFileStore()}
+      devices={fresh()}
+      onOpenDevices={() => undefined}
+      onClose={() => undefined}
+      {...(onFinished ? { onFinished } : {})}
+    />,
+  );
   vi.unstubAllGlobals();
   return { html, ride: started.ride };
 }
