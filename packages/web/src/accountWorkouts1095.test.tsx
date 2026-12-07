@@ -21,14 +21,13 @@ const account = (initial: WorkoutRecordRow[] = []) => {
   const fetcher: typeof fetch = async (url, init) => {
     const u = new URL(String(url), "http://x");
     const method = init?.method ?? "GET";
+    const id = u.searchParams.get("id");
     calls.push(method);
     const reply = await handleWorkoutRecords(
       {
         method,
         authorization: new Headers(init?.headers).get("Authorization") ?? "",
-        query: u.searchParams.has("id")
-          ? { id: u.searchParams.get("id") as string }
-          : {},
+        query: id === null ? {} : { id },
         body: init?.body ? JSON.parse(String(init.body)) : undefined,
         now: NOW,
       },
@@ -62,9 +61,7 @@ it("1095-S1 the screen opens online and shows the saved Workouts from the accoun
     queryKey: ["workouts"],
     queryFn: () => mod?.fetchSavedWorkouts(api.fetcher, "tok"),
   });
-  expect(
-    (client.getQueryData(["workouts"]) as { name: string }[])?.length,
-  ).toBe(2);
+  expect(client.getQueryData<{ name: string }[]>(["workouts"])?.length).toBe(2);
 });
 
 it("1095-S2 a save goes straight to the account and another device sees it at its next open", async () => {
@@ -94,9 +91,9 @@ it("1095-S3 with no connection the control says it needs one, nothing is queued,
   expect(api.calls).toEqual([]);
   expect(client.getMutationCache().getAll()).toEqual([]);
   expect(api.rows.get("a")?.name).toBe("Sweet Spot");
-  expect(
-    (client.getQueryData(["workouts"]) as { name: string }[])[0]?.name,
-  ).toBe("Sweet Spot");
+  expect(client.getQueryData<{ name: string }[]>(["workouts"])?.[0]?.name).toBe(
+    "Sweet Spot",
+  );
 });
 
 it("1095-S4 offline with a cached library, picking a saved Workout lets the Ride start", async () => {
