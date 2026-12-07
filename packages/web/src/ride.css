@@ -1302,6 +1302,9 @@ button.ride-pill--button {
   .control-bar__row .control-bar__intensity button {
     flex: 1 1 0;
   }
+  .control-bar__row .control-bar__free-ride {
+    flex: 1 1 100%;
+  }
   .control-bar__row
     > button:not(.control-bar__primary):not(.control-bar__handle) {
     flex: 1 1 0;
