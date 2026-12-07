@@ -291,7 +291,7 @@ export function startRidesSync(
   const notifyHeld = async () => {
     const list = await rides.list();
     remember(list);
-    notify(JSON.stringify(list.map((r) => r.id).sort()));
+    notify(JSON.stringify(list.map((r) => [r.id, r.summary ? 1 : 0]).sort()));
   };
   let failures = 0;
   const run = async (): Promise<boolean> => {
@@ -334,7 +334,11 @@ export function startRidesSync(
       },
     },
     server: (token, fetcher) => httpRecordsClient(token, fetcher),
-    snapshot: async () => JSON.stringify(await files.ids()),
+    snapshot: async () =>
+      JSON.stringify([
+        await files.ids(),
+        (await rides.list()).map((r) => [r.id, r.summary ? 1 : 0]).sort(),
+      ]),
   });
   const remove = async (id: string): Promise<void> => {
     const wire = wireId(id);
