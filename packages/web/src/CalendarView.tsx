@@ -58,6 +58,7 @@ export function CalendarView({
   accountRange,
   waitingIds,
   downloadRide,
+  offlineNote,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -74,6 +75,7 @@ export function CalendarView({
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  offlineNote?: string | null | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
@@ -213,6 +215,7 @@ export function CalendarView({
               />
             }
           />
+          {offlineNote ? <p role="status">{offlineNote}</p> : null}
           <CalendarSync
             signedIn={account.who !== null}
             state={syncState}
