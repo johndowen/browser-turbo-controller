@@ -62,6 +62,18 @@ const validSummary = (s: unknown): boolean => {
     )
   );
 };
+const canon = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(canon)
+    : v !== null && typeof v === "object"
+      ? Object.fromEntries(
+          Object.entries(v as Record<string, unknown>)
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .map(([k, x]) => [k, canon(x)]),
+        )
+      : v;
+const sameSummary = (a: unknown, b: unknown) =>
+  JSON.stringify(canon(a ?? null)) === JSON.stringify(canon(b ?? null));
 const keep = (s: unknown) => {
   if (s === undefined || s === null) return null;
   const o = s as Record<string, unknown>;
@@ -210,7 +222,7 @@ export async function handleRideRecords(
       held.load === load &&
       held.source === source &&
       held.name === name &&
-      JSON.stringify(held.summary ?? null) === JSON.stringify(keep(summary));
+      sameSummary(held.summary, keep(summary));
     if (held && same)
       return { status: 200, body: { ok: true, version: held.version } };
     await deps.blobs.put(pointer, data);
