@@ -23,6 +23,7 @@
     { "wait": 1500 },
     { "shot": "heart-rate-analysis-laps" },
     { "click": "Finish" },
+    { "click": "Finish and save" },
     { "shot": "heart-rate-analysis-saved" }
   ]
 }

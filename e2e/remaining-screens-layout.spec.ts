@@ -102,6 +102,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await page.clock.runFor(250);
       await page.clock.fastForward("10:00");
       await button(page, "Finish").click();
+      await button(page, "Finish and save").click();
       await expect(page.getByText("Just finished")).toBeVisible();
       const planAhead = page.getByRole("button", { name: "Plan ahead" });
       await expect(planAhead).toHaveAttribute("aria-expanded", "false");

@@ -12,6 +12,7 @@
     { "click": "+1 min" },
     { "click": "+1 min" },
     { "click": "Finish" },
+    { "click": "Finish and save" },
     { "click": "Fitness" },
     { "shot": "fitness" }
   ]

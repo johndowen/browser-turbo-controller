@@ -69,6 +69,9 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("100");
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
   const mark = page.getByText("Just finished");
   await expect(mark).toBeVisible();
   await expect(mark).toBeInViewport();
@@ -341,6 +344,9 @@ async function finishAndOpenCalendar(page: Page) {
   await startPedalling(page);
   await page.clock.fastForward("01:00");
   await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
   await expect(page.getByText("Just finished")).toBeVisible();
   await page.getByRole("button", { name: "List", exact: true }).click();
 }
