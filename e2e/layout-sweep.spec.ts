@@ -431,6 +431,9 @@ test("the Calendar after Finish fits the width and marks the Ride just finished"
   await expect(page.getByLabel("Power", { exact: true })).not.toHaveText("–");
   await sim.getByRole("button", { name: "Drop Turbo", exact: true }).click();
   await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
   const mark = page.getByText("Just finished");
   await expect(mark).toBeVisible();
   await expect(mark).toBeInViewport();

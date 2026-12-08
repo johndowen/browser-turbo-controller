@@ -83,6 +83,7 @@ import { askConfirm, useBack, useBrowserBack } from "./confirm.js";
 import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { readDistanceView, saveDistanceView } from "./distanceSetting.js";
 import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
+import { finishAfterAsking } from "./finishConfirm.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
@@ -816,9 +817,11 @@ export function RideScreen({
         onSkip={() => act("Step skipped", ride.skip())}
         onLap={() => act("Lap added", ride.lap())}
         onFinish={() => {
-          const result = ride.finish();
-          act("Ride saved", result);
-          if (result.ok) onFinished?.(ride.id);
+          void finishAfterAsking(ride).then((result) => {
+            if (!result) return;
+            act("Ride saved", result);
+            if (result.ok) onFinished?.(ride.id);
+          });
         }}
         onDiscard={() => void discard()}
         extra={

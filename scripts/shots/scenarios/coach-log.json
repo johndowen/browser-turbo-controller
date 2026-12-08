@@ -58,6 +58,9 @@
       "click": "Finish"
     },
     {
+      "click": "Finish and save"
+    },
+    {
       "click": "List"
     },
     {

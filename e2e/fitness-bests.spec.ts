@@ -25,6 +25,9 @@ test("the Fitness tab shows the best power card with a Ride and a link to it", a
     .click();
   await page.clock.runFor(30_000);
   await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
   await expect(page.getByText("Just finished")).toBeVisible();
 
   await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
