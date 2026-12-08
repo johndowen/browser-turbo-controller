@@ -15,7 +15,7 @@ class FakeNode {
   style: Record<string, string> = {};
   nodeType = 1;
   get ownerDocument(): unknown {
-    return (globalThis as Record<string, unknown>).document;
+    return Reflect.get(globalThis, "document");
   }
   constructor(
     public nodeName: string,
@@ -89,46 +89,62 @@ class FakeNode {
 
 const listeners = new Map<string, (() => void)[]>();
 
+class FakeDocument extends FakeNode {
+  activeElement: FakeNode | null = null;
+  defaultView: unknown = globalThis;
+  body = new FakeNode("body");
+  documentElement = new FakeNode("html");
+  constructor() {
+    super("#document");
+  }
+  createElement(name: string) {
+    return new FakeNode(name);
+  }
+  createElementNS(_: string, name: string) {
+    return new FakeNode(name);
+  }
+  createTextNode(text: string) {
+    return new FakeNode("#text", text);
+  }
+  createComment(text: string) {
+    return new FakeNode("#comment", text);
+  }
+}
+
+const isElement = (value: unknown): value is Element =>
+  value instanceof FakeNode;
+
 const installDom = () => {
-  const doc = new FakeNode("#document") as FakeNode & Record<string, unknown>;
-  doc.createElement = (n: string) => new FakeNode(n);
-  doc.createElementNS = (_: string, n: string) => new FakeNode(n);
-  doc.createTextNode = (t: string) => new FakeNode("#text", t);
-  doc.createComment = (t: string) => new FakeNode("#comment", t);
-  const g = globalThis as Record<string, unknown>;
-  g.document = doc;
-  g.window = globalThis;
-  g.addEventListener = (t: string, f: () => void) =>
-    void listeners.set(t, [...(listeners.get(t) ?? []), f]);
-  g.removeEventListener = (t: string, f: () => void) =>
-    void listeners.set(
-      t,
-      (listeners.get(t) ?? []).filter((x) => x !== f),
-    );
-  g.dispatchEvent = () => true;
   const store = new Map<string, string>();
-  g.localStorage = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-  };
-  g.matchMedia = () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
+  Object.assign(globalThis, {
+    document: new FakeDocument(),
+    window: globalThis,
+    addEventListener: (type: string, listener: () => void) =>
+      void listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    removeEventListener: (type: string, listener: () => void) =>
+      void listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((x) => x !== listener),
+      ),
+    dispatchEvent: () => true,
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    },
+    matchMedia: () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+    HTMLIFrameElement: class {},
+    IS_REACT_ACT_ENVIRONMENT: true,
   });
-  g.HTMLIFrameElement = class {};
-  doc.activeElement = null;
-  doc.defaultView = globalThis;
-  doc.body = new FakeNode("body");
-  doc.documentElement = new FakeNode("html");
-  g.IS_REACT_ACT_ENVIRONMENT = true;
-  return doc;
 };
 
 const inputValues = (n: FakeNode): string[] => [
   ...(n.nodeName === "input"
-    ? [String((n as unknown as { value?: string }).value ?? n.attrs.value)]
+    ? [String(Reflect.get(n, "value") ?? n.attrs.value)]
     : []),
   ...n.childNodes.flatMap(inputValues),
 ];
@@ -150,7 +166,8 @@ it("1157-S1 signing in on the Settings screen shows the account's FTP at once", 
   await library.setFtp(200);
   const client = new QueryClient();
   const host = new FakeNode("div");
-  const root = createRoot(host as unknown as Element);
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
   const show = () =>
     act(async () => {
       root.render(
