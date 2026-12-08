@@ -42,7 +42,12 @@
       "shot": "ride-music-blocked-notice"
     },
     {
-      "click": "Start sound"
+      "click": "Music"
+    },
+    {
+      "click": {
+        "css": ".ride-music-button"
+      }
     },
     {
       "shot": "ride-music-blocked"
