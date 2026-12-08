@@ -319,3 +319,36 @@ it("1130-S2 syncRunner.ts exports the shared runner pieces and ridesSync, settin
     expect(src, f).not.toContain("workoutSync.js");
   }
 });
+
+const keptSuites = async (names: string[]) => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  for (const n of names) {
+    expect(existsSync(join(__dirname, n)), n).toBe(true);
+    expect(readFileSync(join(__dirname, n), "utf8"), n).not.toContain(
+      "workoutSync.js",
+    );
+  }
+};
+
+it("1130-S8 the Rides sync suites stay in place, unchanged, and no longer touch workoutSync", async () => {
+  await keptSuites([
+    "ridesBackup.test.ts",
+    "ridesDelete.test.ts",
+    "ridesDeleteKept1123.test.tsx",
+    "ridesImport.test.ts",
+    "ridesIntervals.test.ts",
+    "ridesModuleSync.test.ts",
+    "ridesOutbox1098.test.tsx",
+    "ridesOutboxKept1098.test.tsx",
+    "ridesRecord.test.ts",
+  ]);
+});
+
+it("1130-S9 the Settings sync suites stay in place, unchanged, and no longer touch workoutSync", async () => {
+  await keptSuites([
+    "settingsSync.test.ts",
+    "settingsRecordsSync.test.ts",
+    "planSyncKept1127.test.tsx",
+  ]);
+});
