@@ -31,6 +31,7 @@ export class SpotifyError extends Error {
   constructor(
     readonly kind: SpotifyFailureKind,
     message: string = kind,
+    readonly status?: number,
   ) {
     super(message);
   }
@@ -43,7 +44,7 @@ export interface SpotifySignInOptions {
 export interface SpotifyLink {
   signIn(options?: SpotifySignInOptions): Promise<SpotifyTokens>;
   refresh(refreshToken: string): Promise<SpotifyTokens>;
-  product(accessToken: string): Promise<string>;
+  product(accessToken: string): Promise<string | undefined>;
   ownPlaylists(accessToken: string): Promise<SpotifyPlaylistRef[]>;
   playlistTrackIds(accessToken: string, playlistId: string): Promise<string[]>;
   playlistTracks(
@@ -107,10 +108,17 @@ function grantsAll(scope: string | undefined): boolean {
   return REQUIRED_SCOPES.every((s) => granted.includes(s));
 }
 
+export interface ConnectRefusal {
+  readonly status: number | undefined;
+  readonly productPresent: boolean;
+  readonly product?: string;
+}
+
 export class SpotifyAccount {
   private status_: SpotifyStatus;
   private needsConsent_ = false;
   private readonly failureListeners = new Set<(message: string) => void>();
+  private readonly refusalListeners = new Set<(d: ConnectRefusal) => void>();
 
   constructor(
     private readonly link: SpotifyLink,
@@ -163,7 +171,8 @@ export class SpotifyAccount {
       const tokens = await this.link.signIn(this.consentOptions());
       if (!grantsAll(tokens.scope)) throw new SpotifyError("forbidden");
       const product = await this.link.product(tokens.accessToken);
-      if (product !== "premium") {
+      if (product === "free" || product === "open") {
+        this.refused({ status: 200, productPresent: true, product });
         this.drop();
         this.status_ = "needs-premium";
         return { ok: false, message: PREMIUM_MESSAGE };
@@ -173,6 +182,10 @@ export class SpotifyAccount {
       this.needsConsent_ = false;
       return { ok: true, status: "connected" };
     } catch (e) {
+      this.refused({
+        status: e instanceof SpotifyError ? e.status : undefined,
+        productPresent: false,
+      });
       this.drop();
       this.needsConsent_ = e instanceof SpotifyError && e.kind === "forbidden";
       return { ok: false, message: failureMessage(e) };
@@ -203,6 +216,15 @@ export class SpotifyAccount {
   onFailure(listener: (message: string) => void): () => void {
     this.failureListeners.add(listener);
     return () => void this.failureListeners.delete(listener);
+  }
+
+  onConnectRefusal(listener: (d: ConnectRefusal) => void): () => void {
+    this.refusalListeners.add(listener);
+    return () => void this.refusalListeners.delete(listener);
+  }
+
+  private refused(d: ConnectRefusal) {
+    for (const l of this.refusalListeners) l(d);
   }
 
   private report(message: string) {
@@ -240,7 +262,7 @@ export function failureMessage(e: unknown): string {
 }
 
 export interface FakeSpotifyLink extends SpotifyLink {
-  plan: string;
+  plan: string | undefined;
   signInError: SpotifyError | null;
   consentForced: number;
   refreshError: SpotifyError | null;

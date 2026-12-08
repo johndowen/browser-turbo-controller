@@ -39,6 +39,7 @@ import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
+import { reportSpotifyRefusal } from "./errorReporting.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -210,9 +211,14 @@ export function App() {
   useEffect(() => {
     remote.needed(remoteNeeded);
   }, [remote, remoteNeeded]);
-  const [spotify] = useState(
-    () => new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
-  );
+  const [spotify] = useState(() => {
+    const account = new SpotifyAccount(
+      browserSpotifyLink(),
+      localStorageTokenStore(),
+    );
+    account.onConnectRefusal(reportSpotifyRefusal);
+    return account;
+  });
   const [musicSources] = useState(() => localStorageMusicSourceStore());
   const [appleMusic] = useState(
     () =>
