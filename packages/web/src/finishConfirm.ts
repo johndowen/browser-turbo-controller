@@ -9,7 +9,6 @@ export const FINISH_LABELS: ConfirmLabels = {
 
 export type Ask = (message: string, labels: ConfirmLabels) => Promise<boolean>;
 
-/** Asks once; the Ride is only finished when the Rider confirms. */
 export async function finishAfterAsking(
   ride: Pick<Ride, "finish">,
   ask: Ask = askConfirm,
