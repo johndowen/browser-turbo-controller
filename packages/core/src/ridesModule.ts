@@ -50,15 +50,13 @@ const rideKind: Kind<RideUpload> = {
   keyOf: (ride) => ride.id,
 };
 
-const nothing = async (): Promise<RideUpload[]> => [];
-
 const uploadOnly = (
   adapter: ServerAdapter<RideUpload>,
 ): ServerAdapter<RideUpload> => ({
   ...adapter,
-  pull: nothing,
+  pull: async () => [],
   pullChanges: async () => ({
-    records: await nothing(),
+    records: [],
     deleted: [],
     full: false,
   }),

@@ -261,7 +261,8 @@ describe("imported Outdoor Rides in the app", () => {
   it("hide behind a recorded Ride that started at the same time", async () => {
     const store = await setup();
     const [imported] = await listRides(store);
-    let now = imported!.startedAt + 1000;
+    if (!imported) throw new Error("no imported Ride");
+    let now = imported.startedAt + 1000;
     const turbo = simulatedTurbo();
     const started = Ride.start({
       name: "Recorded",
