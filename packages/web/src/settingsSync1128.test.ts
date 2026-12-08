@@ -19,7 +19,6 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-// The account: one list of Settings records, shared by two devices.
 const account = () => {
   const rows = new Map<string, { key: string; value: unknown; at: number }>();
   const fetcher: typeof fetch = async (_url, init) => {

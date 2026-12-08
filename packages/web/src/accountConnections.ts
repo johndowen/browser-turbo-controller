@@ -87,9 +87,6 @@ function writeConnection(
 
 export type AccountConnectionKey = ConnectionKey | "intervals";
 
-// Reads the account's connection records, mirrors them onto this device and
-// returns every connection value (intervals.icu included, for the caller to
-// put on the profile). A null value is a disconnect.
 export async function pullConnections(options: {
   fetcher: typeof fetch;
   token: string;
@@ -173,9 +170,6 @@ export interface ConnectionsController {
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
-// Connections are the only Settings that cross devices beyond the account
-// read: they are pulled from the account on load and written to it when made
-// or disconnected here.
 export function startConnectionsAccount(options: {
   store: LibraryStore;
   onApplied: () => Promise<unknown> | undefined;
