@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/browser";
+import type { ConnectRefusal } from "@turbo/core";
 
 const URL_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)]+/gi;
 const BEARER_PATTERN = /\bBearer\s+\S+/gi;
@@ -154,11 +155,7 @@ export function reportCrash(error: unknown): void {
   } catch {}
 }
 
-export function reportSpotifyRefusal(d: {
-  status: number | undefined;
-  productPresent: boolean;
-  product?: string;
-}): void {
+export function reportSpotifyRefusal(d: ConnectRefusal): void {
   reportCrash(
     new Error(
       `Spotify refused connect: status=${d.status ?? "none"} product=${
