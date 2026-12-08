@@ -32,7 +32,6 @@ Database `browser-turbo-controller-answers`:
 | Key                              | Holds                                        | If lost                                                    | On the server                                 |
 | -------------------------------- | -------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
 | `settings-sync`                  | Sync state for settings (what was last sent) | Next sync re-sends; a conflict may pick the server's value | No                                            |
-| `workout-sync`                   | Sync state for Workouts                      | Deleted Workouts may come back                             | No                                            |
 | `plan-sync`                      | Sync state for Planned Workouts              | Deleted plans may come back                                | No                                            |
 | `spotify-sign-in`                | Spotify sign-in tokens                       | Rider signs in to Spotify again                            | Synced as a connection setting when signed in |
 | `spotify-music-sources`          | Chosen playlists per genre and tier          | Rider picks again                                          | Yes (settings sync)                           |
@@ -66,7 +65,7 @@ Nothing is written.
 
 Data a Rider would lose, or see come back wrongly, if the browser wiped `localStorage`, with a proposed home:
 
-1. `workout-sync` and `plan-sync`: lost sync state brings back deleted Workouts and plans. Proposed: IndexedDB beside `workouts` and `plans`.
+1. `plan-sync`: lost sync state brings back deleted plans. Proposed: IndexedDB beside `workouts` and `plans`.
 2. `settings-sync`: lost state can overwrite a newer value. Proposed: IndexedDB beside `profile`.
 3. Connection tokens and music sources (`spotify-sign-in`, `apple-music-sign-in` and the sources): a nuisance only; leave, or let the server hold them.
 

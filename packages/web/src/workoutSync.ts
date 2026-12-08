@@ -291,6 +291,19 @@ const workoutDevice = (storage: StorageLike): DeviceStore<WorkoutRecord> => ({
   },
 });
 
+export const clearWorkoutSyncState = (
+  storage: StorageLike & { removeItem(key: string): void },
+): void => {
+  for (const key of [
+    "records:workouts",
+    "records-outbox:workouts.outbox",
+    "records-confirmed:workouts",
+  ])
+    try {
+      storage.removeItem(key);
+    } catch {}
+};
+
 const ENDPOINT = "/api/records-workouts";
 
 const isWorkoutRecord = (r: unknown): r is WorkoutRecord =>

@@ -92,7 +92,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
-import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
+import { clearWorkoutSyncState, startPlanSync } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -251,12 +251,9 @@ export function App() {
             setDataVersion((v) => v + 1);
           });
         const settings = startSettingsSync({ store: raw, onApplied: reload });
-        const workouts = startWorkoutSync({
-          store: settings.store,
-          onApplied: () => void reload(),
-        });
+        clearWorkoutSyncState(localStorage);
         const plans = startPlanSync({
-          store: workouts.store,
+          store: settings.store,
           onApplied: () => void reload(),
         });
         sync.current = {
@@ -264,7 +261,6 @@ export function App() {
           trigger: (fresh) => {
             rideSync.current?.trigger(fresh);
             settings.trigger(fresh);
-            workouts.trigger(fresh);
             plans.trigger(fresh);
           },
         };
