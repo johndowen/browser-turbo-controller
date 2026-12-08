@@ -3,12 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { accountPlanLibrary, type PlanChange } from "./accountPlans.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
-import type { planOnDate } from "./planning.js";
-import { WorkoutsScreen } from "./WorkoutsScreen.js";
+import * as workouts from "./WorkoutsScreen.js";
 
-const { addToCalendar } = (await import("./WorkoutsScreen.js")) as {
-  addToCalendar?: typeof planOnDate;
-};
+const { WorkoutsScreen } = workouts;
 
 const noop = () => undefined;
 const open = async () => {
@@ -52,8 +49,8 @@ it("1143-S1 a Workout planned from the Workouts screen goes to the account's Pla
     />,
   );
   expect(html).toContain("Add to Calendar");
-  expect(addToCalendar).toBeTypeOf("function");
-  await addToCalendar?.(
+  expect(workouts.addToCalendar).toBeTypeOf("function");
+  await workouts.addToCalendar(
     planLibrary,
     "2030-01-10",
     { kind: "starter", id: STARTER_WORKOUTS[0]?.id ?? "" },
