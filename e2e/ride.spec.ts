@@ -37,7 +37,6 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(rideStatus(page)).toContainText("Paused: start pedalling");
   await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("0:00");
   await expect(simulator(page)).not.toHaveAttribute("open", "");
-  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   await startPedalling(page);
   await simulator(page).locator("summary").click();
 
@@ -50,9 +49,6 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(page.getByLabel("Lap left")).toHaveText("30:00");
   await expect(page.getByText("Target 180 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("120");
-  await expect(
-    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
-  ).toContainText("Main set");
 
   await page.clock.fastForward("30:00");
   await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("50:00");
@@ -62,9 +58,6 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   ).toContainText("Current Lap · 3 of 3");
   await expect(page.getByText("Target 100 W", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("180");
-  await expect(
-    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
-  ).toContainText("Cooldown");
 
   await page.clock.fastForward("10:00");
   await expect(rideTile(page, "Elapsed").locator("b")).toHaveText("1:00:00");
@@ -72,20 +65,6 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(
     page.getByRole("region", { name: "Lap and Workout profile" }),
   ).toContainText("Cool-down");
-  await expect(
-    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
-  ).toHaveCount(0);
-  const lapHeaders = page
-    .getByRole("table", { name: "Laps" })
-    .getByRole("columnheader");
-  await expect(lapHeaders).toHaveText([
-    "#",
-    "Lap",
-    "Duration",
-    "Target",
-    "Avg W",
-    "Avg HR",
-  ]);
   await expect(page.getByTestId("dial-target")).toHaveCount(0);
   await expect(page.getByLabel("Power", { exact: true })).toHaveText("100");
   await expect(rideTile(page, "Average power").locator("b")).toHaveText("147");
@@ -276,38 +255,6 @@ test("dragging the Move controls handle to the top docks the bar there, wherever
   await expect(bar).toHaveClass(/control-bar--top/);
 });
 
-test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
-  page,
-}) => {
-  await prepareRide(page);
-  const laps = page.getByRole("region", { name: "Laps", exact: true });
-  await expect(laps.getByText("3 Laps", { exact: true })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
-  await laps.getByRole("button", { name: "Show 3 laps" }).click();
-  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
-  await expect(
-    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
-  ).toContainText("Warmup");
-  await expect(
-    page
-      .getByRole("table", { name: "Laps" })
-      .locator('[aria-current="step"] td')
-      .nth(4),
-  ).toHaveText("–");
-  await laps.getByRole("button", { name: "Hide" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
-  await expect(laps.getByText("Warmup")).toBeVisible();
-  await expect(laps.getByText(/\d+:\d\d left/)).toBeVisible();
-  await startPedalling(page);
-  await page.clock.fastForward("20:00");
-  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
-  await expect(laps.getByText("Main set")).toBeVisible();
-  await laps.getByRole("button", { name: "Show 3 laps" }).focus();
-  await page.keyboard.press("Space");
-  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
-});
-
 test("Ride messages sit in one place: confirmations go away, problems stay and say what to do", async ({
   page,
 }) => {
@@ -330,47 +277,6 @@ test("Ride messages sit in one place: confirmations go away, problems stay and s
   await expect(problem).toContainText("Problem");
   await page.clock.fastForward("00:30");
   await expect(problem).toBeVisible();
-});
-
-test("the active Lap's Duration counts down with the Current Lap card, holds while Paused and follows a skip", async ({
-  page,
-}) => {
-  await prepareRide(page);
-  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
-  const activeDuration = page
-    .getByRole("table", { name: "Laps" })
-    .locator('[aria-current="step"] td')
-    .nth(2);
-  await expect(activeDuration).toHaveText("20:00");
-  await startPedalling(page);
-  await page.clock.fastForward("05:00");
-  await expect(activeDuration).toHaveText("15:00");
-  await expect(page.getByLabel("Lap left")).toHaveText("15:00");
-  await page.getByRole("button", { name: "Pause", exact: true }).click();
-  await page.clock.fastForward("01:00");
-  await expect(activeDuration).toHaveText("15:00");
-  await page.getByRole("button", { name: "Resume", exact: true }).click();
-  await page.getByRole("button", { name: "Skip step", exact: true }).click();
-  await expect(
-    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
-  ).toContainText("Main set");
-  await expect(activeDuration).toHaveText("30:00");
-  await expect(page.getByLabel("Lap left")).toHaveText("30:00");
-});
-
-test("a finished Lap shows the time it took, not the planned time", async ({
-  page,
-}) => {
-  await prepareRide(page);
-  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
-  await startPedalling(page);
-  await page.clock.fastForward("05:00");
-  await page.getByRole("button", { name: "Skip step", exact: true }).click();
-  const firstRow = page
-    .getByRole("table", { name: "Laps" })
-    .locator("tbody tr")
-    .first();
-  await expect(firstRow.locator("td").nth(2)).toHaveText("5:00");
 });
 
 test("the Simulator is one collapsed disclosure in the status line", async ({
@@ -582,7 +488,7 @@ test("a returning Rider who collapsed the navigation finds it collapsed after a 
   await expect(page.locator(".sidebar")).toBeVisible();
 });
 
-test("the chart sits below the dial and every live number, and the Laps table is below the live view", async ({
+test("the chart sits below the dial and every live number", async ({
   page,
 }) => {
   await prepareRide(page);
@@ -608,11 +514,5 @@ test("the chart sits below the dial and every live number, and the Laps table is
         (liveBox?.y ?? 0) + (liveBox?.height ?? 0) + 1,
     ).toBe(true);
   }
-  const lapsBox = await page
-    .getByRole("region", { name: "Laps", exact: true })
-    .boundingBox();
-  expect(
-    (lapsBox?.y ?? 0) >= (liveBox?.y ?? 0) + (liveBox?.height ?? 0) - 1,
-  ).toBe(true);
   await expect(live.getByLabel("Workout graph")).toHaveCount(1);
 });

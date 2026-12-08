@@ -40,7 +40,7 @@
     },
     {
       "click": {
-        "css": ".ride-dock__song"
+        "css": ".ride-music-button"
       }
     },
     {

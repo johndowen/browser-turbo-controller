@@ -42,22 +42,24 @@
       "shot": "ride-music-playing"
     },
     {
-      "click": "Pause music"
+      "click": {
+        "css": ".ride-music-button"
+      }
+    },
+    {
+      "shot": "ride-music-menu-playing"
+    },
+    {
+      "click": "Change genre"
+    },
+    {
+      "click": "Off"
     },
     {
       "wait": 300
     },
     {
       "shot": "ride-music-stopped"
-    },
-    {
-      "click": "Play music"
-    },
-    {
-      "wait": 300
-    },
-    {
-      "shot": "ride-music-playing-again"
     }
   ],
   "fakeSpotify": true
