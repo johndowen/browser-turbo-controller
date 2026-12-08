@@ -4,7 +4,6 @@ import {
   localDay,
   type PlannedWorkout,
   type RideSummary,
-  STARTER_WORKOUTS,
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +18,8 @@ import {
 } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
-import { Button, Card, Chip, FilterBar } from "./components.js";
+import { Button, Card } from "./components.js";
+import { WorkoutPicker } from "./WorkoutsScreen.js";
 
 const WEEKS = 3;
 
@@ -29,6 +29,7 @@ export function PlanningCalendar({
   today = localDay(Date.now()),
   initialPickDate = null,
   initialOpen = false,
+  initialPickQuery = "",
   rides = [],
   start,
   onRide,
@@ -39,6 +40,7 @@ export function PlanningCalendar({
   today?: string;
   initialPickDate?: string | null;
   initialOpen?: boolean;
+  initialPickQuery?: string;
   rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
@@ -51,7 +53,6 @@ export function PlanningCalendar({
     if (initialPickDate !== null)
       sectionRef.current?.scrollIntoView?.({ block: "start" });
   }, [initialPickDate]);
-  const [tab, setTab] = useState<"browse" | "library">("browse");
   const [message, setMessage] = useState<string | null>(null);
   const finish = (outcome: PlanOutcome, done: string) => {
     if (outcome.ok) {
@@ -72,7 +73,6 @@ export function PlanningCalendar({
     start,
     horizonWeeks: WEEKS,
   });
-  const mine = library.workouts;
   const body = (
     <>
       {message ? <p role="status">{message}</p> : null}
@@ -94,52 +94,12 @@ export function PlanningCalendar({
           <p>
             <b>Plan {dayLabel(pickDate)}</b>
           </p>
-          <FilterBar
-            label="Workouts to plan"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "browse", label: "Browse" },
-              { value: "library", label: "Workout Library" },
-            ]}
+          <WorkoutPicker
+            library={library}
+            ftp={library.ftp ?? null}
+            initialQuery={initialPickQuery}
+            onPick={(source) => void plan(pickDate, source)}
           />
-          <ul
-            className={`plan-choices${tab === "browse" ? " plan-choices--starters" : ""}`}
-          >
-            {tab === "browse"
-              ? STARTER_WORKOUTS.map((w) => (
-                  <li key={w.id}>
-                    <Chip
-                      onClick={() =>
-                        void plan(pickDate, { kind: "starter", id: w.id })
-                      }
-                    >
-                      {w.name}
-                    </Chip>
-                    <small className="plan-muted">{w.purpose}</small>
-                  </li>
-                ))
-              : mine.map((w) => (
-                  <li key={w.id}>
-                    <Chip
-                      onClick={() =>
-                        void plan(pickDate, {
-                          kind: "saved",
-                          name: w.name,
-                          text: w.text,
-                        })
-                      }
-                    >
-                      {w.name}
-                    </Chip>
-                  </li>
-                ))}
-          </ul>
-          {tab === "library" && mine.length === 0 ? (
-            <p className="plan-muted">
-              Workout Library is empty. Choose from Browse.
-            </p>
-          ) : null}
           <Button onClick={() => setPickDate(null)}>Cancel</Button>
         </Card>
       ) : null}

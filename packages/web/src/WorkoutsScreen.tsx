@@ -82,6 +82,156 @@ function Graph({
   );
 }
 
+function WorkoutCard({
+  card: c,
+  ftp,
+  thresholdHeartRate,
+  onSelect,
+}: {
+  card: LibraryCard;
+  ftp: number | null;
+  thresholdHeartRate: number | null;
+  onSelect: () => void;
+}) {
+  const s = summarise(c.text, ftp, thresholdHeartRate);
+  const zone =
+    c.typeId !== undefined
+      ? workoutType(c.typeId)
+      : mainZone(c.text, ftp, thresholdHeartRate);
+  const heartRate = hasHeartRateStep(c.text, thresholdHeartRate);
+  return (
+    <Card compact className="wk-workout" onSelect={onSelect}>
+      <span className="wk-workout__head">
+        <strong className="wk-workout__name">{c.name}</strong>
+        <Icon name="arrow-up-right" />
+      </span>
+      {c.purpose ? (
+        <span className="wk-muted wk-workout__purpose">{c.purpose}</span>
+      ) : null}
+      <span className="wk-muted">
+        {s ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}` : null}
+      </span>
+      {s ? (
+        <PowerProfile
+          plan={s.plan}
+          percent={s.plan.percent ?? []}
+          ftp={ftp}
+          colour={zone?.colour ?? "var(--color-accent)"}
+        />
+      ) : null}
+      {zone || heartRate ? (
+        <span className="wk-tags">
+          {zone ? (
+            <span
+              className="wk-zone-pill"
+              ref={(el) => el?.style.setProperty("--zone", zone.colour)}
+            >
+              {zone.name}
+            </span>
+          ) : null}
+          {heartRate ? (
+            <span className="wk-zone-pill wk-heart-rate-tag">Heart rate</span>
+          ) : null}
+        </span>
+      ) : null}
+    </Card>
+  );
+}
+
+export function WorkoutPicker({
+  library,
+  ftp,
+  initialQuery = "",
+  initialSource = "all",
+  onPick,
+}: {
+  library: Library;
+  ftp: number | null;
+  initialQuery?: string;
+  initialSource?: Source;
+  onPick: (source: PlanSource) => void;
+}) {
+  const [source, setSource] = useState<Source>(initialSource);
+  const [query, setQuery] = useState(initialQuery);
+  const thresholdHeartRate = library.thresholdHeartRate ?? null;
+  const needle = query.trim().toLowerCase();
+  const cards: (LibraryCard & { pick: PlanSource })[] = [
+    ...(source === "mine"
+      ? []
+      : STARTER_WORKOUTS.map((w) => ({
+          key: `starter:${w.id}`,
+          view: { kind: "list" } as View,
+          name: w.name,
+          text: w.text,
+          purpose: w.purpose,
+          typeId: w.type,
+          pick: { kind: "starter", id: w.id } as PlanSource,
+        }))),
+    ...(source === "starter"
+      ? []
+      : library.workouts.map((w) => ({
+          key: `saved:${w.id}`,
+          view: { kind: "list" } as View,
+          name: w.name,
+          text: w.text,
+          typeId: undefined,
+          pick: { kind: "saved", name: w.name, text: w.text } as PlanSource,
+        }))),
+  ].filter((c) => needle === "" || c.name.toLowerCase().includes(needle));
+  return (
+    <div className="wk-picker">
+      <div className="wk-controls">
+        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and legend */}
+        <div role="group" aria-label="Source" className="wk-segmented">
+          {(
+            [
+              ["all", "All"],
+              ["starter", "Starter"],
+              ["mine", "Mine"],
+            ] as const
+          ).map(([value, label]) => (
+            <Chip
+              key={value}
+              className="wk-segmented__option"
+              selected={source === value}
+              onClick={() => setSource(value)}
+            >
+              {label}
+            </Chip>
+          ))}
+        </div>
+        <label className="wk-searchbox">
+          <Icon name="search" />
+          <input
+            type="search"
+            className="wk-search"
+            aria-label="Search Workouts by name"
+            placeholder="Search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
+      {cards.length === 0 ? (
+        <p className="wk-muted">No Workouts match</p>
+      ) : (
+        <ul className="wk-grid">
+          {cards.map((c) => (
+            <li key={c.key}>
+              <WorkoutCard
+                card={c}
+                ftp={ftp}
+                thresholdHeartRate={thresholdHeartRate}
+                onSelect={() => onPick(c.pick)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function WorkoutsScreen({
   library,
   ftp,
@@ -96,10 +246,12 @@ export function WorkoutsScreen({
   initialPlanning = false,
   today = localDay(Date.now()),
   accountWorkouts = [],
+  planLibrary,
   saveNote = null,
   onSaved,
 }: {
   accountWorkouts?: readonly StoredWorkout[];
+  planLibrary?: Library;
   saveNote?: string | null;
   onSaved?: (workout: StoredWorkout) => void;
   initialPlanning?: boolean;
@@ -184,7 +336,12 @@ export function WorkoutsScreen({
       const source: PlanSource = starter
         ? { kind: "starter", id: starter.id }
         : { kind: "saved", name: item.name, text: item.text };
-      const outcome = await planOnDate(library, planDate, source, askConfirm);
+      const outcome = await planOnDate(
+        planLibrary ?? library,
+        planDate,
+        source,
+        askConfirm,
+      );
       if (outcome.ok) {
         setPlanning(false);
         setNotice(`Planned "${item.name}" for ${planDate}`);
@@ -481,65 +638,16 @@ export function WorkoutsScreen({
         </EmptyState>
       ) : (
         <ul className="wk-grid">
-          {cards.map((c) => {
-            const s = summarise(c.text, ftp, thresholdHeartRate);
-            const zone =
-              c.typeId !== undefined
-                ? workoutType(c.typeId)
-                : mainZone(c.text, ftp, thresholdHeartRate);
-            const heartRate = hasHeartRateStep(c.text, thresholdHeartRate);
-            return (
-              <li key={c.key}>
-                <Card
-                  compact
-                  className="wk-workout"
-                  onSelect={() => setView(c.view)}
-                >
-                  <span className="wk-workout__head">
-                    <strong className="wk-workout__name">{c.name}</strong>
-                    <Icon name="arrow-up-right" />
-                  </span>
-                  {c.purpose ? (
-                    <span className="wk-muted wk-workout__purpose">
-                      {c.purpose}
-                    </span>
-                  ) : null}
-                  <span className="wk-muted">
-                    {s
-                      ? `${minutes(s.durationSeconds)} · ${loadText(s.load)}`
-                      : null}
-                  </span>
-                  {s ? (
-                    <PowerProfile
-                      plan={s.plan}
-                      percent={s.plan.percent ?? []}
-                      ftp={ftp}
-                      colour={zone?.colour ?? "var(--color-accent)"}
-                    />
-                  ) : null}
-                  {zone || heartRate ? (
-                    <span className="wk-tags">
-                      {zone ? (
-                        <span
-                          className="wk-zone-pill"
-                          ref={(el) =>
-                            el?.style.setProperty("--zone", zone.colour)
-                          }
-                        >
-                          {zone.name}
-                        </span>
-                      ) : null}
-                      {heartRate ? (
-                        <span className="wk-zone-pill wk-heart-rate-tag">
-                          Heart rate
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : null}
-                </Card>
-              </li>
-            );
-          })}
+          {cards.map((c) => (
+            <li key={c.key}>
+              <WorkoutCard
+                card={c}
+                ftp={ftp}
+                thresholdHeartRate={thresholdHeartRate}
+                onSelect={() => setView(c.view)}
+              />
+            </li>
+          ))}
         </ul>
       )}
       <p className="wk-muted wk-footnote">

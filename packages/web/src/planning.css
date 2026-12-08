@@ -23,13 +23,6 @@
 .plan-muted {
   color: var(--color-muted);
 }
-.plan-choices {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 @media (max-width: 640px) {
   .plan-week {
     grid-template-columns: 1fr;
@@ -68,15 +61,4 @@
   min-height: 44px;
   justify-content: space-between;
   align-items: center;
-}
-.plan-choices--starters {
-  flex-direction: column;
-  align-items: flex-start;
-}
-.plan-choices--starters li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  max-width: 100%;
 }
