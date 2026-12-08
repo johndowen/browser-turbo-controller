@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import meHandler from "../../api/me.js";
+import recordsHandler from "../../api/records-rides.js";
+
+globalThis.fetch = async () =>
+  Response.json({ rows: [], fields: [], command: "CREATE", rowCount: 0 });
+
+const worker = (await import("./worker.js").catch(() => undefined))?.default;
+
+const placeholder = "not-a-real-value";
+type Env = Record<string, unknown>;
+const assets = {
+  async fetch(request: Request) {
+    const path = new URL(request.url).pathname;
+    if (path === "/app.js") return new Response("asset-js");
+    return new Response("index-html");
+  },
+};
+const withSecrets: Env = {
+  DATABASE_URL: "postgres://reader@localhost:1/btc",
+  CLERK_SECRET_KEY: placeholder,
+  RIDE_FILE_STORE: "neon",
+  ASSETS: assets,
+};
+
+const call = async (path: string, env: Env, init?: RequestInit) => {
+  assert.ok(worker, "worker.ts exports a default Worker");
+  const res = await worker.fetch(
+    new Request(`https://btc.example${path}`, init),
+    env,
+  );
+  const text = await res.text();
+  return { status: res.status, text };
+};
+
+const vercel = async (
+  handler: (q: VercelRequest, s: VercelResponse) => Promise<void>,
+  query: Record<string, string>,
+  method = "GET",
+  body?: unknown,
+) => {
+  const saved = { ...process.env };
+  process.env.DATABASE_URL = "postgres://reader@localhost:1/btc";
+  process.env.CLERK_SECRET_KEY = placeholder;
+  const out = { status: 0, body: undefined as unknown };
+  const res = {
+    status(s: number) {
+      out.status = s;
+      return this;
+    },
+    json(b: unknown) {
+      out.body = b;
+    },
+  };
+  try {
+    await handler(
+      { method, headers: {}, query, body } as unknown as VercelRequest,
+      res as unknown as VercelResponse,
+    );
+  } finally {
+    process.env = saved;
+  }
+  return out;
+};
+
+test("1134-S1 GET /api/me without Authorization answers 401 like api/me.ts", async () => {
+  const expected = await vercel(meHandler, {});
+  const got = await call("/api/me", withSecrets);
+  assert.equal(expected.status, 401);
+  assert.equal(got.status, 401);
+  assert.deepEqual(JSON.parse(got.text), expected.body);
+});
+
+test("1134-S2 GET /api/records-rides without Authorization answers like api/records-rides.ts, query and POST body passed on", async () => {
+  const expected = await vercel(recordsHandler, {});
+  const got = await call("/api/records-rides", withSecrets);
+  assert.equal(got.status, expected.status);
+  assert.deepEqual(JSON.parse(got.text), expected.body);
+  const withQuery = await call("/api/records-rides?id=a&since=5", withSecrets);
+  const expectedQuery = await vercel(recordsHandler, { id: "a", since: "5" });
+  assert.equal(withQuery.status, expectedQuery.status);
+  assert.deepEqual(JSON.parse(withQuery.text), expectedQuery.body);
+  const post = await call("/api/records-rides", withSecrets, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ rides: [] }),
+  });
+  const expectedPost = await vercel(recordsHandler, {}, "POST", { rides: [] });
+  assert.equal(post.status, expectedPost.status);
+  assert.deepEqual(JSON.parse(post.text), expectedPost.body);
+});
+
+test("1134-S3 missing DATABASE_URL or CLERK_SECRET_KEY answers 503", async () => {
+  for (const path of ["/api/me", "/api/records-rides"]) {
+    for (const missing of ["DATABASE_URL", "CLERK_SECRET_KEY"]) {
+      const env = { ...withSecrets };
+      delete env[missing];
+      const got = await call(path, env);
+      assert.equal(got.status, 503);
+      assert.deepEqual(JSON.parse(got.text), {
+        error: "Accounts are not set up.",
+      });
+    }
+  }
+});
+
+test("1134-S4 unknown /api/ names answer 404 JSON; other paths go to assets or index.html", async () => {
+  const unknown = await call("/api/nothing-here", withSecrets);
+  assert.equal(unknown.status, 404);
+  assert.equal(typeof JSON.parse(unknown.text).error, "string");
+  const asset = await call("/app.js", withSecrets);
+  assert.equal(asset.text, "asset-js");
+  const page = await call("/calendar", withSecrets);
+  assert.equal(page.text, "index-html");
+});

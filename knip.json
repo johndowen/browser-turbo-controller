@@ -5,6 +5,7 @@
     ".": {
       "entry": [
         "api/**/*.ts",
+        "cloud/**/*.ts",
         "e2e/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         "playwright.config.ts",
@@ -12,6 +13,7 @@
       ],
       "project": [
         "api/**/*.ts",
+        "cloud/**/*.ts",
         "e2e/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         ".sandcastle/**/*.ts"
