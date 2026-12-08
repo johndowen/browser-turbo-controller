@@ -396,6 +396,7 @@ export function SettingsScreen({
           <>
             <Section title="Profile" defaultOpen>
               <RiderForm
+                key={accountRider?.values === undefined ? "pending" : "held"}
                 library={library}
                 onChange={onChange}
                 account={accountRider}

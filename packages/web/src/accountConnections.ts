@@ -6,6 +6,7 @@ import {
   type SettingValues,
   settingsOfProfile,
 } from "@turbo/core";
+import { ACCOUNT_SETTINGS } from "./accountSettings.js";
 import {
   SOURCES_KEY as APPLE_SOURCES_KEY,
   USER_KEY as APPLE_USER_KEY,
@@ -17,6 +18,11 @@ import {
   KEY as SPOTIFY_TOKENS_KEY,
 } from "./spotifyLink.js";
 import type { StorageLike } from "./syncRunner.js";
+import {
+  plainError,
+  registerSyncTrigger,
+  setSyncStatus,
+} from "./syncStatus.js";
 
 type Storage = StorageLike & { removeItem(key: string): void };
 
@@ -118,7 +124,8 @@ export async function pullConnections(options: {
     if (connection) {
       writeConnection(options.storage, connection, r.value);
       found[key] = r.value;
-    } else if (key === "intervals") found[key] = r.value;
+    } else if (key === "intervals" || ACCOUNT_SETTINGS.some((a) => a === key))
+      found[key] = r.value;
   }
   return found;
 }
@@ -173,7 +180,7 @@ const same = (a: unknown, b: unknown) =>
 export function startConnectionsAccount(options: {
   store: LibraryStore;
   onApplied: () => Promise<unknown> | undefined;
-  onPulled?: () => void;
+  onPulled?: (found: SettingValues) => void;
   token: () => Promise<string | null>;
   storage?: Storage;
   fetcher?: typeof fetch;
@@ -192,6 +199,7 @@ export function startConnectionsAccount(options: {
     void (async () => {
       const token = await signedToken();
       if (!token) return;
+      setSyncStatus("settings", { phase: "syncing" });
       try {
         const found = await pullConnections({ fetcher, token, storage });
         const profile = await raw.getProfile();
@@ -201,9 +209,16 @@ export function startConnectionsAccount(options: {
             applySettingsToProfile(profile, { intervals: found.intervals }),
           );
         }
-        options.onPulled?.();
+        setSyncStatus("settings", {
+          phase: "synced",
+          lastSyncedAt: Date.now(),
+          error: null,
+        });
+        options.onPulled?.(found);
         await options.onApplied();
-      } catch {}
+      } catch (e) {
+        setSyncStatus("settings", { phase: "failed", error: plainError(e) });
+      }
     })();
   };
   const push = (key: AccountConnectionKey, value: () => unknown): void => {
@@ -225,6 +240,7 @@ export function startConnectionsAccount(options: {
       if (!same(before, after)) push("intervals", () => after ?? null);
     },
   };
+  registerSyncTrigger("settings", trigger);
   trigger();
   return { store, trigger };
 }

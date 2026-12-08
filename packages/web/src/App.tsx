@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AppleMusicAccount,
   devices as buildDevices,
@@ -24,7 +25,12 @@ import {
   removeSettingsSyncState,
   startConnectionsAccount,
 } from "./accountConnections.js";
-import { rideSettings, useCachedSettings } from "./accountSettings.js";
+import {
+  ACCOUNT_SETTINGS,
+  rideSettings,
+  SETTINGS_KEY,
+  useCachedSettings,
+} from "./accountSettings.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -111,6 +117,7 @@ function justFinishedId(state: unknown): string | undefined {
 
 export function App() {
   const [library, setLibrary] = useState<Library | null>(null);
+  const queryClient = useQueryClient();
   const cachedAccountSettings = useCachedSettings();
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
@@ -228,6 +235,7 @@ export function App() {
     setDetour({ workout: source, onDevices: false });
   const sync = useRef<ConnectionsController | null>(null);
   const rideSync = useRef<ReturnType<typeof startRidesSync> | null>(null);
+  const accountHoldsSettings = useRef(false);
   const [connectionsPulledAt, setConnectionsPulledAt] = useState(0);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
@@ -255,7 +263,16 @@ export function App() {
         const settings = startConnectionsAccount({
           store: raw,
           onApplied: reload,
-          onPulled: () => setConnectionsPulledAt((n) => n + 1),
+          onPulled: (found) => {
+            if (ACCOUNT_SETTINGS.some((k) => k in found))
+              accountHoldsSettings.current = true;
+            void queryClient
+              .cancelQueries({ queryKey: SETTINGS_KEY })
+              .then(() =>
+                queryClient.refetchQueries({ queryKey: SETTINGS_KEY }),
+              );
+            setConnectionsPulledAt((n) => n + 1);
+          },
           token: async () => {
             const auth = await loadAuth();
             return auth.user() ? auth.token() : null;
@@ -290,7 +307,7 @@ export function App() {
       })
       .catch((e: unknown) => setError(message(e)));
     return stopWatching;
-  }, []);
+  }, [queryClient.cancelQueries, queryClient.refetchQueries]);
 
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
@@ -321,7 +338,8 @@ export function App() {
     Library.open(sync.current.store, () => crypto.randomUUID()).then((lib) => {
       if (!live) return;
       setSetupOffer(false);
-      if (lib.needsSetup) setOnboarding("setup");
+      if (lib.needsSetup && !accountHoldsSettings.current)
+        setOnboarding("setup");
     });
     return () => {
       live = false;
