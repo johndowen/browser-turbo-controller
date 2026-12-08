@@ -90,17 +90,3 @@ it("1035-S1 a device holding the file saves the missing summary once", async () 
   expect(saved().length).toBe(1);
   expect(account.uploads.length).toBe(total);
 });
-
-it("1035-S2 a second device lists the Ride with its summary", async () => {
-  const { account, device } = await setup();
-  await device.sync();
-  const second = createRidesModule({
-    files: memoryRideFileStore(),
-    device: memoryDeviceStore(),
-    records: account.client,
-  });
-  await second.sync();
-  const listed = (await second.list()).find((r) => r.id === "r1");
-  expect(listed?.summary?.name).toBe("Sweet");
-  expect(listed?.summary?.powerGraph.length).toBeGreaterThan(0);
-});

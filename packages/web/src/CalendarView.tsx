@@ -30,7 +30,6 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { rideListCache } from "./rideListStorage.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { WeeksScroller } from "./WeeksScroller.js";
@@ -123,7 +122,7 @@ export function CalendarView({
   const syncState = calendarSyncState(statuses);
   const syncedAt = syncState.phase === "synced" ? syncState.at : 0;
   useEffect(() => {
-    listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
+    listRides(rideFiles).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version, syncedAt]);

@@ -209,26 +209,6 @@ export function startRidesSync(
     device,
     records: client,
   });
-  const HELD_IDS = "rideHeldIds.v1";
-  const storedIds = (): string[] | null => {
-    try {
-      const stored: unknown = JSON.parse(
-        globalThis.localStorage?.getItem(HELD_IDS) ?? "null",
-      );
-      return Array.isArray(stored)
-        ? stored.filter((i): i is string => typeof i === "string")
-        : null;
-    } catch {
-      return null;
-    }
-  };
-  const remember = (list: readonly RideUpload[]): string[] => {
-    const ids = list.map(localId);
-    try {
-      globalThis.localStorage?.setItem(HELD_IDS, JSON.stringify(ids));
-    } catch {}
-    return ids;
-  };
   const listeners = new Set<() => void>();
   let lastHeld = "";
   const notify = (held: string) => {
@@ -241,22 +221,7 @@ export function startRidesSync(
     return outdoor ? outdoorRideId(outdoor) : ride.id;
   };
   const screens: RideFileStore = {
-    async ids() {
-      const ids = new Set(await files.ids());
-      const held = new Set([...ids].map(wireId));
-      const known = storedIds();
-      if (known) {
-        for (const id of known) if (!held.has(id) || ids.has(id)) ids.add(id);
-      } else for (const id of remember(await rides.list())) ids.add(id);
-      return [...ids];
-    },
-    async summary(id) {
-      if (await files.read(toLocal.get(id) ?? id).then((l) => l.length)) {
-        return null;
-      }
-      const ride = (await rides.list()).find((r) => r.id === id);
-      return ride?.lines.length === 0 ? (ride.summary ?? null) : null;
-    },
+    ids: () => files.ids(),
     async read(id) {
       const lines = await files.read(toLocal.get(id) ?? id);
       if (lines.length > 0) return lines;
@@ -290,7 +255,6 @@ export function startRidesSync(
   };
   const notifyHeld = async () => {
     const list = await rides.list();
-    remember(list);
     notify(JSON.stringify(list.map((r) => r.id).sort()));
   };
   let failures = 0;

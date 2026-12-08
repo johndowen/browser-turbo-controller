@@ -34,7 +34,6 @@ import { Icon } from "./icons.js";
 import { openAccountRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { rideListCache } from "./rideListStorage.js";
 import { shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -97,7 +96,7 @@ export function RideHistory({
 
   useEffect(() => {
     if (accountRange) return;
-    listRides(rideFiles, rideListCache).then(setRides, (e: unknown) =>
+    listRides(rideFiles).then(setRides, (e: unknown) =>
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version, accountRange]);
