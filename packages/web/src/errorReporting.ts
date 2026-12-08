@@ -153,3 +153,17 @@ export function reportCrash(error: unknown): void {
     Sentry.captureException(error);
   } catch {}
 }
+
+export function reportSpotifyRefusal(d: {
+  status: number | undefined;
+  productPresent: boolean;
+  product?: string;
+}): void {
+  reportCrash(
+    new Error(
+      `Spotify refused connect: status=${d.status ?? "none"} product=${
+        d.productPresent ? (d.product ?? "") : "absent"
+      }`,
+    ),
+  );
+}
