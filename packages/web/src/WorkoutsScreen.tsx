@@ -143,6 +143,8 @@ function WorkoutCard({
   );
 }
 
+export const addToCalendar = planOnDate;
+
 export function WorkoutPicker({
   library,
   ftp,
@@ -339,7 +341,7 @@ export function WorkoutsScreen({
       const source: PlanSource = starter
         ? { kind: "starter", id: starter.id }
         : { kind: "saved", name: item.name, text: item.text };
-      const outcome = await planOnDate(
+      const outcome = await addToCalendar(
         planLibrary ?? library,
         planDate,
         source,
