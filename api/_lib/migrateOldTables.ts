@@ -18,6 +18,7 @@ export type MigrationReport = {
 type Plan = {
   readonly table: string;
   readonly oldRows: Row[];
+  readonly existing: Row[];
   readonly existingKeys: Set<string>;
   readonly keyOf: (row: Row) => string;
   readonly copy: (rows: Row[]) => Promise<Row[]>;
@@ -52,6 +53,7 @@ export const migrateOldTables = async (
     {
       table: "rider_ride_records",
       oldRows: oldRides,
+      existing: rideRecords,
       existingKeys: keys(rideRecords, "id"),
       keyOf: (r) => key(r.user_id, r.id),
       skip: () => false,
@@ -72,6 +74,7 @@ export const migrateOldTables = async (
     {
       table: "rider_workout_records",
       oldRows: oldWorkouts,
+      existing: workoutRecords,
       existingKeys: keys(workoutRecords, "id"),
       keyOf: (r) => key(r.user_id, r.id),
       skip: (r) => r.deleted === true,
@@ -86,6 +89,7 @@ export const migrateOldTables = async (
     {
       table: "rider_plan_records",
       oldRows: oldPlans,
+      existing: planRecords,
       existingKeys: keys(planRecords, "date"),
       keyOf: (r) => key(r.user_id, r.id),
       skip: (r) => r.deleted === true,
@@ -100,6 +104,7 @@ export const migrateOldTables = async (
     {
       table: "rider_setting_records",
       oldRows: oldSettings,
+      existing: settingRecords,
       existingKeys: keys(settingRecords, "key"),
       keyOf: (r) => key(r.user_id, r.key),
       skip: () => false,
@@ -114,29 +119,22 @@ export const migrateOldTables = async (
   ];
 
   const tables: TableReport[] = [];
-  const riderIds = (p: Plan, existing: Row[]) =>
+  const riderIds = (p: Plan) =>
     [
-      ...new Set([...p.oldRows, ...existing].map((r) => String(r.user_id))),
+      ...new Set([...p.oldRows, ...p.existing].map((r) => String(r.user_id))),
     ].sort();
-  const existingByTable: Record<string, Row[]> = {
-    rider_ride_records: rideRecords,
-    rider_workout_records: workoutRecords,
-    rider_plan_records: planRecords,
-    rider_setting_records: settingRecords,
-  };
 
   for (const p of plans) {
-    const existing = existingByTable[p.table] ?? [];
     const toInsert = p.oldRows.filter(
       (r) => !p.skip(r) && !p.existingKeys.has(p.keyOf(r)),
     );
     if (options.apply && toInsert.length > 0) await p.copy(toInsert);
-    for (const riderId of riderIds(p, existing)) {
+    for (const riderId of riderIds(p)) {
       tables.push({
         riderId,
         table: p.table,
         old: p.oldRows.filter((r) => r.user_id === riderId).length,
-        existing: existing.filter((r) => r.user_id === riderId).length,
+        existing: p.existing.filter((r) => r.user_id === riderId).length,
         insert: toInsert.filter((r) => r.user_id === riderId).length,
       });
     }
