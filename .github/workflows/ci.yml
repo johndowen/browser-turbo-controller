@@ -213,6 +213,9 @@ jobs:
       - run: pnpm --filter web build
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
+          VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
       - name: Deploy the Worker
         run: pnpm exec wrangler deploy --config cloud/cloudflare/wrangler.toml
       - name: Set the Worker secrets

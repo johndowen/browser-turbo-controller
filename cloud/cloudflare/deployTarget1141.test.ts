@@ -95,3 +95,33 @@ describe("1141 one variable chooses the cloud", () => {
     }
   });
 });
+
+const buildVars = [
+  "VITE_CLERK_PUBLISHABLE_KEY",
+  "VITE_SPOTIFY_CLIENT_ID",
+  "VITE_APPLE_MUSIC_TOKEN",
+  "VITE_SENTRY_DSN",
+];
+
+describe("1144 Spotify, Apple Music and error reporting on Cloudflare", () => {
+  it("1144-S1 Cloudflare production build gets the four VITE variables", () => {
+    const cf = job("Cloudflare production");
+    for (const v of buildVars) {
+      assert.ok(cf.includes(`${v}: \${{ vars.${v} }}`), v);
+    }
+  });
+
+  it("1144-S2 cloudflare-test build gets the four VITE variables", () => {
+    const wf = readFileSync(".github/workflows/cloudflare-test.yml", "utf8");
+    for (const v of buildVars) {
+      assert.ok(wf.includes(`${v}: \${{ vars.${v} }}`), v);
+    }
+  });
+
+  it("1144-S3 switching-cloud doc lists the variables and the Spotify redirect URI", () => {
+    const doc = readFileSync("docs/switching-cloud.md", "utf8");
+    for (const v of buildVars) assert.ok(doc.includes(`\`${v}\``), v);
+    assert.ok(doc.includes("<address>/spotify-callback.html"));
+    assert.match(doc, /redirect URI/);
+  });
+});
