@@ -45,11 +45,6 @@
       "click": "Music"
     },
     {
-      "click": {
-        "css": ".ride-music-button"
-      }
-    },
-    {
       "shot": "ride-music-blocked"
     }
   ],
