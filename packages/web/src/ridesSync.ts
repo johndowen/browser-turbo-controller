@@ -21,8 +21,8 @@ import {
   syncIntervalsIcu,
   type Thresholds,
 } from "@turbo/core";
-import type { RunnerOptions } from "./workoutSync.js";
-import { runner } from "./workoutSync.js";
+import type { RunnerOptions } from "./syncRunner.js";
+import { runner } from "./syncRunner.js";
 
 const ENDPOINT = "/api/records-rides";
 

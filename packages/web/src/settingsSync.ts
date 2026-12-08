@@ -34,7 +34,7 @@ import {
   runner,
   type StorageLike,
   writeJson,
-} from "./workoutSync.js";
+} from "./syncRunner.js";
 
 const ENDPOINT = "/api/records-settings";
 

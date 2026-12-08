@@ -4,7 +4,7 @@
     { "click": "Plan ahead" },
     { "click": { "css": ".plan-add" } },
     { "shot": "plan-picker" },
-    { "click": "Workout Library" },
-    { "shot": "plan-picker-library" }
+    { "click": "Mine" },
+    { "shot": "plan-picker-mine" }
   ]
 }

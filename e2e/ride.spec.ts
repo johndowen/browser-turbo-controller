@@ -179,8 +179,8 @@ test("the Ride screen keeps the sidebar entries disabled, and no way out skips t
   await expect(page.locator(".sidebar-item")).toHaveCount(5);
   await expect(page.locator(".sidebar-item:not(:disabled)")).toHaveCount(0);
   await expect(page.locator(".bottom-menu")).toHaveCount(0);
-  await expect(page.locator(".ride-header__chip")).toBeVisible();
   await expect(page.getByText(/Tempo · 60 min · FTP 200 W/)).toBeVisible();
+  await expect(page.locator(".ride-header__chip")).toHaveCount(0);
 
   const dialog = page.getByRole("dialog", { name: "Confirm" });
   const leave = [

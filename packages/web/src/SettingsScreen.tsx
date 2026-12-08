@@ -24,6 +24,7 @@ import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
 import {
   crashReportsEnabled,
+  reportSpotifyRefusal,
   setCrashReportsEnabled,
 } from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
@@ -236,11 +237,15 @@ export function SettingsScreen({
   const arrival = settingsArrival(who, syncStatus);
   const settingsLoading = arrival === "loading";
   const settingsFailed = arrival === "failed";
-  const [account] = useState(
-    () =>
-      spotify ??
-      new SpotifyAccount(browserSpotifyLink(), localStorageTokenStore()),
-  );
+  const [account] = useState(() => {
+    if (spotify) return spotify;
+    const created = new SpotifyAccount(
+      browserSpotifyLink(),
+      localStorageTokenStore(),
+    );
+    created.onConnectRefusal(reportSpotifyRefusal);
+    return created;
+  });
   const [sources] = useState(
     () => musicSources ?? localStorageMusicSourceStore(),
   );

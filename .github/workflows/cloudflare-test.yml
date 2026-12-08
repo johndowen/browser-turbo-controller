@@ -1,0 +1,43 @@
+name: Cloudflare test deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
+          VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      - name: Deploy the Worker
+        shell: bash
+        run: pnpm exec wrangler deploy --config cloud/cloudflare/wrangler.toml 2>&1 | tee deploy.log
+      - name: Set the Worker secrets
+        run: |
+          printf '%s' "$DATABASE_URL" | pnpm exec wrangler secret put DATABASE_URL --config cloud/cloudflare/wrangler.toml
+          printf '%s' "$CLERK_SECRET_KEY" | pnpm exec wrangler secret put CLERK_SECRET_KEY --config cloud/cloudflare/wrangler.toml
+          if [ -n "$TOKEN_KEYS" ]; then printf '%s' "$TOKEN_KEYS" | pnpm exec wrangler secret put TOKEN_KEYS --config cloud/cloudflare/wrangler.toml; fi
+        env:
+          DATABASE_URL: ${{ secrets.CLOUDFLARE_DATABASE_URL }}
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          TOKEN_KEYS: ${{ secrets.TOKEN_KEYS }}
+      - name: Print the workers.dev address
+        run: grep -o 'https://[^ ]*workers.dev' deploy.log | head -1

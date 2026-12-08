@@ -2,9 +2,15 @@ import { onlineManager } from "@tanstack/react-query";
 import {
   type ComponentProps,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
+import {
+  accountPlanLibrary,
+  useAccountPlans,
+  useSavePlan,
+} from "./accountPlans.js";
 import {
   saveLabel,
   useSavedWorkouts,
@@ -27,6 +33,17 @@ export function AccountWorkouts(props: ComponentProps<typeof WorkoutsScreen>) {
   }, []);
   const saved = useSavedWorkouts(token);
   const save = useSaveWorkout(token);
+  const accountPlans = useAccountPlans(token);
+  const savePlan = useSavePlan(token);
+  const planLibrary = useMemo(
+    () =>
+      token && accountPlans
+        ? accountPlanLibrary(props.library, accountPlans, (c) =>
+            savePlan.mutateAsync(c),
+          )
+        : props.library,
+    [token, accountPlans, props.library, savePlan.mutateAsync],
+  );
   const online = useSyncExternalStore(
     onlineManager.subscribe,
     () => onlineManager.isOnline(),
@@ -35,6 +52,7 @@ export function AccountWorkouts(props: ComponentProps<typeof WorkoutsScreen>) {
   return (
     <WorkoutsScreen
       {...props}
+      planLibrary={planLibrary}
       accountWorkouts={saved ?? []}
       saveNote={token ? saveLabel(online) : null}
       onSaved={token ? (w) => save.mutate(w) : () => undefined}
