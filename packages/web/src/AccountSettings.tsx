@@ -17,14 +17,23 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
     null,
   );
+  const { loadAccount } = props;
   useEffect(() => {
-    if (!accountEnabled()) return;
-    void loadAuth()
-      .then((a) => {
-        if (a.user() !== null) setToken(() => () => a.token());
-      })
-      .catch(() => {});
-  }, []);
+    if (!loadAccount && !accountEnabled()) return;
+    let live = true;
+    const check = () =>
+      void (loadAccount ?? loadAuth)()
+        .then((a) => {
+          if (live && a.user() !== null) setToken(() => () => a.token());
+        })
+        .catch(() => {});
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [loadAccount]);
   const values = useAccountSettings(token);
   const save = useSaveSetting(token);
   const online = useSyncExternalStore(
