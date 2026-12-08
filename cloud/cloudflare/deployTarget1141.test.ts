@@ -124,4 +124,18 @@ describe("1144 Spotify, Apple Music and error reporting on Cloudflare", () => {
     assert.ok(doc.includes("<address>/spotify-callback.html"));
     assert.match(doc, /redirect URI/);
   });
+
+  it("1144-S4 deploy target rules in ci.yml stay as 1141-S1 to 1141-S5 prove", () => {
+    const build = ifLine(job("Vercel production build"));
+    const deploy = ifLine(job("Vercel production"));
+    const cf = ifLine(job("Cloudflare production"));
+    for (const l of [build, deploy]) {
+      assert.ok(l.includes(base), l);
+      assert.match(l, /vars\.DEPLOY_TARGET == ''/);
+      assert.match(l, /vars\.DEPLOY_TARGET == 'vercel'/);
+    }
+    assert.ok(cf.includes(base), cf);
+    assert.match(cf, /vars\.DEPLOY_TARGET == 'cloudflare'/);
+    assert.doesNotMatch(cf, /DEPLOY_TARGET == 'vercel'/);
+  });
 });
