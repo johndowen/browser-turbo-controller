@@ -1,0 +1,162 @@
+import {
+  memoryDeviceStore,
+  memoryRideFileStore,
+  Ride,
+  type RideFileStore,
+  type RideUpload,
+  simulatedTurbo,
+} from "@turbo/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AuthClient } from "./auth.js";
+import { startRidesSync } from "./ridesSync.js";
+
+beforeEach(() => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+    removeItem: (k: string) => void data.delete(k),
+  });
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: () => {},
+  });
+  vi.stubGlobal("window", { addEventListener: () => {} });
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const auth: AuthClient = {
+  user: () => ({ id: "u1", name: null, email: null }),
+  token: async () => "tok",
+  signInWithGoogle: async () => {},
+  sendEmailCode: async () => {},
+  verifyEmailCode: async () => {},
+  signOut: async () => {},
+};
+
+const finish = (store: RideFileStore, id: string, startedAt: number) => {
+  let now = startedAt;
+  const turbo = simulatedTurbo();
+  const r = Ride.start({
+    name: id,
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file: store.file(id),
+  });
+  if (!r.ok) throw new Error(r.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    r.ride.tick();
+  }
+  r.ride.finish();
+};
+
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status });
+
+const recordsApi = () => {
+  let offline = false;
+  const rows = new Map<string, RideUpload & { version: number }>();
+  const puts: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    if (offline) throw new Error("offline");
+    const u = new URL(String(url), "http://x");
+    if (u.pathname !== "/api/records-rides") return json({}, 404);
+    const id = u.searchParams.get("id");
+    if (init?.method === "PUT") {
+      const ride: RideUpload = JSON.parse(String(init.body));
+      puts.push(ride.id);
+      const version = (rows.get(ride.id)?.version ?? 0) + 1;
+      rows.set(ride.id, { ...ride, version });
+      return json({ ok: true, version });
+    }
+    if (id === null)
+      return json({
+        rides: [...rows.values()].map(({ lines: _l, ...info }) => info),
+      });
+    const row = rows.get(id);
+    return row ? json({ lines: row.lines }) : json({}, 404);
+  };
+  return {
+    fetcher,
+    puts,
+    setOffline: (v: boolean) => {
+      offline = v;
+    },
+  };
+};
+
+const instance = (
+  api: ReturnType<typeof recordsApi>,
+  store: RideFileStore,
+  device = memoryDeviceStore<RideUpload>(),
+) => ({
+  store,
+  device,
+  sync: startRidesSync({
+    store,
+    device,
+    load: async () => auth,
+    fetcher: api.fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  }),
+});
+
+const settle = async () => {
+  await vi.advanceTimersByTimeAsync(2000);
+};
+
+it("1098-S1 a finished Ride the account has not confirmed is in the outbox when the change first loads and uploads once", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "unconfirmed", 1_700_000_000_000);
+  api.setOffline(true);
+  const { device, sync } = instance(api, store);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual([]);
+  expect((await device.outbox.load("rides.uploads")).map((e) => e.id)).toEqual([
+    "unconfirmed",
+  ]);
+  api.setOffline(false);
+  sync.trigger(true);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["unconfirmed"]);
+  const outbox = await device.outbox.load("rides.uploads");
+  expect(outbox).toEqual([]);
+});
+
+it("1098-S2 a Ride the account has confirmed is not uploaded again on later syncs unless its file changed", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "confirmed", 1_700_000_000_000);
+  const { sync } = instance(api, store);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["confirmed"]);
+  sync.trigger(true);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["confirmed"]);
+  const last = (await store.read("confirmed")).at(-1) ?? "";
+  store.file("confirmed").append(last);
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["confirmed", "confirmed"]);
+});
