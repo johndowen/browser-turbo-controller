@@ -8,17 +8,24 @@ import {
   neonDailyFitnessDb,
   neonDb,
   neonPlanRecordsDb,
+  neonPlansDb,
   neonRideRecordsDb,
+  neonRidesDb,
   neonSettingRecordsDb,
   neonWorkoutRecordsDb,
+  neonWorkoutsDb,
 } from "../../api/_lib/db.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
 import { chooseRideFileStore } from "../../api/_lib/rideFileStore.js";
 import { handleRideRecords } from "../../api/_lib/rideRecords.js";
+import { handlePurgeRideFiles } from "../../api/_lib/rides.js";
 import { handleSettingRecords } from "../../api/_lib/settingRecords.js";
 import { tokenCrypto } from "../../api/_lib/tokenCrypto.js";
 import { handleWorkoutRecords } from "../../api/_lib/workoutRecords.js";
+import { handlePurge } from "../../api/_lib/workouts.js";
+import { handleHandshake } from "../../packages/core/src/handshake.js";
+import { neonMessageStore } from "./handshakeStore.js";
 
 type Env = {
   DATABASE_URL?: string;
@@ -225,10 +232,69 @@ const routes: Record<
   },
 };
 
+const handshake = async (request: Request, databaseUrl: string) => {
+  const url = new URL(request.url);
+  const result = await handleHandshake(neonMessageStore(databaseUrl), {
+    method: request.method,
+    key: url.searchParams.get("key"),
+    slot: url.searchParams.get("slot"),
+    body: request.method === "PUT" ? await request.text() : "",
+  });
+  return new Response(result.status === 204 ? null : result.body, {
+    status: result.status,
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
+  });
+};
+
+const runPurge = async (cron: string, env: Env) => {
+  const databaseUrl = env.DATABASE_URL;
+  if (!databaseUrl) return;
+  const secret = crypto.randomUUID();
+  const authorization = `Bearer ${secret}`;
+  if (cron === "17 3 * * *") {
+    const workouts = neonWorkoutsDb(databaseUrl);
+    const plans = neonPlansDb(databaseUrl);
+    await handlePurge(
+      { authorization, now: Date.now() },
+      {
+        db: {
+          ...workouts,
+          purgeMarkers: async (before) =>
+            (await workouts.purgeMarkers(before)) +
+            (await plans.purgePlanMarkers(before)),
+        },
+        secret,
+      },
+    );
+    await neonMessageStore(databaseUrl).purgeExpired();
+  } else if (cron === "47 3 * * *") {
+    const store = chooseRideFileStore({
+      RIDE_FILE_STORE: env.RIDE_FILE_STORE,
+      DATABASE_URL: databaseUrl,
+    });
+    if (!store.ok) return;
+    await handlePurgeRideFiles(
+      { authorization, now: Date.now() },
+      { db: neonRidesDb(databaseUrl), blobs: store.rideBlobs, secret },
+    );
+  }
+};
+
 export default {
+  async scheduled(event: { cron: string }, env: Env): Promise<void> {
+    await runPurge(event.cron, env);
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (pathname === "/api/handshake") {
+      if (!env.DATABASE_URL)
+        return json(503, { error: "Accounts are not set up." });
+      return handshake(request, env.DATABASE_URL);
+    }
     const route = Object.hasOwn(routes, pathname)
       ? routes[pathname]
       : undefined;
