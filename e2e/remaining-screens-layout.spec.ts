@@ -132,7 +132,9 @@ for (const theme of ["Dark", "Light"] as const) {
           .click();
         await page
           .getByRole("region", { name: "Choose a Workout" })
-          .locator(".plan-choices button")
+          .locator(".wk-grid")
+          .getByRole("button")
+          .filter({ hasText: "Short ride" })
           .first()
           .click();
         await expect(

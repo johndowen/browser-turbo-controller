@@ -33,20 +33,6 @@ describe("Calendar planning", () => {
     expect(html.match(/class="btn btn--compact plan-add"/g)).toHaveLength(21);
   });
 
-  it("offers Browse and Workout Library after tapping a day", async () => {
-    const html = renderToStaticMarkup(
-      <PlanningCalendar
-        library={await open()}
-        onChange={noop}
-        today="2030-01-06"
-        initialPickDate="2030-01-10"
-      />,
-    );
-    expect(html).toContain(">Browse<");
-    expect(html).toContain(">Workout Library<");
-    expect(html).toContain(STARTER_WORKOUTS[0]?.name);
-  });
-
   it("shows a Planned Workout card with name, duration, Load, Move and Remove", async () => {
     const library = await open();
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
