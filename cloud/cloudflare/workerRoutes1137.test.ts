@@ -157,3 +157,26 @@ test("1137-S4 cloudflare-test.yml puts TOKEN_KEYS from the GitHub secret", () =>
   assert.match(yml, /wrangler secret put TOKEN_KEYS/);
   assert.match(yml, /TOKEN_KEYS: \$\{\{ secrets\.TOKEN_KEYS \}\}/);
 });
+
+test("1137-S5 /api/me, /api/records-rides, missing settings, unknown names and other paths still answer as before", async () => {
+  assert.ok(worker, "worker.ts exports a default Worker");
+  for (const path of ["/api/me", "/api/records-rides"]) {
+    const signedOut = await call(path, withSecrets);
+    assert.equal(signedOut.status, 401, path);
+    for (const missing of ["DATABASE_URL", "CLERK_SECRET_KEY"]) {
+      const env = { ...withSecrets };
+      delete env[missing];
+      const got = await call(path, env);
+      assert.equal(got.status, 503, path);
+      assert.deepEqual(got.body, { error: "Accounts are not set up." });
+    }
+  }
+  const unknown = await call("/api/nothing-here", withSecrets);
+  assert.equal(unknown.status, 404);
+  assert.equal(typeof (unknown.body as { error: unknown }).error, "string");
+  const res = await worker.fetch(
+    new Request("https://btc.example/calendar"),
+    withSecrets,
+  );
+  assert.equal(await res.text(), "index-html");
+});
