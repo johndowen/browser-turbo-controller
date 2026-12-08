@@ -18,6 +18,8 @@ Database `browser-turbo-controller`.
 | `plans`                       | Planned Workouts by date                                    | Plans gone                           | Yes, synced when signed in                                         |
 | `profile` (record `rider`)    | The Rider's settings (weight, threshold, Fitness and so on) | Rider must set up again              | Yes, synced when signed in                                         |
 | `rides.position` (outbox key) | The sync position: which changes this device already has    | Next sync receives the full set once | No                                                                 |
+| `rides.uploads` (outbox key)  | Finished Rides still waiting to reach the account           | Next sync finds and re-uploads them  | No                                                                 |
+| `rides.uploaded` (outbox key) | How many lines of each Ride the account already has         | Next sync re-checks each Ride        | No                                                                 |
 
 Database `browser-turbo-controller-answers`:
 
