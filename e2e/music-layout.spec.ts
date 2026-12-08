@@ -185,7 +185,9 @@ test("the Ride screen shows music off, and the genre picker, and both fit the wi
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await openSimulatedRide(page);
-  await expect(page.locator(".ride-dock__song")).toHaveText("Start music");
+  await expect(
+    page.getByRole("button", { name: "Music", exact: true }),
+  ).toContainText("Off");
   await openMusicPanel(page);
   expect(await layoutFaults(page), "Ride with music off").toEqual([]);
   await page

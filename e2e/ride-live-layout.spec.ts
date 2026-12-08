@@ -92,18 +92,3 @@ test("the gauge and pills are 90% opaque with readable text, running or paused",
   await pedal(page);
   await check();
 });
-
-test("the Laps table is below the live view, starts closed, opens and can hide", async ({
-  page,
-}) => {
-  await openRide(page);
-  const live = await page.locator(".ride-live").boundingBox();
-  const laps = await page.locator(".laps__head").boundingBox();
-  if (!live || !laps) throw new Error("missing");
-  expect(laps.y).toBeGreaterThanOrEqual(live.y + live.height - 1);
-  await page.getByRole("button", { name: /^Show \d+ laps?/ }).click();
-  await page.getByRole("button", { name: "Hide" }).click();
-  await expect(
-    page.getByRole("button", { name: /^Show \d+ laps?/ }),
-  ).toBeVisible();
-});

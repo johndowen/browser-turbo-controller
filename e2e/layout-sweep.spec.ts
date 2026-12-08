@@ -363,16 +363,6 @@ test("the Ride screen fits the width with the Coach on", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Coach on" })).toBeVisible();
 });
 
-test("the Lap table with its Avg W column fits the width", async ({ page }) => {
-  await completeSetup(page);
-  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
-  await openSimulatedRide(page);
-  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
-  const laps = page.getByRole("table", { name: "Laps" });
-  await expect(laps.getByRole("columnheader", { name: "Avg W" })).toBeVisible();
-  expect(await layoutFaults(page), "Ride screen, Lap table").toEqual([]);
-});
-
 test("the Ride summary fits the width showing kJ and calories together", async ({
   page,
 }) => {
@@ -385,18 +375,6 @@ test("the Ride summary fits the width showing kJ and calories together", async (
   ).toBeVisible();
   await expect(page.getByText("Work", { exact: true })).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, kJ and kcal").toEqual([]);
-});
-
-test("the Ride screen fits the width with the Laps card hidden", async ({
-  page,
-}) => {
-  await completeSetup(page);
-  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
-  await openSimulatedRide(page);
-  await expect(
-    page.getByRole("button", { name: /^Show \d+ laps$/ }),
-  ).toBeVisible();
-  expect(await layoutFaults(page), "Ride screen, Laps hidden").toEqual([]);
 });
 
 test("the Ride screen fits the width with a dropped device", async ({
@@ -431,23 +409,13 @@ for (const dock of ["bottom", "top"]) {
     await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
     await openSimulatedRide(page);
     await expect(page.locator(`.control-bar--${dock}`)).toBeVisible();
-    await expect(page.locator(".ride-dock")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Music", exact: true }),
+    ).toBeVisible();
     await openMusicPanel(page);
     expect(await layoutFaults(page), `Ride ${dock}`).toEqual([]);
   });
 }
-
-test("the Ride screen keeps a moved music player on screen, panel open, after a corner move", async ({
-  page,
-}) => {
-  await completeSetup(page);
-  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
-  await openSimulatedRide(page);
-  await page.getByRole("button", { name: "Move music player" }).focus();
-  for (let i = 0; i < 100; i++) await page.keyboard.press("ArrowUp");
-  await openMusicPanel(page);
-  expect(await layoutFaults(page), "Ride, player at the top").toEqual([]);
-});
 
 test("the Calendar after Finish fits the width and marks the Ride just finished", async ({
   page,
@@ -1560,9 +1528,12 @@ test("the layout sweep: the Ride screen fits the width when the browser blocks t
   await completeSetup(page);
   await saveWorkout(page, "Short", "Main set\n-30m 60%");
   await openSimulatedRide(page);
-  const start = page.getByRole("button", { name: "Start sound" });
+  await openMusicPanel(page);
+  const start = page.getByRole("button", { name: "Start the sound" });
   await expect(start).toBeVisible();
-  await expect(page.getByText("Sound is blocked")).toBeVisible();
+  await expect(
+    page.getByText("Your browser is blocking the music"),
+  ).toBeVisible();
   await expect(page.getByText("Now playing")).toHaveCount(0);
   expect(await layoutFaults(page), "Ride with blocked music").toEqual([]);
   await start.click();
@@ -1575,7 +1546,6 @@ test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
   await completeSetup(page);
   await saveWorkout(page, "Sweep adjusted", "-20m 140bpm\n-5m 50%");
   await openSimulatedRide(page);
-  await page.getByRole("button", { name: /^Show \d+ laps?$/ }).click();
   await simulator(page).locator("summary").click();
   await simulator(page)
     .getByRole("button", { name: "Start pedalling", exact: true })
@@ -1584,7 +1554,6 @@ test("the Ride screen fits the width with an adjusted heart-rate Lap", async ({
   const plus = page.getByRole("button", { name: "+1 bpm", exact: true });
   await plus.click();
   await plus.click();
-  await expect(page.getByText("140 → 142 bpm")).toBeVisible();
   expect(await layoutFaults(page), "Ride screen, adjusted Lap").toEqual([]);
 });
 

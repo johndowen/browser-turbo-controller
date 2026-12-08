@@ -2,12 +2,9 @@ import { readFileSync } from "node:fs";
 import { memoryRideFileStore, Ride } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { RideMusicMenu } from "./RideMusicMenu.js";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
-
-const menuModule = (await import("./RideMusicMenu.js").catch(
-  () => undefined,
-)) as typeof import("./RideMusicMenu.js") | undefined;
 
 vi.stubGlobal("document", {
   visibilityState: "visible",
@@ -50,13 +47,11 @@ it("1100-S1 the header has a Music button showing on or off and no floating musi
 
 it("1100-S2 activating the header music button opens the panel with the same controls", () => {
   const render = (startOpen: boolean) =>
-    menuModule
-      ? renderToStaticMarkup(
-          <menuModule.RideMusicMenu musicOn={false} startOpen={startOpen}>
-            <p>panel body</p>
-          </menuModule.RideMusicMenu>,
-        )
-      : "";
+    renderToStaticMarkup(
+      <RideMusicMenu musicOn={false} startOpen={startOpen}>
+        <p>panel body</p>
+      </RideMusicMenu>,
+    );
   expect(render(false)).toContain('aria-expanded="false"');
   expect(render(false)).not.toContain("panel body");
   expect(render(true)).toContain('aria-expanded="true"');
