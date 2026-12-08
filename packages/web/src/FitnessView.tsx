@@ -36,7 +36,6 @@ import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
 import { AnalysisView } from "./RideHistory.js";
-import { rideListCache } from "./rideListStorage.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
@@ -82,7 +81,7 @@ export function FitnessView({
   };
 
   useEffect(() => {
-    listRides(rideFiles, rideListCache).then(
+    listRides(rideFiles).then(
       (rides) => {
         setRides(rides);
         storedRideBests(rideFiles, rides).then(setBests, () => undefined);

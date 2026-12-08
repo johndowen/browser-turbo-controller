@@ -4,6 +4,7 @@ import {
   type DeviceStore,
   type EngineOptions,
   type Kind,
+  type ServerAdapter,
 } from "./dataEngine.js";
 import { importFitFilesOnce } from "./fitImportModule.js";
 import type { Thresholds } from "./outdoorLoad.js";
@@ -15,7 +16,6 @@ import {
 import {
   type RecordsRideClient,
   recordsRideAdapter,
-  type SyncPosition,
 } from "./recordsRideAdapter.js";
 import type { RideFileStore } from "./ridefile.js";
 import { rideServerAdapter } from "./rideServerAdapter.js";
@@ -42,19 +42,6 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
-const POSITION_KEY = "rides.position";
-const positionOn = (device: DeviceStore<RideUpload>): SyncPosition => ({
-  async load() {
-    const held = (await device.outbox.load(POSITION_KEY))[0];
-    return held ? Number(held.id) : null;
-  },
-  async save(position) {
-    await device.outbox.save(POSITION_KEY, [
-      { id: String(position), failures: 0, lastTriedAt: 0 },
-    ]);
-  },
-});
-
 const OUTBOX_KEY = "rides.uploads";
 const UPLOADED_KEY = "rides.uploaded";
 
@@ -63,12 +50,24 @@ const rideKind: Kind<RideUpload> = {
   keyOf: (ride) => ride.id,
 };
 
+const uploadOnly = (
+  adapter: ServerAdapter<RideUpload>,
+): ServerAdapter<RideUpload> => ({
+  ...adapter,
+  pull: async () => [],
+  pullChanges: async () => ({
+    records: [],
+    deleted: [],
+    full: false,
+  }),
+});
+
 export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
   const engine = createDataEngine(
     rideKind,
     options.device,
     options.records
-      ? recordsRideAdapter(options.records, positionOn(options.device))
+      ? uploadOnly(recordsRideAdapter(options.records))
       : options.server && rideServerAdapter(options.server),
     options.engine,
   );

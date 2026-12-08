@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  listRides,
   memoryDeviceStore,
   memoryRideFileStore,
   Ride,
@@ -122,30 +121,6 @@ const instance = (
   });
   return { store, device, sync };
 };
-
-it("964-S1 a Ride deleted on one instance is gone from both and stays deleted on the account", async () => {
-  const api = recordsApi();
-  const first = instance(api);
-  const second = instance(api);
-  await vi.advanceTimersByTimeAsync(2000);
-  finish(first.store, "ride-a", 1_700_000_000_000);
-  first.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  second.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(await second.sync.rides.ids()).toEqual(["ride-a"]);
-  await second.sync.delete("ride-a");
-  second.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  first.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  for (const i of [first, second]) {
-    expect(await listRides(i.store)).toEqual([]);
-    expect(await i.store.ids()).toEqual([]);
-    expect(await i.device.load("rides")).toEqual([]);
-  }
-  expect([...api.rows.keys()]).toEqual([]);
-});
 
 it("964-S2 a Ride deleted while offline is deleted on the account later and not pushed again", async () => {
   const api = recordsApi();

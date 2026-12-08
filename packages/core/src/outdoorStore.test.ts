@@ -15,8 +15,10 @@ import {
   memoryLibraryStore,
   memoryRideFileStore,
   parseBackup,
+  Ride,
   restoreBackup,
   serialiseBackup,
+  simulatedTurbo,
   trainingCalendar,
 } from "./index.js";
 
@@ -255,6 +257,32 @@ describe("imported Outdoor Rides in the app", () => {
     );
     return store;
   };
+
+  it("hide behind a recorded Ride that started at the same time", async () => {
+    const store = await setup();
+    const [imported] = await listRides(store);
+    if (!imported) throw new Error("no imported Ride");
+    let now = imported.startedAt + 1000;
+    const turbo = simulatedTurbo();
+    const started = Ride.start({
+      name: "Recorded",
+      text: "Warmup\n-30s 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: store.file("recorded"),
+    });
+    if (!started.ok) throw new Error(started.message);
+    turbo.setPedalling(true);
+    for (let i = 0; i < 5; i++) {
+      now += 1000;
+      started.ride.tick();
+    }
+    started.ride.finish();
+    const shown = await listRides(store);
+    expect(shown.map((r) => r.id)).toEqual(["recorded"]);
+  });
 
   it("appear on the Calendar with their stored Load and count in the week summary and Fitness", async () => {
     const store = await setup();

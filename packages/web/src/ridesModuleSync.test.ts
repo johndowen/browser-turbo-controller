@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  listRides,
   memoryDeviceStore,
   memoryRideFileStore,
   Ride,
@@ -128,24 +127,6 @@ it("963-S1 old finished Ride Files are listed by the Rides module and pushed onc
     "old2",
   ]);
   expect([...api.puts].sort()).toEqual(["old1", "old2"]);
-});
-
-it("963-S2 a Ride finished on one instance reaches the other as a summary in its history, and its file on opening", async () => {
-  const api = recordsApi();
-  const first = instance(api);
-  const second = instance(api);
-  await vi.advanceTimersByTimeAsync(2000);
-  finish(first.store, "ride-a", 1_700_000_000_000);
-  first.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  second.sync.trigger();
-  await vi.advanceTimersByTimeAsync(2000);
-  expect(await second.store.ids()).toEqual([]);
-  expect((await listRides(second.sync.rides)).map((r) => r.id)).toEqual([
-    "ride-a",
-  ]);
-  await second.sync.rides.read("ride-a");
-  expect(await second.store.ids()).toEqual(["ride-a"]);
 });
 
 it("963-S3 finishing needs no sign-in or network, and the Ride is pushed once signed in", async () => {

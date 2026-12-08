@@ -282,7 +282,6 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
-export { type RideListCache, rideListCacheOn } from "./rideListCache.js";
 export * from "./rideServerAdapter.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
