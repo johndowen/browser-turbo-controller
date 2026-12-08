@@ -81,6 +81,7 @@ import {
   STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
 import { storageWarning } from "./storageWarning.js";
+import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
 import { applyTimerSize, readTimerSize } from "./timerSize.js";
@@ -92,7 +93,6 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
-import { clearPlanSyncState, clearWorkoutSyncState } from "./workoutSync.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
