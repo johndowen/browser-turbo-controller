@@ -22,7 +22,6 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
-import { deletedRides } from "./deletedRides.js";
 import {
   crashReportsEnabled,
   setCrashReportsEnabled,
@@ -320,7 +319,6 @@ export function SettingsScreen({
       await restoreBackup(parsed.backup, {
         library,
         rides: rideFiles,
-        deleted: deletedRides,
       });
       onDataChanged();
       setBackup({

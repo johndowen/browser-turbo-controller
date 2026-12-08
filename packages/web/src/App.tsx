@@ -38,7 +38,6 @@ import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
-import { deletedRides } from "./deletedRides.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
@@ -281,7 +280,6 @@ export function App() {
         rideSync.current = startRidesSync({
           store,
           device,
-          deleted: deletedRides,
           onApplied: applied,
         });
         setScreenRides(rideSync.current.rides);
