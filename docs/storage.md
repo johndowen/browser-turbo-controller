@@ -66,9 +66,8 @@ Nothing is written.
 
 Data a Rider would lose, or see come back wrongly, if the browser wiped `localStorage`, with a proposed home:
 
-1. (removed: deleted Rides now live in the account only.)
-2. `workout-sync` and `plan-sync`: lost sync state brings back deleted Workouts and plans. Proposed: IndexedDB beside `workouts` and `plans`.
-3. `settings-sync`: lost state can overwrite a newer value. Proposed: IndexedDB beside `profile`.
-4. Connection tokens and music sources (`spotify-sign-in`, `apple-music-sign-in` and the sources): a nuisance only; leave, or let the server hold them.
+1. `workout-sync` and `plan-sync`: lost sync state brings back deleted Workouts and plans. Proposed: IndexedDB beside `workouts` and `plans`.
+2. `settings-sync`: lost state can overwrite a newer value. Proposed: IndexedDB beside `profile`.
+3. Connection tokens and music sources (`spotify-sign-in`, `apple-music-sign-in` and the sources): a nuisance only; leave, or let the server hold them.
 
 Nothing is moved by this review.
