@@ -25,7 +25,12 @@ import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
-import { rideSettings, useCachedSettings } from "./accountSettings.js";
+import {
+  ACCOUNT_SETTINGS,
+  fetchAccountSettings,
+  rideSettings,
+  useCachedSettings,
+} from "./accountSettings.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -66,8 +71,9 @@ import { AccountContext } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
+  clearSettingsSyncState,
   type SettingsSyncController,
-  startSettingsSync,
+  startConnectionSync,
 } from "./settingsSync.js";
 import {
   browserSpotifyLink,
@@ -256,7 +262,8 @@ export function App() {
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
-        const settings = startSettingsSync({ store: raw, onApplied: reload });
+        const settings = startConnectionSync({ store: raw, onApplied: reload });
+        clearSettingsSyncState(localStorage);
         clearWorkoutSyncState(localStorage);
         clearPlanSyncState(localStorage);
         sync.current = {
@@ -317,10 +324,25 @@ export function App() {
   useEffect(() => {
     if (!setupOffer || settingsSyncedAt === null || !sync.current) return;
     let live = true;
-    Library.open(sync.current.store, () => crypto.randomUUID()).then((lib) => {
+    const accountHolds = async (): Promise<boolean> => {
+      try {
+        const auth = await loadAuth();
+        const t = await auth.token();
+        if (!t) return false;
+        const values = await fetchAccountSettings(fetch, t);
+        return ACCOUNT_SETTINGS.some((k) => values[k] !== undefined);
+      } catch {
+        return false;
+      }
+    };
+    const { store } = sync.current;
+    Promise.all([
+      Library.open(store, () => crypto.randomUUID()),
+      accountHolds(),
+    ]).then(([lib, held]) => {
       if (!live) return;
       setSetupOffer(false);
-      if (lib.needsSetup) setOnboarding("setup");
+      if (lib.needsSetup && !held) setOnboarding("setup");
     });
     return () => {
       live = false;

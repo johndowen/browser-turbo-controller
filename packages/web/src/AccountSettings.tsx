@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import {
   type ComponentProps,
   useEffect,
@@ -7,11 +7,13 @@ import {
 } from "react";
 import {
   NEEDS_CONNECTION,
+  SETTINGS_KEY,
   useAccountSettings,
   useSaveSetting,
 } from "./accountSettings.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { SettingsScreen } from "./SettingsScreen.js";
+import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 
 export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
@@ -35,6 +37,19 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
     };
   }, [loadAccount]);
   const values = useAccountSettings(token);
+  const client = useQueryClient();
+  const syncedAt = useSyncExternalStore(
+    subscribeSyncStatus,
+    () => getSyncStatuses().settings.lastSyncedAt,
+    () => null,
+  );
+  useEffect(() => {
+    if (
+      syncedAt !== null &&
+      (client.getQueryState(SETTINGS_KEY)?.fetchFailureCount ?? 0) > 0
+    )
+      void client.resetQueries({ queryKey: SETTINGS_KEY });
+  }, [syncedAt, client]);
   const save = useSaveSetting(token);
   const online = useSyncExternalStore(
     onlineManager.subscribe,

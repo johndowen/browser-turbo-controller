@@ -8,7 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
-import { startSettingsSync } from "./settingsSync.js";
+import { startConnectionSync } from "./settingsSync.js";
 import { getSyncStatuses, plainError } from "./syncStatus.js";
 
 const browser = () => {
@@ -191,17 +191,15 @@ const devices = (opts: {
     timeoutMs: 10_000,
     ...opts,
   };
-  const settings = startSettingsSync({ store: lib, ...common });
+  const settings = startConnectionSync({ store: lib, ...common });
   startRidesSync({ store: rides, device: memoryDeviceStore(), ...common });
   return { lib, rides, settings };
 };
 
 const arrived = async (d: ReturnType<typeof devices>) => ({
-  ftp: (await d.lib.getProfile())?.ftp,
   rides: (await d.rides.ids()).sort(),
 });
 const everything = {
-  ftp: 310,
   rides: [],
 };
 
@@ -215,14 +213,13 @@ afterEach(() => {
 });
 
 describe("a second device whose sign-in is late", () => {
-  it("receives settings and Rides without any focus event", async () => {
+  it("receives Rides and connections without any focus event", async () => {
     const auth = lateAuth(2, 2);
     const d = devices({
       load: async () => auth,
       fetcher: await account("none"),
     });
     await vi.advanceTimersByTimeAsync(500);
-    expect((await arrived(d)).ftp).toBeUndefined();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await arrived(d)).toEqual(everything);
   });

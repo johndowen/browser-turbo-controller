@@ -303,7 +303,7 @@ it("1130-S1 no file in packages/web/src defines or imports startWorkoutSync or s
   expect(existsSync(join(__dirname, "workoutSync.ts"))).toBe(false);
 });
 
-it("1130-S2 syncRunner.ts exports the shared runner pieces and ridesSync, settingsSync and App import them from it", async () => {
+it("1130-S2 syncRunner.ts exports the shared runner pieces and ridesSync and App import them from it", async () => {
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   expect(mod?.runner).toBeTypeOf("function");
@@ -313,7 +313,7 @@ it("1130-S2 syncRunner.ts exports the shared runner pieces and ridesSync, settin
   expect(mod?.writeJson).toBeTypeOf("function");
   expect(mod?.clearWorkoutSyncState).toBeTypeOf("function");
   expect(mod?.clearPlanSyncState).toBeTypeOf("function");
-  for (const f of ["ridesSync.ts", "settingsSync.ts", "App.tsx"]) {
+  for (const f of ["ridesSync.ts", "App.tsx"]) {
     const src = readFileSync(join(__dirname, f), "utf8");
     expect(src, f).toContain('"./syncRunner.js"');
     expect(src, f).not.toContain("workoutSync.js");
@@ -342,13 +342,5 @@ it("1130-S8 the Rides sync suites stay in place, unchanged, and no longer touch 
     "ridesOutbox1098.test.tsx",
     "ridesOutboxKept1098.test.tsx",
     "ridesRecord.test.ts",
-  ]);
-});
-
-it("1130-S9 the Settings sync suites stay in place, unchanged, and no longer touch workoutSync", async () => {
-  await keptSuites([
-    "settingsSync.test.ts",
-    "settingsRecordsSync.test.ts",
-    "planSyncKept1127.test.tsx",
   ]);
 });
