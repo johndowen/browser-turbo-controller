@@ -66,8 +66,9 @@ import { AccountContext } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
+  clearSettingsSyncState,
   type SettingsSyncController,
-  startSettingsSync,
+  startConnectionSync,
 } from "./settingsSync.js";
 import {
   browserSpotifyLink,
@@ -256,7 +257,8 @@ export function App() {
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
-        const settings = startSettingsSync({ store: raw, onApplied: reload });
+        const settings = startConnectionSync({ store: raw, onApplied: reload });
+        clearSettingsSyncState(localStorage);
         clearWorkoutSyncState(localStorage);
         clearPlanSyncState(localStorage);
         sync.current = {

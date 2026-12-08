@@ -347,14 +347,8 @@ export function storedGenre(): Genre | "off" | undefined {
   }
 }
 
-let genreListener: (genre: Genre | "off") => void = () => {};
-export function onGenreSaved(listener: (genre: Genre | "off") => void): void {
-  genreListener = listener;
-}
-
-export function saveGenre(genre: Genre | "off", quiet = false): void {
+export function saveGenre(genre: Genre | "off"): void {
   try {
     localStorage.setItem(GENRE_KEY, JSON.stringify(genre));
   } catch {}
-  if (!quiet) genreListener(genre);
 }
