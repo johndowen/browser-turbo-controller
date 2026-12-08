@@ -1,17 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-
-const mod = await import("./workoutSync.js");
-const clear = (
-  mod as {
-    clearWorkoutSyncState?: (s: {
-      removeItem(k: string): void;
-      getItem(k: string): string | null;
-      setItem(k: string, v: string): void;
-    }) => void;
-  }
-).clearWorkoutSyncState;
+import { clearWorkoutSyncState } from "./workoutSync.js";
 
 const OLD_KEYS = [
   "records:workouts",
@@ -39,7 +29,7 @@ it("1099-S1 old Workout sync state is removed on load and plan sync state is kep
     "records:plans": "[]",
     "turbo.other": "keep",
   });
-  clear?.(s);
+  clearWorkoutSyncState(s);
   for (const k of OLD_KEYS) expect(s.getItem(k)).toBeNull();
   expect(s.getItem("records:plans")).toBe("[]");
   expect(s.getItem("turbo.other")).toBe("keep");
@@ -51,7 +41,7 @@ it("1099-S2 a Workout deleted in the account does not come back: the app no long
       { id: "gone", name: "Deleted", text: "-10m 75%", at: 1 },
     ]),
   });
-  clear?.(s);
+  clearWorkoutSyncState(s);
   expect(s.getItem("records:workouts")).toBeNull();
   const app = readFileSync(join(__dirname, "App.tsx"), "utf8");
   expect(app).not.toMatch(/startWorkoutSync\(/);
