@@ -34,6 +34,9 @@ const json = (status: number, body: unknown) =>
     headers: { "content-type": "application/json" },
   });
 
+const authorization = (request: Request) =>
+  request.headers.get("authorization") ?? undefined;
+
 const readBody = async (request: Request): Promise<unknown> => {
   if (request.method === "GET" || request.method === "HEAD") return undefined;
   const text = await request.text();
@@ -46,10 +49,10 @@ const readBody = async (request: Request): Promise<unknown> => {
 };
 
 const me = async (request: Request, secretKey: string, databaseUrl: string) => {
-  const { status, body } = await whoAmI(
-    request.headers.get("authorization") ?? undefined,
-    { auth: clerkAuth(secretKey), db: neonDb(databaseUrl) },
-  );
+  const { status, body } = await whoAmI(authorization(request), {
+    auth: clerkAuth(secretKey),
+    db: neonDb(databaseUrl),
+  });
   return json(status, body);
 };
 
@@ -68,7 +71,7 @@ const recordsRides = async (
   const { status, body } = await handleRideRecords(
     {
       method: request.method,
-      authorization: request.headers.get("authorization") ?? undefined,
+      authorization: authorization(request),
       query: {
         id: url.searchParams.get("id") ?? undefined,
         since: url.searchParams.get("since") ?? undefined,
@@ -104,7 +107,7 @@ const account = async (
   const { status, body } = await handleDeleteAccount(
     {
       method: request.method,
-      authorization: request.headers.get("authorization") ?? undefined,
+      authorization: authorization(request),
     },
     {
       auth: clerkAuth(secretKey),
@@ -144,7 +147,7 @@ const routes: Record<
     const { status, body } = await handleCalendarRange(
       {
         method: request.method,
-        authorization: request.headers.get("authorization") ?? undefined,
+        authorization: authorization(request),
         query: {
           from: param(request, "from"),
           to: param(request, "to"),
@@ -165,7 +168,7 @@ const routes: Record<
     const { status, body } = await handleFitness(
       {
         method: request.method,
-        authorization: request.headers.get("authorization") ?? undefined,
+        authorization: authorization(request),
         query: { from: param(request, "from"), to: param(request, "to") },
         now: Date.now(),
       },
@@ -182,7 +185,7 @@ const routes: Record<
     const { status, body } = await handlePlanRecords(
       {
         method: request.method,
-        authorization: request.headers.get("authorization") ?? undefined,
+        authorization: authorization(request),
         query: { id: param(request, "id") },
         body: await readBody(request),
         now: Date.now(),
@@ -195,7 +198,7 @@ const routes: Record<
     const { status, body } = await handleWorkoutRecords(
       {
         method: request.method,
-        authorization: request.headers.get("authorization") ?? undefined,
+        authorization: authorization(request),
         query: { id: param(request, "id") },
         body: await readBody(request),
         now: Date.now(),
@@ -208,7 +211,7 @@ const routes: Record<
     const { status, body } = await handleSettingRecords(
       {
         method: request.method,
-        authorization: request.headers.get("authorization") ?? undefined,
+        authorization: authorization(request),
         body: await readBody(request),
         now: Date.now(),
       },
