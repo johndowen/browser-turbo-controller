@@ -10,7 +10,6 @@ import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
 import { startSettingsSync } from "./settingsSync.js";
 import { getSyncStatuses, plainError } from "./syncStatus.js";
-import { startPlanSync, startWorkoutSync } from "./workoutSync.js";
 
 const browser = () => {
   const data = new Map<string, string>();
@@ -121,6 +120,7 @@ const json = (b: unknown, status = 200) =>
 const account = async (failFirst: "none" | "error" | "hang") => {
   const ride = await finishedLines();
   const seen = new Set<string>();
+  let settingsLists = 0;
   const fetcher: typeof fetch = async (url, init) => {
     const u = String(url);
     const path = u.split("?")[0] ?? u;
@@ -128,7 +128,14 @@ const account = async (failFirst: "none" | "error" | "hang") => {
       path === "/api/records-rides" && !u.includes("id=")
         ? `${path}${seen.has(path) ? "2" : ""}`
         : path;
-    if (init?.method !== "PUT" && !seen.has(key)) {
+    if (path === "/api/records-settings" && init?.method !== "PUT") {
+      // the settings sync lists up to three times per round
+      settingsLists++;
+      if (settingsLists <= 3) {
+        if (failFirst === "error") return json({}, 500);
+        if (failFirst === "hang") return new Promise<Response>(() => {});
+      }
+    } else if (init?.method !== "PUT" && !seen.has(key)) {
       seen.add(key);
       if (failFirst === "error") return json({}, 500);
       if (failFirst === "hang") return new Promise<Response>(() => {});
@@ -186,22 +193,16 @@ const devices = (opts: {
     ...opts,
   };
   const settings = startSettingsSync({ store: lib, ...common });
-  const workouts = startWorkoutSync({ store: lib, ...common });
-  const plans = startPlanSync({ store: lib, ...common });
   startRidesSync({ store: rides, device: memoryDeviceStore(), ...common });
-  return { lib, rides, settings, workouts, plans };
+  return { lib, rides, settings };
 };
 
 const arrived = async (d: ReturnType<typeof devices>) => ({
   ftp: (await d.lib.getProfile())?.ftp,
-  workouts: (await d.lib.listWorkouts()).map((w) => w.name),
-  plans: (await d.lib.listPlans()).map((p) => p.name),
   rides: (await d.rides.ids()).sort(),
 });
 const everything = {
   ftp: 310,
-  workouts: ["Remote W"],
-  plans: ["Remote P"],
   rides: [],
 };
 
@@ -215,14 +216,14 @@ afterEach(() => {
 });
 
 describe("a second device whose sign-in is late", () => {
-  it("receives settings, Workouts, Plans and Rides without any focus event", async () => {
+  it("receives settings and Rides without any focus event", async () => {
     const auth = lateAuth(2, 2);
     const d = devices({
       load: async () => auth,
       fetcher: await account("none"),
     });
     await vi.advanceTimersByTimeAsync(500);
-    expect((await arrived(d)).workouts).toEqual([]);
+    expect((await arrived(d)).ftp).toBeUndefined();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await arrived(d)).toEqual(everything);
   });
@@ -239,7 +240,7 @@ describe("a second device whose sign-in is late", () => {
     });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(vi.getTimerCount()).toBe(0);
-    expect(getSyncStatuses().workouts.error).toBe(
+    expect(getSyncStatuses().settings.error).toBe(
       "You are not signed in on this device.",
     );
     expect(loads).toBeGreaterThan(0);
@@ -256,20 +257,20 @@ describe("a server that fails or hangs on the first request", () => {
       });
       await vi.advanceTimersByTimeAsync(1000);
       expect((await arrived(d)).rides).toEqual([]);
-      expect(getSyncStatuses().workouts.phase).not.toBe("synced");
+      expect(getSyncStatuses().settings.phase).not.toBe("synced");
       await vi.advanceTimersByTimeAsync(60_000);
       expect(await arrived(d)).toEqual(everything);
-      expect(getSyncStatuses().workouts.phase).toBe("synced");
+      expect(getSyncStatuses().settings.phase).toBe("synced");
       expect(getSyncStatuses().rides.lastSyncedAt).not.toBeNull();
     },
   );
 
   it("says why in plain words, without a token or data", async () => {
     devices({ load: async () => signedIn(), fetcher: await account("error") });
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(0);
     const s = getSyncStatuses();
-    expect(s.workouts.phase).toBe("failed");
-    expect(s.workouts.error).toBe("The server had a problem (error 500).");
+    expect(s.settings.phase).toBe("failed");
+    expect(s.settings.error).toBe("The server had a problem (error 500).");
     expect(JSON.stringify(s)).not.toMatch(/tok|Remote/);
     expect(
       plainError(new TypeError("Failed to fetch https://x?t=secret")),

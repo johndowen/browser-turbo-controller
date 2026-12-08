@@ -1,0 +1,288 @@
+import type { OutboxDelete } from "@turbo/core";
+import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
+import {
+  plainError,
+  registerSyncTrigger,
+  type SyncKind,
+  setSyncStatus,
+} from "./syncStatus.js";
+
+export interface RunnerOptions {
+  onApplied: () => void | Promise<void>;
+  now?: () => number;
+  load?: () => Promise<AuthClient>;
+  fetcher?: typeof fetch;
+  enabled?: () => boolean;
+  signInWaitMs?: (attempt: number) => number;
+  timeoutMs?: number;
+}
+const MAX_SIGN_IN_WAITS = 20;
+const defaultSignInWait = (attempt: number) =>
+  Math.min(1000 * 2 ** attempt, 15_000);
+
+const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      const e = new Error("timeout");
+      e.name = "SyncTimeout";
+      reject(e);
+    }, ms);
+    work.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+
+const FOCUS_SYNC_MIN_GAP_MS = 300_000;
+
+export function runner<S>(
+  options: RunnerOptions,
+  parts: {
+    kind: SyncKind;
+    sync: {
+      sync(userId: string, server: S): Promise<boolean>;
+      readonly retryInMs: number;
+    };
+    server: (token: string, fetcher: typeof fetch) => S;
+    snapshot?: () => Promise<string>;
+  },
+) {
+  const load = options.load ?? loadAuth;
+  const enabled = options.enabled ?? accountEnabled;
+  const signInWait = options.signInWaitMs ?? defaultSignInWait;
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const now = options.now ?? Date.now;
+  let auth: Promise<AuthClient | null> | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waits = 0;
+  let lastFailure: unknown = null;
+  let busyFailures = 0;
+  let current: AuthClient | null = null;
+  let lastSyncedAt: number | null = null;
+  const send = async (
+    input: Parameters<typeof fetch>[0],
+    init: RequestInit | undefined,
+  ) => {
+    const token = await current?.token();
+    if (!token || !init)
+      return withTimeout((options.fetcher ?? fetch)(input, init), timeoutMs);
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+    return withTimeout(
+      (options.fetcher ?? fetch)(input, { ...init, headers }),
+      timeoutMs,
+    );
+  };
+  const observed: typeof fetch = async (input, init) => {
+    try {
+      let response = await send(input, init);
+      if (response.status === 401) response = await send(input, init);
+      if (!response.ok && response.status !== 400 && response.status !== 422) {
+        const failure = new Error(`status ${response.status}`);
+        lastFailure = failure;
+        if (response.status === 503) {
+          const body: unknown = await response
+            .clone()
+            .json()
+            .catch(() => null);
+          if (
+            body &&
+            typeof body === "object" &&
+            "error" in body &&
+            body.error === "storage-unavailable"
+          ) {
+            failure.name = "StorageUnavailable";
+          }
+        }
+      }
+      return response;
+    } catch (e) {
+      lastFailure = e;
+      throw e;
+    }
+  };
+
+  const attempt = () => {
+    if (!enabled()) return;
+    auth ??= load().then(
+      (a) => a,
+      () => null,
+    );
+    clearTimeout(timer);
+    void run();
+  };
+  const trigger = (fresh = false) => {
+    if (fresh) auth = null;
+    waits = 0;
+    attempt();
+  };
+  const retry = (ms: number) => {
+    timer = setTimeout(attempt, ms);
+  };
+  const retryAfterFailure = (normalMs: number) => {
+    const text = lastFailure instanceof Error ? lastFailure.message : "";
+    if (/\b(503|429)\b/.test(text)) {
+      retry(Math.min(30_000 * 2 ** busyFailures, 1_800_000));
+      busyFailures++;
+    } else {
+      busyFailures = 0;
+      retry(normalMs);
+    }
+  };
+  const run = async () => {
+    try {
+      const client = await auth;
+      const userId = client?.user()?.id;
+      const token = userId ? await client?.token() : null;
+      if (!userId || !token) {
+        if (!client) auth = null;
+        if (waits < MAX_SIGN_IN_WAITS) retry(signInWait(waits++));
+        else
+          setSyncStatus(parts.kind, {
+            phase: "never",
+            error: "You are not signed in on this device.",
+          });
+        return;
+      }
+      waits = 0;
+      lastFailure = null;
+      current = client ?? null;
+      setSyncStatus(parts.kind, { phase: "syncing" });
+      const before = parts.snapshot ? await parts.snapshot() : null;
+      const ok = await parts.sync.sync(userId, parts.server(token, observed));
+      if (parts.snapshot && (await parts.snapshot()) !== before)
+        options.onApplied();
+      if (ok) {
+        busyFailures = 0;
+        const syncedAt = now();
+        lastSyncedAt = syncedAt;
+        setSyncStatus(parts.kind, {
+          phase: "synced",
+          lastSyncedAt: syncedAt,
+          error: null,
+        });
+      } else {
+        setSyncStatus(parts.kind, {
+          phase: "failed",
+          error: lastFailure
+            ? plainError(lastFailure)
+            : "Some changes could not be sent yet. Trying again.",
+        });
+        retryAfterFailure(parts.sync.retryInMs);
+      }
+    } catch (e) {
+      setSyncStatus(parts.kind, {
+        phase: "failed",
+        error: plainError(
+          lastFailure instanceof Error &&
+            lastFailure.name === "StorageUnavailable"
+            ? lastFailure
+            : e,
+        ),
+      });
+      retryAfterFailure(parts.sync.retryInMs);
+    }
+  };
+  const regain = () => {
+    if (document.visibilityState === "visible" && busyFailures === 0) trigger();
+  };
+  const regainFocus = () => {
+    if (lastSyncedAt !== null && now() - lastSyncedAt < FOCUS_SYNC_MIN_GAP_MS)
+      return;
+    regain();
+  };
+  document.addEventListener("visibilitychange", regainFocus);
+  window.addEventListener("focus", regainFocus);
+  window.addEventListener("online", regain);
+  registerSyncTrigger(parts.kind, trigger);
+  trigger();
+  return trigger;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const storedJson = (storage: StorageLike, key: string): unknown => {
+  try {
+    return JSON.parse(storage.getItem(key) ?? "null");
+  } catch {
+    return null;
+  }
+};
+
+const isString = (v: unknown): v is string => typeof v === "string";
+
+export const isOutboxDelete = (r: unknown): r is OutboxDelete =>
+  typeof r === "object" &&
+  r !== null &&
+  "id" in r &&
+  typeof r.id === "string" &&
+  "failures" in r &&
+  typeof r.failures === "number" &&
+  "lastTriedAt" in r &&
+  typeof r.lastTriedAt === "number";
+
+export const readList = <T>(
+  storage: StorageLike,
+  key: string,
+  guard: (r: unknown) => r is T,
+): T[] => {
+  const v = storedJson(storage, key);
+  return Array.isArray(v) ? v.filter(guard) : [];
+};
+
+export const readSnapshot = (
+  storage: StorageLike,
+  key: string,
+): Record<string, string> => {
+  const v = storedJson(storage, key);
+  const snapshot: Record<string, string> = {};
+  if (typeof v === "object" && v !== null && !Array.isArray(v))
+    for (const [k, value] of Object.entries(v))
+      if (isString(value)) snapshot[k] = value;
+  return snapshot;
+};
+
+export const writeJson = (
+  storage: StorageLike,
+  key: string,
+  value: unknown,
+) => {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+  } catch {}
+};
+
+export const clearWorkoutSyncState = (
+  storage: StorageLike & { removeItem(key: string): void },
+): void => {
+  for (const key of [
+    "records:workouts",
+    "records-outbox:workouts.outbox",
+    "records-confirmed:workouts",
+  ])
+    try {
+      storage.removeItem(key);
+    } catch {}
+};
+
+export const clearPlanSyncState = (
+  storage: StorageLike & { removeItem(key: string): void },
+): void => {
+  for (const key of [
+    "records:plans",
+    "records-outbox:plans.outbox",
+    "records-confirmed:plans",
+  ])
+    try {
+      storage.removeItem(key);
+    } catch {}
+};
