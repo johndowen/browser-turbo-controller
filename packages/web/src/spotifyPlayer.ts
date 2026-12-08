@@ -154,9 +154,10 @@ let blockedUntil = 0;
 let backoffMs = BACKOFF_START_MS;
 
 function noteRateLimit(res: Response) {
-  const asked = Number(res.headers.get("Retry-After"));
+  const header = res.headers.get("Retry-After");
+  const asked = header === null ? Number.NaN : Number(header);
   let waitMs: number;
-  if (res.headers.get("Retry-After") !== null && Number.isFinite(asked)) {
+  if (Number.isFinite(asked)) {
     waitMs = Math.max(0, asked * 1000);
   } else {
     waitMs = backoffMs;
