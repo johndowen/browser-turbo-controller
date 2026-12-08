@@ -55,6 +55,9 @@ const positionOn = (device: DeviceStore<RideUpload>): SyncPosition => ({
   },
 });
 
+const OUTBOX_KEY = "rides.uploads";
+const UPLOADED_KEY = "rides.uploaded";
+
 const rideKind: Kind<RideUpload> = {
   name: "rides",
   keyOf: (ride) => ride.id,
@@ -116,14 +119,53 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     },
     delete: (id) => engine.delete(id),
     async sync() {
+      const waiting = new Map(
+        (await options.device.outbox.load(OUTBOX_KEY)).map((e) => [e.id, e]),
+      );
+      const uploaded = new Map(
+        (await options.device.outbox.load(UPLOADED_KEY)).map((e) => [
+          e.id,
+          e.failures,
+        ]),
+      );
+      const remember = async () => {
+        await options.device.outbox.save(OUTBOX_KEY, [...waiting.values()]);
+        await options.device.outbox.save(
+          UPLOADED_KEY,
+          [...uploaded].map(([id, lineCount]) => ({
+            id,
+            failures: lineCount,
+            lastTriedAt: 0,
+          })),
+        );
+      };
+      for (const id of await options.files.ids()) {
+        const lines = await options.files.read(id);
+        if (lines.length === 0 || uploaded.get(id) === lines.length) continue;
+        if (!uploaded.has(id) && (await engine.isConfirmed(id))) {
+          uploaded.set(id, lines.length);
+          continue;
+        }
+        if (!waiting.has(id))
+          waiting.set(id, { id, failures: 0, lastTriedAt: 0 });
+        await finish(id);
+      }
+      await remember();
       await engine.sync();
       const held = new Set(await options.files.ids());
       const missing = (await engine.list()).filter(
         (r) => !r.summary && held.has(r.id),
       );
-      if (missing.length === 0) return;
-      for (const r of missing) await finish(r.id);
-      await engine.sync();
+      if (missing.length > 0) {
+        for (const r of missing) await finish(r.id);
+        await engine.sync();
+      }
+      for (const id of [...waiting.keys()]) {
+        if (!(await engine.isConfirmed(id))) continue;
+        waiting.delete(id);
+        uploaded.set(id, (await options.files.read(id)).length);
+      }
+      await remember();
     },
     reachedAccount: (id) => engine.isConfirmed(id),
   };
