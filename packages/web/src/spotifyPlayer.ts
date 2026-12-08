@@ -148,6 +148,31 @@ function sharedState(): Shared {
   return shared;
 }
 
+const BACKOFF_START_MS = 5_000;
+const BACKOFF_MAX_MS = 60_000;
+let blockedUntil = 0;
+let backoffMs = BACKOFF_START_MS;
+
+function noteRateLimit(res: Response) {
+  const asked = Number(res.headers.get("Retry-After"));
+  let waitMs: number;
+  if (res.headers.get("Retry-After") !== null && Number.isFinite(asked)) {
+    waitMs = Math.max(0, asked * 1000);
+  } else {
+    waitMs = backoffMs;
+    backoffMs = Math.min(backoffMs * 2, BACKOFF_MAX_MS);
+  }
+  blockedUntil = Math.max(blockedUntil, Date.now() + waitMs);
+}
+
+async function waitForSpotify() {
+  for (;;) {
+    const left = blockedUntil - Date.now();
+    if (left <= 0) return;
+    await new Promise((resolve) => setTimeout(resolve, left));
+  }
+}
+
 export function browserSpotifyPlayer(): SpotifyPlayer {
   const state = sharedState();
   state.api ??= createPlayer(state);
@@ -197,22 +222,31 @@ function createPlayer(state: Shared): SpotifyPlayer {
   return {
     async play(accessToken, trackId, offsetSeconds) {
       const { deviceId } = await start(accessToken);
-      let res: Response;
-      try {
-        res = await fetch(
-          `https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`,
-          {
-            method: "PUT",
-            headers: { Authorization: `Bearer ${accessToken}` },
-            body: JSON.stringify({
-              uris: [`spotify:track:${trackId}`],
-              position_ms: Math.round(offsetSeconds * 1000),
-            }),
-          },
-        );
-      } catch {
-        throw new SpotifyError("unavailable");
+      const send = async () => {
+        await waitForSpotify();
+        try {
+          return await fetch(
+            `https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`,
+            {
+              method: "PUT",
+              headers: { Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({
+                uris: [`spotify:track:${trackId}`],
+                position_ms: Math.round(offsetSeconds * 1000),
+              }),
+            },
+          );
+        } catch {
+          throw new SpotifyError("unavailable");
+        }
+      };
+      let res = await send();
+      if (res.status === 429) {
+        noteRateLimit(res);
+        res = await send();
+        if (res.status === 429) noteRateLimit(res);
       }
+      if (res.ok) backoffMs = BACKOFF_START_MS;
       if (res.status === 401 || res.status === 403)
         throw new SpotifyError("rejected");
       if (!res.ok) throw new SpotifyError("unavailable");
