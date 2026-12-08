@@ -8,8 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
-import { startSettingsSync } from "./settingsSync.js";
-import { getSyncStatuses, plainError } from "./syncStatus.js";
+import { getSyncStatuses, plainError, setSyncStatus } from "./syncStatus.js";
 
 const browser = () => {
   const data = new Map<string, string>();
@@ -117,8 +116,11 @@ const imported = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status });
 
+let heldLines: readonly string[] = [];
+
 const account = async (failFirst: "none" | "error" | "hang") => {
   const ride = await finishedLines();
+  heldLines = ride.lines;
   const seen = new Set<string>();
   let settingsLists = 0;
   const fetcher: typeof fetch = async (url, init) => {
@@ -134,7 +136,7 @@ const account = async (failFirst: "none" | "error" | "hang") => {
         if (failFirst === "error") return json({}, 500);
         if (failFirst === "hang") return new Promise<Response>(() => {});
       }
-    } else if (init?.method !== "PUT" && !seen.has(key)) {
+    } else if (!seen.has(key)) {
       seen.add(key);
       if (failFirst === "error") return json({}, 500);
       if (failFirst === "hang") return new Promise<Response>(() => {});
@@ -184,6 +186,8 @@ const devices = (opts: {
 }) => {
   const lib = memoryLibraryStore();
   const rides = memoryRideFileStore();
+  const held = rides.file("held");
+  for (const line of heldLines) held.append(line);
   const common = {
     onApplied: () => {},
     enabled: () => true,
@@ -191,22 +195,24 @@ const devices = (opts: {
     timeoutMs: 10_000,
     ...opts,
   };
-  const settings = startSettingsSync({ store: lib, ...common });
-  startRidesSync({ store: rides, device: memoryDeviceStore(), ...common });
-  return { lib, rides, settings };
+  startRidesSync({
+    store: rides,
+    device: memoryDeviceStore(),
+    ...common,
+  }).trigger();
+  return { lib, rides };
 };
 
 const arrived = async (d: ReturnType<typeof devices>) => ({
-  ftp: (await d.lib.getProfile())?.ftp,
   rides: (await d.rides.ids()).sort(),
 });
 const everything = {
-  ftp: 310,
-  rides: [],
+  rides: ["held"],
 };
 
 beforeEach(() => {
   browser();
+  setSyncStatus("rides", { phase: "never", lastSyncedAt: null, error: null });
   vi.useFakeTimers();
 });
 afterEach(() => {
@@ -215,14 +221,14 @@ afterEach(() => {
 });
 
 describe("a second device whose sign-in is late", () => {
-  it("receives settings and Rides without any focus event", async () => {
+  it("receives Rides without any focus event", async () => {
     const auth = lateAuth(2, 2);
     const d = devices({
       load: async () => auth,
       fetcher: await account("none"),
     });
     await vi.advanceTimersByTimeAsync(500);
-    expect((await arrived(d)).ftp).toBeUndefined();
+    expect((await arrived(d)).rides).toEqual(["held"]);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(await arrived(d)).toEqual(everything);
   });
@@ -239,7 +245,7 @@ describe("a second device whose sign-in is late", () => {
     });
     await vi.advanceTimersByTimeAsync(60_000);
     expect(vi.getTimerCount()).toBe(0);
-    expect(getSyncStatuses().settings.error).toBe(
+    expect(getSyncStatuses().rides.error).toBe(
       "You are not signed in on this device.",
     );
     expect(loads).toBeGreaterThan(0);
@@ -255,11 +261,11 @@ describe("a server that fails or hangs on the first request", () => {
         fetcher: await account(mode),
       });
       await vi.advanceTimersByTimeAsync(1000);
-      expect((await arrived(d)).rides).toEqual([]);
-      expect(getSyncStatuses().settings.phase).not.toBe("synced");
+      expect((await arrived(d)).rides).toEqual(["held"]);
+      expect(getSyncStatuses().rides.phase).not.toBe("synced");
       await vi.advanceTimersByTimeAsync(60_000);
       expect(await arrived(d)).toEqual(everything);
-      expect(getSyncStatuses().settings.phase).toBe("synced");
+      expect(getSyncStatuses().rides.phase).toBe("synced");
       expect(getSyncStatuses().rides.lastSyncedAt).not.toBeNull();
     },
   );
@@ -268,8 +274,8 @@ describe("a server that fails or hangs on the first request", () => {
     devices({ load: async () => signedIn(), fetcher: await account("error") });
     await vi.advanceTimersByTimeAsync(0);
     const s = getSyncStatuses();
-    expect(s.settings.phase).toBe("failed");
-    expect(s.settings.error).toBe("The server had a problem (error 500).");
+    expect(s.rides.phase).toBe("failed");
+    expect(s.rides.error).toBe("The server had a problem (error 500).");
     expect(JSON.stringify(s)).not.toMatch(/tok|Remote/);
     expect(
       plainError(new TypeError("Failed to fetch https://x?t=secret")),

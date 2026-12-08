@@ -12,19 +12,18 @@ import {
   type RideUpload,
   SpotifyAccount,
 } from "@turbo/core";
-import {
-  useEffect,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { AccountCalendar } from "./AccountCalendar.js";
 import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import {
+  type ConnectionsController,
+  removeSettingsSyncState,
+  startConnectionsAccount,
+} from "./accountConnections.js";
 import { rideSettings, useCachedSettings } from "./accountSettings.js";
 import {
   browserAppleMusicLink,
@@ -66,10 +65,6 @@ import { AccountContext } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
-  type SettingsSyncController,
-  startSettingsSync,
-} from "./settingsSync.js";
-import {
   browserSpotifyLink,
   localStorageMusicSourceStore,
   localStorageTokenStore,
@@ -83,7 +78,6 @@ import {
 } from "./storage.js";
 import { storageWarning } from "./storageWarning.js";
 import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
-import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTheme } from "./theme.js";
 import { applyTimerSize, readTimerSize } from "./timerSize.js";
 import { webBluetoothPort } from "./webBluetooth.js";
@@ -232,8 +226,9 @@ export function App() {
   );
   const setRiding = (source: RideScreenProps["source"] | null) =>
     setDetour({ workout: source, onDevices: false });
-  const sync = useRef<SettingsSyncController | null>(null);
+  const sync = useRef<ConnectionsController | null>(null);
   const rideSync = useRef<ReturnType<typeof startRidesSync> | null>(null);
+  const [connectionsPulledAt, setConnectionsPulledAt] = useState(0);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -256,7 +251,16 @@ export function App() {
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
-        const settings = startSettingsSync({ store: raw, onApplied: reload });
+        removeSettingsSyncState(localStorage);
+        const settings = startConnectionsAccount({
+          store: raw,
+          onApplied: reload,
+          onPulled: () => setConnectionsPulledAt((n) => n + 1),
+          token: async () => {
+            const auth = await loadAuth();
+            return auth.user() ? auth.token() : null;
+          },
+        });
         clearWorkoutSyncState(localStorage);
         clearPlanSyncState(localStorage);
         sync.current = {
@@ -309,11 +313,8 @@ export function App() {
     };
   }, [libraryLoaded]);
 
-  const settingsSyncedAt = useSyncExternalStore(
-    subscribeSyncStatus,
-    () => getSyncStatuses().settings.lastSyncedAt,
-    () => null,
-  );
+  const settingsSyncedAt =
+    connectionsPulledAt === 0 ? null : connectionsPulledAt;
   useEffect(() => {
     if (!setupOffer || settingsSyncedAt === null || !sync.current) return;
     let live = true;
