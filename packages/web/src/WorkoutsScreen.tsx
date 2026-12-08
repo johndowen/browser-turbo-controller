@@ -33,13 +33,18 @@ import { Button, Card, Chip, EmptyState } from "./components.js";
 
 export { CLEARED_FILTERS, type Source };
 
-interface LibraryCard {
+interface CardContent {
   key: string;
-  view: View;
   name: string;
   text: string;
   purpose?: string;
   typeId?: string | undefined;
+}
+interface PickerCard extends CardContent {
+  pick: PlanSource;
+}
+interface LibraryCard extends CardContent {
+  view: View;
 }
 export type View =
   | { kind: "list" }
@@ -88,7 +93,7 @@ function WorkoutCard({
   thresholdHeartRate,
   onSelect,
 }: {
-  card: LibraryCard;
+  card: CardContent;
   ftp: number | null;
   thresholdHeartRate: number | null;
   onSelect: () => void;
@@ -155,27 +160,25 @@ export function WorkoutPicker({
   const [query, setQuery] = useState(initialQuery);
   const thresholdHeartRate = library.thresholdHeartRate ?? null;
   const needle = query.trim().toLowerCase();
-  const cards: (LibraryCard & { pick: PlanSource })[] = [
+  const cards: PickerCard[] = [
     ...(source === "mine"
       ? []
       : STARTER_WORKOUTS.map((w) => ({
           key: `starter:${w.id}`,
-          view: { kind: "list" } as View,
           name: w.name,
           text: w.text,
           purpose: w.purpose,
           typeId: w.type,
-          pick: { kind: "starter", id: w.id } as PlanSource,
+          pick: { kind: "starter", id: w.id } as const,
         }))),
     ...(source === "starter"
       ? []
       : library.workouts.map((w) => ({
           key: `saved:${w.id}`,
-          view: { kind: "list" } as View,
           name: w.name,
           text: w.text,
           typeId: undefined,
-          pick: { kind: "saved", name: w.name, text: w.text } as PlanSource,
+          pick: { kind: "saved", name: w.name, text: w.text } as const,
         }))),
   ].filter((c) => needle === "" || c.name.toLowerCase().includes(needle));
   return (
