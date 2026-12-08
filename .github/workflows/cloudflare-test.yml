@@ -31,8 +31,10 @@ jobs:
         run: |
           printf '%s' "$DATABASE_URL" | pnpm exec wrangler secret put DATABASE_URL --config cloud/cloudflare/wrangler.toml
           printf '%s' "$CLERK_SECRET_KEY" | pnpm exec wrangler secret put CLERK_SECRET_KEY --config cloud/cloudflare/wrangler.toml
+          if [ -n "$TOKEN_KEYS" ]; then printf '%s' "$TOKEN_KEYS" | pnpm exec wrangler secret put TOKEN_KEYS --config cloud/cloudflare/wrangler.toml; fi
         env:
           DATABASE_URL: ${{ secrets.CLOUDFLARE_DATABASE_URL }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          TOKEN_KEYS: ${{ secrets.TOKEN_KEYS }}
       - name: Print the workers.dev address
         run: grep -o 'https://[^ ]*workers.dev' deploy.log | head -1
