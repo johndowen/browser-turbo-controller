@@ -304,6 +304,19 @@ export const clearWorkoutSyncState = (
     } catch {}
 };
 
+export const clearPlanSyncState = (
+  storage: StorageLike & { removeItem(key: string): void },
+): void => {
+  for (const key of [
+    "records:plans",
+    "records-outbox:plans.outbox",
+    "records-confirmed:plans",
+  ])
+    try {
+      storage.removeItem(key);
+    } catch {}
+};
+
 const ENDPOINT = "/api/records-workouts";
 
 const isWorkoutRecord = (r: unknown): r is WorkoutRecord =>
