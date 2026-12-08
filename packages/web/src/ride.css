@@ -1238,6 +1238,9 @@ button.ride-pill--button {
   }
 }
 @media (min-width: 1024px) {
+  .ride-back {
+    margin-left: calc(var(--space-6) + var(--space-3) + var(--space-3));
+  }
   .ride-live .ride-grid9 .ride-pill b {
     font-size: var(--text-xl);
   }
