@@ -86,7 +86,7 @@ import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { formatClock } from "./format.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
-import { Button, Chip, Notice, StatusPill } from "./components.js";
+import { Button, Notice, StatusPill } from "./components.js";
 import { heartRateScale } from "./dial.js";
 import { heartRateDialZone } from "./heartRateZone.js";
 import { Icon } from "./icons.js";
@@ -872,7 +872,6 @@ export function RideScreen({
             <p className="ride-subtitle">{rideSubtitle(state)}</p>
           ) : null}
         </div>
-        <Chip className="ride-header__chip">Ride</Chip>
       </header>
 
       <div className="ride-messages">
