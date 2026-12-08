@@ -82,6 +82,12 @@ export function RiderForm({
   account?: AccountRider | undefined;
 }) {
   const [entry, setEntry] = useState(() => savedEntry(library, account));
+  const heldValues = account?.values;
+  const [seen, setSeen] = useState(heldValues);
+  if (seen !== heldValues) {
+    setSeen(heldValues);
+    setEntry(savedEntry(library, account));
+  }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
   const latest = useRef(0);
