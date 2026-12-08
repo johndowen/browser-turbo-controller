@@ -306,16 +306,13 @@ it("1130-S1 no file in packages/web/src defines or imports startWorkoutSync or s
 it("1130-S2 syncRunner.ts exports the shared runner pieces and ridesSync, settingsSync and App import them from it", async () => {
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  for (const name of [
-    "runner",
-    "isOutboxDelete",
-    "readList",
-    "readSnapshot",
-    "writeJson",
-    "clearWorkoutSyncState",
-    "clearPlanSyncState",
-  ])
-    expect(mod?.[name as keyof typeof mod], name).toBeTypeOf("function");
+  expect(mod?.runner).toBeTypeOf("function");
+  expect(mod?.isOutboxDelete).toBeTypeOf("function");
+  expect(mod?.readList).toBeTypeOf("function");
+  expect(mod?.readSnapshot).toBeTypeOf("function");
+  expect(mod?.writeJson).toBeTypeOf("function");
+  expect(mod?.clearWorkoutSyncState).toBeTypeOf("function");
+  expect(mod?.clearPlanSyncState).toBeTypeOf("function");
   for (const f of ["ridesSync.ts", "settingsSync.ts", "App.tsx"]) {
     const src = readFileSync(join(__dirname, f), "utf8");
     expect(src, f).toContain('"./syncRunner.js"');

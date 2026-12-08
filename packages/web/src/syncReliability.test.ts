@@ -129,7 +129,6 @@ const account = async (failFirst: "none" | "error" | "hang") => {
         ? `${path}${seen.has(path) ? "2" : ""}`
         : path;
     if (path === "/api/records-settings" && init?.method !== "PUT") {
-      // the settings sync lists up to three times per round
       settingsLists++;
       if (settingsLists <= 3) {
         if (failFirst === "error") return json({}, 500);
