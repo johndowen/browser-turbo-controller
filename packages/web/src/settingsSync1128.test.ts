@@ -87,7 +87,7 @@ it("1128-S2 a connection made on one device shows on a second device, and a disc
 it("1128-S2 an intervals.icu connection is read from the account", async () => {
   const f = account();
   const lib = memoryLibraryStore();
-  await lib.putProfile({ ftp: 200 } as never);
+  await lib.putProfile({ ftp: 200 });
   await put(f, "intervals", { athleteId: "i1", apiKey: "k" }, 1);
   await mod.pullConnections?.(f, lib);
   expect((await lib.getProfile())?.intervals).toEqual({

@@ -97,8 +97,8 @@ export async function pullConnections(
     typeof body === "object" && body !== null && "settings" in body
       ? body.settings
       : null;
-  let changed = false;
   if (!Array.isArray(list)) return false;
+  let changed = false;
   for (const r of list) {
     if (typeof r !== "object" || r === null || !("key" in r)) continue;
     const key: unknown = r.key;
@@ -115,7 +115,7 @@ export async function pullConnections(
       const { intervals: _old, ...rest } = profile;
       await store.putProfile(next ? { ...rest, intervals: next } : rest);
       changed = true;
-    } else if (CONNECTION_KEYS.some((k) => k === key)) {
+    } else {
       const k = CONNECTION_KEYS.find((c) => c === key);
       if (!k) continue;
       const before = readConnection(k) ?? null;
