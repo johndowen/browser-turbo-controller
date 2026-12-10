@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   type ActivitySource,
   createRidesModule,
@@ -22,6 +23,7 @@ import {
   syncIntervalsIcu,
   type Thresholds,
 } from "@turbo/core";
+import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
 
@@ -145,6 +147,7 @@ export function startRidesSync(
     store: RideFileStore;
     device: DeviceStore<RideUpload>;
     deleted?: DeletedRides;
+    answers?: QueryClient;
   },
 ): {
   trigger(fresh?: boolean): void;
@@ -216,6 +219,7 @@ export function startRidesSync(
   const notify = (held: string) => {
     if (held === lastHeld) return;
     lastHeld = held;
+    if (options.answers) refreshAnswers(options.answers);
     for (const l of listeners) l();
   };
   const localId = (ride: RideUpload): string => {
@@ -246,6 +250,7 @@ export function startRidesSync(
           file.append(line);
           if (!isFinishLine(line) && !readOutdoorRide([line])) return;
           toLocal.set(wireId(id), id);
+          if (options.answers) markAnswersStale(options.answers);
           void rides
             .finish(wireId(id))
             .then(() => notifyHeld())

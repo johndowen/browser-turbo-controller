@@ -1,10 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.js";
-import { ANSWER_MAX_AGE, answerPersister } from "./accountCache.js";
+import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
+import { answerPersister } from "./accountCache.js";
+import { loadAuth } from "./auth.js";
 import { Catalogue } from "./Catalogue.js";
 import { CrashBoundary, CrashTest } from "./CrashScreen.js";
 import "./tokens.css";
@@ -22,10 +23,8 @@ if (import.meta.env.PROD) {
   });
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { gcTime: ANSWER_MAX_AGE } },
-});
-queryClient.setQueryDefaults(["settings"], { gcTime: Infinity });
+const queryClient = createAnswerClient(async () => (await loadAuth()).token());
+refetchOnFocus();
 const persister = answerPersister();
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

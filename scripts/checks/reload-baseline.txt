@@ -1,0 +1,29 @@
+e2e/account-ftp-1168.spec.ts | 1168-S8 signed in, Workouts, the editor and the Ride use the account's FTP 276 without visiting Settings | 1
+e2e/calendar-ride-menu.spec.ts | Delete… in the Calendar Ride menu asks first, Cancel keeps the Ride, approval removes only that Ride and it stays gone at ${size.name} width | 1
+e2e/calendar-ride-menu.spec.ts | a Calendar Ride card opens a menu of the list's actions that works from the keyboard and fits the width | 1
+e2e/crash-reports-switch.spec.ts | the crash reports switch is on by default, works by keyboard and survives a reload | 1
+e2e/layout-sweep.spec.ts | dismissing Welcome without signing in behaves as before | 1
+e2e/layout-sweep.spec.ts | helper openFitnessWithRides | 1
+e2e/layout-sweep.spec.ts | whole path with a fake account, returning Rider: Sign in from Welcome lands on Settings with email and settings, and Welcome stays gone | 1
+e2e/library-planning.spec.ts | a saved Workout can be planned, moved and removed on Calendar | 1
+e2e/navigation-settings.spec.ts | onboarding traps focus and closing an unfinished setup saves no profile values | 1
+e2e/navigation-settings.spec.ts | setup persists the Rider profile and only runs on first use | 1
+e2e/navigation-settings.spec.ts | theme choice persists and System follows device changes until a fixed choice replaces it | 1
+e2e/offline-screen-urls.spec.ts | /${screen} opened by its address works offline once the app has loaded | 1
+e2e/possible-duplicate.spec.ts | two identical Rides on one day are both listed with a possible-duplicate note that fits the width | 1
+e2e/recovered-ride-layout.spec.ts | helper interruptRide | 1
+e2e/remote.spec.ts | pairs a Remote by link, connects over WebRTC, reconnects after reloads, forgets and replaces | 2
+e2e/ride-card-menu.spec.ts | helper openCalendar | 1
+e2e/ride.spec.ts | A browser test in the Simulator rides a short Ride, deletes it, waits longer than the sync interval, and checks the Ride is absent from the list and the calendar, with the server fake empty | 1
+e2e/ride.spec.ts | a returning Rider who collapsed the navigation finds it collapsed after a reload, a new Rider finds it open | 2
+e2e/ride.spec.ts | following the link does not change the Rider's default Calendar view | 1
+e2e/ride.spec.ts | simulated Turbo rides 60 minutes at 20m, 50m and completion without real-time waits | 1
+e2e/ride.spec.ts | the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload | 1
+e2e/service-worker-update.spec.ts | a normal reload shows a newly deployed version, and it still opens offline | 2
+e2e/settings-autosave.spec.ts | Settings save themselves as the Rider types and keep the last good value while a field is not valid yet | 1
+e2e/settings-autosave.spec.ts | a half-typed Weight does not replace the saved Weight after a reload | 1
+e2e/spotify-connect-service-worker.spec.ts | helper openSettingsWithWorkerActive | 1
+e2e/workout-filters-persist.spec.ts | They stay for the rest of the session and reset when the app is opened again | 1
+e2e/workouts.spec.ts | Visual and Text modes share edits, remember the choice and focus invalid lines for repair | 1
+e2e/workouts.spec.ts | delete confirmation can be cancelled with Escape before removing a saved Workout | 1
+e2e/workouts.spec.ts | unsaved toolbar validates Name, then exposes saved actions in keyboard order | 1

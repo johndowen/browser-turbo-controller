@@ -158,5 +158,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in scripts/ci/audit-exceptions.json expires 2026-12-15, tested by scripts/ci/auditExceptions.test.mjs"
+  },
+  {
+    "name": "A new e2e page.reload() is blocked unless the test title says 'after a reload'",
+    "kind": "mechanical",
+    "check": "page-reload",
+    "incident": "#1184 (tested in scripts/checks/reloadRule.test.mjs)"
   }
 ]

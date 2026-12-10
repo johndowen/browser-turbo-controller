@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AppleMusicAccount,
   devices as buildDevices,
@@ -125,6 +126,7 @@ function justFinishedId(state: unknown): string | undefined {
 }
 
 export function App() {
+  const queryClient = useQueryClient();
   const [storedLibrary, setLibrary] = useState<Library | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const cachedAccountSettings = useCachedSettings();
@@ -305,6 +307,7 @@ export function App() {
           store,
           device,
           onApplied: applied,
+          answers: queryClient,
         });
         setScreenRides(rideSync.current.rides);
         rideSync.current.subscribe(applied);
@@ -312,7 +315,7 @@ export function App() {
       })
       .catch((e: unknown) => setError(message(e)));
     return stopWatching;
-  }, []);
+  }, [queryClient]);
 
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load

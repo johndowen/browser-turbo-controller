@@ -1,0 +1,217 @@
+import { spawnSync } from "node:child_process";
+import "fake-indexeddb/auto";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryObserver,
+} from "@tanstack/react-query";
+import { memoryRideFileStore, type RideUpload } from "@turbo/core";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
+import type { AuthClient } from "./auth.js";
+import { indexedDbDeviceStore } from "./deviceStore.js";
+import { startRidesSync } from "./ridesSync.js";
+
+const auth: AuthClient = {
+  user: () => ({ id: "u1", name: null, email: null }),
+  token: async () => "tok",
+  signInWithGoogle: async () => {},
+  sendEmailCode: async () => {},
+  verifyEmailCode: async () => {},
+  signOut: async () => {},
+};
+
+type Handler = () => void;
+const listeners = new Map<string, Handler[]>();
+const on = (n: string, h: Handler) => {
+  listeners.set(n, [...(listeners.get(n) ?? []), h]);
+};
+const off = (n: string, h: Handler) => {
+  listeners.set(
+    n,
+    (listeners.get(n) ?? []).filter((x) => x !== h),
+  );
+};
+const fire = (n: string) => {
+  for (const h of listeners.get(n) ?? []) h();
+};
+
+beforeEach(() => {
+  listeners.clear();
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: on,
+    removeEventListener: off,
+  });
+  vi.stubGlobal("window", { addEventListener: on, removeEventListener: off });
+  Object.assign(globalThis, { indexedDB: new IDBFactory() });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  focusManager.setEventListener(() => () => {});
+  vi.unstubAllGlobals();
+});
+
+const fetches = () => {
+  const urls: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    const u = String(url);
+    urls.push(u);
+    if (u.startsWith("/api/fitness"))
+      return new Response(JSON.stringify({ days: [] }));
+    if (init?.method === "PUT")
+      return new Response(JSON.stringify({ ok: true, version: 1 }));
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  return { urls, fetcher };
+};
+
+const world = async (fetcher: typeof fetch) => {
+  const client = createAnswerClient(async () => "tok", fetcher);
+  client.setQueryData(["calendar", "2026-12-01", "2026-12-31"], {
+    rides: [],
+    plans: [],
+  });
+  client.setQueryData(["fitness"], []);
+  const store = memoryRideFileStore();
+  const sync = startRidesSync({
+    store,
+    device: await indexedDbDeviceStore<RideUpload>(),
+    load: async () => ({ ...auth, token: async () => "tok" }),
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+    answers: client,
+  });
+  return { client, store, sync };
+};
+
+const settle = async () => {
+  for (let i = 0; i < 40; i++) {
+    await vi.advanceTimersByTimeAsync(50);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+};
+
+it("1184-S1 saving a Ride marks the Calendar and Fitness answers invalidated at once", async () => {
+  const { client, sync } = await world(fetches().fetcher);
+  const file = sync.rides.file("r1");
+  file.append(JSON.stringify({ type: "start", ts: 1 }));
+  expect(client.getQueryState(["fitness"])?.isInvalidated).toBe(false);
+  file.append(JSON.stringify({ type: "finish", ts: 2 }));
+  expect(client.getQueryState(["fitness"])?.isInvalidated).toBe(true);
+  expect(
+    client.getQueryState(["calendar", "2026-12-01", "2026-12-31"])
+      ?.isInvalidated,
+  ).toBe(true);
+});
+
+it("1184-S2 a Ride finishing its upload fetches the unmounted Fitness answer again", async () => {
+  const api = fetches();
+  const { sync } = await world(api.fetcher);
+  const file = sync.rides.file("r1");
+  file.append(JSON.stringify({ type: "start", ts: 1 }));
+  file.append(JSON.stringify({ type: "finish", ts: 2 }));
+  await settle();
+  expect(
+    api.urls.filter((u) => u.startsWith("/api/fitness")).length,
+  ).toBeGreaterThan(0);
+});
+
+const staleWorld = async () => {
+  const api = fetches();
+  const client = createAnswerClient(async () => "tok", api.fetcher);
+  refetchOnFocus();
+  client.mount();
+  client.setQueryData(["fitness"], [], { updatedAt: Date.now() - 120_000 });
+  const unmount = new QueryObserver(client, {
+    queryKey: ["fitness"],
+  }).subscribe(() => {});
+  await settle();
+  client.setQueryData(["fitness"], [], { updatedAt: Date.now() - 120_000 });
+  api.urls.length = 0;
+  return { api, unmount };
+};
+
+it("1184-S3 a window focus fetches a stale mounted answer again", async () => {
+  const { api, unmount } = await staleWorld();
+  fire("focus");
+  await settle();
+  expect(api.urls.filter((u) => u.startsWith("/api/fitness"))).toHaveLength(1);
+  unmount();
+});
+
+it("1184-S3 a stale mounted answer is fetched again when the browser comes back online", async () => {
+  const { api, unmount } = await staleWorld();
+  onlineManager.setOnline(false);
+  onlineManager.setOnline(true);
+  await settle();
+  expect(api.urls.filter((u) => u.startsWith("/api/fitness"))).toHaveLength(1);
+  unmount();
+});
+
+it("1184-S4 a fresh mounted answer is not fetched again on focus or online", async () => {
+  const api = fetches();
+  const client = createAnswerClient(async () => "tok", api.fetcher);
+  refetchOnFocus();
+  client.mount();
+  client.setQueryData(["fitness"], []);
+  const unmount = new QueryObserver(client, {
+    queryKey: ["fitness"],
+  }).subscribe(() => {});
+  await settle();
+  api.urls.length = 0;
+  fire("focus");
+  onlineManager.setOnline(false);
+  onlineManager.setOnline(true);
+  await settle();
+  expect(api.urls).toEqual([]);
+  unmount();
+});
+
+it("1184-S8 finishing a Ride while signed out waits on no network call", async () => {
+  const api = fetches();
+  const client = new QueryClient();
+  const sync = startRidesSync({
+    store: memoryRideFileStore(),
+    device: await indexedDbDeviceStore<RideUpload>(),
+    load: async () => ({ ...auth, user: () => null, token: async () => null }),
+    fetcher: api.fetcher,
+    onApplied: () => {},
+    enabled: () => false,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+    answers: client,
+  });
+  const file = sync.rides.file("r1");
+  file.append(JSON.stringify({ type: "start", ts: 1 }));
+  file.append(JSON.stringify({ type: "finish", ts: 2 }));
+  await settle();
+  expect(api.urls).toEqual([]);
+});
+
+it("1184-S7 the tests near the account cache and sync runner pass", () => {
+  const run = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "vitest",
+      "run",
+      "src/accountCache1094.test.tsx",
+      "src/accountPlans1096.test.tsx",
+      "src/accountSettings1097.test.tsx",
+      "src/accountWorkouts1095.test.tsx",
+      "src/auth1180.test.tsx",
+      "src/syncRunner1130.test.ts",
+    ],
+    { encoding: "utf8", timeout: 50_000, killSignal: "SIGKILL" },
+  );
+  expect(run.status, run.stdout + run.stderr).toBe(0);
+}, 55_000);
