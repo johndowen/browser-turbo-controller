@@ -1,9 +1,1 @@
-[
-  {
-    "advisory": "GHSA-fc5q-39xc-vjpf",
-    "module": "picomatch",
-    "expires": "2026-12-15",
-    "ticket": "#562",
-    "reason": "ReDoS in picomatch up to 4.0.7, no patched version; reached only through @vercel/node build tooling globbing our own file names"
-  }
-]
+[]
