@@ -14,6 +14,7 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
+import { riderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
@@ -119,28 +120,29 @@ export function SetupFlow({
 }) {
   const [index, setIndex] = useState(0);
   const baseline = (): Required<RiderEntry> => {
+    const rider = riderSettings(library);
     const saved = !library.needsSetup;
     return {
-      ftp: library.ftp === null ? "" : String(library.ftp),
+      ftp: rider.ftp === null ? "" : String(rider.ftp),
       wPrime:
         library.profileData.wPrime === undefined
           ? ""
           : String(library.profileData.wPrime),
       weight:
         saved && library.profileData.riderWeight !== undefined
-          ? String(library.riderWeight)
+          ? String(rider.riderWeight)
           : "",
       thresholdHeartRate:
-        library.thresholdHeartRate === null
+        rider.thresholdHeartRate === null
           ? ""
-          : String(library.thresholdHeartRate),
-      startingFitness: library.startingForm
-        ? String(library.startingForm.fitness)
+          : String(rider.thresholdHeartRate),
+      startingFitness: rider.startingForm
+        ? String(rider.startingForm.fitness)
         : "",
-      startingFatigue: library.startingForm
-        ? String(library.startingForm.fatigue)
+      startingFatigue: rider.startingForm
+        ? String(rider.startingForm.fatigue)
         : "",
-      startingAsOf: library.startingForm?.asOf ?? todayText(),
+      startingAsOf: rider.startingForm?.asOf ?? todayText(),
     };
   };
   const [entry, setEntry] = useState<Required<RiderEntry>>(baseline);

@@ -26,6 +26,7 @@ import {
   reloadFindings,
   reloadProblems,
 } from "./reloadRule.mjs";
+import { riderSettingsProblems } from "./riderSettingsRule.mjs";
 import { storageDocProblems } from "./storageRules.mjs";
 import { ellipsisProblems, motionProblems } from "./uiRules.mjs";
 
@@ -135,6 +136,16 @@ export const projectChecks = [
     name: "data-layer",
     run: (ctx) =>
       dataLayerProblems(
+        ctx
+          .list("packages")
+          .filter((f) => /\/src\/.*\.tsx?$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "rider-settings",
+    run: (ctx) =>
+      riderSettingsProblems(
         ctx
           .list("packages")
           .filter((f) => /\/src\/.*\.tsx?$/.test(f))

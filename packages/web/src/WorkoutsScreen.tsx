@@ -15,6 +15,7 @@ import {
   workoutType,
 } from "@turbo/core";
 import { useState } from "react";
+import { riderSettings, useRiderSettings } from "./accountSettings.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
@@ -163,7 +164,8 @@ export function WorkoutPicker({
 }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [query, setQuery] = useState(initialQuery);
-  const thresholdHeartRate = library.thresholdHeartRate ?? null;
+  const thresholdHeartRate =
+    useRiderSettings(library).thresholdHeartRate ?? null;
   const needle = query.trim().toLowerCase();
   const cards: PickerCard[] = [
     ...(source === "mine"
@@ -284,7 +286,9 @@ export function WorkoutsScreen({
   const [notice, setNotice] = useState<string | null>(null);
   const [planning, setPlanning] = useState(initialPlanning);
   const [planDate, setPlanDate] = useState(today);
-  const thresholdHeartRate = library?.thresholdHeartRate ?? null;
+  const thresholdHeartRate = library
+    ? (riderSettings(library).thresholdHeartRate ?? null)
+    : null;
   const list = () => setView({ kind: "list" });
 
   if (view.kind === "edit") {

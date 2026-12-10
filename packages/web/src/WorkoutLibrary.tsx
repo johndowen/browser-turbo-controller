@@ -20,6 +20,7 @@ import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
 import { planStats, WorkoutEditor } from "./WorkoutEditor.js";
 import "./workouts.css";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, StatPill } from "./components.js";
 import { formatDuration } from "./format.js";
 
@@ -69,6 +70,7 @@ export function WorkoutLibrary({
   startNew?: boolean;
   onBack?: () => void;
 }) {
+  const rider = useRiderSettings(library);
   const [accountEdits, setAccountEdits] = useState<
     ReadonlyMap<string, StoredWorkout>
   >(new Map());
@@ -101,7 +103,7 @@ export function WorkoutLibrary({
   };
   const nameMissing = draft.name.trim() === "";
   const showUnsaved = dirty && (saved !== undefined || edited || nameMissing);
-  const thresholdHeartRate = library.thresholdHeartRate;
+  const thresholdHeartRate = rider.thresholdHeartRate;
   const canSave =
     !nameMissing && parseWorkout(draft.text, thresholdHeartRate).ok && dirty;
 

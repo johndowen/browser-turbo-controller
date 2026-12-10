@@ -31,6 +31,7 @@ import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
   libraryWithAccount,
+  riderSettings,
   rideSettings,
   useAccountSettings,
   useCachedSettings,
@@ -588,7 +589,7 @@ export function App() {
             {screen === "workouts" && (
               <AccountWorkouts
                 library={library}
-                ftp={library.ftp}
+                ftp={riderSettings(library, cachedAccountSettings).ftp}
                 onChange={refresh}
                 onOpenSettings={() => setScreen("settings")}
                 onRide={(workout) =>
@@ -607,7 +608,9 @@ export function App() {
                     rideFiles={screenRides ?? rideFiles}
                     library={library}
                     refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
+                    startingForm={
+                      riderSettings(library, cachedAccountSettings).startingForm
+                    }
                     startInList={opensCalendarInList(location.state)}
                     justFinishedId={justFinishedId(location.state)}
                     onOpenSettings={() => setScreen("settings")}
@@ -626,7 +629,9 @@ export function App() {
                     library={library}
                     rideFiles={screenRides ?? rideFiles}
                     refreshKey={viewRefreshKey}
-                    startingForm={library.startingForm}
+                    startingForm={
+                      riderSettings(library, cachedAccountSettings).startingForm
+                    }
                     onStartRide={showWorkouts}
                   />
                 )}

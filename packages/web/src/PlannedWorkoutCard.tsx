@@ -1,4 +1,5 @@
 import type { Library, PlannedWorkout } from "@turbo/core";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { dayLabel, formatDuration } from "./format.js";
@@ -28,7 +29,8 @@ export function PlannedWorkoutCard({
   onFailed?: ((message: string) => void) | undefined;
   onChange: () => void;
 }) {
-  const seconds = planDuration(plan, library.thresholdHeartRate);
+  const rider = useRiderSettings(library);
+  const seconds = planDuration(plan, rider.thresholdHeartRate);
   const move = async (to: string) => {
     if (!to) return;
     const outcome: PlanOutcome = await movePlanTo(
