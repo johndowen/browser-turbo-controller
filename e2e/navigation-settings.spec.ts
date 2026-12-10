@@ -53,9 +53,9 @@ test("menu buttons navigate with keyboard, mark the current screen and show a fo
   ]);
   if (sidebar) await expect(page.locator(".sidebar")).toBeVisible();
   else await expect(page.locator(".sidebar")).toBeHidden();
-  await menu.getByRole("button", { name: "Workouts" }).focus();
+  await menu.getByRole("button", { name: "Calendar" }).focus();
   for (const [label, heading] of [
-    ["Calendar", "Calendar"],
+    ["Workouts", "Workouts"],
     ["Fitness", "Fitness"],
     ["Devices", "Devices"],
     ["Settings", "Settings"],
