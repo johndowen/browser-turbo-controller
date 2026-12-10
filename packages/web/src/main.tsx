@@ -25,6 +25,7 @@ if (import.meta.env.PROD) {
 const queryClient = new QueryClient({
   defaultOptions: { queries: { gcTime: ANSWER_MAX_AGE } },
 });
+queryClient.setQueryDefaults(["settings"], { gcTime: Infinity });
 const persister = answerPersister();
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
@@ -44,7 +45,7 @@ createRoot(root).render(
         <BrowserRouter useTransitions={false}>
           <PersistQueryClientProvider
             client={queryClient}
-            persistOptions={{ persister, maxAge: ANSWER_MAX_AGE }}
+            persistOptions={{ persister, maxAge: Infinity }}
           >
             <App />
           </PersistQueryClientProvider>

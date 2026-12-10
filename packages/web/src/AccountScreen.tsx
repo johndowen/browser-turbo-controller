@@ -1,4 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { forgetAccountSettings } from "./accountCache.js";
 import {
   type AuthClient,
   type AuthUser,
@@ -246,6 +248,10 @@ function AccountBody({
   onSignedIn?: (() => void) | undefined;
 }) {
   const [user, setUser] = useState<AuthUser | null>(() => auth.user());
+  const queryClient = useContext(QueryClientContext);
+  const forget = async () => {
+    if (queryClient) await forgetAccountSettings(queryClient);
+  };
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -277,6 +283,7 @@ function AccountBody({
             onClick={() =>
               void run(async () => {
                 await auth.signOut();
+                await forget();
                 setUser(null);
               })
             }
@@ -321,6 +328,7 @@ function AccountBody({
                     try {
                       await auth.signOut();
                     } catch {}
+                    await forget();
                     setUser(null);
                   }).then((ok) => ok && setConfirming(false))
                 }
