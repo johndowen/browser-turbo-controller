@@ -209,3 +209,35 @@ describe("1177-S12 Theme stays in Appearance", () => {
     expect(t).toBeLessThan(settings.indexOf("<h3>Connections</h3>"));
   });
 });
+
+describe("1177-S11 existing tests stay in place", () => {
+  it("1177-S11 listed test files exist and Settings keeps its collapsible sections", () => {
+    const names = [
+      "calendarJustFinished1044.test.tsx",
+      "calendarWeeks.test.tsx",
+      "finishConfirm1101.test.tsx",
+      "gaugeLapLeft1041.test.tsx",
+      "liveChartCadenceWBal1043.test.tsx",
+      "preRideSummary.test.tsx",
+      "recoveredRide.test.ts",
+      "ride1079.test.tsx",
+      "rideHeader1159.test.tsx",
+      "rideHeaderKept1159.test.tsx",
+      "rideLaps1202.test.tsx",
+      "rideLayout.test.tsx",
+      "rideMusicButton1100.test.tsx",
+      "rideStrap.test.ts",
+      "settingsIdentity.test.tsx",
+      "settingsKept1097.test.tsx",
+      "settingsLayout.test.tsx",
+    ];
+    const present = readdirSync(new URL(".", import.meta.url));
+    for (const n of names) expect(present).toContain(n);
+    for (const t of ["Profile", "Appearance", "Connections", "Data"])
+      expect(settings).toMatch(
+        new RegExp(
+          `<details[^>]*class="card section"[^>]*>\\s*<summary[^>]*><h3>${t}</h3>`,
+        ),
+      );
+  });
+});
