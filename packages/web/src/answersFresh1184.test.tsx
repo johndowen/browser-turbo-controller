@@ -9,17 +9,10 @@ import {
 import { memoryRideFileStore, type RideUpload } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
-
-const answersModule = await import("./accountAnswers.js").catch(
-  () => undefined,
-);
-const createAnswerClient =
-  answersModule?.createAnswerClient as typeof import("./accountAnswers.js").createAnswerClient;
-const refetchOnFocus =
-  answersModule?.refetchOnFocus as typeof import("./accountAnswers.js").refetchOnFocus;
 
 const auth: AuthClient = {
   user: () => ({ id: "u1", name: null, email: null }),
