@@ -46,7 +46,6 @@ export interface RidesModule {
 
 export const RIDE_UPLOADS_KEY = "rides.uploads";
 export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
-const OUTBOX_KEY = RIDE_UPLOADS_KEY;
 const UPLOADED_KEY = "rides.uploaded";
 
 const rideKind: Kind<RideUpload> = {
@@ -98,7 +97,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       summary: (({ id: _id, ...rest }) => rest)(summary),
       lines,
     });
-    const waiting = await options.device.outbox.load(OUTBOX_KEY);
+    const waiting = await options.device.outbox.load(RIDE_UPLOADS_KEY);
     if (waiting.some((e) => e.id === id)) return;
     const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
       (e) => e.id === id,
@@ -109,7 +108,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         : await engine.isConfirmed(id)
     )
       return;
-    await options.device.outbox.save(OUTBOX_KEY, [
+    await options.device.outbox.save(RIDE_UPLOADS_KEY, [
       ...waiting,
       { id, failures: 0, lastTriedAt: 0 },
     ]);
@@ -138,7 +137,10 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     delete: (id) => engine.delete(id),
     async sync() {
       const waiting = new Map(
-        (await options.device.outbox.load(OUTBOX_KEY)).map((e) => [e.id, e]),
+        (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => [
+          e.id,
+          e,
+        ]),
       );
       const uploaded = new Map(
         (await options.device.outbox.load(UPLOADED_KEY)).map((e) => [
@@ -147,7 +149,9 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         ]),
       );
       const remember = async () => {
-        await options.device.outbox.save(OUTBOX_KEY, [...waiting.values()]);
+        await options.device.outbox.save(RIDE_UPLOADS_KEY, [
+          ...waiting.values(),
+        ]);
         await options.device.outbox.save(
           UPLOADED_KEY,
           [...uploaded].map(([id, lineCount]) => ({
