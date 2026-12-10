@@ -18,6 +18,7 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useRef, useState } from "react";
+import { riderSettings } from "./accountSettings.js";
 
 export interface AccountRider {
   readonly values: Partial<Record<string, unknown>> | undefined;
@@ -54,21 +55,20 @@ function savedEntry(
 }
 
 function ownEntry(library: Library): Required<RiderEntry> {
+  const rider = riderSettings(library);
   return {
-    ftp: library.ftp === null ? "" : String(library.ftp),
-    wPrime: library.wPrime.toFixed(1),
-    weight: String(library.riderWeight),
+    ftp: rider.ftp === null ? "" : String(rider.ftp),
+    wPrime: rider.wPrime.toFixed(1),
+    weight: String(rider.riderWeight),
     thresholdHeartRate:
-      library.thresholdHeartRate === null
-        ? ""
-        : String(library.thresholdHeartRate),
-    startingFitness: library.startingForm
-      ? String(library.startingForm.fitness)
+      rider.thresholdHeartRate === null ? "" : String(rider.thresholdHeartRate),
+    startingFitness: rider.startingForm
+      ? String(rider.startingForm.fitness)
       : "",
-    startingFatigue: library.startingForm
-      ? String(library.startingForm.fatigue)
+    startingFatigue: rider.startingForm
+      ? String(rider.startingForm.fatigue)
       : "",
-    startingAsOf: library.startingForm?.asOf ?? todayText(),
+    startingAsOf: rider.startingForm?.asOf ?? todayText(),
   };
 }
 
@@ -134,11 +134,12 @@ export function RiderForm({
     if (result.ok) {
       onChange();
       if (account && !account.saveNote) {
+        const rider = riderSettings(library);
         const sent = {
-          ftp: library.ftp,
-          wPrime: library.wPrime,
-          riderWeight: library.riderWeight,
-          thresholdHeartRate: library.thresholdHeartRate,
+          ftp: rider.ftp,
+          wPrime: rider.wPrime,
+          riderWeight: rider.riderWeight,
+          thresholdHeartRate: rider.thresholdHeartRate,
         };
         const held = account.values ?? {};
         for (const [key, value] of Object.entries(sent))

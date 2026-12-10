@@ -19,6 +19,7 @@ import {
 } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { WorkoutPicker } from "./WorkoutsScreen.js";
 
@@ -49,6 +50,7 @@ export function PlanningCalendar({
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
   onOpenSettings?: (() => void) | undefined;
 }) {
+  const rider = useRiderSettings(library);
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
   const [open, setOpen] = useState(initialOpen || initialPickDate !== null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -99,7 +101,7 @@ export function PlanningCalendar({
           </p>
           <WorkoutPicker
             library={library}
-            ftp={library.ftp ?? null}
+            ftp={rider.ftp ?? null}
             initialQuery={initialPickQuery}
             accountWorkouts={accountWorkouts}
             onPick={(source) => void plan(pickDate, source)}
