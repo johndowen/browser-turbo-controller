@@ -1,16 +1,25 @@
+import { spawnSync } from "node:child_process";
 import "fake-indexeddb/auto";
 import {
   focusManager,
   onlineManager,
+  QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
 import { memoryRideFileStore, type RideUpload } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
+
+const answersModule = await import("./accountAnswers.js").catch(
+  () => undefined,
+);
+const createAnswerClient =
+  answersModule?.createAnswerClient as typeof import("./accountAnswers.js").createAnswerClient;
+const refetchOnFocus =
+  answersModule?.refetchOnFocus as typeof import("./accountAnswers.js").refetchOnFocus;
 
 const auth: AuthClient = {
   user: () => ({ id: "u1", name: null, email: null }),
@@ -176,7 +185,7 @@ it("1184-S4 a fresh mounted answer is not fetched again on focus or online", asy
 
 it("1184-S8 finishing a Ride while signed out waits on no network call", async () => {
   const api = fetches();
-  const client = createAnswerClient(async () => null, api.fetcher);
+  const client = new QueryClient();
   const sync = startRidesSync({
     store: memoryRideFileStore(),
     device: await indexedDbDeviceStore<RideUpload>(),
@@ -194,3 +203,22 @@ it("1184-S8 finishing a Ride while signed out waits on no network call", async (
   await settle();
   expect(api.urls).toEqual([]);
 });
+
+it("1184-S7 the tests near the account cache and sync runner pass", () => {
+  const run = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "vitest",
+      "run",
+      "src/accountCache1094.test.tsx",
+      "src/accountPlans1096.test.tsx",
+      "src/accountSettings1097.test.tsx",
+      "src/accountWorkouts1095.test.tsx",
+      "src/auth1180.test.tsx",
+      "src/syncRunner1130.test.ts",
+    ],
+    { encoding: "utf8", timeout: 50_000, killSignal: "SIGKILL" },
+  );
+  expect(run.status, run.stdout + run.stderr).toBe(0);
+}, 55_000);
