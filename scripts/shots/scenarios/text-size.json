@@ -7,10 +7,10 @@
     { "click": "Use simulated Turbo" },
     { "click": "Start Ride" },
     { "click": "Ride without music" },
-    { "shot": "ride-timer-large" },
-    { "click": { "css": "button.ride-timer-size" } },
-    { "shot": "ride-timer-larger" },
-    { "click": { "css": "button.ride-timer-size" } },
-    { "shot": "ride-timer-largest" }
+    { "shot": "ride-text-standard" },
+    { "click": { "css": "button.ride-text-size" } },
+    { "shot": "ride-text-large" },
+    { "click": { "css": "button.ride-text-size" } },
+    { "shot": "ride-text-largest" }
   ]
 }

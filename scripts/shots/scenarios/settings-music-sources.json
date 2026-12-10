@@ -17,7 +17,7 @@
     },
     {
       "click": {
-        "css": ".section:nth-of-type(3) summary"
+        "css": "summary:has(h3:text-is('Connections'))"
       }
     },
     {
