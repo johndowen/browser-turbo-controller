@@ -135,12 +135,7 @@ export function LapsCard({ rows, open, onToggle, timeLeft }: LapsCardProps) {
             </tbody>
           </table>
         </div>
-      ) : (
-        <p className="laps__current">
-          <b>{current ? lapName(current) : "Cool-down"}</b>
-          {timeLeft === null ? null : <span>{timeLeft} left</span>}
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }
