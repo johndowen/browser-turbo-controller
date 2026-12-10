@@ -7,11 +7,11 @@ import {
 } from "@tanstack/react-query";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, expect, it } from "vitest";
 import {
   handleSettingRecords,
   type SettingRecordRow,
-} from "../../../api/_lib/settingRecords.js";
+} from "server/api/_lib/settingRecords.js";
+import { afterEach, expect, it } from "vitest";
 import * as cache from "./accountCache.js";
 
 const mod = await import("./accountSettings.js").catch(() => undefined);

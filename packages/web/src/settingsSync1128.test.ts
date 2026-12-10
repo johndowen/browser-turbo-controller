@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { memoryLibraryStore } from "@turbo/core";
-import { expect, it, vi } from "vitest";
 import {
   handleSettingRecords,
   type SettingRecordRow,
-} from "../../../api/_lib/settingRecords.js";
+} from "server/api/_lib/settingRecords.js";
+import { expect, it, vi } from "vitest";
 
 const mod = await import("./settingsSync.js");
 

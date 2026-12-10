@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import { afterEach, expect, it } from "vitest";
 import {
   handlePlanRecords,
   type PlanRecordRow,
-} from "../../../api/_lib/planRecords.js";
+} from "server/api/_lib/planRecords.js";
+import { afterEach, expect, it } from "vitest";
 import { startBlocker } from "./PreRide.js";
 
 const mod = await import("./accountPlans.js").catch(() => undefined);
