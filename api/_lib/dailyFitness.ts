@@ -65,6 +65,14 @@ const asStarting = (v: unknown): StartingValues | null => {
     : null;
 };
 
+const parseStored = (value: string): StartingValues | null => {
+  try {
+    return asStarting(JSON.parse(value));
+  } catch {
+    return null;
+  }
+};
+
 export async function readStartingForm(
   userId: string,
   stores: { settings?: SettingRecordsDb; legacySettings?: SettingsDb },
@@ -72,14 +80,8 @@ export async function readStartingForm(
   const row = (await stores.settings?.list(userId))?.find(
     (r) => r.key === "startingForm",
   );
-  if (row) {
-    try {
-      const own = asStarting(JSON.parse(row.value));
-      if (own) return own;
-    } catch {
-      // unreadable value: fall through to the old table
-    }
-  }
+  const own = row ? parseStored(row.value) : null;
+  if (own) return own;
   const old = (await stores.legacySettings?.allSettings(userId))?.startingForm;
   return old ? asStarting(old.value) : null;
 }
@@ -114,25 +116,23 @@ export async function recomputeFrom(
     await deps.daily.replaceFrom(userId, day, []);
     return;
   }
-  const from = form
-    ? "0000-01-01"
-    : day > (first ?? day)
-      ? day
-      : (first ?? day);
-  const prev = form ? null : await deps.daily.before(userId, from);
-  const formStart = form
-    ? { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue }
-    : undefined;
-  const start =
-    formStart ??
-    (prev
+  const EPOCH = "0000-01-01";
+  let begin = EPOCH;
+  let start: { date: string; fitness: number; fatigue: number } | undefined;
+  if (form) {
+    start = { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue };
+  } else {
+    const from = day > (first ?? day) ? day : (first ?? day);
+    const prev = await deps.daily.before(userId, from);
+    start = prev
       ? {
           date: addDay(prev.day, 1),
           fitness: prev.fitness * KEEP_FITNESS + prev.load * (1 - KEEP_FITNESS),
           fatigue: prev.fatigue * KEEP_FATIGUE + prev.load * (1 - KEEP_FATIGUE),
         }
-      : undefined);
-  const begin = form ? "0000-01-01" : (start?.date ?? from);
+      : undefined;
+    begin = start?.date ?? from;
+  }
   const last = days[days.length - 1] ?? start?.date ?? day;
   const nowDay = utcDay(now);
   const series = fitnessSeries({
