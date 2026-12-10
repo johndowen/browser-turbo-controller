@@ -92,3 +92,65 @@ describe("1223-S3 test:factory lists this file", () => {
     );
   });
 });
+
+const deployJobs = () => {
+  const out = [];
+  const ciJob = Object.values(parse(files.ci).jobs).find(
+    (j) => j.name === "Cloudflare production",
+  );
+  out.push(["ci.yml Cloudflare production", ciJob]);
+  const cftJobs = parse(files.cft).jobs;
+  out.push(["cloudflare-test.yml deploy", cftJobs.deploy]);
+  return out;
+};
+
+describe("1223-S4 the deploy jobs keep their own wrangler install", () => {
+  for (const [label, j] of deployJobs()) {
+    it(`1223-S4 ${label} installs wrangler under RUNNER_TEMP and deploys`, () => {
+      assert.ok(j, label);
+      const body = JSON.stringify(j);
+      const runs = (j.steps ?? []).map((s) => s.run ?? "").join("\n");
+      assert.ok(
+        runs.includes(
+          'npm install --prefix "$RUNNER_TEMP/wrangler" wrangler@4.171.1',
+        ),
+      );
+      assert.ok(
+        runs.includes(
+          `$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler deploy ${CFG} --no-bundle worker-bundle/worker.js`,
+        ),
+      );
+      assert.ok(
+        runs.includes(
+          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler secret put",
+        ),
+      );
+      for (const bad of ["pnpm install", "pnpm exec", "FACTORY_PACKAGES_TOKEN"])
+        assert.ok(!body.includes(bad), bad);
+    });
+  }
+});
+
+describe("1223-S5 the deploy-install check", () => {
+  it("1223-S5 reports no problems for this repository's workflows", async () => {
+    const { projectChecks } = await import("./projectLayer.mjs");
+    const { readdirSync } = await import("node:fs");
+    const check = projectChecks.find((c) => c.name === "deploy-install");
+    assert.ok(check);
+    const ctx = {
+      read: (f) => readFileSync(f, "utf8"),
+      list: (dir) =>
+        readdirSync(dir, { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile())
+          .map((e) => `${e.parentPath}/${e.name}`.replace(/^\.\//, ""))
+          .filter((p) => !p.includes("node_modules")),
+    };
+    assert.deepEqual(check.run(ctx), []);
+  });
+});
+
+describe("1223-S6 .npmrc", () => {
+  it("1223-S6 still contains node-linker=hoisted", () => {
+    assert.match(readFileSync(".npmrc", "utf8"), /^node-linker=hoisted$/m);
+  });
+});
