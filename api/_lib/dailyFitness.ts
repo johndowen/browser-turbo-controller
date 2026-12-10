@@ -2,6 +2,8 @@ import { fitnessSeries } from "../../packages/core/src/fitness.js";
 import type { Auth } from "./auth.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord, RideRecordsDb } from "./rideRecords.js";
+import type { SettingRecordsDb } from "./settingRecords.js";
+import type { SettingsDb } from "./settings.js";
 import type { Reply } from "./workouts.js";
 
 export interface DailyFitnessRow {
@@ -43,11 +45,53 @@ const distanceOf = (r: RideRecord) => {
   return typeof d === "number" ? d : 0;
 };
 
+export interface StartingValues {
+  readonly fitness: number;
+  readonly fatigue: number;
+  readonly asOf: string;
+}
+
+const asStarting = (v: unknown): StartingValues | null => {
+  if (typeof v !== "object" || v === null) return null;
+  const o = Object.fromEntries(Object.entries(v));
+  const { fitness, fatigue, asOf } = o;
+  return typeof fitness === "number" &&
+    Number.isFinite(fitness) &&
+    typeof fatigue === "number" &&
+    Number.isFinite(fatigue) &&
+    typeof asOf === "string" &&
+    DATE.test(asOf)
+    ? { fitness, fatigue, asOf }
+    : null;
+};
+
+const parseStored = (value: string): StartingValues | null => {
+  try {
+    return asStarting(JSON.parse(value));
+  } catch {
+    return null;
+  }
+};
+
+export async function readStartingForm(
+  userId: string,
+  stores: { settings?: SettingRecordsDb; legacySettings?: SettingsDb },
+): Promise<StartingValues | null> {
+  const row = (await stores.settings?.list(userId))?.find(
+    (r) => r.key === "startingForm",
+  );
+  const own = row ? parseStored(row.value) : null;
+  if (own) return own;
+  const old = (await stores.legacySettings?.allSettings(userId))?.startingForm;
+  return old ? asStarting(old.value) : null;
+}
+
 export async function recomputeFrom(
   deps: { daily: DailyFitnessDb; rides: RideRecordsDb },
   userId: string,
   day: string,
   now: number,
+  form: StartingValues | null = null,
 ): Promise<void> {
   const rides = (await deps.rides.listRecords(userId)).filter(
     (r) => !r.deleted,
@@ -68,21 +112,28 @@ export async function recomputeFrom(
   }
   const days = [...perDay.keys()].sort();
   const first = days[0];
-  if (first === undefined) {
+  if (first === undefined && !form) {
     await deps.daily.replaceFrom(userId, day, []);
     return;
   }
-  const from = day > first ? day : first;
-  const prev = await deps.daily.before(userId, from);
-  const start = prev
-    ? {
-        date: addDay(prev.day, 1),
-        fitness: prev.fitness * KEEP_FITNESS + prev.load * (1 - KEEP_FITNESS),
-        fatigue: prev.fatigue * KEEP_FATIGUE + prev.load * (1 - KEEP_FATIGUE),
-      }
-    : undefined;
-  const begin = start?.date ?? from;
-  const last = days[days.length - 1] ?? first;
+  const EPOCH = "0000-01-01";
+  let begin = EPOCH;
+  let start: { date: string; fitness: number; fatigue: number } | undefined;
+  if (form) {
+    start = { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue };
+  } else {
+    const from = day > (first ?? day) ? day : (first ?? day);
+    const prev = await deps.daily.before(userId, from);
+    start = prev
+      ? {
+          date: addDay(prev.day, 1),
+          fitness: prev.fitness * KEEP_FITNESS + prev.load * (1 - KEEP_FITNESS),
+          fatigue: prev.fatigue * KEEP_FATIGUE + prev.load * (1 - KEEP_FATIGUE),
+        }
+      : undefined;
+    begin = start?.date ?? from;
+  }
+  const last = days[days.length - 1] ?? start?.date ?? day;
   const nowDay = utcDay(now);
   const series = fitnessSeries({
     loads: new Map(
@@ -114,7 +165,12 @@ export async function fillOnFirstUse(
   deps: { daily: DailyFitnessDb; rides: RideRecordsDb },
   userId: string,
   now: number,
+  form: StartingValues | null = null,
 ): Promise<void> {
+  if (form) {
+    await recomputeFrom(deps, userId, "0000-01-01", now, form);
+    return;
+  }
   if ((await deps.daily.count(userId)) > 0) return;
   await recomputeFrom(deps, userId, "0000-01-01", now);
 }
@@ -133,6 +189,8 @@ export async function handleFitness(
     daily: DailyFitnessDb;
     rides: RideRecordsDb;
     plans?: PlanRecordsDb;
+    settings?: SettingRecordsDb;
+    legacySettings?: SettingsDb;
   },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
@@ -145,7 +203,12 @@ export async function handleFitness(
   const to = request.query.to ?? "9999-12-31";
   if (!DATE.test(from) || !DATE.test(to))
     return { status: 400, body: { error: "Bad date range." } };
-  await fillOnFirstUse(deps, identity.userId, request.now);
+  await fillOnFirstUse(
+    deps,
+    identity.userId,
+    request.now,
+    await readStartingForm(identity.userId, deps),
+  );
   const rows = await deps.daily.range(identity.userId, from, to);
   const projected = deps.plans
     ? await projectThisWeek(

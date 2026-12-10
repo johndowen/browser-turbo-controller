@@ -142,6 +142,17 @@ export function RiderForm({
           thresholdHeartRate: rider.thresholdHeartRate,
         };
         const held = account.values ?? {};
+        const fitness = Number(send.startingFitness);
+        const fatigue = Number(send.startingFatigue);
+        const form =
+          send.startingFitness.trim() !== "" &&
+          send.startingFatigue.trim() !== "" &&
+          Number.isFinite(fitness) &&
+          Number.isFinite(fatigue)
+            ? { fitness, fatigue, asOf: send.startingAsOf }
+            : null;
+        if (form && JSON.stringify(form) !== JSON.stringify(held.startingForm))
+          account.onSave("startingForm", form);
         for (const [key, value] of Object.entries(sent))
           if (value !== held[key] && isSettingKey(key))
             account.onSave(key, value);

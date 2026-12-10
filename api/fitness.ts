@@ -5,6 +5,8 @@ import {
   neonDailyFitnessDb,
   neonPlanRecordsDb,
   neonRideRecordsDb,
+  neonSettingRecordsDb,
+  neonSettingsDb,
 } from "./_lib/db.js";
 
 const one = (v: unknown) => (typeof v === "string" ? v : undefined);
@@ -28,6 +30,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       daily: neonDailyFitnessDb(databaseUrl),
       rides: neonRideRecordsDb(databaseUrl),
       plans: neonPlanRecordsDb(databaseUrl),
+      settings: neonSettingRecordsDb(databaseUrl),
+      legacySettings: neonSettingsDb(databaseUrl),
     },
   );
   res.status(status).json(body);
