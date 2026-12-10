@@ -1,4 +1,4 @@
-import type { SettingRecordRow, SettingRecordsDb } from "./settingRecords.js";
+import type { SettingRecordsDb } from "./settingRecords.js";
 
 export type QueryFn = (
   text: string,
@@ -31,7 +31,7 @@ export const settingRecordsStore = (query: QueryFn): SettingRecordsDb => {
         at: Number(r.at),
       }));
     },
-    async put(userId: string, row: SettingRecordRow) {
+    async put(userId, row) {
       await setup();
       await query(
         `insert into rider_setting_records (user_id, key, body, at)
