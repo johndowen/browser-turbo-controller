@@ -45,7 +45,8 @@ Database `browser-turbo-controller-answers`:
 | `turbo-energy-unit`         | kJ or calories                           | Back to default                 | No                                            |
 | `turbo-distance-view`       | Speed or Distance on the Ride screen     | Back to default                 | No                                            |
 | `turbo-step-countdown`      | Step countdown on or off                 | Back to default                 | No                                            |
-| `turbo-timer-size`          | Timer size                               | Back to default                 | No                                            |
+| `turbo-timer-size`          | Old Timer size, removed at start-up      | Gone after the first start      | No                                            |
+| `turbo-text-size`           | Text size (Standard, Large, Largest)     | Back to default                 | No                                            |
 | `turbo-coach`               | Coach settings                           | Back to default                 | No                                            |
 | `turbo-coach-log`           | Recent Coach messages                    | Log empties                     | No                                            |
 | `turbo-ride-controls-dock`  | Ride controls at top or bottom           | Back to default                 | No                                            |

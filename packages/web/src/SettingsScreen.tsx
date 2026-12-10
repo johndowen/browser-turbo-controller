@@ -52,11 +52,11 @@ import {
   syncNow,
 } from "./syncStatus.js";
 import {
-  applyTimerSize,
-  TIMER_SIZE_LABELS,
-  TIMER_SIZES,
-  useTimerSize,
-} from "./timerSize.js";
+  applyTextSize,
+  TEXT_SIZE_LABELS,
+  TEXT_SIZES,
+  useTextSize,
+} from "./textSize.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -154,20 +154,20 @@ export function Identity({
   );
 }
 
-function TimerSizeChoice() {
-  const size = useTimerSize();
+function TextSizeChoice() {
+  const size = useTextSize();
   return (
     <fieldset className="settings__choices">
-      <legend>Ride timer size</legend>
-      {TIMER_SIZES.map((choice) => (
+      <legend>Text size</legend>
+      {TEXT_SIZES.map((choice) => (
         <label key={choice} className="settings__choice">
           <input
             type="radio"
-            name="timer-size"
+            name="text-size"
             checked={size === choice}
-            onChange={() => applyTimerSize(choice)}
+            onChange={() => applyTextSize(choice)}
           />{" "}
-          {TIMER_SIZE_LABELS[choice]}
+          {TEXT_SIZE_LABELS[choice]}
         </label>
       ))}
     </fieldset>
@@ -421,8 +421,10 @@ export function SettingsScreen({
                   </label>
                 ))}
               </fieldset>
-              <TimerSizeChoice />
               <StepCountdownChoice />
+            </Section>
+            <Section title="Accessibility">
+              <TextSizeChoice />
             </Section>
             <Section title="Connections" open={connectionsOpen}>
               <p className="muted">

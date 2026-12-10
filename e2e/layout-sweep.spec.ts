@@ -325,28 +325,26 @@ test("the Ride screen fits the width, with the sidebar disabled", async ({
   expect(await layoutFaults(page), "Ride screen").toEqual([]);
 });
 
-test("The screen follows the UX standard, and the layout sweep and a screenshot scenario cover every size at phone and desktop widths. The control is small and out of the way, does not cover the profile, readouts or controls, does not shift the layout, and is operable by keyboard with an accessible name stating the current size.", async ({
+test("Ride screen layout holds at every Text size and the button cycles them", async ({
   page,
 }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await page.evaluate(() => {
-    localStorage.setItem("turbo-timer-size", "largest");
-    document.documentElement.dataset.timerSize = "largest";
+    localStorage.setItem("turbo-text-size", "largest");
+    document.documentElement.dataset.textSize = "largest";
   });
   await openSimulatedRide(page);
   await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
-  await expect(page.getByText("Elapsed")).toBeVisible();
-  await expect(page.getByText("To go")).toBeVisible();
-  expect(await layoutFaults(page), "Ride, largest timers").toEqual([]);
-  const control = page.locator("button.ride-timer-size");
-  await expect(control).toHaveAccessibleName(/Timer size: Largest/);
+  expect(await layoutFaults(page), "Ride, largest text").toEqual([]);
+  const control = page.locator("button.ride-text-size");
+  await expect(control).toHaveAccessibleName(/Text size: Largest/);
   await control.click();
-  await expect(control).toHaveAccessibleName(/Timer size: Large\./);
-  expect(await layoutFaults(page), "Ride, large timers").toEqual([]);
+  await expect(control).toHaveAccessibleName(/Text size: Standard/);
+  expect(await layoutFaults(page), "Ride, standard text").toEqual([]);
   await control.click();
-  await expect(control).toHaveAccessibleName(/Timer size: Larger/);
-  expect(await layoutFaults(page), "Ride, larger timers").toEqual([]);
+  await expect(control).toHaveAccessibleName(/Text size: Large\./);
+  expect(await layoutFaults(page), "Ride, large text").toEqual([]);
 });
 
 test("the Ride screen fits the width with the Coach on", async ({ page }) => {

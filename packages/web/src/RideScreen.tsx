@@ -118,11 +118,11 @@ import {
   STEP_COUNTDOWN_CHANGED,
 } from "./stepCountdownSetting.js";
 import {
-  applyTimerSize,
-  nextTimerSize,
-  TIMER_SIZE_LABELS,
-  useTimerSize,
-} from "./timerSize.js";
+  applyTextSize,
+  nextTextSize,
+  TEXT_SIZE_LABELS,
+  useTextSize,
+} from "./textSize.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const TOAST_MS = 4000;
@@ -1086,7 +1086,7 @@ function RideStatus({
   thresholdHeartRate: number | null;
   wPrime: number | undefined;
 }) {
-  const timerSize = useTimerSize();
+  const textSize = useTextSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [distanceView, setDistanceView] = useState(() => readDistanceView());
   const [lapsOpen, setLapsOpen] = useState(false);
@@ -1315,11 +1315,11 @@ function RideStatus({
         ) : null}
         <button
           type="button"
-          className="ride-timer-size"
-          aria-label={`Timer size: ${TIMER_SIZE_LABELS[timerSize]}. Activate to change it.`}
-          onClick={() => applyTimerSize(nextTimerSize(timerSize))}
+          className="ride-text-size"
+          aria-label={`Text size: ${TEXT_SIZE_LABELS[textSize]}. Activate to change it.`}
+          onClick={() => applyTextSize(nextTextSize(textSize))}
         >
-          Timer size: {TIMER_SIZE_LABELS[timerSize]}
+          Text size: {TEXT_SIZE_LABELS[textSize]}
         </button>
         {simulator}
       </div>
