@@ -1,5 +1,7 @@
 {
   "steps": [
+    { "shot": "sidebar-calendar-start" },
+    { "click": "Workouts" },
     { "shot": "sidebar-workouts" },
     { "click": "Calendar" },
     { "shot": "sidebar-calendar" },

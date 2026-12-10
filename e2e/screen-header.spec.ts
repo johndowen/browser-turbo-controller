@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { completeSetup, mainMenu } from "./helpers";
 
-const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
+const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
 const open = (page: Page, name: string) =>
   mainMenu(page).getByRole("button", { name, exact: true }).click();

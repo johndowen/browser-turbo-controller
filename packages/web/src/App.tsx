@@ -53,10 +53,12 @@ import { reportSpotifyRefusal } from "./errorReporting.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
+  START_SCREEN,
   saveSidebarCollapsed,
   screenFromPath,
   screenPath,
   showsMenu,
+  showsResumeBanner,
   sidebarCollapsed,
   sidebarDisabled,
   storedSidebarCollapsed,
@@ -72,7 +74,7 @@ import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRidesSync } from "./ridesSync.js";
-import { AccountContext } from "./ScreenHeader.js";
+import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
@@ -497,7 +499,7 @@ export function App() {
       <main
         id="main"
         tabIndex={-1}
-        className={`app-main${library ? " app-main--sidebar" : ""}${library && navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
+        className={`app-main app-main--sidebar${navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
       >
         <ConfirmHost />
         {error ? <p role="alert">{error}</p> : null}
@@ -566,7 +568,7 @@ export function App() {
             library={library}
             rideFiles={screenRides ?? rideFiles}
             onChange={refresh}
-            onBack={() => setScreen("workouts")}
+            onBack={() => setScreen(START_SCREEN)}
             onRunSetup={() => setOnboarding("setup")}
             onDataChanged={() => {
               setDataVersion((n) => n + 1);
@@ -579,7 +581,7 @@ export function App() {
             {screen === "devices" && (
               <DevicesScreen devices={devices} remote={remote} known={known} />
             )}
-            {screen === "workouts" && interrupted ? (
+            {showsResumeBanner(screen) && interrupted ? (
               <ResumeBanner
                 interrupted={interrupted}
                 onResume={resume}
@@ -638,7 +640,14 @@ export function App() {
               </>
             ) : null}
           </div>
-        ) : error ? null : (
+        ) : error ? null : screen === "calendar" ? (
+          <section className="calendar">
+            <ScreenHeader title="Calendar" />
+            <p role="status" className="calendar-loading">
+              Loading your Rides…
+            </p>
+          </section>
+        ) : (
           <p>Loading…</p>
         )}
         {library && !riding && onboarding ? (
@@ -656,19 +665,17 @@ export function App() {
             }}
           />
         ) : null}
-        {library ? (
-          <Sidebar
-            current={sidebarCurrent}
-            disabled={sidebarDisabled({ riding: riding !== null })}
-            collapsed={navCollapsed}
-            onToggle={toggleNav}
-            onSelect={(s) => {
-              setOpenConnections(false);
-              setScreen(s);
-            }}
-          />
-        ) : null}
-        {library && showsMenu({ riding: riding !== null }) ? (
+        <Sidebar
+          current={sidebarCurrent}
+          disabled={sidebarDisabled({ riding: riding !== null })}
+          collapsed={navCollapsed}
+          onToggle={toggleNav}
+          onSelect={(s) => {
+            setOpenConnections(false);
+            setScreen(s);
+          }}
+        />
+        {showsMenu({ riding: riding !== null }) ? (
           <BottomMenu
             current={screen}
             onSelect={(s) => {

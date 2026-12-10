@@ -34,7 +34,7 @@ async function seedStorage(page: Page, keys: Record<string, unknown>) {
   }, keys);
 }
 
-const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
+const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
 test("every main screen fits the width, with every control inside it", async ({
   page,
