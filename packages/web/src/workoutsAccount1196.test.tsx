@@ -217,7 +217,6 @@ const settle = async () => {
     });
 };
 
-// a device copy keeps the id it is given, so rebuild it with the wanted id
 const libraryWith = async (workouts: Stored[], ftp: number | null = 200) => {
   const ids = workouts.map((w) => w.id);
   const lib = await Library.open(
@@ -231,13 +230,17 @@ const libraryWith = async (workouts: Stored[], ftp: number | null = 200) => {
 
 type Cmp = { onRide?: (w: { name: string; text: string }) => void };
 
+const isElement = (n: unknown): n is Element => n instanceof FakeNode;
+
 const mount = async (element: () => ReactElement) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   client.setQueryData(["workouts"], account);
   const host = new FakeNode("div");
-  const root = createRoot(host as unknown as Element);
+  const hostElement: unknown = host;
+  if (!isElement(hostElement)) throw new Error("host is not an element");
+  const root = createRoot(hostElement);
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>{element()}</QueryClientProvider>,
@@ -246,7 +249,10 @@ const mount = async (element: () => ReactElement) => {
   await settle();
   const propsOf = (n: FakeNode | null) => {
     const key = n && Object.keys(n).find((k) => k.startsWith("__reactProps$"));
-    return (key && n ? Reflect.get(n, key) : {}) as Record<string, unknown>;
+    const props: unknown = key && n ? Reflect.get(n, key) : {};
+    return props instanceof Object
+      ? Object.fromEntries(Object.entries(props))
+      : {};
   };
   const call = async (n: FakeNode | null, prop: string, ...args: unknown[]) => {
     const fn = propsOf(n)[prop];
