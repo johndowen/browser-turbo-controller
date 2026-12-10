@@ -6,6 +6,7 @@ import type { PlansDb } from "./plans.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { RidesDb } from "./rides.js";
 import type { SettingRecordsDb } from "./settingRecords.js";
+import { settingRecordsStore } from "./settingRecordsStore.js";
 import type { SettingsDb } from "./settings.js";
 import type { WorkoutRecordsDb } from "./workoutRecords.js";
 import type { WorkoutsDb } from "./workouts.js";
@@ -409,36 +410,17 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
   };
 };
 
-export const neonSettingRecordsDb = (url: string): SettingRecordsDb => {
-  const sql = neon(url);
-  const ready = sql`create table if not exists rider_setting_records (
-    user_id text not null,
-    key text not null,
-    body text not null,
-    at double precision not null,
-    primary key (user_id, key)
-  )`;
-  return {
-    async list(userId) {
-      await ready;
-      const rows = await sql`
-        select key, body, at from rider_setting_records
-        where user_id = ${userId}`;
-      return rows.map((r) => ({
-        key: String(r.key),
-        value: String(r.body),
-        at: Number(r.at),
-      }));
-    },
-    async put(userId, row) {
-      await ready;
-      await sql`
-        insert into rider_setting_records (user_id, key, body, at)
-        values (${userId}, ${row.key}, ${row.value}, ${row.at})
-        on conflict (user_id, key) do update
-          set body = excluded.body, at = excluded.at`;
-    },
-  };
+export const neonSettingRecordsDb = (
+  url: string,
+  build: (url: string) => {
+    query: (text: string, params?: unknown[]) => Promise<unknown>;
+  } = neon,
+): SettingRecordsDb => {
+  const sql = build(url);
+  return settingRecordsStore(
+    async (text, params) =>
+      (await sql.query(text, params)) as Record<string, unknown>[],
+  );
 };
 
 export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
