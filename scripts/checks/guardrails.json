@@ -157,7 +157,7 @@
     "name": "The dependency audit waives only a named, expiring advisory",
     "kind": "mechanical",
     "check": "unit-tests",
-    "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in scripts/ci/audit-exceptions.json expires 2026-12-15, tested by scripts/ci/auditExceptions.test.mjs"
+    "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf blocked every deploy and was waived in scripts/ci/audit-exceptions.json; GitHub withdrew it and the exception was removed under #1217, with path-to-regexp GHSA-9wv6-86v2-598j fixed by override; tested by scripts/ci/auditExceptions.test.mjs"
   },
   {
     "name": "A new e2e page.reload() is blocked unless the test title says 'after a reload'",
