@@ -248,13 +248,13 @@ function AccountBody({
   onSignedIn?: (() => void) | undefined;
 }) {
   const [user, setUser] = useState<AuthUser | null>(() => auth.user());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const queryClient = useContext(QueryClientContext);
   const forget = async () => {
     if (queryClient) await forgetAccountSettings(queryClient);
   };
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [deleted, setDeleted] = useState(false);
   useBack(() => setConfirming(false), confirming);
   const run = async (action: () => Promise<void>): Promise<boolean> => {

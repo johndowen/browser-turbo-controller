@@ -62,15 +62,21 @@ export function answerPersister(dbName: string = ANSWER_DB): Persister {
 
 const SETTINGS_HASH = JSON.stringify(["settings"]);
 
-const keepOnlySettings = (saved: PersistedClient): PersistedClient => ({
+const withQueries = (
+  saved: PersistedClient,
+  keep: (query: PersistedClient["clientState"]["queries"][number]) => boolean,
+): PersistedClient => ({
   ...saved,
   clientState: {
     ...saved.clientState,
-    queries: saved.clientState.queries.filter(
-      (q) => q.queryHash === SETTINGS_HASH,
-    ),
+    queries: saved.clientState.queries.filter(keep),
   },
 });
+
+const isSettings = (q: { queryHash: string }) => q.queryHash === SETTINGS_HASH;
+
+const keepOnlySettings = (saved: PersistedClient): PersistedClient =>
+  withQueries(saved, isSettings);
 
 export async function forgetAccountSettings(
   client: QueryClient,
@@ -80,15 +86,7 @@ export async function forgetAccountSettings(
   const persister = answerPersister(dbName);
   const saved = await persister.restoreClient();
   if (!saved) return;
-  await persister.persistClient({
-    ...saved,
-    clientState: {
-      ...saved.clientState,
-      queries: saved.clientState.queries.filter(
-        (q) => q.queryHash !== SETTINGS_HASH,
-      ),
-    },
-  });
+  await persister.persistClient(withQueries(saved, (q) => !isSettings(q)));
 }
 
 export const persistedAnswers = (client: QueryClient): PersistedClient => ({
