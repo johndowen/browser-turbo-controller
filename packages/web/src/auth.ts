@@ -26,13 +26,32 @@ const fakeAuthRequested = (): boolean => {
     return false;
   }
 };
-export const loadAuth = async (): Promise<AuthClient> => {
+const buildAuth = async (): Promise<AuthClient> => {
   if (TEST_KEYS.includes(publishableKey()) && fakeAuthRequested()) {
     const { fakeAuth } = await import("./fakeAuth.js");
     return fakeAuth();
   }
   const { loadClerkAuth } = await import("./clerkAuth.js");
   return loadClerkAuth(publishableKey());
+};
+
+let build: () => Promise<AuthClient> = buildAuth;
+let shared: Promise<AuthClient> | null = null;
+
+export const loadAuth = (): Promise<AuthClient> => {
+  if (shared) return shared;
+  const made = build();
+  shared = made;
+  made.catch(() => {
+    if (shared === made) shared = null;
+  });
+  return made;
+};
+
+/** Test-only: forget the shared client and optionally swap the loader. */
+export const resetAuthForTests = (loader?: () => Promise<AuthClient>): void => {
+  shared = null;
+  build = loader ?? buildAuth;
 };
 
 export interface WhoAmI {
