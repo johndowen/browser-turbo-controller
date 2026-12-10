@@ -3,6 +3,7 @@ import type { TokenCrypto } from "./tokenCrypto.js";
 
 export const SETTING_KEYS = [
   "ftp",
+  "wPrime",
   "riderWeight",
   "thresholdHeartRate",
   "startingForm",
