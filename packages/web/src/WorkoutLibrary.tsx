@@ -143,13 +143,12 @@ export function WorkoutLibrary({
   const save = async () => {
     if (draft.id !== null && saved && !onDevice) {
       const workout = { id: draft.id, name: draft.name, text: draft.text };
-      const result: SaveResult = parseWorkout(workout.text, thresholdHeartRate)
-        .ok
-        ? { ok: true, workout }
-        : { ok: false, errors: [] };
-      if (result.ok)
-        setAccountEdits((m) => new Map(m).set(workout.id, workout));
-      applied(result, "Saved");
+      if (!parseWorkout(workout.text, thresholdHeartRate).ok) {
+        applied({ ok: false, errors: [] }, "Saved");
+        return;
+      }
+      setAccountEdits((m) => new Map(m).set(workout.id, workout));
+      applied({ ok: true, workout }, "Saved");
       return;
     }
     const result =
