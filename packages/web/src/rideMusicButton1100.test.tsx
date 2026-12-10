@@ -58,9 +58,9 @@ it("1100-S2 activating the header music button opens the panel with the same con
   expect(render(true)).toContain("panel body");
 });
 
-it("1100-S3 there is no Laps panel under the chart and the lap line stays", () => {
-  expect(html).not.toContain("Show 2 laps");
-  expect(html).not.toContain('aria-label="Laps"');
+it("1100-S3 the Laps card sits under the chart and the lap line stays (1202-S1, 1202-S4)", () => {
+  expect(html).toContain("Show 2 laps");
+  expect(html).toContain('aria-label="Laps"');
   expect(html).toContain("ride-dial-lap");
 });
 

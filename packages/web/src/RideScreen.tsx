@@ -91,7 +91,7 @@ import { Button, Notice, StatusPill } from "./components.js";
 import { heartRateScale } from "./dial.js";
 import { heartRateDialZone } from "./heartRateZone.js";
 import { Icon } from "./icons.js";
-import { lapDescription, lapName } from "./LapTable.js";
+import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
 import { RideCoachControls } from "./RideCoachControls.js";
@@ -1089,6 +1089,7 @@ function RideStatus({
   const timerSize = useTimerSize();
   const [energyUnit, setEnergyUnit] = useState(() => readEnergyUnit());
   const [distanceView, setDistanceView] = useState(() => readDistanceView());
+  const [lapsOpen, setLapsOpen] = useState(false);
   const [chartSize, chartRef] = useElementSize();
   const live = liveStats(state);
   const total = state.plan.durationSeconds;
@@ -1287,6 +1288,12 @@ function RideStatus({
           ) : null}
         </div>
       </div>
+      <LapsCard
+        rows={rows}
+        open={lapsOpen}
+        onToggle={() => setLapsOpen((o) => !o)}
+        timeLeft={timeLeft}
+      />
       <div className="ride-statusbar">
         <p className="ride-status" role="status">
           {discarded ? (
