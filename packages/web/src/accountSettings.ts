@@ -143,3 +143,20 @@ export function useCachedSettings(): SettingValues {
     }).data ?? {}
   );
 }
+
+export function libraryWithAccount(
+  library: Library,
+  account: SettingValues,
+): Library {
+  const merged = rideSettings(library, account);
+  return new Proxy(library, {
+    get(target, key) {
+      if (key === "ftp") return merged.ftp;
+      if (key === "wPrime") return merged.wPrime;
+      if (key === "riderWeight") return merged.riderWeight;
+      if (key === "thresholdHeartRate") return merged.thresholdHeartRate;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
