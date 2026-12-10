@@ -67,16 +67,16 @@ describe("1223-S2 wrangler steps keep their arguments", () => {
       const s = byLabel(label);
       assert.equal(
         s?.step.run.trim(),
-        `pnpm exec wrangler deploy --dry-run --outdir worker-bundle ${CFG}`,
+        `pnpm exec wrangler deploy --dry-run --outdir "$GITHUB_WORKSPACE/worker-bundle" ${CFG}`,
       );
       assert.match(uploads(s).with.path, /^worker-bundle$/m);
     });
   }
-  it("1223-S2 bundle check bundles into RUNNER_TEMP with no upload", () => {
+  it("1223-S2 bundle check bundles into the workspace with no upload", () => {
     const s = byLabel("ci.yml Cloudflare bundle check");
     assert.equal(
       s?.step.run.trim(),
-      `pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-bundle" ${CFG}`,
+      `pnpm exec wrangler deploy --dry-run --outdir "$GITHUB_WORKSPACE/worker-bundle" ${CFG}`,
     );
     assert.equal(uploads(s), undefined);
   });
