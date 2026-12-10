@@ -46,7 +46,9 @@ export function answerPersister(dbName: string = ANSWER_DB): Persister {
         db.transaction(STORE).objectStore(STORE).get(KEY),
       );
       db.close();
-      return found;
+      return found && Date.now() - found.timestamp > ANSWER_MAX_AGE
+        ? keepOnlySettings(found)
+        : found;
     },
     removeClient: async () => {
       const db = await openDb(dbName);
@@ -56,6 +58,35 @@ export function answerPersister(dbName: string = ANSWER_DB): Persister {
       db.close();
     },
   };
+}
+
+const SETTINGS_HASH = JSON.stringify(["settings"]);
+
+const withQueries = (
+  saved: PersistedClient,
+  keep: (query: PersistedClient["clientState"]["queries"][number]) => boolean,
+): PersistedClient => ({
+  ...saved,
+  clientState: {
+    ...saved.clientState,
+    queries: saved.clientState.queries.filter(keep),
+  },
+});
+
+const isSettings = (q: { queryHash: string }) => q.queryHash === SETTINGS_HASH;
+
+const keepOnlySettings = (saved: PersistedClient): PersistedClient =>
+  withQueries(saved, isSettings);
+
+export async function forgetAccountSettings(
+  client: QueryClient,
+  dbName: string = ANSWER_DB,
+): Promise<void> {
+  client.removeQueries({ queryKey: ["settings"] });
+  const persister = answerPersister(dbName);
+  const saved = await persister.restoreClient();
+  if (!saved) return;
+  await persister.persistClient(withQueries(saved, (q) => !isSettings(q)));
 }
 
 export const persistedAnswers = (client: QueryClient): PersistedClient => ({
@@ -71,7 +102,7 @@ export async function restoreAnswers(
   await persistQueryClientRestore({
     queryClient: client,
     persister: answerPersister(dbName),
-    maxAge: ANSWER_MAX_AGE,
+    maxAge: Infinity,
   });
 }
 
