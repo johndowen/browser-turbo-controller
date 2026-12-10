@@ -27,6 +27,8 @@ export interface RidesModuleOptions {
   readonly server?: RideServer;
   readonly records?: RecordsRideClient;
   readonly engine?: EngineOptions;
+  readonly localId?: (id: string) => string;
+  readonly now?: () => number;
 }
 
 export interface RidesModule {
@@ -42,7 +44,8 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
-const OUTBOX_KEY = "rides.uploads";
+export const RIDE_UPLOADS_KEY = "rides.uploads";
+export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
 const UPLOADED_KEY = "rides.uploaded";
 
 const rideKind: Kind<RideUpload> = {
@@ -94,6 +97,21 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       summary: (({ id: _id, ...rest }) => rest)(summary),
       lines,
     });
+    const waiting = await options.device.outbox.load(RIDE_UPLOADS_KEY);
+    if (waiting.some((e) => e.id === id)) return;
+    const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
+      (e) => e.id === id,
+    );
+    if (
+      uploaded
+        ? uploaded.failures === lines.length
+        : await engine.isConfirmed(id)
+    )
+      return;
+    await options.device.outbox.save(RIDE_UPLOADS_KEY, [
+      ...waiting,
+      { id, failures: 0, lastTriedAt: 0 },
+    ]);
   };
   return {
     list: () => engine.list(),
@@ -119,7 +137,10 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     delete: (id) => engine.delete(id),
     async sync() {
       const waiting = new Map(
-        (await options.device.outbox.load(OUTBOX_KEY)).map((e) => [e.id, e]),
+        (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => [
+          e.id,
+          e,
+        ]),
       );
       const uploaded = new Map(
         (await options.device.outbox.load(UPLOADED_KEY)).map((e) => [
@@ -128,7 +149,9 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         ]),
       );
       const remember = async () => {
-        await options.device.outbox.save(OUTBOX_KEY, [...waiting.values()]);
+        await options.device.outbox.save(RIDE_UPLOADS_KEY, [
+          ...waiting.values(),
+        ]);
         await options.device.outbox.save(
           UPLOADED_KEY,
           [...uploaded].map(([id, lineCount]) => ({
@@ -143,6 +166,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         if (lines.length === 0 || uploaded.get(id) === lines.length) continue;
         if (!uploaded.has(id) && (await engine.isConfirmed(id))) {
           uploaded.set(id, lines.length);
+          waiting.delete(id);
           continue;
         }
         if (!waiting.has(id))
@@ -159,12 +183,28 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         for (const r of missing) await finish(r.id);
         await engine.sync();
       }
+      const times = new Map(
+        (await options.device.outbox.load(RIDE_UPLOAD_TIMES_KEY)).map((e) => [
+          e.id,
+          e.failures,
+        ]),
+      );
+      const confirmedNow: string[] = [];
       for (const id of [...waiting.keys()]) {
         if (!(await engine.isConfirmed(id))) continue;
         waiting.delete(id);
         uploaded.set(id, (await options.files.read(id)).length);
+        confirmedNow.push(id);
       }
+      const localId = options.localId ?? ((id: string) => id);
+      const now = options.now ?? Date.now;
+      for (const id of confirmedNow) times.set(localId(id), now());
       await remember();
+      if (confirmedNow.length > 0)
+        await options.device.outbox.save(
+          RIDE_UPLOAD_TIMES_KEY,
+          [...times].map(([id, at]) => ({ id, failures: at, lastTriedAt: 0 })),
+        );
     },
     reachedAccount: (id) => engine.isConfirmed(id),
   };

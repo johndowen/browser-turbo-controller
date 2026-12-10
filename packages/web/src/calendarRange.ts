@@ -24,6 +24,7 @@ export interface CalendarRange {
   readonly weeks?: readonly AccountWeek[] | undefined;
   readonly rides: readonly RideSummary[];
   readonly plans: readonly PlannedWorkout[];
+  readonly requestedAt?: number;
 }
 
 const asRecord = (v: unknown): Record<string, unknown> =>
@@ -134,7 +135,9 @@ export function useCalendarRange(
   const client = useQueryClient();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
   useEffect(() => {
-    void client.invalidateQueries({ queryKey: ["calendar"] });
+    void client
+      .cancelQueries({ queryKey: ["calendar"] })
+      .then(() => client.invalidateQueries({ queryKey: ["calendar"] }));
   }, [client, refreshKey]);
   const query = useQuery({
     queryKey: ["calendar", from, to],
@@ -142,7 +145,8 @@ export function useCalendarRange(
     queryFn: async () => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      return fetchCalendarRange(fetch, t, from, to);
+      const requestedAt = Date.now();
+      return { ...(await fetchCalendarRange(fetch, t, from, to)), requestedAt };
     },
   });
   return query.data;

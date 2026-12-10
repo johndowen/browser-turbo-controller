@@ -5,6 +5,8 @@ import {
   type Analysis,
   analyseRide,
   fitnessStart,
+  importedServerId,
+  isOutdoorRideId,
   type Library,
   listRides,
   localDay,
@@ -56,6 +58,7 @@ export function CalendarView({
   initialRides,
   accountRange,
   waitingIds,
+  uploadTimes,
   downloadRide,
   offlineNote,
 }: {
@@ -73,6 +76,7 @@ export function CalendarView({
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
+  uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   offlineNote?: string | null | undefined;
 }) {
@@ -80,12 +84,23 @@ export function CalendarView({
     initialRides ?? null,
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const wire = (id: string) =>
+    isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>
-    waitingIds?.has(id) === true && !accountIds.has(id);
+    (waitingIds?.has(id) === true || waitingIds?.has(wire(id)) === true) &&
+    !accountIds.has(wire(id));
+  const keptLocal = (id: string) => {
+    if (accountIds.has(wire(id))) return false;
+    if (isWaiting(id)) return true;
+    const uploadedAt = uploadTimes?.get(id);
+    return (
+      uploadedAt !== undefined && uploadedAt >= (accountRange?.requestedAt ?? 0)
+    );
+  };
   const rides: RideSummary[] | null = accountRange
     ? [
         ...accountRange.rides,
-        ...(localRides ?? []).filter((r) => isWaiting(r.id)),
+        ...(localRides ?? []).filter((r) => keptLocal(r.id)),
       ]
     : localRides;
   const [narrowMedia, setNarrowMedia] = useState(() =>

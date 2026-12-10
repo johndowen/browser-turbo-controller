@@ -10,16 +10,17 @@ At the first launch the app asks the browser for persistent storage. When the br
 
 Database `browser-turbo-controller`.
 
-| Store or key                  | Holds                                                       | If lost                              | On the server                                                      |
-| ----------------------------- | ----------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------ |
-| `browser-turbo-controller`    | The database itself                                         | Everything below                     | Partly                                                             |
-| `rideLines` (index `byRide`)  | The Ride File lines of every Ride                           | Rides are gone                       | Signed-in Riders: synced Rides only; a Ride not yet synced is lost |
-| `workouts`                    | Saved Workouts                                              | Workouts gone                        | Yes, synced when signed in                                         |
-| `plans`                       | Planned Workouts by date                                    | Plans gone                           | Yes, synced when signed in                                         |
-| `profile` (record `rider`)    | The Rider's settings (weight, threshold, Fitness and so on) | Rider must set up again              | Yes, synced when signed in                                         |
-| `rides.position` (outbox key) | The sync position: which changes this device already has    | Next sync receives the full set once | No                                                                 |
-| `rides.uploads` (outbox key)  | Finished Rides still waiting to reach the account           | Next sync finds and re-uploads them  | No                                                                 |
-| `rides.uploaded` (outbox key) | How many lines of each Ride the account already has         | Next sync re-checks each Ride        | No                                                                 |
+| Store or key                    | Holds                                                       | If lost                                           | On the server                                                      |
+| ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
+| `browser-turbo-controller`      | The database itself                                         | Everything below                                  | Partly                                                             |
+| `rideLines` (index `byRide`)    | The Ride File lines of every Ride                           | Rides are gone                                    | Signed-in Riders: synced Rides only; a Ride not yet synced is lost |
+| `workouts`                      | Saved Workouts                                              | Workouts gone                                     | Yes, synced when signed in                                         |
+| `plans`                         | Planned Workouts by date                                    | Plans gone                                        | Yes, synced when signed in                                         |
+| `profile` (record `rider`)      | The Rider's settings (weight, threshold, Fitness and so on) | Rider must set up again                           | Yes, synced when signed in                                         |
+| `rides.position` (outbox key)   | The sync position: which changes this device already has    | Next sync receives the full set once              | No                                                                 |
+| `rides.uploads` (outbox key)    | Finished Rides still waiting to reach the account           | Next sync finds and re-uploads them               | No                                                                 |
+| `rides.uploaded` (outbox key)   | How many lines of each Ride the account already has         | Next sync re-checks each Ride                     | No                                                                 |
+| `rides.uploadedAt` (outbox key) | When each Ride upload was confirmed, by local Ride id       | Calendar lists the Ride by its server answer only | No                                                                 |
 
 Database `browser-turbo-controller-answers`:
 

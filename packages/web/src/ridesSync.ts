@@ -13,6 +13,7 @@ import {
   markRideDeleted,
   outdoorRideId,
   type RecordsRideClient,
+  RIDE_UPLOAD_TIMES_KEY,
   type RideFileStore,
   type RideRecordInfo,
   type RideUpload,
@@ -208,6 +209,7 @@ export function startRidesSync(
     files: view,
     device,
     records: client,
+    localId: (wire) => toLocal.get(wire) ?? wire,
   });
   const listeners = new Set<() => void>();
   let lastHeld = "";
@@ -255,7 +257,13 @@ export function startRidesSync(
   };
   const notifyHeld = async () => {
     const list = await rides.list();
-    notify(JSON.stringify(list.map((r) => r.id).sort()));
+    const times = await device.outbox.load(RIDE_UPLOAD_TIMES_KEY);
+    notify(
+      JSON.stringify([
+        list.map((r) => r.id).sort(),
+        times.map((t) => [t.id, t.failures]).sort(),
+      ]),
+    );
   };
   let failures = 0;
   const run = async (): Promise<boolean> => {
