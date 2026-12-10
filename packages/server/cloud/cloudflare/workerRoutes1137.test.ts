@@ -151,7 +151,10 @@ test("1137-S3 /api/records-settings gets token encryption from TOKEN_KEYS only w
 
 test("1137-S4 cloudflare-test.yml puts TOKEN_KEYS from the GitHub secret", () => {
   const yml = readFileSync(
-    new URL("../../.github/workflows/cloudflare-test.yml", import.meta.url),
+    new URL(
+      "../../../../.github/workflows/cloudflare-test.yml",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.match(yml, /wrangler secret put TOKEN_KEYS/);

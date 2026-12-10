@@ -182,7 +182,7 @@ describe("1000 import a FIT file from a Calendar day's menu", () => {
     const callers = [
       ...sources(join(root, "packages", "core", "src")),
       ...sources(join(root, "packages", "web", "src")),
-      ...sources(join(root, "api")),
+      ...sources(join(root, "packages", "server", "api")),
     ]
       .filter((f) => /\bimportFitFiles\b/.test(readFileSync(f, "utf8")))
       .map((f) => f.slice(root.length + 1).replaceAll("\\", "/"))

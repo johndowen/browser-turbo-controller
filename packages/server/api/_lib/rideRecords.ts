@@ -1,5 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { listRides } from "../../packages/core/src/analysis.js";
+import { listRides } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import type { RideBlobs } from "./rides.js";

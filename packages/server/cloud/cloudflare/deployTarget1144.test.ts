@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const repo = join(import.meta.dirname, "../../../..");
+const ci = readFileSync(join(repo, ".github/workflows/ci.yml"), "utf8");
 
 function job(name: string): string {
   const parts = ci.split(/\n(?= {2}[a-z-]+:\n)/);
@@ -33,14 +35,17 @@ describe("1144 Spotify, Apple Music and error reporting on Cloudflare", () => {
   });
 
   it("1144-S2 cloudflare-test build gets the four VITE variables", () => {
-    const wf = readFileSync(".github/workflows/cloudflare-test.yml", "utf8");
+    const wf = readFileSync(
+      join(repo, ".github/workflows/cloudflare-test.yml"),
+      "utf8",
+    );
     for (const v of buildVars) {
       assert.ok(wf.includes(`${v}: \${{ vars.${v} }}`), v);
     }
   });
 
   it("1144-S3 switching-cloud doc lists the variables and the Spotify redirect URI", () => {
-    const doc = readFileSync("docs/switching-cloud.md", "utf8");
+    const doc = readFileSync(join(repo, "docs/switching-cloud.md"), "utf8");
     for (const v of buildVars) assert.ok(doc.includes(`\`${v}\``), v);
     assert.ok(doc.includes("<address>/spotify-callback.html"));
     assert.match(doc, /redirect URI/);

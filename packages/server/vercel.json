@@ -3,7 +3,7 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter web build",
-  "outputDirectory": "packages/web/dist",
+  "outputDirectory": "../web/dist",
   "rewrites": [
     {
       "source": "/((?!api/).*)",

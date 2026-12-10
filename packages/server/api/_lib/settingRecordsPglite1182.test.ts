@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import type { Auth } from "./auth.js";
@@ -94,7 +95,12 @@ test("1182-S5 the PGlite tests run and pass without DATABASE_URL or CLERK_SECRET
       "--test-name-pattern=1182-S[123]",
       "api/_lib/settingRecordsPglite1182.test.ts",
     ],
-    { env, encoding: "utf8", timeout: 50_000 },
+    {
+      env,
+      cwd: join(import.meta.dirname, "../.."),
+      encoding: "utf8",
+      timeout: 50_000,
+    },
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /# pass 3\b/);

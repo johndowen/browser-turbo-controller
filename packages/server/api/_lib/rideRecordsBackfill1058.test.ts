@@ -6,7 +6,7 @@ import {
   memoryRideFileStore,
   Ride,
   simulatedTurbo,
-} from "../../packages/core/src/index.js";
+} from "../../../core/src/index.js";
 import type { Auth } from "./auth.js";
 import {
   handleRideRecords,

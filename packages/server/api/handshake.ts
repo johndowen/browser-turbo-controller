@@ -1,8 +1,5 @@
+import { handleHandshake, type MessageStore } from "@turbo/core";
 import { getCache } from "@vercel/functions";
-import {
-  handleHandshake,
-  type MessageStore,
-} from "../packages/core/src/handshake.js";
 
 const runtimeCacheStore = (): MessageStore => {
   const cache = getCache();

@@ -100,11 +100,13 @@ jobs:
           pnpm dlx vercel@latest env rm TOKEN_KEYS production --yes --token="$VERCEL_TOKEN" || true
           printf '%s' "$TOKEN_KEYS" | pnpm dlx vercel@latest env add TOKEN_KEYS production --token="$VERCEL_TOKEN"
       - run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+        working-directory: packages/server
       - run: pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+        working-directory: packages/server
       - uses: actions/upload-artifact@v7
         with:
           name: vercel-output
-          path: .vercel/output
+          path: packages/server/.vercel/output
           include-hidden-files: true
           retention-days: 1
 
@@ -163,14 +165,14 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: vercel-output
-          path: .vercel/output
+          path: packages/server/.vercel/output
       - name: Upload source maps to Sentry, then remove them from the deploy
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: |
-          out=.vercel/output/static
+          out=packages/server/.vercel/output/static
           if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
             echo "Sentry source map upload skipped: SENTRY_AUTH_TOKEN (production secret), SENTRY_ORG or SENTRY_PROJECT (production variables) is not set."
           else
@@ -180,6 +182,7 @@ jobs:
           find "$out" -name '*.map' -delete
           if find "$out" -name '*.map' | grep -q .; then echo "source maps remain in $out"; exit 1; fi
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        working-directory: packages/server
 
   cloudflare:
     name: Cloudflare production
@@ -209,7 +212,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter "web..." --filter deploy
+      - run: pnpm install --frozen-lockfile --filter "web..." --filter deploy --filter "server..."
       - run: pnpm --filter web build
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
@@ -217,12 +220,12 @@ jobs:
           VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
       - name: Deploy the Worker
-        run: packages/deploy/node_modules/.bin/wrangler deploy --config cloud/cloudflare/wrangler.toml
+        run: packages/deploy/node_modules/.bin/wrangler deploy --config packages/server/cloud/cloudflare/wrangler.toml
       - name: Set the Worker secrets
         run: |
-          printf '%s' "$DATABASE_URL" | packages/deploy/node_modules/.bin/wrangler secret put DATABASE_URL --config cloud/cloudflare/wrangler.toml
-          printf '%s' "$CLERK_SECRET_KEY" | packages/deploy/node_modules/.bin/wrangler secret put CLERK_SECRET_KEY --config cloud/cloudflare/wrangler.toml
-          printf '%s' "$TOKEN_KEYS" | packages/deploy/node_modules/.bin/wrangler secret put TOKEN_KEYS --config cloud/cloudflare/wrangler.toml
+          printf '%s' "$DATABASE_URL" | packages/deploy/node_modules/.bin/wrangler secret put DATABASE_URL --config packages/server/cloud/cloudflare/wrangler.toml
+          printf '%s' "$CLERK_SECRET_KEY" | packages/deploy/node_modules/.bin/wrangler secret put CLERK_SECRET_KEY --config packages/server/cloud/cloudflare/wrangler.toml
+          printf '%s' "$TOKEN_KEYS" | packages/deploy/node_modules/.bin/wrangler secret put TOKEN_KEYS --config packages/server/cloud/cloudflare/wrangler.toml
         env:
           DATABASE_URL: ${{ secrets.CLOUDFLARE_DATABASE_URL }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}

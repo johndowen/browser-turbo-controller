@@ -25,7 +25,7 @@ it("1109-S2 removed routes are gone and every called or cron route keeps its fil
     assert.equal(existsSync(join(root, "api", `${gone}.ts`)), false);
   }
   const names = new Set<string>();
-  for (const f of sourceFiles(join(root, "packages", "web", "src"))) {
+  for (const f of sourceFiles(join(root, "..", "web", "src"))) {
     for (const m of readFileSync(f, "utf8").matchAll(
       /(?<![./a-z])\/api\/([a-z][a-z-]*)/g,
     )) {
