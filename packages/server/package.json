@@ -18,5 +18,8 @@
     "@electric-sql/pglite": "^0.6.3",
     "@vercel/node": "^31.0.0",
     "typescript": "^7.0.2"
+  },
+  "exports": {
+    "./api/_lib/*.js": "./api/_lib/*.ts"
   }
 }

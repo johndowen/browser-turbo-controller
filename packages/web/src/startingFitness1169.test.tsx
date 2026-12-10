@@ -1,11 +1,11 @@
 import "fake-indexeddb/auto";
 import { QueryClient } from "@tanstack/react-query";
 import { Library, memoryLibraryStore } from "@turbo/core";
-import { expect, it } from "vitest";
 import {
   handleSettingRecords,
   type SettingRecordRow,
-} from "../../../api/_lib/settingRecords.js";
+} from "server/api/_lib/settingRecords.js";
+import { expect, it } from "vitest";
 
 const mod = await import("./accountSettings.js").catch(() => undefined);
 

@@ -17,9 +17,11 @@ const sourceFiles = (dir: string): string[] =>
   });
 
 it("980-S1 the old Ride sync and the /api/rides endpoint no longer exist", () => {
-  expect(existsSync(join(root, "api", "rides.ts"))).toBe(false);
+  expect(existsSync(join(root, "packages", "server", "api", "rides.ts"))).toBe(
+    false,
+  );
   const code = [
-    ...sourceFiles(join(root, "api")),
+    ...sourceFiles(join(root, "packages", "server", "api")),
     ...sourceFiles(join(root, "packages")),
   ]
     .map((f) => readFileSync(f, "utf8"))
