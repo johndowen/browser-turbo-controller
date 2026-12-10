@@ -258,6 +258,38 @@ test("dragging the Move controls handle to the top docks the bar there, wherever
   await expect(bar).toHaveClass(/control-bar--top/);
 });
 
+test("the Laps card hides and shows with the keyboard and keeps its state across Lap changes", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  const laps = page.getByRole("region", { name: "Laps", exact: true });
+  await expect(laps.getByText("3 Laps", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await laps.getByRole("button", { name: "Show 3 laps" }).click();
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Laps" }).locator('[aria-current="step"]'),
+  ).toContainText("Warmup");
+  await expect(
+    page
+      .getByRole("table", { name: "Laps" })
+      .locator('[aria-current="step"] td')
+      .nth(4),
+  ).toHaveText("–");
+  await laps.getByRole("button", { name: "Hide" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("3 Laps", { exact: true })).toBeVisible();
+  await expect(laps.getByText(/\d+:\d\d left/)).toHaveCount(0);
+  await startPedalling(page);
+  await page.clock.fastForward("20:00");
+  await expect(page.getByRole("table", { name: "Laps" })).toHaveCount(0);
+  await expect(laps.getByText("3 Laps", { exact: true })).toBeVisible();
+  await laps.getByRole("button", { name: "Show 3 laps" }).focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("table", { name: "Laps" })).toBeVisible();
+});
+
 test("Ride messages sit in one place: confirmations go away, problems stay and say what to do", async ({
   page,
 }) => {
