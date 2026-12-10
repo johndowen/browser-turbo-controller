@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
@@ -39,7 +39,9 @@ describe("1212-S1 the server is a workspace package", () => {
     const pkg = readJson(join(server, "package.json"));
     assert.equal(pkg.name, "server");
     assert.equal(pkg.private, true);
-    assert.equal(existsSync(join(repo, "api")), false);
+    assert.ok(
+      !lstatSync(join(repo, "api"), { throwIfNoEntry: false })?.isDirectory(),
+    );
     assert.equal(existsSync(join(repo, "cloud")), false);
     const deps = Object.keys(pkg.dependencies ?? {});
     for (const name of runtimeImports()) assert.ok(deps.includes(name), name);

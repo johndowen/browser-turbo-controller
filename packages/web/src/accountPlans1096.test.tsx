@@ -4,7 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import {
   handlePlanRecords,
   type PlanRecordRow,
-} from "../../server/api/_lib/planRecords.js";
+} from "../../../api/_lib/planRecords.js";
 import { startBlocker } from "./PreRide.js";
 
 const mod = await import("./accountPlans.js").catch(() => undefined);

@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import {
   handleSettingRecords,
   type SettingRecordRow,
-} from "../../server/api/_lib/settingRecords.js";
+} from "../../../api/_lib/settingRecords.js";
 
 const mod = await import("./settingsSync.js");
 
