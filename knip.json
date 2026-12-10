@@ -23,6 +23,9 @@
       "entry": ["src/index.ts", "src/recordedBytes.ts", "src/**/*.test.ts"],
       "project": ["src/**/*.ts"]
     },
+    "packages/deploy": {
+      "ignoreDependencies": ["wrangler"]
+    },
     "packages/web": {
       "entry": ["src/main.tsx", "pwa.ts", "src/**/*.test.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx}", "pwa.ts"]
