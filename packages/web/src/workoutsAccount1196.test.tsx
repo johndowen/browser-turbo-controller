@@ -584,3 +584,9 @@ it("1196-S16 an account-only Workout has no Delete, a device one does", async ()
     }),
   ).toContain("Delete");
 });
+
+it("1196-S17 the existing calendar tests' starting state still lists the device Workout once", async () => {
+  account = [];
+  const lib = await libraryWith([LOCAL]);
+  expect(count(editorFor(lib, []), ">Local One<")).toBe(1);
+});
