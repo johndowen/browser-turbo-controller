@@ -47,13 +47,6 @@ describe("1217-S2 / S6 audit exceptions", () => {
     const s = JSON.parse(read("factory.settings.json"));
     assert.match(JSON.stringify(s.audit?.exceptions), /audit-exceptions\.json/);
   });
-  it("1217-S6 every entry has advisory, expires and ticket", () => {
-    for (const e of list) {
-      assert.ok(e.advisory);
-      assert.match(e.expires, /^\d{4}-\d{2}-\d{2}$/);
-      assert.ok(e.ticket);
-    }
-  });
 });
 
 describe("1217-S4 / S5 wiring", () => {

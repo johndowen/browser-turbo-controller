@@ -30,7 +30,7 @@
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e && pnpm typecheck:api",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm dead-code && pnpm test:coverage",
     "test:api": "tsx --test \"api/**/*.test.ts\" \"cloud/**/*.test.ts\"",
-    "test:factory": "tsx --test scripts/ci/auditExceptions.test.mjs scripts/checks/factoryReach.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs api/_lib/me.test.ts api/_lib/settings.test.ts api/_lib/workouts.test.ts api/_lib/plans.test.ts api/_lib/rides.test.ts api/_lib/account.test.ts api/_lib/tokenCrypto.test.ts api/_lib/coreBoundary.test.ts",
+    "test:factory": "tsx --test scripts/ci/auditExceptions.test.mjs scripts/ci/auditExceptionEntries.test.mjs scripts/checks/factoryReach.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs api/_lib/me.test.ts api/_lib/settings.test.ts api/_lib/workouts.test.ts api/_lib/plans.test.ts api/_lib/rides.test.ts api/_lib/account.test.ts api/_lib/tokenCrypto.test.ts api/_lib/coreBoundary.test.ts",
     "dead-code": "factory dead-code",
     "ci:all": "factory ci",
     "coach-clips": "tsx scripts/coach-clips/generate.mjs",
