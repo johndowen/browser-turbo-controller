@@ -15,6 +15,7 @@ import {
   workoutType,
 } from "@turbo/core";
 import { useState } from "react";
+import { mergeWorkouts } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
@@ -150,8 +151,10 @@ export function WorkoutPicker({
   ftp,
   initialQuery = "",
   initialSource = "all",
+  accountWorkouts = [],
   onPick,
 }: {
+  accountWorkouts?: readonly StoredWorkout[];
   library: Library;
   ftp: number | null;
   initialQuery?: string;
@@ -175,7 +178,7 @@ export function WorkoutPicker({
         }))),
     ...(source === "starter"
       ? []
-      : library.workouts.map((w) => ({
+      : mergeWorkouts(library.workouts, accountWorkouts).map((w) => ({
           key: `saved:${w.id}`,
           name: w.name,
           text: w.text,
@@ -296,6 +299,7 @@ export function WorkoutsScreen({
         startNew={view.isNew}
         onBack={list}
         saveNote={saveNote}
+        accountWorkouts={accountWorkouts}
         {...(onSaved ? { onSaved } : {})}
       />
     );
@@ -442,7 +446,7 @@ export function WorkoutsScreen({
   const needle = query.trim().toLowerCase();
   const zonesInUse = new Set([
     ...STARTER_WORKOUTS.map((w) => w.type),
-    ...library.workouts.map(
+    ...mergeWorkouts(library.workouts, accountWorkouts).map(
       (w) => mainZone(w.text, ftp, thresholdHeartRate)?.id,
     ),
   ]);
@@ -459,10 +463,7 @@ export function WorkoutsScreen({
         }))),
     ...(source === "starter"
       ? []
-      : [
-          ...library.workouts,
-          ...accountWorkouts.filter((a) => !library.find(a.id)),
-        ].map((w) => ({
+      : mergeWorkouts(library.workouts, accountWorkouts).map((w) => ({
           key: `saved:${w.id}`,
           view: { kind: "detail", source: "saved", id: w.id } as const,
           name: w.name,
