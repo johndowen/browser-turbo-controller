@@ -14,6 +14,7 @@ import {
   devicePortProblems,
 } from "./coreBoundaries.mjs";
 import { dataLayerProblems } from "./dataLayer.mjs";
+import { deployInstallProblems, WORKFLOWS } from "./deployInstall.mjs";
 import {
   avoidTerms,
   glossaryProblems,
@@ -151,6 +152,10 @@ export const projectChecks = [
           .filter((f) => /\/src\/.*\.tsx?$/.test(f))
           .map((f) => [f, ctx.read(f)]),
       ),
+  },
+  {
+    name: "deploy-install",
+    run: (ctx) => deployInstallProblems(WORKFLOWS.map((f) => [f, ctx.read(f)])),
   },
   {
     name: "page-reload",
