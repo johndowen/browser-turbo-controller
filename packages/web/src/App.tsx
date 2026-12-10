@@ -128,6 +128,18 @@ function justFinishedId(state: unknown): string | undefined {
     : undefined;
 }
 
+function LoadingScreen({ screen }: { screen: Screen }) {
+  if (screen !== "calendar") return <p>Loading…</p>;
+  return (
+    <section className="calendar">
+      <ScreenHeader title="Calendar" />
+      <p role="status" className="calendar-loading">
+        Loading your Rides…
+      </p>
+    </section>
+  );
+}
+
 export function App() {
   const queryClient = useQueryClient();
   const [storedLibrary, setLibrary] = useState<Library | null>(null);
@@ -640,15 +652,8 @@ export function App() {
               </>
             ) : null}
           </div>
-        ) : error ? null : screen === "calendar" ? (
-          <section className="calendar">
-            <ScreenHeader title="Calendar" />
-            <p role="status" className="calendar-loading">
-              Loading your Rides…
-            </p>
-          </section>
-        ) : (
-          <p>Loading…</p>
+        ) : error ? null : (
+          <LoadingScreen screen={screen} />
         )}
         {library && !riding && onboarding ? (
           <OnboardingDialog
