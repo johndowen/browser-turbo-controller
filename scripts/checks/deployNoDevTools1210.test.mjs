@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { deployInstallProblems } from "./deployInstall.mjs";
@@ -256,6 +257,15 @@ describe("1210-S8 a deploy job of a downloaded artifact", () => {
       ],
     ]);
     assert.deepEqual(p, []);
+    const bare = deployInstallProblems([
+      [
+        "sample.yml",
+        sample(
+          `      - run: npm install wrangler@4.171.1\n      - run: wrangler deploy --config x.toml --no-bundle dist/worker.js\n`,
+        ),
+      ],
+    ]);
+    assert.ok(bare.some((x) => x.includes("Sample deploy")));
   });
 });
 
@@ -392,6 +402,8 @@ describe("1210-S15 the server deploy-target tests", () => {
       );
       assert.match(t, /Cloudflare production build/);
     }
+    assert.match(ci, /^ {4}name: Cloudflare production build$/m);
+    assert.match(ci, /^ {4}name: Cloudflare production$/m);
     const t = readFileSync(
       "packages/server/cloud/cloudflare/deployTarget1141.test.ts",
       "utf8",
@@ -411,5 +423,26 @@ describe("1210-S16 the root package.json", () => {
     );
     for (const s of ["factory", "check:repo", "dead-code"])
       assert.match(pkg.scripts[s], /factory/);
+  });
+});
+
+describe("1210-S17 other tests stay green", () => {
+  it("1210-S17 workerRoutes1137, factoryReach and portRemoved pass", () => {
+    const node = spawnSync(
+      process.execPath,
+      [
+        "--test",
+        "scripts/checks/factoryReach.test.mjs",
+        "scripts/checks/portRemoved.test.mjs",
+      ],
+      { encoding: "utf8", timeout: 25000 },
+    );
+    assert.equal(node.status, 0, node.stdout + node.stderr);
+    const vt = spawnSync(
+      "pnpm",
+      ["exec", "tsx", "--test", "cloud/cloudflare/workerRoutes1137.test.ts"],
+      { encoding: "utf8", timeout: 30000, cwd: "packages/server" },
+    );
+    assert.equal(vt.status, 0, vt.stdout + vt.stderr);
   });
 });
