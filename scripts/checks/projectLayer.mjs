@@ -21,12 +21,18 @@ import {
   spacingProblems,
   spacingTokens,
 } from "./glossaryChecks.mjs";
+import {
+  reloadBaselineText,
+  reloadFindings,
+  reloadProblems,
+} from "./reloadRule.mjs";
 import { storageDocProblems } from "./storageRules.mjs";
 import { ellipsisProblems, motionProblems } from "./uiRules.mjs";
 
 const webSrc = "packages/web/src";
 const BASELINE = "scripts/checks/glossary-baseline.txt";
 const UNSAFE_BASELINE = "scripts/checks/unsafe-baseline.txt";
+const RELOAD_BASELINE = "scripts/checks/reload-baseline.txt";
 const LEDGER = "scripts/checks/guardrails.json";
 
 export function glossaryFound(ctx) {
@@ -136,6 +142,17 @@ export const projectChecks = [
       ),
   },
   {
+    name: "page-reload",
+    run: (ctx) =>
+      reloadProblems(
+        ctx
+          .list("e2e")
+          .filter((f) => /\.ts$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+        ctx.read(RELOAD_BASELINE),
+      ),
+  },
+  {
     name: "platforms",
     run: (ctx) =>
       platformProblems(
@@ -153,6 +170,13 @@ export const ledgerCheckNames = [
 ];
 
 export const writers = {
+  "--write-reload-baseline": (ctx) =>
+    reloadBaselineText(
+      ctx
+        .list("e2e")
+        .filter((f) => /\.ts$/.test(f))
+        .flatMap((f) => reloadFindings(f, ctx.read(f))),
+    ),
   "--write-baseline": (ctx) =>
     glossaryFound(ctx)
       .map((p) => p.key)

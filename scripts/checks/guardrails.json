@@ -12,7 +12,7 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
-    "name": "Text uses the single character … never three dots",
+    "name": "Text uses the single character \u2026 never three dots",
     "kind": "mechanical",
     "check": "ellipsis",
     "incident": "#1083 (Web Interface Guidelines)"
@@ -158,5 +158,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#562: picomatch GHSA-fc5q-39xc-vjpf has no fix and blocked every deploy; exception in scripts/ci/audit-exceptions.json expires 2026-12-15, tested by scripts/ci/auditExceptions.test.mjs"
+  },
+  {
+    "name": "A new e2e page.reload() is blocked unless the test title says 'after a reload'",
+    "kind": "mechanical",
+    "check": "page-reload",
+    "incident": "#1184 (tested in scripts/checks/reloadRule.test.mjs)"
   }
 ]
