@@ -184,22 +184,17 @@ jobs:
       - run: pnpm dlx vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
         working-directory: packages/server
 
-  cloudflare:
-    name: Cloudflare production
+  cloudflare-build:
+    name: Cloudflare production build
     needs: checks
     if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.checks.result != 'failure' && needs.checks.result != 'cancelled' && vars.DEPLOY_TARGET == 'cloudflare' }}
     runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     environment: production
-    concurrency:
-      group: production-deploy
-      cancel-in-progress: false
     permissions:
       contents: read
     env:
       COMMIT: ${{ needs.checks.outputs.sha || inputs.sha }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -212,24 +207,96 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter "web..." --filter deploy --filter "server..."
+      - name: Allow installs of the factory package
+        env:
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          printf '%s\n' '@johndowen:registry=https://npm.pkg.github.com' "//npm.pkg.github.com/:_authToken=$FACTORY_PACKAGES_TOKEN" >> "$HOME/.npmrc"
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web build
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
           VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
           VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      - name: Bundle the Worker without deploying it
+        run: packages/deploy/node_modules/.bin/wrangler deploy --dry-run --outdir worker-bundle --config packages/server/cloud/cloudflare/wrangler.toml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cloudflare-output
+          path: |
+            packages/web/dist
+            worker-bundle
+            packages/server/cloud/cloudflare/wrangler.toml
+          retention-days: 1
+
+  cloudflare:
+    name: Cloudflare production
+    needs: [checks, cloudflare-build]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && needs.checks.result != 'failure' && needs.checks.result != 'cancelled' && vars.DEPLOY_TARGET == 'cloudflare' }}
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: cloudflare-output
+          path: .
+      - name: Check the downloaded files
+        run: test -d packages/web/dist && test -f packages/server/cloud/cloudflare/wrangler.toml && test -f worker-bundle/worker.js
+      - name: Install wrangler only
+        run: npm install --prefix "$RUNNER_TEMP/wrangler" wrangler@4.171.1
       - name: Deploy the Worker
-        run: packages/deploy/node_modules/.bin/wrangler deploy --config packages/server/cloud/cloudflare/wrangler.toml
+        run: $RUNNER_TEMP/wrangler/node_modules/.bin/wrangler deploy --config packages/server/cloud/cloudflare/wrangler.toml --no-bundle worker-bundle/worker.js
       - name: Set the Worker secrets
         run: |
-          printf '%s' "$DATABASE_URL" | packages/deploy/node_modules/.bin/wrangler secret put DATABASE_URL --config packages/server/cloud/cloudflare/wrangler.toml
-          printf '%s' "$CLERK_SECRET_KEY" | packages/deploy/node_modules/.bin/wrangler secret put CLERK_SECRET_KEY --config packages/server/cloud/cloudflare/wrangler.toml
-          printf '%s' "$TOKEN_KEYS" | packages/deploy/node_modules/.bin/wrangler secret put TOKEN_KEYS --config packages/server/cloud/cloudflare/wrangler.toml
+          printf '%s' "$DATABASE_URL" | $RUNNER_TEMP/wrangler/node_modules/.bin/wrangler secret put DATABASE_URL --config packages/server/cloud/cloudflare/wrangler.toml
+          printf '%s' "$CLERK_SECRET_KEY" | $RUNNER_TEMP/wrangler/node_modules/.bin/wrangler secret put CLERK_SECRET_KEY --config packages/server/cloud/cloudflare/wrangler.toml
+          printf '%s' "$TOKEN_KEYS" | $RUNNER_TEMP/wrangler/node_modules/.bin/wrangler secret put TOKEN_KEYS --config packages/server/cloud/cloudflare/wrangler.toml
         env:
           DATABASE_URL: ${{ secrets.CLOUDFLARE_DATABASE_URL }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           TOKEN_KEYS: ${{ secrets.TOKEN_KEYS }}
+
+  cloudflare-bundle-check:
+    name: Cloudflare bundle check
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Allow installs of the factory package
+        env:
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          printf '%s\n' '@johndowen:registry=https://npm.pkg.github.com' "//npm.pkg.github.com/:_authToken=$FACTORY_PACKAGES_TOKEN" >> "$HOME/.npmrc"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
+          VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      - name: Bundle the Worker without deploying it
+        run: packages/deploy/node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-bundle" --config packages/server/cloud/cloudflare/wrangler.toml
 
   smoke:
     name: Smoke check

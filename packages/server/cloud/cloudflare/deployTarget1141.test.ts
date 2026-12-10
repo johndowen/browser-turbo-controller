@@ -24,25 +24,29 @@ describe("1141 one variable chooses the cloud", () => {
     const build = ifLine(job("Vercel production build"));
     const deploy = ifLine(job("Vercel production"));
     const cf = ifLine(job("Cloudflare production"));
+    const cfBuild = ifLine(job("Cloudflare production build"));
     for (const l of [build, deploy]) {
       assert.ok(l.includes(base), l);
       assert.match(l, /vars\.DEPLOY_TARGET == ''/);
       assert.match(l, /vars\.DEPLOY_TARGET == 'vercel'/);
     }
-    assert.ok(cf.includes(base), cf);
-    assert.match(cf, /vars\.DEPLOY_TARGET == 'cloudflare'/);
-    assert.doesNotMatch(cf, /DEPLOY_TARGET == 'vercel'/);
+    for (const l of [cf, cfBuild]) {
+      assert.ok(l.includes(base), l);
+      assert.match(l, /vars\.DEPLOY_TARGET == 'cloudflare'/);
+      assert.doesNotMatch(l, /DEPLOY_TARGET == 'vercel'/);
+    }
   });
 
   it("1141-S2 Cloudflare job deploys the Worker with its secrets", () => {
     const cf = job("Cloudflare production");
+    const cfBuild = job("Cloudflare production build");
     assert.match(
-      cf,
+      cfBuild,
       /actions\/checkout@v7[\s\S]*ref: \$\{\{ needs\.checks\.outputs\.sha \|\| inputs\.sha \}\}/,
     );
-    assert.match(cf, /merge-base --is-ancestor "\$COMMIT" origin\/main/);
+    assert.match(cfBuild, /merge-base --is-ancestor "\$COMMIT" origin\/main/);
     assert.match(
-      cf,
+      cfBuild,
       /VITE_CLERK_PUBLISHABLE_KEY: \$\{\{ vars\.VITE_CLERK_PUBLISHABLE_KEY \}\}/,
     );
     assert.match(
