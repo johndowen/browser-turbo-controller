@@ -48,7 +48,6 @@ export const loadAuth = (): Promise<AuthClient> => {
   return made;
 };
 
-/** Test-only: forget the shared client and optionally swap the loader. */
 export const resetAuthForTests = (loader?: () => Promise<AuthClient>): void => {
   shared = null;
   build = loader ?? buildAuth;
