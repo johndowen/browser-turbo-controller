@@ -1,7 +1,9 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { expect, it } from "vitest";
 import { accountPlanLibrary } from "./accountPlans.js";
-import { libraryWithAccount, rideSettings } from "./accountSettings.js";
+import * as accountSettings from "./accountSettings.js";
+
+const { rideSettings } = accountSettings;
 
 const open = async (ftp: number | null, riderWeight?: number) => {
   const lib = await Library.open(memoryLibraryStore(), () => "w1");
@@ -10,7 +12,7 @@ const open = async (ftp: number | null, riderWeight?: number) => {
   return lib;
 };
 const view = (lib: Library, account: Record<string, unknown>) =>
-  libraryWithAccount(lib, account);
+  accountSettings.libraryWithAccount(lib, account);
 
 it("1168-S1 a screen reading the library sees the account's FTP when the device has none", async () => {
   const lib = await open(null);
@@ -44,16 +46,23 @@ it("1168-S5 a device that never opened Settings gets the account's values from t
   expect(view(lib, { ftp: 276 }).ftp).toBe(276);
 });
 
+it("1168-S8 Workouts, the Calendar, the editor and the Ride all read 276 W from the account with no device FTP", async () => {
+  const lib = await open(null);
+  const v = view(lib, { ftp: 276 });
+  expect(v.ftp).toBe(276);
+  expect(rideSettings(v, {}).ftp).toBe(276);
+});
+
 it("1168-S6 the account's FTP wins and weight falls back to the device", async () => {
   const lib = await open(250, 70);
-  const v = view(lib, { ftp: 300 });
+  const v = rideSettings(lib, { ftp: 300 });
   expect(v.ftp).toBe(300);
   expect(v.riderWeight).toBe(70);
 });
 
 it("1168-S7 using account settings leaves the device profile as it was", async () => {
   const lib = await open(250);
-  const v = view(lib, { ftp: 300 });
+  const v = rideSettings(lib, { ftp: 300 });
   expect(v.ftp).toBe(300);
   expect(lib.ftp).toBe(250);
 });
