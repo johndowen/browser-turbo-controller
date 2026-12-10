@@ -9,8 +9,10 @@ import {
   type Library,
   type SettingKey,
   type SettingValues,
+  type StartingForm,
   SYNCED_SETTINGS,
 } from "@turbo/core";
+import { refreshAnswers } from "./accountAnswers.js";
 import { readAnswer } from "./accountCache.js";
 
 const ENDPOINT = "/api/records-settings";
@@ -22,6 +24,7 @@ export const ACCOUNT_SETTINGS = [
   "wPrime",
   "riderWeight",
   "thresholdHeartRate",
+  "startingForm",
 ] as const satisfies readonly SettingKey[];
 
 const isKey = (k: unknown): k is SettingKey =>
@@ -92,7 +95,10 @@ export function saveSettingOptions(
       });
       if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+    onSuccess: (_data: unknown, change: SettingSave) => {
+      if (change.key === "startingForm") refreshAnswers(client);
+      return client.invalidateQueries({ queryKey: SETTINGS_KEY });
+    },
   };
 }
 
@@ -131,7 +137,10 @@ export function useSaveSetting(token: (() => Promise<string | null>) | null) {
       if (!t) throw new Error("Sign in required.");
       await saveSettingOptions(client, fetch, t).mutationFn(change);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+    onSuccess: (_data: unknown, change: SettingSave) => {
+      if (change.key === "startingForm") refreshAnswers(client);
+      return client.invalidateQueries({ queryKey: SETTINGS_KEY });
+    },
   });
 }
 
@@ -142,6 +151,21 @@ export function useCachedSettings(): SettingValues {
       enabled: false,
     }).data ?? {}
   );
+}
+
+export function accountStartingForm(
+  account: SettingValues,
+): StartingForm | null {
+  const v = account.startingForm;
+  if (typeof v !== "object" || v === null) return null;
+  const { fitness, fatigue, asOf } = Object.fromEntries(Object.entries(v));
+  return typeof fitness === "number" &&
+    Number.isFinite(fitness) &&
+    typeof fatigue === "number" &&
+    Number.isFinite(fatigue) &&
+    typeof asOf === "string"
+    ? { fitness, fatigue, asOf }
+    : null;
 }
 
 export function libraryWithAccount(
@@ -155,6 +179,8 @@ export function libraryWithAccount(
       if (key === "wPrime") return merged.wPrime;
       if (key === "riderWeight") return merged.riderWeight;
       if (key === "thresholdHeartRate") return merged.thresholdHeartRate;
+      if (key === "startingForm")
+        return accountStartingForm(account) ?? target.startingForm;
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
     },

@@ -12,6 +12,7 @@ import {
   neonRideRecordsDb,
   neonRidesDb,
   neonSettingRecordsDb,
+  neonSettingsDb,
   neonWorkoutRecordsDb,
   neonWorkoutsDb,
 } from "../../api/_lib/db.js";
@@ -184,6 +185,8 @@ const routes: Record<
         daily: neonDailyFitnessDb(databaseUrl),
         rides: neonRideRecordsDb(databaseUrl),
         plans: neonPlanRecordsDb(databaseUrl),
+        settings: neonSettingRecordsDb(databaseUrl),
+        legacySettings: neonSettingsDb(databaseUrl),
       },
     );
     return json(status, body);
