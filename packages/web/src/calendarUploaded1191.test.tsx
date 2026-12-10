@@ -33,7 +33,6 @@ import * as authModule from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
 
-// A tiny fake DOM so React can render in tests without a browser.
 class FakeNode {
   childNodes: FakeNode[] = [];
   parentNode: FakeNode | null = null;

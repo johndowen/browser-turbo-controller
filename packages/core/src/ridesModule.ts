@@ -196,11 +196,9 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         uploaded.set(id, (await options.files.read(id)).length);
         confirmedNow.push(id);
       }
-      for (const id of confirmedNow)
-        times.set(
-          (options.localId ?? ((x) => x))(id),
-          (options.now ?? Date.now)(),
-        );
+      const localId = options.localId ?? ((id: string) => id);
+      const now = options.now ?? Date.now;
+      for (const id of confirmedNow) times.set(localId(id), now());
       await remember();
       if (confirmedNow.length > 0)
         await options.device.outbox.save(
