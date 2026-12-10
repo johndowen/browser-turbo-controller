@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import type { Auth } from "./auth.js";
@@ -76,4 +77,27 @@ test("1182-S4 neonSettingRecordsDb builds the store over the injected neon", asy
   await db.put("u1", { key: "ftp", value: "1", at: 1 }).catch(() => {});
   assert.deepEqual(rows, [{ key: "ftp", value: "276", at: 1000 }]);
   assert.ok(calls.some((c) => c.text.startsWith("insert")));
+});
+
+test("1182-S5 the PGlite tests run and pass without DATABASE_URL or CLERK_SECRET_KEY", () => {
+  const env = { ...process.env };
+  delete env.DATABASE_URL;
+  delete env.CLERK_SECRET_KEY;
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "tsx",
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=1182-S[123]",
+      "api/_lib/settingRecordsPglite1182.test.ts",
+    ],
+    { env, encoding: "utf8", timeout: 50_000 },
+  );
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /# pass 3\b/);
+  assert.match(r.stdout, /# skipped 0\b/);
+  assert.match(r.stdout, /# fail 0\b/);
 });
