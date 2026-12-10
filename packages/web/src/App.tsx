@@ -95,8 +95,8 @@ import {
 import { storageWarning } from "./storageWarning.js";
 import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
+import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
-import { applyTimerSize, readTimerSize } from "./timerSize.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
 import {
@@ -386,7 +386,7 @@ export function App() {
   };
 
   useEffect(() => {
-    applyTimerSize(readTimerSize());
+    applyTextSize(readTextSize());
   }, []);
 
   const theme = library?.theme;
