@@ -14,7 +14,8 @@ import {
   devicePortProblems,
 } from "./coreBoundaries.mjs";
 import { dataLayerProblems } from "./dataLayer.mjs";
-import { deployInstallProblems, WORKFLOWS } from "./deployInstall.mjs";
+import { deployInstallProblems } from "./deployInstall.mjs";
+import { devToolsInDependenciesProblems } from "./devToolsInDependencies.mjs";
 import {
   avoidTerms,
   glossaryProblems,
@@ -155,7 +156,25 @@ export const projectChecks = [
   },
   {
     name: "deploy-install",
-    run: (ctx) => deployInstallProblems(WORKFLOWS.map((f) => [f, ctx.read(f)])),
+    run: (ctx) =>
+      deployInstallProblems(
+        ctx
+          .list(".github/workflows")
+          .filter((f) => /\.ya?ml$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "dev-tools-in-dependencies",
+    run: (ctx) =>
+      devToolsInDependenciesProblems(
+        [
+          "package.json",
+          ...ctx
+            .list("packages")
+            .filter((f) => /^packages\/[^/]+\/package\.json$/.test(f)),
+        ].map((f) => [f, ctx.read(f)]),
+      ),
   },
   {
     name: "page-reload",

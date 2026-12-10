@@ -28,7 +28,7 @@ const buildVars = [
 
 describe("1144 Spotify, Apple Music and error reporting on Cloudflare", () => {
   it("1144-S1 Cloudflare production build gets the four VITE variables", () => {
-    const cf = job("Cloudflare production");
+    const cf = job("Cloudflare production build");
     for (const v of buildVars) {
       assert.ok(cf.includes(`${v}: \${{ vars.${v} }}`), v);
     }

@@ -172,9 +172,15 @@
     "incident": "#1171 (tested in scripts/checks/riderSettingsRule.test.mjs)"
   },
   {
-    "name": "A deploy job never installs the factory package or reads its token",
+    "name": "A job that deploys the Worker runs no workspace install and names no factory token",
     "kind": "mechanical",
     "check": "deploy-install",
-    "incident": "#1208 (tested in scripts/checks/deployInstall1208.test.mjs)"
+    "incident": "#1208, #1210 (tested in scripts/checks/deployNoDevTools1210.test.mjs)"
+  },
+  {
+    "name": "A package's dependencies hold no dev tool",
+    "kind": "mechanical",
+    "check": "dev-tools-in-dependencies",
+    "incident": "#1210 (tested in scripts/checks/deployNoDevTools1210.test.mjs)"
   }
 ]
