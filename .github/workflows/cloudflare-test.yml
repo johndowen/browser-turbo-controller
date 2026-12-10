@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter "web..." --filter deploy
       - run: pnpm --filter web build
         env:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
@@ -29,12 +29,12 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
       - name: Deploy the Worker
         shell: bash
-        run: pnpm exec wrangler deploy --config cloud/cloudflare/wrangler.toml 2>&1 | tee deploy.log
+        run: packages/deploy/node_modules/.bin/wrangler deploy --config cloud/cloudflare/wrangler.toml 2>&1 | tee deploy.log
       - name: Set the Worker secrets
         run: |
-          printf '%s' "$DATABASE_URL" | pnpm exec wrangler secret put DATABASE_URL --config cloud/cloudflare/wrangler.toml
-          printf '%s' "$CLERK_SECRET_KEY" | pnpm exec wrangler secret put CLERK_SECRET_KEY --config cloud/cloudflare/wrangler.toml
-          if [ -n "$TOKEN_KEYS" ]; then printf '%s' "$TOKEN_KEYS" | pnpm exec wrangler secret put TOKEN_KEYS --config cloud/cloudflare/wrangler.toml; fi
+          printf '%s' "$DATABASE_URL" | packages/deploy/node_modules/.bin/wrangler secret put DATABASE_URL --config cloud/cloudflare/wrangler.toml
+          printf '%s' "$CLERK_SECRET_KEY" | packages/deploy/node_modules/.bin/wrangler secret put CLERK_SECRET_KEY --config cloud/cloudflare/wrangler.toml
+          if [ -n "$TOKEN_KEYS" ]; then printf '%s' "$TOKEN_KEYS" | packages/deploy/node_modules/.bin/wrangler secret put TOKEN_KEYS --config cloud/cloudflare/wrangler.toml; fi
         env:
           DATABASE_URL: ${{ secrets.CLOUDFLARE_DATABASE_URL }}
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
