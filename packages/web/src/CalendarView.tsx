@@ -13,6 +13,7 @@ import {
   type RideFileStore,
   type RideSummary,
   type StartingForm,
+  type StoredWorkout,
   type TrainingWeek,
   trainingCalendar,
   ZONES,
@@ -61,7 +62,9 @@ export function CalendarView({
   uploadTimes,
   downloadRide,
   offlineNote,
+  accountWorkouts,
 }: {
+  accountWorkouts?: readonly StoredWorkout[] | undefined;
   rideFiles: RideFileStore;
   library: Library;
   refreshKey: unknown;
@@ -264,6 +267,7 @@ export function CalendarView({
             key={planKey}
             initialPickDate={planKey > 0 ? (planDate ?? today) : null}
             library={library}
+            {...(accountWorkouts ? { accountWorkouts } : {})}
             rides={rides ?? []}
             start={start}
             onRide={onRidePlan}

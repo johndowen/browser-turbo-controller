@@ -107,3 +107,11 @@ export function useSaveWorkout(token: (() => Promise<string | null>) | null) {
     onSuccess: () => client.invalidateQueries({ queryKey: WORKOUTS_KEY }),
   });
 }
+
+export function mergeWorkouts(
+  device: readonly StoredWorkout[],
+  account: readonly StoredWorkout[],
+): readonly StoredWorkout[] {
+  const ids = new Set(device.map((w) => w.id));
+  return [...device, ...account.filter((a) => !ids.has(a.id))];
+}

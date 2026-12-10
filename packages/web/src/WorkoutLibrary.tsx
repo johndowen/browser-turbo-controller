@@ -13,6 +13,7 @@ import {
   type WorkoutError,
 } from "@turbo/core";
 import { type ChangeEvent, useMemo, useRef, useState } from "react";
+import { mergeWorkouts } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
@@ -54,7 +55,9 @@ export function WorkoutLibrary({
   onBack,
   saveNote = null,
   onSaved,
+  accountWorkouts = [],
 }: {
+  accountWorkouts?: readonly StoredWorkout[];
   saveNote?: string | null;
   onSaved?: (workout: StoredWorkout) => void;
   library: Library;
@@ -66,8 +69,15 @@ export function WorkoutLibrary({
   startNew?: boolean;
   onBack?: () => void;
 }) {
+  const [accountEdits, setAccountEdits] = useState<
+    ReadonlyMap<string, StoredWorkout>
+  >(new Map());
+  const listed = mergeWorkouts(library.workouts, accountWorkouts).map(
+    (w) => accountEdits.get(w.id) ?? w,
+  );
+  const findListed = (id: string) => listed.find((w) => w.id === id);
   const [draft, setDraft] = useState<Draft>(() => {
-    const first = initialId ? library.find(initialId) : library.workouts[0];
+    const first = initialId ? findListed(initialId) : listed[0];
     return first && !startNew ? draftOf(first) : newDraft();
   });
   const [mode, setMode] = useState<BuilderMode>(library.builderMode);
@@ -81,7 +91,8 @@ export function WorkoutLibrary({
   const [notice, setNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const saved = draft.id === null ? undefined : library.find(draft.id);
+  const saved = draft.id === null ? undefined : findListed(draft.id);
+  const onDevice = draft.id !== null && library.find(draft.id) !== undefined;
   const dirty =
     !saved || saved.name !== draft.name || saved.text !== draft.text;
   const changeDraft = (next: Draft) => {
@@ -130,6 +141,17 @@ export function WorkoutLibrary({
   };
 
   const save = async () => {
+    if (draft.id !== null && saved && !onDevice) {
+      const workout = { id: draft.id, name: draft.name, text: draft.text };
+      const result: SaveResult = parseWorkout(workout.text, thresholdHeartRate)
+        .ok
+        ? { ok: true, workout }
+        : { ok: false, errors: [] };
+      if (result.ok)
+        setAccountEdits((m) => new Map(m).set(workout.id, workout));
+      applied(result, "Saved");
+      return;
+    }
     const result =
       draft.id === null || !saved
         ? await library.create(draft.name, draft.text)
@@ -139,8 +161,13 @@ export function WorkoutLibrary({
 
   const duplicate = async () => {
     if (!saved || !(await leave())) return;
-    const copy = await library.duplicate(saved.id);
+    const copy = onDevice
+      ? await library.duplicate(saved.id)
+      : await library
+          .create(`${saved.name} (copy)`, saved.text)
+          .then((r) => (r.ok ? r.workout : null));
     onChange();
+    if (copy && !onDevice) onSaved?.(copy);
     if (copy) show(draftOf(copy), `Duplicated as "${copy.name}"`);
   };
 
@@ -198,7 +225,7 @@ export function WorkoutLibrary({
             onChange={importFile}
           />
         </p>
-        {library.workouts.length === 0 ? (
+        {listed.length === 0 ? (
           <EmptyState
             icon={<Icon name="workouts" />}
             title="No Workouts yet"
@@ -212,7 +239,7 @@ export function WorkoutLibrary({
           </EmptyState>
         ) : null}
         <ul className="wk-items">
-          {library.workouts.map((w) => (
+          {listed.map((w) => (
             <li key={w.id}>
               <Button
                 aria-current={w.id === draft.id ? "true" : undefined}
@@ -277,7 +304,7 @@ export function WorkoutLibrary({
                 >
                   Export
                 </Button>
-                <Button onClick={remove}>Delete</Button>
+                {onDevice ? <Button onClick={remove}>Delete</Button> : null}
                 {ftp === null ? (
                   <Button onClick={onOpenSettings}>
                     Set your FTP in Settings

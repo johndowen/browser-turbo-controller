@@ -13,6 +13,7 @@ import {
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
+import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
@@ -56,6 +57,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   );
   const accountPlans = useAccountPlans(token);
   const savePlan = useSavePlan(token);
+  const accountWorkouts = useSavedWorkouts(token);
   const planLibrary = useMemo(
     () =>
       token && accountPlans
@@ -71,6 +73,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     <CalendarView
       {...props}
       library={planLibrary}
+      accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}

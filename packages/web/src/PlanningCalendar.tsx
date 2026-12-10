@@ -4,6 +4,7 @@ import {
   localDay,
   type PlannedWorkout,
   type RideSummary,
+  type StoredWorkout,
   trainingCalendar,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +35,9 @@ export function PlanningCalendar({
   start,
   onRide,
   onOpenSettings,
+  accountWorkouts = [],
 }: {
+  accountWorkouts?: readonly StoredWorkout[];
   library: Library;
   onChange: () => void;
   today?: string;
@@ -98,6 +101,7 @@ export function PlanningCalendar({
             library={library}
             ftp={library.ftp ?? null}
             initialQuery={initialPickQuery}
+            accountWorkouts={accountWorkouts}
             onPick={(source) => void plan(pickDate, source)}
           />
           <Button onClick={() => setPickDate(null)}>Cancel</Button>
