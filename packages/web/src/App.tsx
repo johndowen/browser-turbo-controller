@@ -14,6 +14,7 @@ import {
 } from "@turbo/core";
 import {
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -28,7 +29,9 @@ import { AccountWorkouts } from "./AccountWorkouts.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
+  libraryWithAccount,
   rideSettings,
+  useAccountSettings,
   useCachedSettings,
 } from "./accountSettings.js";
 import {
@@ -122,8 +125,24 @@ function justFinishedId(state: unknown): string | undefined {
 }
 
 export function App() {
-  const [library, setLibrary] = useState<Library | null>(null);
+  const [storedLibrary, setLibrary] = useState<Library | null>(null);
+  const [who, setWho] = useState<string | null>(null);
   const cachedAccountSettings = useCachedSettings();
+  useAccountSettings(
+    who === null
+      ? null
+      : async () => {
+          const auth = await loadAuth();
+          return auth.token();
+        },
+  );
+  const library = useMemo(
+    () =>
+      storedLibrary
+        ? libraryWithAccount(storedLibrary, cachedAccountSettings)
+        : null,
+    [storedLibrary, cachedAccountSettings],
+  );
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
@@ -446,7 +465,6 @@ export function App() {
   let sidebarCurrent: Screen | null = screen;
   if (riding) sidebarCurrent = null;
 
-  const [who, setWho] = useState<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read after any refresh or screen change
   useEffect(() => {
     if (!accountEnabled()) return setWho(null);
