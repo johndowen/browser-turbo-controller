@@ -9,6 +9,7 @@ import {
   type RideFileStore,
 } from "@turbo/core";
 import { useState } from "react";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { deleteRideThroughRides } from "./ridesSync.js";
@@ -33,6 +34,7 @@ export function OutdoorRidePanel({
   onChanged: () => void;
   onDeleted: () => void;
 }) {
+  const rider = useRiderSettings(library);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const load = analysis.outdoorLoad;
@@ -41,8 +43,8 @@ export function OutdoorRidePanel({
   const save = async () => {
     const value = text.trim() === "" ? NaN : Number(text);
     const result = await enterOutdoorLoad(rideFiles, id, value, {
-      ftp: library.ftp,
-      thresholdHeartRate: library.thresholdHeartRate,
+      ftp: rider.ftp,
+      thresholdHeartRate: rider.thresholdHeartRate,
     });
     if (result.ok) {
       setError(null);

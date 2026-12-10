@@ -15,6 +15,7 @@ import {
   planRefused,
 } from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
+import { riderSettings } from "./accountSettings.js";
 import { NEEDS_CONNECTION } from "./accountWorkouts.js";
 
 const ENDPOINT = "/api/records-plans";
@@ -99,11 +100,12 @@ export function accountPlanLibrary(
   ): Promise<PlanResult> => {
     if (plans.some((p) => p.date === date) && !replace)
       return Promise.resolve(planRefused(OCCUPIED_PLAN_DATE, true));
+    const rider = riderSettings(library, {});
     const plan = {
       date,
       name: name.trim(),
       text,
-      load: estimatePlanLoad(text, library.ftp, library.thresholdHeartRate),
+      load: estimatePlanLoad(text, rider.ftp, rider.thresholdHeartRate),
     };
     return attempt({ kind: "put", plan }, plan);
   };

@@ -11,6 +11,7 @@ import {
   syncRangeFor,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card, Dialog, FilterBar } from "./components.js";
 import { useBack } from "./confirm.js";
 import { syncIntervalsThroughRides } from "./ridesSync.js";
@@ -104,6 +105,7 @@ export function SyncIntervals({
   onSynced: () => void;
   onOpenSettings: () => void;
 }) {
+  const rider = useRiderSettings(library);
   const credentials = library.intervalsCredentials;
   const [option, setOption] = useState<SyncRangeOption>("6-weeks");
   const [progress, setProgress] = useState<SyncProgress | null>(null);
@@ -122,7 +124,7 @@ export function SyncIntervals({
     );
   }
 
-  const noFtp = !(library.ftp && library.ftp > 0);
+  const noFtp = !(rider.ftp && rider.ftp > 0);
 
   const sync = async () => {
     setAsking(false);
@@ -138,7 +140,7 @@ export function SyncIntervals({
           range,
           credentials,
           source,
-          { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
+          { ftp: rider.ftp, thresholdHeartRate: rider.thresholdHeartRate },
           rideFiles,
           { cancel: token, onProgress: setProgress },
         ),

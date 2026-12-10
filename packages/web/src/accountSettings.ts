@@ -160,3 +160,14 @@ export function libraryWithAccount(
     },
   });
 }
+
+export function riderSettings(library: Library, account: SettingValues = {}) {
+  return {
+    ...rideSettings(library, account),
+    startingForm: library.startingForm,
+  };
+}
+
+export function useRiderSettings(library: Library) {
+  return riderSettings(library, {});
+}

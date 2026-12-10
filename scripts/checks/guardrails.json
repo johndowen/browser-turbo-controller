@@ -164,5 +164,11 @@
     "kind": "mechanical",
     "check": "page-reload",
     "incident": "#1184 (tested in scripts/checks/reloadRule.test.mjs)"
+  },
+  {
+    "name": "UI code reads Rider settings only through the settings module, never from a Library",
+    "kind": "mechanical",
+    "check": "rider-settings",
+    "incident": "#1171 (tested in scripts/checks/riderSettingsRule.test.mjs)"
   }
 ]

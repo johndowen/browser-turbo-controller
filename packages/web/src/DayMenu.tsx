@@ -1,5 +1,6 @@
 import type { FileImport, Library, RideFileStore } from "@turbo/core";
 import { useRef, useState } from "react";
+import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { importFitForDay, importResultText } from "./dayImportFit.js";
 
@@ -20,6 +21,7 @@ export function DayMenu({
   onImported: () => void;
   onError: (message: string) => void;
 }) {
+  const rider = useRiderSettings(library);
   const [result, setResult] = useState<FileImport[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -35,7 +37,7 @@ export function DayMenu({
       setResult(
         await importFitForDay(
           read,
-          { ftp: library.ftp, thresholdHeartRate: library.thresholdHeartRate },
+          { ftp: rider.ftp, thresholdHeartRate: rider.thresholdHeartRate },
           rideFiles,
         ),
       );
