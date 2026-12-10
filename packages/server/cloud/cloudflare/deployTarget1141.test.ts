@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+const repo = join(import.meta.dirname, "../../../..");
+const ci = readFileSync(join(repo, ".github/workflows/ci.yml"), "utf8");
 
 function job(name: string): string {
   const parts = ci.split(/\n(?= {2}[a-z-]+:\n)/);
@@ -45,7 +47,7 @@ describe("1141 one variable chooses the cloud", () => {
     );
     assert.match(
       cf,
-      /wrangler deploy --config cloud\/cloudflare\/wrangler\.toml/,
+      /wrangler deploy --config packages\/server\/cloud\/cloudflare\/wrangler\.toml/,
     );
     assert.match(
       cf,
@@ -75,8 +77,8 @@ describe("1141 one variable chooses the cloud", () => {
   });
 
   it("1141-S5 docs/switching-cloud.md explains the switch", () => {
-    assert.ok(existsSync("docs/switching-cloud.md"));
-    const d = readFileSync("docs/switching-cloud.md", "utf8");
+    assert.ok(existsSync(join(repo, "docs/switching-cloud.md")));
+    const d = readFileSync(join(repo, "docs/switching-cloud.md"), "utf8");
     for (const w of [
       "DEPLOY_TARGET",
       "cloudflare",

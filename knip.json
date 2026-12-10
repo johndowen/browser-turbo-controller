@@ -4,20 +4,12 @@
   "workspaces": {
     ".": {
       "entry": [
-        "api/**/*.ts",
-        "cloud/**/*.ts",
         "e2e/**/*.ts",
         "scripts/**/*.{ts,mjs}",
         "playwright.config.ts",
         ".sandcastle/**/*.ts"
       ],
-      "project": [
-        "api/**/*.ts",
-        "cloud/**/*.ts",
-        "e2e/**/*.ts",
-        "scripts/**/*.{ts,mjs}",
-        ".sandcastle/**/*.ts"
-      ]
+      "project": ["e2e/**/*.ts", "scripts/**/*.{ts,mjs}", ".sandcastle/**/*.ts"]
     },
     "packages/core": {
       "entry": ["src/index.ts", "src/recordedBytes.ts", "src/**/*.test.ts"],
@@ -29,6 +21,10 @@
     "packages/web": {
       "entry": ["src/main.tsx", "pwa.ts", "src/**/*.test.{ts,tsx}"],
       "project": ["src/**/*.{ts,tsx}", "pwa.ts"]
+    },
+    "packages/server": {
+      "entry": ["api/**/*.ts", "cloud/**/*.ts"],
+      "project": ["api/**/*.ts", "cloud/**/*.ts"]
     }
   },
   "ignoreIssues": {}

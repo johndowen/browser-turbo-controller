@@ -4,7 +4,7 @@ import {
   HANDSHAKE_TTL_SECONDS,
   handleHandshake,
   memoryMessageStore,
-} from "../../packages/core/src/handshake.js";
+} from "../../../core/src/handshake.js";
 
 const KEY = "a".repeat(64);
 test("1139-S6 an offer is put, read, expires and is deleted as in core", async () => {

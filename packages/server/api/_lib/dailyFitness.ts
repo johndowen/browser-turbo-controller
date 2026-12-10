@@ -1,4 +1,4 @@
-import { fitnessSeries } from "../../packages/core/src/fitness.js";
+import { fitnessSeries } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord, RideRecordsDb } from "./rideRecords.js";

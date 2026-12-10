@@ -1,4 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
+import { handleHandshake } from "@turbo/core";
 import { handleDeleteAccount } from "../../api/_lib/account.js";
 import { clerkAuth } from "../../api/_lib/auth.js";
 import { handleCalendarRange } from "../../api/_lib/calendarRange.js";
@@ -25,7 +26,6 @@ import { handleSettingRecords } from "../../api/_lib/settingRecords.js";
 import { tokenCrypto } from "../../api/_lib/tokenCrypto.js";
 import { handleWorkoutRecords } from "../../api/_lib/workoutRecords.js";
 import { handlePurge } from "../../api/_lib/workouts.js";
-import { handleHandshake } from "../../packages/core/src/handshake.js";
 import { neonMessageStore } from "./handshakeStore.js";
 
 type Env = {

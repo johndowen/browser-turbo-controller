@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   createDataEngine,
   memoryDeviceStore,
-} from "../../packages/core/src/dataEngine.js";
+} from "../../../core/src/dataEngine.js";
 import type { Auth } from "./auth.js";
 import {
   handleRideRecords,
@@ -14,7 +14,7 @@ import type { RideBlobs } from "./rides.js";
 import { CONTRACT_NOW } from "./testClock.js";
 
 const mod = await import(
-  "../../packages/core/src/recordsRideAdapter.js" as string
+  "../../../core/src/recordsRideAdapter.js" as string
 ).catch(() => undefined);
 
 type Ride = {
@@ -46,13 +46,18 @@ const account = () => {
       for (const p of ps) files.delete(p);
     },
   };
-  const stats = { downloads: 0, uploads: 0 };
-  const call = async (method: string, body?: unknown, id?: string) =>
+  const stats = { downloads: 0, fullLists: 0 };
+  const call = async (
+    method: string,
+    body?: unknown,
+    id?: string,
+    since?: string,
+  ) =>
     (await handleRideRecords(
       {
         method,
         authorization: "Bearer a",
-        query: { id },
+        query: { id, since },
         body,
         now: CONTRACT_NOW,
       },
@@ -60,7 +65,23 @@ const account = () => {
     )) as { status: number; body: Record<string, unknown> };
   const client = {
     async list() {
+      stats.fullLists += 1;
       return (await call("GET")).body.rides as never;
+    },
+    async changes(since: number | null) {
+      if (since === null) stats.fullLists += 1;
+      const r = await call(
+        "GET",
+        undefined,
+        undefined,
+        since === null ? undefined : String(since),
+      );
+      return {
+        rides: (r.body.rides ?? []) as never[],
+        deleted: (r.body.deleted ?? []) as string[],
+        cursor: r.body.cursor as number,
+        full: since === null,
+      };
     },
     async download(id: string) {
       stats.downloads += 1;
@@ -68,7 +89,6 @@ const account = () => {
       return r.status === 404 ? null : (r.body.lines as string[]);
     },
     async upload(r: Ride) {
-      stats.uploads += 1;
       const res = await call("PUT", r);
       return res.status >= 400 ? null : (res.body.version as number);
     },
@@ -81,46 +101,61 @@ const account = () => {
 
 const device = (client: unknown) => {
   assert.ok(mod?.recordsRideAdapter, "the records adapter module exists");
-  const adapter = mod.recordsRideAdapter(client);
-  const pushes: string[] = [];
-  const spy = {
-    ...adapter,
-    push: async (k: string, rs: readonly Ride[]) => {
-      for (const r of rs) pushes.push(r.id);
-      return adapter.push(k, rs);
-    },
-  };
-  return {
-    engine: createDataEngine<Ride>(
-      { name: "rides", keyOf: (r) => r.id },
-      memoryDeviceStore<Ride>(),
-      spy,
-    ),
-    pushes,
-  };
+  return createDataEngine<Ride>(
+    { name: "rides", keyOf: (r) => r.id },
+    memoryDeviceStore<Ride>(),
+    mod.recordsRideAdapter(client),
+  );
 };
 
-const ride: Ride = {
-  id: "r1",
+const ride = (id: string): Ride => ({
+  id,
   startedAt: CONTRACT_NOW - 1000,
   durationSeconds: 60,
   load: null,
   source: "recorded",
-  name: "Morning",
-  lines: ['{"t":1}', '{"t":2}'],
-};
+  name: id,
+  lines: ['{"t":1}'],
+});
 
-test("962-S3 a Ride deleted on A and synced is gone from B and not pushed", async () => {
-  const { client } = account();
+test("982-S1 a second sync with nothing changed downloads no Ride and no full list", async () => {
+  const { client, stats } = account();
   const a = device(client);
   const b = device(client);
-  await a.engine.save(ride);
-  await a.engine.sync();
-  await b.engine.sync();
-  await a.engine.delete("r1");
-  await a.engine.sync();
-  b.pushes.length = 0;
-  await b.engine.sync();
-  assert.deepEqual(await b.engine.list(), []);
-  assert.deepEqual(b.pushes, []);
+  await a.save(ride("r1"));
+  await a.sync();
+  await b.sync();
+  const before = { ...stats };
+  await b.sync();
+  assert.equal(stats.downloads, before.downloads);
+  assert.equal(stats.fullLists, before.fullLists);
+  assert.deepEqual(
+    (await b.list()).map((r) => r.id),
+    ["r1"],
+  );
+});
+
+test("982-S3 a Ride deleted on another device is learned from the changes and removed without a full list", async () => {
+  const { client, stats } = account();
+  const a = device(client);
+  const b = device(client);
+  await a.save(ride("r1"));
+  await a.save(ride("r2"));
+  await a.sync();
+  await b.sync();
+  await a.delete("r1");
+  await a.sync();
+  const before = { ...stats };
+  await b.sync();
+  assert.equal(stats.fullLists, before.fullLists);
+  assert.equal(stats.downloads, before.downloads);
+  assert.deepEqual(
+    (await b.list()).map((r) => r.id),
+    ["r2"],
+  );
+  await b.sync();
+  assert.deepEqual(
+    (await b.list()).map((r) => r.id),
+    ["r2"],
+  );
 });

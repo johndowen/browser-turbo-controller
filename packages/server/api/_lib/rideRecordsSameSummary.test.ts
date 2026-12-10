@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   createDataEngine,
   memoryDeviceStore,
-} from "../../packages/core/src/dataEngine.js";
+} from "../../../core/src/dataEngine.js";
 import type { Auth } from "./auth.js";
 import {
   handleRideRecords,
@@ -14,7 +14,7 @@ import type { RideBlobs } from "./rides.js";
 import { CONTRACT_NOW } from "./testClock.js";
 
 const mod = await import(
-  "../../packages/core/src/recordsRideAdapter.js" as string
+  "../../../core/src/recordsRideAdapter.js" as string
 ).catch(() => undefined);
 
 const auth: Auth = {

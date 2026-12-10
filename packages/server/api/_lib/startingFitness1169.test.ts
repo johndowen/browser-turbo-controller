@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitnessSeries } from "../../packages/core/src/fitness.js";
+import { fitnessSeries } from "../../../core/src/fitness.js";
 import type { Auth } from "./auth.js";
 
 const mod = await import("./dailyFitness.js").catch(() => undefined);

@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { MessageStore } from "../../packages/core/src/handshake.js";
+import type { MessageStore } from "@turbo/core";
 
 const create = `create table if not exists handshake_messages (
   key text primary key,

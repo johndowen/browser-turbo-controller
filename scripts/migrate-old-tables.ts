@@ -2,8 +2,8 @@ import { neon } from "@neondatabase/serverless";
 import {
   formatReport,
   migrateOldTables,
-} from "../api/_lib/migrateOldTables.js";
-import type { Sql } from "../api/_lib/neonRideFiles.js";
+} from "../packages/server/api/_lib/migrateOldTables.js";
+import type { Sql } from "../packages/server/api/_lib/neonRideFiles.js";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");

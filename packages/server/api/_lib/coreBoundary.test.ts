@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 test("the core package does not import the sign-in library", () => {
-  const core = join(import.meta.dirname, "../../packages/core");
+  const core = join(import.meta.dirname, "../../../core");
   const src = join(core, "src");
   const offenders = readdirSync(src, { recursive: true, encoding: "utf8" })
     .filter((f) => f.endsWith(".ts"))
