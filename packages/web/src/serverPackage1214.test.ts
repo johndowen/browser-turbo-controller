@@ -38,14 +38,14 @@ function breaches(all: { f: string; src: string }[]): string[] {
   return [...bad].map((f) => f.split(/[\\/]/).pop() ?? f).sort();
 }
 
-const sixImporters = [
-  "accountPlans1096.test.tsx",
-  "accountSettings1097.test.tsx",
-  "accountWorkouts1095.test.tsx",
-  "accountWorkouts1115.test.tsx",
-  "settingsSync1128.test.ts",
-  "startingFitness1169.test.tsx",
-];
+const sixImporters: Record<string, string> = {
+  "accountPlans1096.test.tsx": "planRecords",
+  "accountSettings1097.test.tsx": "settingRecords",
+  "accountWorkouts1095.test.tsx": "workoutRecords",
+  "accountWorkouts1115.test.tsx": "workoutRecords",
+  "settingsSync1128.test.ts": "settingRecords",
+  "startingFitness1169.test.tsx": "settingRecords",
+};
 
 it("1214-S1 there is no api entry at the workspace root", () => {
   expect(lstatSync(join(repoRoot, "api"), { throwIfNoEntry: false })).toBe(
@@ -66,10 +66,10 @@ it("1214-S2 and S3 no web file leaves packages/web, reads root api or imports se
   expect(
     breaches(all.map((f) => ({ f, src: readFileSync(f, "utf8") }))),
   ).toEqual([]);
-  for (const name of sixImporters) {
+  for (const [name, module] of Object.entries(sixImporters)) {
     const f = all.find((p) => p.endsWith(name));
     expect(specifiers(readFileSync(f ?? "", "utf8"))).toContain(
-      `server/api/_lib/${name.startsWith("accountPlans") ? "planRecords" : name.startsWith("accountWorkouts") ? "workoutRecords" : "settingRecords"}.js`,
+      `server/api/_lib/${module}.js`,
     );
   }
 });
