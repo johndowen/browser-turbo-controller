@@ -1,5 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay } from "@turbo/core";
+import { localDay, RIDE_UPLOAD_TIMES_KEY, RIDE_UPLOADS_KEY } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -26,7 +26,10 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     null,
   );
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the outbox when the Calendar refreshes
+  const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
+    new Map(),
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the uploads when the Calendar refreshes
   useEffect(() => {
     if (!accountEnabled()) return;
     void loadAuth()
@@ -34,11 +37,14 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
         if (a.user() !== null) setToken(() => () => a.token());
       })
       .catch(() => {});
-    void indexedDbDeviceStore<unknown>().then(async (d) =>
-      setWaiting(
-        new Set((await d.outbox.load("rides.outbox")).map((e) => e.id)),
-      ),
-    );
+    void indexedDbDeviceStore<unknown>().then(async (d) => {
+      const [uploads, times] = await Promise.all([
+        d.outbox.load(RIDE_UPLOADS_KEY),
+        d.outbox.load(RIDE_UPLOAD_TIMES_KEY),
+      ]);
+      setWaiting(new Set(uploads.map((e) => e.id)));
+      setUploadTimes(new Map(times.map((e) => [e.id, e.failures])));
+    });
   }, [props.refreshKey]);
   const [from, to] = useMemo(() => {
     const now = Date.now();
@@ -68,6 +74,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountRange={range}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
+      uploadTimes={uploadTimes}
       downloadRide={token ? downloadRideFile(token) : undefined}
     />
   );
