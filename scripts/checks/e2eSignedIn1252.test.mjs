@@ -59,3 +59,19 @@ describe("1252-S4 playwright config and helpers keep the saved state", () => {
     );
   });
 });
+
+describe("1252-S5 spec reading checks still pass", () => {
+  it("1252-S5 open-workouts and reload rule tests pass", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const files = [
+      "scripts/checks/e2eOpenWorkouts1231.test.mjs",
+      "scripts/checks/reloadRule.test.mjs",
+    ];
+    const r = spawnSync(process.execPath, ["--test", ...files], {
+      cwd: new URL("../../", import.meta.url),
+      encoding: "utf8",
+      timeout: 50000,
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  });
+});
