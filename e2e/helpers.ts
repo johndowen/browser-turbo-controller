@@ -127,7 +127,7 @@ export async function completeSetup(
   await openWorkouts(page);
 }
 
-async function openWorkouts(page: Page) {
+export async function openWorkouts(page: Page) {
   const workouts = mainMenu(page).getByRole("button", {
     name: "Workouts",
     exact: true,
@@ -136,11 +136,13 @@ async function openWorkouts(page: Page) {
 }
 
 export async function openBlankWorkout(page: Page) {
+  await openWorkouts(page);
   await page.getByRole("button", { name: "New Workout", exact: true }).click();
   await page.getByRole("button", { name: "Blank", exact: true }).click();
 }
 
 export async function reopenWorkout(page: Page, name: string) {
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await page
     .locator(".wk-grid")

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, mainMenu, openWorkouts } from "./helpers";
 
 test("The filters chosen on the workout selection screen are still applied when the Rider leaves the screen and returns", async ({
   page,
@@ -8,6 +8,7 @@ test("The filters chosen on the workout selection screen are still applied when 
   const search = page.getByRole("searchbox", {
     name: "Search Workouts by name",
   });
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await page
     .getByRole("button", { name: "Show all Workouts", exact: true })

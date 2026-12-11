@@ -4,6 +4,7 @@ import {
   FRESH_STATE,
   mainMenu,
   openBlankWorkout,
+  openWorkouts,
   reopenWorkout,
   saveWorkout,
 } from "./helpers";
@@ -233,6 +234,7 @@ test("delete confirmation can be cancelled with Escape before removing a saved W
     page.getByRole("heading", { name: "No Workouts yet" }),
   ).toBeVisible();
   await page.reload();
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await expect(
     page.getByRole("button", { name: /^Keep until confirmed/ }),

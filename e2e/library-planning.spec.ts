@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu, saveWorkout } from "./helpers";
+import { completeSetup, mainMenu, openWorkouts, saveWorkout } from "./helpers";
 
 test("search, Source and clear filters lead to a read-only Starter and an editable saved copy", async ({
   page,
@@ -8,6 +8,7 @@ test("search, Source and clear filters lead to a read-only Starter and an editab
   const search = page.getByRole("searchbox", {
     name: "Search Workouts by name",
   });
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "No Workouts of your own yet" }),
@@ -44,6 +45,7 @@ test("search, Source and clear filters lead to a read-only Starter and an editab
     detail.getByRole("button", { name: "Edit", exact: true }),
   ).toBeVisible();
   await detail.getByRole("button", { name: "Back to Workouts" }).click();
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await expect(page.locator(".wk-grid strong")).toHaveText(["Recovery Spin"]);
 });
@@ -57,6 +59,7 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
   await page
     .getByRole("button", { name: "Back to Workouts", exact: true })
     .click();
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await page
     .locator(".wk-grid")

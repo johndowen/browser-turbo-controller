@@ -8,6 +8,7 @@ import {
   openBlankWorkout,
   openMusicPanel,
   openSimulatedRide,
+  openWorkouts,
   reopenWorkout,
   saveWorkout,
   simulator,
@@ -63,6 +64,7 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   page,
 }) => {
   await completeSetup(page);
+  await openWorkouts(page);
   await page.getByRole("button", { name: "New Workout", exact: true }).click();
   expect(await layoutFaults(page), "start-point choice").toEqual([]);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
