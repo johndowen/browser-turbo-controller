@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, FRESH_STATE, mainMenu } from "./helpers";
+import { completeSetup, FRESH_STATE, fakeAccount, mainMenu } from "./helpers";
 
 test.describe("first-run setup", () => {
   test.use({ storageState: FRESH_STATE });
@@ -83,6 +83,7 @@ test("menu buttons navigate with keyboard, mark the current screen and show a fo
 test("theme choice persists and System follows device changes until a fixed choice replaces it", async ({
   page,
 }) => {
+  await fakeAccount(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
@@ -116,6 +117,7 @@ test("theme choice persists and System follows device changes until a fixed choi
 test("screen changes reset scroll and Settings controls clear the floating menu", async ({
   page,
 }) => {
+  await fakeAccount(page);
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.locator("summary", { hasText: /^Data$/ }).click();

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, fakeAccount, mainMenu } from "./helpers";
 
 test.use({ serviceWorkers: "allow" });
 
@@ -71,6 +71,10 @@ async function signInThroughPopup(page: Page) {
     })
     .toBe(true);
 }
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("Connect Spotify finishes while the service worker is active", async ({
   page,

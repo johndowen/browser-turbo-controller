@@ -1,5 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu, openWorkouts, saveWorkout } from "./helpers";
+import {
+  completeSetup,
+  fakeAccount,
+  mainMenu,
+  openWorkouts,
+  saveWorkout,
+} from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("search, Source and clear filters lead to a read-only Starter and an editable saved copy", async ({
   page,
@@ -85,6 +95,7 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
     "2026-11-16",
   );
   await day.getByLabel("Move to", { exact: true }).fill("2026-11-17");
+  await expect(day).toHaveCount(1);
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
     "2026-11-17",
   );

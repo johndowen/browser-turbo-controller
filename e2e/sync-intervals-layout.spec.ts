@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, fakeAccount, mainMenu } from "./helpers";
 
 async function stubIntervals(page: Page, requests: string[]) {
   await page.route("https://intervals.icu/**", (route) => {
@@ -15,6 +15,7 @@ async function stubIntervals(page: Page, requests: string[]) {
 
 async function openSyncForm(page: Page, requests: string[]) {
   await stubIntervals(page, requests);
+  await fakeAccount(page);
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.locator("summary", { hasText: "Connections" }).click();

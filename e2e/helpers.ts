@@ -110,8 +110,12 @@ export async function completeSetup(
       );
     if (setUp) return openWorkouts(page);
   }
-  await page.getByRole("button", { name: "Set me up", exact: true }).click();
   const setup = page.getByRole("region", { name: "First-run setup" });
+  const setMeUp = page.getByRole("button", { name: "Set me up", exact: true });
+  await setMeUp.or(setup).first().waitFor();
+  if (await setMeUp.isVisible()) {
+    await setMeUp.click();
+  }
   await expect(setup).toBeVisible();
   if (ftp === null) {
     await setup.getByRole("button", { name: "Skip everything" }).click();
@@ -213,4 +217,67 @@ export async function openMusicPanel(page: Page) {
     await page.locator(".ride-music-button").click();
   await panel.waitFor();
   return panel;
+}
+
+export interface FakeAccountOptions {
+  settings?: Record<string, unknown>;
+  days?: {
+    date: string;
+    load: number;
+    fitness: number;
+    fatigue: number;
+    form: number;
+  }[];
+}
+
+export async function fakeAccount(
+  page: Page,
+  options: FakeAccountOptions = {},
+) {
+  await page.addInitScript(
+    (value) => {
+      localStorage.setItem("fake-auth", value);
+    },
+    JSON.stringify({ email: "rider@example.com" }),
+  );
+  await page.route("**/api/me", (route) =>
+    route.fulfill({ json: { userId: "fake-user" } }),
+  );
+  await page.route("**/api/fitness", (route) =>
+    route.fulfill({ json: { days: options.days ?? [] } }),
+  );
+  const saved = new Map(Object.entries(options.settings ?? {}));
+  await page.route("**/api/records-settings", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const change = JSON.parse(request.postData() ?? "{}");
+      saved.set(change.key, change.value);
+      return route.fulfill({ json: {} });
+    }
+    return route.fulfill({
+      json: {
+        settings: [...saved].map(([key, value]) => ({ key, value, at: 1 })),
+      },
+    });
+  });
+  await page.route("**/api/records-workouts", (route) =>
+    route.fulfill({ json: { workouts: [] } }),
+  );
+  const plans = new Map<string, Record<string, unknown>>();
+  await page.route("**/api/records-plans**", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const plan = JSON.parse(request.postData() ?? "{}");
+      plans.set(plan.date, plan);
+      return route.fulfill({ json: {} });
+    }
+    if (request.method() === "DELETE") {
+      plans.delete(new URL(request.url()).searchParams.get("id") ?? "");
+      return route.fulfill({ json: {} });
+    }
+    return route.fulfill({ json: { plans: [...plans.values()] } });
+  });
+  await page.route("**/api/records-rides", (route) =>
+    route.fulfill({ json: { rides: [], deleted: [], cursor: null } }),
+  );
 }

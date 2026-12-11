@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, fakeAccount, mainMenu } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("Settings save themselves as the Rider types and keep the last good value while a field is not valid yet", async ({
   page,

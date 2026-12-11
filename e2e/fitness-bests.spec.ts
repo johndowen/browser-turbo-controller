@@ -1,12 +1,17 @@
 import { expect, test } from "@playwright/test";
 import {
   completeSetup,
+  fakeAccount,
   layoutFaults,
   mainMenu,
   openSimulatedRide,
   saveWorkout,
   simulator,
 } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("the Fitness tab shows the best power card with a Ride and a link to it", async ({
   page,
@@ -30,6 +35,15 @@ test("the Fitness tab shows the best power card with a Ride and a link to it", a
     .click();
   await expect(page.getByText("Just finished")).toBeVisible();
 
+  await page.route("**/api/fitness", (route) =>
+    route.fulfill({
+      json: {
+        days: [
+          { date: "2026-11-11", load: 10, fitness: 1, fatigue: 2, form: -1 },
+        ],
+      },
+    }),
+  );
   await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
   const card = page.locator(".fitness-bests");
   await expect(card).toContainText("5 seconds");

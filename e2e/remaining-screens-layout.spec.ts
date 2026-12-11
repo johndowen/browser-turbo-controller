@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
   completeSetup,
+  fakeAccount,
   layoutFaults,
   mainMenu,
   openSimulatedRide,
@@ -37,6 +38,7 @@ for (const theme of ["Dark", "Light"] as const) {
   test.describe(`Remaining screens in ${theme}`, () => {
     test.beforeEach(async ({ page }) => {
       await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+      await fakeAccount(page);
       await completeSetup(page);
       await setTheme(page, theme);
       await goTo(page, "Workouts");
