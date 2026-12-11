@@ -313,10 +313,9 @@ export function CalendarView({
                         riddenLoad: account.riddenLoad,
                       }
                     : weekPlan;
-                const closing = accountFitness
+                const shownFitness = accountFitness
                   ? accountClosing(accountFitness.days, w, today)
-                  : null;
-                const shownFitness = accountFitness ? closing : w.fitness;
+                  : w.fitness;
                 const pending =
                   accountFitness !== undefined && !accountFitness.days;
                 const planProjected =
