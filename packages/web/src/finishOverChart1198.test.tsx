@@ -106,3 +106,15 @@ it("1198-S4 every other confirmation stays fixed over the whole window", () => {
   expect(base).toMatch(/inset:\s*0/);
   expect(base).toMatch(/place-items:\s*center/);
 });
+
+it("1198-S3 Keep riding or Escape leaves the Ride unchanged; Finish and save finishes it", async () => {
+  const ride = startedRide();
+  const before = JSON.stringify(ride.state);
+  expect(
+    await finishMod?.finishAfterAsking(ride, async () => false),
+  ).toBeNull();
+  expect(JSON.stringify(ride.state)).toBe(before);
+  const done = await finishMod?.finishAfterAsking(ride, async () => true);
+  expect(done).toBeDefined();
+  expect(done).not.toBeNull();
+});
