@@ -1,0 +1,178 @@
+import {
+  type FitnessDay,
+  Library,
+  memoryLibraryStore,
+  memoryRideFileStore,
+  type RideSummary,
+} from "@turbo/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import { CalendarView } from "./CalendarView.js";
+import { FitnessView } from "./FitnessView.js";
+import { PlanningCalendar } from "./PlanningCalendar.js";
+
+const library = await Library.open(memoryLibraryStore(), () => "id");
+const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const TODAY = "2026-12-08";
+const ride = (id: string, day: number): RideSummary => ({
+  id,
+  name: `Ride ${id}`,
+  startedAt: new Date(2026, 11, day, 18).getTime(),
+  durationSeconds: 3600,
+  load: 90,
+  plannedLoad: null,
+  loadSource: "power",
+  outdoor: false,
+  averagePower: null,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [],
+});
+const row = (date: string, fitness: number, fatigue: number): FitnessDay => ({
+  date,
+  load: 50,
+  fitness,
+  fatigue,
+  form: fitness - fatigue,
+});
+const answer = [
+  row("2026-11-30", 50.5, 60),
+  row("2026-12-07", 55, 64),
+  row("2026-12-08", 56.2, 65),
+];
+const calendar = (props: Record<string, unknown>) =>
+  text(
+    renderToStaticMarkup(
+      <CalendarView
+        rideFiles={memoryRideFileStore()}
+        library={library}
+        refreshKey={0}
+        startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
+        onOpenSettings={() => undefined}
+        onStartRide={() => undefined}
+        narrow={false}
+        today={TODAY}
+        accountRange={{ rides: [ride("a", 8)], plans: [] }}
+        {...props}
+      />,
+    ),
+  );
+const fitness = (props: Record<string, unknown>) =>
+  text(
+    renderToStaticMarkup(
+      <FitnessView
+        library={library}
+        rideFiles={memoryRideFileStore()}
+        refreshKey={0}
+        startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
+        onStartRide={() => undefined}
+        {...props}
+      />,
+    ),
+  );
+
+it("1203-S1 signed in, the Calendar's figures are the account's, not the device's", () => {
+  const t = calendar({ accountFitness: { days: answer } });
+  expect(t).toContain("Fitness 56.2");
+  expect(t).toContain("Fatigue 65.0");
+  expect(t).not.toContain("Fitness 70");
+});
+
+it("1203-S2 offline with a kept answer, both screens show it with the offline note", () => {
+  const note = "Offline, showing data from 16:05";
+  expect(
+    calendar({ accountFitness: { days: answer }, offlineNote: note }),
+  ).toContain(note);
+  const f = fitness({ signedIn: true, accountDays: answer, offlineNote: note });
+  expect(f).toContain(note);
+});
+
+it("1203-S3 a Ride waiting to upload shows marked, and the figures stay the account's", () => {
+  const t = calendar({
+    accountFitness: { days: answer },
+    initialRides: [ride("w", 8)],
+    waitingIds: new Set(["w"]),
+    accountRange: { rides: [], plans: [] },
+  });
+  expect(t).toContain("Fitness 56.2");
+  const later = calendar({
+    accountFitness: { days: [row("2026-12-08", 60.4, 66)] },
+  });
+  expect(later).toContain("Fitness 60.4");
+});
+
+it("1203-S4 before the first account answer the Calendar shows Rides and no device-worked figures", () => {
+  const html = renderToStaticMarkup(
+    <CalendarView
+      rideFiles={memoryRideFileStore()}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      narrow={false}
+      today={TODAY}
+      accountRange={{ rides: [ride("a", 8)], plans: [] }}
+      accountFitness={{ days: undefined }}
+    />,
+  );
+  const t = text(html);
+  const header = text(
+    html.match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ?? "",
+  );
+  expect(header).not.toMatch(/Load \d/);
+  expect(t).toContain("Ride a");
+  expect(t).not.toMatch(/Fitness \d/);
+  expect(t).not.toContain("Fatigue");
+});
+
+it("1203-S7 signed in, the Fitness screen loads until the account answer arrives, then shows it", () => {
+  const waiting = fitness({ signedIn: true });
+  expect(waiting).toContain("Loading");
+  expect(waiting).not.toContain("70.0");
+  const got = fitness({ signedIn: true, accountDays: answer });
+  expect(got).toContain("56.2");
+  expect(got).not.toContain("next month");
+});
+
+it("1203-S8 signed in and offline, the Fitness screen shows the offline note", () => {
+  const f = fitness({
+    signedIn: true,
+    accountDays: answer,
+    offlineNote: "Offline, showing data from 09:30",
+  });
+  expect(f).toContain("Offline, showing data from 09:30");
+});
+
+it("1203-S9 signed in, the Planning calendar shows no projected figures for later weeks, Planned Workouts still show", async () => {
+  const store = memoryLibraryStore();
+  await store.putPlan({
+    date: "2026-12-16",
+    name: "Later Plan",
+    text: "x",
+    load: 80,
+  });
+  const planned = await Library.open(store, () => "id");
+  const plan = (signedIn: boolean) =>
+    text(
+      renderToStaticMarkup(
+        <PlanningCalendar
+          library={planned}
+          onChange={() => undefined}
+          today={TODAY}
+          initialOpen
+          rides={[ride("a", 8)]}
+          signedIn={signedIn}
+        />,
+      ),
+    );
+  expect(plan(false)).toContain("Projected");
+  expect(plan(true)).toContain("Later Plan");
+  expect(plan(true)).toContain("Planned Load 80");
+  expect(plan(true)).not.toContain("Projected");
+});
+
+it("1203-S10 signed in, Ramp is the week's closing account Fitness minus the previous week's", () => {
+  const t = calendar({ accountFitness: { days: answer } });
+  expect(t).toContain("Ramp +5.7");
+});

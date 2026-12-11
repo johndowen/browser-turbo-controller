@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { offlineNote } from "./accountCache.js";
+import { useAccountFitness } from "./accountFitness.js";
 import {
   accountPlanLibrary,
   useAccountPlans,
@@ -26,6 +27,9 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
     null,
   );
+  const [auth, setAuth] = useState<"unknown" | "in" | "out">(
+    accountEnabled() ? "unknown" : "out",
+  );
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
     new Map(),
@@ -35,9 +39,12 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     if (!accountEnabled()) return;
     void loadAuth()
       .then((a) => {
-        if (a.user() !== null) setToken(() => () => a.token());
+        if (a.user() !== null) {
+          setToken(() => () => a.token());
+          setAuth("in");
+        } else setAuth("out");
       })
-      .catch(() => {});
+      .catch(() => setAuth("out"));
     void indexedDbDeviceStore<unknown>().then(async (d) => {
       const [uploads, times] = await Promise.all([
         d.outbox.load(RIDE_UPLOADS_KEY),
@@ -52,6 +59,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
   const range = useCalendarRange(token, from, to, props.refreshKey);
+  const fitnessDays = useAccountFitness(token, props.refreshKey);
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
@@ -75,6 +83,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       library={planLibrary}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
+      accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
       uploadTimes={uploadTimes}

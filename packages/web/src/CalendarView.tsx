@@ -4,6 +4,7 @@
 import {
   type Analysis,
   analyseRide,
+  type FitnessDay,
   fitnessStart,
   importedServerId,
   isOutdoorRideId,
@@ -63,7 +64,9 @@ export function CalendarView({
   downloadRide,
   offlineNote,
   accountWorkouts,
+  accountFitness,
 }: {
+  accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
   rideFiles: RideFileStore;
   library: Library;
@@ -270,6 +273,7 @@ export function CalendarView({
             {...(accountWorkouts ? { accountWorkouts } : {})}
             rides={rides ?? []}
             start={start}
+            signedIn={accountFitness !== undefined}
             onRide={onRidePlan}
             onOpenSettings={onOpenSettings}
             onChange={() => setVersion((v) => v + 1)}
@@ -309,8 +313,17 @@ export function CalendarView({
                         riddenLoad: account.riddenLoad,
                       }
                     : weekPlan;
+                const closing = accountFitness
+                  ? accountClosing(accountFitness.days, w, today)
+                  : null;
+                const shownFitness = accountFitness ? closing : w.fitness;
+                const pending =
+                  accountFitness !== undefined && !accountFitness.days;
                 const planProjected =
-                  !w.fitness && weekPlan && weekPlan.plannedLoad > 0
+                  !accountFitness &&
+                  !w.fitness &&
+                  weekPlan &&
+                  weekPlan.plannedLoad > 0
                     ? weekPlan.projected
                     : undefined;
                 const shownProjected = account?.projected ?? planProjected;
@@ -324,12 +337,14 @@ export function CalendarView({
                           ? "–"
                           : km(shownDistance)}
                       </span>
-                      <span>Load {Math.round(shownLoad)}</span>
-                      {shownPlan && shownPlan.plannedLoad > 0 ? (
+                      {pending ? null : (
+                        <span>Load {Math.round(shownLoad)}</span>
+                      )}
+                      {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
                         <WeekPlanLoads week={shownPlan} />
                       ) : null}
-                      <WeekFitnessValues fitness={w.fitness} />
-                      {shownProjected ? (
+                      <WeekFitnessValues fitness={shownFitness} />
+                      {shownProjected && !pending ? (
                         <span>
                           <i className="plan-projected">Projected </i>
                           Fitness {oneDecimal(shownProjected.fitness)} · Fatigue{" "}
@@ -483,6 +498,36 @@ const loadTag = (source: string) => (source === "heart rate" ? "HR" : source);
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
 
+const dayBefore = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+const latestOnOrBefore = (days: readonly FitnessDay[], date: string) =>
+  days.reduce<FitnessDay | null>(
+    (best, d) => (d.date <= date && (!best || d.date > best.date) ? d : best),
+    null,
+  );
+
+function accountClosing(
+  days: readonly FitnessDay[] | undefined,
+  week: TrainingWeek,
+  today: string,
+): TrainingWeek["fitness"] {
+  if (!days) return null;
+  const sunday = week.days[6]?.date ?? week.weekStart;
+  const end = latestOnOrBefore(days, sunday < today ? sunday : today);
+  if (!end || end.date < week.weekStart) return null;
+  const before = latestOnOrBefore(days, dayBefore(week.weekStart));
+  return {
+    fitness: end.fitness,
+    fatigue: end.fatigue,
+    form: end.form,
+    ramp: before ? end.fitness - before.fitness : Number.NaN,
+  };
+}
+
 export function WeekFitnessValues({
   fitness,
 }: {
@@ -494,7 +539,9 @@ export function WeekFitnessValues({
       <span>Fitness {oneDecimal(fitness.fitness)}</span>
       <span>Fatigue {oneDecimal(fitness.fatigue)}</span>
       <span>Form {signed(fitness.form)}</span>
-      <span>Ramp {signed(fitness.ramp)}</span>
+      {Number.isNaN(fitness.ramp) ? null : (
+        <span>Ramp {signed(fitness.ramp)}</span>
+      )}
     </span>
   );
 }
