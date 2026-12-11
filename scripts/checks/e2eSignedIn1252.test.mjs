@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
@@ -61,8 +62,7 @@ describe("1252-S4 playwright config and helpers keep the saved state", () => {
 });
 
 describe("1252-S5 spec reading checks still pass", () => {
-  it("1252-S5 open-workouts and reload rule tests pass", async () => {
-    const { spawnSync } = await import("node:child_process");
+  it("1252-S5 open-workouts and reload rule tests pass", () => {
     const files = [
       "scripts/checks/e2eOpenWorkouts1231.test.mjs",
       "scripts/checks/reloadRule.test.mjs",
