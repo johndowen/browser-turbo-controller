@@ -183,3 +183,14 @@ it("1259-S3 a refused PUT sends no DELETE and keeps the old day", async () => {
   ).toEqual([OLD]);
   await s.done();
 });
+
+it("1259-S4 a refused PUT leaves the old day and sends no DELETE", async () => {
+  const s = await setup("put");
+  const result = await act(() => s.lib().movePlan(OLD, NEW));
+  expect(!result.ok && result.message).toBe("/api/records-plans 500");
+  expect(s.log.some((l) => l.startsWith("DELETE"))).toBe(false);
+  expect(
+    s.client.getQueryData<AccountPlan[]>(PLANS_KEY)?.map((p) => p.date),
+  ).toEqual([OLD]);
+  await s.done();
+});
