@@ -173,7 +173,7 @@ it("1259-S2 a refused DELETE leaves the plan on the new day only and says so", a
   await s.done();
 });
 
-it("1259-S4 a refused PUT sends no DELETE and keeps the old day", async () => {
+it("1259-S3 a refused PUT sends no DELETE and keeps the old day", async () => {
   const s = await setup("put");
   const result = await act(() => s.lib().movePlan(OLD, NEW));
   expect(!result.ok && result.message).toBe("/api/records-plans 500");
