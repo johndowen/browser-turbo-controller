@@ -19,7 +19,6 @@ const ctx = {
       .filter((p) => !p.includes("node_modules")),
 };
 const ci = readFileSync(".github/workflows/ci.yml", "utf8");
-const cft = readFileSync(".github/workflows/cloudflare-test.yml", "utf8");
 
 function job(text, name) {
   const parts = text.split(/\n(?= {2}[a-z-]+:\n)/);
@@ -132,49 +131,6 @@ describe("1210-S3 the smoke check", () => {
     const s = job(ci, "Smoke check");
     assert.match(s, /needs: \[checks, deploy, cloudflare\]/);
     assert.match(ifLine(s), /needs\.cloudflare\.result == 'success'/);
-  });
-});
-
-describe("1210-S4 cloudflare-test.yml", () => {
-  const jobs = cft.split(/\n(?= {2}[a-z-]+:\n)/).slice(1);
-  const build =
-    jobs.find((j) => /pnpm install --frozen-lockfile\s*$/m.test(j)) ?? "";
-  const deploy =
-    jobs.find((j) => /wrangler deploy/.test(j) && j !== build) ?? "";
-  it("1210-S4 has a build job with the full install", () => {
-    assert.ok(build, "no build job");
-    assert.match(build, /FACTORY_PACKAGES_TOKEN/);
-    assert.match(build, /npm\.pkg\.github\.com/);
-    assert.doesNotMatch(build, /--filter "?web\.\.\./);
-    for (const v of viteVars)
-      assert.ok(build.includes(`${v}: \${{ vars.${v} }}`), v);
-    assert.match(build, /--dry-run[^\n]*--outdir|--outdir[^\n]*--dry-run/);
-    assert.match(build, /actions\/upload-artifact/);
-  });
-  it("1210-S4 has a separate deploy job with no install or token", () => {
-    assert.ok(deploy, "no deploy job");
-    assert.match(deploy, /needs: [a-z-]+/);
-    assert.match(deploy, /actions\/download-artifact/);
-    assert.match(deploy, /\$RUNNER_TEMP/);
-    assert.match(
-      deploy,
-      new RegExp(`wrangler@${wranglerVersion.replace(/\./g, "\\.")}`),
-    );
-    for (const re of noInstall) assert.doesNotMatch(deploy, re);
-    assert.match(
-      deploy,
-      /wrangler deploy --config packages\/server\/cloud\/cloudflare\/wrangler\.toml --no-bundle[^\n]*\| tee deploy\.log/,
-    );
-    assert.match(deploy, /DATABASE_URL: /);
-    assert.match(deploy, /CLERK_SECRET_KEY: /);
-    assert.match(
-      deploy,
-      /if \[ -n "\$TOKEN_KEYS" \]; then[^\n]*secret put TOKEN_KEYS/,
-    );
-    assert.match(
-      deploy,
-      /grep -o 'https:\/\/\[\^ \]\*workers\.dev' deploy\.log/,
-    );
   });
 });
 

@@ -182,5 +182,11 @@
     "kind": "mechanical",
     "check": "dev-tools-in-dependencies",
     "incident": "#1210 (tested in scripts/checks/deployNoDevTools1210.test.mjs)"
+  },
+  {
+    "name": "No workflow but the ci.yml Cloudflare production job deploys the Worker or sets its secrets",
+    "kind": "mechanical",
+    "check": "deploy-only-production",
+    "incident": "#1239 (tested in scripts/checks/deployOnlyProduction1239.test.mjs)"
   }
 ]
