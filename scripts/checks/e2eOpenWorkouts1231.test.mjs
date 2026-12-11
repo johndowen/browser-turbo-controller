@@ -10,7 +10,7 @@ const body = (src, name) => {
 
 describe("1231-S1 helpers open Workouts first", () => {
   const h = read("helpers.ts");
-  it("exports openWorkouts and calls it before first click", () => {
+  it("1231-S1 exports openWorkouts and calls it before first click", () => {
     expect(h).toMatch(/export async function openWorkouts\(/);
     for (const n of ["openBlankWorkout", "reopenWorkout"]) {
       const b = body(h, n);
@@ -33,6 +33,9 @@ describe("1231-S2 specs open Workouts before Mine / New Workout", () => {
     "layout-sweep",
   ]) {
     it(`1231-S2 ${f}`, () => {
+      expect(read("helpers.ts")).toMatch(
+        /export async function openWorkouts\(/,
+      );
       const lines = read(`${f}.spec.ts`).split("\n");
       let opened = false;
       lines.forEach((l, i) => {
