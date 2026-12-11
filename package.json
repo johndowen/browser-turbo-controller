@@ -25,7 +25,7 @@
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm dead-code && pnpm test:coverage",
     "test:api": "pnpm --filter server test",
-    "test:factory": "tsx --test scripts/ci/auditExceptions.test.mjs scripts/ci/auditExceptionEntries.test.mjs scripts/checks/factoryReach.test.mjs scripts/checks/deployNoDevTools1210.test.mjs scripts/checks/wranglerPath1223.test.mjs scripts/checks/workerBundle1228.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs",
+    "test:factory": "tsx --test scripts/ci/auditExceptions.test.mjs scripts/ci/auditExceptionEntries.test.mjs scripts/checks/factoryReach.test.mjs scripts/checks/deployNoDevTools1210.test.mjs scripts/checks/wranglerPath1223.test.mjs scripts/checks/workerBundle1228.test.mjs scripts/checks/deployOnlyProduction1239.test.mjs scripts/checks/projectLayerKept1239.test.mjs scripts/coach-clips/generate.test.mjs scripts/shots/shard.test.mjs scripts/apple-music-token.test.mjs scripts/apple-music-match.test.mjs",
     "dead-code": "factory dead-code",
     "ci:all": "factory ci",
     "coach-clips": "tsx scripts/coach-clips/generate.mjs",

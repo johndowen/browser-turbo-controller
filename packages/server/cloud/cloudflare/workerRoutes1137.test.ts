@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import accountHandler from "../../api/account.js";
@@ -147,18 +146,6 @@ test("1137-S3 /api/records-settings gets token encryption from TOKEN_KEYS only w
     plain.status,
     (await vercel(settingsHandler, withSecrets, {})).status,
   );
-});
-
-test("1137-S4 cloudflare-test.yml puts TOKEN_KEYS from the GitHub secret", () => {
-  const yml = readFileSync(
-    new URL(
-      "../../../../.github/workflows/cloudflare-test.yml",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  assert.match(yml, /wrangler secret put TOKEN_KEYS/);
-  assert.match(yml, /TOKEN_KEYS: \$\{\{ secrets\.TOKEN_KEYS \}\}/);
 });
 
 test("1137-S5 /api/me, /api/records-rides, missing settings, unknown names and other paths still answer as before", async () => {

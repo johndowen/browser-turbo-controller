@@ -15,6 +15,7 @@ import {
 } from "./coreBoundaries.mjs";
 import { dataLayerProblems } from "./dataLayer.mjs";
 import { deployInstallProblems } from "./deployInstall.mjs";
+import { deployOnlyProductionProblems } from "./deployOnlyProduction.mjs";
 import { devToolsInDependenciesProblems } from "./devToolsInDependencies.mjs";
 import {
   avoidTerms,
@@ -158,6 +159,16 @@ export const projectChecks = [
     name: "deploy-install",
     run: (ctx) =>
       deployInstallProblems(
+        ctx
+          .list(".github/workflows")
+          .filter((f) => /\.ya?ml$/.test(f))
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "deploy-only-production",
+    run: (ctx) =>
+      deployOnlyProductionProblems(
         ctx
           .list(".github/workflows")
           .filter((f) => /\.ya?ml$/.test(f))

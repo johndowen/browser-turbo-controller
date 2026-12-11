@@ -6,7 +6,6 @@ import { parse } from "yaml";
 const CFG = "--config packages/server/cloud/cloudflare/wrangler.toml";
 const files = {
   ci: readFileSync(".github/workflows/ci.yml", "utf8"),
-  cft: readFileSync(".github/workflows/cloudflare-test.yml", "utf8"),
 };
 
 function wranglerSteps() {
@@ -23,7 +22,7 @@ function wranglerSteps() {
           jobName: j.name ?? id,
           job: j,
           step,
-          label: `${file === "ci" ? "ci.yml" : "cloudflare-test.yml"} ${j.name ?? id}`,
+          label: `ci.yml ${j.name ?? id}`,
         });
       }
     }
@@ -33,12 +32,11 @@ function wranglerSteps() {
 const byLabel = (l) => wranglerSteps().find((s) => s.label === l);
 
 describe("1223-S1 wrangler runs with pnpm exec from the repo root", () => {
-  it("1223-S1 finds exactly three steps, all pnpm exec wrangler", () => {
+  it("1223-S1 finds exactly two steps, all pnpm exec wrangler", () => {
     const steps = wranglerSteps();
     assert.deepEqual(steps.map((s) => s.label).sort(), [
       "ci.yml Cloudflare bundle check",
       "ci.yml Cloudflare production build",
-      "cloudflare-test.yml build",
     ]);
     const bad = steps.filter(
       (s) =>
@@ -59,10 +57,7 @@ describe("1223-S1 wrangler runs with pnpm exec from the repo root", () => {
 describe("1223-S2 wrangler steps keep their arguments", () => {
   const uploads = (s) =>
     s.job.steps.find((x) => /upload-artifact/.test(x.uses ?? ""));
-  for (const label of [
-    "ci.yml Cloudflare production build",
-    "cloudflare-test.yml build",
-  ]) {
+  for (const label of ["ci.yml Cloudflare production build"]) {
     it(`1223-S2 ${label} bundles into worker-bundle`, () => {
       const s = byLabel(label);
       assert.equal(
@@ -99,8 +94,6 @@ const deployJobs = () => {
     (j) => j.name === "Cloudflare production",
   );
   out.push(["ci.yml Cloudflare production", ciJob]);
-  const cftJobs = parse(files.cft).jobs;
-  out.push(["cloudflare-test.yml deploy", cftJobs.deploy]);
   return out;
 };
 
