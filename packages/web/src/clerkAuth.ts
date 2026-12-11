@@ -1,4 +1,5 @@
 import { Clerk } from "@clerk/clerk-js";
+import { accountAnnouncer } from "./accountIdentity.js";
 import type { AuthClient, AuthUser } from "./auth.js";
 
 const SETTINGS_URL = "/settings";
@@ -80,6 +81,14 @@ export async function loadClerkAuth(
     if (value == null) throw new Error(what);
     return value;
   };
+  const currentId = (): string | null => {
+    const u = clerk.user;
+    if (!u) return null;
+    const status = clerk.session?.status;
+    return status && status !== "active" ? null : u.id;
+  };
+  const announce = accountAnnouncer(currentId());
+  clerk.addListener?.(() => announce(currentId()));
   return {
     notice: () => notice,
     user(): AuthUser | null {
@@ -133,6 +142,7 @@ export async function loadClerkAuth(
         if (made.status !== "complete")
           throw new Error("That code did not work.");
         await clerk.setActive({ session: made.createdSessionId });
+        announce(currentId());
         return;
       }
       const result = await need(
@@ -142,9 +152,11 @@ export async function loadClerkAuth(
       if (result.status !== "complete")
         throw new Error("That code did not work.");
       await clerk.setActive({ session: result.createdSessionId });
+      announce(currentId());
     },
     async signOut() {
       await clerk.signOut();
+      announce(currentId());
     },
     async token() {
       return (await clerk.session?.getToken()) ?? null;

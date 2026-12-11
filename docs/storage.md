@@ -55,6 +55,7 @@ Database `browser-turbo-controller-answers`:
 | `turbo.storageWarningShown` | That the storage warning was shown       | Warning shows again             | No                                            |
 | `bluetooth-log`             | Bluetooth trail, development builds only | Nothing                         | No                                            |
 | `fake-auth`                 | Fake sign-in, tests and development only | Nothing                         | No                                            |
+| `account-id`                | Id of the last signed-in account         | Nothing                         | No                                            |
 
 ## sessionStorage
 

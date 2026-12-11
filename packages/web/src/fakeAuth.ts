@@ -1,3 +1,4 @@
+import { accountAnnouncer } from "./accountIdentity.js";
 import type { AuthClient, AuthUser } from "./auth.js";
 
 const FAKE_AUTH_KEY = "fake-auth";
@@ -22,6 +23,7 @@ const read = (): AuthUser | null => {
 const TOKEN_TTL_MS = 60_000;
 
 export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
+  const announce = accountAnnouncer(read()?.id ?? null);
   let issued = 0;
   let current: { value: string; expires: number } | null = null;
   return {
@@ -33,10 +35,12 @@ export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
         FAKE_AUTH_KEY,
         JSON.stringify({ email: "you@example.com" }),
       );
+      announce(read()?.id ?? null);
     },
     async signOut() {
       localStorage.removeItem(FAKE_AUTH_KEY);
       current = null;
+      announce(null);
     },
     async token() {
       if (!read()) return null;
