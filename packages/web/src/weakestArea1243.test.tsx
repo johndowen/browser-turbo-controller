@@ -222,11 +222,30 @@ describe("1243 Settings and keys", () => {
 
   it("1243-S39 an error report holds neither Birth year nor Compare me with", async () => {
     const { scrubEvent } = await import("./errorReporting.js");
+    const lib = await open();
+    await lib.setRider(
+      { birthYear: "1980", compareWith: "women" },
+      `${YEAR}-06-01`,
+    );
+    expect(lib.birthYear).toBe(1980);
+    expect(lib.compareWith).toBe("women");
+    const advice = weaknessAdvice({
+      library: lib,
+      account: undefined,
+      bests: bestsFor(3),
+      rides: [],
+      own: [],
+      form: 0,
+      now: NOW,
+    });
+    expect(advice.profile.estimated).toBe(true);
     const ev = scrubEvent({
       type: undefined,
       message: "boom",
-      extra: { birthYear: 1980, compareWith: "women" },
-      contexts: { rider: { birthYear: 1980, compareWith: "women" } },
+      extra: { birthYear: lib.birthYear, compareWith: lib.compareWith },
+      contexts: {
+        rider: { birthYear: lib.birthYear, compareWith: lib.compareWith },
+      },
     });
     const out = JSON.stringify(ev);
     expect(out).not.toContain("1980");
