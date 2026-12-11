@@ -61,10 +61,22 @@ const EXPECTED: readonly (readonly [string, number, number])[] = [
   ["Seated-Standing Climbs", 3780, 98],
   ["Pre-Race Openers", 1620, 200],
   ["Taper Tune-Up", 2370, 200],
+  ["Recovery with Spin-ups", 2400, 55],
+  ["Tempo 3x15", 4500, 83],
+  ["Tempo with Surges", 3300, 130],
+  ["Sweet Spot Progression", 4500, 94],
+  ["Threshold 4x8", 3540, 100],
+  ["VO2max 4x8", 3780, 108],
+  ["Fast-Start 4x4", 2400, 150],
+  ["45-Second Repeats", 2970, 130],
+  ["Torque 30s", 2250, 150],
+  ["Leg Speed Spin-ups", 2420, 150],
+  ["Big-Gear Jumps", 2388, 200],
+  ["Power Profile Test: Short", 2830, 200],
 ];
 
 const THRESHOLD_HEART_RATE = 167;
-const POWER_STARTER_COUNT = 50;
+const POWER_STARTER_COUNT = 62;
 
 const HEART_RATE: readonly (readonly [string, number])[] = [
   ["LT1 Intervals 3x20", 5400],
@@ -74,10 +86,10 @@ const HEART_RATE: readonly (readonly [string, number])[] = [
 ];
 
 describe("Starter Workouts", () => {
-  it("there are exactly 54, with unique ids and names", () => {
-    expect(STARTER_WORKOUTS).toHaveLength(54);
-    expect(new Set(STARTER_WORKOUTS.map((w) => w.id)).size).toBe(54);
-    expect(new Set(STARTER_WORKOUTS.map((w) => w.name)).size).toBe(54);
+  it("there are exactly 66, with unique ids and names", () => {
+    expect(STARTER_WORKOUTS).toHaveLength(66);
+    expect(new Set(STARTER_WORKOUTS.map((w) => w.id)).size).toBe(66);
+    expect(new Set(STARTER_WORKOUTS.map((w) => w.name)).size).toBe(66);
     expect(findStarterWorkout("starter-endurance-30")).toBeUndefined();
   });
 
@@ -224,7 +236,7 @@ describe("Starter Workout type", () => {
     "Tabata 20/10": "Z5",
     "15/15 Micro-Intervals": "Z5",
     "Descending Pyramid": "Z5",
-    "1-Minute Repeats": "Z5",
+    "1-Minute Repeats": "Z6",
     "Anaerobic Capacity": "Z6",
     "Sprint Repeats": "Z7",
     "Standing Starts": "Z7",
@@ -241,6 +253,18 @@ describe("Starter Workout type", () => {
     "Seated-Standing Climbs": "Z4",
     "Pre-Race Openers": "Z7",
     "Taper Tune-Up": "Z4",
+    "Recovery with Spin-ups": "Z1",
+    "Tempo 3x15": "Z3",
+    "Tempo with Surges": "Z3",
+    "Sweet Spot Progression": "SS",
+    "Threshold 4x8": "Z4",
+    "VO2max 4x8": "Z5",
+    "Fast-Start 4x4": "Z5",
+    "45-Second Repeats": "Z6",
+    "Torque 30s": "Z6",
+    "Leg Speed Spin-ups": "Z7",
+    "Big-Gear Jumps": "Z7",
+    "Power Profile Test: Short": "Z6",
     "LT1 Intervals 3x20": "Z2",
     "LT1 Intervals 5x20": "Z2",
     "Zone 2 by Heart Rate": "Z2",

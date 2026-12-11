@@ -802,6 +802,185 @@ Cool-down
 
 ",
   "Warm-up
+-5m ramp 40-50%
+
+Easy spin
+-350s 50%
+-10s 55%
+-350s 50%
+-10s 55%
+-350s 50%
+-10s 55%
+-350s 50%
+-10s 55%
+-6m 50%
+
+Cool-down
+-5m ramp 50-35%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tempo
+3x
+-15m 83%
+-5m 55%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Tempo and surge
+8x
+-285s 80%
+-15s 130%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Sweet spot
+-12m 88%
+-4m 55%
+-12m 90%
+-4m 55%
+-12m 92%
+-4m 55%
+-12m 94%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Threshold
+4x
+-8m 100%
+-3m 55%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+VO2max
+4x
+-8m 108%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Effort 1
+-30s 150%
+-210s 108%
+
+Rest
+-3m 50%
+
+Effort 2
+-30s 150%
+-210s 108%
+
+Rest
+-3m 50%
+
+Effort 3
+-30s 150%
+-210s 108%
+
+Rest
+-3m 50%
+
+Effort 4
+-30s 150%
+-210s 108%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Repeat
+6x
+-45s 130%
+-5m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Torque
+5x
+-30s 150%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Spin-up
+8x
+-10s 150%
+-3m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Jump
+6x
+-8s 200%
+-4m 50%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
+-10m ramp 45-65%
+
+Power profile
+-5m 65%
+-5s 200%
+-3m 50%
+-5s 200%
+-8m 50%
+-1m 150%
+-10m 50%
+-5m 115%
+
+Cool-down
+-5m ramp 60-40%
+
+",
+  "Warm-up
 -10m ramp 45-65%
 
 LT1
