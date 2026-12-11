@@ -206,6 +206,7 @@ export function Dialog({
   label,
   children,
   className,
+  backdropClassName,
   boxRef,
   onBackdropClick,
   onKeyDown,
@@ -213,6 +214,7 @@ export function Dialog({
   label: string;
   children: ReactNode;
   className?: string;
+  backdropClassName?: string;
   boxRef?: Ref<HTMLDivElement>;
   onBackdropClick?: () => void;
   onKeyDown?: HTMLAttributes<HTMLDivElement>["onKeyDown"];
@@ -221,7 +223,7 @@ export function Dialog({
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the dialog through useBack
     // biome-ignore lint/a11y/noStaticElementInteractions: the backdrop click is a pointer shortcut for Close
     <div
-      className="dialog-backdrop"
+      className={join("dialog-backdrop", backdropClassName)}
       onClick={(e) => {
         if (e.target === e.currentTarget) onBackdropClick?.();
       }}

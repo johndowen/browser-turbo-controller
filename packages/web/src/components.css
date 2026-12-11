@@ -109,6 +109,20 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.dialog-backdrop--chart {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+.dialog-backdrop--chart .dialog {
+  padding: var(--space-2);
+}
+.dialog-backdrop--chart .dialog__message {
+  margin: 0 0 var(--space-2);
+}
+.dialog-backdrop--chart .dialog__actions {
+  flex-wrap: nowrap;
+}
 
 .empty-state {
   display: flex;

@@ -1271,6 +1271,7 @@ function RideStatus({
           data-testid="ride-live-chart"
           ref={chartRef}
         >
+          <div data-confirm-anchor="ride-chart" />
           {state.plan.percent ? (
             <WorkoutGraph
               plan={state.plan}
