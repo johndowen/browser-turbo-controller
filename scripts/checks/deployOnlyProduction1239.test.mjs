@@ -55,6 +55,10 @@ describe("1239-S2 no mention", () => {
           f !== "scripts/checks/deployOnlyProduction1239.test.mjs" &&
           f !== "scripts/checks/guardrails.json",
       );
+    const named = spawnSync("git", ["ls-files"], { encoding: "utf8" })
+      .stdout.split("\n")
+      .filter((f) => f.includes(needle));
+    assert.deepEqual(named, []);
     const hits = files.filter((f) => {
       try {
         return readFileSync(f, "utf8").includes(needle);
@@ -188,5 +192,89 @@ describe("1239-S11 to S14 this repository", () => {
     ];
     assert.ok(t.includes("scripts/checks/deployOnlyProduction1239.test.mjs"));
     assert.ok(t.includes("scripts/checks/projectLayerKept1239.test.mjs"));
+  });
+});
+
+const BASE = "291d125";
+const jobBlock = (text, id) => {
+  const m = text.match(new RegExp(`^  ${id}:\\n(?:(?:    .*|)\\n)*`, "m"));
+  return m ? m[0] : null;
+};
+const baseCi = spawnSync("git", ["show", `${BASE}:${WF}/ci.yml`], {
+  encoding: "utf8",
+}).stdout;
+
+describe("1239-S15 production jobs unchanged", () => {
+  it("1239-S15 cloudflare-build and cloudflare blocks are identical", () => {
+    for (const id of ["cloudflare-build", "cloudflare"]) {
+      assert.ok(jobBlock(ciText, id));
+      assert.equal(jobBlock(ciText, id), jobBlock(baseCi, id));
+    }
+    const prod = jobBlock(ciText, "cloudflare");
+    assert.match(prod, /needs: \[checks, cloudflare-build\]/);
+    assert.match(prod, /environment: production/);
+    assert.match(prod, /group: production-deploy/);
+    assert.match(
+      jobBlock(ciText, "cloudflare-build"),
+      /Refuse a commit that is not on main/,
+    );
+  });
+});
+
+describe("1239-S16 vercel jobs unchanged", () => {
+  it("1239-S16 deploy and smoke blocks are identical", () => {
+    for (const id of ["deploy", "smoke"]) {
+      assert.ok(jobBlock(ciText, id));
+      assert.equal(jobBlock(ciText, id), jobBlock(baseCi, id));
+    }
+    if (check) {
+      const only = check.run({
+        list: () => [`${WF}/ci.yml`],
+        read: () => ciText,
+      });
+      assert.deepEqual(
+        only.filter((p) => p.includes('job "Deploy')),
+        [],
+      );
+    }
+  });
+});
+
+describe("1239-S17 deploy-install", () => {
+  it("1239-S17 deploy-install reports nothing on the workflows", () => {
+    const di = projectChecks.find((c) => c.name === "deploy-install");
+    assert.ok(di);
+    assert.deepEqual(
+      di.run({
+        list: (d) => readdirSync(d).map((f) => `${d}/${f}`),
+        read: (f) => readFileSync(f, "utf8"),
+      }),
+      [],
+    );
+  });
+});
+
+describe("1239-S19 other tests keep their names", () => {
+  it("1239-S19 1228 and 1223 expectations are in place", () => {
+    const t = (f) => readFileSync(`scripts/checks/${f}`, "utf8");
+    assert.match(
+      t("wranglerPath1223.test.mjs"),
+      /1223-S1 finds exactly two steps/,
+    );
+    assert.ok(
+      t("wranglerPath1223.test.mjs").includes("ci.yml Cloudflare bundle check"),
+    );
+    assert.ok(
+      t("wranglerPath1223.test.mjs").includes(
+        "ci.yml Cloudflare production build",
+      ),
+    );
+    assert.match(t("workerBundle1228.test.mjs"), /1228-S1/);
+    for (const f of [
+      "deployNoDevTools1210.test.mjs",
+      "wranglerPath1223.test.mjs",
+      "workerBundle1228.test.mjs",
+    ])
+      assert.ok(!t(f).includes("cloudflare" + "-test"));
   });
 });
