@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
 import {
@@ -15,7 +16,7 @@ import {
   useSavePlan,
 } from "./accountPlans.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
-import { accountEnabled, loadAuth } from "./auth.js";
+import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
@@ -24,12 +25,7 @@ import { downloadRideFile } from "./ridesSync.js";
 const DAY = 86_400_000;
 
 export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
-  const [token, setToken] = useState<(() => Promise<string | null>) | null>(
-    null,
-  );
-  const [auth, setAuth] = useState<"unknown" | "in" | "out">(
-    accountEnabled() ? "unknown" : "out",
-  );
+  const { token, auth } = useAccountAuth();
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
     new Map(),
@@ -37,14 +33,6 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the uploads when the Calendar refreshes
   useEffect(() => {
     if (!accountEnabled()) return;
-    void loadAuth()
-      .then((a) => {
-        if (a.user() !== null) {
-          setToken(() => () => a.token());
-          setAuth("in");
-        } else setAuth("out");
-      })
-      .catch(() => setAuth("out"));
     void indexedDbDeviceStore<unknown>().then(async (d) => {
       const [uploads, times] = await Promise.all([
         d.outbox.load(RIDE_UPLOADS_KEY),
