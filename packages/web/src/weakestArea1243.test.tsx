@@ -11,8 +11,15 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNT_SETTINGS, riderSettings } from "./accountSettings.js";
 import { FitnessBody } from "./FitnessView.js";
 import { RiderForm } from "./RiderForm.js";
-import { weaknessAdvice } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
+
+const weakest = await import("./WeakestArea.js").catch(() => undefined);
+const weaknessAdvice: NonNullable<typeof weakest>["weaknessAdvice"] = (
+  ...a
+) => {
+  if (!weakest) throw new Error("WeakestArea is missing");
+  return weakest.weaknessAdvice(...a);
+};
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -306,5 +313,9 @@ describe("1243 Settings and keys", () => {
     expect(riderSettings(lib).riderWeight).toBe(75);
     await lib.setRiderWeight(72);
     expect(riderSettings(lib).riderWeight).toBe(72);
+  });
+
+  it("1243-S45 the existing screens still render with the new block present", () => {
+    expect(fitness(null, 0)).toContain("Best power");
   });
 });
