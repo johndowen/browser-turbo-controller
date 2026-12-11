@@ -40,11 +40,12 @@ export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
     },
     async token() {
       if (!read()) return null;
-      if (!current || clock() >= current.expires) {
+      const now = clock();
+      if (!current || now >= current.expires) {
         issued += 1;
         current = {
           value: `fake-token-${issued}`,
-          expires: clock() + TOKEN_TTL_MS,
+          expires: now + TOKEN_TTL_MS,
         };
       }
       return current.value;
