@@ -36,3 +36,40 @@ describe("1254-S2 test:factory lists this file", () => {
     assert.ok(t.includes("scripts/apple-music-match.test.mjs"));
   });
 });
+
+describe("1254-S3 signed-in set-up keeps the 1231 and 1252 rules", () => {
+  it("1254-S3 completeSetup keeps two openWorkouts calls; global-setup stubs come first", () => {
+    assert.equal(body.match(/openWorkouts\(page\)/g)?.length, 2);
+    const g = read("e2e/global-setup.ts");
+    const setup = g.indexOf("await completeSetup(");
+    const state = g.indexOf("storageState");
+    for (const needle of ["fake-auth", "/api/me", "/api/records-*"]) {
+      const at = g.indexOf(needle);
+      assert.ok(at >= 0, `global-setup lacks ${needle}`);
+      assert.ok(at < setup, `${needle} not before completeSetup`);
+      assert.ok(at < state, `${needle} not before storageState`);
+    }
+  });
+});
+
+describe("1254-S4 signed-out set-up paths are kept", () => {
+  it("1254-S4 keeps the signature, Skip steps and exported states", () => {
+    assert.ok(
+      helpers.includes(
+        'completeSetup(\n  page: Page,\n  ftp: string | null = "200",\n  options: { fresh?: boolean } = {},',
+      ) ||
+        /completeSetup\(\s*page: Page,\s*ftp: string \| null = "200",\s*options: \{ fresh\?: boolean \} = \{\},?\s*\)/.test(
+          helpers,
+        ),
+      "signature changed",
+    );
+    assert.match(body, /Skip everything/);
+    assert.match(body, /Next/);
+    assert.match(body, /Skip/);
+    assert.match(helpers, /export const SETUP_DONE_STATE/);
+    assert.match(
+      helpers,
+      /export const FRESH_STATE\b[^=]*=\s*\{\s*cookies:\s*\[\],\s*origins:\s*\[\]\s*\}/,
+    );
+  });
+});
