@@ -108,7 +108,7 @@ export async function completeSetup(
         () => true,
         () => false,
       );
-    if (setUp) return;
+    if (setUp) return openWorkouts(page);
   }
   await page.getByRole("button", { name: "Set me up", exact: true }).click();
   const setup = page.getByRole("region", { name: "First-run setup" });
@@ -124,14 +124,25 @@ export async function completeSetup(
   }
   await expect(setup).toHaveCount(0);
   await expect(mainMenu(page)).toBeVisible();
+  await openWorkouts(page);
+}
+
+export async function openWorkouts(page: Page) {
+  const workouts = mainMenu(page).getByRole("button", {
+    name: "Workouts",
+    exact: true,
+  });
+  await workouts.click({ timeout: 2000 }).catch(() => undefined);
 }
 
 export async function openBlankWorkout(page: Page) {
+  await openWorkouts(page);
   await page.getByRole("button", { name: "New Workout", exact: true }).click();
   await page.getByRole("button", { name: "Blank", exact: true }).click();
 }
 
 export async function reopenWorkout(page: Page, name: string) {
+  await openWorkouts(page);
   await page.getByRole("button", { name: "Mine", exact: true }).click();
   await page
     .locator(".wk-grid")

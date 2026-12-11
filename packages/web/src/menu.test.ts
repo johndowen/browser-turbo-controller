@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { MENU_ITEMS, showsMenu, sidebarDisabled } from "./menu.js";
 
 describe("bottom menu", () => {
-  it("offers Workouts, Calendar, Fitness, Devices and Settings", () => {
+  it("offers Calendar, Workouts, Fitness, Devices and Settings", () => {
     expect(MENU_ITEMS.map((i) => i.label)).toEqual([
-      "Workouts",
       "Calendar",
+      "Workouts",
       "Fitness",
       "Devices",
       "Settings",
@@ -34,8 +34,8 @@ describe("desktop sidebar", () => {
   it("has no History item (Calendar's List view covers it)", async () => {
     const { SIDEBAR_ITEMS } = await import("./menu.js");
     expect(SIDEBAR_ITEMS.map((i) => i.label)).toEqual([
-      "Workouts",
       "Calendar",
+      "Workouts",
       "Fitness",
       "Devices",
       "Settings",

@@ -8,6 +8,7 @@ import {
   openBlankWorkout,
   openMusicPanel,
   openSimulatedRide,
+  openWorkouts,
   reopenWorkout,
   saveWorkout,
   simulator,
@@ -34,7 +35,7 @@ async function seedStorage(page: Page, keys: Record<string, unknown>) {
   }, keys);
 }
 
-const SCREENS = ["Workouts", "Calendar", "Fitness", "Devices", "Settings"];
+const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
 test("every main screen fits the width, with every control inside it", async ({
   page,
@@ -63,6 +64,7 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   page,
 }) => {
   await completeSetup(page);
+  await openWorkouts(page);
   await page.getByRole("button", { name: "New Workout", exact: true }).click();
   expect(await layoutFaults(page), "start-point choice").toEqual([]);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -807,7 +809,7 @@ test("the Remote page fits the width paired to a Ride, paused and riding with re
   await expect(phone.getByText("No Ride in progress")).toBeVisible(connect);
   expect(await layoutFaults(phone), "Remote, no Ride").toEqual([]);
 
-  await page.goto("/");
+  await page.goto("/workouts");
   await reopenWorkout(page, "Short");
   await openSimulatedRide(page);
   await expect(phone.getByText("Paused", { exact: true })).toBeVisible(connect);
@@ -863,7 +865,7 @@ test("the Remote page fits the width with a Heart-rate Step running", async ({
   await phone.goto(link);
   await expect(phone.getByText("No Ride in progress")).toBeVisible(connect);
 
-  await page.goto("/");
+  await page.goto("/workouts");
   await reopenWorkout(page, "Steady heart rate");
   await openSimulatedRide(page);
   await simulator(page).locator("summary").click();

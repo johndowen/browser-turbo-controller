@@ -1,7 +1,7 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { showsMenu } from "./menu.js";
+import { screenFromPath, showsMenu } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
 import {
@@ -43,6 +43,7 @@ const dialog = (library: Library, step: "welcome" | "signin" | "setup") =>
 describe("Onboarding popup", () => {
   it("opens on first run over Workouts, and the menu stays", async () => {
     const library = await newRider();
+    expect(screenFromPath("/")).toBe("calendar");
     expect(initialOnboarding(library)).toBe("welcome");
     expect(showsMenu({ riding: false })).toBe(true);
   });
