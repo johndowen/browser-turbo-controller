@@ -46,20 +46,20 @@ describe("1239-S1 workflows", () => {
 describe("1239-S2 no mention", () => {
   it("1239-S2 no tracked file mentions cloudflare-test", () => {
     const needle = ["cloudflare", "test"].join("-");
-    const files = spawnSync("git", ["ls-files"], { encoding: "utf8" })
+    const tracked = spawnSync("git", ["ls-files"], { encoding: "utf8" })
       .stdout.split("\n")
-      .filter(
-        (f) =>
-          f &&
-          existsSync(f) &&
-          f !== "scripts/checks/deployOnlyProduction1239.test.mjs" &&
-          f !== "scripts/checks/guardrails.json",
-      );
-    const named = spawnSync("git", ["ls-files"], { encoding: "utf8" })
-      .stdout.split("\n")
-      .filter((f) => f.includes(needle));
-    assert.deepEqual(named, []);
-    const hits = files.filter((f) => {
+      .filter(Boolean);
+    assert.deepEqual(
+      tracked.filter((f) => f.includes(needle)),
+      [],
+    );
+    const searched = tracked.filter(
+      (f) =>
+        existsSync(f) &&
+        f !== "scripts/checks/deployOnlyProduction1239.test.mjs" &&
+        f !== "scripts/checks/guardrails.json",
+    );
+    const hits = searched.filter((f) => {
       try {
         return readFileSync(f, "utf8").includes(needle);
       } catch {
