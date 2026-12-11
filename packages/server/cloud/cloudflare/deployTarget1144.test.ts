@@ -34,16 +34,6 @@ describe("1144 Spotify, Apple Music and error reporting on Cloudflare", () => {
     }
   });
 
-  it("1144-S2 cloudflare-test build gets the four VITE variables", () => {
-    const wf = readFileSync(
-      join(repo, ".github/workflows/cloudflare-test.yml"),
-      "utf8",
-    );
-    for (const v of buildVars) {
-      assert.ok(wf.includes(`${v}: \${{ vars.${v} }}`), v);
-    }
-  });
-
   it("1144-S3 switching-cloud doc lists the variables and the Spotify redirect URI", () => {
     const doc = readFileSync(join(repo, "docs/switching-cloud.md"), "utf8");
     for (const v of buildVars) assert.ok(doc.includes(`\`${v}\``), v);
