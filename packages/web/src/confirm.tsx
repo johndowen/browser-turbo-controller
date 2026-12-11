@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Dialog } from "./components.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 
@@ -67,9 +68,14 @@ export interface ConfirmLabels {
   readonly cancel?: string;
 }
 
+export interface ConfirmOptions {
+  readonly anchor?: "ride-chart";
+}
+
 type Ask = {
   message: string;
   labels: ConfirmLabels;
+  options: ConfirmOptions;
   resolve: (ok: boolean) => void;
 };
 let showAsk: ((ask: Ask | null) => void) | null = null;
@@ -77,9 +83,10 @@ let showAsk: ((ask: Ask | null) => void) | null = null;
 export function askConfirm(
   message: string,
   labels: ConfirmLabels = {},
+  options: ConfirmOptions = {},
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    if (showAsk) showAsk({ message, labels, resolve });
+    if (showAsk) showAsk({ message, labels, options, resolve });
     else resolve(window.confirm(message));
   });
 }
@@ -92,25 +99,33 @@ export function ConfirmHost() {
       showAsk = null;
     };
   }, []);
-  return ask ? (
+  if (!ask) return null;
+  const anchor = ask.options.anchor
+    ? document.querySelector(`[data-confirm-anchor="${ask.options.anchor}"]`)
+    : null;
+  const dialog = (
     <ConfirmDialog
       message={ask.message}
       labels={ask.labels}
+      anchored={anchor !== null}
       onAnswer={(ok) => {
         setAsk(null);
         ask.resolve(ok);
       }}
     />
-  ) : null;
+  );
+  return anchor ? createPortal(dialog, anchor) : dialog;
 }
 
 function ConfirmDialog({
   message,
   labels,
+  anchored,
   onAnswer,
 }: {
   message: string;
   labels: ConfirmLabels;
+  anchored: boolean;
   onAnswer: (ok: boolean) => void;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
@@ -124,7 +139,10 @@ function ConfirmDialog({
     };
   }, []);
   return (
-    <Dialog label="Confirm">
+    <Dialog
+      label="Confirm"
+      {...(anchored ? { backdropClassName: "dialog-backdrop--chart" } : {})}
+    >
       <p className="dialog__message">{message}</p>
       <div className="dialog__actions">
         <Button ref={cancel} onClick={() => onAnswer(false)}>
