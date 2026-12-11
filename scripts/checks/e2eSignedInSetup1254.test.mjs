@@ -54,18 +54,14 @@ describe("1254-S3 signed-in set-up keeps the 1231 and 1252 rules", () => {
 
 describe("1254-S4 signed-out set-up paths are kept", () => {
   it("1254-S4 keeps the signature, Skip steps and exported states", () => {
-    assert.ok(
-      helpers.includes(
-        'completeSetup(\n  page: Page,\n  ftp: string | null = "200",\n  options: { fresh?: boolean } = {},',
-      ) ||
-        /completeSetup\(\s*page: Page,\s*ftp: string \| null = "200",\s*options: \{ fresh\?: boolean \} = \{\},?\s*\)/.test(
-          helpers,
-        ),
+    assert.match(
+      helpers,
+      /completeSetup\(\s*page: Page,\s*ftp: string \| null = "200",\s*options: \{ fresh\?: boolean \} = \{\},?\s*\)/,
       "signature changed",
     );
     assert.match(body, /Skip everything/);
     assert.match(body, /Next/);
-    assert.match(body, /Skip/);
+    assert.match(body, /name: "Skip"/);
     assert.match(helpers, /export const SETUP_DONE_STATE/);
     assert.match(
       helpers,
