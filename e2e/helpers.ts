@@ -110,8 +110,12 @@ export async function completeSetup(
       );
     if (setUp) return openWorkouts(page);
   }
-  await page.getByRole("button", { name: "Set me up", exact: true }).click();
   const setup = page.getByRole("region", { name: "First-run setup" });
+  const setMeUp = page.getByRole("button", { name: "Set me up", exact: true });
+  await setMeUp.or(setup).first().waitFor();
+  if (await setMeUp.isVisible()) {
+    await setMeUp.click();
+  }
   await expect(setup).toBeVisible();
   if (ftp === null) {
     await setup.getByRole("button", { name: "Skip everything" }).click();
