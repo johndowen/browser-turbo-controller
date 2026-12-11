@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SETTING_KEYS } from "./settings.js";
+
+test("1243-S38 the server accepts Birth year and Compare me with", () => {
+  for (const k of ["birthYear", "compareWith"])
+    assert.ok(SETTING_KEYS.some((s) => s === k));
+});
+
+test("1243-S43 the server keeps existing keys and rejects an unknown one", () => {
+  for (const k of ["ftp", "riderWeight", "spotifyTokens"])
+    assert.ok(SETTING_KEYS.some((s) => s === k));
+  const unknown: string = "turbo-theme";
+  assert.ok(!SETTING_KEYS.some((s) => s === unknown));
+});

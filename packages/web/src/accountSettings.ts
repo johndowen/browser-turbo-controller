@@ -24,6 +24,8 @@ export const ACCOUNT_SETTINGS = [
   "wPrime",
   "riderWeight",
   "thresholdHeartRate",
+  "birthYear",
+  "compareWith",
   "startingForm",
 ] as const satisfies readonly SettingKey[];
 
@@ -188,8 +190,23 @@ export function libraryWithAccount(
 }
 
 export function riderSettings(library: Library, account: SettingValues = {}) {
+  const accountWeight =
+    typeof account.riderWeight === "number" &&
+    Number.isFinite(account.riderWeight)
+      ? account.riderWeight
+      : null;
+  const accountBirth =
+    typeof account.birthYear === "number" ? account.birthYear : null;
+  const accountCompare =
+    account.compareWith === "men" || account.compareWith === "women"
+      ? account.compareWith
+      : null;
   return {
     ...rideSettings(library, account),
+    weightKg:
+      accountWeight ?? (library.riderWeightSet ? library.riderWeight : null),
+    birthYear: accountBirth ?? library.birthYear ?? null,
+    compareWith: accountCompare ?? library.compareWith ?? null,
     startingForm: library.startingForm,
   };
 }

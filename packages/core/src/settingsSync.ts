@@ -3,6 +3,8 @@ export const SYNCED_SETTINGS = [
   "wPrime",
   "riderWeight",
   "thresholdHeartRate",
+  "birthYear",
+  "compareWith",
   "startingForm",
   "builderMode",
   "genre",

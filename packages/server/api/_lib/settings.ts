@@ -6,6 +6,8 @@ export const SETTING_KEYS = [
   "wPrime",
   "riderWeight",
   "thresholdHeartRate",
+  "birthYear",
+  "compareWith",
   "startingForm",
   "builderMode",
   "genre",

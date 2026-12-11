@@ -99,6 +99,7 @@ import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
+import type { View } from "./WorkoutsScreen.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
 import {
@@ -180,6 +181,10 @@ export function App() {
     }
   }, [calendarListShown, location.pathname, navigate]);
   const showWorkouts = () => setScreen("workouts");
+  const [openedWorkout, setOpenedWorkout] = useState<View | null>(null);
+  useEffect(() => {
+    if (screen !== "workouts") setOpenedWorkout(null);
+  }, [screen]);
   const [dataVersion, setDataVersion] = useState(0);
   const [account, setAccount] = useState(() =>
     new URLSearchParams(window.location.search).has("account"),
@@ -603,6 +608,8 @@ export function App() {
             {screen === "workouts" && (
               <AccountWorkouts
                 library={library}
+                rideFiles={screenRides ?? rideFiles ?? undefined}
+                {...(openedWorkout ? { initialView: openedWorkout } : {})}
                 ftp={riderSettings(library, cachedAccountSettings).ftp}
                 onChange={refresh}
                 onOpenSettings={() => setScreen("settings")}
@@ -641,6 +648,10 @@ export function App() {
                 {screen === "fitness" && (
                   <AccountFitness
                     library={library}
+                    onOpenWorkout={(source, id) => {
+                      setOpenedWorkout({ kind: "detail", source, id });
+                      setScreen("workouts");
+                    }}
                     rideFiles={screenRides ?? rideFiles}
                     refreshKey={viewRefreshKey}
                     startingForm={

@@ -40,6 +40,8 @@ export type BuilderMode = "visual" | "text";
 export interface Profile {
   readonly ftp: number | null;
   readonly riderWeight?: number;
+  readonly birthYear?: number;
+  readonly compareWith?: "men" | "women";
   readonly wPrime?: number;
   readonly thresholdHeartRate?: number;
   readonly startingForm?: StartingForm;
@@ -260,6 +262,18 @@ export class Library {
     return this.profile.riderWeight ?? DEFAULT_RIDER_WEIGHT;
   }
 
+  get riderWeightSet(): boolean {
+    return this.profile.riderWeight !== undefined;
+  }
+
+  get birthYear(): number | null {
+    return this.profile.birthYear ?? null;
+  }
+
+  get compareWith(): "men" | "women" | null {
+    return this.profile.compareWith ?? null;
+  }
+
   get intervalsCredentials(): {
     readonly athleteId: string;
     readonly apiKey: string;
@@ -451,6 +465,8 @@ export class Library {
     const {
       ftp: _f,
       riderWeight: _w,
+      birthYear: _b,
+      compareWith: _c,
       wPrime: _k,
       thresholdHeartRate: _t,
       startingForm: _s,
@@ -460,6 +476,12 @@ export class Library {
       ...rest,
       ftp: values.ftp ?? null,
       ...(values.weight !== undefined ? { riderWeight: values.weight } : {}),
+      ...(values.birthYear !== undefined
+        ? { birthYear: values.birthYear }
+        : {}),
+      ...(values.compareWith !== undefined
+        ? { compareWith: values.compareWith }
+        : {}),
       ...(values.wPrime !== undefined ? { wPrime: values.wPrime } : {}),
       ...(values.thresholdHeartRate !== undefined
         ? { thresholdHeartRate: values.thresholdHeartRate }

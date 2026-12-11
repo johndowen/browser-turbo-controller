@@ -15,9 +15,13 @@ export type RiderField =
   | "thresholdHeartRate"
   | "startingFitness"
   | "startingFatigue"
-  | "startingAsOf";
+  | "startingAsOf"
+  | "birthYear"
+  | "compareWith";
 
 export interface RiderEntry {
+  readonly birthYear?: string;
+  readonly compareWith?: string;
   readonly ftp?: string;
   readonly wPrime?: string;
   readonly weight?: string;
@@ -28,6 +32,8 @@ export interface RiderEntry {
 }
 
 export interface RiderValues {
+  readonly birthYear?: number;
+  readonly compareWith?: "men" | "women";
   readonly ftp?: number;
   readonly wPrime?: number;
   readonly weight?: number;
@@ -124,6 +130,24 @@ export function validateRider(entry: RiderEntry, today: string): RiderResult {
     false,
   );
   if (weight !== undefined) values.weight = weight;
+  const year = Number(today.slice(0, 4));
+  const birth = number(
+    "birthYear",
+    "Birth year",
+    entry.birthYear,
+    1900,
+    year,
+    "",
+    true,
+  );
+  if (birth !== undefined) values.birthYear = birth;
+  const sex = (entry.compareWith ?? "").trim();
+  if (sex === "men" || sex === "women") values.compareWith = sex;
+  else if (sex !== "")
+    errors.push({
+      field: "compareWith",
+      message: "Compare me with must be Men or Women",
+    });
   const thr = number(
     "thresholdHeartRate",
     "Threshold Heart Rate",

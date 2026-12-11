@@ -1,4 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
+import type { RideFileStore } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -6,20 +7,27 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useAccountFitness } from "./accountFitness.js";
 import {
   accountPlanLibrary,
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
+import { riderSettings, useCachedSettings } from "./accountSettings.js";
 import {
   saveLabel,
   useSavedWorkouts,
   useSaveWorkout,
 } from "./accountWorkouts.js";
 import { accountEnabled, loadAuth } from "./auth.js";
+import { useWeaknessForWorkouts } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
-export function AccountWorkouts(props: ComponentProps<typeof WorkoutsScreen>) {
+export function AccountWorkouts(
+  props: ComponentProps<typeof WorkoutsScreen> & {
+    rideFiles?: RideFileStore | undefined;
+  },
+) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
     null,
   );
@@ -49,9 +57,21 @@ export function AccountWorkouts(props: ComponentProps<typeof WorkoutsScreen>) {
     () => onlineManager.isOnline(),
     () => true,
   );
+  const account = useCachedSettings();
+  const accountDays = useAccountFitness(token);
+  const weakest = useWeaknessForWorkouts({
+    library: props.library,
+    rideFiles: props.rideFiles,
+    account,
+    accountDays,
+    signedIn: token !== null,
+    accountWorkouts: saved ?? [],
+    startingForm: riderSettings(props.library, account).startingForm,
+  });
   return (
     <WorkoutsScreen
       {...props}
+      weakest={weakest}
       planLibrary={planLibrary}
       accountWorkouts={saved ?? []}
       saveNote={token ? saveLabel(online) : null}
