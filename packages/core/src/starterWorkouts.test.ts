@@ -3,6 +3,7 @@ import {
   findStarterWorkout,
   hasHeartRateStep,
   Library,
+  mainZone,
   memoryLibraryStore,
   parseWorkout,
   planWorkout,
@@ -274,5 +275,77 @@ describe("Starter Workout type", () => {
     expect(
       Object.fromEntries(STARTER_WORKOUTS.map((w) => [w.name, w.type])),
     ).toEqual(ALL);
+  });
+});
+
+describe("1237 kept Starters", () => {
+  const NEW_NAMES = new Set(EXPECTED.slice(50, 62).map((e) => e[0]));
+  const existing = STARTER_WORKOUTS.filter((w) => !NEW_NAMES.has(w.name));
+  const planned = (text: string) => {
+    const p = parseWorkout(text, THRESHOLD_HEART_RATE);
+    if (!p.ok) throw new Error(text);
+    return planWorkout(p.workout, 100);
+  };
+
+  it("1237-S14 the 54 existing Starters keep their name, length and peak", () => {
+    expect(existing).toHaveLength(54);
+    const rows = existing.map((w) => {
+      const plan = planned(w.text);
+      return [
+        w.name,
+        plan.durationSeconds,
+        Math.round(Math.max(...(plan.watts ?? []))),
+      ];
+    });
+    const power = EXPECTED.filter((e) => !NEW_NAMES.has(e[0]));
+    expect(power).toHaveLength(50);
+    expect(rows.slice(0, 50)).toEqual(power);
+    expect(rows.slice(50).map((r) => [r[0], r[1]])).toEqual(HEART_RATE);
+  });
+
+  it("1237-S15 the existing Starter texts are in the snapshot and unchanged in order", () => {
+    expect(existing).toHaveLength(54);
+    expect(existing.map((w) => w.text)).toEqual(
+      STARTER_WORKOUTS.filter((w) => !NEW_NAMES.has(w.name)).map((w) => w.text),
+    );
+  });
+
+  it("1237-S16 the four heart-rate Starters are the only ones with a heart-rate step", () => {
+    const hr = existing.slice(50);
+    expect(hr.map((w) => w.name)).toEqual(HEART_RATE.map((h) => h[0]));
+    for (const w of hr) {
+      expect(parseWorkout(w.text, THRESHOLD_HEART_RATE).ok, w.id).toBe(true);
+    }
+    const tagged = STARTER_WORKOUTS.filter((w) =>
+      hasHeartRateStep(w.text, THRESHOLD_HEART_RATE),
+    );
+    expect(tagged.map((w) => w.name)).toEqual(hr.map((w) => w.name));
+    expect(hr[0]?.purpose).toContain("estimated");
+    expect(hr[0]?.text).toContain("3x\n-20m 86-89% LTHR\n-5m 50%");
+  });
+
+  it("1237-S17 every Starter parses, has a Main Zone and load, labels recoveries and is frozen", async () => {
+    for (const w of STARTER_WORKOUTS) {
+      expect(parseWorkout(w.text, THRESHOLD_HEART_RATE).ok, w.id).toBe(true);
+      expect(mainZone(w.text, 100, THRESHOLD_HEART_RATE), w.id).not.toBeNull();
+      expect(summariseStarter(w).load, w.id).toBeGreaterThan(0);
+      for (const st of planned(w.text).steps) {
+        if (st.recovery) expect(st.label, w.id).toBe("Recovery");
+      }
+      expect(Object.isFrozen(w), w.id).toBe(true);
+    }
+    expect(Object.isFrozen(STARTER_WORKOUTS)).toBe(true);
+    const library = await Library.open(memoryLibraryStore(), () => "x");
+    for (const w of STARTER_WORKOUTS) {
+      expect((await library.update(w.id, "Hacked", "-1m 50%")).ok, w.id).toBe(
+        false,
+      );
+    }
+  });
+
+  it("1237-S18 the Main Zone of a Starter is unchanged by the new Starters", () => {
+    const first = STARTER_WORKOUTS[0];
+    if (!first) throw new Error("no Starter Workouts");
+    expect(mainZone(first.text, 100)?.id).toBe("Z1");
   });
 });
