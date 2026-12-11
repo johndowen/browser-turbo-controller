@@ -38,11 +38,7 @@ describe("1231-S2 specs open Workouts before Mine / New Workout", () => {
       lines.forEach((l, i) => {
         if (/^test\(|^\s+test\(/.test(l)) opened = false;
         if (/openWorkouts\(page\)|name: "Workouts"/.test(l)) opened = true;
-        if (
-          /name: "(Mine|New Workout)", exact: true \}\)\s*\.click|name: "(Mine|New Workout)", exact: true \}\)\.click/.test(
-            l,
-          )
-        )
+        if (/name: "(Mine|New Workout)", exact: true \}\)\s*\.click/.test(l))
           expect(opened, `${f}:${i + 1}`).toBe(true);
       });
     });
