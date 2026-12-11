@@ -17,6 +17,7 @@ import {
 import { readAnswer } from "./accountCache.js";
 import { riderSettings } from "./accountSettings.js";
 import { NEEDS_CONNECTION } from "./accountWorkouts.js";
+import { dayLabel } from "./format.js";
 
 const ENDPOINT = "/api/records-plans";
 export const PLANS_KEY = ["plans"] as const;
@@ -29,8 +30,16 @@ export interface AccountPlan {
 }
 
 export type PlanChange =
-  | { readonly kind: "put"; readonly plan: AccountPlan }
-  | { readonly kind: "remove"; readonly date: string };
+  | {
+      readonly kind: "put";
+      readonly plan: AccountPlan;
+      readonly moving?: true;
+    }
+  | {
+      readonly kind: "remove";
+      readonly date: string;
+      readonly moved?: AccountPlan;
+    };
 
 const isPlan = (r: unknown): r is AccountPlan =>
   typeof r === "object" &&
@@ -138,9 +147,18 @@ export function accountPlanLibrary(
       if (plans.some((p) => p.date === to) && !options.replace)
         return planRefused(OCCUPIED_PLAN_DATE, true);
       const moved = { ...plan, date: to };
-      const result = await attempt({ kind: "put", plan: moved }, moved);
-      if (result.ok) await save({ kind: "remove", date: from }).catch(() => {});
-      return result;
+      const result = await attempt(
+        { kind: "put", plan: moved, moving: true },
+        moved,
+      );
+      if (!result.ok) return result;
+      return save({ kind: "remove", date: from, moved }).then(
+        () => result,
+        () =>
+          planRefused(
+            `Moved, but ${dayLabel(from)} could not be cleared. Remove it from that day.`,
+          ),
+      );
     },
     removePlan: (date: string) => save({ kind: "remove", date }),
   };
@@ -207,9 +225,19 @@ export function useSavePlan(token: (() => Promise<string | null>) | null) {
       if (!t) throw new Error("Sign in required.");
       await savePlanOptions(client, fetch, t).mutationFn(change);
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, change) => {
+      if (change.kind === "put" && change.moving) return;
       void client.invalidateQueries({ queryKey: ["calendar"] });
       await client.invalidateQueries({ queryKey: PLANS_KEY });
+    },
+    onError: (_e: Error, change: PlanChange) => {
+      if (change.kind === "remove" && change.moved)
+        client.setQueryData<AccountPlan[]>(PLANS_KEY, (old) => [
+          ...(old ?? []).filter(
+            (p) => p.date !== change.date && p.date !== change.moved?.date,
+          ),
+          ...(change.moved ? [change.moved] : []),
+        ]);
     },
   });
 }
