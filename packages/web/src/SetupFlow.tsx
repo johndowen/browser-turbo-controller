@@ -123,6 +123,8 @@ export function SetupFlow({
     const rider = riderSettings(library);
     const saved = !library.needsSetup;
     return {
+      birthYear: rider.birthYear === null ? "" : String(rider.birthYear),
+      compareWith: rider.compareWith ?? "",
       ftp: rider.ftp === null ? "" : String(rider.ftp),
       wPrime:
         library.profileData.wPrime === undefined

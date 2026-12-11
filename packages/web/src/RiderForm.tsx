@@ -50,6 +50,11 @@ function savedEntry(
     wPrime:
       typeof held.wPrime === "number" ? held.wPrime.toFixed(1) : own.wPrime,
     weight: text(held.riderWeight, own.weight),
+    birthYear: text(held.birthYear, own.birthYear),
+    compareWith:
+      held.compareWith === "men" || held.compareWith === "women"
+        ? held.compareWith
+        : own.compareWith,
     thresholdHeartRate: text(held.thresholdHeartRate, own.thresholdHeartRate),
   };
 }
@@ -59,7 +64,9 @@ function ownEntry(library: Library): Required<RiderEntry> {
   return {
     ftp: rider.ftp === null ? "" : String(rider.ftp),
     wPrime: rider.wPrime.toFixed(1),
-    weight: String(rider.riderWeight),
+    weight: rider.weightKg === null ? "" : String(rider.weightKg),
+    birthYear: rider.birthYear === null ? "" : String(rider.birthYear),
+    compareWith: rider.compareWith ?? "",
     thresholdHeartRate:
       rider.thresholdHeartRate === null ? "" : String(rider.thresholdHeartRate),
     startingFitness: rider.startingForm
@@ -124,6 +131,8 @@ export function RiderForm({
       ftp: pick("ftp"),
       wPrime: pick("wPrime"),
       weight: pick("weight"),
+      birthYear: pick("birthYear"),
+      compareWith: pick("compareWith"),
       thresholdHeartRate: pick("thresholdHeartRate"),
       startingFitness: pick("startingFitness"),
       startingFatigue: pick("startingFatigue"),
@@ -135,12 +144,14 @@ export function RiderForm({
       onChange();
       if (account && !account.saveNote) {
         const rider = riderSettings(library);
-        const sent = {
+        const sent: Record<string, unknown> = {
           ftp: rider.ftp,
           wPrime: rider.wPrime,
-          riderWeight: rider.riderWeight,
           thresholdHeartRate: rider.thresholdHeartRate,
+          birthYear: rider.birthYear,
+          compareWith: rider.compareWith,
         };
+        if (rider.weightKg !== null) sent.riderWeight = rider.weightKg;
         const held = account.values ?? {};
         const fitness = Number(send.startingFitness);
         const fatigue = Number(send.startingFatigue);
@@ -154,7 +165,7 @@ export function RiderForm({
         if (form && JSON.stringify(form) !== JSON.stringify(held.startingForm))
           account.onSave("startingForm", form);
         for (const [key, value] of Object.entries(sent))
-          if (value !== held[key] && isSettingKey(key))
+          if ((value ?? null) !== (held[key] ?? null) && isSettingKey(key))
             account.onSave(key, value);
       }
     }
@@ -271,6 +282,50 @@ export function RiderForm({
           Used to estimate the Load of Outdoor Rides without power. Changing it
           affects future Loads only; Loads already calculated stay as they were.
         </p>
+      </div>
+      <div className="field">
+        <label className="field__label">
+          Birth year
+          <span className="field__control">
+            <input
+              type="number"
+              min={1900}
+              max={new Date().getFullYear()}
+              step={1}
+              value={entry.birthYear}
+              onChange={set("birthYear")}
+              className="input--short"
+            />
+          </span>
+        </label>
+        {messages("birthYear")}
+        <p className="note">
+          Optional. Used to compare your power with riders your age.
+        </p>
+      </div>
+      <div className="field">
+        <fieldset className="field-group">
+          <legend>Compare me with</legend>
+          {(
+            [
+              ["", "Not set"],
+              ["men", "Men"],
+              ["women", "Women"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="radio-option">
+              <input
+                type="radio"
+                name="compareWith"
+                value={value}
+                checked={entry.compareWith === value}
+                onChange={set("compareWith")}
+              />{" "}
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        {messages("compareWith")}
       </div>
       <fieldset className="field-group">
         <legend>Starting Fitness and Fatigue</legend>

@@ -7,6 +7,7 @@ import {
   type Library,
   localDay,
   mainZone,
+  type PowerAdvice,
   parseWorkout,
   planWorkout,
   STARTER_WORKOUTS,
@@ -23,6 +24,7 @@ import { Icon } from "./icons.js";
 import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { WeakestAreaRow } from "./WeakestArea.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 import { WorkoutLibrary } from "./WorkoutLibrary.js";
 import {
@@ -259,7 +261,9 @@ export function WorkoutsScreen({
   planLibrary,
   saveNote = null,
   onSaved,
+  weakest = null,
 }: {
+  weakest?: PowerAdvice | null;
   accountWorkouts?: readonly StoredWorkout[];
   planLibrary?: Library;
   saveNote?: string | null;
@@ -620,6 +624,10 @@ export function WorkoutsScreen({
           ))}
         </ul>
       ) : null}
+      <WeakestAreaRow
+        advice={weakest}
+        onOpen={(source, id) => setView({ kind: "detail", source, id })}
+      />
       <hr className="wk-divider" />
       <div className="wk-library-heading">
         <h3>Workout library</h3>

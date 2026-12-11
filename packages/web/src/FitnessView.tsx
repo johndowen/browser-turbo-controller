@@ -20,17 +20,19 @@ import {
   listRides,
   localDay,
   MIN_FITNESS_DAYS,
+  type PowerAdvice,
   type PowerBest,
   powerBests,
   type RideBests,
   type RideFileStore,
   type RideSummary,
+  type SettingValues,
   type StartingForm,
   stepDay,
   storedRideBests,
   trainingCalendar,
 } from "@turbo/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
@@ -39,6 +41,11 @@ import { AnalysisView } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
+import {
+  type OpenWorkout,
+  WeakestAreaBlock,
+  weaknessAdvice,
+} from "./WeakestArea.js";
 import "./fitness.css";
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
@@ -59,7 +66,11 @@ export function FitnessView({
   accountDays,
   signedIn = false,
   offlineNote,
+  accountSettings,
+  onOpenWorkout = () => undefined,
 }: {
+  accountSettings?: SettingValues | undefined;
+  onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
   signedIn?: boolean | undefined;
   offlineNote?: string | null | undefined;
@@ -110,6 +121,21 @@ export function FitnessView({
     signedIn,
   ]);
 
+  const shownSeries = signedIn ? (accountDays ?? null) : series;
+  const advice = useMemo(
+    () =>
+      shownSeries && shownSeries.length > 0
+        ? weaknessAdvice({
+            library,
+            account: accountSettings,
+            bests,
+            rides,
+            own: library.workouts,
+            form: shownSeries[shownSeries.length - 1]?.form ?? null,
+          })
+        : null,
+    [shownSeries, library, accountSettings, bests, rides],
+  );
   if (open)
     return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
   return (
@@ -126,6 +152,8 @@ export function FitnessView({
         rides={rides}
         weightKg={library.profileData.riderWeight}
         onOpenRide={openRide}
+        advice={advice}
+        onOpenWorkout={onOpenWorkout}
       />
     </section>
   );
@@ -143,7 +171,11 @@ export function FitnessBody({
   rides = [],
   weightKg,
   onOpenRide = () => undefined,
+  advice = null,
+  onOpenWorkout = () => undefined,
 }: {
+  advice?: PowerAdvice | null;
+  onOpenWorkout?: OpenWorkout;
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
   offlineNote?: string | null | undefined;
@@ -237,6 +269,9 @@ export function FitnessBody({
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
+          {advice ? (
+            <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
+          ) : null}
         </>
       ) : null}
     </>

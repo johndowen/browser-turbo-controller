@@ -3,6 +3,7 @@ import { type ComponentProps, useSyncExternalStore } from "react";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
+import { useCachedSettings } from "./accountSettings.js";
 import { FitnessView } from "./FitnessView.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
@@ -16,6 +17,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   return (
     <FitnessView
       {...props}
+      accountSettings={useCachedSettings()}
       accountDays={days}
       signedIn={auth !== "out"}
       offlineNote={days ? offlineNote(updatedAt, online) : null}

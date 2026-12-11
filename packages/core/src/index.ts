@@ -202,6 +202,7 @@ export {
   rideBests,
   storedRideBests,
 } from "./powerBests.js";
+export * from "./powerProfile.js";
 export {
   isValidDate,
   MAX_FTP,
