@@ -1,3 +1,5 @@
+import { rememberAccountId } from "./accountIdentity.js";
+
 export interface AuthUser {
   readonly id: string;
   readonly name: string | null;
@@ -40,7 +42,10 @@ let shared: Promise<AuthClient> | null = null;
 
 export const loadAuth = (): Promise<AuthClient> => {
   if (shared) return shared;
-  const made = build();
+  const made = build().then((client) => {
+    rememberAccountId(client.user()?.id ?? null);
+    return client;
+  });
   shared = made;
   made.catch(() => {
     if (shared === made) shared = null;
