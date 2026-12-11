@@ -176,3 +176,12 @@ it("1203-S10 signed in, Ramp is the week's closing account Fitness minus the pre
   const t = calendar({ accountFitness: { days: answer } });
   expect(t).toContain("Ramp +5.7");
 });
+
+it("1203-S5 signed out, Calendar and Fitness work their figures out on the device", () => {
+  const t = calendar({});
+  expect(t).toMatch(/Fitness \d/);
+  expect(t).not.toContain("Fitness 56.2");
+  const f = fitness({ signedIn: false });
+  expect(f).toMatch(/Fitness/);
+  expect(f).not.toContain("56.2");
+});
