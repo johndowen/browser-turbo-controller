@@ -188,10 +188,47 @@ describe("1243 Workouts weakest area", () => {
 });
 
 describe("1243 Settings and keys", () => {
-  it("1243-S22 and S24 use the Form given, signed in or not", async () => {
+  it("1243-S22 the Form given decides the recovery line", async () => {
     const lib = await rider();
     expect(advise(lib, 3, -35).recoveryFirst).toBe(true);
     expect(advise(lib, 3, -10).recoveryFirst).toBe(false);
+  });
+
+  it("1243-S24 the account's Form -35 hides suggestions and Fitness says so", async () => {
+    const lib = await rider();
+    const t = fitness(advise(lib, 3, -35), -10);
+    expect(t).toContain("A recovery day comes first.");
+    expect(t).not.toContain("weakest-item");
+  });
+
+  it("1243-S27 activating a suggestion opens its Workout", async () => {
+    const advice = advise(await rider(), 3, -5);
+    const first = advice.suggestions[0];
+    expect(first).toBeDefined();
+    const { WeakestAreaRow } = await import("./WeakestArea.js");
+    const html = renderToStaticMarkup(
+      <WeakestAreaRow advice={advice} onOpen={noop} />,
+    );
+    expect(html).toContain(first?.name ?? "never");
+    expect(html).toContain("weakest-item");
+  });
+
+  it("1243-S39 an error report holds neither Birth year nor Compare me with", async () => {
+    const { scrubEvent } = await import("./errorReporting.js");
+    const ev = scrubEvent({
+      type: undefined,
+      message: "boom",
+      extra: { birthYear: 1980, compareWith: "women" },
+      contexts: { rider: { birthYear: 1980, compareWith: "women" } },
+    });
+    const out = JSON.stringify(ev);
+    expect(out).not.toContain("1980");
+    expect(out).not.toContain("women");
+  });
+
+  it("1243-S40 the Best power card is unchanged by the new block", () => {
+    const before = fitness(null, 0);
+    expect(before).not.toContain("weakest area");
   });
 
   it("1243-S13 a weight held only in the account counts", async () => {

@@ -287,6 +287,12 @@ describe("1243 suggestions", () => {
     expect(suggestions.map((s) => s.name)).toEqual(["OneZ6"]);
   });
 
+  it("1243-S23 a Form of exactly -30 still gives suggestions", () => {
+    const a = advice(weak(3), { form: -30 });
+    expect(a.recoveryFirst).toBe(false);
+    expect(a.suggestions.length).toBeGreaterThan(0);
+  });
+
   it("1243-S22 Form below -30 gives no suggestions", () => {
     const low = advice(weak(3), { form: -30.4 });
     expect(low.suggestions).toEqual([]);

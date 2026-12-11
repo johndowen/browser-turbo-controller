@@ -1,4 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
+import type { RideFileStore } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -24,7 +25,7 @@ import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
 export function AccountWorkouts(
   props: ComponentProps<typeof WorkoutsScreen> & {
-    rideFiles?: import("@turbo/core").RideFileStore | undefined;
+    rideFiles?: RideFileStore | undefined;
   },
 ) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
