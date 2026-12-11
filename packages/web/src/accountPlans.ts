@@ -231,13 +231,12 @@ export function useSavePlan(token: (() => Promise<string | null>) | null) {
       await client.invalidateQueries({ queryKey: PLANS_KEY });
     },
     onError: (_e: Error, change: PlanChange) => {
-      if (change.kind === "remove" && change.moved)
-        client.setQueryData<AccountPlan[]>(PLANS_KEY, (old) => [
-          ...(old ?? []).filter(
-            (p) => p.date !== change.date && p.date !== change.moved?.date,
-          ),
-          ...(change.moved ? [change.moved] : []),
-        ]);
+      if (change.kind !== "remove" || !change.moved) return;
+      const { date, moved } = change;
+      client.setQueryData<AccountPlan[]>(PLANS_KEY, (old) => [
+        ...(old ?? []).filter((p) => p.date !== date && p.date !== moved.date),
+        moved,
+      ]);
     },
   });
 }
