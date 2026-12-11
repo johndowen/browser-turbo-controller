@@ -34,6 +34,7 @@ export function PlanningCalendar({
   initialPickQuery = "",
   rides = [],
   start,
+  signedIn = false,
   onRide,
   onOpenSettings,
   accountWorkouts = [],
@@ -47,6 +48,7 @@ export function PlanningCalendar({
   initialPickQuery?: string;
   rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
+  signedIn?: boolean;
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
   onOpenSettings?: (() => void) | undefined;
 }) {
@@ -114,7 +116,11 @@ export function PlanningCalendar({
           <div key={week.weekStart}>
             {week.projection ? (
               <WeekPlanSummary
-                week={week.projection}
+                week={
+                  signedIn
+                    ? { ...week.projection, projected: null }
+                    : week.projection
+                }
                 projected={week.isProjected}
               />
             ) : null}

@@ -57,8 +57,12 @@ export function FitnessView({
   startingForm,
   onStartRide,
   accountDays,
+  signedIn = false,
+  offlineNote,
 }: {
   accountDays?: readonly FitnessDay[] | undefined;
+  signedIn?: boolean | undefined;
+  offlineNote?: string | null | undefined;
   library: Library;
   rideFiles: RideFileStore;
   refreshKey: unknown;
@@ -91,9 +95,7 @@ export function FitnessView({
           today: localDay(Date.now()),
           start: fitnessStart(startingForm),
         });
-        setSeries(
-          accountDays && accountDays.length > 0 ? accountDays : tc.series,
-        );
+        setSeries(tc.series);
         setForecast(tc.forecast);
       },
       (e: unknown) => setError(shownError(e)),
@@ -105,6 +107,7 @@ export function FitnessView({
     startingForm?.fitness,
     startingForm?.fatigue,
     accountDays,
+    signedIn,
   ]);
 
   if (open)
@@ -113,8 +116,10 @@ export function FitnessView({
     <section className="fitness">
       <ScreenHeader title="Fitness" />
       <FitnessBody
-        series={series}
-        forecast={forecast}
+        series={signedIn ? (accountDays ?? null) : series}
+        forecast={signedIn ? [] : forecast}
+        offlineNote={signedIn ? offlineNote : null}
+        noForecast={signedIn}
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
@@ -129,6 +134,8 @@ export function FitnessView({
 export function FitnessBody({
   series,
   forecast = [],
+  offlineNote = null,
+  noForecast = false,
   initialRange = "6 weeks",
   error,
   onStartRide,
@@ -139,6 +146,8 @@ export function FitnessBody({
 }: {
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
+  offlineNote?: string | null | undefined;
+  noForecast?: boolean;
   initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
@@ -160,6 +169,7 @@ export function FitnessBody({
   return (
     <>
       {error ? <p role="alert">{error}</p> : null}
+      {offlineNote ? <p role="status">{offlineNote}</p> : null}
       {!series && !error ? <p role="status">Loading your Rides…</p> : null}
       {series && !today ? (
         <EmptyState
@@ -194,7 +204,9 @@ export function FitnessBody({
                 label="Range"
                 value={range}
                 onChange={setRange}
-                options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
+                options={FITNESS_RANGES.filter(
+                  (r) => !(noForecast && r === "next month"),
+                ).map((r) => ({ value: r, label: r }))}
               />
               <FitnessChart
                 days={days}

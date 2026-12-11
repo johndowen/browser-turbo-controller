@@ -7,14 +7,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
+import { useAccountFitness } from "./accountFitness.js";
 import {
   accountPlanLibrary,
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
-import { accountEnabled, loadAuth } from "./auth.js";
+import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
@@ -23,9 +25,7 @@ import { downloadRideFile } from "./ridesSync.js";
 const DAY = 86_400_000;
 
 export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
-  const [token, setToken] = useState<(() => Promise<string | null>) | null>(
-    null,
-  );
+  const { token, auth } = useAccountAuth();
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
     new Map(),
@@ -33,11 +33,6 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the uploads when the Calendar refreshes
   useEffect(() => {
     if (!accountEnabled()) return;
-    void loadAuth()
-      .then((a) => {
-        if (a.user() !== null) setToken(() => () => a.token());
-      })
-      .catch(() => {});
     void indexedDbDeviceStore<unknown>().then(async (d) => {
       const [uploads, times] = await Promise.all([
         d.outbox.load(RIDE_UPLOADS_KEY),
@@ -52,6 +47,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
   const range = useCalendarRange(token, from, to, props.refreshKey);
+  const fitnessDays = useAccountFitness(token, props.refreshKey);
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
@@ -75,6 +71,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       library={planLibrary}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
+      accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
       uploadTimes={uploadTimes}
