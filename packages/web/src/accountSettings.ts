@@ -204,8 +204,7 @@ export function riderSettings(library: Library, account: SettingValues = {}) {
   return {
     ...rideSettings(library, account),
     weightKg:
-      accountWeight ??
-      (library.riderWeightSet === true ? library.riderWeight : null),
+      accountWeight ?? (library.riderWeightSet ? library.riderWeight : null),
     birthYear: accountBirth ?? library.birthYear ?? null,
     compareWith: accountCompare ?? library.compareWith ?? null,
     startingForm: library.startingForm,

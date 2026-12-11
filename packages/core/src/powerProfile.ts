@@ -132,6 +132,7 @@ export interface ProfileInput {
   readonly compareWith?: unknown;
 }
 
+const windowStart = (now: number) => now - PROFILE_DAYS * DAY_MS;
 const clamp = (n: number) => Math.min(99, Math.max(1, Math.round(n)));
 
 function percentile(w: number, [b, a, t]: Row): number {
@@ -147,7 +148,7 @@ export function powerProfile(input: ProfileInput): PowerProfile {
   const row = TABLE.find((t) => t[0] === group)?.[1] ?? TABLE[1]?.[1] ?? [];
   const women = input.compareWith === "women";
   const inWindow = input.bests.filter(
-    (r) => r.startedAt > input.now - PROFILE_DAYS * DAY_MS,
+    (r) => r.startedAt > windowStart(input.now),
   );
   const best = powerBests(inWindow, null);
   const needsWeight = input.weightKg === null;
@@ -238,7 +239,7 @@ export function powerAdvice(input: AdviceInput): PowerAdvice {
   const wanted = weak.zoneId === "Z4" ? ["Z4", "SS"] : [weak.zoneId];
   const sentence = ZONE_SENTENCES[weak.index] ?? "";
   const recent = input.rides.filter(
-    (r) => r.startedAt > input.now - PROFILE_DAYS * DAY_MS,
+    (r) => r.startedAt > windowStart(input.now),
   );
   const mid = median(recent.map((r) => r.durationSeconds));
   const lately = new Set(
