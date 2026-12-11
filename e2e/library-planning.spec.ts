@@ -95,6 +95,7 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
     "2026-11-16",
   );
   await day.getByLabel("Move to", { exact: true }).fill("2026-11-17");
+  await expect(day).toHaveCount(1);
   await expect(day.getByLabel("Move to", { exact: true })).toHaveValue(
     "2026-11-17",
   );

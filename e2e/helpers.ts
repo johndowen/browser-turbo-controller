@@ -263,9 +263,20 @@ export async function fakeAccount(
   await page.route("**/api/records-workouts", (route) =>
     route.fulfill({ json: { workouts: [] } }),
   );
-  await page.route("**/api/records-plans", (route) =>
-    route.fulfill({ json: { plans: [] } }),
-  );
+  const plans = new Map<string, Record<string, unknown>>();
+  await page.route("**/api/records-plans**", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const plan = JSON.parse(request.postData() ?? "{}");
+      plans.set(plan.date, plan);
+      return route.fulfill({ json: {} });
+    }
+    if (request.method() === "DELETE") {
+      plans.delete(new URL(request.url()).searchParams.get("id") ?? "");
+      return route.fulfill({ json: {} });
+    }
+    return route.fulfill({ json: { plans: [...plans.values()] } });
+  });
   await page.route("**/api/records-rides", (route) =>
     route.fulfill({ json: { rides: [], deleted: [], cursor: null } }),
   );

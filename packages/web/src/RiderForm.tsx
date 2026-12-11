@@ -144,14 +144,20 @@ export function RiderForm({
       onChange();
       if (account && !account.saveNote) {
         const rider = riderSettings(library);
+        const typed = (value: string): number | null => {
+          const n = Number(value);
+          return value.trim() !== "" && Number.isFinite(n) ? n : null;
+        };
         const sent: Record<string, unknown> = {
-          ftp: rider.ftp,
-          wPrime: rider.wPrime,
-          thresholdHeartRate: rider.thresholdHeartRate,
-          birthYear: rider.birthYear,
+          ftp: typed(send.ftp) ?? rider.ftp,
+          wPrime: typed(send.wPrime) ?? rider.wPrime,
+          thresholdHeartRate:
+            typed(send.thresholdHeartRate) ?? rider.thresholdHeartRate,
+          birthYear: typed(send.birthYear) ?? rider.birthYear,
           compareWith: rider.compareWith,
         };
-        if (rider.weightKg !== null) sent.riderWeight = rider.weightKg;
+        const weight = typed(send.weight) ?? rider.weightKg;
+        if (weight !== null) sent.riderWeight = weight;
         const held = account.values ?? {};
         const fitness = Number(send.startingFitness);
         const fatigue = Number(send.startingFatigue);

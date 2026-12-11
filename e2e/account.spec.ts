@@ -35,6 +35,7 @@ test("the app starts and shows its first screen with the sign-in service blocked
 test("Account says the sign-in service is unreachable, keeps a way out and fits the width", async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.removeItem("fake-auth"));
   await blockClerk(page);
   await completeSetup(page);
   await openAccount(page);

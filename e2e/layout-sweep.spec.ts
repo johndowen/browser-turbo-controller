@@ -955,6 +955,7 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
   test("Welcome shows a sign-in failure with a way out and fits the width", async ({
     page,
   }) => {
+    await page.addInitScript(() => localStorage.removeItem("fake-auth"));
     await page.route(/clerk/i, (r) => r.abort());
     await page.goto("/");
     await popup(page).getByRole("button", { name: "Sign in" }).click();
@@ -1214,7 +1215,10 @@ const CHART_RIDE = (start: number) => [
   { type: "finish", ts: start + 6000 },
 ];
 
-async function openFitnessWithRides(page: Page) {
+async function openFitnessWithRides(
+  page: Page,
+  options: { signedOut?: boolean } = {},
+) {
   await page.clock.install({ time: new Date(2026, 10, 11, 10) });
   const days = Array.from({ length: 450 }, (_, i) => {
     const d = new Date(Date.UTC(2026, 10, 11 - 449 + i));
@@ -1226,7 +1230,9 @@ async function openFitnessWithRides(page: Page) {
       form: -5 + (i % 10),
     };
   });
-  await fakeAccount(page, { days });
+  if (options.signedOut)
+    await page.addInitScript(() => localStorage.removeItem("fake-auth"));
+  else await fakeAccount(page, { days });
   await completeSetup(page);
   const stored: [string, unknown[]][] = [10, 20, 30].map((ago, i) => [
     `chart-${i}`,
@@ -1254,7 +1260,7 @@ async function openFitnessWithRides(page: Page) {
 test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
   page,
 }) => {
-  await openFitnessWithRides(page);
+  await openFitnessWithRides(page, { signedOut: true });
   for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
     await page.getByRole("button", { name: range, exact: true }).click();
     const panels = page.locator(".fitness-panel");

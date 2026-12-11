@@ -26,7 +26,7 @@ test.describe("1005-S2 signed out", () => {
   test("1005-S2 the account icon shows Not signed in and opens Settings", async ({
     page,
   }) => {
-    await completeSetup(page);
+    await completeSetup(page, "200", { fresh: true });
     await open(page, "Workouts");
     await page.getByRole("button", { name: "Not signed in" }).click();
     await expect(
