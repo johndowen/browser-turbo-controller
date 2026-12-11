@@ -29,6 +29,11 @@ export interface AccountRider {
 const isSettingKey = (k: string): k is SettingKey =>
   SYNCED_SETTINGS.some((s) => s === k);
 
+const typed = (value: string): number | null => {
+  const n = Number(value);
+  return value.trim() !== "" && Number.isFinite(n) ? n : null;
+};
+
 function todayText(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -144,10 +149,6 @@ export function RiderForm({
       onChange();
       if (account && !account.saveNote) {
         const rider = riderSettings(library);
-        const typed = (value: string): number | null => {
-          const n = Number(value);
-          return value.trim() !== "" && Number.isFinite(n) ? n : null;
-        };
         const sent: Record<string, unknown> = {
           ftp: typed(send.ftp) ?? rider.ftp,
           wPrime: typed(send.wPrime) ?? rider.wPrime,
