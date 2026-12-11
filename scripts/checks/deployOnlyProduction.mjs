@@ -10,10 +10,9 @@ export function deployOnlyProductionProblems(files) {
   for (const [path, text] of files) {
     for (const job of workflowJobs(text)) {
       if (path === PRODUCTION_FILE && job.name === PRODUCTION_JOB) continue;
-      const lines = job.body.split("\n");
-      const writes = lines.some(
-        (l) => WRANGLER_WRITE.test(l) && !/--dry-run\b/.test(l),
-      );
+      const writes = job.body
+        .split("\n")
+        .some((l) => WRANGLER_WRITE.test(l) && !/--dry-run\b/.test(l));
       const action = /cloudflare\/wrangler-action/.test(job.body);
       if (writes || action)
         problems.push(
