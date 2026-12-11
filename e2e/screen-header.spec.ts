@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, FRESH_STATE, mainMenu } from "./helpers";
 
 const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
@@ -21,17 +21,20 @@ test("1005-S1 every main screen has one slim header row with its name and no sub
   }
 });
 
-test("1005-S2 the account icon shows Not signed in and opens Settings", async ({
-  page,
-}) => {
-  await completeSetup(page);
-  await open(page, "Workouts");
-  await page.getByRole("button", { name: "Not signed in" }).click();
-  await expect(
-    page.locator("header.screen-header").getByRole("heading", {
-      name: "Settings",
-    }),
-  ).toBeVisible();
+test.describe("1005-S2 signed out", () => {
+  test.use({ storageState: FRESH_STATE });
+  test("1005-S2 the account icon shows Not signed in and opens Settings", async ({
+    page,
+  }) => {
+    await completeSetup(page);
+    await open(page, "Workouts");
+    await page.getByRole("button", { name: "Not signed in" }).click();
+    await expect(
+      page.locator("header.screen-header").getByRole("heading", {
+        name: "Settings",
+      }),
+    ).toBeVisible();
+  });
 });
 
 test("1005-S2 a signed-in Rider sees Signed in as their name on every screen", async ({

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium, type FullConfig } from "@playwright/test";
-import { completeSetup, SETUP_DONE_STATE } from "./helpers";
+import { completeSetup, fakeAccount, SETUP_DONE_STATE } from "./helpers";
 
 export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL;
@@ -24,6 +24,7 @@ export default async function globalSetup(config: FullConfig) {
   await page.route("**/api/records-*", (route) =>
     route.fulfill({ json: { plans: [], settings: [], rides: [] } }),
   );
+  await fakeAccount(page);
   await completeSetup(page, "200", { fresh: true });
   mkdirSync(dirname(SETUP_DONE_STATE), { recursive: true });
   await context.storageState({ path: SETUP_DONE_STATE, indexedDB: true });

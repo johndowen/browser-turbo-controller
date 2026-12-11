@@ -1,12 +1,17 @@
 import { expect, test } from "@playwright/test";
 import {
   completeSetup,
+  fakeAccount,
   layoutFaults,
   mainMenu,
   openSimulatedRide,
   saveWorkout,
   simulator,
 } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("the Fitness tab shows the best power card with a Ride and a link to it", async ({
   page,

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   completeSetup,
+  fakeAccount,
   layoutFaults,
   mainMenu,
   openSimulatedRide,
@@ -16,6 +17,10 @@ const openAccount = async (page: import("@playwright/test").Page) => {
 
 const blockClerk = (page: import("@playwright/test").Page) =>
   page.route(/clerk/i, (route) => route.abort());
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("the app starts and shows its first screen with the sign-in service blocked", async ({
   page,

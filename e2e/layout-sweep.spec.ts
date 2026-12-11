@@ -3,6 +3,7 @@ import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
 import {
   completeSetup,
   FRESH_STATE,
+  fakeAccount,
   layoutFaults,
   mainMenu,
   openBlankWorkout,
@@ -36,6 +37,10 @@ async function seedStorage(page: Page, keys: Record<string, unknown>) {
 }
 
 const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("every main screen fits the width, with every control inside it", async ({
   page,
@@ -1211,6 +1216,17 @@ const CHART_RIDE = (start: number) => [
 
 async function openFitnessWithRides(page: Page) {
   await page.clock.install({ time: new Date(2026, 10, 11, 10) });
+  const days = Array.from({ length: 450 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 10, 11 - 449 + i));
+    return {
+      date: d.toISOString().slice(0, 10),
+      load: i % 3 === 0 ? 60 : 0,
+      fitness: 30 + (i % 40),
+      fatigue: 35 + (i % 25),
+      form: -5 + (i % 10),
+    };
+  });
+  await fakeAccount(page, { days });
   await completeSetup(page);
   const stored: [string, unknown[]][] = [10, 20, 30].map((ago, i) => [
     `chart-${i}`,

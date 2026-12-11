@@ -1,5 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { completeSetup, mainMenu, openWorkouts, saveWorkout } from "./helpers";
+import {
+  completeSetup,
+  fakeAccount,
+  mainMenu,
+  openWorkouts,
+  saveWorkout,
+} from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 test("search, Source and clear filters lead to a read-only Starter and an editable saved copy", async ({
   page,

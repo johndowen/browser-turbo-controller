@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu, openBlankWorkout } from "./helpers";
+import {
+  completeSetup,
+  fakeAccount,
+  mainMenu,
+  openBlankWorkout,
+} from "./helpers";
 
 async function setTheme(page: Page, theme: "Dark" | "Light") {
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
@@ -40,6 +45,7 @@ async function controlFaults(page: Page, selector: string) {
 for (const theme of ["Dark", "Light"] as const) {
   test.describe(`Workouts layout in ${theme}`, () => {
     test.beforeEach(async ({ page }) => {
+      await fakeAccount(page);
       await completeSetup(page);
       await setTheme(page, theme);
     });
