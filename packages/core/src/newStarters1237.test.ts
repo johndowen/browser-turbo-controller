@@ -73,14 +73,14 @@ describe("1237 new Starter Workouts", () => {
     }
   });
   it("1237-S5 repeat sets", () => {
-    const cases: [string, string, string][] = [
-      ["Tempo 3x15", "3x\n-15m 83%\n-5m 55%", ""],
-      ["Threshold 4x8", "4x\n-8m 100%\n-3m 55%", ""],
-      ["VO2max 4x8", "4x\n-8m 108%\n-4m 50%", ""],
-      ["45-Second Repeats", "6x\n-45s 130%\n-5m 50%", ""],
-      ["Torque 30s", "5x\n-30s 150%\n-4m 50%", ""],
-      ["Leg Speed Spin-ups", "8x\n-10s 150%\n-3m 50%", ""],
-      ["Big-Gear Jumps", "6x\n-8s 200%\n-4m 50%", ""],
+    const cases: [string, string][] = [
+      ["Tempo 3x15", "3x\n-15m 83%\n-5m 55%"],
+      ["Threshold 4x8", "4x\n-8m 100%\n-3m 55%"],
+      ["VO2max 4x8", "4x\n-8m 108%\n-4m 50%"],
+      ["45-Second Repeats", "6x\n-45s 130%\n-5m 50%"],
+      ["Torque 30s", "5x\n-30s 150%\n-4m 50%"],
+      ["Leg Speed Spin-ups", "8x\n-10s 150%\n-3m 50%"],
+      ["Big-Gear Jumps", "6x\n-8s 200%\n-4m 50%"],
     ];
     for (const [n, body] of cases) expect(main(n), n).toContain(body);
   });
