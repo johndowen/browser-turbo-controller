@@ -20,6 +20,15 @@ export interface SavedGoal extends FtpGoal {
   readonly outline: readonly PlanWeek[];
   readonly testMinutes?: FtpTestMinutes;
   readonly generatedWeeks?: readonly number[];
+  readonly rebuiltThrough?: number;
+  readonly generated?: readonly GeneratedPlan[];
+}
+
+export interface GeneratedPlan {
+  readonly week: number;
+  readonly date: string;
+  readonly name: string;
+  readonly text: string;
 }
 
 export interface TestWorkout {

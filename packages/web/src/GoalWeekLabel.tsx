@@ -7,6 +7,9 @@ export function GoalWeekLabel({ weekStart }: { weekStart: string }) {
     <span className="calendar-week-goal">
       Goal week {week.week}: target load {Math.round(week.targetLoad)} ·{" "}
       {week.emphasis}
+      {week.note ? (
+        <span className="calendar-week-note"> {week.note}</span>
+      ) : null}
     </span>
   );
 }
