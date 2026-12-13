@@ -181,3 +181,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.calendar-week-goal {
+  font-variant-numeric: tabular-nums;
+}

@@ -326,3 +326,24 @@
 .fitness-baseline th[scope="row"] {
   text-align: left;
 }
+.fitness-goal form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.fitness-goal label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.fitness-goal input,
+.fitness-goal button {
+  min-height: 44px;
+  font-size: var(--text-md);
+  touch-action: manipulation;
+}
+.fitness-goal input {
+  width: 8rem;
+  font-variant-numeric: tabular-nums;
+}
