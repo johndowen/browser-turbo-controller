@@ -1,5 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import type { RideSummary } from "@turbo/core";
+import { localDay, type RideSummary } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -27,13 +27,11 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey re-fetches the account Rides
   useEffect(() => {
     if (!token || auth === "out") return;
-    const ymd = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const to = new Date();
-    const from = new Date(to.getTime() - 48 * 86_400_000);
+    const to = Date.now();
+    const from = to - 48 * 86_400_000;
     token()
       .then((t) =>
-        t ? fetchCalendarRange(fetch, t, ymd(from), ymd(to)) : null,
+        t ? fetchCalendarRange(fetch, t, localDay(from), localDay(to)) : null,
       )
       .then((r) => r && setAccountRides(r.rides))
       .catch(() => undefined);

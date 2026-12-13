@@ -6,6 +6,8 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FitnessBody } from "./FitnessView.js";
+import { loadBaseline } from "./loadBaseline.js";
+import { downloadRideFile } from "./ridesSync.js";
 
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const start = new Date("2026-12-14T00:00:00").setHours(10, 0, 0, 0);
@@ -39,12 +41,11 @@ const outdoor = (id: string, s: unknown[]) => [
     ride: { identity: id, startedAt: start, samples: s, summary: {}, load: {} },
   }),
 ];
-const sum = (id: string, load: number) => day(id, load);
 const baselineOf = (ftp: number | null): TrainingBaseline =>
   trainingBaseline({
     rides: [
       {
-        summary: sum("outdoor:a", 25),
+        summary: day("outdoor:a", 25),
         lines: outdoor("a", [
           ...samples(60, 100, start),
           ...samples(60, 140, start + 60_000),
@@ -53,7 +54,7 @@ const baselineOf = (ftp: number | null): TrainingBaseline =>
         ]),
       },
       {
-        summary: sum("outdoor:b", 0),
+        summary: day("outdoor:b", 0),
         lines: outdoor("b", samples(10, null, start)),
       },
     ],
@@ -95,11 +96,6 @@ it("1299-S11 with no FTP load shows, zone times do not, and the screen says why"
   expect(t).not.toContain("0:00");
 });
 
-const { loadBaseline } = await import("./loadBaseline.js").catch(() => ({
-  loadBaseline: undefined,
-}));
-const { downloadRideFile } = await import("./ridesSync.js");
-
 const store = (files: Record<string, string[]>) => ({
   read: async (id: string) => files[id] ?? [],
 });
@@ -113,7 +109,7 @@ const account = [
 const week = (b: TrainingBaseline | undefined) => b?.weeks[5];
 
 it("1299-S7 the account FTP decides the zones, not the library FTP", async () => {
-  const b = await loadBaseline?.({
+  const b = await loadBaseline({
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: [],
@@ -134,7 +130,7 @@ it("1299-S8 account Rides are downloaded once each and a 404 counts as not avail
       ? new Response(JSON.stringify({ lines: B }))
       : new Response("", { status: 404 });
   };
-  const b = await loadBaseline?.({
+  const b = await loadBaseline({
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
@@ -153,7 +149,7 @@ it("1299-S9 offline, the device Ride still counts and the others are not availab
   const fetcher: typeof fetch = async () => {
     throw new Error("offline");
   };
-  const b = await loadBaseline?.({
+  const b = await loadBaseline({
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
@@ -169,7 +165,7 @@ it("1299-S9 offline, the device Ride still counts and the others are not availab
 it("1299-S12 working out the baseline leaves the stored Ride File lines unchanged", async () => {
   const files = { "outdoor:a": [...A] };
   const before = JSON.stringify(files);
-  await loadBaseline?.({
+  await loadBaseline({
     rideFiles: store(files),
     rides: [day("outdoor:a", 20)],
     accountRides: [],
@@ -177,6 +173,5 @@ it("1299-S12 working out the baseline leaves the stored Ride File lines unchange
     ftp: 200,
     today: "2026-12-16",
   });
-  expect(loadBaseline).toBeDefined();
   expect(JSON.stringify(files)).toBe(before);
 });
