@@ -112,6 +112,7 @@ export {
   INDOOR_BIKE_DATA,
   parseIndoorBikeData,
 } from "./ftms.js";
+export * from "./ftpRetest.js";
 export * from "./handshake.js";
 export type {
   HeartRateLapStats,
