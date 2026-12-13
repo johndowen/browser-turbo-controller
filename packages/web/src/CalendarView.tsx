@@ -158,7 +158,7 @@ export function CalendarView({
   }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
-  const actionsFor = useRideActions(rideFiles, library, setError);
+  const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
   const show = async (id: string) => {
     try {
       setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
