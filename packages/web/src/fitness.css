@@ -281,6 +281,9 @@
   gap: var(--space-1);
 }
 
+.fitness-baseline {
+  margin-top: var(--space-2);
+}
 .fitness-decoupling-panel {
   margin-top: var(--space-2);
 }
@@ -300,4 +303,22 @@
 .fitness-decoupling dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.fitness-baseline-scroll {
+  overflow-x: auto;
+}
+.fitness-baseline table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+.fitness-baseline th,
+.fitness-baseline td {
+  padding: var(--space-1) var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+}
+.fitness-baseline th[scope="row"] {
+  text-align: left;
 }
