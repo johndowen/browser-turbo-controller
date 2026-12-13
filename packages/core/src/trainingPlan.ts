@@ -17,6 +17,7 @@ export interface PlanWeek {
   readonly emphasis: PlanEmphasis;
   readonly retest: boolean;
   readonly z4plusShare: number;
+  readonly note?: string;
 }
 
 export interface FtpGoal {
@@ -167,4 +168,109 @@ export function buildOutline(input: {
     });
   }
   return out;
+}
+
+const HIGH_RISK_FORM = -30;
+
+export interface RebuiltOutline {
+  readonly outline: PlanWeek[];
+  readonly note: string | null;
+}
+
+export function rebuildOutline(input: {
+  outline: readonly PlanWeek[];
+  endedWeek: number;
+  actualLoad: number;
+  fitness: number;
+  form: number;
+  keepThrough?: number;
+}): RebuiltOutline {
+  const { outline, endedWeek, actualLoad, fitness, form } = input;
+  const keep = Math.max(endedWeek, input.keepThrough ?? endedWeek);
+  const ended = outline.find((w) => w.week === endedWeek);
+  const next = outline.find((w) => w.week === endedWeek + 1);
+  if (!ended || !next) return { outline: [...outline], note: null };
+  const total = outline.length;
+  let state = { fitness, fatigue: fitness - form };
+  const cap = (start: string, load: number) => {
+    const run = (l: number) => {
+      const loads: Record<string, number> = {};
+      for (let d = 0; d < 7; d++) loads[addDays(start, d)] = l / 7;
+      const s = fitnessSeries({
+        loads,
+        start: { date: start, ...state },
+        finalDay: addDays(start, 6),
+      });
+      return s.at(-1);
+    };
+    const rises = (l: number) =>
+      (run(l)?.fitness ?? state.fitness) - state.fitness > FITNESS_RISE_CAP;
+    let out = load;
+    if (rises(load)) {
+      let lo = 0;
+      let hi = load;
+      for (let n = 0; n < 40; n++) {
+        const mid = (lo + hi) / 2;
+        if (rises(mid)) hi = mid;
+        else lo = mid;
+      }
+      out = lo;
+    }
+    const end = run(out);
+    if (end) state = { fitness: end.fitness, fatigue: end.fatigue };
+    return out;
+  };
+  const kept = outline.filter((w) => w.week <= keep);
+  const out: PlanWeek[] = [...kept];
+  let lastBuild =
+    ended.emphasis === "build"
+      ? actualLoad
+      : ([...outline]
+          .reverse()
+          .find((w) => w.week < endedWeek && w.emphasis === "build")
+          ?.targetLoad ?? actualLoad);
+  let prev = actualLoad;
+  let note: string | null = null;
+  for (const w of outline.filter((x) => x.week > endedWeek)) {
+    const first = w.week === endedWeek + 1;
+    let item: PlanWeek;
+    if (first) {
+      const planned = Math.round(ended.targetLoad);
+      const done = Math.round(actualLoad);
+      let verdict = "on plan";
+      if (done < planned) verdict = "under plan";
+      else if (done > planned) verdict = "over plan";
+      const head = `Week ${endedWeek} came in ${verdict} (${done} of ${planned})`;
+      const risk = form < HIGH_RISK_FORM;
+      const wasRecovery = next.emphasis !== "build";
+      if (wasRecovery || risk) {
+        note = risk
+          ? `${head} and Form is in High risk, so week ${w.week} is a recovery week.`
+          : `${head}, so week ${w.week} stays a recovery week.`;
+        item = {
+          ...w,
+          emphasis: wasRecovery ? w.emphasis : "recovery",
+          retest: wasRecovery ? w.retest : false,
+          targetLoad: actualLoad * RECOVERY_RATIO,
+        };
+        cap(w.start, item.targetLoad);
+      } else {
+        note = `${head}, so week ${w.week} builds from it.`;
+        item = { ...w, targetLoad: cap(w.start, actualLoad * BUILD_STEP) };
+        lastBuild = item.targetLoad;
+      }
+      item = { ...item, note };
+      prev = item.targetLoad;
+    } else if (w.emphasis !== "build" || w.week === total) {
+      item = { ...w, targetLoad: prev * RECOVERY_RATIO };
+      cap(w.start, item.targetLoad);
+      prev = item.targetLoad;
+    } else {
+      item = { ...w, targetLoad: cap(w.start, lastBuild * BUILD_STEP) };
+      lastBuild = item.targetLoad;
+      prev = item.targetLoad;
+    }
+    if (w.week > keep) out.push(item);
+  }
+  return { outline: out, note };
 }

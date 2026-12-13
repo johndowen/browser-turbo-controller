@@ -372,6 +372,8 @@ export {
   type PlanWeek,
   planBaselineLoad,
   planZ4Share,
+  type RebuiltOutline,
+  rebuildOutline,
 } from "./trainingPlan.js";
 export {
   type IntervalsCredentials,
