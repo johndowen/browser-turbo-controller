@@ -2,9 +2,9 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Open = typeof import("./takeover").openAccountStores;
-let open: Open | undefined;
-let TAKEOVER_KEY = "turbo.takeover";
+type Takeover = typeof import("./takeover");
+let open: Takeover["openAccountStores"];
+let TAKEOVER_KEY: string;
 const memory = new Map<string, string>();
 
 beforeEach(async () => {
@@ -16,14 +16,12 @@ beforeEach(async () => {
     setItem: (k: string, v: string) => void memory.set(k, v),
     removeItem: (k: string) => void memory.delete(k),
   });
-  open = (await import("./takeover").catch(() => undefined))?.openAccountStores;
-  TAKEOVER_KEY = (await import("./takeover")).TAKEOVER_KEY;
+  const takeover = await import("./takeover");
+  open = takeover.openAccountStores;
+  TAKEOVER_KEY = takeover.TAKEOVER_KEY;
 });
 
-const opened = async (area: string | undefined) => {
-  if (!open) throw new Error("openAccountStores is missing");
-  return open(area, () => undefined);
-};
+const opened = (area: string | undefined) => open(area, () => undefined);
 const ride = async (area: string | undefined, id: string, lines: string[]) => {
   const { files } = await opened(area);
   const f = files.file(id, []);
