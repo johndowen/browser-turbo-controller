@@ -2,9 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Auth } from "./auth.js";
 import {
-  handlePurge,
   handleWorkouts,
-  MARKER_MS,
   type StoredWorkoutRow,
   type WorkoutsDb,
 } from "./workouts.js";
@@ -22,15 +20,6 @@ const fakeDb = () => {
     putWorkout: async (u, row) => {
       const have = rows.get(`${u}/${row.id}`);
       if (!have || row.at > have.at) rows.set(`${u}/${row.id}`, row);
-    },
-    purgeMarkers: async (before) => {
-      let n = 0;
-      for (const [k, v] of rows)
-        if (v.deleted && v.at < before) {
-          rows.delete(k);
-          n++;
-        }
-      return n;
     },
   };
   return db;
@@ -122,49 +111,5 @@ test("a database failure is reported, not thrown", async () => {
   assert.equal(
     (await handleWorkouts(req("GET", "a", null), { auth, db })).status,
     503,
-  );
-});
-
-test("the purge removes markers older than 30 days and keeps the rest", async () => {
-  const db = fakeDb();
-  await db.putWorkout("u1", {
-    ...change({ id: "old", deleted: true, at: NOW - MARKER_MS - 1 }),
-  } as StoredWorkoutRow);
-  await db.putWorkout("u1", {
-    ...change({ id: "new", deleted: true, at: NOW - MARKER_MS + 1000 }),
-  } as StoredWorkoutRow);
-  await db.putWorkout("u1", {
-    ...change({ id: "live", at: NOW - MARKER_MS - 1 }),
-  } as StoredWorkoutRow);
-  const result = await handlePurge(
-    { authorization: "Bearer s3", now: NOW },
-    { db, secret: "s3" },
-  );
-  assert.equal(result.status, 200);
-  assert.deepEqual((await db.allWorkouts("u1")).map((r) => r.id).sort(), [
-    "live",
-    "new",
-  ]);
-});
-
-test("the purge refuses a caller without the scheduler secret", async () => {
-  const db = fakeDb();
-  assert.equal(
-    (
-      await handlePurge(
-        { authorization: "Bearer no", now: NOW },
-        { db, secret: "s3" },
-      )
-    ).status,
-    401,
-  );
-  assert.equal(
-    (
-      await handlePurge(
-        { authorization: undefined, now: NOW },
-        { db, secret: "s3" },
-      )
-    ).status,
-    401,
   );
 });
