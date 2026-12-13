@@ -185,6 +185,16 @@ export async function handleRideRecords(
           await deps.db.listRecords(userId),
         );
         const cursor = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
+        const present = new Set(
+          (await deps.blobs.list()).map((b) => b.pathname),
+        );
+        const lacking = new Set(
+          rows
+            .filter((r) => !r.deleted && !present.has(r.pointer))
+            .map((r) => r.id),
+        );
+        const marked = (r: RideRecord) =>
+          lacking.has(r.id) ? { ...details(r), fileMissing: true } : details(r);
         const since =
           request.query.since === undefined
             ? undefined
@@ -193,7 +203,7 @@ export async function handleRideRecords(
           return {
             status: 200,
             body: {
-              rides: rows.filter((r) => !r.deleted).map(details),
+              rides: rows.filter((r) => !r.deleted).map(marked),
               cursor,
             },
           };
@@ -201,7 +211,12 @@ export async function handleRideRecords(
         return {
           status: 200,
           body: {
-            rides: changed.filter((r) => !r.deleted).map(details),
+            rides: rows
+              .filter(
+                (r) =>
+                  !r.deleted && ((r.seq ?? 0) > since || lacking.has(r.id)),
+              )
+              .map(marked),
             deleted: changed.filter((r) => r.deleted).map((r) => r.id),
             cursor,
           },

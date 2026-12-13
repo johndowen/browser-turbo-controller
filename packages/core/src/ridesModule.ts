@@ -136,6 +136,47 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     },
     delete: (id) => engine.delete(id),
     async sync() {
+      const confirmedBefore = new Set(
+        (await options.device.outbox.load(UPLOADED_KEY)).map((e) => e.id),
+      );
+      const resend = async () => {
+        if (!options.records || confirmedBefore.size === 0) return;
+        let marked: string[];
+        try {
+          marked = (await options.records.list())
+            .filter((r) => r.fileMissing === true && confirmedBefore.has(r.id))
+            .map((r) => r.id);
+        } catch {
+          return;
+        }
+        const stillWaiting = new Set(
+          (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => e.id),
+        );
+        for (const id of marked) {
+          if (stillWaiting.has(id)) continue;
+          try {
+            const lines = await options.files.read(id);
+            if (lines.length === 0) continue;
+            const one: RideFileStore = {
+              ...options.files,
+              read: async () => lines,
+              ids: async () => [id],
+            };
+            const summary = (await listRides(one))[0];
+            if (!summary) continue;
+            await options.records.upload({
+              id,
+              startedAt: summary.startedAt,
+              durationSeconds: summary.durationSeconds,
+              load: summary.load,
+              source: isOutdoorRideId(id) ? "fit" : "recorded",
+              name: summary.name,
+              summary: (({ id: _id, ...rest }) => rest)(summary),
+              lines,
+            });
+          } catch {}
+        }
+      };
       const waiting = new Map(
         (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => [
           e.id,
@@ -205,6 +246,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
           RIDE_UPLOAD_TIMES_KEY,
           [...times].map(([id, at]) => ({ id, failures: at, lastTriedAt: 0 })),
         );
+      await resend();
     },
     reachedAccount: (id) => engine.isConfirmed(id),
   };

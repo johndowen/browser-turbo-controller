@@ -52,7 +52,7 @@ const field = (body: unknown, key: string): unknown =>
     ? Object.entries(body).find(([k]) => k === key)?.[1]
     : undefined;
 
-const httpRecordsClient = (
+export const httpRecordsClient = (
   token: string,
   fetcher: typeof fetch = fetch,
 ): RecordsRideClient => {
