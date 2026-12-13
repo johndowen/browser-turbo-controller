@@ -111,9 +111,12 @@ describe("1304 takeover", () => {
     ).toMatchObject({
       account: acc,
     });
-    expect(readFileSync("../../docs/storage.md", "utf8")).toContain(
-      `\`${TAKEOVER_KEY}\``,
-    );
+    expect(
+      readFileSync(
+        new URL("../../../docs/storage.md", import.meta.url),
+        "utf8",
+      ),
+    ).toContain(`\`${TAKEOVER_KEY}\``);
   });
 
   it("1304-S1 an empty no-account area takes over without error", async () => {
