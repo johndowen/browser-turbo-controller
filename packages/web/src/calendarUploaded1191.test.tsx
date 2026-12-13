@@ -749,8 +749,12 @@ it("1191-S22 the neighbouring Calendar tests still pass", async () => {
       "src/calendarAccount1091.test.tsx",
       "src/calendarJustFinished1044.test.tsx",
     ],
-    { cwd: new URL("..", import.meta.url), encoding: "utf8", timeout: 50_000 },
+    {
+      cwd: new URL("..", import.meta.url),
+      encoding: "utf8",
+      timeout: 50_000,
+    },
   );
   expect(run.stdout + run.stderr).toContain("passed");
   expect(run.status).toBe(0);
-});
+}, 55_000);
