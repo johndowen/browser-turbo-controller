@@ -704,9 +704,13 @@ const heldFor = (seconds: number): string => {
 
 function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
   return (
-    <section aria-label="Hold before heart rate drifts">
+    <Card
+      as="section"
+      className="fitness-decoupling-panel"
+      aria-label="Hold before heart rate drifts"
+    >
       <h2>Hold before heart rate drifts</h2>
-      <dl>
+      <dl className="fitness-decoupling">
         {DECOUPLING_BANDS.map((band) => {
           const seconds = limits.find((l) => l.band === band)?.seconds ?? null;
           return (
@@ -719,6 +723,6 @@ function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
           );
         })}
       </dl>
-    </section>
+    </Card>
   );
 }

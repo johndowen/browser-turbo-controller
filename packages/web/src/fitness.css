@@ -280,3 +280,24 @@
   grid-template-columns: 1fr;
   gap: var(--space-1);
 }
+
+.fitness-decoupling-panel {
+  margin-top: var(--space-2);
+}
+.fitness-decoupling-panel h2 {
+  margin: 0 0 var(--space-2);
+}
+.fitness-decoupling {
+  margin: 0;
+}
+.fitness-decoupling > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) 0;
+}
+.fitness-decoupling dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
