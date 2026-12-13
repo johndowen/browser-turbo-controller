@@ -297,6 +297,7 @@ export {
   type RideFileStore,
 } from "./ridefile.js";
 export * from "./rideServerAdapter.js";
+export * from "./rideSuggestions.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
 export {

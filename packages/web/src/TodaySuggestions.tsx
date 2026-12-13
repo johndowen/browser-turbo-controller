@@ -1,0 +1,83 @@
+import {
+  dailyLoads,
+  fitnessSeries,
+  fitnessStart,
+  type Library,
+  localDay,
+  type RideSummary,
+  type StartingForm,
+  type SuggestionRide,
+  suggestRides,
+} from "@turbo/core";
+import { riderSettings } from "./accountSettings.js";
+import { readGoal } from "./ftpGoal.js";
+
+const Z4_INDEX = 3;
+
+const toSuggestionRide = (r: RideSummary): SuggestionRide => {
+  const slices = r.powerGraph;
+  const hardSlices = slices.filter((s) => s.zone >= Z4_INDEX).length;
+  return {
+    date: localDay(r.startedAt),
+    load: r.load ?? 0,
+    seconds: r.durationSeconds,
+    z4plusShare: slices.length === 0 ? 0 : hardSlices / slices.length,
+  };
+};
+
+export function TodaySuggestions({
+  today,
+  rides,
+  library,
+  startingForm,
+  onRide,
+}: {
+  today: string;
+  rides: readonly RideSummary[];
+  library: Library;
+  startingForm: StartingForm | null;
+  onRide: ((plan: { name: string; text: string }) => void) | undefined;
+}) {
+  if (rides.some((r) => localDay(r.startedAt) === today)) return null;
+  const ftp = riderSettings(library, {}).ftp;
+  if (ftp === null)
+    return (
+      <p role="status" className="today-suggestions">
+        Set an FTP to see ride suggestions for today.
+      </p>
+    );
+  const series = fitnessSeries({
+    loads: dailyLoads(rides),
+    start: fitnessStart(startingForm),
+    finalDay: today,
+  });
+  const form = series[series.length - 1]?.form ?? 0;
+  const suggestions = suggestRides({
+    today,
+    ftp,
+    form,
+    plans: library.plans,
+    rides: rides.map(toSuggestionRide),
+    library: library.workouts,
+    outline: readGoal()?.outline ?? null,
+  });
+  if (suggestions.length === 0) return null;
+  return (
+    <section className="today-suggestions" aria-label="Suggestions for today">
+      <h2>Suggested for today</h2>
+      <ul>
+        {suggestions.map((s) => (
+          <li key={s.name}>
+            <button
+              type="button"
+              onClick={() => onRide?.({ name: s.name, text: s.text })}
+            >
+              <b>{s.name}</b> <span>Load {Math.round(s.load)}</span>
+              <span>{s.reason}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
