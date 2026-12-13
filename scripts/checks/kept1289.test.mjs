@@ -10,6 +10,7 @@ const SERVER = [
   "api/_lib/rideRecordsSameSummary.test.ts",
   "api/_lib/recordsChanges.test.ts",
   "api/_lib/recordsSync.test.ts",
+  "api/_lib/rideFileKept1289.test.ts",
 ];
 const CORE = [
   "ridesModule.test.ts",
@@ -39,12 +40,15 @@ const run = (cwd, args) => {
 };
 
 describe("1289 kept", () => {
-  it("1289-S8 1289-S15 the tests of the changed files pass", () => {
+  it("1289-S15 the tests of the changed files pass unedited", () => {
+    run("packages/server", ["tsx", "--test", ...SERVER]);
+  });
+  it("1289-S8 the tests of the changed files pass (also 1289-S15)", () => {
     run("packages/server", ["tsx", "--test", ...SERVER]);
     run("packages/core", ["vitest", "run", ...CORE]);
     run("packages/web", ["vitest", "run", ...WEB]);
   });
-  it("1289-S15 test:factory lists this file", () => {
+  it("test:factory lists this file", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.ok(
       pkg.scripts["test:factory"].includes("scripts/checks/kept1289.test.mjs"),

@@ -90,6 +90,7 @@ it("1289-S5 a Ride the account no longer reports missing is not sent again", asy
   let missing = true;
   const w = await world(() => missing);
   await w.rides.sync();
+  expect(w.uploads).toHaveLength(1);
   missing = false;
   w.uploads.length = 0;
   await w.rides.sync();
@@ -143,4 +144,32 @@ it("1289-S7 a missing mark for a Ride the device has no lines for sends nothing"
   await rides.sync();
   expect(uploads).toHaveLength(0);
   expect(await files.ids()).not.toContain("Q");
+});
+
+it("1289-S12 a Ride confirmed with its file present is not sent in two syncs", async () => {
+  const w = await world(() => false);
+  await w.rides.sync();
+  await w.rides.sync();
+  expect(w.uploads).toHaveLength(0);
+});
+
+it("1289-S13 with every records call failing the device keeps its lines and finishing waits on nothing", async () => {
+  const files = await ride();
+  const lines = await files.read("R");
+  const reject = async () => {
+    throw new Error("offline");
+  };
+  const rides = createRidesModule({
+    files,
+    device: memoryDeviceStore<RideUpload>(),
+    records: {
+      list: reject,
+      download: reject,
+      upload: reject,
+      remove: reject,
+    },
+  });
+  await rides.finish("R");
+  await rides.sync().catch(() => undefined);
+  expect(await files.read("R")).toEqual(lines);
 });
