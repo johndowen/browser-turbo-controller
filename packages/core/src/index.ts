@@ -30,6 +30,16 @@ export * from "./coachSettings.js";
 export type { DeviceKind, DeviceState } from "./connectedDevices.js";
 export * from "./dataEngine.js";
 export {
+  type BandLimit,
+  bandLimits,
+  type Effort,
+  type EffortSample,
+  findEfforts,
+  type RideEfforts,
+  rideEfforts,
+  storedEfforts,
+} from "./decoupling.js";
+export {
   type Device,
   type Reading,
   type SimulatedHeartRateStrap,
