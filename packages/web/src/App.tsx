@@ -3,6 +3,7 @@ import {
   AppleMusicAccount,
   devices as buildDevices,
   type DeviceKind,
+  type DeviceStore,
   type Devices,
   findInterruptedRide,
   type InterruptedRide,
@@ -27,6 +28,7 @@ import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import { onAccountChange, rememberedAccountId } from "./accountIdentity.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
@@ -48,7 +50,7 @@ import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
-import { indexedDbDeviceStore } from "./deviceStore.js";
+import { DeviceStoreContext } from "./deviceStoreContext.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
@@ -88,8 +90,6 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import {
-  indexedDbLibraryStore,
-  indexedDbRideFileStore,
   onStorageFailure,
   requestPersistentStorage,
   STORAGE_UNAVAILABLE_MESSAGE,
@@ -97,6 +97,7 @@ import {
 import { storageWarning } from "./storageWarning.js";
 import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
+import { openAccountStores } from "./takeover.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
 import type { View } from "./WorkoutsScreen.js";
@@ -294,12 +295,45 @@ export function App() {
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
-    indexedDbLibraryStore()
-      .then((raw) => {
+    return stopWatching;
+  }, []);
+
+  const [area, setArea] = useState<string | undefined>(
+    () => rememberedAccountId() ?? undefined,
+  );
+  const [deviceStore, setDeviceStore] =
+    useState<DeviceStore<RideUpload> | null>(null);
+  useEffect(() => onAccountChange((id) => setArea(id ?? undefined)), []);
+  useEffect(() => {
+    if (!accountEnabled()) return;
+    let live = true;
+    loadAuth()
+      .then((a) => {
+        if (live) setArea(a.user()?.id ?? undefined);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setLibrary(null);
+    setRideFiles(null);
+    setScreenRides(null);
+    setInterrupted(null);
+    setDeviceStore(null);
+    sync.current = null;
+    rideSync.current = null;
+    const writeFailed = (e: unknown) => setWriteError(message(e));
+    openAccountStores(area, writeFailed)
+      .then(async ({ library: raw, files: store, device }) => {
+        if (!live) return;
         const open = () =>
           Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
         const reload = () =>
           open().then((lib) => {
+            if (!live) return;
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
@@ -314,15 +348,12 @@ export function App() {
             settings.trigger(fresh);
           },
         };
-        return open();
-      })
-      .then(setLibrary)
-      .catch((e: unknown) => setError(message(e)));
-    indexedDbRideFileStore((e) => setWriteError(message(e)))
-      .then(async (store) => {
+        const lib = await open();
+        if (!live) return;
+        setLibrary(lib);
         setRideFiles(store);
+        setDeviceStore(device);
         const applied = () => setDataVersion((v) => v + 1);
-        const device = await indexedDbDeviceStore<RideUpload>();
         rideSync.current = startRidesSync({
           store,
           device,
@@ -331,11 +362,14 @@ export function App() {
         });
         setScreenRides(rideSync.current.rides);
         rideSync.current.subscribe(applied);
-        setInterrupted(await findInterruptedRide(store));
+        const found = await findInterruptedRide(store);
+        if (live) setInterrupted(found);
       })
       .catch((e: unknown) => setError(message(e)));
-    return stopWatching;
-  }, [queryClient]);
+    return () => {
+      live = false;
+    };
+  }, [queryClient, area]);
 
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
@@ -512,195 +546,203 @@ export function App() {
   };
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
-    <AccountContext.Provider value={accountState}>
-      <main
-        id="main"
-        tabIndex={-1}
-        className={`app-main app-main--sidebar${navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
-      >
-        <ConfirmHost />
-        {error ? <p role="alert">{error}</p> : null}
-        {storageNotice ? (
-          <section role="status" className="app-interrupted resume-banner">
-            <span>{storageNotice}</span>
-            <Button compact onClick={() => setStorageNotice(null)}>
-              Dismiss
-            </Button>
-          </section>
-        ) : null}
-        {writeError ? (
-          <p role="alert">
-            The Ride File could not be saved to browser storage: {writeError}
-          </p>
-        ) : null}
-        {library && riding && detour.onDevices ? (
-          <DevicesScreen
-            devices={devices}
-            remote={remote}
-            known={known}
-            onBack={() => setDetour(backFromDevices)}
-          />
-        ) : library && rideFiles && riding ? (
-          <RideScreen
-            source={riding}
-            {...rideSettings(library, cachedAccountSettings)}
-            rideFiles={screenRides ?? rideFiles}
-            devices={devices}
-            onOpenDevices={() => setDetour(openDevices)}
-            remote={remote}
-            spotify={spotify}
-            musicSources={musicSources}
-            appleMusic={appleMusic}
-            appleMusicSources={appleMusicSources}
-            onOpenSettings={() => {
-              setRiding(null);
-              setScreen("settings");
-            }}
-            onFinished={(rideId) => {
-              setRiding(null);
-              navigate(screenPath("calendar"), {
-                state: { justFinishedId: rideId },
-              });
-            }}
-            onOpenCalendar={() => {
-              setRiding(null);
-              navigate(screenPath("calendar"), {
-                state: { calendarList: true },
-              });
-            }}
-            onClose={close}
-          />
-        ) : library && screen === "settings" && account ? (
-          <AccountScreen onSignedIn={leaveAccount} onBack={leaveAccount} />
-        ) : library && screen === "settings" ? (
-          <AccountSettings
-            connectionsOpen={openConnections}
-            deviceSearch={devices}
-            onForgetRemote={remote.forget}
-            spotify={spotify}
-            musicSources={musicSources}
-            appleMusic={appleMusic}
-            appleMusicSources={appleMusicSources}
-            onOpenAccount={() => setAccount(true)}
-            library={library}
-            rideFiles={screenRides ?? rideFiles}
-            onChange={refresh}
-            onBack={() => setScreen(START_SCREEN)}
-            onRunSetup={() => setOnboarding("setup")}
-            onDataChanged={() => {
-              setDataVersion((n) => n + 1);
-              setInterrupted(null);
-              refresh();
-            }}
-          />
-        ) : library ? (
-          <div className="screen" key={screen}>
-            {screen === "devices" && (
-              <DevicesScreen devices={devices} remote={remote} known={known} />
-            )}
-            {showsResumeBanner(screen) && interrupted ? (
-              <ResumeBanner
-                interrupted={interrupted}
-                onResume={resume}
-                onDiscard={() => void discard()}
-              />
-            ) : null}
-            {screen === "workouts" && (
-              <AccountWorkouts
-                library={library}
-                rideFiles={screenRides ?? rideFiles ?? undefined}
-                {...(openedWorkout ? { initialView: openedWorkout } : {})}
-                ftp={riderSettings(library, cachedAccountSettings).ftp}
-                onChange={refresh}
-                onOpenSettings={() => setScreen("settings")}
-                onRide={(workout) =>
-                  setRiding({
-                    kind: "new",
-                    name: workout.name,
-                    text: workout.text,
-                  })
-                }
-              />
-            )}
-            {rideFiles ? (
-              <>
-                {screen === "calendar" && (
-                  <AccountCalendar
-                    rideFiles={screenRides ?? rideFiles}
-                    library={library}
-                    refreshKey={viewRefreshKey}
-                    startingForm={
-                      riderSettings(library, cachedAccountSettings).startingForm
-                    }
-                    startInList={opensCalendarInList(location.state)}
-                    justFinishedId={justFinishedId(location.state)}
-                    onOpenSettings={() => setScreen("settings")}
-                    onStartRide={showWorkouts}
-                    onRidePlan={(plan) =>
-                      setRiding({
-                        kind: "new",
-                        name: plan.name,
-                        text: plan.text,
-                      })
-                    }
-                  />
-                )}
-                {screen === "fitness" && (
-                  <AccountFitness
-                    library={library}
-                    onOpenWorkout={(source, id) => {
-                      setOpenedWorkout({ kind: "detail", source, id });
-                      setScreen("workouts");
-                    }}
-                    rideFiles={screenRides ?? rideFiles}
-                    refreshKey={viewRefreshKey}
-                    startingForm={
-                      riderSettings(library, cachedAccountSettings).startingForm
-                    }
-                    onStartRide={showWorkouts}
-                  />
-                )}
-              </>
-            ) : null}
-          </div>
-        ) : error ? null : (
-          <LoadingScreen screen={screen} />
-        )}
-        {library && !riding && onboarding ? (
-          <OnboardingDialog
-            library={library}
-            step={onboarding}
-            onSetUp={() => void startSetup(library)}
-            onSignIn={() => void startSignIn(library)}
-            onBackToWelcome={() => setOnboarding("welcome")}
-            onSignedIn={signedInFromWelcome}
-            onClose={() => void closePopup(library)}
-            onDone={() => {
-              setOnboarding(null);
-              refresh();
-            }}
-          />
-        ) : null}
-        <Sidebar
-          current={sidebarCurrent}
-          disabled={sidebarDisabled({ riding: riding !== null })}
-          collapsed={navCollapsed}
-          onToggle={toggleNav}
-          onSelect={(s) => {
-            setOpenConnections(false);
-            setScreen(s);
-          }}
-        />
-        {showsMenu({ riding: riding !== null }) ? (
-          <BottomMenu
-            current={screen}
+    <DeviceStoreContext.Provider value={deviceStore}>
+      <AccountContext.Provider value={accountState}>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={`app-main app-main--sidebar${navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
+        >
+          <ConfirmHost />
+          {error ? <p role="alert">{error}</p> : null}
+          {storageNotice ? (
+            <section role="status" className="app-interrupted resume-banner">
+              <span>{storageNotice}</span>
+              <Button compact onClick={() => setStorageNotice(null)}>
+                Dismiss
+              </Button>
+            </section>
+          ) : null}
+          {writeError ? (
+            <p role="alert">
+              The Ride File could not be saved to browser storage: {writeError}
+            </p>
+          ) : null}
+          {library && riding && detour.onDevices ? (
+            <DevicesScreen
+              devices={devices}
+              remote={remote}
+              known={known}
+              onBack={() => setDetour(backFromDevices)}
+            />
+          ) : library && rideFiles && riding ? (
+            <RideScreen
+              source={riding}
+              {...rideSettings(library, cachedAccountSettings)}
+              rideFiles={screenRides ?? rideFiles}
+              devices={devices}
+              onOpenDevices={() => setDetour(openDevices)}
+              remote={remote}
+              spotify={spotify}
+              musicSources={musicSources}
+              appleMusic={appleMusic}
+              appleMusicSources={appleMusicSources}
+              onOpenSettings={() => {
+                setRiding(null);
+                setScreen("settings");
+              }}
+              onFinished={(rideId) => {
+                setRiding(null);
+                navigate(screenPath("calendar"), {
+                  state: { justFinishedId: rideId },
+                });
+              }}
+              onOpenCalendar={() => {
+                setRiding(null);
+                navigate(screenPath("calendar"), {
+                  state: { calendarList: true },
+                });
+              }}
+              onClose={close}
+            />
+          ) : library && screen === "settings" && account ? (
+            <AccountScreen onSignedIn={leaveAccount} onBack={leaveAccount} />
+          ) : library && screen === "settings" ? (
+            <AccountSettings
+              connectionsOpen={openConnections}
+              deviceSearch={devices}
+              onForgetRemote={remote.forget}
+              spotify={spotify}
+              musicSources={musicSources}
+              appleMusic={appleMusic}
+              appleMusicSources={appleMusicSources}
+              onOpenAccount={() => setAccount(true)}
+              library={library}
+              rideFiles={screenRides ?? rideFiles}
+              onChange={refresh}
+              onBack={() => setScreen(START_SCREEN)}
+              onRunSetup={() => setOnboarding("setup")}
+              onDataChanged={() => {
+                setDataVersion((n) => n + 1);
+                setInterrupted(null);
+                refresh();
+              }}
+            />
+          ) : library ? (
+            <div className="screen" key={screen}>
+              {screen === "devices" && (
+                <DevicesScreen
+                  devices={devices}
+                  remote={remote}
+                  known={known}
+                />
+              )}
+              {showsResumeBanner(screen) && interrupted ? (
+                <ResumeBanner
+                  interrupted={interrupted}
+                  onResume={resume}
+                  onDiscard={() => void discard()}
+                />
+              ) : null}
+              {screen === "workouts" && (
+                <AccountWorkouts
+                  library={library}
+                  rideFiles={screenRides ?? rideFiles ?? undefined}
+                  {...(openedWorkout ? { initialView: openedWorkout } : {})}
+                  ftp={riderSettings(library, cachedAccountSettings).ftp}
+                  onChange={refresh}
+                  onOpenSettings={() => setScreen("settings")}
+                  onRide={(workout) =>
+                    setRiding({
+                      kind: "new",
+                      name: workout.name,
+                      text: workout.text,
+                    })
+                  }
+                />
+              )}
+              {rideFiles ? (
+                <>
+                  {screen === "calendar" && (
+                    <AccountCalendar
+                      rideFiles={screenRides ?? rideFiles}
+                      library={library}
+                      refreshKey={viewRefreshKey}
+                      startingForm={
+                        riderSettings(library, cachedAccountSettings)
+                          .startingForm
+                      }
+                      startInList={opensCalendarInList(location.state)}
+                      justFinishedId={justFinishedId(location.state)}
+                      onOpenSettings={() => setScreen("settings")}
+                      onStartRide={showWorkouts}
+                      onRidePlan={(plan) =>
+                        setRiding({
+                          kind: "new",
+                          name: plan.name,
+                          text: plan.text,
+                        })
+                      }
+                    />
+                  )}
+                  {screen === "fitness" && (
+                    <AccountFitness
+                      library={library}
+                      onOpenWorkout={(source, id) => {
+                        setOpenedWorkout({ kind: "detail", source, id });
+                        setScreen("workouts");
+                      }}
+                      rideFiles={screenRides ?? rideFiles}
+                      refreshKey={viewRefreshKey}
+                      startingForm={
+                        riderSettings(library, cachedAccountSettings)
+                          .startingForm
+                      }
+                      onStartRide={showWorkouts}
+                    />
+                  )}
+                </>
+              ) : null}
+            </div>
+          ) : error ? null : (
+            <LoadingScreen screen={screen} />
+          )}
+          {library && !riding && onboarding ? (
+            <OnboardingDialog
+              library={library}
+              step={onboarding}
+              onSetUp={() => void startSetup(library)}
+              onSignIn={() => void startSignIn(library)}
+              onBackToWelcome={() => setOnboarding("welcome")}
+              onSignedIn={signedInFromWelcome}
+              onClose={() => void closePopup(library)}
+              onDone={() => {
+                setOnboarding(null);
+                refresh();
+              }}
+            />
+          ) : null}
+          <Sidebar
+            current={sidebarCurrent}
+            disabled={sidebarDisabled({ riding: riding !== null })}
+            collapsed={navCollapsed}
+            onToggle={toggleNav}
             onSelect={(s) => {
               setOpenConnections(false);
               setScreen(s);
             }}
           />
-        ) : null}
-      </main>
-    </AccountContext.Provider>
+          {showsMenu({ riding: riding !== null }) ? (
+            <BottomMenu
+              current={screen}
+              onSelect={(s) => {
+                setOpenConnections(false);
+                setScreen(s);
+              }}
+            />
+          ) : null}
+        </main>
+      </AccountContext.Provider>
+    </DeviceStoreContext.Provider>
   );
 }

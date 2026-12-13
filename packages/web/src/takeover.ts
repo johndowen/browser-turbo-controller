@@ -1,3 +1,9 @@
+import type {
+  DeviceStore,
+  LibraryStore,
+  RideFileStore,
+  RideUpload,
+} from "@turbo/core";
 import { indexedDbDeviceStore } from "./deviceStore";
 import { indexedDbLibraryStore, indexedDbRideFileStore } from "./storage";
 
@@ -80,4 +86,22 @@ export async function takeOver(account: string): Promise<void> {
   if (add.length > 0) await toDevice.outbox.save(UPLOADS, [...queued, ...add]);
 
   writeMarker({ account, done: true });
+}
+
+export interface AccountStores {
+  readonly library: LibraryStore;
+  readonly files: RideFileStore;
+  readonly device: DeviceStore<RideUpload>;
+}
+
+export async function openAccountStores(
+  area: string | undefined,
+  onWriteError: (error: unknown) => void,
+): Promise<AccountStores> {
+  if (area) await takeOver(area).catch(() => undefined);
+  return {
+    library: await indexedDbLibraryStore(area),
+    files: await indexedDbRideFileStore(onWriteError, area),
+    device: await indexedDbDeviceStore<RideUpload>(undefined, area),
+  };
 }
