@@ -26,6 +26,7 @@ import type { CalendarRange } from "./calendarRange.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
+import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
@@ -342,6 +343,7 @@ export function CalendarView({
                       {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
                         <WeekPlanLoads week={shownPlan} />
                       ) : null}
+                      <GoalWeekLabel weekStart={w.weekStart} />
                       <WeekFitnessValues fitness={shownFitness} />
                       {shownProjected && !pending ? (
                         <span>

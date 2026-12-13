@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query-persist-client";
 
 export const ANSWER_DB = "browser-turbo-controller-answers";
+export const answerDbName = (area: string): string => `${ANSWER_DB}@${area}`;
 const STORE = "answers";
 const KEY = "last";
 export const ANSWER_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -104,6 +105,16 @@ export async function restoreAnswers(
     persister: answerPersister(dbName),
     maxAge: Infinity,
   });
+}
+
+export async function changeAnswerArea(
+  client: QueryClient,
+  area: string,
+): Promise<void> {
+  for (const q of client.getQueryCache().getAll())
+    Object.assign(q.state, { data: undefined });
+  client.clear();
+  await restoreAnswers(client, answerDbName(area));
 }
 
 const freeze = <T>(value: T): T => {

@@ -112,6 +112,7 @@ export {
   INDOOR_BIKE_DATA,
   parseIndoorBikeData,
 } from "./ftms.js";
+export * from "./ftpRetest.js";
 export * from "./handshake.js";
 export type {
   HeartRateLapStats,
@@ -358,6 +359,19 @@ export {
   type TrainingWeek,
   trainingCalendar,
 } from "./trainingCalendar.js";
+export {
+  buildOutline,
+  checkFtpGoal,
+  type FtpGoal,
+  type GoalCheck,
+  MAX_GOAL_WEEKS,
+  MIN_GOAL_WEEKS,
+  nextMonday,
+  type PlanEmphasis,
+  type PlanWeek,
+  planBaselineLoad,
+  planZ4Share,
+} from "./trainingPlan.js";
 export {
   type IntervalsCredentials,
   type IntervalsPost,
