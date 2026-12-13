@@ -313,6 +313,11 @@ describe("1328 the FTP target card offers a ridden test", () => {
     const none = await mount(fitness(full));
     expect(none.text()).not.toContain("Your test suggests");
     setGoal();
+    const control = await mount(fitness(full));
+    expect(control.text()).toContain("Your test suggests an FTP of 285 W.");
+    await control.unmount();
+    installDom();
+    setGoal();
     const other = memoryRideFileStore();
     for (const l of rideLines(new Date(2027, 0, 9, 8).getTime(), 600, 480))
       other.file("o1").append(l);
@@ -357,6 +362,9 @@ describe("1328 test days show on the Calendar", () => {
     expect(marks(calendarsAt("2027-01-25"))).toBeGreaterThanOrEqual(1);
   });
   it("1328-S6 no goal shows no FTP test mark", () => {
+    setGoal();
+    expect(marks(calendarsAt("2027-01-11"))).toBe(1);
+    installDom();
     expect(marks(calendarsAt("2027-01-11"))).toBe(0);
   });
 });
