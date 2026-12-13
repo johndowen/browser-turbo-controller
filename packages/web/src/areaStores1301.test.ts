@@ -23,7 +23,7 @@ describe("1301 areas", () => {
     expect(await again.getProfile()).toEqual(profile);
   });
 
-  it("1301-S1 Ride File of area b does not see area a", async () => {
+  it("1301-S2 Ride File of area b does not see area a", async () => {
     const errors: unknown[] = [];
     const a = await indexedDbRideFileStore((e) => errors.push(e), "ra");
     const f = a.file("r1");
@@ -36,7 +36,7 @@ describe("1301 areas", () => {
     expect(errors).toEqual([]);
   });
 
-  it("1301-S1 device store of area b does not see area a", async () => {
+  it("1301-S3 device store of area b does not see area a", async () => {
     const a = await indexedDbDeviceStore<{ n: number }>(undefined, "da");
     await a.save("ride", [{ n: 1 }]);
     await a.outbox.save("uploads", [{ id: "o1", failures: 0, lastTriedAt: 1 }]);
@@ -48,7 +48,7 @@ describe("1301 areas", () => {
     expect(await a.load("ride")).toEqual([{ n: 1 }]);
   });
 
-  it("1301-S1 areas open databases named by account", async () => {
+  it("1301-S4 areas open databases named by account", async () => {
     await indexedDbLibraryStore("acc_1");
     await indexedDbDeviceStore(undefined, "acc_1");
     await indexedDbDeviceStore("custom", "acc_1");
@@ -62,7 +62,7 @@ describe("1301 areas", () => {
     );
   });
 
-  it("1301-S2 data saved with no area stays out of areas", async () => {
+  it("1301-S5 data saved with no area stays out of areas", async () => {
     const lib = await indexedDbLibraryStore();
     await lib.putWorkout({ id: "w9", name: "N", text: "t" });
     const dev = await indexedDbDeviceStore<number>();

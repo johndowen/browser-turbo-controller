@@ -5,7 +5,7 @@ import { storageDocProblems, storageKeysWritten } from "./storageRules.mjs";
 
 const DEVICE = "browser-turbo-controller-device-store";
 describe("1301 storage areas", () => {
-  it("1301-S3 the device store database is a key and is documented", () => {
+  it("1301-S6 the device store database is a key and is documented", () => {
     const src = readFileSync("packages/web/src/deviceStore.ts", "utf8");
     const doc = readFileSync("docs/storage.md", "utf8");
     assert.ok(storageKeysWritten(src).has(DEVICE));

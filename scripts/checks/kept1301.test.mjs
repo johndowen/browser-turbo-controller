@@ -6,7 +6,7 @@ import { storageDocProblems } from "./storageRules.mjs";
 import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 describe("1301 kept", () => {
-  it("1301-S4 the storage tests pass unedited", () => {
+  it("1301-S7 the storage tests pass unedited", () => {
     const r = spawnSync(
       "pnpm",
       [
@@ -34,7 +34,7 @@ describe("1301 kept", () => {
     assert.equal(s.status, 0, `${s.stdout}\n${s.stderr}`);
   });
 
-  it("1301-S5 the storage inventory check reports no problems", () => {
+  it("1301-S8 the storage inventory check reports no problems", () => {
     const sources = [];
     for (const pkg of readdirSync("packages")) {
       const dir = `packages/${pkg}/src`;
