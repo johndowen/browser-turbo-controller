@@ -37,6 +37,7 @@ import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
+import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Card, Chip, FilterBar } from "./components.js";
@@ -286,6 +287,15 @@ export function CalendarView({
                 setPlanDate(null);
                 setPlanKey((k) => k + 1);
               }}
+            />
+          ) : null}
+          {rides ? (
+            <TodaySuggestions
+              today={today}
+              rides={rides}
+              library={library}
+              startingForm={startingForm}
+              onRide={onRidePlan}
             />
           ) : null}
           {rides === null && !error ? (

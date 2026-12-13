@@ -1,0 +1,210 @@
+import { formZone } from "./fitness.js";
+import { mainZone } from "./mainZone.js";
+import { estimatePlanLoad, type PlannedWorkout } from "./plannedWorkouts.js";
+import type { PlanWeek } from "./trainingPlan.js";
+import { ZONES, type Zone } from "./zones.js";
+
+export const SUGGESTION_COUNT = 3;
+const BAND = 0.2;
+const HARD_LOAD_RATIO = 1.5;
+const HISTORY_DAYS = 28;
+
+export interface SuggestionRide {
+  readonly date: string;
+  readonly load: number;
+  readonly seconds: number;
+  readonly z4plusShare: number;
+}
+
+export interface SuggestionInput {
+  readonly today: string;
+  readonly ftp: number;
+  readonly form: number;
+  readonly plans: readonly PlannedWorkout[];
+  readonly rides: readonly SuggestionRide[];
+  readonly library: readonly { readonly name: string; readonly text: string }[];
+  readonly outline: readonly PlanWeek[] | null;
+}
+
+export interface RideSuggestion {
+  readonly name: string;
+  readonly text: string;
+  readonly load: number;
+  readonly mainZone: Zone;
+  readonly reason: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const addDays = (k: string, n: number) => {
+  const [y = 0, m = 1, d = 1] = k.split("-").map(Number);
+  const e = new Date(y, m - 1, d + n);
+  return `${e.getFullYear()}-${pad(e.getMonth() + 1)}-${pad(e.getDate())}`;
+};
+
+function history(rides: readonly SuggestionRide[], today: string) {
+  const first = addDays(today, -HISTORY_DAYS);
+  const byDay = new Map<string, number>();
+  for (const r of rides)
+    if (r.date >= first && r.date < today)
+      byDay.set(r.date, (byDay.get(r.date) ?? 0) + r.load);
+  return byDay;
+}
+
+export function usualDailyLoad(
+  rides: readonly SuggestionRide[],
+  today: string,
+): number {
+  const loads = [...history(rides, today).values()].sort((a, b) => a - b);
+  if (loads.length === 0) return 0;
+  const mid = Math.floor(loads.length / 2);
+  return loads.length % 2
+    ? (loads[mid] ?? 0)
+    : ((loads[mid - 1] ?? 0) + (loads[mid] ?? 0)) / 2;
+}
+
+export function averageDailyLoad(
+  rides: readonly SuggestionRide[],
+  today: string,
+): number {
+  let total = 0;
+  for (const v of history(rides, today).values()) total += v;
+  return total / HISTORY_DAYS;
+}
+
+const zoneIndex = (z: Zone) => ZONES.findIndex((x) => x.id === z.id);
+const isLow = (z: Zone) => zoneIndex(z) <= 1;
+
+interface Candidate extends RideSuggestion {
+  readonly hard: boolean;
+}
+
+export function suggestRides(input: SuggestionInput): RideSuggestion[] {
+  const { today, ftp, form, rides } = input;
+  const usual = usualDailyLoad(rides, today);
+  const average = averageDailyLoad(rides, today);
+  const make = (
+    name: string,
+    text: string,
+    knownLoad: number | null,
+    reason: string,
+  ): Candidate | null => {
+    const zone = mainZone(text, ftp);
+    const load = knownLoad ?? estimatePlanLoad(text, ftp);
+    if (!zone || load === null) return null;
+    return {
+      name,
+      text,
+      load,
+      mainZone: zone,
+      reason,
+      hard: zoneIndex(zone) >= 3 || load >= HARD_LOAD_RATIO * average,
+    };
+  };
+
+  const rideHard = (day: string) =>
+    rides.some(
+      (r) =>
+        r.date === day &&
+        (r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average),
+    );
+  const hardDays = [1, 2, 3].map((n) => rideHard(addDays(today, -n)));
+  const twoInARow = hardDays[0] === true && hardDays[1] === true;
+  const highRisk = formZone(form).name === "High risk";
+  const recoveryOnly = highRisk || twoInARow;
+  const capped = !(form >= 5 && !hardDays.some(Boolean));
+  const recoveryReason = highRisk
+    ? "Form is in High risk, so an easy ride"
+    : "You rode two hard days in a row, so an easy ride";
+  const allowed = (c: Candidate) =>
+    !recoveryOnly || (isLow(c.mainZone) && c.load < usual);
+
+  const week =
+    input.outline?.find(
+      (w) => w.start <= today && today < addDays(w.start, 7),
+    ) ?? null;
+  const ridden = new Set(rides.map((r) => r.date));
+  const weekPlans = week
+    ? input.plans.filter(
+        (p) => p.date >= week.start && p.date < addDays(week.start, 7),
+      )
+    : [];
+  const asPlan = (p: PlannedWorkout, reason: string) =>
+    make(p.name, p.text, p.load, reason);
+  const planCandidates: Candidate[] = [];
+  const todays = weekPlans.find((p) => p.date === today);
+  if (todays && !ridden.has(today)) {
+    const c = asPlan(todays, "Planned for today");
+    if (c) planCandidates.push(c);
+  }
+  const others = weekPlans
+    .filter((p) => p.date !== today && !ridden.has(p.date))
+    .sort((a, b) => {
+      const au = a.date > today;
+      const bu = b.date > today;
+      if (au !== bu) return au ? -1 : 1;
+      return au ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+    });
+  for (const p of others) {
+    const c = asPlan(p, `Planned for ${p.date} this week`);
+    if (c) planCandidates.push(c);
+  }
+
+  const libraryCandidates = input.library
+    .map((w) => make(w.name, w.text, null, ""))
+    .filter((c): c is Candidate => c !== null)
+    .sort((a, b) => Math.abs(a.load - usual) - Math.abs(b.load - usual));
+  const inBand = (c: Candidate) =>
+    Math.abs(c.load - usual) <= BAND * usual + 1e-9;
+  const libraryOrdered = recoveryOnly
+    ? libraryCandidates
+    : [
+        ...libraryCandidates.filter(inBand),
+        ...libraryCandidates.filter((c) => !inBand(c)),
+      ];
+
+  const picked: Candidate[] = [];
+  const names = new Set<string>();
+  let hardCount = 0;
+  const take = (c: Candidate, reason: string) => {
+    if (picked.length >= SUGGESTION_COUNT || names.has(c.name)) return;
+    if (!allowed(c)) return;
+    if (capped && c.hard && hardCount >= 1) return;
+    if (c.hard) hardCount += 1;
+    names.add(c.name);
+    picked.push({
+      ...c,
+      reason: recoveryOnly ? `${recoveryReason}. ${reason}` : reason,
+    });
+  };
+
+  const behind = week && !recoveryOnly ? behindZ4(rides, week, today) : false;
+  if (behind) {
+    const z4 = planCandidates.find((c) => zoneIndex(c.mainZone) >= 3);
+    if (z4) take(z4, "Threshold-and-above time is behind the plan this week");
+  }
+  const preferred = recoveryOnly
+    ? [...planCandidates.filter((c) => isLow(c.mainZone)), ...planCandidates]
+    : planCandidates;
+  for (const c of preferred) take(c, c.reason);
+  for (const c of libraryOrdered)
+    take(
+      c,
+      `Close to your usual load of ${Math.round(usual)} for a ride like this`,
+    );
+  return picked.map(({ hard: _hard, ...s }) => s);
+}
+
+function behindZ4(
+  rides: readonly SuggestionRide[],
+  week: PlanWeek,
+  today: string,
+): boolean {
+  let z4 = 0;
+  let all = 0;
+  for (const r of rides)
+    if (r.date >= week.start && r.date < today) {
+      z4 += r.z4plusShare * r.seconds;
+      all += r.seconds;
+    }
+  return all > 0 && z4 / all < week.z4plusShare - 1e-9;
+}
