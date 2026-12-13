@@ -10,7 +10,7 @@ Features are built by the Sandcastle factory, not by hand. The factory is its ow
 - **Sandbox:** Seatbelt on macOS (launch from a normal terminal, never from an already-sandboxed shell), Docker on Linux and WSL2 (run from a clone on the Linux filesystem, never from `C:\dev` or `/mnt/c`).
 - **Before running it,** list the tickets it will pick up and confirm. Launch it detached with `pnpm factory launch`.
 - **Do not hand-implement features.** A prototype is throwaway: discard it and put what it taught into a ticket.
-- **Human queue and doors:** the human queue limit, the door rule and the security lane are the factory's (`factoryPackage` and `securityOwner` in `factory.settings.json`). A two-way door pull request is merged by the agent once CI is green; a one-way door waits for the owner. Never merge on red CI.
+- **Human queue and doors:** the human queue limit, the door rule and the security lane are the factory's (`factoryPackage` and `securityOwner` in `factory.settings.json`). A pull request is merged by the agent once CI is green, one-way and two-way doors alike (`door.holdOneWay` is off); the `oneWay` rules still name what is one-way. Never merge on red CI.
 - **Upgrading the factory:** a Dependabot pull request changes the version everywhere at once; a patch or minor upgrade merges on green, a major waits for the owner.
 
 ## Owner rules
