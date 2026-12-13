@@ -8,7 +8,7 @@ At the first launch the app asks the browser for persistent storage. When the br
 
 ## IndexedDB
 
-Database `browser-turbo-controller`.
+Database `browser-turbo-controller`. When the app is opened for one account's area, the database is `browser-turbo-controller@<account id>` instead, and holds only that account's data.
 
 | Store or key                    | Holds                                                       | If lost                                           | On the server                                                      |
 | ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
@@ -27,6 +27,8 @@ Database `browser-turbo-controller-answers`:
 | Store or key           | Holds                                                                           | If lost                        | On the server     |
 | ---------------------- | ------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
 | `answers` (key `last`) | The account's last answers (Calendar, Fitness), copied read-only with their age | Screens wait for the next read | Yes, it is a copy |
+
+Database `browser-turbo-controller-device-store`: the device store, holding saved records by kind, the outbox entries and the confirmed snapshots. For one account's area it is `browser-turbo-controller-device-store@<account id>`.
 
 ## localStorage
 
