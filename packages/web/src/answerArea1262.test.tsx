@@ -24,6 +24,8 @@ const tags = (c: QueryClient) =>
     .sort();
 
 it("1262-S1 restoring for area b brings none of area a's answers", async () => {
+  expect(mod?.answerDbName?.("a")).toBe(dbA);
+  expect(mod?.answerDbName?.("b")).toBe(dbB);
   await save(clientWith("a"), dbA);
   const b = new QueryClient();
   await mod?.restoreAnswers(b, dbB);
@@ -68,6 +70,9 @@ it("1262-S3 after the change, saved answers go to area b only", async () => {
 
 it("1262-S4 docs/storage.md names the per-area database", async () => {
   const { readFileSync } = await import("node:fs");
-  const doc = readFileSync("../../docs/storage.md", "utf8");
+  const doc = readFileSync(
+    new URL("../../../docs/storage.md", import.meta.url),
+    "utf8",
+  );
   expect(doc).toContain("`browser-turbo-controller-answers@<area>`");
 });
