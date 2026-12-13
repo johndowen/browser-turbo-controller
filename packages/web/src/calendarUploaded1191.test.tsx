@@ -1,4 +1,3 @@
-import { WORLD_TEST_TIMEOUT_MS } from "../../../scripts/checks/worldTestTimeout.mjs";
 import "fake-indexeddb/auto";
 import {
   onlineManager,
@@ -739,27 +738,23 @@ it("1191-S21 CalendarView shows Waiting to upload for a waiting local Ride the r
   expect(html).toContain(WAITING);
 });
 
-it(
-  "1191-S22 the neighbouring Calendar tests still pass",
-  async () => {
-    const { spawnSync } = await import("node:child_process");
-    const run = spawnSync(
-      "pnpm",
-      [
-        "exec",
-        "vitest",
-        "run",
-        "src/calendarAccount1091.test.tsx",
-        "src/calendarJustFinished1044.test.tsx",
-      ],
-      {
-        cwd: new URL("..", import.meta.url),
-        encoding: "utf8",
-        timeout: WORLD_TEST_TIMEOUT_MS,
-      },
-    );
-    expect(run.stdout + run.stderr).toContain("passed");
-    expect(run.status).toBe(0);
-  },
-  WORLD_TEST_TIMEOUT_MS,
-);
+it("1191-S22 the neighbouring Calendar tests still pass", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const run = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "vitest",
+      "run",
+      "src/calendarAccount1091.test.tsx",
+      "src/calendarJustFinished1044.test.tsx",
+    ],
+    {
+      cwd: new URL("..", import.meta.url),
+      encoding: "utf8",
+      timeout: 50_000,
+    },
+  );
+  expect(run.stdout + run.stderr).toContain("passed");
+  expect(run.status).toBe(0);
+}, 55_000);
