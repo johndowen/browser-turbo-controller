@@ -342,6 +342,13 @@ export {
   wantsWakeLock,
 } from "./timing.js";
 export {
+  type BaselineBands,
+  type BaselineRide,
+  type BaselineWeek,
+  type TrainingBaseline,
+  trainingBaseline,
+} from "./trainingBaseline.js";
+export {
   type TrainingCalendar,
   type TrainingCalendarInput,
   type TrainingDay,

@@ -34,6 +34,7 @@ import {
   stepDay,
   storedEfforts,
   storedRideBests,
+  type TrainingBaseline,
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
@@ -43,6 +44,7 @@ import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
+import { loadBaseline } from "./loadBaseline.js";
 import { AnalysisView } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -74,7 +76,11 @@ export function FitnessView({
   offlineNote,
   accountSettings,
   onOpenWorkout = () => undefined,
+  accountRides,
+  downloadRide,
 }: {
+  accountRides?: readonly RideSummary[] | undefined;
+  downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   accountSettings?: SettingValues | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
@@ -91,6 +97,7 @@ export function FitnessView({
   const [bests, setBests] = useState<readonly RideBests[]>([]);
   const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
+  const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
 
@@ -106,6 +113,14 @@ export function FitnessView({
     listRides(rideFiles).then(
       (rides) => {
         setRides(rides);
+        loadBaseline({
+          rideFiles,
+          rides,
+          accountRides: signedIn ? (accountRides ?? []) : [],
+          downloadRide,
+          ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
+          today: localDay(Date.now()),
+        }).then(setBaseline, () => undefined);
         storedRideBests(rideFiles, rides).then(setBests, () => undefined);
         storedEfforts(
           rideFiles,
@@ -134,6 +149,7 @@ export function FitnessView({
     startingForm?.fatigue,
     accountDays,
     signedIn,
+    accountRides,
   ]);
 
   const shownSeries = signedIn ? (accountDays ?? null) : series;
@@ -165,6 +181,7 @@ export function FitnessView({
         onStartRide={onStartRide}
         rideBests={bests}
         decouplingLimits={limits}
+        baseline={baseline}
         rides={rides}
         weightKg={library.profileData.riderWeight}
         onOpenRide={openRide}
@@ -185,6 +202,7 @@ export function FitnessBody({
   onStartRide,
   rideBests = [],
   decouplingLimits = [],
+  baseline = null,
   rides = [],
   weightKg,
   onOpenRide = () => undefined,
@@ -202,6 +220,7 @@ export function FitnessBody({
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
   decouplingLimits?: readonly BandLimit[] | undefined;
+  baseline?: TrainingBaseline | null;
   rides?: readonly RideSummary[];
   weightKg?: number | undefined;
   onOpenRide?: (id: string) => void;
@@ -288,6 +307,7 @@ export function FitnessBody({
             onOpenRide={onOpenRide}
           />
           <DecouplingCard limits={decouplingLimits} />
+          {baseline ? <BaselineCard baseline={baseline} /> : null}
           {advice ? (
             <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
           ) : null}
@@ -723,6 +743,68 @@ function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
           );
         })}
       </dl>
+    </Card>
+  );
+}
+
+const mss = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+function BaselineCard({ baseline }: { baseline: TrainingBaseline }) {
+  const rows = [...baseline.weeks, baseline.total];
+  return (
+    <Card
+      as="section"
+      className="fitness-baseline"
+      aria-label="Weekly load and time in zones"
+    >
+      <h2>Last 6 weeks</h2>
+      {baseline.hasFtp ? null : (
+        <p>Zone times need an FTP. Set your FTP to see them.</p>
+      )}
+      <div className="fitness-baseline-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Week</th>
+              <th scope="col">Load</th>
+              {baseline.hasFtp
+                ? [...ZONES.map((z) => z.id), "Z1–Z2", "Z3 only", "Z4+"].map(
+                    (h) => (
+                      <th scope="col" key={h}>
+                        {h}
+                      </th>
+                    ),
+                  )
+                : null}
+              <th scope="col">No power</th>
+              <th scope="col">Not available</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((w) => (
+              <tr key={w.start}>
+                <th scope="row">
+                  {w.start === "total" ? "6-week total" : w.start}
+                </th>
+                <td>{Math.round(w.load)}</td>
+                {w.zones && w.bands
+                  ? [
+                      ...w.zones.map(
+                        (v, n) => [ZONES[n]?.id ?? "", v] as const,
+                      ),
+                      ["Z1–Z2", w.bands.z1z2] as const,
+                      ["Z3 only", w.bands.z3] as const,
+                      ["Z4+", w.bands.z4plus] as const,
+                    ].map(([name, v]) => <td key={name}>{mss(v)}</td>)
+                  : null}
+                <td>{w.noPower}</td>
+                <td>{w.notAvailable}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }
