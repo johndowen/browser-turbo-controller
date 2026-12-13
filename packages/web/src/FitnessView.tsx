@@ -73,6 +73,29 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
   "High risk": "high-risk",
 };
 
+async function loadTestOffer(
+  rideFiles: RideFileStore,
+  rides: readonly RideSummary[],
+): Promise<TestOffer | null> {
+  const goal = readGoal();
+  const watts = new Map<number, number[]>();
+  for (const r of rides) {
+    try {
+      watts.set(
+        r.startedAt,
+        foldRideFile(await rideFiles.read(r.id)).samples.map((x) => x.power),
+      );
+    } catch {}
+  }
+  return pendingTestOffer(
+    goal,
+    rides,
+    localDay(Date.now()),
+    (t) => watts.get(t) ?? [],
+    localDay,
+  );
+}
+
 export function FitnessView({
   library,
   rideFiles,
@@ -123,29 +146,7 @@ export function FitnessView({
     listRides(rideFiles).then(
       (rides) => {
         setRides(rides);
-        (async () => {
-          const goal = readGoal();
-          const watts = new Map<number, number[]>();
-          for (const r of rides) {
-            try {
-              watts.set(
-                r.startedAt,
-                foldRideFile(await rideFiles.read(r.id)).samples.map(
-                  (x) => x.power,
-                ),
-              );
-            } catch {}
-          }
-          setOffer(
-            pendingTestOffer(
-              goal,
-              rides,
-              localDay(Date.now()),
-              (t) => watts.get(t) ?? [],
-              localDay,
-            ),
-          );
-        })().catch(() => undefined);
+        loadTestOffer(rideFiles, rides).then(setOffer, () => undefined);
         loadBaseline({
           rideFiles,
           rides,
