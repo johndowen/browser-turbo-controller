@@ -24,8 +24,10 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
-function openDatabase(): Promise<IDBDatabase> {
-  const req = indexedDB.open(DB_NAME, DB_VERSION);
+const areaName = (area?: string) => (area ? `${DB_NAME}@${area}` : DB_NAME);
+
+function openDatabase(area?: string): Promise<IDBDatabase> {
+  const req = indexedDB.open(areaName(area), DB_VERSION);
   req.onupgradeneeded = () => {
     const db = req.result;
     if (!db.objectStoreNames.contains(WORKOUTS))
@@ -75,24 +77,38 @@ export function shownError(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-let database: Promise<IDBDatabase> | null = null;
-const shared = () => (database ??= openDatabase());
-async function run<T>(op: (db: IDBDatabase) => Promise<T> | T): Promise<T> {
+const databases = new Map<string, Promise<IDBDatabase>>();
+const shared = (area?: string) => {
+  const name = areaName(area);
+  let open = databases.get(name);
+  if (!open) {
+    open = openDatabase(area);
+    databases.set(name, open);
+  }
+  return open;
+};
+async function runIn<T>(
+  op: (db: IDBDatabase) => Promise<T> | T,
+  area?: string,
+): Promise<T> {
   try {
-    return await op(await shared());
+    return await op(await shared(area));
   } catch {
-    database = null;
+    databases.delete(areaName(area));
     try {
-      return await op(await shared());
+      return await op(await shared(area));
     } catch (e) {
-      database = null;
+      databases.delete(areaName(area));
       for (const listener of failureListeners) listener();
       throw new BrowserStorageError(e);
     }
   }
 }
 
-export async function indexedDbLibraryStore(): Promise<LibraryStore> {
+export async function indexedDbLibraryStore(
+  area?: string,
+): Promise<LibraryStore> {
+  const run = <T>(op: (db: IDBDatabase) => Promise<T> | T) => runIn(op, area);
   await run(() => undefined);
   return {
     listWorkouts: () =>
@@ -138,7 +154,9 @@ const linesOf = (id: string) => IDBKeyRange.bound([id, 0], [id, Infinity]);
 
 export async function indexedDbRideFileStore(
   onWriteError: (error: unknown) => void,
+  area?: string,
 ): Promise<RideFileStore> {
+  const run = <T>(op: (db: IDBDatabase) => Promise<T> | T) => runIn(op, area);
   await run(() => undefined);
   const fail = (e: unknown) => onWriteError(e);
   return {

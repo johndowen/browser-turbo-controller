@@ -1,7 +1,7 @@
 import type { DeviceStore } from "@turbo/core";
 
 const STORE = "entries";
-const DEFAULT_DB = "browser-turbo-controller-device-store";
+const DB_NAME = "browser-turbo-controller-device-store";
 
 const request = <T>(req: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -18,9 +18,10 @@ const openDb = (name: string): Promise<IDBDatabase> => {
 };
 
 export async function indexedDbDeviceStore<T>(
-  dbName: string = DEFAULT_DB,
+  dbName: string = DB_NAME,
+  area?: string,
 ): Promise<DeviceStore<T>> {
-  const db = await openDb(dbName);
+  const db = await openDb(area ? `${dbName}@${area}` : dbName);
   const read = async <V>(key: string, empty: V): Promise<V> => {
     const found: V | undefined = await request(
       db.transaction(STORE).objectStore(STORE).get(key),
