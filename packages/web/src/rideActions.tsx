@@ -87,16 +87,26 @@ export function rideActionsFor(
   return { actions, message };
 }
 
+const FETCH_FAILED =
+  "This Ride could not be fetched. Try again when you are online.";
+
 export function useRideActions(
   rideFiles: RideFileStore,
   library: Library,
   onError: (message: string) => void,
+  fetchRide?: (id: string) => Promise<string[] | null>,
 ) {
+  const linesFor = async (id: string): Promise<string[]> => {
+    if ((await rideFiles.ids()).includes(id)) return rideFiles.read(id);
+    const lines = await fetchRide?.(id).catch(() => null);
+    if (!lines) throw new Error(FETCH_FAILED);
+    return lines;
+  };
   const [uploads, setUploads] = useState<Record<string, UploadState>>({});
 
   const download = async (ride: RideSummary) => {
     try {
-      const bytes = exportFit(await rideFiles.read(ride.id));
+      const bytes = exportFit(await linesFor(ride.id));
       downloadFile(fitName(ride), bytes, "application/octet-stream");
     } catch (e) {
       onError(shownError(e));
@@ -109,7 +119,7 @@ export function useRideActions(
     try {
       const result = await uploadRide(
         ride.id,
-        await rideFiles.read(ride.id),
+        await linesFor(ride.id),
         fitName(ride),
         library.intervalsCredentials,
         intervalsIcuUploader(postToIntervals),

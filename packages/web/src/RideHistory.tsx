@@ -112,7 +112,7 @@ export function RideHistory({
     }
   };
 
-  const actionsFor = useRideActions(rideFiles, library, setError);
+  const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
 
   const remove = async (ride: RideSummary) => {
     const note = await deleteRideWithApproval(
