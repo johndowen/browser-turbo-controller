@@ -82,3 +82,18 @@ describe("1292-S6 the docs describe no job", () => {
     assert.deepEqual(bad, []);
   });
 });
+
+describe("1292-S5 the job cases are gone from workerJobs1139", () => {
+  it("1292-S5 only 1139-S1 remains and nothing refers to scheduled or a cron", () => {
+    const t = read("packages/server/cloud/cloudflare/workerJobs1139.test.ts");
+    assert.match(t, /1139-S1/);
+    assert.doesNotMatch(t, /1139-S[234]|scheduled|cron/i);
+  });
+});
+
+describe("1292-S10 the purge routes answer 404", () => {
+  it("1292-S10 the worker routes name no purge path", () => {
+    const w = read("packages/server/cloud/cloudflare/worker.ts");
+    assert.doesNotMatch(w, /purge-workouts|purge-ride-files/);
+  });
+});
