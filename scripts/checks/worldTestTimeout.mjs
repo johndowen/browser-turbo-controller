@@ -1,0 +1,1 @@
+export const WORLD_TEST_TIMEOUT_MS = 55_000;

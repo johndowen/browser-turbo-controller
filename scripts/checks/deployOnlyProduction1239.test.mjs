@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ledgerCheckNames, projectChecks } from "./projectLayer.mjs";
+import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const CFG = "--config packages/server/cloud/cloudflare/wrangler.toml";
 const WF = ".github/workflows";
@@ -168,7 +169,7 @@ describe("1239-S11 to S14 this repository", () => {
   it("1239-S12 check:repo exits 0 and runs the check", () => {
     const r = spawnSync("pnpm", ["check:repo"], {
       encoding: "utf8",
-      timeout: 50000,
+      timeout: WORLD_TEST_TIMEOUT_MS,
     });
     assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
     assert.match(`${r.stdout}${r.stderr}`, /deploy-only-production/);

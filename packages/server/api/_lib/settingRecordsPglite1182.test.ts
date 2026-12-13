@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { WORLD_TEST_TIMEOUT_MS } from "../../../../scripts/checks/worldTestTimeout.mjs";
 import type { Auth } from "./auth.js";
 import { handleSettingRecords } from "./settingRecords.js";
 
@@ -99,7 +100,7 @@ test("1182-S5 the PGlite tests run and pass without DATABASE_URL or CLERK_SECRET
       env,
       cwd: join(import.meta.dirname, "../.."),
       encoding: "utf8",
-      timeout: 50_000,
+      timeout: WORLD_TEST_TIMEOUT_MS,
     },
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);

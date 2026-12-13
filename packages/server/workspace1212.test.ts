@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { WORLD_TEST_TIMEOUT_MS } from "../../scripts/checks/worldTestTimeout.mjs";
 
 const server = import.meta.dirname;
 const repo = join(server, "../..");
@@ -98,7 +99,11 @@ describe("1212-S3 the moved Worker bundles", () => {
         "--config",
         config,
       ],
-      { cwd: join(repo, "packages/deploy"), encoding: "utf8", timeout: 50_000 },
+      {
+        cwd: join(repo, "packages/deploy"),
+        encoding: "utf8",
+        timeout: WORLD_TEST_TIMEOUT_MS,
+      },
     );
     assert.equal(r.status, 0, r.stdout + r.stderr);
   });

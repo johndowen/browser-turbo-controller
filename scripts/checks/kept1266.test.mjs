@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const FILES = [
   "auth.test.ts",
@@ -38,7 +39,7 @@ describe("1266 kept and wiring", () => {
   it("1266-S11 the existing auth tests pass under vitest", () => {
     const r = spawnSync("pnpm", ["exec", "vitest", "run", ...FILES], {
       encoding: "utf8",
-      timeout: 55000,
+      timeout: WORLD_TEST_TIMEOUT_MS,
     });
     assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   });
