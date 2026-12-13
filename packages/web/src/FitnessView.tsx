@@ -30,9 +30,13 @@ import {
   type StartingForm,
   stepDay,
   storedRideBests,
+  type TrainingBaseline,
+  trainingBaseline,
   trainingCalendar,
+  ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { rideSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
@@ -68,7 +72,11 @@ export function FitnessView({
   offlineNote,
   accountSettings,
   onOpenWorkout = () => undefined,
+  accountRides,
+  download,
 }: {
+  accountRides?: readonly RideSummary[] | undefined;
+  download?: ((id: string) => Promise<string[] | null>) | undefined;
   accountSettings?: SettingValues | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
@@ -86,6 +94,8 @@ export function FitnessView({
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
+  const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
+  const ftp = rideSettings(library, accountSettings ?? {}).ftp;
 
   const openRide = async (id: string) => {
     try {
@@ -99,6 +109,14 @@ export function FitnessView({
     listRides(rideFiles).then(
       (rides) => {
         setRides(rides);
+        trainingBaseline({
+          today: localDay(Date.now()),
+          ftp: ftp ?? null,
+          rides,
+          store: rideFiles,
+          accountRides: signedIn ? accountRides : undefined,
+          download: signedIn ? download : undefined,
+        }).then(setBaseline, () => undefined);
         storedRideBests(rideFiles, rides).then(setBests, () => undefined);
         const tc = trainingCalendar({
           rides,
@@ -119,6 +137,8 @@ export function FitnessView({
     startingForm?.fatigue,
     accountDays,
     signedIn,
+    ftp,
+    accountRides,
   ]);
 
   const shownSeries = signedIn ? (accountDays ?? null) : series;
@@ -154,6 +174,7 @@ export function FitnessView({
         onOpenRide={openRide}
         advice={advice}
         onOpenWorkout={onOpenWorkout}
+        baseline={baseline}
       />
     </section>
   );
@@ -173,7 +194,9 @@ export function FitnessBody({
   onOpenRide = () => undefined,
   advice = null,
   onOpenWorkout = () => undefined,
+  baseline = null,
 }: {
+  baseline?: TrainingBaseline | null;
   advice?: PowerAdvice | null;
   onOpenWorkout?: OpenWorkout;
   series: readonly FitnessDay[] | null;
@@ -269,6 +292,7 @@ export function FitnessBody({
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
+          {baseline ? <BaselineTable baseline={baseline} /> : null}
           {advice ? (
             <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
           ) : null}
@@ -667,5 +691,91 @@ function FitnessChart({
         </span>
       </figcaption>
     </figure>
+  );
+}
+
+const BAND_LABELS = ["Z1–Z2", "Z3", "Z4+"] as const;
+
+function bandCells(b: {
+  readonly low: number;
+  readonly tempo: number;
+  readonly high: number;
+}) {
+  return [b.low, b.tempo, b.high];
+}
+
+function BaselineTable({ baseline }: { baseline: TrainingBaseline }) {
+  const zoned = baseline.totalZones !== null && baseline.totalBands !== null;
+  return (
+    <Card>
+      <h3>Weekly load and time in zones</h3>
+      <div className="fitness-baseline" role="region" tabIndex={0}>
+        <table>
+          <caption>Last 6 weeks, Monday to Sunday</caption>
+          <thead>
+            <tr>
+              <th scope="col">Week</th>
+              <th scope="col">Load</th>
+              {zoned ? (
+                <>
+                  {ZONES.map((z) => (
+                    <th scope="col" key={z.id}>
+                      {z.id}
+                    </th>
+                  ))}
+                  {BAND_LABELS.map((l) => (
+                    <th scope="col" key={l}>
+                      {l}
+                    </th>
+                  ))}
+                </>
+              ) : null}
+              <th scope="col">No power</th>
+              <th scope="col">Not available</th>
+            </tr>
+          </thead>
+          <tbody>
+            {baseline.weeks.map((w) => (
+              <tr key={w.weekStart}>
+                <th scope="row">{w.weekStart}</th>
+                <td>{Math.round(w.load)}</td>
+                {w.zones && w.bands ? (
+                  <>
+                    {w.zones.map((sec, i) => (
+                      <td key={ZONES[i]?.id}>{formatDuration(sec)}</td>
+                    ))}
+                    {bandCells(w.bands).map((sec, i) => (
+                      <td key={BAND_LABELS[i]}>{formatDuration(sec)}</td>
+                    ))}
+                  </>
+                ) : null}
+                <td>{w.noPower}</td>
+                <td>{w.notAvailable}</td>
+              </tr>
+            ))}
+          </tbody>
+          {zoned && baseline.totalZones && baseline.totalBands ? (
+            <tfoot>
+              <tr>
+                <th scope="row">6 weeks</th>
+                <td>
+                  {Math.round(baseline.weeks.reduce((s, w) => s + w.load, 0))}
+                </td>
+                {baseline.totalZones.map((sec, i) => (
+                  <td key={ZONES[i]?.id}>{formatDuration(sec)}</td>
+                ))}
+                {bandCells(baseline.totalBands).map((sec, i) => (
+                  <td key={BAND_LABELS[i]}>{formatDuration(sec)}</td>
+                ))}
+                <td>{baseline.weeks.reduce((s, w) => s + w.noPower, 0)}</td>
+                <td>
+                  {baseline.weeks.reduce((s, w) => s + w.notAvailable, 0)}
+                </td>
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+    </Card>
   );
 }

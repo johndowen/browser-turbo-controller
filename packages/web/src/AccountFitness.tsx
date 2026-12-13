@@ -4,7 +4,9 @@ import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
 import { useCachedSettings } from "./accountSettings.js";
+import type { CalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
+import { downloadRideFile } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -12,11 +14,14 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
-  const updatedAt =
-    useQueryClient().getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
+  const client = useQueryClient();
+  const calendarRides = client.getQueryData<CalendarRange>(["calendar"])?.rides;
+  const updatedAt = client.getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
   return (
     <FitnessView
       {...props}
+      download={props.download ?? (token ? downloadRideFile(token) : undefined)}
+      accountRides={props.accountRides ?? calendarRides}
       accountSettings={useCachedSettings()}
       accountDays={days}
       signedIn={auth !== "out"}
