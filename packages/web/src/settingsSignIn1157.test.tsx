@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { AccountSettings } from "./AccountSettings.js";
 import type { AuthClient } from "./auth.js";
 import { setSyncStatus } from "./syncStatus.js";
@@ -198,10 +198,9 @@ it("1157-S1 signing in on the Settings screen shows the account's FTP at once", 
   await act(async () => {
     for (const f of listeners.get("focus") ?? []) f();
   });
-  for (let i = 0; i < 40; i++)
-    await act(async () => {
-      await Promise.resolve();
-    });
-  expect(inputValues(host)).toContain("287");
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(inputValues(host)).toContain("287");
+  });
   expect(inputValues(host)).not.toContain("200");
 });
