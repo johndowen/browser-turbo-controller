@@ -204,6 +204,7 @@ export {
 } from "./patterns.js";
 export * from "./plannedWorkouts.js";
 export * from "./plansModule.js";
+export * from "./planWorkouts.js";
 export * from "./playerMusicProvider.js";
 export {
   BEST_DURATIONS,
