@@ -41,6 +41,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
+import { FtpGoalCard } from "./FtpGoalCard.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
 import { Icon } from "./icons.js";
@@ -187,6 +188,12 @@ export function FitnessView({
         onOpenRide={openRide}
         advice={advice}
         onOpenWorkout={onOpenWorkout}
+      />
+      <FtpGoalCard
+        ftp={riderSettings(library, accountSettings ?? {}).ftp ?? null}
+        baseline={baseline}
+        fitness={shownSeries?.at(-1)?.fitness ?? 0}
+        today={localDay(Date.now())}
       />
     </section>
   );
