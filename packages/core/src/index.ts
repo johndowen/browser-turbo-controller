@@ -113,7 +113,6 @@ export {
   parseIndoorBikeData,
 } from "./ftms.js";
 export * from "./ftpRetest.js";
-export * from "./planWorkouts.js";
 export * from "./handshake.js";
 export type {
   HeartRateLapStats,
@@ -205,6 +204,7 @@ export {
 } from "./patterns.js";
 export * from "./plannedWorkouts.js";
 export * from "./plansModule.js";
+export * from "./planWorkouts.js";
 export * from "./playerMusicProvider.js";
 export {
   BEST_DURATIONS,

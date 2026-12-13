@@ -8,6 +8,7 @@ import {
   type RideFileStore,
   storedEfforts,
 } from "@turbo/core";
+import { riderSettings } from "./accountSettings.js";
 import { readGoal, testMinutesOf, writeGoal } from "./ftpGoal.js";
 
 const LEAD_DAYS = 7;
@@ -24,7 +25,7 @@ export async function generateDueWeeks(input: {
 }): Promise<boolean> {
   const { library, rideFiles, today } = input;
   const goal = readGoal();
-  const ftp = library.ftp;
+  const ftp = riderSettings(library, {}).ftp;
   if (!goal || ftp === null) return false;
   const done = new Set(goal.generatedWeeks ?? []);
   const due = goal.outline.filter(

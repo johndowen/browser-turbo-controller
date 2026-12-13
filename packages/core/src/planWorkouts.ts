@@ -46,6 +46,10 @@ export function intervalMinutes(
   );
 }
 
+const minutesOf = (text: string) =>
+  text
+    .split("\n")
+    .reduce((t, l) => t + Number(/^-(\d+)m/.exec(l)?.[1] ?? 0), 0);
 const step = (minutes: number, percent: number) => `-${minutes}m ${percent}%`;
 
 const sets = (
@@ -88,7 +92,7 @@ export function generateWeekWorkouts(input: {
     : null;
   const fixed = test ? load(test.text) : 0;
   const endurance = (percent: number, minutes: number) =>
-    `${step(minutes, percent)}`;
+    step(minutes, percent);
 
   const fill = (
     hard: Session[],
@@ -160,8 +164,3 @@ export function generateWeekWorkouts(input: {
   );
   return test ? [...easy, test] : easy;
 }
-
-const minutesOf = (text: string) =>
-  text
-    .split("\n")
-    .reduce((t, l) => t + Number(/^-(\d+)m/.exec(l)?.[1] ?? 0), 0);
