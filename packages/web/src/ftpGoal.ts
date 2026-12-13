@@ -2,6 +2,7 @@ import {
   buildOutline,
   checkFtpGoal,
   DEFAULT_FTP_TEST_MINUTES,
+  FTP_TEST_WARMUP_SECONDS,
   type FtpGoal,
   type FtpTestMinutes,
   ftpTestWorkoutText,
@@ -67,7 +68,7 @@ export function proposeFtpForRide(
   if (!goal) return null;
   const test = testWorkouts(goal).find((t) => t.date === rideDate);
   if (!test) return null;
-  return proposeFtpFromTest(test.minutes, watts.slice(600));
+  return proposeFtpFromTest(test.minutes, watts.slice(FTP_TEST_WARMUP_SECONDS));
 }
 
 function isSavedGoal(g: unknown): g is SavedGoal {

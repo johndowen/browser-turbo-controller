@@ -3,13 +3,15 @@ export type FtpTestMinutes = 8 | 12 | 20;
 export const FTP_TEST_MINUTES: readonly FtpTestMinutes[] = [8, 12, 20];
 export const DEFAULT_FTP_TEST_MINUTES: FtpTestMinutes = 8;
 
+export const FTP_TEST_WARMUP_SECONDS = 600;
+
 const FACTOR: Record<FtpTestMinutes, number> = { 8: 0.9, 12: 0.92, 20: 0.95 };
 
 export const isFtpTestMinutes = (n: unknown): n is FtpTestMinutes =>
   n === 8 || n === 12 || n === 20;
 
 export function ftpTestWorkoutText(minutes: FtpTestMinutes): string {
-  return `-10m 55%\n-${minutes}m 100%\n-5m 50%`;
+  return `-${FTP_TEST_WARMUP_SECONDS / 60}m 55%\n-${minutes}m 100%\n-5m 50%`;
 }
 
 export function proposeFtpFromTest(
