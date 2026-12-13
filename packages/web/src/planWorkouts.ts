@@ -101,12 +101,11 @@ export async function generateDueWeeks(input: {
 }): Promise<boolean> {
   const { library, rideFiles, today } = input;
   const ftp = riderSettings(library, {}).ftp;
-  if (readGoal() === null || ftp === null) return false;
   const before = readGoal();
+  if (before === null || ftp === null) return false;
   const goal = await replan(library, rideFiles, today);
   if (!goal) return false;
-  const replanned =
-    goal !== before && goal.rebuiltThrough !== before?.rebuiltThrough;
+  const replanned = goal.rebuiltThrough !== before.rebuiltThrough;
   const done = new Set(goal.generatedWeeks ?? []);
   const due = goal.outline.filter(
     (w) =>

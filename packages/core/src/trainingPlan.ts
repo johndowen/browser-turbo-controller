@@ -237,12 +237,9 @@ export function rebuildOutline(input: {
     if (first) {
       const planned = Math.round(ended.targetLoad);
       const done = Math.round(actualLoad);
-      const verdict =
-        done < planned
-          ? "under plan"
-          : done > planned
-            ? "over plan"
-            : "on plan";
+      let verdict = "on plan";
+      if (done < planned) verdict = "under plan";
+      else if (done > planned) verdict = "over plan";
       const head = `Week ${endedWeek} came in ${verdict} (${done} of ${planned})`;
       const risk = form < HIGH_RISK_FORM;
       const wasRecovery = next.emphasis !== "build";
