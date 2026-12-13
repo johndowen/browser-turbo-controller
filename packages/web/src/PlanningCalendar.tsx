@@ -9,6 +9,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
+import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel } from "./format.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import {
@@ -136,6 +137,7 @@ export function PlanningCalendar({
                     key={date}
                   >
                     <div className="plan-day-name">{dayLabel(date)}</div>
+                    <FtpTestMark date={date} />
                     {link.status === "achieved" ? (
                       <p className="plan-muted">
                         Ridden

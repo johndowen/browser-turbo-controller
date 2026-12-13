@@ -22,6 +22,7 @@ export interface SavedGoal extends FtpGoal {
   readonly generatedWeeks?: readonly number[];
   readonly rebuiltThrough?: number;
   readonly generated?: readonly GeneratedPlan[];
+  readonly answeredTests?: readonly string[];
 }
 
 export interface GeneratedPlan {
@@ -143,4 +144,40 @@ export function setFtpGoal(input: {
   };
   writeGoal(goal);
   return { ok: true, goal };
+}
+
+export interface TestOffer {
+  readonly date: string;
+  readonly ftp: number;
+}
+
+export function pendingTestOffer(
+  goal: SavedGoal | null,
+  rides: readonly { startedAt: number }[],
+  today: string,
+  wattsOf: (startedAt: number) => readonly number[],
+  dayOf: (ms: number) => string,
+): TestOffer | null {
+  if (!goal) return null;
+  const dates = testWorkouts(goal).map((t) => t.date);
+  const latest = rides
+    .filter((r) => {
+      const d = dayOf(r.startedAt);
+      return dates.includes(d) && d <= today;
+    })
+    .sort((a, b) => b.startedAt - a.startedAt)[0];
+  if (!latest) return null;
+  const date = dayOf(latest.startedAt);
+  if (goal.answeredTests?.includes(date)) return null;
+  const ftp = proposeFtpForRide(goal, date, wattsOf(latest.startedAt));
+  return ftp === null ? null : { date, ftp };
+}
+
+export function answerTest(date: string): void {
+  const goal = readGoal();
+  if (!goal) return;
+  writeGoal({
+    ...goal,
+    answeredTests: [...(goal.answeredTests ?? []), date],
+  });
 }

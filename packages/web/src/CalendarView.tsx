@@ -25,6 +25,7 @@ import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
+import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
@@ -399,6 +400,7 @@ export function CalendarView({
                               onError={(m) => setError(m)}
                             />
                           </div>
+                          <FtpTestMark date={d.date} />
                           {d.status === "not ridden" ? (
                             <NotRiddenCard name={d.plan?.name ?? ""} />
                           ) : null}
