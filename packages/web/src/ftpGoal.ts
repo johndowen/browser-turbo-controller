@@ -1,10 +1,15 @@
 import {
   buildOutline,
   checkFtpGoal,
+  DEFAULT_FTP_TEST_MINUTES,
   type FtpGoal,
+  type FtpTestMinutes,
+  ftpTestWorkoutText,
+  isFtpTestMinutes,
   type PlanWeek,
   planBaselineLoad,
   planZ4Share,
+  proposeFtpFromTest,
   type TrainingBaseline,
 } from "@turbo/core";
 
@@ -12,6 +17,57 @@ const KEY = "turbo.ftpGoal";
 
 export interface SavedGoal extends FtpGoal {
   readonly outline: readonly PlanWeek[];
+  readonly testMinutes?: FtpTestMinutes;
+}
+
+export interface TestWorkout {
+  readonly date: string;
+  readonly name: string;
+  readonly text: string;
+  readonly minutes: FtpTestMinutes;
+}
+
+const lastDay = (start: string) => {
+  const [y = 0, m = 1, d = 1] = start.split("-").map(Number);
+  const e = new Date(y, m - 1, d + 6);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${e.getFullYear()}-${p(e.getMonth() + 1)}-${p(e.getDate())}`;
+};
+
+export const testMinutesOf = (goal: SavedGoal): FtpTestMinutes =>
+  isFtpTestMinutes(goal.testMinutes)
+    ? goal.testMinutes
+    : DEFAULT_FTP_TEST_MINUTES;
+
+export function testWorkouts(goal: SavedGoal): TestWorkout[] {
+  const minutes = testMinutesOf(goal);
+  return goal.outline
+    .filter((w) => w.retest)
+    .map((w) => ({
+      date: lastDay(w.start),
+      name: `${minutes}-Minute FTP Test`,
+      text: ftpTestWorkoutText(minutes),
+      minutes,
+    }));
+}
+
+export function setTestMinutes(minutes: FtpTestMinutes): SavedGoal | null {
+  const goal = readGoal();
+  if (!goal) return null;
+  const next = { ...goal, testMinutes: minutes };
+  writeGoal(next);
+  return next;
+}
+
+export function proposeFtpForRide(
+  goal: SavedGoal | null,
+  rideDate: string,
+  watts: readonly number[],
+): number | null {
+  if (!goal) return null;
+  const test = testWorkouts(goal).find((t) => t.date === rideDate);
+  if (!test) return null;
+  return proposeFtpFromTest(test.minutes, watts.slice(600));
 }
 
 function isSavedGoal(g: unknown): g is SavedGoal {
