@@ -3,12 +3,12 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard focusable
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
-
 import {
   type Analysis,
   analyseRide,
   type BandLimit,
   bandLimits,
+  DECOUPLING_BANDS,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -690,14 +690,16 @@ function FitnessChart({
 }
 
 const zoneName = (id: BandLimit["band"]): string => {
-  const zone = ZONES.find((z) => z.id === id);
-  return `${zone?.name} (${id})`;
+  const name = ZONES.find((z) => z.id === id)?.name ?? id;
+  return `${name} (${id})`;
 };
 
 const heldFor = (seconds: number): string => {
   const m = Math.floor(seconds / 60);
   const s = Math.round(seconds % 60);
-  return s === 0 ? `${m}m` : m === 0 ? `${s}s` : `${m}m${s}s`;
+  if (s === 0) return `${m}m`;
+  if (m === 0) return `${s}s`;
+  return `${m}m${s}s`;
 };
 
 function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
@@ -705,7 +707,7 @@ function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
     <section aria-label="Hold before heart rate drifts">
       <h2>Hold before heart rate drifts</h2>
       <dl>
-        {(["Z4", "Z5", "Z6"] as const).map((band) => {
+        {DECOUPLING_BANDS.map((band) => {
           const seconds = limits.find((l) => l.band === band)?.seconds ?? null;
           return (
             <div key={band}>

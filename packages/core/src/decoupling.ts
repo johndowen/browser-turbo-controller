@@ -1,12 +1,11 @@
-import { analyseRide } from "./analysis.js";
 import { FITNESS_DAYS } from "./fitness.js";
 import { isOutdoorRideId, readOutdoorRide } from "./outdoorStore.js";
 import { foldRideFile } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 
-type DecouplingBand = "Z4" | "Z5" | "Z6";
+export type DecouplingBand = "Z4" | "Z5" | "Z6";
 
-const DECOUPLING_BANDS: readonly DecouplingBand[] = ["Z4", "Z5", "Z6"];
+export const DECOUPLING_BANDS: readonly DecouplingBand[] = ["Z4", "Z5", "Z6"];
 const BAND_EDGES: readonly (readonly [DecouplingBand, number, number])[] = [
   ["Z4", 91, 110],
   ["Z5", 110, 125],
@@ -96,8 +95,9 @@ export function rideEfforts(
     const imported = readOutdoorRide(lines);
     return imported ? findEfforts(imported.samples, currentFtp) : [];
   }
-  analyseRide(lines);
   const state = foldRideFile(lines);
+  if (state.phase !== "finished")
+    throw new Error("Only a finished Ride has efforts");
   return findEfforts(state.samples, state.ftp);
 }
 
@@ -113,7 +113,9 @@ export async function storedEfforts(
         startedAt: r.startedAt,
         efforts: rideEfforts(r.id, await store.read(r.id), currentFtp),
       });
-    } catch {}
+    } catch {
+      continue;
+    }
   }
   return out;
 }

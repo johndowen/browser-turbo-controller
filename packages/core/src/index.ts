@@ -32,6 +32,7 @@ export * from "./dataEngine.js";
 export {
   type BandLimit,
   bandLimits,
+  DECOUPLING_BANDS,
   type Effort,
   type EffortSample,
   findEfforts,
