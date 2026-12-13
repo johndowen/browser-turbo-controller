@@ -6,6 +6,7 @@
 import {
   type Analysis,
   analyseRide,
+  type BaselineBands,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -696,11 +697,7 @@ function FitnessChart({
 
 const BAND_LABELS = ["Z1–Z2", "Z3", "Z4+"] as const;
 
-function bandCells(b: {
-  readonly low: number;
-  readonly tempo: number;
-  readonly high: number;
-}) {
+function bandCells(b: BaselineBands) {
   return [b.low, b.tempo, b.high];
 }
 

@@ -280,3 +280,35 @@
   grid-template-columns: 1fr;
   gap: var(--space-1);
 }
+.fitness-baseline {
+  overflow-x: auto;
+}
+.fitness-baseline table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.fitness-baseline caption {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  padding-bottom: var(--space-1);
+}
+.fitness-baseline th,
+.fitness-baseline td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-track);
+  text-align: right;
+  white-space: nowrap;
+}
+.fitness-baseline th {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.fitness-baseline th:first-child {
+  text-align: left;
+}
+.fitness-baseline tfoot th,
+.fitness-baseline tfoot td {
+  font-weight: 600;
+}
