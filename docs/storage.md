@@ -60,6 +60,7 @@ Database `browser-turbo-controller-device-store`: the device store, holding save
 | `account-id`                | Id of the last signed-in account                                               | Nothing                              | No                                            |
 | `turbo.takeover`            | Which account took over the data from before accounts, and whether it finished | The next sign-in may take over again | No                                            |
 | `turbo.ftpGoal`             | The FTP goal and its weekly outline                                            | Goal is gone; Rider sets it again    | No                                            |
+| `turbo.generatedWeeks`      | Which plan weeks already had their Workouts generated                          | A week may be generated again        | No                                            |
 
 ## sessionStorage
 

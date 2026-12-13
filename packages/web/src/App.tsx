@@ -8,6 +8,7 @@ import {
   type InterruptedRide,
   type KnownDevice,
   Library,
+  localDay,
   Ride,
   type RideFileStore,
   type RideUpload,
@@ -64,6 +65,7 @@ import {
   storedSidebarCollapsed,
 } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
+import { generatePlanWeek } from "./planWorkouts.js";
 import { ResumeBanner } from "./ResumeBanner.js";
 import {
   createSimulation,
@@ -180,6 +182,19 @@ export function App() {
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [calendarListShown, location.pathname, navigate]);
+  useEffect(() => {
+    if (!library || !rideFiles) return;
+    void generatePlanWeek({
+      library,
+      rideFiles,
+      today: localDay(Date.now()),
+    }).then(
+      (made) => {
+        if (made) setDataVersion((v) => v + 1);
+      },
+      () => undefined,
+    );
+  }, [library, rideFiles]);
   const showWorkouts = () => setScreen("workouts");
   const [openedWorkout, setOpenedWorkout] = useState<View | null>(null);
   useEffect(() => {
