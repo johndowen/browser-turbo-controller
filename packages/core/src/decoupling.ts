@@ -113,9 +113,7 @@ export async function storedEfforts(
         startedAt: r.startedAt,
         efforts: rideEfforts(r.id, await store.read(r.id), currentFtp),
       });
-    } catch {
-      continue;
-    }
+    } catch {}
   }
   return out;
 }
