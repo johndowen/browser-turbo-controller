@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { deployInstallProblems } from "./deployInstall.mjs";
+import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const { devToolsInDependenciesProblems } = await import(
   "./devToolsInDependencies.mjs"
@@ -391,13 +392,17 @@ describe("1210-S17 other tests stay green", () => {
         "scripts/checks/factoryReach.test.mjs",
         "scripts/checks/portRemoved.test.mjs",
       ],
-      { encoding: "utf8", timeout: 25000 },
+      { encoding: "utf8", timeout: WORLD_TEST_TIMEOUT_MS },
     );
     assert.equal(node.status, 0, node.stdout + node.stderr);
     const vt = spawnSync(
       "pnpm",
       ["exec", "tsx", "--test", "cloud/cloudflare/workerRoutes1137.test.ts"],
-      { encoding: "utf8", timeout: 30000, cwd: "packages/server" },
+      {
+        encoding: "utf8",
+        timeout: WORLD_TEST_TIMEOUT_MS,
+        cwd: "packages/server",
+      },
     );
     assert.equal(vt.status, 0, vt.stdout + vt.stderr);
   });

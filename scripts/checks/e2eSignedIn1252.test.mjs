@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const read = (p) =>
   readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -70,7 +71,7 @@ describe("1252-S5 spec reading checks still pass", () => {
     const r = spawnSync(process.execPath, ["--test", ...files], {
       cwd: new URL("../../", import.meta.url),
       encoding: "utf8",
-      timeout: 50000,
+      timeout: WORLD_TEST_TIMEOUT_MS,
     });
     assert.equal(r.status, 0, r.stdout + r.stderr);
   });
