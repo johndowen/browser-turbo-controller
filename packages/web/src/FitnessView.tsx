@@ -17,6 +17,7 @@ import {
   type FormZone,
   fitnessStart,
   fitnessWindow,
+  foldRideFile,
   forecastWindow,
   formZone,
   type Library,
@@ -44,6 +45,12 @@ import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
+import {
+  answerTest,
+  pendingTestOffer,
+  readGoal,
+  type TestOffer,
+} from "./ftpGoal.js";
 import { Icon } from "./icons.js";
 import { loadBaseline } from "./loadBaseline.js";
 import { AnalysisView } from "./RideHistory.js";
@@ -101,6 +108,8 @@ export function FitnessView({
   const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
+  const [offer, setOffer] = useState<TestOffer | null>(null);
+  const [, setVersion] = useState(0);
 
   const openRide = async (id: string) => {
     try {
@@ -114,6 +123,29 @@ export function FitnessView({
     listRides(rideFiles).then(
       (rides) => {
         setRides(rides);
+        (async () => {
+          const goal = readGoal();
+          const watts = new Map<number, number[]>();
+          for (const r of rides) {
+            try {
+              watts.set(
+                r.startedAt,
+                foldRideFile(await rideFiles.read(r.id)).samples.map(
+                  (x) => x.power,
+                ),
+              );
+            } catch {}
+          }
+          setOffer(
+            pendingTestOffer(
+              goal,
+              rides,
+              localDay(Date.now()),
+              (t) => watts.get(t) ?? [],
+              localDay,
+            ),
+          );
+        })().catch(() => undefined);
         loadBaseline({
           rideFiles,
           rides,
@@ -194,6 +226,18 @@ export function FitnessView({
         baseline={baseline}
         fitness={shownSeries?.at(-1)?.fitness ?? 0}
         today={localDay(Date.now())}
+        proposal={offer?.ftp ?? null}
+        onAccept={(ftp) => {
+          if (!offer) return;
+          answerTest(offer.date);
+          setOffer(null);
+          void library.setFtp(ftp).then(() => setVersion((v) => v + 1));
+        }}
+        onKeep={() => {
+          if (!offer) return;
+          answerTest(offer.date);
+          setOffer(null);
+        }}
       />
     </section>
   );
