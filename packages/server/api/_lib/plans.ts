@@ -12,7 +12,6 @@ export interface StoredPlanRow {
 export interface PlansDb {
   allPlans(userId: string): Promise<StoredPlanRow[]>;
   putPlan(userId: string, row: StoredPlanRow): Promise<void>;
-  purgePlanMarkers(before: number): Promise<number>;
 }
 
 const refused = { status: 401, body: { error: "Sign in required." } };

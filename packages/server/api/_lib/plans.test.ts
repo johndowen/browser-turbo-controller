@@ -17,7 +17,6 @@ const fakeDb = () => {
       const have = rows.get(`${u}/${row.id}`);
       if (!have || row.at > have.at) rows.set(`${u}/${row.id}`, row);
     },
-    purgePlanMarkers: async () => 0,
   };
   return db;
 };

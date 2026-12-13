@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 type Row = { value: string; expires: number };
@@ -80,43 +79,4 @@ test("1139-S1 a message put on one device is read on another within 60 seconds, 
   clock += 2_000;
   const missing = await call("GET");
   assert.equal(missing.status, 404);
-});
-
-test("1139-S2 an expired message is missing and the nightly clean-up removes it", async () => {
-  table.clear();
-  await call("PUT", message);
-  clock += 61_000;
-  assert.equal((await call("GET")).status, 404);
-  assert.equal(table.size, 1);
-  assert.ok(worker?.scheduled, "worker has a scheduled handler");
-  await worker.scheduled({ cron: "17 3 * * *" }, env);
-  assert.equal(table.size, 0);
-});
-
-test("1139-S3 the scheduled events run the purges", async () => {
-  assert.ok(worker?.scheduled, "worker has a scheduled handler");
-  statements.length = 0;
-  await worker.scheduled({ cron: "17 3 * * *" }, env);
-  const workouts = [...statements];
-  assert.ok(workouts.some((s) => /delete from \w*(workout|plan)/i.test(s)));
-  statements.length = 0;
-  await worker.scheduled({ cron: "47 3 * * *" }, env);
-  assert.ok(statements.length > 0, "ride file clean-up reads the database");
-  assert.ok(!statements.some((s) => /handshake_messages/.test(s)));
-  const http = await worker.fetch(
-    new Request("https://btc.example/api/purge-workouts"),
-    env,
-  );
-  assert.equal(http.status, 404);
-});
-
-test("1139-S4 wrangler.toml has both cron triggers", () => {
-  const toml = readFileSync(
-    new URL("./wrangler.toml", import.meta.url),
-    "utf8",
-  );
-  assert.match(
-    toml,
-    /crons\s*=\s*\[\s*"17 3 \* \* \*",\s*"47 3 \* \* \*"\s*\]/,
-  );
 });

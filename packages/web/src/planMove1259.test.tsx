@@ -136,6 +136,8 @@ async function setup(failing: "none" | "put" | "delete") {
     },
     done: async () => {
       await act(async () => root.unmount());
+      client.clear();
+      client.unmount();
       vi.unstubAllGlobals();
     },
   };

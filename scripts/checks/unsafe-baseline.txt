@@ -409,9 +409,6 @@ packages/server/api/_lib/tokenCrypto.test.ts | cast | (after.body as { settings:
 packages/server/api/_lib/workoutRecords.ts | cast | const { id, name, text, at } = c as Record<string, unknown>;
 packages/server/api/_lib/workouts.test.ts | cast | assert.deepEqual((mine.body as { workouts: unknown[] }).workouts, [change()]);
 packages/server/api/_lib/workouts.test.ts | cast | assert.deepEqual((theirs.body as { workouts: unknown[] }).workouts, []);
-packages/server/api/_lib/workouts.test.ts | cast | } as StoredWorkoutRow);
-packages/server/api/_lib/workouts.test.ts | cast | } as StoredWorkoutRow);
-packages/server/api/_lib/workouts.test.ts | cast | } as StoredWorkoutRow);
 packages/server/api/_lib/workouts.ts | cast | const { id, deleted, name, text, at } = c as Record<string, unknown>;
 packages/server/cloud/cloudflare/worker.test.ts | cast | { method, headers: {}, query, body } as unknown as VercelRequest,
 packages/server/cloud/cloudflare/worker.test.ts | cast | res as unknown as VercelResponse,
