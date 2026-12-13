@@ -1,6 +1,5 @@
 import type { Auth } from "./auth.js";
 
-export const MARKER_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_FUTURE_MS = 60_000;
 export const MAX_TEXT_BYTES = 100_000;
 
@@ -14,7 +13,6 @@ export interface StoredWorkoutRow {
 export interface WorkoutsDb {
   allWorkouts(userId: string): Promise<StoredWorkoutRow[]>;
   putWorkout(userId: string, row: StoredWorkoutRow): Promise<void>;
-  purgeMarkers(before: number): Promise<number>;
 }
 export interface Reply {
   readonly status: number;
@@ -70,19 +68,6 @@ export async function handleWorkouts(
       at,
     });
     return { status: 200, body: { ok: true } };
-  } catch {
-    return { status: 503, body: { error: "The database is unavailable." } };
-  }
-}
-
-export async function handlePurge(
-  request: { authorization: string | undefined; now: number },
-  deps: { db: WorkoutsDb; secret: string },
-): Promise<Reply> {
-  if (request.authorization !== `Bearer ${deps.secret}`) return refused;
-  try {
-    const purged = await deps.db.purgeMarkers(request.now - MARKER_MS);
-    return { status: 200, body: { purged } };
   } catch {
     return { status: 503, body: { error: "The database is unavailable." } };
   }

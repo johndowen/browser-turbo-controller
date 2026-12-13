@@ -10,11 +10,14 @@ const create = `create table if not exists handshake_messages (
 export const neonMessageStore = (
   url: string,
   now: () => number = Date.now,
-): MessageStore & { purgeExpired(): Promise<void> } => {
+): MessageStore => {
   const sql = neon(url);
   return {
     async put(key, value, ttlSeconds) {
       await sql.query(create);
+      await sql.query("delete from handshake_messages where expires_at <= $1", [
+        now(),
+      ]);
       await sql.query(
         `insert into handshake_messages (key, value, expires_at) values ($1, $2, $3)
          on conflict (key) do update set value = excluded.value, expires_at = excluded.expires_at`,
@@ -33,12 +36,6 @@ export const neonMessageStore = (
     async delete(key) {
       await sql.query(create);
       await sql.query("delete from handshake_messages where key = $1", [key]);
-    },
-    async purgeExpired() {
-      await sql.query(create);
-      await sql.query("delete from handshake_messages where expires_at <= $1", [
-        now(),
-      ]);
     },
   };
 };
