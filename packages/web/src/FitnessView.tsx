@@ -6,6 +6,9 @@
 import {
   type Analysis,
   analyseRide,
+  type BandLimit,
+  bandLimits,
+  DECOUPLING_BANDS,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -29,10 +32,13 @@ import {
   type SettingValues,
   type StartingForm,
   stepDay,
+  storedEfforts,
   storedRideBests,
   trainingCalendar,
+  ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
@@ -83,6 +89,7 @@ export function FitnessView({
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
+  const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
@@ -100,6 +107,14 @@ export function FitnessView({
       (rides) => {
         setRides(rides);
         storedRideBests(rideFiles, rides).then(setBests, () => undefined);
+        storedEfforts(
+          rideFiles,
+          rides,
+          riderSettings(library, accountSettings ?? {}).ftp ?? 0,
+        ).then(
+          (e) => setLimits(bandLimits(e, localDay(Date.now()))),
+          () => undefined,
+        );
         const tc = trainingCalendar({
           rides,
           plans: library.plans,
@@ -149,6 +164,7 @@ export function FitnessView({
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
+        decouplingLimits={limits}
         rides={rides}
         weightKg={library.profileData.riderWeight}
         onOpenRide={openRide}
@@ -168,6 +184,7 @@ export function FitnessBody({
   error,
   onStartRide,
   rideBests = [],
+  decouplingLimits = [],
   rides = [],
   weightKg,
   onOpenRide = () => undefined,
@@ -184,6 +201,7 @@ export function FitnessBody({
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
+  decouplingLimits?: readonly BandLimit[] | undefined;
   rides?: readonly RideSummary[];
   weightKg?: number | undefined;
   onOpenRide?: (id: string) => void;
@@ -269,6 +287,7 @@ export function FitnessBody({
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
+          <DecouplingCard limits={decouplingLimits} />
           {advice ? (
             <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
           ) : null}
@@ -667,5 +686,43 @@ function FitnessChart({
         </span>
       </figcaption>
     </figure>
+  );
+}
+
+const zoneName = (id: BandLimit["band"]): string => {
+  const name = ZONES.find((z) => z.id === id)?.name ?? id;
+  return `${name} (${id})`;
+};
+
+const heldFor = (seconds: number): string => {
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  if (s === 0) return `${m}m`;
+  if (m === 0) return `${s}s`;
+  return `${m}m${s}s`;
+};
+
+function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
+  return (
+    <Card
+      as="section"
+      className="fitness-decoupling-panel"
+      aria-label="Hold before heart rate drifts"
+    >
+      <h2>Hold before heart rate drifts</h2>
+      <dl className="fitness-decoupling">
+        {DECOUPLING_BANDS.map((band) => {
+          const seconds = limits.find((l) => l.band === band)?.seconds ?? null;
+          return (
+            <div key={band}>
+              <dt>{zoneName(band)}</dt>
+              <dd>
+                {seconds === null ? "not enough data yet" : heldFor(seconds)}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </Card>
   );
 }
