@@ -19,6 +19,7 @@ const KEY = "turbo.ftpGoal";
 export interface SavedGoal extends FtpGoal {
   readonly outline: readonly PlanWeek[];
   readonly testMinutes?: FtpTestMinutes;
+  readonly generatedWeeks?: readonly number[];
 }
 
 export interface TestWorkout {
