@@ -315,10 +315,14 @@
 }
 .fitness-baseline th,
 .fitness-baseline td {
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   text-align: right;
   white-space: nowrap;
 }
+.fitness-baseline h2 {
+  margin: 0 0 var(--space-2);
+}
+.fitness-baseline th:first-child,
 .fitness-baseline th[scope="row"] {
   text-align: left;
 }
