@@ -114,8 +114,7 @@ export function buildOutline(input: {
       start: { date: from, fitness, fatigue: fitness },
       finalDay: upto,
     });
-    const f = s.at(-1)?.fitness ?? fitness;
-    return f;
+    return s.at(-1)?.fitness ?? fitness;
   };
   const out: PlanWeek[] = [];
   let lastBuildLoad = baselineLoad;
