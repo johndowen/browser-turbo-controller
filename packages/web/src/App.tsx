@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { DeviceStore } from "@turbo/core";
 import {
   AppleMusicAccount,
   devices as buildDevices,
@@ -36,6 +37,7 @@ import {
   useAccountSettings,
   useCachedSettings,
 } from "./accountSettings.js";
+import { manageAccountStores } from "./accountStores.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -48,7 +50,6 @@ import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
-import { indexedDbDeviceStore } from "./deviceStore.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
@@ -73,14 +74,13 @@ import {
 import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
-import { startRidesSync } from "./ridesSync.js";
+import type { startRidesSync } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
   clearSettingsSyncState,
   type SettingsSyncController,
-  startConnectionSync,
 } from "./settingsSync.js";
 import {
   browserSpotifyLink,
@@ -88,8 +88,6 @@ import {
   localStorageTokenStore,
 } from "./spotifyLink.js";
 import {
-  indexedDbLibraryStore,
-  indexedDbRideFileStore,
   onStorageFailure,
   requestPersistentStorage,
   STORAGE_UNAVAILABLE_MESSAGE,
@@ -162,6 +160,8 @@ export function App() {
     [storedLibrary, cachedAccountSettings],
   );
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
+  const [deviceStore, setDeviceStore] =
+    useState<DeviceStore<RideUpload> | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -294,47 +294,44 @@ export function App() {
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
-    indexedDbLibraryStore()
-      .then((raw) => {
-        const open = () =>
-          Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
-        const reload = () =>
-          open().then((lib) => {
-            setLibrary(lib);
-            setDataVersion((v) => v + 1);
-          });
-        const settings = startConnectionSync({ store: raw, onApplied: reload });
+    const stopStores = manageAccountStores({
+      queryClient,
+      onError: (e) => setError(message(e)),
+      onWriteError: (e) => setWriteError(message(e)),
+      onApplied: () => setDataVersion((v) => v + 1),
+      onLibraryApplied: async (stores) => {
+        const lib = await Library.open(stores.settings.store, () =>
+          crypto.randomUUID(),
+        );
+        setLibrary(lib);
+        setDataVersion((v) => v + 1);
+      },
+      onOpen: (stores) => {
         clearSettingsSyncState(localStorage);
         clearWorkoutSyncState(localStorage);
         clearPlanSyncState(localStorage);
         sync.current = {
-          store: settings.store,
+          store: stores.settings.store,
           trigger: (fresh) => {
-            rideSync.current?.trigger(fresh);
-            settings.trigger(fresh);
+            stores.rides.trigger(fresh);
+            stores.settings.trigger(fresh);
           },
         };
-        return open();
-      })
-      .then(setLibrary)
-      .catch((e: unknown) => setError(message(e)));
-    indexedDbRideFileStore((e) => setWriteError(message(e)))
-      .then(async (store) => {
-        setRideFiles(store);
-        const applied = () => setDataVersion((v) => v + 1);
-        const device = await indexedDbDeviceStore<RideUpload>();
-        rideSync.current = startRidesSync({
-          store,
-          device,
-          onApplied: applied,
-          answers: queryClient,
-        });
-        setScreenRides(rideSync.current.rides);
-        rideSync.current.subscribe(applied);
-        setInterrupted(await findInterruptedRide(store));
-      })
-      .catch((e: unknown) => setError(message(e)));
-    return stopWatching;
+        rideSync.current = stores.rides;
+        setRideFiles(stores.rideFiles);
+        setScreenRides(stores.rides.rides);
+        stores.rides.subscribe(() => setDataVersion((v) => v + 1));
+        setDeviceStore(stores.device);
+        void Library.open(stores.settings.store, () =>
+          crypto.randomUUID(),
+        ).then(setLibrary);
+        void findInterruptedRide(stores.rideFiles).then(setInterrupted);
+      },
+    });
+    return () => {
+      stopWatching();
+      stopStores();
+    };
   }, [queryClient]);
 
   const libraryLoaded = library !== null;
@@ -626,6 +623,7 @@ export function App() {
               <>
                 {screen === "calendar" && (
                   <AccountCalendar
+                    device={deviceStore}
                     rideFiles={screenRides ?? rideFiles}
                     library={library}
                     refreshKey={viewRefreshKey}

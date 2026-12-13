@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.js";
 import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
-import { answerPersister } from "./accountCache.js";
+import { sharedPersister } from "./accountStores.js";
 import { loadAuth } from "./auth.js";
 import { Catalogue } from "./Catalogue.js";
 import { CrashBoundary, CrashTest } from "./CrashScreen.js";
@@ -25,7 +25,7 @@ if (import.meta.env.PROD) {
 
 const queryClient = createAnswerClient(async () => (await loadAuth()).token());
 refetchOnFocus();
-const persister = answerPersister();
+const persister = sharedPersister();
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
 

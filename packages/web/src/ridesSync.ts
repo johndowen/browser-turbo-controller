@@ -155,7 +155,9 @@ export function startRidesSync(
   rides: RideFileStore;
   deleted: DeletedRides | undefined;
   subscribe(listener: () => void): () => void;
+  stop(): void;
 } {
+  let stopped = false;
   const files = options.store;
   const toLocal = new Map<string, string>();
   const view: RideFileStore = {
@@ -299,10 +301,11 @@ export function startRidesSync(
       return false;
     }
   };
-  const trigger = runner<RecordsRideClient>(options, {
+  const runTrigger = runner<RecordsRideClient>(options, {
     kind: "rides",
     sync: {
       sync: async (_userId, server) => {
+        if (stopped) return true;
         current = server;
         return run();
       },
@@ -317,6 +320,9 @@ export function startRidesSync(
         (await rides.list()).map((r) => r.id).sort(),
       ]),
   });
+  const trigger = (fresh?: boolean) => {
+    if (!stopped) runTrigger(fresh);
+  };
   const remove = async (id: string): Promise<void> => {
     const wire = wireId(id);
     toLocal.set(wire, id);
@@ -341,6 +347,10 @@ export function startRidesSync(
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    stop() {
+      stopped = true;
+      current = null;
     },
   };
 }

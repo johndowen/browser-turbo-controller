@@ -9,6 +9,7 @@ export const DATA_LAYER = [
   "packages/web/src/storage.ts",
   "packages/web/src/takeover.ts",
   "packages/web/src/App.tsx",
+  "packages/web/src/accountStores.ts",
 ];
 
 const RIDE_TOUCHES = [

@@ -134,13 +134,14 @@ export interface SettingsSyncController {
 
 export function startConnectionSync(
   options: RunnerOptions & { store: LibraryStore },
-): SettingsSyncController {
+): SettingsSyncController & { stop(): void } {
   const now = options.now ?? Date.now;
+  let stopped = false;
   const raw = options.store;
   let fetcher: typeof fetch | null = null;
   let failures = 0;
   const put = async (key: string, value: unknown): Promise<void> => {
-    if (!fetcher) return;
+    if (stopped || !fetcher) return;
     await fetcher(ENDPOINT, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -151,6 +152,7 @@ export function startConnectionSync(
     kind: "settings",
     sync: {
       sync: async (_userId, server) => {
+        if (stopped) return true;
         fetcher = server;
         try {
           if (await pullConnections(server, raw)) await options.onApplied();
@@ -187,5 +189,15 @@ export function startConnectionSync(
     },
   };
   trigger();
-  return { store, trigger };
+  return {
+    store,
+    trigger: (fresh) => {
+      if (!stopped) trigger(fresh);
+    },
+    stop() {
+      stopped = true;
+      fetcher = null;
+      onConnectionChanged(() => undefined);
+    },
+  };
 }
