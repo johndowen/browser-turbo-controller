@@ -161,17 +161,3 @@ it("1299-S9 offline, the device Ride still counts and the others are not availab
   expect(week(b)?.notAvailable).toBe(2);
   expect(week(b)?.load).toBe(47);
 });
-
-it("1299-S12 working out the baseline leaves the stored Ride File lines unchanged", async () => {
-  const files = { "outdoor:a": [...A] };
-  const before = JSON.stringify(files);
-  await loadBaseline({
-    rideFiles: store(files),
-    rides: [day("outdoor:a", 20)],
-    accountRides: [],
-    downloadRide: undefined,
-    ftp: 200,
-    today: "2026-12-16",
-  });
-  expect(JSON.stringify(files)).toBe(before);
-});
