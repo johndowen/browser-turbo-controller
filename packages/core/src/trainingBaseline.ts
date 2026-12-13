@@ -60,10 +60,14 @@ const bandsOf = (z: readonly number[]): BaselineBands => {
   };
 };
 
-function powers(lines: readonly string[]): number[] {
-  return foldRideFile(lines)
-    .samples.map((s): number | null => s.power)
-    .filter((p): p is number => typeof p === "number");
+function powers(lines: readonly string[]): number[] | null {
+  try {
+    return foldRideFile(lines)
+      .samples.map((s): number | null => s.power)
+      .filter((p): p is number => typeof p === "number");
+  } catch {
+    return null;
+  }
 }
 
 export async function trainingBaseline(
@@ -100,11 +104,11 @@ export async function trainingBaseline(
     const w = acc.get(week);
     if (!w) return;
     w.load += load ?? 0;
-    if (lines === null) {
+    const ps = lines === null ? null : powers(lines);
+    if (ps === null) {
       w.notAvailable += 1;
       return;
     }
-    const ps = powers(lines);
     if (ps.length === 0) {
       w.noPower += 1;
       return;

@@ -228,4 +228,18 @@ describe("1294 baseline", () => {
     const b = await trainingBaseline({ today: TODAY, ftp: 200, rides, store });
     expect(b.weeks[5]?.zones?.[0]).toBe(1);
   });
+
+  it("1294-S8 a stored Ride that cannot be read counts its load only", async () => {
+    const store = memoryRideFileStore();
+    record(store, "r1", at("2026-12-15"), efforts([[210, 3]]));
+    store.file("bad").append("{}");
+    const rides = (await summaries(store, { r1: 5 })).map((r) => ({
+      ...r,
+      id: "bad",
+      load: 7,
+    }));
+    const b = await trainingBaseline({ today: TODAY, ftp: 200, rides, store });
+    expect(b.weeks[5]?.load).toBe(7);
+    expect(b.weeks[5]?.notAvailable).toBe(1);
+  });
 });

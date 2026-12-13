@@ -312,3 +312,9 @@
 .fitness-baseline tfoot td {
   font-weight: 600;
 }
+.fitness-baseline-block {
+  margin-top: var(--space-3);
+}
+.fitness-baseline-block h3 {
+  margin: 0 0 var(--space-2);
+}

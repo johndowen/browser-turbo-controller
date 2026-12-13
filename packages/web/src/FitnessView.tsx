@@ -704,7 +704,7 @@ function bandCells(b: BaselineBands) {
 function BaselineTable({ baseline }: { baseline: TrainingBaseline }) {
   const zoned = baseline.totalZones !== null && baseline.totalBands !== null;
   return (
-    <Card>
+    <Card className="fitness-baseline-block">
       <h3>Weekly load and time in zones</h3>
       <div className="fitness-baseline" role="region" tabIndex={0}>
         <table>
