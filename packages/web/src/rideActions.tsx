@@ -87,7 +87,7 @@ export function rideActionsFor(
   return { actions, message };
 }
 
-export const FETCH_FAILED =
+const FETCH_FAILED =
   "This Ride could not be fetched. Try again when you are online.";
 
 export function useRideActions(
