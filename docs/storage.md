@@ -28,6 +28,8 @@ Database `browser-turbo-controller-answers`:
 | ---------------------- | ------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
 | `answers` (key `last`) | The account's last answers (Calendar, Fitness), copied read-only with their age | Screens wait for the next read | Yes, it is a copy |
 
+Database `browser-turbo-controller-answers@<area>`: the same store and key, one database per account area. The app uses it once the area is switched on.
+
 ## localStorage
 
 | Key                         | Holds                                    | If lost                         | On the server                                 |
