@@ -1,12 +1,16 @@
 import {
+  buildOutline,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
+  planBaselineLoad,
+  planZ4Share,
   type RideFileStore,
+  type TrainingBaseline,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readGoal, type SavedGoal, writeGoal } from "./ftpGoal.js";
+import { readGoal, type SavedGoal, setFtpGoal, writeGoal } from "./ftpGoal.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { generateDueWeeks } from "./planWorkouts.js";
 
@@ -111,7 +115,7 @@ describe("1283 the app rebuilds the plan from what was ridden", () => {
     await generateDueWeeks({ library, rideFiles, today: "2030-01-14" });
     const first = library.plans.filter(
       (p) =>
-        p.date > "2030-01-21" &&
+        p.date >= "2030-01-21" &&
         p.date !== "2030-01-26" &&
         p.date <= "2030-01-27",
     );
@@ -146,6 +150,44 @@ describe("1283 the app rebuilds the plan from what was ridden", () => {
     expect(JSON.stringify(readGoal()?.outline)).toBe(once);
   });
 
+  it("1283-S9 setFtpGoal builds the same outline as buildOutline", () => {
+    stubStorage();
+    const wk = {
+      start: "x",
+      load: 500,
+      noPower: 0,
+      notAvailable: 0,
+      zones: [100, 0, 0, 16, 0, 0, 0],
+      bands: { z1z2: 100, z3: 0, z4plus: 16 },
+    };
+    const baseline: TrainingBaseline = {
+      hasFtp: true,
+      weeks: [wk, wk, wk, wk, wk, wk],
+      total: wk,
+    };
+    const result = setFtpGoal({
+      ftp: 250,
+      targetFtp: 255,
+      weeks: 8,
+      baseline,
+      fitness: 40,
+      today: "2030-01-14",
+    });
+    const expected = buildOutline({
+      baselineLoad: planBaselineLoad(baseline),
+      fitness: 40,
+      z4Share: planZ4Share(baseline),
+      weeks: 8,
+      today: "2030-01-14",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.goal.outline).toEqual(expected);
+      expect(result.goal.outline).toHaveLength(8);
+      expect(result.goal.outline.at(-1)?.retest).toBe(true);
+    }
+  });
+
   it("1283-S10 with no ended week the outline is unchanged", async () => {
     stubStorage();
     const original = goalOf([400, 424, 450, 300]);
@@ -168,7 +210,8 @@ describe("1283 the app rebuilds the plan from what was ridden", () => {
     const library = await openLibrary();
     const rideFiles = storeWith({ a: { day: "2030-01-16", load: 420 } });
     await generateDueWeeks({ library, rideFiles, today: "2030-01-21" });
-    expect(readGoal()?.rebuiltThrough).toBe(1);
+    expect(readGoal()?.outline).toHaveLength(4);
+    expect(await rideFiles.ids()).toEqual(["a"]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
