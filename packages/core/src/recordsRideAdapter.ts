@@ -1,7 +1,10 @@
 import type { ServerAdapter, ServerChanges } from "./dataEngine.js";
 import type { RideInfo, RideUpload } from "./rideSync.js";
 
-export type RideRecordInfo = RideInfo & { readonly version: number };
+export type RideRecordInfo = RideInfo & {
+  readonly version: number;
+  readonly fileMissing?: boolean;
+};
 export interface RecordsRideClient {
   changes?(since: number | null): Promise<{
     readonly rides: readonly RideRecordInfo[];
@@ -30,7 +33,7 @@ export const recordsRideAdapter = (
     infos: readonly RideRecordInfo[],
   ): Promise<RideUpload[]> => {
     const pulled: RideUpload[] = [];
-    for (const { version, summary, ...info } of infos) {
+    for (const { version, summary, fileMissing: _missing, ...info } of infos) {
       const have = held.get(info.id);
       if (have && have.version === version) {
         pulled.push(have.ride);
