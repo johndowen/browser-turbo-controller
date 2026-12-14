@@ -169,13 +169,16 @@ function status(state: RideState): string {
     case "riding":
       return "Riding the Workout";
     case "paused":
-      return state.pauseReason === "stopped-pedalling"
-        ? "Paused: you stopped pedalling. The Ride carries on when you pedal."
-        : state.pauseReason === "turbo-disconnected"
-          ? "Paused: the Turbo disconnected"
-          : state.pauseReason === "crash-recovery"
-            ? recoveredStatus(state).text
-            : "Paused";
+      switch (state.pauseReason) {
+        case "stopped-pedalling":
+          return "Paused: you stopped pedalling. The Ride carries on when you pedal.";
+        case "turbo-disconnected":
+          return "Paused: the Turbo disconnected";
+        case "crash-recovery":
+          return recoveredStatus(state).text;
+        default:
+          return "Paused";
+      }
     case "cooldown":
       return "Cool-down: the Workout is over, keep spinning and press Finish when done";
     case "finished":
