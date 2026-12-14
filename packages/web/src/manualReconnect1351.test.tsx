@@ -154,12 +154,16 @@ const props = (sim: ReturnType<typeof createSimulation>, ride: Ride) => ({
   onClose: () => undefined,
 });
 
-const mount = async (onFinished?: (id: string) => void) => {
+const mount = async (
+  onFinished?: (id: string) => void,
+  extra: Record<string, unknown> = {},
+) => {
   const intervals: (() => void)[] = [];
   const doc = new Doc();
   Object.assign(globalThis, {
     document: doc,
     window: globalThis,
+    location: { href: "http://localhost/", origin: "http://localhost" },
     addEventListener() {},
     removeEventListener() {},
     dispatchEvent: () => true,
@@ -189,6 +193,7 @@ const mount = async (onFinished?: (id: string) => void) => {
       <RideScreen
         {...props(sim, ride)}
         {...(onFinished ? { onFinished } : {})}
+        {...extra}
       />,
     );
   });
@@ -240,6 +245,7 @@ afterEach(() => {
   for (const k of [
     "document",
     "window",
+    "location",
     "addEventListener",
     "removeEventListener",
     "dispatchEvent",
@@ -254,6 +260,33 @@ afterEach(() => {
   ])
     Reflect.deleteProperty(globalThis, k);
 });
+
+const fakeRemote = () => {
+  let on = false;
+  const listeners = new Set<() => void>();
+  return {
+    set(v: boolean) {
+      on = v;
+      for (const l of listeners) l();
+    },
+    secret: () => "s",
+    connected: () => on,
+    waiting: () => false,
+    pair() {},
+    forget() {},
+    needed() {},
+    start() {},
+    stop() {},
+    resume() {},
+    subscribe(l: () => void) {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    publish() {},
+    send() {},
+    onMessage: () => () => undefined,
+  };
+};
 
 const count = (type: string) =>
   file.lines().filter((l) => l.includes(`"${type}"`)).length;
@@ -295,15 +328,75 @@ describe("1351 manual reconnect", () => {
     expect(count("heart-rate-return")).toBe(1);
   });
 
-  it("1351-S4 no Reconnect button while the strap is connected", async () => {
+  it("1351-S2 Remote disconnected keeps its notice with a Reconnect button that opens the dialog", async () => {
+    const remote = fakeRemote();
+    const m = await mount(undefined, { remote });
+    m.sim.turbo.setPedalling(true);
+    m.sim.turbo.setPower(150);
+    remote.set(true);
+    await m.advance(1000);
+    expect(m.host.textContent).toContain("Remote connected");
+    remote.set(false);
+    await m.advance(1000);
+    expect(m.host.textContent).toContain("Remote disconnected");
+    await m.click(m.button(/^Reconnect$/));
+    expect(dialog(m)).toBeDefined();
+    expect(m.ride.state.phase).toBe("riding");
+    remote.set(true);
+    await m.advance(1000);
+    expect(m.host.textContent).toContain("Remote connected");
+    await m.click(m.button(/^Close$/));
+    expect(dialog(m)).toBeUndefined();
+    expect(m.ride.state.phase).toBe("riding");
+  });
+
+  for (const phase of ["riding", "paused", "cooldown"] as const) {
+    for (const lost of ["strap", "remote"] as const) {
+      it(`1351-S3 phase ${phase} stays the same around the dialog with the ${lost} lost`, async () => {
+        const remote = fakeRemote();
+        const m = await mount(undefined, { remote });
+        m.sim.turbo.setPedalling(true);
+        m.sim.turbo.setPower(150);
+        remote.set(true);
+        await m.advance(1000);
+        if (phase === "paused") m.ride.pause();
+        if (phase === "cooldown") await m.advance(301000);
+        const before = m.ride.state.phase;
+        if (lost === "strap") m.sim.strap.drop();
+        else remote.set(false);
+        await m.advance(1000);
+        const pauses = count("pause");
+        const resumes = count("resume");
+        await m.click(m.button(/^Reconnect$/));
+        expect(dialog(m)).toBeDefined();
+        await m.click(m.button(/^Close$/));
+        expect(dialog(m)).toBeUndefined();
+        expect(m.ride.state.phase).toBe(before);
+        expect(count("resume")).toBe(resumes);
+        expect(count("pause")).toBe(pauses);
+      });
+    }
+  }
+
+  it("1351-S4 Reconnect shows only for a lost strap; a Turbo drop keeps its own message", async () => {
     const m = await mount();
     await m.advance(1000);
-    expect(
+    const reconnects = () =>
       m.host
         .all()
-        .some(
-          (n) => n.nodeName === "button" && /Reconnect/.test(n.textContent),
-        ),
-    ).toBe(false);
+        .filter(
+          (n) => n.nodeName === "button" && /^Reconnect$/.test(n.textContent),
+        ).length;
+    expect(reconnects()).toBe(0);
+    m.sim.turbo.drop();
+    await m.advance(1000);
+    expect(m.host.textContent).toContain(
+      "The Turbo disconnected. Reconnect it, then press Resume.",
+    );
+    expect(reconnects()).toBe(0);
+    m.sim.strap.drop();
+    await m.advance(1000);
+    expect(reconnects()).toBe(1);
+    expect(m.host.textContent).toContain("The Turbo disconnected.");
   });
 });
