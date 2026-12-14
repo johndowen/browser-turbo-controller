@@ -162,7 +162,6 @@ const installDom = () => {
 
 const UPLOADS = "rides.uploads";
 const UPLOAD_TIMES = "rides.uploadedAt";
-const _DAY = 86_400_000;
 const TODAY = "2026-12-10";
 const at = new Date(2026, 11, 10, 12).getTime();
 
@@ -212,46 +211,12 @@ const recorded = (store: RideFileStore, id: string, name: string) => {
   r.ride.finish();
 };
 
-const _outdoor = (store: RideFileStore, identity: string) =>
-  store.file(`outdoor:${identity}`).append(
-    JSON.stringify({
-      type: "outdoor-ride",
-      ts: at,
-      ride: {
-        identity,
-        startedAt: at,
-        samples: [],
-        summary: {
-          durationSeconds: 1800,
-          elapsedSeconds: 1800,
-          averagePower: 150,
-          averageHeartRate: null,
-          averageCadence: null,
-          maxPower: null,
-          maxHeartRate: null,
-          averageSpeed: null,
-          distanceMeters: null,
-        },
-        load: { load: 40, method: "power", ftp: 200, thresholdHeartRate: null },
-        name: "Outdoor spin",
-      },
-    }),
-  );
-
 const entry = (id: string, failures = 0) => ({
   id,
   failures,
   lastTriedAt: 0,
 });
 const device = () => indexedDbDeviceStore<RideUpload>();
-const _setUploads = async (ids: string[]) =>
-  (await device()).outbox.save(
-    UPLOADS,
-    ids.map((i) => entry(i)),
-  );
-const _setUploadTime = async (id: string, time: number) =>
-  (await device()).outbox.save(UPLOAD_TIMES, [entry(id, time)]);
-
 const accountRide = (id: string, name: string) => ({
   id,
   name,
@@ -359,37 +324,6 @@ const recordsApi = () => {
       : new Response("{}", { status: 404 });
   };
   return { fetcher, puts };
-};
-
-const _syncing = async (
-  store: RideFileStore,
-  token: string | null,
-  api = recordsApi(),
-) => {
-  vi.useFakeTimers({
-    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
-  });
-  Object.assign(document, { visibilityState: "visible" });
-  const dev = await device();
-  const changes: number[] = [];
-  const sync = startRidesSync({
-    store,
-    device: dev,
-    load: async () => ({ ...auth, token: async () => token }),
-    fetcher: api.fetcher,
-    onApplied: () => {},
-    enabled: () => true,
-    signInWaitMs: () => 1000,
-    timeoutMs: 10_000,
-  });
-  sync.subscribe(() => changes.push(1));
-  const run = async () => {
-    for (let i = 0; i < 40; i++) {
-      await vi.advanceTimersByTimeAsync(50);
-      await new Promise<void>((resolve) => setImmediate(resolve));
-    }
-  };
-  return { dev, sync, api, run, changes };
 };
 
 const FAKE = {
