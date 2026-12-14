@@ -1,4 +1,4 @@
-import { rememberAccountId } from "./accountIdentity.js";
+import { rememberAccountId, rememberSessionExpiry } from "./accountIdentity.js";
 
 export interface AuthUser {
   readonly id: string;
@@ -7,6 +7,7 @@ export interface AuthUser {
 }
 export interface AuthClient {
   user(): AuthUser | null;
+  sessionExpiry?(): number | null;
   notice?(): string | null;
   signInWithGoogle(): Promise<void>;
   sendEmailCode(email: string): Promise<void>;
@@ -37,13 +38,19 @@ const buildAuth = async (): Promise<AuthClient> => {
   return loadClerkAuth(publishableKey());
 };
 
+export const rememberSession = (client: AuthClient): void => {
+  const id = client.user()?.id ?? null;
+  rememberAccountId(id);
+  if (id !== null) rememberSessionExpiry(client.sessionExpiry?.() ?? null);
+};
+
 let build: () => Promise<AuthClient> = buildAuth;
 let shared: Promise<AuthClient> | null = null;
 
 export const loadAuth = (): Promise<AuthClient> => {
   if (shared) return shared;
   const made = build().then((client) => {
-    rememberAccountId(client.user()?.id ?? null);
+    rememberSession(client);
     return client;
   });
   shared = made;

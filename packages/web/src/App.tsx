@@ -28,6 +28,7 @@ import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import { rememberedSessionValid } from "./accountIdentity.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
@@ -78,6 +79,7 @@ import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRidesSync } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
+import { SignInScreen, useSignInGate } from "./SignInGate.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import {
   clearSettingsSyncState,
@@ -362,11 +364,9 @@ export function App() {
     let live = true;
     loadAuth()
       .then((auth) => auth.user() !== null)
-      .catch(() => false)
+      .catch(() => rememberedSessionValid())
       .then((signedIn) => {
-        if (!live) return;
-        if (signedIn) setSetupOffer(true);
-        else setOnboarding(first);
+        if (live && signedIn) setSetupOffer(true);
       });
     return () => {
       live = false;
@@ -525,6 +525,18 @@ export function App() {
       setScreen("settings");
     },
   };
+  const { gate, signedIn: gateSignedIn } = useSignInGate(riding !== null);
+  if (gate === "unknown" && riding === null)
+    return <p role="status">Loading…</p>;
+  if (gate === "out" && riding === null)
+    return (
+      <SignInScreen
+        onSignedIn={() => {
+          gateSignedIn();
+          signedInFromWelcome();
+        }}
+      />
+    );
   const viewRefreshKey = `${interrupted?.id ?? ""}:${dataVersion}`;
   return (
     <AccountContext.Provider value={accountState}>
