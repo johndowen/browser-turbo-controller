@@ -1,12 +1,22 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, FRESH_STATE, layoutFaults, mainMenu } from "./helpers";
+import {
+  completeSetup,
+  FRESH_STATE,
+  fakeAccount,
+  layoutFaults,
+  mainMenu,
+} from "./helpers";
 
 test.use({ storageState: FRESH_STATE });
+test.beforeEach(async ({ page }) => {
+  await fakeAccount(page);
+});
 
 async function openCalendar(
   page: Page,
   ftp: string | null,
   requests: string[],
+  options: { fresh?: boolean } = { fresh: true },
 ) {
   await page.route("https://intervals.icu/**", (route) => {
     requests.push(route.request().url());
@@ -17,7 +27,7 @@ async function openCalendar(
       headers: { "access-control-allow-origin": "*" },
     });
   });
-  await completeSetup(page, ftp, { fresh: true });
+  await completeSetup(page, ftp, options);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.locator("summary", { hasText: "Connections" }).click();
   await page.getByRole("textbox", { name: /athlete ID/ }).fill("i12345");
@@ -89,7 +99,8 @@ test("with no FTP, confirming runs the import", async ({ page }) => {
 
 test("with an FTP set, Sync runs with no window", async ({ page }) => {
   const requests: string[] = [];
-  await openCalendar(page, "200", requests);
+  await fakeAccount(page, { settings: { ftp: 200 } });
+  await openCalendar(page, "200", requests, { fresh: false });
   await syncButton(page).click();
   await expect(page.getByText("Sync complete")).toBeVisible();
   await expect(windowOf(page)).toHaveCount(0);

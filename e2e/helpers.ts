@@ -93,7 +93,20 @@ export const SETUP_DONE_STATE = process.env.E2E_PORT
   ? `e2e/.state/setup-done-${process.env.E2E_PORT}.json`
   : "e2e/.state/setup-done.json";
 
-export const FRESH_STATE = { cookies: [], origins: [] };
+export const FRESH_STATE = {
+  cookies: [],
+  origins: [
+    {
+      origin: `http://127.0.0.1:${process.env.E2E_PORT ?? 4174}`,
+      localStorage: [
+        {
+          name: "fake-auth",
+          value: JSON.stringify({ email: "rider@example.com" }),
+        },
+      ],
+    },
+  ],
+};
 
 export async function completeSetup(
   page: Page,

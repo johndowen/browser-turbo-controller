@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { SignInOptions } from "./AccountScreen.js";
 import { onAccountChange } from "./accountIdentity.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
+import { Button } from "./components.js";
 import {
   decideGate,
   type GateState,
@@ -81,9 +82,9 @@ export function SignInGate({ children }: { children: ReactNode }) {
         {state === "unreachable" ? (
           <>
             <p role="alert">Sign-in cannot be reached right now.</p>
-            <button type="button" onClick={check}>
+            <Button variant="primary" onClick={check}>
               Try again
-            </button>
+            </Button>
           </>
         ) : null}
         {state === "out" && auth ? (

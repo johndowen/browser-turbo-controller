@@ -65,7 +65,7 @@ describe("1254-S4 signed-out set-up paths are kept", () => {
     assert.match(helpers, /export const SETUP_DONE_STATE/);
     assert.match(
       helpers,
-      /export const FRESH_STATE\b[^=]*=\s*\{\s*cookies:\s*\[\],\s*origins:\s*\[\]\s*\}/,
+      /export const FRESH_STATE\b[^=]*=\s*\{[\s\S]*origins:\s*\[[\s\S]*name: "fake-auth"/,
     );
   });
 });

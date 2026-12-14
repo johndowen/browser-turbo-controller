@@ -565,16 +565,38 @@ const openAccountScreen = async (page: Page) => {
   await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
 };
 
-test("Account, signed out, offers one primary action and fits the width", async ({
+test("1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app", async ({
   page,
 }) => {
   await withFakeAuth(page, false);
-  await openAccountScreen(page);
+  await page.goto("/");
   await expect(
     page.getByRole("button", { name: "Sign in with Google" }),
   ).toBeVisible();
-  expect(await layoutFaults(page), "Account, sign-in prompt").toEqual([]);
-  expect(await uxFaults(page, "[aria-label='Account']")).toEqual([]);
+  expect(await layoutFaults(page), "Sign-in screen").toEqual([]);
+  expect(await uxFaults(page, "[aria-labelledby='signin-title']")).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(mainMenu(page)).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.removeItem("fake-auth");
+    localStorage.removeItem("session-expiry");
+  });
+  await page.route(/clerk/i, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("cannot be reached");
+  await expect(
+    page.getByRole("button", { name: "Try again", exact: true }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Sign-in, unreachable").toEqual([]);
+  expect(await uxFaults(page, "[aria-labelledby='signin-title']")).toEqual([]);
+  await expect(mainMenu(page)).toHaveCount(0);
 });
 
 test("Account, signed in, and its delete dialog open, deleting and failed, fit the width", async ({
@@ -723,38 +745,28 @@ test("whole path with a fake account: sign in, land on Settings, see the email, 
       });
     },
   );
-  await completeSetup(page);
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
+  await page.goto("/");
   await page.getByLabel("Email address").fill("you@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await page.getByLabel("Code from your email").fill("123456");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  const settings = page.getByRole("region", { name: "Settings" });
-  await expect(settings).toBeVisible();
-  await expect(page.getByRole("region", { name: "Account" })).toHaveCount(0);
-  await expect(settings.getByText("you@example.com")).toBeVisible();
-  await expect(settings.getByText("Loading your settings…")).toBeVisible();
+  await expect(mainMenu(page)).toBeVisible();
+  await expect.poll(() => releases.length).toBeGreaterThan(0);
   for (const release of releases) release();
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("region", { name: "Settings" });
   await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
   await expect(settings.getByText("you@example.com")).toBeVisible();
 });
 
-test("Settings, signed out, invites the Rider to sign in and fits the width", async ({
+test("Settings, signed out, shows no Settings, only the sign-in screen", async ({
   page,
 }) => {
   await withFakeAuth(page, false);
-  await completeSetup(page);
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  const settings = page.getByRole("region", { name: "Settings" });
-  await expect(
-    settings.getByText(/Sign in to keep your settings/),
-  ).toBeVisible();
-  await expect(
-    settings.getByRole("heading", { name: "Profile", exact: true }),
-  ).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Settings" })).toHaveCount(0);
   expect(await layoutFaults(page), "Settings, signed out").toEqual([]);
-  expect(await uxFaults(page, "[aria-label='Settings']")).toEqual([]);
 });
 
 test("the Devices screen fits the width with the Remote QR showing", async ({
@@ -887,9 +899,7 @@ test("the Remote page fits the width with a Heart-rate Step running", async ({
   await context.close();
 });
 
-test.describe("Welcome dialog offers signing in to a returning Rider", () => {
-  test.use({ storageState: FRESH_STATE });
-
+test.describe("the sign-in screen signs a returning Rider in", () => {
   const route = (
     page: Page,
     settings: Record<string, { value: unknown; at: number }>,
@@ -907,88 +917,59 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
         },
       }),
     );
-  const popup = (page: Page) =>
-    page.getByRole("dialog", { name: "Getting started" });
   const signInByEmail = async (page: Page) => {
-    await popup(page).getByRole("button", { name: "Sign in" }).click();
     await page.getByLabel("Email address").fill("you@example.com");
     await page.getByRole("button", { name: "Email me a code" }).click();
     await page.getByLabel("Code from your email").fill("123456");
-    expect(await layoutFaults(page), "Welcome, signing in").toEqual([]);
-    await popup(page)
-      .getByRole("button", { name: "Sign in", exact: true })
-      .click();
+    expect(await layoutFaults(page), "Sign-in, code step").toEqual([]);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
   };
 
-  test("every state of the dialog fits the width: first visit, signing in, sign-in failed", async ({
+  test("the sign-in screen shows its explanation and fits the width", async ({
     page,
   }) => {
     await withFakeAuth(page, false);
     await page.goto("/");
-    await expect(popup(page)).toBeVisible();
-    await expect(
-      popup(page).getByText(/Already have an account/),
-    ).toBeVisible();
-    expect(await layoutFaults(page), "Welcome, first visit").toEqual([]);
-    expect(await uxFaults(page, "[aria-label='Getting started']")).toEqual([]);
-    await popup(page).getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByLabel("Email address")).toBeVisible();
     await expect(
-      popup(page).getByRole("button", { name: "Sign in with Google" }),
+      page.getByRole("button", { name: "Sign in with Google" }),
     ).toBeVisible();
-    expect(await layoutFaults(page), "Welcome, sign-in step").toEqual([]);
-    await popup(page).getByRole("button", { name: "Back" }).click();
-    await expect(popup(page).getByText("Set me up")).toBeVisible();
-  });
-
-  test("the setup step of the dialog fits the width", async ({ page }) => {
-    await withFakeAuth(page, false);
-    await page.goto("/");
-    await popup(page).getByRole("button", { name: "Set me up" }).click();
-    await expect(popup(page)).toContainText(
-      "the values you have entered are saved",
+    expect(await layoutFaults(page), "Sign-in screen").toEqual([]);
+    expect(await uxFaults(page, "[aria-labelledby='signin-title']")).toEqual(
+      [],
     );
-    expect(await layoutFaults(page), "Welcome, setup step").toEqual([]);
-    expect(await uxFaults(page, "[aria-label='Getting started']")).toEqual([]);
   });
 
-  test("Welcome shows a sign-in failure with a way out and fits the width", async ({
+  test("the sign-in screen shows a sign-in failure with a way out and fits the width", async ({
     page,
   }) => {
-    await page.addInitScript(() => localStorage.removeItem("fake-auth"));
+    await page.addInitScript(() => {
+      localStorage.removeItem("fake-auth");
+      localStorage.removeItem("session-expiry");
+    });
     await page.route(/clerk/i, (r) => r.abort());
     await page.goto("/");
-    await popup(page).getByRole("button", { name: "Sign in" }).click();
-    await expect(popup(page).getByRole("alert")).toContainText(
-      "cannot be reached",
-    );
-    expect(await layoutFaults(page), "Welcome, sign-in failed").toEqual([]);
-    await popup(page).getByRole("button", { name: "Back" }).click();
-    await popup(page)
-      .getByRole("button", { name: "Look around first" })
-      .click();
-    await expect(popup(page)).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("cannot be reached");
+    expect(await layoutFaults(page), "Sign-in failed").toEqual([]);
+    await expect(
+      page.getByRole("button", { name: "Try again", exact: true }),
+    ).toBeVisible();
   });
 
-  test("whole path with a fake account, returning Rider: Sign in from Welcome lands on Settings with email and settings, and Welcome stays gone", async ({
+  test("whole path with a fake account, returning Rider: signing in shows the account's settings", async ({
     page,
   }) => {
     await withFakeAuth(page, false);
     await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
     await page.goto("/");
     await signInByEmail(page);
-    const settings = page.getByRole("region", { name: "Settings" });
-    await expect(settings).toBeVisible();
-    await expect(popup(page)).toHaveCount(0);
-    await expect(settings.getByText("you@example.com")).toBeVisible();
+    await expect(mainMenu(page)).toBeVisible();
+    await mainMenu(page).getByRole("button", { name: "Settings" }).click();
     await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
     expect(await layoutFaults(page), "Settings, signed in").toEqual([]);
-    await page.reload();
-    await expect(settings).toBeVisible();
-    await expect(popup(page)).toHaveCount(0);
   });
 
-  test("an account with no settings yet is offered set-up after signing in from Welcome", async ({
+  test("an account with no settings yet is offered set-up after signing in", async ({
     page,
   }) => {
     await withFakeAuth(page, false);
@@ -998,10 +979,10 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     await expect(
       page.getByRole("region", { name: "First-run setup" }),
     ).toBeVisible();
-    expect(await layoutFaults(page), "Welcome, set-up offered").toEqual([]);
+    expect(await layoutFaults(page), "set-up offered").toEqual([]);
   });
 
-  test("a Rider already signed in on the device never sees Welcome for settings their account holds", async ({
+  test("a Rider already signed in on the device never sees set-up for settings their account holds", async ({
     page,
   }) => {
     await withFakeAuth(page, true);
@@ -1010,21 +991,9 @@ test.describe("Welcome dialog offers signing in to a returning Rider", () => {
     await expect(mainMenu(page)).toBeVisible();
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();
     await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
-    await expect(popup(page)).toHaveCount(0);
-  });
-
-  test("dismissing Welcome without signing in behaves as before", async ({
-    page,
-  }) => {
-    await withFakeAuth(page, false);
-    await page.goto("/");
-    await popup(page)
-      .getByRole("button", { name: "Look around first" })
-      .click();
-    await expect(popup(page)).toHaveCount(0);
-    await page.reload();
-    await expect(mainMenu(page)).toBeVisible();
-    await expect(popup(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "First-run setup" }),
+    ).toHaveCount(0);
   });
 });
 
@@ -1063,6 +1032,7 @@ test("new Rider: after first set-up the bar keeps labels apart and clear of cont
 }) => {
   const context = await browser.newContext({ storageState: FRESH_STATE });
   const page = await context.newPage();
+  await fakeAccount(page);
   await completeSetup(page);
   await expect(mainMenu(page)).toBeVisible();
   expect(await layoutFaults(page), "new Rider").toEqual([]);
@@ -1215,10 +1185,7 @@ const CHART_RIDE = (start: number) => [
   { type: "finish", ts: start + 6000 },
 ];
 
-async function openFitnessWithRides(
-  page: Page,
-  options: { signedOut?: boolean } = {},
-) {
+async function openFitnessWithRides(page: Page) {
   await page.clock.install({ time: new Date(2026, 10, 11, 10) });
   const days = Array.from({ length: 450 }, (_, i) => {
     const d = new Date(Date.UTC(2026, 10, 11 - 449 + i));
@@ -1230,9 +1197,7 @@ async function openFitnessWithRides(
       form: -5 + (i % 10),
     };
   });
-  if (options.signedOut)
-    await page.addInitScript(() => localStorage.removeItem("fake-auth"));
-  else await fakeAccount(page, { days });
+  await fakeAccount(page, { days });
   await completeSetup(page);
   const stored: [string, unknown[]][] = [10, 20, 30].map((ago, i) => [
     `chart-${i}`,
@@ -1260,8 +1225,8 @@ async function openFitnessWithRides(
 test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
   page,
 }) => {
-  await openFitnessWithRides(page, { signedOut: true });
-  for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
+  await openFitnessWithRides(page);
+  for (const range of ["6 weeks", "6 months", "1 year", "all"]) {
     await page.getByRole("button", { name: range, exact: true }).click();
     const panels = page.locator(".fitness-panel");
     await expect(panels.first()).toBeVisible();

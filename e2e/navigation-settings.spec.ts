@@ -3,13 +3,15 @@ import { completeSetup, FRESH_STATE, fakeAccount, mainMenu } from "./helpers";
 
 test.describe("first-run setup", () => {
   test.use({ storageState: FRESH_STATE });
+  test.beforeEach(async ({ page }) => {
+    await fakeAccount(page);
+  });
 
   test("setup persists the Rider profile and only runs on first use", async ({
     page,
   }) => {
     await page.goto("/");
     await expect(mainMenu(page)).toBeVisible();
-    await page.getByRole("button", { name: "Set me up", exact: true }).click();
     const setup = page.getByRole("region", { name: "First-run setup" });
     await expect(setup).toContainText("Step 1 of 4");
     await expect(setup.getByRole("spinbutton", { name: "FTP" })).toBeFocused();
@@ -169,6 +171,9 @@ test("reduced motion disables rendered transitions and animations", async ({
 
 test.describe("first-run setup", () => {
   test.use({ storageState: FRESH_STATE });
+  test.beforeEach(async ({ page }) => {
+    await fakeAccount(page);
+  });
 
   test("onboarding traps focus and closing an unfinished setup saves no profile values", async ({
     page,
@@ -176,16 +181,11 @@ test.describe("first-run setup", () => {
     await page.goto("/");
     const popup = page.getByRole("dialog", { name: "Getting started" });
     await expect(popup).toBeVisible();
-    await popup.getByRole("button", { name: "Sign in", exact: true }).focus();
-    await page.keyboard.press("Tab");
+    await popup.getByRole("spinbutton", { name: "FTP" }).focus();
+    await page.keyboard.press("Shift+Tab");
     await expect(
       popup.getByRole("button", { name: "Close", exact: true }),
     ).toBeFocused();
-    await page.keyboard.press("Shift+Tab");
-    await expect(
-      popup.getByRole("button", { name: "Sign in", exact: true }),
-    ).toBeFocused();
-    await popup.getByRole("button", { name: "Set me up", exact: true }).click();
     await expect(popup).toContainText("the values you have entered are saved");
     await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");
     await page.keyboard.press("Escape");

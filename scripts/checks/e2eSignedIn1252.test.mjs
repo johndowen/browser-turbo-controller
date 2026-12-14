@@ -57,7 +57,7 @@ describe("1252-S4 playwright config and helpers keep the saved state", () => {
     );
     assert.match(
       h,
-      /export const FRESH_STATE = \{ cookies: \[\], origins: \[\] \}/,
+      /export const FRESH_STATE = \{[\s\S]*origins: \[[\s\S]*name: "fake-auth"/,
     );
   });
 });

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   completeSetup,
   FRESH_STATE,
+  fakeAccount,
   mainMenu,
   openBlankWorkout,
   openWorkouts,
@@ -54,6 +55,9 @@ test("unsaved toolbar validates Name, then exposes saved actions in keyboard ord
 
 test.describe("without an FTP", () => {
   test.use({ storageState: FRESH_STATE });
+  test.beforeEach(async ({ page }) => {
+    await fakeAccount(page);
+  });
 
   test("saved Workout without FTP links to Settings and becomes rideable after saving FTP", async ({
     page,
