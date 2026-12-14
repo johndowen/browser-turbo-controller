@@ -9,6 +9,10 @@ export interface Device {
   readonly connected: boolean;
   reading(): Reading;
   onConnectionChange(listener: (connected: boolean) => void): () => void;
+  readonly retrying?: boolean;
+  onRetryingChange?(listener: (retrying: boolean) => void): () => void;
+  retryNow?(): void;
+  close?(): void;
 }
 
 export interface Turbo extends Device {

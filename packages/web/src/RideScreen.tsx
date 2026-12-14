@@ -107,7 +107,11 @@ import {
   PowerDial,
   RideSaved,
 } from "./RideReadouts.js";
-import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
+import {
+  adoptConnectedStrap,
+  adoptConnectedTurbo,
+  recoveredStatus,
+} from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
 import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
@@ -243,13 +247,17 @@ export function RideScreen({
     source.kind === "recovered" ? source.ride : null,
   );
   const realTurbo = devices.turbo;
-  const turbo: Turbo = realTurbo ?? sim.turbo;
+  const turbo: Turbo = realTurbo ? devices.device("turbo") : sim.turbo;
   const realStrap = devices.strap;
   const powerMeter = devices.meter;
   const [useSimulated, setUseSimulated] = useState(
     source.kind === "new" && source.simulated === true,
   );
-  const strapToPair = rideStrap(realStrap, useSimulated, sim.strap);
+  const strapToPair = rideStrap(
+    realStrap ? devices.device("strap") : null,
+    useSimulated,
+    sim.strap,
+  );
   const [discarded, setDiscarded] = useState(false);
   const [notYetAt, setNotYetAt] = useState<number | null>(null);
   const audioBlocked = useSyncExternalStore(
@@ -714,8 +722,10 @@ export function RideScreen({
 
   useBack(() => void close());
   useBrowserBack(() => void close());
-  if (ride && !discarded && source.kind === "recovered")
+  if (ride && !discarded && source.kind === "recovered") {
     adoptConnectedTurbo(ride, devices);
+    adoptConnectedStrap(ride, devices);
+  }
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
   const phase = !state || discarded ? null : state.phase;
@@ -841,37 +851,6 @@ export function RideScreen({
           });
         }}
         onDiscard={() => void discard()}
-        extra={
-          <>
-            {state && !over && state.turbo === "dropped" && turbo.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Turbo paired. It holds the low default until you Resume.",
-                    ride.pairTurbo(turbo),
-                  )
-                }
-              >
-                Pair Turbo
-              </Button>
-            ) : null}
-            {state &&
-            !over &&
-            state.heartRate === "dropped" &&
-            strapToPair?.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Heart-rate strap paired",
-                    ride.pairHeartRateStrap(strapToPair),
-                  )
-                }
-              >
-                Pair heart-rate strap
-              </Button>
-            ) : null}
-          </>
-        }
       />
     ) : null;
 
@@ -995,14 +974,35 @@ export function RideScreen({
           </Notice>
         ) : null}
         {state && !over && state.turbo === "dropped" ? (
-          <Notice tone="problem">
-            The Turbo disconnected. Reconnect it, then press Resume.
+          <Notice
+            tone="problem"
+            action={
+              realTurbo ? (
+                <Button onClick={() => devices.reconnectNow("turbo")}>
+                  Reconnect now
+                </Button>
+              ) : null
+            }
+          >
+            {devices.link("turbo") === "retrying"
+              ? "Reconnecting… The Turbo disconnected. Press Resume once it is back."
+              : "The Turbo is lost. Reconnect it, then press Resume."}
           </Notice>
         ) : null}
         {state && !over && state.heartRate === "dropped" ? (
-          <Notice tone="problem">
-            The heart-rate strap disconnected. Pair it again, or carry on
-            without heart rate.
+          <Notice
+            tone="problem"
+            action={
+              realStrap ? (
+                <Button onClick={() => devices.reconnectNow("strap")}>
+                  Reconnect now
+                </Button>
+              ) : null
+            }
+          >
+            {devices.link("strap") === "retrying"
+              ? "Reconnecting… The heart-rate strap disconnected."
+              : "The heart-rate strap is lost. Reconnect it, or carry on without heart rate."}
           </Notice>
         ) : null}
         {message?.bad ? (

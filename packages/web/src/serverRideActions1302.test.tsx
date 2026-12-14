@@ -8,10 +8,10 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  state: new Array<unknown>(),
+  state: [] as unknown[],
   cursor: 0,
-  downloads: new Array<{ name: string; bytes: unknown; type: string }>(),
-  posts: new Array<{ filename: string; body: unknown }>(),
+  downloads: [] as { name: string; bytes: unknown; type: string }[],
+  posts: [] as { filename: string; body: unknown }[],
 }));
 vi.mock("react", () => ({
   useState: (init: unknown) => {

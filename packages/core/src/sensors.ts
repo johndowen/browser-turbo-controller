@@ -54,6 +54,21 @@ async function connectSensor(
   const listeners = new Set<(connected: boolean) => void>();
   let connected = true;
   let closed = false;
+  const retryListeners = new Set<(retrying: boolean) => void>();
+  let retrying = false;
+  let wake: (() => void) | null = null;
+  const setRetrying = (value: boolean) => {
+    if (retrying === value) return;
+    retrying = value;
+    for (const listener of [...retryListeners]) listener(value);
+  };
+  const pause = (waitFn: (ms: number) => Promise<void>, ms: number) =>
+    Promise.race([
+      waitFn(ms),
+      new Promise<void>((resolve) => {
+        wake = resolve;
+      }),
+    ]);
   let latest: Reading | null = null;
 
   const setConnected = (value: boolean) => {
@@ -70,15 +85,20 @@ async function connectSensor(
     });
 
   const reconnect = async () => {
-    for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
-      try {
-        if (await link.reconnect()) {
-          await listen();
-          if (!closed) setConnected(true);
-          return;
-        }
-      } catch {}
-      await options.wait(retryDelayMs);
+    setRetrying(true);
+    try {
+      for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
+        try {
+          if (await link.reconnect()) {
+            await listen();
+            if (!closed) setConnected(true);
+            return;
+          }
+        } catch {}
+        await pause(options.wait, retryDelayMs);
+      }
+    } finally {
+      setRetrying(false);
     }
   };
 
@@ -93,6 +113,16 @@ async function connectSensor(
     name: link.name,
     get connected() {
       return connected;
+    },
+    get retrying() {
+      return retrying;
+    },
+    onRetryingChange(listener: (retrying: boolean) => void) {
+      retryListeners.add(listener);
+      return () => retryListeners.delete(listener);
+    },
+    retryNow() {
+      wake?.();
     },
     reading: () => (connected && latest) || NOTHING,
     onConnectionChange(listener) {

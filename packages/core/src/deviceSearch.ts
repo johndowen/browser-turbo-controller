@@ -65,6 +65,7 @@ export interface DeviceSearch {
   forgetAll(): void;
   disconnect(kind: DeviceKind): void;
   reconnect(kind: DeviceKind): void;
+  reconnectNow(kind: DeviceKind): void;
   pair(kind: DeviceKind): Promise<PairOutcome>;
   stop(): void;
 }
@@ -179,7 +180,9 @@ export function deviceSearch(ports: {
       (d) => !pausedIds.has(d.id) && !(permittedIds && !permittedIds.has(d.id)),
     );
   const standAside = (kind: DeviceKind) =>
-    manualPairs > 0 || devices.state(kind) === "connected";
+    manualPairs > 0 ||
+    devices.state(kind) === "connected" ||
+    devices.link(kind) === "retrying";
 
   const findKind = async (kind: DeviceKind, ids: ReadonlySet<string>) => {
     if (standAside(kind)) return;
@@ -232,6 +235,7 @@ export function deviceSearch(ports: {
       .catch(() => {});
   };
 
+  let rerun = false;
   const search = () => {
     if (stops.length === 0 || busy || manualPairs > 0) return;
     if (adapterDown()) {
@@ -243,6 +247,10 @@ export function deviceSearch(ports: {
       .catch(() => {})
       .finally(() => {
         busy = false;
+        if (rerun) {
+          rerun = false;
+          search();
+        }
       });
   };
 
@@ -324,6 +332,13 @@ export function deviceSearch(ports: {
     reconnect(kind) {
       for (const device of known(kind)) pausedIds.delete(device.id);
       quietSince[kind] = timer.now();
+      search();
+    },
+    reconnectNow(kind) {
+      if (devices.retryNow(kind)) return;
+      for (const device of known(kind)) pausedIds.delete(device.id);
+      quietSince[kind] = timer.now();
+      if (busy) rerun = true;
       search();
     },
     needsFreshPair(kind) {
