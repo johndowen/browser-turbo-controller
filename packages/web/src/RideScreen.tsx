@@ -799,6 +799,7 @@ export function RideScreen({
         refocus={dockMoved}
         onDock={moveDock}
         paused={paused}
+        waiting={state?.phase === "waiting"}
         over={over}
         discardDisabled={discarded}
         intensity={100 + ride.state.adjustment}

@@ -12,6 +12,7 @@ export interface ControlBarProps {
   refocus?: boolean;
   onDock: (dock: Dock) => void;
   paused: boolean;
+  waiting?: boolean;
   over: boolean;
   discardDisabled?: boolean;
   intensity: number;
@@ -84,7 +85,7 @@ export function ControlBar(p: ControlBarProps) {
         >
           <Icon name={p.paused ? "play" : "pause"} />
           <span className="control-bar__label">
-            {p.paused ? "Resume" : "Pause"}
+            {p.waiting ? "Start" : p.paused ? "Resume" : "Pause"}
           </span>
         </Button>
         {typeof p.freeRideWatts === "number" ? (

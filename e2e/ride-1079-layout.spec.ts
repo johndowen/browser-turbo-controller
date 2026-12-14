@@ -79,7 +79,7 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
     const named = bottom.buttons.filter((b) => b.t !== "" && b.h > 0);
     for (const b of named) expect(b.h, b.t).toBeGreaterThanOrEqual(bar);
     const widest = [...named].sort((a, b) => b.w - a.w)[0];
-    expect(widest?.t).toMatch(/Pause|Resume/);
+    expect(widest?.t).toMatch(/Start|Pause|Resume/);
     const rows = new Set(
       bottom.buttons.filter((b) => b.h > 0).map((b) => Math.round(b.y / 20)),
     );
