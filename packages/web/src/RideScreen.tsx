@@ -85,6 +85,7 @@ import { readDistanceView, saveDistanceView } from "./distanceSetting.js";
 import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { finishAfterAsking } from "./finishConfirm.js";
 import { formatClock } from "./format.js";
+import { STOPPED_PEDALLING_GAP_LABEL } from "./pauseLabels.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Notice, StatusPill } from "./components.js";
@@ -168,11 +169,16 @@ function status(state: RideState): string {
     case "riding":
       return "Riding the Workout";
     case "paused":
-      return state.pauseReason === "turbo-disconnected"
-        ? "Paused: the Turbo disconnected"
-        : state.pauseReason === "crash-recovery"
-          ? recoveredStatus(state).text
-          : "Paused";
+      switch (state.pauseReason) {
+        case "stopped-pedalling":
+          return "Paused: you stopped pedalling. The Ride carries on when you pedal.";
+        case "turbo-disconnected":
+          return "Paused: the Turbo disconnected";
+        case "crash-recovery":
+          return recoveredStatus(state).text;
+        default:
+          return "Paused";
+      }
     case "cooldown":
       return "Cool-down: the Workout is over, keep spinning and press Finish when done";
     case "finished":
@@ -1341,6 +1347,7 @@ const GAP_REASONS: Record<Gap["reason"], string> = {
   rider: "Paused",
   "turbo-disconnected": "Turbo disconnected",
   "crash-recovery": "Crash",
+  "stopped-pedalling": STOPPED_PEDALLING_GAP_LABEL,
 };
 
 function describeGap(gap: Gap): string {
