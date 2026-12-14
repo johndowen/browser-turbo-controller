@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rememberedSessionValid } from "./accountIdentity.js";
-import { type AuthClient, loadAuth, resetAuthForTests } from "./auth.js";
+import {
+  type AuthClient,
+  loadAuth,
+  rememberSession,
+  resetAuthForTests,
+} from "./auth.js";
 import { SignInScreen } from "./SignInGate.js";
 
 const store = new Map<string, string>();
@@ -64,5 +69,23 @@ describe("1249 signed-out gate", () => {
     await loadAuth();
     expect(store.get("account-id")).toBe("u2");
     expect(rememberedSessionValid()).toBe(true);
+  });
+  it("1249-S6 a session ending during a Ride leaves the Ride lines alone and is seen only after", () => {
+    const rideLines = ['{"t":1}', '{"t":2}'];
+    const before = [...rideLines];
+    store.set("ride-file", rideLines.join("\n"));
+    store.set("account-id", "u1");
+    store.set("account-session-expiry", String(Date.now() + 1000));
+    expect(rememberedSessionValid(Date.now() + 2000)).toBe(false);
+    expect(store.get("ride-file")?.split("\n")).toEqual(before);
+    expect(store.get("account-id")).toBe("u1");
+  });
+  it("1249-S7 completing sign-in remembers the account and the screen offers no set-up itself", async () => {
+    const html = renderToStaticMarkup(<SignInScreen onSignedIn={() => {}} />);
+    expect(html).not.toContain("Set me up");
+    resetAuthForTests(async () => client("u3", Date.now() + 5_000_000));
+    const auth = await loadAuth();
+    rememberSession(auth);
+    expect(store.get("account-id")).toBe("u3");
   });
 });
