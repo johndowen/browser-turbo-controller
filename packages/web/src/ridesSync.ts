@@ -15,6 +15,7 @@ import {
   outdoorRideId,
   type RecordsRideClient,
   RIDE_UPLOAD_TIMES_KEY,
+  RIDE_UPLOADS_KEY,
   type RideFileStore,
   type RideRecordInfo,
   type RideUpload,
@@ -142,6 +143,12 @@ let intervals:
   | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
 
+const queueListeners = new Set<() => void>();
+export function subscribeUploadQueue(listener: () => void): () => void {
+  queueListeners.add(listener);
+  return () => void queueListeners.delete(listener);
+}
+
 export function startRidesSync(
   options: RunnerOptions & {
     store: RideFileStore;
@@ -221,6 +228,7 @@ export function startRidesSync(
     lastHeld = held;
     if (options.answers) refreshAnswers(options.answers);
     for (const l of listeners) l();
+    for (const l of queueListeners) l();
   };
   const localId = (ride: RideUpload): string => {
     const outdoor = readOutdoorRide([...ride.lines]);
@@ -263,10 +271,12 @@ export function startRidesSync(
   const notifyHeld = async () => {
     const list = await rides.list();
     const times = await device.outbox.load(RIDE_UPLOAD_TIMES_KEY);
+    const queued = await device.outbox.load(RIDE_UPLOADS_KEY);
     notify(
       JSON.stringify([
         list.map((r) => r.id).sort(),
         times.map((t) => [t.id, t.failures]).sort(),
+        queued.map((q) => q.id).sort(),
       ]),
     );
   };
