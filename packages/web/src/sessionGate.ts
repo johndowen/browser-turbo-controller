@@ -1,5 +1,3 @@
-import { onAccountChange } from "./accountIdentity.js";
-
 const EXPIRY_KEY = "session-expiry";
 
 export const storedSessionExpiry = (): number | null => {
@@ -48,4 +46,3 @@ export const onRideActiveChange = (fn: () => void): (() => void) => {
     rideListeners.delete(fn);
   };
 };
-export { onAccountChange };

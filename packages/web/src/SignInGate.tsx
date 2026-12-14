@@ -1,11 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { SignInOptions } from "./AccountScreen.js";
+import { onAccountChange } from "./accountIdentity.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import {
   decideGate,
   type GateState,
   isRideActive,
-  onAccountChange,
   onRideActiveChange,
   recordSessionExpiry,
   storedSessionExpiry,
@@ -15,7 +15,6 @@ export function SignInGate({ children }: { children: ReactNode }) {
   const enabled = accountEnabled();
   const [state, setState] = useState<GateState>(enabled ? "checking" : "in");
   const [auth, setAuth] = useState<AuthClient | null>(null);
-  const [failed, setFailed] = useState(false);
 
   const check = useCallback(() => {
     setState("checking");
@@ -23,9 +22,11 @@ export function SignInGate({ children }: { children: ReactNode }) {
       (a) => {
         setAuth(a);
         const user = a.user();
-        if (user)
+        if (user) {
           recordSessionExpiry(a.sessionExpiry?.() ?? storedSessionExpiry());
-        else recordSessionExpiry(null);
+        } else {
+          recordSessionExpiry(null);
+        }
         setState(
           decideGate({
             reachable: true,
@@ -96,14 +97,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
               Your Rides and settings are kept in your account and in this
               browser. Nothing is shared with other sites. Sign in to continue.
             </p>
-            {failed ? <p role="alert">Signing in failed. Try again.</p> : null}
-            <SignInOptions
-              auth={auth}
-              onSignedIn={() => {
-                setFailed(false);
-                check();
-              }}
-            />
+            <SignInOptions auth={auth} onSignedIn={check} />
           </>
         ) : null}
       </section>
