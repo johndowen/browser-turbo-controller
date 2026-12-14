@@ -776,6 +776,10 @@ export function RideScreen({
     );
   }
 
+  const reportFinished = (finishing: Ride, result: ActionResult) => {
+    act("Ride saved", result);
+    if (result.ok) onFinished?.(finishing.id);
+  };
   const paused = state?.phase === "paused" || state?.phase === "waiting";
   const askFinish =
     !!state &&
@@ -833,9 +837,7 @@ export function RideScreen({
         onLap={() => act("Lap added", ride.lap())}
         onFinish={() => {
           void finishAfterAsking(ride).then((result) => {
-            if (!result) return;
-            act("Ride saved", result);
-            if (result.ok) onFinished?.(ride.id);
+            if (result) reportFinished(ride, result);
           });
         }}
         onDiscard={() => void discard()}
@@ -980,13 +982,7 @@ export function RideScreen({
           <Notice
             action={
               <>
-                <Button
-                  onClick={() => {
-                    const result = ride.finish();
-                    act("Ride saved", result);
-                    if (result.ok) onFinished?.(ride.id);
-                  }}
-                >
+                <Button onClick={() => reportFinished(ride, ride.finish())}>
                   Finish Ride
                 </Button>
                 <Button onClick={() => setNotYetAt(state.pauses.length)}>
