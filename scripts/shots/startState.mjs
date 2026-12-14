@@ -1,7 +1,5 @@
 export const RIDER = { email: "rider@example.com" };
 
-// The page's start state for a scenario: what localStorage holds before the
-// first page load, and the /api/* answers a signed-in Rider's browser gets.
 export function startState(scenario) {
   const signedOut = scenario.signedOut === true;
   const localStorage = { ...(scenario.localStorage ?? {}) };
