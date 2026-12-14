@@ -8,6 +8,7 @@ export interface AuthUser {
 export interface AuthClient {
   user(): AuthUser | null;
   notice?(): string | null;
+  sessionExpiry?(): number | null;
   signInWithGoogle(): Promise<void>;
   sendEmailCode(email: string): Promise<void>;
   verifyEmailCode(code: string): Promise<void>;

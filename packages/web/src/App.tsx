@@ -79,6 +79,7 @@ import { startRidesSync } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
+import { setRideActive } from "./sessionGate.js";
 import {
   clearSettingsSyncState,
   type SettingsSyncController,
@@ -489,6 +490,10 @@ export function App() {
     preference: navPreference,
     openedForRide: navOpenedForRide,
   });
+  useEffect(() => {
+    setRideActive(riding !== null);
+    return () => setRideActive(false);
+  }, [riding]);
   useEffect(() => {
     if (riding === null) setNavOpenedForRide(false);
   }, [riding]);

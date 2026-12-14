@@ -91,6 +91,7 @@ export async function loadClerkAuth(
   clerk.addListener?.(() => announce(currentId()));
   return {
     notice: () => notice,
+    sessionExpiry: () => clerk.session?.expireAt?.getTime() ?? null,
     user(): AuthUser | null {
       const u = clerk.user;
       if (!u) return null;
