@@ -562,6 +562,7 @@ export function App() {
             rideFiles={screenRides ?? rideFiles}
             devices={devices}
             onOpenDevices={() => setDetour(openDevices)}
+            known={known}
             remote={remote}
             spotify={spotify}
             musicSources={musicSources}
