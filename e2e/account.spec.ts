@@ -10,11 +10,6 @@ import {
   simulator,
 } from "./helpers";
 
-const openAccount = async (page: import("@playwright/test").Page) => {
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-};
-
 const blockClerk = (page: import("@playwright/test").Page) =>
   page.route(/clerk/i, (route) => route.abort());
 

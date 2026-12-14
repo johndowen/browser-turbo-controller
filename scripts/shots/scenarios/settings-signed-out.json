@@ -1,4 +1,0 @@
-{
-  "localStorage": { "fake-auth": null },
-  "steps": [{ "click": "Settings" }, { "shot": "settings-signed-out" }]
-}

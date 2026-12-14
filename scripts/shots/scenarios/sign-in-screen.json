@@ -1,0 +1,11 @@
+{
+  "seed": false,
+  "localStorage": {
+    "fake-auth": null
+  },
+  "steps": [
+    {
+      "shot": "sign-in-screen"
+    }
+  ]
+}

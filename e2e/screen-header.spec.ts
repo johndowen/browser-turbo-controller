@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, FRESH_STATE, mainMenu } from "./helpers";
+import { completeSetup, mainMenu } from "./helpers";
 
 const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
