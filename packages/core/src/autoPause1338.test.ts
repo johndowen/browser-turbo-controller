@@ -47,7 +47,7 @@ describe("1338-S1 stopping pedalling for 5 seconds pauses the Ride", () => {
   it("1338-S1 during the Workout, power at 0 W for 5 seconds pauses with 'stopped-pedalling'", () => {
     const { ride, turbo, run, file } = rode();
     expect(ride.state.phase).toBe("riding");
-    turbo.setPower(20);
+    turbo.setPedalling(false);
     run(5);
     expect(ride.state.phase).toBe("riding");
     run(1);
@@ -72,19 +72,20 @@ describe("1338-S1 stopping pedalling for 5 seconds pauses the Ride", () => {
   });
 
   it("1338-S1 a power meter at or below 20 W pauses", () => {
-    const { ride, meter, run } = rode({ meter: true });
-    meter?.setPower(10);
+    const { ride, turbo, meter, run } = rode({ meter: true });
+    meter?.setPower(250);
+    turbo.setPedalling(false);
     run(6);
     expect(ride.state.pauseReason).toBe("stopped-pedalling");
   });
 
   it("1338-S1 a 4-second dip records no pause and the next drop starts a new count", () => {
     const { ride, turbo, run } = rode();
-    turbo.setPower(0);
+    turbo.setPedalling(false);
     run(4);
-    turbo.setPower(150);
+    turbo.setPedalling(true);
     run(1);
-    turbo.setPower(0);
+    turbo.setPedalling(false);
     run(5);
     expect(ride.state.phase).toBe("riding");
     run(1);
@@ -116,10 +117,10 @@ describe("1338-S1 stopping pedalling for 5 seconds pauses the Ride", () => {
 describe("1338-S2 pedalling again resumes only a stopped-pedalling pause", () => {
   it("1338-S2 resumes to riding with one plain resume line", () => {
     const { ride, turbo, run, file } = rode();
-    turbo.setPower(0);
+    turbo.setPedalling(false);
     run(6);
     const before = file.lines().length;
-    turbo.setPower(150);
+    turbo.setPedalling(true);
     run(1);
     expect(ride.state.phase).toBe("riding");
     const added = file.lines().slice(before);
@@ -135,9 +136,9 @@ describe("1338-S2 pedalling again resumes only a stopped-pedalling pause", () =>
   it("1338-S2 in cool-down it returns to cool-down", () => {
     const { ride, turbo, run } = rode();
     run(70);
-    turbo.setPower(0);
+    turbo.setPedalling(false);
     run(6);
-    turbo.setPower(150);
+    turbo.setPedalling(true);
     run(1);
     expect(ride.state.phase).toBe("cooldown");
   });
@@ -153,10 +154,10 @@ describe("1338-S2 pedalling again resumes only a stopped-pedalling pause", () =>
 
   it("1338-S2 a Turbo drop during the pause waits for the Turbo to return", () => {
     const { ride, turbo, run } = rode();
-    turbo.setPower(0);
+    turbo.setPedalling(false);
     run(6);
     turbo.drop();
-    turbo.setPower(150);
+    turbo.setPedalling(true);
     run(3);
     expect(ride.state.phase).toBe("paused");
     turbo.reconnect();

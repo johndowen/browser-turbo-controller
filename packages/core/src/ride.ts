@@ -1094,7 +1094,7 @@ export class Ride {
     const { turbo } = this;
     if (!turbo || this.s.turbo !== "connected") return;
     if (this.s.phase === "waiting") {
-      if ((this.powerReading(turbo).power ?? 0) > PEDAL_THRESHOLD_WATTS)
+      if (this.isPedalling(turbo))
         this.record({ type: "pedal", ts: this.now() });
     } else {
       this.catchUp();
@@ -1108,8 +1108,7 @@ export class Ride {
 
   private autoPause(turbo: Turbo): void {
     const phase = this.s.phase;
-    const pedalling =
-      (this.powerReading(turbo).power ?? 0) > PEDAL_THRESHOLD_WATTS;
+    const pedalling = this.isPedalling(turbo);
     if (phase === "paused") {
       this.lowPowerSince = null;
       if (pedalling && this.s.pauseReason === "stopped-pedalling")
@@ -1127,6 +1126,12 @@ export class Ride {
       this.lowPowerSince = null;
       this.record({ type: "pause", ts: now, reason: "stopped-pedalling" });
     }
+  }
+
+  private isPedalling(turbo: Turbo): boolean {
+    const { cadence } = turbo.reading();
+    if (cadence !== null) return cadence > 0;
+    return (this.powerReading(turbo).power ?? 0) > PEDAL_THRESHOLD_WATTS;
   }
 
   private powerReading(turbo: Turbo): Reading {
