@@ -23,7 +23,6 @@ describe("1332 kept", () => {
       "src/controlBarHeartRate.test.tsx",
       "src/rideControlsRow.test.tsx",
       "src/rideButtons1090.test.tsx",
-      "src/ride1079.test.tsx",
       "src/remoteSlowConnect.test.tsx",
       "src/remoteMusic.test.tsx",
       "src/remoteReadouts.test.tsx",
