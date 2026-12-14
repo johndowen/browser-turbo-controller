@@ -28,6 +28,8 @@ import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import { ANSWER_DB, answerDbName, openAnswerDb } from "./accountCache.js";
+import { onAccountChange } from "./accountIdentity.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
@@ -44,6 +46,7 @@ import {
 } from "./appleMusicLink.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { BottomMenu } from "./BottomMenu.js";
+import { areaFor, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
@@ -310,12 +313,49 @@ export function App() {
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
-    indexedDbLibraryStore()
+    return stopWatching;
+  }, []);
+
+  const [area, setArea] = useState<string | undefined | null>(null);
+  useEffect(() => {
+    if (!accountEnabled()) return setArea(undefined);
+    let live = true;
+    loadAuth().then(
+      (a) => {
+        const u = a.user();
+        if (live) setArea(u ? areaFor(u.id) : undefined);
+      },
+      () => live && setArea(rememberedArea()),
+    );
+    const off = onAccountChange((id) => {
+      if (id !== null) setArea(areaFor(id));
+    });
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (area === null) return;
+    let live = true;
+    setLibrary(null);
+    setRideFiles(null);
+    setScreenRides(null);
+    setInterrupted(null);
+    sync.current = null;
+    rideSync.current = null;
+    void openAnswerDb(
+      queryClient,
+      area === undefined ? ANSWER_DB : answerDbName(area),
+    ).catch(() => undefined);
+    indexedDbLibraryStore(area)
       .then((raw) => {
         const open = () =>
           Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
         const reload = () =>
           open().then((lib) => {
+            if (!live) return;
             setLibrary(lib);
             setDataVersion((v) => v + 1);
           });
@@ -332,13 +372,15 @@ export function App() {
         };
         return open();
       })
-      .then(setLibrary)
+      .then((lib) => live && setLibrary(lib))
       .catch((e: unknown) => setError(message(e)));
-    indexedDbRideFileStore((e) => setWriteError(message(e)))
+    indexedDbRideFileStore((e) => setWriteError(message(e)), area)
       .then(async (store) => {
+        if (!live) return;
         setRideFiles(store);
         const applied = () => setDataVersion((v) => v + 1);
-        const device = await indexedDbDeviceStore<RideUpload>();
+        const device = await indexedDbDeviceStore<RideUpload>(undefined, area);
+        if (!live) return;
         rideSync.current = startRidesSync({
           store,
           device,
@@ -347,11 +389,14 @@ export function App() {
         });
         setScreenRides(rideSync.current.rides);
         rideSync.current.subscribe(applied);
-        setInterrupted(await findInterruptedRide(store));
+        const found = await findInterruptedRide(store);
+        if (live) setInterrupted(found);
       })
       .catch((e: unknown) => setError(message(e)));
-    return stopWatching;
-  }, [queryClient]);
+    return () => {
+      live = false;
+    };
+  }, [queryClient, area]);
 
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load

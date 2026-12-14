@@ -29,6 +29,18 @@ const openDb = (name: string): Promise<IDBDatabase> => {
   return request(req);
 };
 
+let activeDb = ANSWER_DB;
+export const switchAnswerDb = (dbName: string): void => {
+  activeDb = dbName;
+};
+export function followingAnswerPersister(): Persister {
+  return {
+    persistClient: (c) => answerPersister(activeDb).persistClient(c),
+    restoreClient: () => answerPersister(activeDb).restoreClient(),
+    removeClient: () => answerPersister(activeDb).removeClient(),
+  };
+}
+
 export function answerPersister(dbName: string = ANSWER_DB): Persister {
   return {
     persistClient: async (client) => {
@@ -115,6 +127,17 @@ export async function changeAnswerArea(
     Object.assign(q.state, { data: undefined });
   client.clear();
   await restoreAnswers(client, answerDbName(area));
+}
+
+export async function openAnswerDb(
+  client: QueryClient,
+  dbName: string,
+): Promise<void> {
+  switchAnswerDb(dbName);
+  for (const q of client.getQueryCache().getAll())
+    Object.assign(q.state, { data: undefined });
+  client.clear();
+  await restoreAnswers(client, dbName);
 }
 
 const freeze = <T>(value: T): T => {
