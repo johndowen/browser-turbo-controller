@@ -90,13 +90,11 @@ export function SignInGate({ children }: { children: ReactNode }) {
         {state === "out" && auth ? (
           <>
             <p>
-              Browser Turbo Controller turns your trainer and heart-rate strap
-              into a smart-trainer workout: build Workouts, ride them and see
-              your fitness.
+              Turns your trainer into Workouts to ride, and shows your fitness.
             </p>
             <p>
-              Your Rides and settings are kept in your account and in this
-              browser. Nothing is shared with other sites. Sign in to continue.
+              Rides and settings stay in your account and this browser, never
+              shared.
             </p>
             <SignInOptions auth={auth} onSignedIn={check} />
           </>

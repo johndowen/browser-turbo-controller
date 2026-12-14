@@ -1,8 +1,7 @@
 {
+  "signedOut": true,
   "seed": false,
-  "localStorage": {
-    "fake-auth": null
-  },
+  "localStorage": {},
   "steps": [
     {
       "shot": "sign-in-screen"
