@@ -1431,13 +1431,17 @@ function ReconnectDialog({
 }) {
   useBack(onClose);
   return (
-    <Dialog label="Reconnect devices" className="ride-reconnect">
+    <Dialog
+      label="Reconnect devices"
+      className="ride-reconnect"
+      onBackdropClick={onClose}
+    >
+      <Button onClick={onClose}>Close</Button>
       <DevicesScreen
         devices={devices}
         {...(remote ? { remote } : {})}
         known={known}
       />
-      <Button onClick={onClose}>Close</Button>
     </Dialog>
   );
 }
