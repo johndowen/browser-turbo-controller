@@ -46,7 +46,7 @@ import {
 } from "./appleMusicLink.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { BottomMenu } from "./BottomMenu.js";
-import { areaFor, rememberedArea } from "./browserOwner.js";
+import { areaFor, browserOwner, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
@@ -386,6 +386,7 @@ export function App() {
           device,
           onApplied: applied,
           answers: queryClient,
+          account: () => area ?? browserOwner(),
         });
         setScreenRides(rideSync.current.rides);
         rideSync.current.subscribe(applied);

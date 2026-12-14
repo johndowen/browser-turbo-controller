@@ -25,3 +25,5 @@ export const rememberedArea = (): string | undefined => {
   const id = rememberedAccountId();
   return id === null ? undefined : areaFor(id);
 };
+
+export const browserOwner = (): string | null => read();
