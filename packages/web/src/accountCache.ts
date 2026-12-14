@@ -8,6 +8,7 @@ import {
   type Persister,
   persistQueryClientRestore,
 } from "@tanstack/react-query-persist-client";
+import { rememberedAccountId } from "./accountIdentity";
 
 export const ANSWER_DB = "browser-turbo-controller-answers";
 export const answerDbName = (area: string): string => `${ANSWER_DB}@${area}`;
@@ -29,10 +30,16 @@ const openDb = (name: string): Promise<IDBDatabase> => {
   return request(req);
 };
 
-export function answerPersister(dbName: string = ANSWER_DB): Persister {
+const currentAnswerDb = (): string => {
+  const id = rememberedAccountId();
+  return id ? answerDbName(id) : ANSWER_DB;
+};
+
+export function answerPersister(fixedDbName?: string): Persister {
+  const name = () => fixedDbName ?? currentAnswerDb();
   return {
     persistClient: async (client) => {
-      const db = await openDb(dbName);
+      const db = await openDb(name());
       await new Promise<void>((resolve, reject) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).put(client, KEY);
@@ -42,7 +49,7 @@ export function answerPersister(dbName: string = ANSWER_DB): Persister {
       db.close();
     },
     restoreClient: async () => {
-      const db = await openDb(dbName);
+      const db = await openDb(name());
       const found: PersistedClient | undefined = await request(
         db.transaction(STORE).objectStore(STORE).get(KEY),
       );
@@ -52,7 +59,7 @@ export function answerPersister(dbName: string = ANSWER_DB): Persister {
         : found;
     },
     removeClient: async () => {
-      const db = await openDb(dbName);
+      const db = await openDb(name());
       await request(
         db.transaction(STORE, "readwrite").objectStore(STORE).delete(KEY),
       );
@@ -109,12 +116,12 @@ export async function restoreAnswers(
 
 export async function changeAnswerArea(
   client: QueryClient,
-  area: string,
+  area: string | null,
 ): Promise<void> {
   for (const q of client.getQueryCache().getAll())
     Object.assign(q.state, { data: undefined });
   client.clear();
-  await restoreAnswers(client, answerDbName(area));
+  await restoreAnswers(client, area ? answerDbName(area) : ANSWER_DB);
 }
 
 const freeze = <T>(value: T): T => {

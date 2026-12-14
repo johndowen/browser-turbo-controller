@@ -1,5 +1,10 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay, RIDE_UPLOAD_TIMES_KEY, RIDE_UPLOADS_KEY } from "@turbo/core";
+import {
+  type DeviceStore,
+  localDay,
+  RIDE_UPLOAD_TIMES_KEY,
+  RIDE_UPLOADS_KEY,
+} from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -20,11 +25,17 @@ import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
+
 import { downloadRideFile } from "./ridesSync.js";
 
 const DAY = 86_400_000;
 
-export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
+export function AccountCalendar(
+  props: ComponentProps<typeof CalendarView> & {
+    readonly device?: DeviceStore<unknown> | null;
+  },
+) {
+  const { device, ...calendarProps } = props;
   const { token, auth } = useAccountAuth();
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
@@ -32,16 +43,17 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read the uploads when the Calendar refreshes
   useEffect(() => {
-    if (!accountEnabled()) return;
-    void indexedDbDeviceStore<unknown>().then(async (d) => {
+    if (!accountEnabled() || device === null) return;
+    void (async () => {
+      const d = device ?? (await indexedDbDeviceStore<unknown>());
       const [uploads, times] = await Promise.all([
         d.outbox.load(RIDE_UPLOADS_KEY),
         d.outbox.load(RIDE_UPLOAD_TIMES_KEY),
       ]);
       setWaiting(new Set(uploads.map((e) => e.id)));
       setUploadTimes(new Map(times.map((e) => [e.id, e.failures])));
-    });
-  }, [props.refreshKey]);
+    })();
+  }, [props.refreshKey, device]);
   const [from, to] = useMemo(() => {
     const now = Date.now();
     return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
@@ -67,7 +79,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   return (
     <CalendarView
-      {...props}
+      {...calendarProps}
       library={planLibrary}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}

@@ -3,6 +3,7 @@ import {
   AppleMusicAccount,
   devices as buildDevices,
   type DeviceKind,
+  type DeviceStore,
   type Devices,
   findInterruptedRide,
   type InterruptedRide,
@@ -28,6 +29,8 @@ import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
+import { changeAnswerArea } from "./accountCache.js";
+import { onAccountChange, rememberedAccountId } from "./accountIdentity.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
@@ -99,6 +102,7 @@ import {
 import { storageWarning } from "./storageWarning.js";
 import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
+import { takeOver } from "./takeover.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
 import type { View } from "./WorkoutsScreen.js";
@@ -146,6 +150,7 @@ function LoadingScreen({ screen }: { screen: Screen }) {
 export function App() {
   const queryClient = useQueryClient();
   const [storedLibrary, setLibrary] = useState<Library | null>(null);
+  const [area, setArea] = useState<string | null>(() => rememberedAccountId());
   const [who, setWho] = useState<string | null>(null);
   const cachedAccountSettings = useCachedSettings();
   useAccountSettings(
@@ -164,6 +169,7 @@ export function App() {
     [storedLibrary, cachedAccountSettings],
   );
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
+  const [device, setDevice] = useState<DeviceStore<unknown> | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -309,7 +315,51 @@ export function App() {
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
-    indexedDbLibraryStore()
+    return stopWatching;
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    const change = (id: string | null) => {
+      void (async () => {
+        try {
+          if (id !== null) await takeOver(id);
+          await changeAnswerArea(queryClient, id);
+          if (live) setArea(id);
+        } catch (e) {
+          if (live) setError(message(e));
+        }
+      })();
+    };
+    const stop = onAccountChange(change);
+    if (rememberedAccountId() === null && accountEnabled())
+      loadAuth()
+        .then((auth) => {
+          const id = auth.user()?.id ?? null;
+          if (live && id !== null && id === rememberedAccountId()) change(id);
+        })
+        .catch(() => undefined);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, [queryClient]);
+
+  useEffect(() => {
+    let live = true;
+    setLibrary(null);
+    setRideFiles(null);
+    setScreenRides(null);
+    setDevice(null);
+    setInterrupted(null);
+    const ready = area === null ? Promise.resolve() : takeOver(area);
+    const guard =
+      <T,>(fn: (v: T) => void) =>
+      (v: T) => {
+        if (live) fn(v);
+      };
+    ready
+      .then(() => indexedDbLibraryStore(area ?? undefined))
       .then((raw) => {
         const open = () =>
           Library.open(sync.current?.store ?? raw, () => crypto.randomUUID());
@@ -331,13 +381,25 @@ export function App() {
         };
         return open();
       })
-      .then(setLibrary)
-      .catch((e: unknown) => setError(message(e)));
-    indexedDbRideFileStore((e) => setWriteError(message(e)))
+      .then(guard(setLibrary))
+      .catch((e: unknown) => live && setError(message(e)));
+    ready
+      .then(() =>
+        indexedDbRideFileStore(
+          (e) => setWriteError(message(e)),
+          area ?? undefined,
+        ),
+      )
       .then(async (store) => {
+        if (!live) return;
         setRideFiles(store);
         const applied = () => setDataVersion((v) => v + 1);
-        const device = await indexedDbDeviceStore<RideUpload>();
+        const device = await indexedDbDeviceStore<RideUpload>(
+          undefined,
+          area ?? undefined,
+        );
+        if (!live) return;
+        setDevice(device);
         rideSync.current = startRidesSync({
           store,
           device,
@@ -346,11 +408,14 @@ export function App() {
         });
         setScreenRides(rideSync.current.rides);
         rideSync.current.subscribe(applied);
-        setInterrupted(await findInterruptedRide(store));
+        const found = await findInterruptedRide(store);
+        if (live) setInterrupted(found);
       })
-      .catch((e: unknown) => setError(message(e)));
-    return stopWatching;
-  }, [queryClient]);
+      .catch((e: unknown) => live && setError(message(e)));
+    return () => {
+      live = false;
+    };
+  }, [queryClient, area]);
 
   const libraryLoaded = library !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on first load
@@ -641,6 +706,7 @@ export function App() {
               <>
                 {screen === "calendar" && (
                   <AccountCalendar
+                    device={device}
                     rideFiles={screenRides ?? rideFiles}
                     library={library}
                     refreshKey={viewRefreshKey}
