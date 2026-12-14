@@ -65,3 +65,32 @@ describe("1359-S2 the Fitness charts test loops the ranges without today-mark", 
     assert.doesNotMatch(block, /today-mark/);
   });
 });
+
+describe("1359-S3 the other sign-in tests keep their assertions", () => {
+  it("1359-S3 FTP 287, no First-run setup region, cannot be reached and fault lists stay asserted", () => {
+    const sweep = read("e2e/layout-sweep.spec.ts");
+    assert.match(sweep, /287/);
+    assert.match(sweep, /First-run setup/);
+    assert.match(sweep, /cannot be reached/);
+    assert.match(sweep, /layoutFaults\(page\)/);
+    assert.match(sweep, /uxFaults/);
+  });
+});
+
+describe("1359-S4 the Fitness view is unchanged", () => {
+  it("1359-S4 FitnessView still drops next month for a signed-in Rider", () => {
+    assert.match(
+      read("packages/web/src/FitnessView.tsx"),
+      /noForecast=\{signedIn\}/,
+    );
+  });
+});
+
+describe("1359-S5 test:factory keeps the sign-in check file", () => {
+  it("1359-S5 test:factory lists the 1354 check file once", () => {
+    const script = JSON.parse(read("package.json")).scripts["test:factory"];
+    const count =
+      script.split("scripts/checks/e2eSignInScreen1354.test.mjs").length - 1;
+    assert.equal(count, 1);
+  });
+});
