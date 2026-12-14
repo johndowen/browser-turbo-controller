@@ -366,22 +366,3 @@ describe("1334-S4 Reconnect now on the Ride screen", () => {
     },
   );
 });
-
-afterEach(() => {
-  for (const k of [
-    "document",
-    "window",
-    "addEventListener",
-    "removeEventListener",
-    "dispatchEvent",
-    "setInterval",
-    "clearInterval",
-    "localStorage",
-    "matchMedia",
-    "scrollTo",
-    "history",
-    "HTMLIFrameElement",
-    "IS_REACT_ACT_ENVIRONMENT",
-  ])
-    Reflect.deleteProperty(globalThis, k);
-});
