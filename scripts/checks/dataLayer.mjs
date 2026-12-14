@@ -7,7 +7,6 @@ export const DATA_LAYER = [
   "packages/core/src/index.ts",
   "packages/web/src/ridesSync.ts",
   "packages/web/src/storage.ts",
-  "packages/web/src/takeover.ts",
   "packages/web/src/App.tsx",
 ];
 
