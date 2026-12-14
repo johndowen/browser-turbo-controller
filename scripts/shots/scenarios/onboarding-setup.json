@@ -1,4 +1,4 @@
 {
   "seed": false,
-  "steps": [{ "click": "Set me up" }, { "shot": "onboarding-setup" }]
+  "steps": [{ "shot": "onboarding-setup" }]
 }
