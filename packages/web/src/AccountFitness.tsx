@@ -28,7 +28,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   useEffect(() => {
     if (!token || auth === "out") return;
     const to = Date.now();
-    const from = to - 48 * 86_400_000;
+    const from = to - 3650 * 86_400_000;
     token()
       .then((t) =>
         t ? fetchCalendarRange(fetch, t, localDay(from), localDay(to)) : null,

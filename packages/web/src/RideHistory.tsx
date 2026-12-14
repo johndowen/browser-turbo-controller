@@ -12,6 +12,8 @@ import {
   type HeartRateLapStats,
   type Library,
   listRides,
+  type NewBest,
+  newBests,
   type RideFileStore,
   type RideSummary,
 } from "@turbo/core";
@@ -31,6 +33,7 @@ import {
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
+import { loadAllBests } from "./keptBests.js";
 import { openAccountRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
@@ -100,6 +103,23 @@ export function RideHistory({
       setError(shownError(e)),
     );
   }, [rideFiles, refreshKey, version, accountRange]);
+
+  const [bestLines, setBestLines] = useState<ReadonlyMap<string, NewBest[]>>(
+    new Map(),
+  );
+  const ridesKey = (rides ?? []).map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!rides || accountRange) return;
+    loadAllBests({
+      rides,
+      accountRides: [],
+      read: (id) => rideFiles.read(id),
+      download: undefined,
+    }).then(
+      (all) => setBestLines(new Map(all.map((b) => [b.id, newBests(all, b)]))),
+      () => undefined,
+    );
+  }, [ridesKey, rideFiles, accountRange]);
 
   const show = async (id: string) => {
     try {
@@ -175,6 +195,11 @@ export function RideHistory({
                   <td>
                     {r.name}
                     <DuplicateNote ride={r} rides={rides} />
+                    {(bestLines.get(r.id) ?? []).map((b) => (
+                      <p className="history-new-best" key={b.label}>
+                        New best: {b.label}, {b.watts} W
+                      </p>
+                    ))}
                   </td>
                   <td align="right" data-label="Duration">
                     {formatDuration(r.durationSeconds)}
