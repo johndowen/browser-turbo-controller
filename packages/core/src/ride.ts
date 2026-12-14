@@ -28,6 +28,7 @@ import {
 
 export const LOW_DEFAULT_WATTS = 50;
 export const PEDAL_THRESHOLD_WATTS = 20;
+const STOPPED_PEDALLING_MS = 5000;
 export const MAX_INTENSITY_ADJUSTMENT = 25;
 export const MAX_TARGET_WATTS = 32767;
 export const HOLD_SETTLE_SECONDS = 60;
@@ -50,7 +51,11 @@ const SAMPLE_MS = 1000;
 const round = (value: number, places: number) =>
   Math.round(value * 10 ** places) / 10 ** places;
 
-export type PauseReason = "rider" | "turbo-disconnected" | "crash-recovery";
+export type PauseReason =
+  | "rider"
+  | "turbo-disconnected"
+  | "crash-recovery"
+  | "stopped-pedalling";
 
 export type RideEvent =
   | {
@@ -1093,9 +1098,35 @@ export class Ride {
         this.record({ type: "pedal", ts: this.now() });
     } else {
       this.catchUp();
+      this.autoPause(turbo);
       this.holdHeartRate();
     }
     this.applyTarget();
+  }
+
+  private lowPowerSince: number | null = null;
+
+  private autoPause(turbo: Turbo): void {
+    const phase = this.s.phase;
+    const pedalling =
+      (this.powerReading(turbo).power ?? 0) > PEDAL_THRESHOLD_WATTS;
+    if (phase === "paused") {
+      this.lowPowerSince = null;
+      if (pedalling && this.s.pauseReason === "stopped-pedalling")
+        this.record({ type: "resume", ts: this.now() });
+      return;
+    }
+    if (phase !== "riding" && phase !== "cooldown") return;
+    if (pedalling) {
+      this.lowPowerSince = null;
+      return;
+    }
+    const now = this.now();
+    this.lowPowerSince ??= now;
+    if (now - this.lowPowerSince >= STOPPED_PEDALLING_MS) {
+      this.lowPowerSince = null;
+      this.record({ type: "pause", ts: now, reason: "stopped-pedalling" });
+    }
   }
 
   private powerReading(turbo: Turbo): Reading {
