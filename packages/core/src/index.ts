@@ -207,8 +207,13 @@ export * from "./plansModule.js";
 export * from "./planWorkouts.js";
 export * from "./playerMusicProvider.js";
 export {
+  type AllBests,
+  allRideBests,
   BEST_DURATIONS,
   type BestWatts,
+  bestsOfLines,
+  type NewBest,
+  newBests,
   type PowerBest,
   powerBests,
   type RideBests,

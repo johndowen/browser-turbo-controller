@@ -34,7 +34,6 @@ import {
   type StartingForm,
   stepDay,
   storedEfforts,
-  storedRideBests,
   type TrainingBaseline,
   trainingCalendar,
   ZONES,
@@ -52,6 +51,7 @@ import {
   type TestOffer,
 } from "./ftpGoal.js";
 import { Icon } from "./icons.js";
+import { loadAllBests } from "./keptBests.js";
 import { loadBaseline } from "./loadBaseline.js";
 import { AnalysisView } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
@@ -155,7 +155,12 @@ export function FitnessView({
           ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
           today: localDay(Date.now()),
         }).then(setBaseline, () => undefined);
-        storedRideBests(rideFiles, rides).then(setBests, () => undefined);
+        loadAllBests({
+          rides,
+          accountRides: signedIn ? (accountRides ?? []) : [],
+          read: (id) => rideFiles.read(id),
+          download: downloadRide,
+        }).then(setBests, () => undefined);
         storedEfforts(
           rideFiles,
           rides,
@@ -351,10 +356,7 @@ export function FitnessBody({
             </>
           )}
           <PowerBestsCard
-            bests={powerBests(
-              rideBests,
-              series.length < MIN_FITNESS_DAYS ? null : (days[0]?.date ?? null),
-            )}
+            bests={powerBests(rideBests, null)}
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />

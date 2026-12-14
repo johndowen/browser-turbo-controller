@@ -75,3 +75,5 @@ Data a Rider would lose, or see come back wrongly, if the browser wiped `localSt
 2. Connection tokens and music sources (`spotify-sign-in`, `apple-music-sign-in` and the sources): a nuisance only; leave, or let the server hold them.
 
 Nothing is moved by this review.
+
+The kept power bests of every Ride sit in the device store under the records kind `rides.bests` (derived data, never part of a Ride File; if lost, Fitness works them out again from the Rides; not on the server).
