@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, FRESH_STATE, mainMenu } from "./helpers";
+import { completeSetup, mainMenu } from "./helpers";
 
 const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
@@ -22,18 +22,19 @@ test("1005-S1 every main screen has one slim header row with its name and no sub
 });
 
 test.describe("1005-S2 signed out", () => {
-  test.use({ storageState: FRESH_STATE });
-  test("1005-S2 the account icon shows Not signed in and opens Settings", async ({
+  test("1005-S2 a signed-out device shows only the sign-in screen, no account icon", async ({
     page,
   }) => {
-    await completeSetup(page, "200", { fresh: true });
-    await open(page, "Workouts");
-    await page.getByRole("button", { name: "Not signed in" }).click();
+    await page.addInitScript(() => localStorage.setItem("fake-auth", "null"));
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ json: { userId: "fake-user" } }),
+    );
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.locator("header.screen-header")).toHaveCount(0);
     await expect(
-      page.locator("header.screen-header").getByRole("heading", {
-        name: "Settings",
-      }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Not signed in" }),
+    ).toHaveCount(0);
   });
 });
 

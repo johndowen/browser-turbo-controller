@@ -8,6 +8,7 @@ import { answerPersister } from "./accountCache.js";
 import { loadAuth } from "./auth.js";
 import { Catalogue } from "./Catalogue.js";
 import { CrashBoundary, CrashTest } from "./CrashScreen.js";
+import { SignInGate } from "./SignInGate.js";
 import "./tokens.css";
 import "./forms.css";
 import "./focus.css";
@@ -46,7 +47,9 @@ createRoot(root).render(
             client={queryClient}
             persistOptions={{ persister, maxAge: Infinity }}
           >
-            <App />
+            <SignInGate>
+              <App />
+            </SignInGate>
           </PersistQueryClientProvider>
         </BrowserRouter>
       )}

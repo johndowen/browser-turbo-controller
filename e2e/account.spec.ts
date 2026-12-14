@@ -10,11 +10,6 @@ import {
   simulator,
 } from "./helpers";
 
-const openAccount = async (page: import("@playwright/test").Page) => {
-  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
-};
-
 const blockClerk = (page: import("@playwright/test").Page) =>
   page.route(/clerk/i, (route) => route.abort());
 
@@ -32,17 +27,20 @@ test("the app starts and shows its first screen with the sign-in service blocked
   ).toHaveAttribute("aria-current", "page");
 });
 
-test("Account says the sign-in service is unreachable, keeps a way out and fits the width", async ({
+test("the sign-in screen says the sign-in service is unreachable, offers to try again and fits the width", async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.removeItem("fake-auth"));
+  await page.addInitScript(() => {
+    localStorage.removeItem("fake-auth");
+    localStorage.removeItem("session-expiry");
+  });
   await blockClerk(page);
-  await completeSetup(page);
-  await openAccount(page);
+  await page.goto("/");
   await expect(page.getByRole("alert")).toContainText("cannot be reached");
-  expect(await layoutFaults(page), "Account, unreachable").toEqual([]);
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Try again", exact: true }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Sign-in, unreachable").toEqual([]);
 });
 
 for (const condition of [

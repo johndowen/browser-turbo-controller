@@ -1,0 +1,10 @@
+{
+  "signedOut": true,
+  "seed": false,
+  "localStorage": {},
+  "steps": [
+    {
+      "shot": "sign-in-screen"
+    }
+  ]
+}

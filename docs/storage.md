@@ -59,6 +59,7 @@ Database `browser-turbo-controller-device-store`: the device store, holding save
 | `bluetooth-log`             | Bluetooth trail, development builds only                                       | Nothing                              | No                                            |
 | `fake-auth`                 | Fake sign-in, tests and development only                                       | Nothing                              | No                                            |
 | `account-id`                | Id of the last signed-in account                                               | Nothing                              | No                                            |
+| `session-expiry`            | When the signed-in session ends, to sign in offline                            | Nothing                              | No                                            |
 | `turbo.takeover`            | Which account took over the data from before accounts, and whether it finished | The next sign-in may take over again | No                                            |
 | `turbo.ftpGoal`             | The FTP goal and its weekly outline                                            | Goal is gone; Rider sets it again    | No                                            |
 

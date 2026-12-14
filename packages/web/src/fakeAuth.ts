@@ -20,6 +20,7 @@ const read = (): AuthUser | null => {
   }
 };
 
+const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_TTL_MS = 60_000;
 
 export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
@@ -28,12 +29,29 @@ export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
   let current: { value: string; expires: number } | null = null;
   return {
     user: read,
+    sessionExpiry: () => {
+      const raw = localStorage.getItem(FAKE_AUTH_KEY);
+      if (!raw) return null;
+      try {
+        const p: unknown = JSON.parse(raw);
+        const e =
+          typeof p === "object" && p !== null && "expires" in p
+            ? p.expires
+            : null;
+        return typeof e === "number" ? e : clock() + SESSION_MS;
+      } catch {
+        return null;
+      }
+    },
     async signInWithGoogle() {},
     async sendEmailCode() {},
     async verifyEmailCode() {
       localStorage.setItem(
         FAKE_AUTH_KEY,
-        JSON.stringify({ email: "you@example.com" }),
+        JSON.stringify({
+          email: "you@example.com",
+          expires: clock() + SESSION_MS,
+        }),
       );
       announce(read()?.id ?? null);
     },

@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { BLUETOOTH_ARGS, simulateHeartRateStrap } from "./shots/bluetooth.mjs";
 import { installFakeBluetooth } from "./shots/fakeBluetooth.mjs";
 import { pickShard } from "./shots/shard.mjs";
+import { startState } from "./shots/startState.mjs";
 
 const WIDTHS = [390, 1280];
 const HEIGHT = 844;
@@ -162,11 +163,21 @@ async function run(name, scenario, width, base, problems) {
     }
     globalThis.Date = Shifted;
   }, NOW.getTime() - Date.now());
-  if (scenario.localStorage)
-    await page.addInitScript((items) => {
-      for (const [k, v] of Object.entries(items))
-        localStorage.setItem(k, JSON.stringify(v));
-    }, scenario.localStorage);
+  const start = startState(scenario);
+  await page.addInitScript((items) => {
+    for (const [k, v] of Object.entries(items))
+      localStorage.setItem(k, JSON.stringify(v));
+  }, start.localStorage);
+  if (start.api) {
+    await context.route("**/api/me", (r) => r.fulfill({ json: start.api.me }));
+    await context.route("**/api/fitness", (r) =>
+      r.fulfill({ json: start.api.fitness }),
+    );
+    for (const [key, json] of Object.entries(start.api.records))
+      await context.route(`**/api/records-${key}**`, (r) =>
+        r.fulfill({ json }),
+      );
+  }
   if (scenario.refuseStoragePersistence) {
     await page.addInitScript(() => {
       localStorage.removeItem("turbo.storageWarningShown");
