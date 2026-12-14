@@ -78,7 +78,7 @@ it("1079-S4 the controls sit in a bottom bar and every control shows its name", 
   expect(html).toContain("control-bar--bottom");
   expect(html.indexOf("ride-live")).toBeLessThan(html.indexOf("control-bar "));
   expect(css).not.toMatch(/\.control-bar__label\s*\{\s*position:\s*absolute/);
-  for (const name of ["Resume", "−1%", "+1%", "Skip step", "Lap", "Finish"])
+  for (const name of ["Start", "−1%", "+1%", "Skip step", "Lap", "Finish"])
     expect(bar).toContain(name);
 });
 

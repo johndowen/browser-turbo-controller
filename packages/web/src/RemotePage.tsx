@@ -111,6 +111,16 @@ function rideStatusPill(ride: RemoteRideStatus): {
   return { tone: "ok", title: "Riding" };
 }
 
+export function mainAction(ride: RemoteRideStatus): {
+  label: "Start" | "Resume" | "Pause";
+  command: "resume" | "pause";
+  paused: boolean;
+} {
+  if (ride.waiting) return { label: "Start", command: "resume", paused: true };
+  if (ride.paused) return { label: "Resume", command: "resume", paused: true };
+  return { label: "Pause", command: "pause", paused: false };
+}
+
 export function RemotePage({
   secret,
   makeLink,
@@ -250,10 +260,10 @@ export function RemotePage({
           variant="primary"
           className="remote-page__action"
           disabled={reconnecting || ride.over}
-          onClick={() => send(ride.paused ? "resume" : "pause")}
+          onClick={() => send(mainAction(ride).command)}
         >
-          <Icon name={ride.paused ? "play" : "pause"} />
-          {ride.paused ? "Resume" : "Pause"}
+          <Icon name={mainAction(ride).paused ? "play" : "pause"} />
+          {mainAction(ride).label}
         </Button>
         <section
           className="remote-page__row"

@@ -12,6 +12,7 @@ export interface ControlBarProps {
   refocus?: boolean;
   onDock: (dock: Dock) => void;
   paused: boolean;
+  waiting?: boolean;
   over: boolean;
   discardDisabled?: boolean;
   intensity: number;
@@ -28,6 +29,12 @@ export interface ControlBarProps {
   onFinish: () => void;
   onDiscard: () => void;
   extra?: ReactNode;
+}
+
+function primaryLabel(p: Pick<ControlBarProps, "paused" | "waiting">) {
+  if (p.waiting) return "Start";
+  if (p.paused) return "Resume";
+  return "Pause";
 }
 
 export function ControlBar(p: ControlBarProps) {
@@ -83,9 +90,7 @@ export function ControlBar(p: ControlBarProps) {
           onClick={p.onToggle}
         >
           <Icon name={p.paused ? "play" : "pause"} />
-          <span className="control-bar__label">
-            {p.paused ? "Resume" : "Pause"}
-          </span>
+          <span className="control-bar__label">{primaryLabel(p)}</span>
         </Button>
         {typeof p.freeRideWatts === "number" ? (
           <section className="control-bar__free-ride" aria-label="Target power">

@@ -91,6 +91,7 @@ export interface RemoteRideStatus {
   readonly holdSettleSeconds: number;
   readonly readings: RemoteReadings;
   readonly paused: boolean;
+  readonly waiting?: boolean;
   readonly over: boolean;
   readonly adjustment: number;
   readonly lap: number;
@@ -196,6 +197,7 @@ export function remoteStatus(
       holdSettleSeconds: holdSettleSecondsLeft(ride.state),
       readings: liveReadings(ride),
       paused: phase === "paused" || phase === "waiting",
+      waiting: phase === "waiting",
       over: phase === "finished",
       adjustment: ride.state.adjustment,
       lap: ride.state.laps.length,
@@ -331,6 +333,9 @@ export function parseRemoteMessage(text: string): RemoteMessage {
             holdSettleSeconds: numberOrNull(ride.holdSettleSeconds) ?? 0,
             readings: parseReadings(ride.readings),
             paused: ride.paused,
+            ...(typeof ride.waiting === "boolean"
+              ? { waiting: ride.waiting }
+              : {}),
             over: ride.over,
             adjustment: ride.adjustment,
             lap: ride.lap,

@@ -458,14 +458,14 @@ test("the catalogue control bars fit the width", async ({ page }) => {
   expect(await layoutFaults(page), "Catalogue control bars").toEqual([]);
 });
 
-test("the control bar is Resume while waiting, reads −1% and +1%, and keeps Discard in the main row", async ({
+test("the control bar is Start while waiting, reads −1% and +1%, and keeps Discard in the main row", async ({
   page,
 }) => {
   await completeSetup(page);
   await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
   await openSimulatedRide(page);
   const ride = page.getByRole("region", { name: "Ride controls", exact: true });
-  await expect(ride.locator(".btn--primary")).toHaveText("Resume");
+  await expect(ride.locator(".btn--primary")).toHaveText("Start");
   const intensity = ride.getByRole("group", { name: "Intensity" });
   await expect(intensity.getByRole("button").first()).toHaveText("−1%");
   await expect(intensity.getByRole("button").last()).toHaveText("+1%");
