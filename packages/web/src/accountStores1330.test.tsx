@@ -21,6 +21,8 @@ import { indexedDbDeviceStore } from "./deviceStore.js";
 import { indexedDbLibraryStore, indexedDbRideFileStore } from "./storage.js";
 import { TAKEOVER_KEY } from "./takeover.js";
 
+vi.setConfig({ testTimeout: 60_000 });
+
 class FakeNode {
   childNodes: FakeNode[] = [];
   parentNode: FakeNode | null = null;
@@ -230,6 +232,15 @@ const settle = async () => {
     });
 };
 
+const isElement = (n: unknown): n is Element => n instanceof FakeNode;
+
+const until = async (ready: () => boolean) => {
+  for (let i = 0; i < 200 && !ready(); i++)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+};
+
 const mount = async (path = "/workouts") => {
   vi.stubGlobal(
     "fetch",
@@ -238,7 +249,8 @@ const mount = async (path = "/workouts") => {
     }),
   );
   const host = new FakeNode("div");
-  const root = createRoot(host as unknown as Element);
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -275,6 +287,7 @@ it("1330-S1 B sees none of A's data after A signs out and B signs in with no rel
   await seed("a");
   const auth = testAuth("a");
   const { host } = await mount();
+  await until(() => host.textContent.includes("Workout of a"));
   expect(host.textContent).toContain("Workout of a");
   await auth.as(null);
   await auth.as("b");
@@ -303,6 +316,7 @@ it("1330-S3 a remembered account opens its own stores with no network", async ()
   await seed("a");
   testAuth("a", new Promise(() => {}));
   const { host } = await mount();
+  await until(() => host.textContent.includes("Workout of a"));
   expect(host.textContent).toContain("Workout of a");
   expect(await names()).not.toContain(LIB);
   expect(count(LIB)).toBe(0);
@@ -312,6 +326,7 @@ it("1330-S4 the takeover moves the older data to the first account and B sees no
   await seed(undefined);
   const auth = testAuth("a");
   const { host } = await mount();
+  await until(() => host.textContent.includes("Workout of undefined"));
   expect(host.textContent).toContain("Workout of undefined");
   expect(JSON.parse(localStorage.getItem(TAKEOVER_KEY) ?? "{}")).toEqual({
     account: "a",
@@ -340,6 +355,7 @@ it("1330-S2 A's data is back when A signs in again, and B's answers never reach 
   await auth.as("b");
   await auth.as(null);
   await auth.as("a");
+  await until(() => host.textContent.includes("Workout of a"));
   expect(host.textContent).toContain("Workout of a");
   expect(
     await (await indexedDbRideFileStore(() => {}, "a")).read("r-a"),

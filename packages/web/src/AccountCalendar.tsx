@@ -25,7 +25,6 @@ import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
-
 import { downloadRideFile } from "./ridesSync.js";
 
 const DAY = 86_400_000;

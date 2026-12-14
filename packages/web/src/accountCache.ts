@@ -8,7 +8,7 @@ import {
   type Persister,
   persistQueryClientRestore,
 } from "@tanstack/react-query-persist-client";
-import { rememberedAccountId } from "./accountIdentity";
+import { rememberedAccountId } from "./accountIdentity.js";
 
 export const ANSWER_DB = "browser-turbo-controller-answers";
 export const answerDbName = (area: string): string => `${ANSWER_DB}@${area}`;
