@@ -6,6 +6,7 @@ import {
   applyRemoteCommand,
   connectedMusicService,
   connectOnly,
+  type DeviceKind,
   type Devices,
   encodeRemoteStatus,
   encodeUpdateNeeded,
@@ -21,6 +22,7 @@ import {
   holdCeilingText,
   holdSettleSecondsLeft,
   holdSettlingText,
+  type KnownDevice,
   lapPosition,
   lapTable,
   liveStats,
@@ -88,7 +90,8 @@ import { formatClock } from "./format.js";
 import { STOPPED_PEDALLING_GAP_LABEL } from "./pauseLabels.js";
 import "./ride.css";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
-import { Button, Notice, StatusPill } from "./components.js";
+import { Button, Dialog, Notice, StatusPill } from "./components.js";
+import { DevicesScreen } from "./DevicesScreen.js";
 import { heartRateScale } from "./dial.js";
 import { heartRateDialZone } from "./heartRateZone.js";
 import { Icon } from "./icons.js";
@@ -206,6 +209,7 @@ export interface RideScreenProps {
   readonly rideFiles: RideFileStore;
   readonly devices: Devices;
   readonly onOpenDevices: () => void;
+  readonly known?: (kind: DeviceKind) => readonly KnownDevice[];
   readonly remote?: RemoteHost;
   readonly spotify?: SpotifyAccount;
   readonly musicSources?: MusicSourceStore;
@@ -226,6 +230,7 @@ export function RideScreen({
   rideFiles,
   devices,
   onOpenDevices,
+  known,
   remote,
   spotify,
   musicSources,
@@ -718,6 +723,13 @@ export function RideScreen({
     adoptConnectedTurbo(ride, devices);
   const state = ride?.state;
   const over = !state || discarded || state.phase === "finished";
+  const [reconnecting, setReconnecting] = useState(false);
+  const strapBackInDialog =
+    reconnecting && state?.heartRate === "dropped" && !!strapToPair?.connected;
+  useEffect(() => {
+    if (strapBackInDialog && ride && strapToPair)
+      ride.pairHeartRateStrap(strapToPair);
+  }, [strapBackInDialog, ride, strapToPair]);
   const phase = !state || discarded ? null : state.phase;
   useScrollToTop(ride ? "ride" : "pre-ride");
   const [wakeLockProblem, setWakeLockProblem] = useState<string | null>(null);
@@ -842,35 +854,18 @@ export function RideScreen({
         }}
         onDiscard={() => void discard()}
         extra={
-          <>
-            {state && !over && state.turbo === "dropped" && turbo.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Turbo paired. It holds the low default until you Resume.",
-                    ride.pairTurbo(turbo),
-                  )
-                }
-              >
-                Pair Turbo
-              </Button>
-            ) : null}
-            {state &&
-            !over &&
-            state.heartRate === "dropped" &&
-            strapToPair?.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Heart-rate strap paired",
-                    ride.pairHeartRateStrap(strapToPair),
-                  )
-                }
-              >
-                Pair heart-rate strap
-              </Button>
-            ) : null}
-          </>
+          state && !over && state.turbo === "dropped" && turbo.connected ? (
+            <Button
+              onClick={() =>
+                act(
+                  "Turbo paired. It holds the low default until you Resume.",
+                  ride.pairTurbo(turbo),
+                )
+              }
+            >
+              Pair Turbo
+            </Button>
+          ) : null
         }
       />
     ) : null;
@@ -960,9 +955,16 @@ export function RideScreen({
             Remote connected
           </StatusPill>
         ) : remote?.secret() && remoteWasConnected.current ? (
-          <StatusPill tone="idle" className="ride-remote">
-            Remote disconnected
-          </StatusPill>
+          <>
+            <StatusPill tone="idle" className="ride-remote">
+              Remote disconnected
+            </StatusPill>
+            {over ? null : (
+              <Button compact onClick={() => setReconnecting(true)}>
+                Reconnect
+              </Button>
+            )}
+          </>
         ) : remote && !remote.secret() ? (
           <Button compact className="ride-remote" onClick={onOpenDevices}>
             Pair a Remote
@@ -1000,7 +1002,12 @@ export function RideScreen({
           </Notice>
         ) : null}
         {state && !over && state.heartRate === "dropped" ? (
-          <Notice tone="problem">
+          <Notice
+            tone="problem"
+            action={
+              <Button onClick={() => setReconnecting(true)}>Reconnect</Button>
+            }
+          >
             The heart-rate strap disconnected. Pair it again, or carry on
             without heart rate.
           </Notice>
@@ -1014,6 +1021,14 @@ export function RideScreen({
           </Notice>
         ) : null}
       </div>
+      {reconnecting && !over ? (
+        <ReconnectDialog
+          devices={devices}
+          remote={remote}
+          known={known ?? noKnown}
+          onClose={() => setReconnecting(false)}
+        />
+      ) : null}
       <div
         className={`ride-toast ride-toast--${dock === "top" ? "bottom" : "top"}`}
         role="status"
@@ -1399,4 +1414,34 @@ function musicStopReason(state: {
   message?: string;
 }): string {
   return state.message ?? STOP_REASONS[state.reason];
+}
+
+const noKnown = (): readonly KnownDevice[] => [];
+
+function ReconnectDialog({
+  devices,
+  remote,
+  known,
+  onClose,
+}: {
+  devices: Devices;
+  remote: RemoteHost | undefined;
+  known: (kind: DeviceKind) => readonly KnownDevice[];
+  onClose: () => void;
+}) {
+  useBack(onClose);
+  return (
+    <Dialog
+      label="Reconnect devices"
+      className="ride-reconnect"
+      onBackdropClick={onClose}
+    >
+      <Button onClick={onClose}>Close</Button>
+      <DevicesScreen
+        devices={devices}
+        {...(remote ? { remote } : {})}
+        known={known}
+      />
+    </Dialog>
+  );
 }
