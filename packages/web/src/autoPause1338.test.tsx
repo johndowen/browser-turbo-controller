@@ -33,7 +33,7 @@ function paused() {
   sim.turbo.setPedalling(true);
   sim.turbo.setPower(150);
   run(2);
-  sim.turbo.setPower(0);
+  sim.turbo.setPedalling(false);
   run(6);
   const html = () => {
     vi.stubGlobal("document", {

@@ -92,14 +92,11 @@ describe("starting a Ride", () => {
     ]);
   });
 
-  it("starts the Workout clock when the Rider pedals above the threshold", () => {
+  it("pedalling with cadence above 0 starts the Ride at once", () => {
     const { result, turbo, run, file } = setup();
     if (!result.ok) throw new Error(result.message);
     turbo.setPedalling(true);
     turbo.setPower(5);
-    run(3);
-    expect(result.ride.state.phase).toBe("waiting");
-    turbo.setPower(null);
     run(1);
     expect(result.ride.state.phase).toBe("riding");
     expect(types(file.lines())).toEqual(["ride-start", "pedal"]);
