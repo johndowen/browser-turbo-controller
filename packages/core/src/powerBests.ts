@@ -115,3 +115,73 @@ export function powerBests(
     return { seconds, label, best };
   });
 }
+
+export function bestsOfLines(
+  summary: { id: string; startedAt: number; outdoor: boolean },
+  lines: readonly string[],
+): RideBests | null {
+  const outdoor =
+    isOutdoorRideId(summary.id) || readOutdoorRide(lines) !== null;
+  const samples = powerSamples(
+    outdoor ? `outdoor:${summary.id}` : summary.id,
+    lines,
+  );
+  return samples
+    ? {
+        id: summary.id,
+        startedAt: summary.startedAt,
+        bests: rideBests(samples),
+        outdoor: outdoor || summary.outdoor,
+      }
+    : null;
+}
+
+export interface AllBests {
+  readonly bests: RideBests[];
+  readonly kept: RideBests[];
+}
+
+export async function allRideBests(input: {
+  rides: readonly { id: string; startedAt: number; outdoor: boolean }[];
+  kept: readonly RideBests[];
+  read: (id: string) => Promise<readonly string[] | null>;
+}): Promise<AllBests> {
+  const held = new Map(input.kept.map((k) => [k.id, k]));
+  const bests: RideBests[] = [];
+  for (const r of input.rides) {
+    const known = held.get(r.id);
+    if (known) {
+      bests.push(known);
+      continue;
+    }
+    try {
+      const lines = await input.read(r.id);
+      const found = lines ? bestsOfLines(r, lines) : null;
+      if (found) bests.push(found);
+    } catch {}
+  }
+  return { bests, kept: bests };
+}
+
+export interface NewBest {
+  readonly label: string;
+  readonly watts: number;
+}
+
+export function newBests(
+  all: readonly RideBests[],
+  ride: RideBests,
+): NewBest[] {
+  const before = all.filter(
+    (r) => r.id !== ride.id && r.startedAt <= ride.startedAt,
+  );
+  return BEST_DURATIONS.flatMap(({ label }, k) => {
+    const watts = ride.bests[k];
+    if (watts === null || watts === undefined) return [];
+    const top = Math.max(
+      Number.NEGATIVE_INFINITY,
+      ...before.map((r) => r.bests[k] ?? Number.NEGATIVE_INFINITY),
+    );
+    return watts > top ? [{ label, watts: Math.round(watts) }] : [];
+  });
+}
