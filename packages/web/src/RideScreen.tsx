@@ -251,6 +251,7 @@ export function RideScreen({
   );
   const strapToPair = rideStrap(realStrap, useSimulated, sim.strap);
   const [discarded, setDiscarded] = useState(false);
+  const [notYetAt, setNotYetAt] = useState<number | null>(null);
   const audioBlocked = useSyncExternalStore(
     spotifyAudio.subscribe,
     spotifyAudio.blocked,
@@ -775,7 +776,18 @@ export function RideScreen({
     );
   }
 
+  const reportFinished = (finishing: Ride, result: ActionResult) => {
+    act("Ride saved", result);
+    if (result.ok) onFinished?.(finishing.id);
+  };
   const paused = state?.phase === "paused" || state?.phase === "waiting";
+  const askFinish =
+    !!state &&
+    !over &&
+    state.phase === "paused" &&
+    state.pauseReason === "stopped-pedalling" &&
+    state.workoutSeconds >= state.plan.durationSeconds &&
+    notYetAt !== state.pauses.length;
   const simulator = realTurbo ? null : (
     <Simulator
       sim={sim}
@@ -825,9 +837,7 @@ export function RideScreen({
         onLap={() => act("Lap added", ride.lap())}
         onFinish={() => {
           void finishAfterAsking(ride).then((result) => {
-            if (!result) return;
-            act("Ride saved", result);
-            if (result.ok) onFinished?.(ride.id);
+            if (result) reportFinished(ride, result);
           });
         }}
         onDiscard={() => void discard()}
@@ -968,6 +978,22 @@ export function RideScreen({
           </Notice>
         ) : null}
         {wakeLockProblem ? <Notice>{wakeLockProblem}</Notice> : null}
+        {askFinish && ride && state ? (
+          <Notice
+            action={
+              <>
+                <Button onClick={() => reportFinished(ride, ride.finish())}>
+                  Finish Ride
+                </Button>
+                <Button onClick={() => setNotYetAt(state.pauses.length)}>
+                  Not yet
+                </Button>
+              </>
+            }
+          >
+            Workout complete. Finish the Ride?
+          </Notice>
+        ) : null}
         {state && !over && state.turbo === "dropped" ? (
           <Notice tone="problem">
             The Turbo disconnected. Reconnect it, then press Resume.
