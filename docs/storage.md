@@ -33,36 +33,36 @@ Database `browser-turbo-controller-device-store`: the device store, holding save
 
 ## localStorage
 
-| Key                         | Holds                                                                       | If lost                                 | On the server                                 |
-| --------------------------- | --------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------- |
-| `spotify-sign-in`           | Spotify sign-in tokens                                                      | Rider signs in to Spotify again         | Synced as a connection setting when signed in |
-| `spotify-music-sources`     | Chosen playlists per genre and tier                                         | Rider picks again                       | Yes (account Settings read)                   |
-| `music-genre`               | Chosen genre, or off                                                        | Rider picks again                       | No                                            |
-| `apple-music-sign-in`       | Apple Music user token                                                      | Rider signs in again                    | Synced as a connection setting when signed in |
-| `apple-music-sources`       | Chosen Apple Music playlists                                                | Rider picks again                       | Yes (account Settings read)                   |
-| `browser-owner`             | The first Rider to sign in, who owns the stores without an id in their name | The next Rider to sign in becomes owner | No                                            |
-| `known-devices`             | Bluetooth devices seen before                                               | Rider pairs again                       | No                                            |
-| `remote-pairing`            | Pairing host details for the Remote                                         | Pair again                              | No                                            |
-| `remote-pairing-confirmed`  | That the pairing was confirmed                                              | Confirm again                           | No                                            |
-| `remote-paired-host`        | The paired host on the Remote                                               | Pair again                              | No                                            |
-| `turbo-theme`               | Light or dark choice                                                        | Back to default                         | No                                            |
-| `turbo-energy-unit`         | kJ or calories                                                              | Back to default                         | No                                            |
-| `turbo-distance-view`       | Speed or Distance on the Ride screen                                        | Back to default                         | No                                            |
-| `turbo-step-countdown`      | Step countdown on or off                                                    | Back to default                         | No                                            |
-| `turbo-timer-size`          | Old Timer size, removed at start-up                                         | Gone after the first start              | No                                            |
-| `turbo-text-size`           | Text size (Standard, Large, Largest)                                        | Back to default                         | No                                            |
-| `turbo-coach`               | Coach settings                                                              | Back to default                         | No                                            |
-| `turbo-coach-log`           | Recent Coach messages                                                       | Log empties                             | No                                            |
-| `turbo-ride-controls-dock`  | Ride controls at top or bottom                                              | Back to default                         | No                                            |
-| `sidebar-collapsed`         | Whether the sidebar is collapsed                                            | Back to default                         | No                                            |
-| `turbo.crashReports`        | Whether crash reports are off                                               | Reports go back on                      | No                                            |
-| `turbo.storageWarningShown` | That the storage warning was shown                                          | Warning shows again                     | No                                            |
-| `bluetooth-log`             | Bluetooth trail, development builds only                                    | Nothing                                 | No                                            |
-| `fake-auth`                 | Fake sign-in, tests and development only                                    | Nothing                                 | No                                            |
-| `account-id`                | Id of the last signed-in account                                            | Nothing                                 | No                                            |
-| `session-expiry`            | When the signed-in session ends, to sign in offline                         | Nothing                                 | No                                            |
-| `turbo.takeover`            | Which account took over the data from before accounts, and whether it finished | The next sign-in may take over again | No                                            |
-| `turbo.ftpGoal`             | The FTP goal and its weekly outline                                         | Goal is gone; Rider sets it again       | No                                            |
+| Key                         | Holds                                                                          | If lost                                 | On the server                                 |
+| --------------------------- | ------------------------------------------------------------------------------ | --------------------------------------- | --------------------------------------------- |
+| `spotify-sign-in`           | Spotify sign-in tokens                                                         | Rider signs in to Spotify again         | Synced as a connection setting when signed in |
+| `spotify-music-sources`     | Chosen playlists per genre and tier                                            | Rider picks again                       | Yes (account Settings read)                   |
+| `music-genre`               | Chosen genre, or off                                                           | Rider picks again                       | No                                            |
+| `apple-music-sign-in`       | Apple Music user token                                                         | Rider signs in again                    | Synced as a connection setting when signed in |
+| `apple-music-sources`       | Chosen Apple Music playlists                                                   | Rider picks again                       | Yes (account Settings read)                   |
+| `browser-owner`             | The first Rider to sign in, who owns the stores without an id in their name    | The next Rider to sign in becomes owner | No                                            |
+| `known-devices`             | Bluetooth devices seen before                                                  | Rider pairs again                       | No                                            |
+| `remote-pairing`            | Pairing host details for the Remote                                            | Pair again                              | No                                            |
+| `remote-pairing-confirmed`  | That the pairing was confirmed                                                 | Confirm again                           | No                                            |
+| `remote-paired-host`        | The paired host on the Remote                                                  | Pair again                              | No                                            |
+| `turbo-theme`               | Light or dark choice                                                           | Back to default                         | No                                            |
+| `turbo-energy-unit`         | kJ or calories                                                                 | Back to default                         | No                                            |
+| `turbo-distance-view`       | Speed or Distance on the Ride screen                                           | Back to default                         | No                                            |
+| `turbo-step-countdown`      | Step countdown on or off                                                       | Back to default                         | No                                            |
+| `turbo-timer-size`          | Old Timer size, removed at start-up                                            | Gone after the first start              | No                                            |
+| `turbo-text-size`           | Text size (Standard, Large, Largest)                                           | Back to default                         | No                                            |
+| `turbo-coach`               | Coach settings                                                                 | Back to default                         | No                                            |
+| `turbo-coach-log`           | Recent Coach messages                                                          | Log empties                             | No                                            |
+| `turbo-ride-controls-dock`  | Ride controls at top or bottom                                                 | Back to default                         | No                                            |
+| `sidebar-collapsed`         | Whether the sidebar is collapsed                                               | Back to default                         | No                                            |
+| `turbo.crashReports`        | Whether crash reports are off                                                  | Reports go back on                      | No                                            |
+| `turbo.storageWarningShown` | That the storage warning was shown                                             | Warning shows again                     | No                                            |
+| `bluetooth-log`             | Bluetooth trail, development builds only                                       | Nothing                                 | No                                            |
+| `fake-auth`                 | Fake sign-in, tests and development only                                       | Nothing                                 | No                                            |
+| `account-id`                | Id of the last signed-in account                                               | Nothing                                 | No                                            |
+| `session-expiry`            | When the signed-in session ends, to sign in offline                            | Nothing                                 | No                                            |
+| `turbo.takeover`            | Which account took over the data from before accounts, and whether it finished | The next sign-in may take over again    | No                                            |
+| `turbo.ftpGoal`             | The FTP goal and its weekly outline                                            | Goal is gone; Rider sets it again       | No                                            |
 
 ## sessionStorage
 
