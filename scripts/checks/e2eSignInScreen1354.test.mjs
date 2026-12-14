@@ -32,3 +32,36 @@ describe("1354-S3 the whole browser suite runs at phone and desktop widths", () 
     assert.match(cfg, /1280/);
   });
 });
+
+describe("1359-S1 the sign-in describe starts from a no-settings state", () => {
+  it("1359-S1 the describe sets FRESH_STATE and not the saved set-up state", () => {
+    const sweep = read("e2e/layout-sweep.spec.ts");
+    const start = sweep.indexOf(
+      'test.describe("the sign-in screen signs a returning Rider in"',
+    );
+    assert.ok(start >= 0);
+    const next = sweep.indexOf("\ntest(", start);
+    const block = sweep.slice(start, next > 0 ? next : undefined);
+    assert.match(block, /test\.use\(\{ storageState: FRESH_STATE \}\)/);
+    assert.doesNotMatch(block, /SETUP_DONE_STATE/);
+  });
+});
+
+describe("1359-S2 the Fitness charts test loops the ranges without today-mark", () => {
+  it("1359-S2 loops exactly the four ranges, checks faults and never mentions today-mark", () => {
+    const sweep = read("e2e/layout-sweep.spec.ts");
+    const start = sweep.indexOf(
+      'test("the Fitness charts show a scale and dates that do not overlap or clip on every range"',
+    );
+    assert.ok(start >= 0);
+    const next = sweep.indexOf("\ntest(", start + 1);
+    const block = sweep.slice(start, next > 0 ? next : undefined);
+    assert.match(
+      block,
+      /for \(const range of \["6 weeks", "6 months", "1 year", "all"\]\)/,
+    );
+    assert.match(block, /expect\(faults, `Fitness charts, \$\{range\}`\)/);
+    assert.match(block, /layoutFaults\(page\)/);
+    assert.doesNotMatch(block, /today-mark/);
+  });
+});

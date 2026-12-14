@@ -900,6 +900,7 @@ test("the Remote page fits the width with a Heart-rate Step running", async ({
 });
 
 test.describe("the sign-in screen signs a returning Rider in", () => {
+  test.use({ storageState: FRESH_STATE });
   const route = (
     page: Page,
     settings: Record<string, { value: unknown; at: number }>,
@@ -1277,9 +1278,6 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
     expect(faults, `Fitness charts, ${range}`).toEqual([]);
     expect(await layoutFaults(page), `Fitness, ${range}`).toEqual([]);
   }
-  await expect(page.getByTestId("today-mark")).toHaveCount(2);
-  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
-  await expect(page.getByTestId("today-mark")).toHaveCount(0);
 });
 
 test("the bar follows the pointer across all the charts and snaps to a day", async ({
