@@ -242,9 +242,9 @@ export function RideScreen({
   const [ride, setRide] = useState<Ride | null>(
     source.kind === "recovered" ? source.ride : null,
   );
-  const realTurbo = devices.turbo;
+  const realTurbo = devices.turbo ? devices.device("turbo") : null;
   const turbo: Turbo = realTurbo ?? sim.turbo;
-  const realStrap = devices.strap;
+  const realStrap = devices.strap ? devices.device("strap") : null;
   const powerMeter = devices.meter;
   const [useSimulated, setUseSimulated] = useState(
     source.kind === "new" && source.simulated === true,
@@ -841,37 +841,6 @@ export function RideScreen({
           });
         }}
         onDiscard={() => void discard()}
-        extra={
-          <>
-            {state && !over && state.turbo === "dropped" && turbo.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Turbo paired. It holds the low default until you Resume.",
-                    ride.pairTurbo(turbo),
-                  )
-                }
-              >
-                Pair Turbo
-              </Button>
-            ) : null}
-            {state &&
-            !over &&
-            state.heartRate === "dropped" &&
-            strapToPair?.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Heart-rate strap paired",
-                    ride.pairHeartRateStrap(strapToPair),
-                  )
-                }
-              >
-                Pair heart-rate strap
-              </Button>
-            ) : null}
-          </>
-        }
       />
     ) : null;
 
@@ -995,14 +964,31 @@ export function RideScreen({
           </Notice>
         ) : null}
         {state && !over && state.turbo === "dropped" ? (
-          <Notice tone="problem">
-            The Turbo disconnected. Reconnect it, then press Resume.
+          <Notice
+            tone="problem"
+            action={
+              <Button onClick={() => devices.reconnect("turbo")}>
+                Reconnect now
+              </Button>
+            }
+          >
+            {turbo.retrying
+              ? "Reconnecting…"
+              : "The Turbo is lost. Wake it by spinning the pedals, then press Reconnect now."}
           </Notice>
         ) : null}
         {state && !over && state.heartRate === "dropped" ? (
-          <Notice tone="problem">
-            The heart-rate strap disconnected. Pair it again, or carry on
-            without heart rate.
+          <Notice
+            tone="problem"
+            action={
+              <Button onClick={() => devices.reconnect("strap")}>
+                Reconnect now
+              </Button>
+            }
+          >
+            {strapToPair?.retrying
+              ? "Reconnecting…"
+              : "The heart-rate strap is lost. Put it on, then press Reconnect now, or carry on without heart rate."}
           </Notice>
         ) : null}
         {message?.bad ? (

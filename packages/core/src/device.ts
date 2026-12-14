@@ -7,6 +7,7 @@ export interface Reading {
 export interface Device {
   readonly name: string;
   readonly connected: boolean;
+  readonly retrying?: boolean;
   reading(): Reading;
   onConnectionChange(listener: (connected: boolean) => void): () => void;
 }
@@ -59,6 +60,9 @@ export function simulatedTurbo(
     get connected() {
       return connection.connected;
     },
+    get retrying() {
+      return !connection.connected;
+    },
     get commands() {
       return commands;
     },
@@ -106,6 +110,9 @@ export function simulatedHeartRateStrap(bpm = 120): SimulatedHeartRateStrap {
     get connected() {
       return connection.connected;
     },
+    get retrying() {
+      return !connection.connected;
+    },
     reading: () =>
       connection.connected
         ? { power: null, cadence: null, heartRate }
@@ -132,6 +139,9 @@ export function simulatedPowerMeter(watts = 0): SimulatedPowerMeter {
     name: "Simulated power meter",
     get connected() {
       return connection.connected;
+    },
+    get retrying() {
+      return !connection.connected;
     },
     reading: () =>
       connection.connected

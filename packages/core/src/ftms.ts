@@ -83,6 +83,7 @@ export async function connectFtmsTurbo(
   const listeners = new Set<(connected: boolean) => void>();
   let connected = true;
   let closed = false;
+  let retrying = false;
   let latest: Reading | null = null;
   let queue: Promise<void> = Promise.resolve();
 
@@ -116,6 +117,14 @@ export async function connectFtmsTurbo(
     });
 
   const reconnect = async () => {
+    retrying = true;
+    try {
+      await retryLoop();
+    } finally {
+      retrying = false;
+    }
+  };
+  const retryLoop = async () => {
     for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
       try {
         if (await link.reconnect()) {
@@ -154,6 +163,9 @@ export async function connectFtmsTurbo(
     name: link.name,
     get connected() {
       return connected;
+    },
+    get retrying() {
+      return retrying;
     },
     reading: () =>
       (connected && latest) || { power: null, cadence: null, heartRate: null },

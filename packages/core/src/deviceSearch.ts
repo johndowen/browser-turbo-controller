@@ -179,7 +179,9 @@ export function deviceSearch(ports: {
       (d) => !pausedIds.has(d.id) && !(permittedIds && !permittedIds.has(d.id)),
     );
   const standAside = (kind: DeviceKind) =>
-    manualPairs > 0 || devices.state(kind) === "connected";
+    manualPairs > 0 ||
+    devices.state(kind) === "connected" ||
+    (kind === "turbo" ? devices.turbo : devices[kind])?.retrying === true;
 
   const findKind = async (kind: DeviceKind, ids: ReadonlySet<string>) => {
     if (standAside(kind)) return;

@@ -54,6 +54,7 @@ async function connectSensor(
   const listeners = new Set<(connected: boolean) => void>();
   let connected = true;
   let closed = false;
+  let retrying = false;
   let latest: Reading | null = null;
 
   const setConnected = (value: boolean) => {
@@ -70,6 +71,14 @@ async function connectSensor(
     });
 
   const reconnect = async () => {
+    retrying = true;
+    try {
+      await retryLoop();
+    } finally {
+      retrying = false;
+    }
+  };
+  const retryLoop = async () => {
     for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
       try {
         if (await link.reconnect()) {
@@ -93,6 +102,9 @@ async function connectSensor(
     name: link.name,
     get connected() {
       return connected;
+    },
+    get retrying() {
+      return retrying;
     },
     reading: () => (connected && latest) || NOTHING,
     onConnectionChange(listener) {

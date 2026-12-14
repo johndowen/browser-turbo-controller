@@ -2,8 +2,15 @@ import type { Devices, Ride, RideState } from "@turbo/core";
 
 export function adoptConnectedTurbo(
   ride: Ride,
-  devices: Pick<Devices, "turbo">,
+  devices: Pick<Devices, "turbo"> & Partial<Pick<Devices, "strap">>,
 ): void {
+  const strap = devices.strap;
+  if (
+    strap?.connected &&
+    ride.state.pauseReason === "crash-recovery" &&
+    ride.state.heartRate === "dropped"
+  )
+    ride.pairHeartRateStrap(strap);
   const turbo = devices.turbo;
   if (!turbo?.connected) return;
   if (
