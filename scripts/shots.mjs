@@ -249,6 +249,30 @@ async function run(name, scenario, width, base, problems) {
       await simulateHeartRateStrap(browser, page);
     await page.goto(base + (scenario.start ?? ""));
     if (scenario.seed !== false) await seed(page);
+    if (scenario.waitingRide) {
+      await page.evaluate(
+        () =>
+          new Promise((resolve, reject) => {
+            const open = indexedDB.open(
+              "browser-turbo-controller-device-store",
+              1,
+            );
+            open.onupgradeneeded = () =>
+              open.result.createObjectStore("entries");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const tx = open.result.transaction("entries", "readwrite");
+              tx.objectStore("entries").put(
+                [{ id: "shots-waiting-ride" }],
+                "outbox:rides.uploads",
+              );
+              tx.oncomplete = () => resolve(undefined);
+              tx.onerror = () => reject(tx.error);
+            };
+          }),
+      );
+      await page.reload();
+    }
     await page.waitForLoadState("networkidle");
     for (const step of scenario.steps) {
       if (step.click !== undefined) {

@@ -1,7 +1,7 @@
 const SHOWN_KEY = "turbo.storageWarningShown";
 
 export const STORAGE_WARNING_MESSAGE =
-  "This browser may not keep your data: saved Rides can vanish and deleted Rides can return. Download your Rides now and then; your account keeps a copy of your Rides.";
+  "Rides waiting to upload are kept only on this browser until they upload. They upload by themselves when the connection returns.";
 
 export interface StorageWarningEnv {
   storage?: {
@@ -9,6 +9,7 @@ export interface StorageWarningEnv {
     persist?: () => Promise<boolean>;
     estimate?: () => Promise<{ quota?: number }>;
   };
+  waiting: readonly string[];
   memory: {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
@@ -40,18 +41,36 @@ async function privateMode(
   }
 }
 
+const readWarned = (env: StorageWarningEnv): Set<string> => {
+  try {
+    const parsed: unknown = JSON.parse(env.memory.getItem(SHOWN_KEY) ?? "[]");
+    return new Set(
+      Array.isArray(parsed)
+        ? parsed.filter((x): x is string => typeof x === "string")
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+};
+
+const rememberWarned = (env: StorageWarningEnv, ids: string[]): void => {
+  try {
+    env.memory.setItem(SHOWN_KEY, JSON.stringify(ids));
+  } catch {
+    return;
+  }
+};
+
 export async function storageWarning(
   env: StorageWarningEnv,
 ): Promise<string | null> {
   const storage = env.storage;
-  if (!storage) return null;
+  if (!storage || env.waiting.length === 0) return null;
   if (!(await browserWillNotKeep(storage)) && !(await privateMode(storage)))
     return null;
-  try {
-    if (env.memory.getItem(SHOWN_KEY) === "1") return null;
-    env.memory.setItem(SHOWN_KEY, "1");
-  } catch {
-    return STORAGE_WARNING_MESSAGE;
-  }
+  const warned = readWarned(env);
+  if (env.waiting.every((id) => warned.has(id))) return null;
+  rememberWarned(env, [...new Set([...warned, ...env.waiting])]);
   return STORAGE_WARNING_MESSAGE;
 }

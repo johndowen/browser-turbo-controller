@@ -15,8 +15,6 @@ const BANNED = [
 it("1372-S1 the storage warning and privacy text drop the without-an-account wording", () => {
   const text = `${STORAGE_WARNING_MESSAGE} ${renderToStaticMarkup(<PrivacyStatement />)}`;
   for (const b of BANNED) expect(text).not.toContain(b);
-  expect(STORAGE_WARNING_MESSAGE).toContain("account keeps a copy");
-  expect(STORAGE_WARNING_MESSAGE).toContain("Download");
 });
 
 it("1372-S2 the privacy statement opens with account and browser, and names intervals.icu as the only other site", () => {
