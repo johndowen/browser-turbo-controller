@@ -12,6 +12,7 @@ import {
   type RideResultStatus,
   type RideResultsDb,
   resultsOfLines,
+  withAccountFtp,
   withEfforts,
 } from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
@@ -414,9 +415,22 @@ export async function handleRideRecords(
       const limit = Number(request.query.limit);
       let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
       let filled = 0;
+      const accountFtp = await currentFtp(deps.settings, userId);
       const stored = await statusOf(deps.results, userId);
+      const stale = new Set(
+        stored
+          .filter(
+            (r) =>
+              r.complete &&
+              !r.noRecording &&
+              accountFtp > 0 &&
+              !(r.ftp != null && r.ftp > 0) &&
+              r.effortsFtp !== accountFtp,
+          )
+          .map((r) => r.id),
+      );
       const complete = new Set(
-        stored.filter((r) => r.complete).map((r) => r.id),
+        stored.filter((r) => r.complete && !stale.has(r.id)).map((r) => r.id),
       );
       const marked = new Set(
         stored.filter((r) => r.complete && r.noRecording).map((r) => r.id),
@@ -443,7 +457,7 @@ export async function handleRideRecords(
             [],
           );
           if (read !== null) {
-            result = read;
+            result = withAccountFtp(read, accountFtp);
           } else if (stored.find((r) => r.id === row.id)?.hasBests) {
             const held = await heldResult(deps.results, userId, row.id);
             if (held?.bests.some((b) => b !== null))

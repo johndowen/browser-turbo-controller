@@ -42,8 +42,11 @@ export interface RideDrift {
   readonly ftp: number | null;
   readonly samples: readonly DriftSample[];
   readonly efforts?: readonly Effort[];
+  readonly effortsFtp?: number;
 }
 export interface RideResultStatus {
+  readonly ftp?: number | null;
+  readonly effortsFtp?: number | null;
   readonly id: string;
   readonly complete: boolean;
   readonly noRecording: boolean;
@@ -226,10 +229,38 @@ export interface AccountDriftRide {
   readonly efforts: readonly Effort[];
 }
 
+export const withAccountFtp = (
+  result: RideResult,
+  accountFtp: number,
+): RideResult => {
+  const drift = result.drift;
+  if (!drift || accountFtp <= 0 || (drift.ftp != null && drift.ftp > 0))
+    return result;
+  return {
+    ...result,
+    drift: {
+      ...drift,
+      efforts: findEfforts(drift.samples, accountFtp),
+      effortsFtp: accountFtp,
+    },
+  };
+};
+
 export const withEfforts = (drift: RideDrift): RideDrift => ({
   ...drift,
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
 });
+
+const driftEfforts = (
+  drift: RideDrift,
+  currentFtp: number,
+): readonly Effort[] => {
+  if (drift.ftp != null && drift.ftp > 0)
+    return drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp);
+  if (drift.effortsFtp != null && drift.effortsFtp === currentFtp)
+    return drift.efforts ?? [];
+  return findEfforts(drift.samples, currentFtp);
+};
 
 export async function accountDrift(
   db: RideResultsDb,
@@ -242,15 +273,11 @@ export async function accountDrift(
   return {
     rides: all.map((r) => {
       const drift = r.drift ?? { ftp: null, samples: [] };
-      const efforts =
-        drift.ftp != null && drift.ftp > 0
-          ? (drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp))
-          : findEfforts(drift.samples, currentFtp);
       return {
         id: r.id,
         startedAt: r.startedAt,
         outdoor: r.outdoor,
-        efforts,
+        efforts: driftEfforts(drift, currentFtp),
       };
     }),
   };
