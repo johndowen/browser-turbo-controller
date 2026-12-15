@@ -4,8 +4,6 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
-  type Analysis,
-  analyseRide,
   type BandLimit,
   bandLimits,
   DECOUPLING_BANDS,
@@ -58,7 +56,9 @@ import {
   baselineFromAccount,
   loadBaseline,
 } from "./loadBaseline.js";
+import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
+import type { AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
@@ -114,6 +114,7 @@ export function FitnessView({
   onOpenWorkout = () => undefined,
   accountRides,
   downloadRide,
+  loadRide,
   loadAccountBests,
   loadRideBests,
   loadAccountBands,
@@ -127,6 +128,7 @@ export function FitnessView({
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   loadAccountBands?:
@@ -188,14 +190,21 @@ export function FitnessView({
       loadAccountBands().then(setBandResults, () => undefined);
   }, [accountZones, loadAccountBands, refreshKey]);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<Analysis | null>(null);
+  const [open, setOpen] = useState<OpenedRide | null>(null);
   const [offer, setOffer] = useState<TestOffer | null>(null);
   const [, setVersion] = useState(0);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
   const openRide = async (id: string) => {
     try {
-      setOpen(analyseRide(await rideFiles.read(id)));
+      setOpen(
+        await openAnyRide(
+          rideFiles,
+          id,
+          loadRide,
+          (accountRides ?? []).some((r) => r.id === id),
+        ),
+      );
     } catch (e) {
       setError(shownError(e));
     }
@@ -298,7 +307,13 @@ export function FitnessView({
     [accountDays, accountPlans],
   );
   if (open)
-    return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
+    return (
+      <AnalysisView
+        analysis={open.analysis}
+        noPower={open.noPower}
+        onBack={() => setOpen(null)}
+      />
+    );
   return (
     <section className="fitness">
       <ScreenHeader title="Fitness" />

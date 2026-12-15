@@ -3,7 +3,6 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
   type Analysis,
-  analyseRide,
   type FitnessDay,
   fitnessStart,
   importedServerId,
@@ -30,6 +29,7 @@ import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
+import { openRide } from "./openAccountRide.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
@@ -37,6 +37,7 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
+import type { AccountRideAnswer } from "./ridesSync.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -66,6 +67,7 @@ export function CalendarView({
   waitingIds,
   uploadTimes,
   downloadRide,
+  loadRide,
   loadRideBests,
   offlineNote,
   accountWorkouts,
@@ -89,6 +91,7 @@ export function CalendarView({
   waitingIds?: ReadonlySet<string> | undefined;
   uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   offlineNote?: string | null | undefined;
 }) {
@@ -128,9 +131,11 @@ export function CalendarView({
     return () => query.removeEventListener("change", update);
   }, []);
   const narrow = narrowProp ?? narrowMedia;
-  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
-    null,
-  );
+  const [open, setOpen] = useState<{
+    id: string;
+    analysis: Analysis;
+    noPower: boolean;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [mode, setMode] = useState<"weeks" | "list">(
@@ -167,7 +172,10 @@ export function CalendarView({
   const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
   const show = async (id: string) => {
     try {
-      setOpen({ id, analysis: analyseRide(await rideFiles.read(id)) });
+      setOpen({
+        id,
+        ...(await openRide(rideFiles, id, loadRide, accountIds.has(id))),
+      });
     } catch (e) {
       setError(shownError(e));
     }
@@ -209,6 +217,7 @@ export function CalendarView({
       <AnalysisView
         analysis={open.analysis}
         rideId={open.id}
+        noPower={open.noPower}
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
       />
@@ -267,6 +276,7 @@ export function CalendarView({
           onOpenChange={setListOpen}
           accountRange={accountRange}
           downloadRide={downloadRide}
+          loadRide={loadRide}
           loadRideBests={loadRideBests}
           onChanged={() => setVersion((v) => v + 1)}
         />

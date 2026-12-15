@@ -22,6 +22,7 @@ import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
   downloadRideFile,
+  fetchAccountRide,
   fetchAccountRideBests,
   subscribeUploadQueue,
 } from "./ridesSync.js";
@@ -103,6 +104,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       waitingIds={waiting}
       uploadTimes={uploadTimes}
       downloadRide={token ? downloadRideFile(token) : undefined}
+      loadRide={token ? fetchAccountRide(token) : undefined}
       loadRideBests={rideBestsLoader}
     />
   );

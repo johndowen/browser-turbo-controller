@@ -35,9 +35,10 @@ import {
 } from "./format.js";
 import { Icon } from "./icons.js";
 import { loadAllBests } from "./keptBests.js";
-import { openAccountRide } from "./openAccountRide.js";
+import { NO_POWER_NOTE, openRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
+import type { AccountRideAnswer } from "./ridesSync.js";
 import { shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -74,6 +75,7 @@ export function RideHistory({
   onChanged,
   accountRange,
   downloadRide,
+  loadRide,
   loadRideBests,
 }: {
   rideFiles: RideFileStore;
@@ -84,12 +86,15 @@ export function RideHistory({
   onChanged?: () => void;
   accountRange?: CalendarRange | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(null);
-  const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
-    null,
-  );
+  const [open, setOpen] = useState<{
+    id: string;
+    analysis: Analysis;
+    noPower: boolean;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -142,10 +147,13 @@ export function RideHistory({
 
   const show = async (id: string) => {
     try {
-      setOpen({
+      const opened = await openRide(
+        rideFiles,
         id,
-        analysis: await openAccountRide(rideFiles, id, downloadRide),
-      });
+        loadRide,
+        accountRange?.rides.some((r) => r.id === id) ?? false,
+      );
+      setOpen({ id, ...opened });
     } catch (e) {
       setError(shownError(e));
     }
@@ -172,6 +180,7 @@ export function RideHistory({
       <AnalysisView
         analysis={open.analysis}
         rideId={open.id}
+        noPower={open.noPower}
         onBack={() => setOpen(null)}
       />
     );
@@ -329,8 +338,10 @@ export function AnalysisView({
   rideId,
   onBack,
   outdoorPanel,
+  noPower,
 }: {
   analysis: Analysis;
+  noPower?: boolean;
   rideId?: string;
   onBack: () => void;
   outdoorPanel?: ReactNode;
@@ -347,7 +358,8 @@ export function AnalysisView({
         {a.name} <small className="history-when">{when(a.startedAt)}</small>
       </h2>
       {outdoorPanel}
-      {r ? (
+      {noPower ? <p>{NO_POWER_NOTE}</p> : null}
+      {noPower ? null : r ? (
         <div className="stat-pill-row">
           <StatPill
             label="Duration (ridden)"

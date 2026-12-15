@@ -1,5 +1,5 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { listRides } from "@turbo/core";
+import { type Analysis, analyseRide, listRides } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import {
@@ -183,6 +183,7 @@ export async function handleRideRecords(
       bests?: string;
       bands?: string;
       rideBests?: string;
+      ride?: string;
       from?: string;
       to?: string;
       fill?: string;
@@ -218,6 +219,51 @@ export async function handleRideRecords(
     }
   };
   try {
+    if (request.method === "GET" && request.query.ride !== undefined) {
+      const row = await deps.db.getRecord(userId, request.query.ride);
+      if (!row || row.deleted)
+        return { status: 404, body: { error: "No such Ride." } };
+      const stored = deps.results
+        ? (await deps.results.listResults(userId)).find((r) => r.id === row.id)
+        : undefined;
+      const file = await deps.blobs.get(row.pointer);
+      let analysis: Analysis | null = null;
+      if (file) {
+        try {
+          analysis = analyseRide(JSON.parse(gunzipSync(file).toString("utf8")));
+        } catch {}
+      }
+      const hasPower =
+        analysis !== null &&
+        analysis.ridden !== null &&
+        stored?.hasPower !== false;
+      if (analysis && hasPower)
+        return { status: 200, body: { analysis, hasPower: true } };
+      const samples = stored?.samples ?? [];
+      const time = samples.map((s) => s.second);
+      const bare: Analysis = {
+        name: row.name,
+        ftp: analysis?.ftp ?? 0,
+        startedAt: row.startedAt,
+        elapsedSeconds: row.durationSeconds,
+        ridden: null,
+        planned: null,
+        loadDifference: null,
+        averageHeartRate: null,
+        distanceMeters: null,
+        laps: [],
+        groups: [],
+        gaps: [],
+        chart: {
+          time,
+          power: samples.map(() => null),
+          heartRate: samples.map((s) => s.heartRate),
+          target: samples.map(() => null),
+        },
+        outdoorLoad: null,
+      };
+      return { status: 200, body: { analysis: bare, hasPower: false } };
+    }
     if (request.method === "GET" && request.query.rideBests !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       return {

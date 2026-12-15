@@ -38,6 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         bests: one(req.query.bests),
         bands: one(req.query.bands),
         rideBests: one(req.query.rideBests),
+        ride: one(req.query.ride),
         from: one(req.query.from),
         to: one(req.query.to),
         fill: one(req.query.fill),
