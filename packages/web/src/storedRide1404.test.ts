@@ -71,3 +71,27 @@ test("1404-S5 the FIT bytes hold no connection token", async () => {
   const text = new TextDecoder("latin1").decode(exportFit(lines));
   expect(text).not.toContain("apiKey");
 });
+
+test("1404-S1 a backup holds each stored Ride's lines without a Ride File on the device", async () => {
+  const { Library, memoryLibraryStore, parseBackup } = await import(
+    "@turbo/core"
+  );
+  const { backupThroughRides } = await import("./ridesBackup.js");
+  const lines = await ride();
+  const library = await Library.open(memoryLibraryStore(), () => "w1");
+  const fetched = fetchStoredRide(async () => "t", server(lines));
+  const sync = {
+    rides: {
+      ...memoryRideFileStore(),
+      ids: async () => ["s"],
+      read: async (id: string) => (await fetched(id)) ?? [],
+    },
+    isDeleted: async () => false,
+  };
+  const text = await backupThroughRides(sync, library);
+  const parsed = parseBackup(text);
+  if (!parsed.ok) throw new Error(parsed.message);
+  const rides = parsed.backup.rides;
+  expect(rides.map((r) => r.id)).toEqual(["s"]);
+  expect(rides[0]?.lines).toEqual(lines);
+});
