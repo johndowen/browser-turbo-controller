@@ -572,11 +572,11 @@ it("1196-S15 duplicating an account-only Workout creates a device copy and saves
   expect(puts[0]?.id).not.toBe("a1");
 });
 
-it("1196-S16 an account-only Workout has Delete (since #1368), a device one does", async () => {
+it("1196-S16 an account-only Workout has no Delete, a device one does", async () => {
   account = [HILL];
   const lib = await libraryWith([LOCAL]);
   const m = await openDetailEdit(lib);
-  expect(m.has("Delete")).toBe(true);
+  expect(m.has("Delete")).toBe(false);
   expect(m.text()).not.toContain("Deleted");
   expect(
     editorFor(lib, [], {

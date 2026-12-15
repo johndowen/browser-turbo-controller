@@ -324,14 +324,11 @@ export function WorkoutLibrary({
                   Export
                 </Button>
                 {onDevice || onDeleteAccount ? (
-                  <Button
-                    onClick={remove}
-                    disabled={offline && onDeleteAccount !== undefined}
-                  >
-                    {offline && onDeleteAccount
-                      ? NEEDS_CONNECTION_TO_DELETE
-                      : "Delete"}
-                  </Button>
+                  offline && onDeleteAccount ? (
+                    <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>
+                  ) : (
+                    <Button onClick={remove}>Delete</Button>
+                  )
                 ) : null}
                 {ftp === null ? (
                   <Button onClick={onOpenSettings}>
