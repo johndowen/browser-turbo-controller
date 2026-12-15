@@ -37,3 +37,39 @@ export async function loadBaseline(input: {
   ]);
   return trainingBaseline({ rides: all, ftp: input.ftp, today: input.today });
 }
+
+export interface AccountBandRide {
+  readonly id: string;
+  readonly hasPower: boolean;
+  readonly powerBands: Readonly<Record<string, number>>;
+}
+
+export function baselineFromAccount(input: {
+  rides: readonly RideSummary[];
+  accountRides: readonly RideSummary[];
+  results: readonly AccountBandRide[];
+  fillPending: boolean;
+  ftp: number | null;
+  today: string;
+}): TrainingBaseline {
+  const byId = new Map(input.results.map((r) => [r.id, r]));
+  const seen = new Set<string>();
+  const all: BaselineRide[] = [];
+  for (const summary of [...input.rides, ...input.accountRides]) {
+    if (seen.has(summary.id)) continue;
+    seen.add(summary.id);
+    const result = byId.get(summary.id);
+    all.push({
+      summary,
+      lines: null,
+      stored: result
+        ? result.hasPower
+          ? result.powerBands
+          : "none"
+        : input.fillPending
+          ? "pending"
+          : "none",
+    });
+  }
+  return trainingBaseline({ rides: all, ftp: input.ftp, today: input.today });
+}

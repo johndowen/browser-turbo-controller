@@ -80,6 +80,7 @@ const recordsRides = async (
         id: url.searchParams.get("id") ?? undefined,
         since: url.searchParams.get("since") ?? undefined,
         bests: url.searchParams.get("bests") ?? undefined,
+        bands: url.searchParams.get("bands") ?? undefined,
         from: url.searchParams.get("from") ?? undefined,
         to: url.searchParams.get("to") ?? undefined,
         fill: url.searchParams.get("fill") ?? undefined,

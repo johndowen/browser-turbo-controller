@@ -53,7 +53,11 @@ import {
 } from "./ftpGoal.js";
 import { Icon } from "./icons.js";
 import { loadAllBests } from "./keptBests.js";
-import { loadBaseline } from "./loadBaseline.js";
+import {
+  type AccountBandRide,
+  baselineFromAccount,
+  loadBaseline,
+} from "./loadBaseline.js";
 import { AnalysisView } from "./RideHistory.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
@@ -111,6 +115,7 @@ export function FitnessView({
   accountRides,
   downloadRide,
   loadAccountBests,
+  loadAccountBands,
   fillPending = false,
   accountPlans,
   initialRange,
@@ -122,6 +127,9 @@ export function FitnessView({
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
+  loadAccountBands?:
+    | (() => Promise<readonly AccountBandRide[] | null>)
+    | undefined;
   fillPending?: boolean;
   accountSettings?: SettingValues | undefined;
   onOpenWorkout?: OpenWorkout;
@@ -142,7 +150,42 @@ export function FitnessView({
   );
   const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
-  const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
+  const [fetchedBaseline, setBaseline] = useState<TrainingBaseline | null>(
+    null,
+  );
+  const [bandResults, setBandResults] = useState<
+    readonly AccountBandRide[] | null
+  >(null);
+  const accountZones = signedIn && !!loadAccountBands;
+  const ftp = riderSettings(library, accountSettings ?? {}).ftp ?? null;
+  const baseline = useMemo(
+    () =>
+      accountZones
+        ? bandResults
+          ? baselineFromAccount({
+              rides,
+              accountRides: accountRides ?? [],
+              results: bandResults,
+              fillPending,
+              ftp,
+              today: localDay(Date.now()),
+            })
+          : null
+        : fetchedBaseline,
+    [
+      accountZones,
+      bandResults,
+      rides,
+      accountRides,
+      fillPending,
+      ftp,
+      fetchedBaseline,
+    ],
+  );
+  useEffect(() => {
+    if (accountZones && loadAccountBands)
+      loadAccountBands().then(setBandResults, () => undefined);
+  }, [accountZones, loadAccountBands, refreshKey]);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Analysis | null>(null);
   const [offer, setOffer] = useState<TestOffer | null>(null);
@@ -162,14 +205,15 @@ export function FitnessView({
       (rides) => {
         setRides(rides);
         loadTestOffer(rideFiles, rides).then(setOffer, () => undefined);
-        loadBaseline({
-          rideFiles,
-          rides,
-          accountRides: signedIn ? (accountRides ?? []) : [],
-          downloadRide,
-          ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
-          today: localDay(Date.now()),
-        }).then(setBaseline, () => undefined);
+        if (!accountZones)
+          loadBaseline({
+            rideFiles,
+            rides,
+            accountRides: signedIn ? (accountRides ?? []) : [],
+            downloadRide,
+            ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
+            today: localDay(Date.now()),
+          }).then(setBaseline, () => undefined);
         if (signedIn && loadAccountBests)
           loadAccountBests().then(setAccountBests, () => undefined);
         else
@@ -208,6 +252,7 @@ export function FitnessView({
     signedIn,
     accountRides,
     loadAccountBests,
+    accountZones,
   ]);
 
   const shownSeries = signedIn ? (accountDays ?? null) : series;
@@ -444,7 +489,9 @@ export function FitnessBody({
             onOpenRide={onOpenRide}
           />
           <DecouplingCard limits={decouplingLimits} />
-          {baseline ? <BaselineCard baseline={baseline} /> : null}
+          {baseline ? (
+            <BaselineCard baseline={baseline} fillPending={fillPending} />
+          ) : null}
           {advice ? (
             <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
           ) : null}
@@ -900,8 +947,18 @@ function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
 const mss = (seconds: number): string =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-function BaselineCard({ baseline }: { baseline: TrainingBaseline }) {
+const noPowerLine = (n: number) =>
+  `${n} ${n === 1 ? "Ride has" : "Rides have"} no power data and ${n === 1 ? "is" : "are"} left out of zone times.`;
+
+function BaselineCard({
+  baseline,
+  fillPending = false,
+}: {
+  baseline: TrainingBaseline;
+  fillPending?: boolean;
+}) {
   const rows = [...baseline.weeks, baseline.total];
+  const left = baseline.total.noPower;
   return (
     <Card
       as="section"
@@ -912,6 +969,8 @@ function BaselineCard({ baseline }: { baseline: TrainingBaseline }) {
       {baseline.hasFtp ? null : (
         <p>Zone times need an FTP. Set your FTP to see them.</p>
       )}
+      {baseline.hasFtp && left > 0 ? <p>{noPowerLine(left)}</p> : null}
+      {fillPending ? <p>Some figures are still being worked out.</p> : null}
       <div className="fitness-baseline-scroll">
         <table>
           <thead>
@@ -946,7 +1005,11 @@ function BaselineCard({ baseline }: { baseline: TrainingBaseline }) {
                       ["Z1–Z2", w.bands.z1z2] as const,
                       ["Z3 only", w.bands.z3] as const,
                       ["Z4+", w.bands.z4plus] as const,
-                    ].map(([name, v]) => <td key={name}>{mss(v)}</td>)
+                    ].map(([name, v]) => (
+                      <td key={name}>
+                        {w.noPower > 0 && w.powered === 0 ? "—" : mss(v)}
+                      </td>
+                    ))
                   : null}
                 <td>{w.noPower}</td>
                 <td>{w.notAvailable}</td>

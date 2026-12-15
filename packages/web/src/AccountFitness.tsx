@@ -19,7 +19,11 @@ import {
 } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
-import { downloadRideFile, fetchAccountBests } from "./ridesSync.js";
+import {
+  downloadRideFile,
+  fetchAccountBands,
+  fetchAccountBests,
+} from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -64,9 +68,15 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? fetchAccountBests(token) : undefined),
     [token, fill.version],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the bands again
+  const loadAccountBands = useMemo(
+    () => (token ? fetchAccountBands(token) : undefined),
+    [token, fill.version],
+  );
   return (
     <FitnessView
       {...props}
+      loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
       fillPending={fill.pending}
       accountRides={accountRides}

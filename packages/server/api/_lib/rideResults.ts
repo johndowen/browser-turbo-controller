@@ -133,3 +133,24 @@ export async function accountBests(
     uncounted: inRange.filter((r) => !r.hasPower).length,
   };
 }
+
+export interface AccountBandRide {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly hasPower: boolean;
+  readonly powerBands: Readonly<Record<string, number>>;
+}
+
+export async function accountBands(
+  db: RideResultsDb,
+  userId: string,
+): Promise<{ rides: AccountBandRide[] }> {
+  return {
+    rides: (await db.listResults(userId)).map((r) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      hasPower: r.hasPower,
+      powerBands: r.powerBands,
+    })),
+  };
+}
