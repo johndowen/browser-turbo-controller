@@ -1,5 +1,4 @@
-import { describe, it } from "node:test";
-import { expect } from "./expectShim.mjs";
+import { describe, expect, it } from "vitest";
 import { storageDocProblems, storageKeysWritten } from "./storageRules.mjs";
 
 describe("storage inventory check", () => {

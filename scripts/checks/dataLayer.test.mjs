@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { DATA_LAYER, dataLayerProblems } from "./dataLayer.mjs";
-import { expect } from "./expectShim.mjs";
 import { projectChecks } from "./projectLayer.mjs";
 
 const walk = (dir) =>

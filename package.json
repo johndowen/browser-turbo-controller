@@ -25,7 +25,7 @@
     "typecheck": "pnpm -r --if-present typecheck && pnpm typecheck:e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm test:factory && pnpm check:repo && pnpm dead-code && pnpm test:coverage",
     "test:api": "pnpm --filter server test",
-    "test:factory": "tsx --test \"scripts/checks/*.test.mjs\" \"scripts/ci/*.test.mjs\" \"scripts/coach-clips/*.test.mjs\" \"scripts/shots/*.test.mjs\" \"scripts/*.test.mjs\"",
+    "test:factory": "tsx --import ./scripts/checks/vitestAlias.mjs --test \"scripts/checks/*.test.mjs\" \"scripts/ci/*.test.mjs\" \"scripts/coach-clips/*.test.mjs\" \"scripts/shots/*.test.mjs\" \"scripts/*.test.mjs\"",
     "dead-code": "factory dead-code",
     "ci:all": "factory ci",
     "coach-clips": "tsx scripts/coach-clips/generate.mjs",
