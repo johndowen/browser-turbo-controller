@@ -10,7 +10,6 @@ import {
   simulatedHeartRateStrap,
   simulatedTurbo,
 } from "@turbo/core";
-import { noPowerResult } from "./rideResults.js";
 import type { Auth } from "./auth.js";
 import { neonRideResultsDb } from "./db.js";
 import type { Sql } from "./neonRideFiles.js";
@@ -19,6 +18,7 @@ import {
   type RideRecord,
   type RideRecordsDb,
 } from "./rideRecords.js";
+import { noPowerResult } from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
 
 const auth: Auth = {
@@ -193,11 +193,7 @@ const seedStored = async (w: World) => {
 
 const storeOld = async (w: World) => {
   const { bare, withFtp } = await seedStored(w);
-  for (const [id, lines] of [
-    ["a", bare],
-    ["b", withFtp],
-  ] as const) {
-    const r = foldRideFile(lines);
+  for (const id of ["a", "b"]) {
     await w.results.putResult("u1", {
       ...noPowerResult(id, NOW, false, []),
       complete: true,
@@ -209,7 +205,6 @@ const storeOld = async (w: World) => {
         ...(id === "b" ? { effortsFtp: 250 } : {}),
       },
     });
-    assert.ok(r.samples.length > 0);
   }
   return { bare, withFtp };
 };
@@ -244,7 +239,7 @@ test("1432-S2 a fill makes the no-FTP Ride complete with efforts and no raw samp
 test("1432-S3 a changed account FTP counts every Ride without a recording FTP", async () => {
   accountFtp = 276;
   const w = world();
-  const { bare, withFtp } = await seedStored(w);
+  const { bare } = await seedStored(w);
   await seedOne(w, "c", NOW - 3000, bare, 3);
   await fillAll(w);
   assert.deepEqual(await incomplete(w), { incomplete: 0 });
@@ -253,6 +248,5 @@ test("1432-S3 a changed account FTP counts every Ride without a recording FTP", 
   await fillAll(w);
   assert.equal(await storedFtp(w, "a"), 280);
   assert.equal(await storedFtp(w, "c"), 280);
-  assert.ok(withFtp.length > 0);
   assert.deepEqual(await incomplete(w), { incomplete: 0 });
 });

@@ -1,6 +1,10 @@
 import { gzipSync } from "node:zlib";
 import { handleRideRecords } from "server/api/_lib/rideRecords.js";
-import type { RideResult, RideResultsDb } from "server/api/_lib/rideResults.js";
+import {
+  noPowerResult,
+  type RideResult,
+  type RideResultsDb,
+} from "server/api/_lib/rideResults.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react", () => ({
@@ -15,32 +19,25 @@ const { useAccountFill } = await import("./accountFill.js");
 
 afterEach(() => vi.unstubAllGlobals());
 
-type Results = RideResultsDb;
-type Row = RideResult;
-
 describe("1432 a Ride without a recording FTP", () => {
   it("1432-S4 triggers a fill on load when it is the only incomplete Ride", async () => {
-    const held = new Map<string, Row>();
-    const results: Results = {
+    const held = new Map<string, RideResult>();
+    const results: RideResultsDb = {
       listResults: async () => [...held.values()],
-      hasResult: async (_u: string, id: string) => held.has(id),
-      putResult: async (_u: string, r: Row) => {
-        held.set((r as { id: string }).id, r);
+      hasResult: async (_u, id) => held.has(id),
+      putResult: async (_u, r) => {
+        held.set(r.id, r);
       },
-      removeResult: async (_u: string, id: string) => {
+      removeResult: async (_u, id) => {
         held.delete(id);
       },
-    } as unknown as Results;
+    };
     const line = JSON.stringify({ type: "start", at: 1 });
     const blob = gzipSync(JSON.stringify([line]));
     await results.putResult("u1", {
-      id: "a",
-      startedAt: 1,
-      complete: true,
-      lines: [line],
-      bests: [],
+      ...noPowerResult("a", 1, false, [line]),
       drift: { ftp: null, samples: [], efforts: [] },
-    } as never);
+    });
     const record = {
       seq: 1,
       id: "a",
