@@ -44,6 +44,14 @@ export interface AccountBandRide {
   readonly powerBands: Readonly<Record<string, number>>;
 }
 
+function storedOf(
+  result: AccountBandRide | undefined,
+  fillPending: boolean,
+): NonNullable<BaselineRide["stored"]> {
+  if (result) return result.hasPower ? result.powerBands : "none";
+  return fillPending ? "pending" : "none";
+}
+
 export function baselineFromAccount(input: {
   rides: readonly RideSummary[];
   accountRides: readonly RideSummary[];
@@ -58,17 +66,10 @@ export function baselineFromAccount(input: {
   for (const summary of [...input.rides, ...input.accountRides]) {
     if (seen.has(summary.id)) continue;
     seen.add(summary.id);
-    const result = byId.get(summary.id);
     all.push({
       summary,
       lines: null,
-      stored: result
-        ? result.hasPower
-          ? result.powerBands
-          : "none"
-        : input.fillPending
-          ? "pending"
-          : "none",
+      stored: storedOf(byId.get(summary.id), input.fillPending),
     });
   }
   return trainingBaseline({ rides: all, ftp: input.ftp, today: input.today });

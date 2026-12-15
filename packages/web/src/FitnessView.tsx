@@ -158,30 +158,26 @@ export function FitnessView({
   >(null);
   const accountZones = signedIn && !!loadAccountBands;
   const ftp = riderSettings(library, accountSettings ?? {}).ftp ?? null;
-  const baseline = useMemo(
-    () =>
-      accountZones
-        ? bandResults
-          ? baselineFromAccount({
-              rides,
-              accountRides: accountRides ?? [],
-              results: bandResults,
-              fillPending,
-              ftp,
-              today: localDay(Date.now()),
-            })
-          : null
-        : fetchedBaseline,
-    [
-      accountZones,
-      bandResults,
+  const baseline = useMemo(() => {
+    if (!accountZones) return fetchedBaseline;
+    if (!bandResults) return null;
+    return baselineFromAccount({
       rides,
-      accountRides,
+      accountRides: accountRides ?? [],
+      results: bandResults,
       fillPending,
       ftp,
-      fetchedBaseline,
-    ],
-  );
+      today: localDay(Date.now()),
+    });
+  }, [
+    accountZones,
+    bandResults,
+    rides,
+    accountRides,
+    fillPending,
+    ftp,
+    fetchedBaseline,
+  ]);
   useEffect(() => {
     if (accountZones && loadAccountBands)
       loadAccountBands().then(setBandResults, () => undefined);
