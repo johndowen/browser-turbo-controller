@@ -431,21 +431,23 @@ export const neonRideResultsDb = (
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
-    return rows.map((r): RideResult => ({
-      id: String(r.ride_id),
-      startedAt: Number(r.started_at),
-      outdoor: Boolean(r.outdoor),
-      hasPower: Boolean(r.has_power),
-      bests: Array.isArray(r.bests)
-        ? r.bests.map((v) => (typeof v === "number" ? v : null))
-        : [],
-      samples: sampleRows(r.samples),
-      powerBands: numberRecord(r.power_bands),
-      heartRateBands: numberRecord(r.heart_rate_bands),
-      complete: Boolean(r.complete),
-      noRecording: Boolean(r.no_recording),
-      ...(isDrift(r.drift) ? { drift: r.drift } : {}),
-    }));
+    return rows.map(
+      (r): RideResult => ({
+        id: String(r.ride_id),
+        startedAt: Number(r.started_at),
+        outdoor: Boolean(r.outdoor),
+        hasPower: Boolean(r.has_power),
+        bests: Array.isArray(r.bests)
+          ? r.bests.map((v) => (typeof v === "number" ? v : null))
+          : [],
+        samples: sampleRows(r.samples),
+        powerBands: numberRecord(r.power_bands),
+        heartRateBands: numberRecord(r.heart_rate_bands),
+        complete: Boolean(r.complete),
+        noRecording: Boolean(r.no_recording),
+        ...(isDrift(r.drift) ? { drift: r.drift } : {}),
+      }),
+    );
   };
   return {
     async listStatus(userId) {

@@ -236,10 +236,10 @@ test("1427-S2 no multi-Ride query selects drift, samples or lines", async () => 
     const select = /select([\s\S]*?)\bfrom\b/i.exec(t)?.[1] ?? "";
     const stripped = select
       .replace(
-        /case when \$\d+ then jsonb_build_object[\s\S]*?end as drift,/,
+        /case when \$\d+ then jsonb_build_object[\s\S]*?end\s+[a]s\s+drift,/,
         "",
       )
-      .replace(/'\[\]'::jsonb as samples/, "")
+      .replace(/'\[\]'::jsonb\s+[a]s\s+samples/, "")
       .replace(/drift\s*->>?\s*'\w+'/g, "")
       .replace(
         /\(drift is not null and drift \? 'efforts' and lines is not null\)/g,
