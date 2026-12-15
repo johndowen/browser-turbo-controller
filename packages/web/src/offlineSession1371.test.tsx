@@ -236,7 +236,7 @@ it("1371-S1 offline with a remembered session the usual screens show and no sign
   expect(text).not.toContain("Sign-in cannot be reached");
   expect(text).not.toContain("Welcome");
   expect(statuses(text)).toBe(1);
-  expect(text).not.toContain("Not signed in");
+  expect(text).not.toContain("Signed out");
 });
 
 it("edge of 1371: an expired session keeps the sign-in cannot be reached screen", async () => {

@@ -154,7 +154,7 @@ export function Identity({
           Signed in as <strong>{user.email ?? user.name ?? "you"}</strong>
         </p>
       ) : (
-        <p>Sign in to keep your settings on every device.</p>
+        <p>Sign in to reach your account settings.</p>
       )}
       {notice && !user ? <p role="alert">{notice}</p> : null}
       {onOpenAccount ? (

@@ -32,9 +32,9 @@ test.describe("1005-S2 signed out", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.locator("header.screen-header")).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Not signed in" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Signed out" })).toHaveCount(
+      0,
+    );
   });
 });
 
