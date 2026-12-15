@@ -30,6 +30,7 @@ import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
 import { ANSWER_DB, answerDbName, openAnswerDb } from "./accountCache.js";
 import { onAccountChange } from "./accountIdentity.js";
+import { useAccountPlans, useSavePlan } from "./accountPlans.js";
 import {
   ACCOUNT_SETTINGS,
   fetchAccountSettings,
@@ -160,6 +161,19 @@ export function App() {
           return auth.token();
         },
   );
+  const planToken = useMemo(
+    () =>
+      who === null
+        ? null
+        : async () => {
+            const auth = await loadAuth();
+            return auth.token();
+          },
+    [who],
+  );
+  const accountPlans = useAccountPlans(planToken);
+  const savePlan = useSavePlan(planToken);
+  const saveAccountPlan = savePlan.mutateAsync;
   const library = useMemo(
     () =>
       storedLibrary
@@ -188,17 +202,21 @@ export function App() {
   }, [calendarListShown, location.pathname, navigate]);
   useEffect(() => {
     if (!library || !rideFiles) return;
+    if (planToken && !accountPlans) return;
     void generateDueWeeks({
       library,
       rideFiles,
       today: localDay(Date.now()),
+      account: accountPlans
+        ? { plans: accountPlans, save: (c) => saveAccountPlan(c) }
+        : undefined,
     }).then(
       (changed) => {
         if (changed) setDataVersion((v) => v + 1);
       },
       () => undefined,
     );
-  }, [library, rideFiles]);
+  }, [library, rideFiles, planToken, accountPlans, saveAccountPlan]);
   const showWorkouts = () => setScreen("workouts");
   const [openedWorkout, setOpenedWorkout] = useState<View | null>(null);
   useEffect(() => {

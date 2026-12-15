@@ -12,6 +12,11 @@ import {
   rebuildOutline,
   storedEfforts,
 } from "@turbo/core";
+import {
+  type AccountPlan,
+  accountPlanLibrary,
+  type PlanChange,
+} from "./accountPlans.js";
 import { riderSettings } from "./accountSettings.js";
 import {
   type GeneratedPlan,
@@ -23,6 +28,26 @@ import {
 
 const LEAD_DAYS = 7;
 
+export interface PlanAccount {
+  readonly plans: readonly AccountPlan[];
+  readonly save: (change: PlanChange) => Promise<void>;
+}
+
+let notice: string | null = null;
+const listeners = new Set<() => void>();
+const setNotice = (next: string | null) => {
+  if (next === notice) return;
+  notice = next;
+  for (const l of listeners) l();
+};
+export const generationNotice = {
+  subscribe: (l: () => void) => {
+    listeners.add(l);
+    return () => void listeners.delete(l);
+  },
+  get: () => notice,
+};
+
 const addDays = (k: string, n: number) => {
   const [y = 0, m = 1, d = 1] = k.split("-").map(Number);
   return localDay(new Date(y, m - 1, d + n).getTime());
@@ -30,6 +55,7 @@ const addDays = (k: string, n: number) => {
 
 async function replan(
   library: Library,
+  plansLibrary: Library,
   rideFiles: RideFileStore,
   today: string,
 ): Promise<SavedGoal | null> {
@@ -77,9 +103,9 @@ async function replan(
   const generated = goal.generated ?? [];
   for (const g of generated) {
     if (!regenerate.has(g.week) || g.date < today) continue;
-    const held = library.plans.find((p) => p.date === g.date);
+    const held = plansLibrary.plans.find((p) => p.date === g.date);
     if (held && held.name === g.name && held.text === g.text)
-      await library.removePlan(g.date);
+      await plansLibrary.removePlan(g.date);
   }
   const next: SavedGoal = {
     ...goal,
@@ -98,12 +124,16 @@ export async function generateDueWeeks(input: {
   library: Library;
   rideFiles: RideFileStore;
   today: string;
+  account?: PlanAccount | undefined;
 }): Promise<boolean> {
-  const { library, rideFiles, today } = input;
+  const { library, rideFiles, today, account } = input;
+  const plansLibrary = account
+    ? accountPlanLibrary(library, account.plans, account.save)
+    : library;
   const ftp = riderSettings(library, {}).ftp;
   const before = readGoal();
   if (before === null || ftp === null) return false;
-  const goal = await replan(library, rideFiles, today);
+  const goal = await replan(library, plansLibrary, rideFiles, today);
   if (!goal) return false;
   const replanned = goal.rebuiltThrough !== before.rebuiltThrough;
   const done = new Set(goal.generatedWeeks ?? []);
@@ -122,7 +152,9 @@ export async function generateDueWeeks(input: {
     limits = [];
   }
   const generated: GeneratedPlan[] = [...(goal.generated ?? [])];
+  let refused: string | null = null;
   for (const week of due) {
+    let weekRefused = false;
     const made = generateWeekWorkouts({
       week,
       ftp,
@@ -131,10 +163,17 @@ export async function generateDueWeeks(input: {
     });
     for (const w of made) {
       if (w.date < today) continue;
-      if (library.plans.some((p) => p.date === w.date)) continue;
-      const saved = await library.create(w.name, w.text);
-      if (!saved.ok) continue;
-      await library.planWorkout(w.date, w.name, w.text);
+      if (plansLibrary.plans.some((p) => p.date === w.date)) continue;
+      if (!account) {
+        const saved = await library.create(w.name, w.text);
+        if (!saved.ok) continue;
+      }
+      const result = await plansLibrary.planWorkout(w.date, w.name, w.text);
+      if (account && !result.ok) {
+        weekRefused = true;
+        refused = result.message;
+        continue;
+      }
       generated.push({
         week: week.week,
         date: w.date,
@@ -142,8 +181,9 @@ export async function generateDueWeeks(input: {
         text: w.text,
       });
     }
-    done.add(week.week);
+    if (!weekRefused) done.add(week.week);
   }
+  if (account) setNotice(refused);
   writeGoal({ ...goal, generatedWeeks: [...done], generated });
   return true;
 }
