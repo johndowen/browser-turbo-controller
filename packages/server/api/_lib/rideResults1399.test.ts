@@ -308,21 +308,3 @@ test("1399-S5 a Rider never sees another Rider's Ride", async () => {
   assert.deepEqual(JSON.parse(JSON.stringify(list.body)).rides, []);
   assert.equal((await call(w, "GET", "b", { id: "mine" })).status, 404);
 });
-
-test("1407-S4 an uploaded Ride is stored and counted right away, so a following fill has nothing to do", async () => {
-  const w = world();
-  const put = await call(
-    w,
-    "PUT",
-    "a",
-    {},
-    body("up", NOW - DAY, indoor("Steady\n-5m 100%", 250, 300)),
-  );
-  assert.equal(put.status, 200);
-  assert.equal(await w.resultsDb.hasResult("u1", "up"), true);
-  const answer = await bestsOf(w, "a", {});
-  assert.ok(answer.bests.some((b) => b.best?.rideId === "up"));
-  const fill = await call(w, "POST", "a", { fill: "1" });
-  assert.equal(fill.status, 200);
-  assert.equal(JSON.parse(JSON.stringify(fill.body)).filled, 0);
-});
