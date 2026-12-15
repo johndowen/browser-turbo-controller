@@ -69,6 +69,7 @@ import {
   storedSidebarCollapsed,
 } from "./menu.js";
 import { OnboardingDialog } from "./OnboardingDialog.js";
+import { hasRememberedSession, OFFLINE_LABEL } from "./offlineSession.js";
 import { generateDueWeeks } from "./planWorkouts.js";
 import { ResumeBanner } from "./ResumeBanner.js";
 import {
@@ -427,9 +428,9 @@ export function App() {
     let live = true;
     loadAuth()
       .then((auth) => auth.user() !== null)
-      .catch(() => false)
+      .catch(() => (hasRememberedSession() ? null : false))
       .then((signedIn) => {
-        if (!live) return;
+        if (!live || signedIn === null) return;
         if (signedIn) setSetupOffer(true);
         else setOnboarding(first);
       });
@@ -581,7 +582,9 @@ export function App() {
         const user = auth.user();
         if (live) setWho(user ? (user.name ?? user.email ?? "you") : null);
       })
-      .catch(() => live && setWho(null));
+      .catch(
+        () => live && setWho(hasRememberedSession() ? OFFLINE_LABEL : null),
+      );
     return () => {
       live = false;
     };

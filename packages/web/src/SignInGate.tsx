@@ -3,6 +3,7 @@ import { SignInOptions } from "./AccountScreen.js";
 import { onAccountChange } from "./accountIdentity.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button } from "./components.js";
+import { hasRememberedSession } from "./offlineSession.js";
 import {
   decideGate,
   type GateState,
@@ -16,11 +17,13 @@ export function SignInGate({ children }: { children: ReactNode }) {
   const enabled = accountEnabled();
   const [state, setState] = useState<GateState>(enabled ? "checking" : "in");
   const [auth, setAuth] = useState<AuthClient | null>(null);
+  const [working, setWorking] = useState(false);
 
   const check = useCallback(() => {
     setState("checking");
     loadAuth().then(
       (a) => {
+        setWorking(false);
         setAuth(a);
         const user = a.user();
         if (user) {
@@ -37,15 +40,16 @@ export function SignInGate({ children }: { children: ReactNode }) {
           }),
         );
       },
-      () =>
-        setState(
-          decideGate({
-            reachable: false,
-            signedIn: false,
-            storedExpiry: storedSessionExpiry(),
-            now: Date.now(),
-          }),
-        ),
+      () => {
+        const next = decideGate({
+          reachable: false,
+          signedIn: false,
+          storedExpiry: storedSessionExpiry(),
+          now: Date.now(),
+        });
+        setWorking(next === "in" && hasRememberedSession());
+        setState(next);
+      },
     );
   }, []);
 
@@ -71,7 +75,13 @@ export function SignInGate({ children }: { children: ReactNode }) {
     };
   }, [enabled, auth]);
 
-  if (!enabled || state === "in") return <>{children}</>;
+  if (!enabled || state === "in")
+    return (
+      <>
+        {working ? <p role="status">Working without a connection.</p> : null}
+        {children}
+      </>
+    );
   return (
     <main id="main" tabIndex={-1} className="app-main">
       <section className="screen" aria-labelledby="signin-title">

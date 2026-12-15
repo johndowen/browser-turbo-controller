@@ -20,6 +20,7 @@ import {
   useSaveWorkout,
 } from "./accountWorkouts.js";
 import { accountEnabled, loadAuth } from "./auth.js";
+import { hasRememberedSession, offlineTokenSource } from "./offlineSession.js";
 import { useWeaknessForWorkouts } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 
@@ -37,7 +38,9 @@ export function AccountWorkouts(
       .then((a) => {
         if (a.user() !== null) setToken(() => () => a.token());
       })
-      .catch(() => {});
+      .catch(() => {
+        if (hasRememberedSession()) setToken(() => offlineTokenSource);
+      });
   }, []);
   const saved = useSavedWorkouts(token);
   const save = useSaveWorkout(token);
