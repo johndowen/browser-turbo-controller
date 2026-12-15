@@ -27,6 +27,8 @@ export interface RideResult {
   readonly powerBands: Readonly<Record<string, number>>;
   readonly heartRateBands: Readonly<Record<string, number>>;
   readonly drift?: RideDrift;
+  readonly lines?: readonly string[];
+  readonly complete?: boolean;
 }
 export interface DriftSample {
   readonly ts: number;
@@ -40,6 +42,7 @@ export interface RideDrift {
 export interface RideResultsDb {
   listResults(userId: string): Promise<RideResult[]>;
   hasResult(userId: string, id: string): Promise<boolean>;
+  getLines?(userId: string, id: string): Promise<readonly string[] | null>;
   putResult(userId: string, row: RideResult): Promise<void>;
   removeResult(userId: string, id: string): Promise<void>;
 }
@@ -61,7 +64,9 @@ export const noPowerResult = (
   id: string,
   startedAt: number,
   outdoor = false,
+  lines?: readonly string[],
 ): RideResult => ({
+  ...(lines ? { lines, complete: true } : {}),
   id,
   startedAt,
   outdoor,
@@ -81,7 +86,7 @@ export function resultsOfLines(
   const imported = readOutdoorRide(lines);
   const outdoor = isOutdoorRideId(id) || imported !== null;
   const found = bestsOfLines({ id, startedAt, outdoor }, lines);
-  if (!found) return noPowerResult(id, startedAt, outdoor);
+  if (!found) return noPowerResult(id, startedAt, outdoor, lines);
   const folded = imported ? null : foldRideFile(lines);
   const samples: RideSampleRow[] = imported
     ? imported.samples.map((s) => ({
@@ -104,8 +109,10 @@ export function resultsOfLines(
   ).map((s) => ({ ts: s.ts, power: s.power, heartRate: s.heartRate }));
   const watts = samples.map((s) => s.power);
   if (!watts.some((w) => w !== null))
-    return noPowerResult(id, startedAt, outdoor);
+    return noPowerResult(id, startedAt, outdoor, lines);
   return {
+    lines,
+    complete: true,
     id,
     startedAt,
     outdoor: found.outdoor,

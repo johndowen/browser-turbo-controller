@@ -186,6 +186,7 @@ export async function handleRideRecords(
       drift?: string;
       rideBests?: string;
       ride?: string;
+      stored?: string;
       from?: string;
       to?: string;
       fill?: string;
@@ -221,6 +222,34 @@ export async function handleRideRecords(
     }
   };
   try {
+    if (request.method === "GET" && request.query.stored !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      const records = (await deps.db.listRecords(userId)).filter(
+        (r) => !r.deleted,
+      );
+      const results = await deps.results.listResults(userId);
+      const held = new Set(results.filter((r) => r.complete).map((r) => r.id));
+      if (request.query.stored === "") {
+        return {
+          status: 200,
+          body: {
+            ids: records.filter((r) => held.has(r.id)).map((r) => r.id),
+            missing: records
+              .filter((r) => !held.has(r.id))
+              .map((r) => ({ id: r.id, name: r.name })),
+          },
+        };
+      }
+      const wanted = records.find((r) => r.id === request.query.stored);
+      const lines =
+        wanted && held.has(wanted.id)
+          ? deps.results.getLines
+            ? await deps.results.getLines(userId, wanted.id)
+            : (results.find((r) => r.id === wanted.id)?.lines ?? null)
+          : null;
+      if (!lines) return { status: 404, body: { error: "No such Ride." } };
+      return { status: 200, body: { lines } };
+    }
     if (request.method === "GET" && request.query.ride !== undefined) {
       const row = await deps.db.getRecord(userId, request.query.ride);
       if (!row || row.deleted)
@@ -300,9 +329,9 @@ export async function handleRideRecords(
       const limit = Number(request.query.limit);
       let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
       let filled = 0;
-      const withDrift = new Set(
+      const complete = new Set(
         (await deps.results.listResults(userId))
-          .filter((r) => r.drift !== undefined)
+          .filter((r) => r.drift !== undefined && r.complete === true)
           .map((r) => r.id),
       );
       for (const row of await deps.db.listRecords(userId)) {
@@ -311,7 +340,7 @@ export async function handleRideRecords(
           continue;
         }
         if (budget <= 0) break;
-        if (withDrift.has(row.id)) continue;
+        if (complete.has(row.id)) continue;
         budget -= 1;
         filled += 1;
         const file = await deps.blobs.get(row.pointer);

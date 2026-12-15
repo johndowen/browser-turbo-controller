@@ -20,12 +20,12 @@ import {
 import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
 import {
-  downloadRideFile,
   fetchAccountBands,
   fetchAccountBests,
   fetchAccountDrift,
   fetchAccountRide,
   fetchAccountRideBests,
+  fetchStoredRide,
 } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
@@ -59,7 +59,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       .catch(() => undefined);
   }, [token, auth, props.refreshKey]);
   const downloadRide = useMemo(
-    () => (token ? downloadRideFile(token) : undefined),
+    () => (token ? fetchStoredRide(token) : undefined),
     [token],
   );
   const loadRide = useMemo(

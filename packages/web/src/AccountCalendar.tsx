@@ -21,9 +21,9 @@ import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
-  downloadRideFile,
   fetchAccountRide,
   fetchAccountRideBests,
+  fetchStoredRide,
   subscribeUploadQueue,
 } from "./ridesSync.js";
 
@@ -103,7 +103,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
       uploadTimes={uploadTimes}
-      downloadRide={token ? downloadRideFile(token) : undefined}
+      downloadRide={token ? fetchStoredRide(token) : undefined}
       loadRide={token ? fetchAccountRide(token) : undefined}
       loadRideBests={rideBestsLoader}
     />
