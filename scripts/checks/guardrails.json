@@ -12,7 +12,7 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
-    "name": "Text uses the single character \u2026 never three dots",
+    "name": "Text uses the single character … never three dots",
     "kind": "mechanical",
     "check": "ellipsis",
     "incident": "#1083 (Web Interface Guidelines)"

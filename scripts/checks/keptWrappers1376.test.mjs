@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { keptWrapperProblems } from "./keptWrappers.mjs";
 import { testFactoryFiles, testFactoryPatterns } from "./testFactoryFiles.mjs";
@@ -27,9 +28,7 @@ describe("1376-S1 no kept wrapper test files", () => {
   });
   it("1376-S1 the guardrail ledger records the check as mechanical", () => {
     const g = JSON.parse(
-      execFileSync("cat", ["scripts/checks/guardrails.json"], {
-        encoding: "utf8",
-      }),
+      readFileSync("scripts/checks/guardrails.json", "utf8"),
     );
     const e = g.find((x) => x.check === "no-kept-wrappers");
     assert.equal(e?.kind, "mechanical");

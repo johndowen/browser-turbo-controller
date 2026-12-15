@@ -18,9 +18,9 @@ export function testFactoryPatterns() {
   const script = JSON.parse(readFileSync("package.json", "utf8")).scripts[
     "test:factory"
   ];
-  return script
-    .split(/\s+/)
-    .slice(script.split(/\s+/).indexOf("--test") + 1)
+  const words = script.split(/\s+/);
+  return words
+    .slice(words.indexOf("--test") + 1)
     .map((w) => w.replace(/^["']|["']$/g, ""));
 }
 
