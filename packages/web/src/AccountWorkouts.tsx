@@ -65,16 +65,17 @@ export function AccountWorkouts(
   );
   const account = useCachedSettings();
   const accountDays = useAccountFitness(token);
+  const loadRideBests = useMemo(
+    () => (token ? fetchAccountRideBests(token) : undefined),
+    [token],
+  );
   const weakest = useWeaknessForWorkouts({
     library: props.library,
     rideFiles: props.rideFiles,
     account,
     accountDays,
     signedIn: token !== null,
-    loadRideBests: useMemo(
-      () => (token ? fetchAccountRideBests(token) : undefined),
-      [token],
-    ),
+    loadRideBests,
     accountWorkouts: saved ?? [],
     startingForm: riderSettings(props.library, account).startingForm,
   });

@@ -64,6 +64,10 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     token,
     useMemo(() => accountRides.map((r) => r.id), [accountRides]),
   );
+  const loadRideBests = useMemo(
+    () => (token ? fetchAccountRideBests(token) : undefined),
+    [token],
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the bests again
   const loadAccountBests = useMemo(
     () => (token ? fetchAccountBests(token) : undefined),
@@ -79,10 +83,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       {...props}
       loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
-      loadRideBests={useMemo(
-        () => (token ? fetchAccountRideBests(token) : undefined),
-        [token],
-      )}
+      loadRideBests={loadRideBests}
       fillPending={fill.pending}
       accountRides={accountRides}
       downloadRide={downloadRide}
