@@ -209,6 +209,12 @@ function StepCountdownChoice() {
   );
 }
 
+function skippedSentence(skipped: number): string {
+  if (skipped === 0) return "";
+  if (skipped === 1) return "1 deleted Ride was skipped. ";
+  return `${skipped} deleted Rides were skipped. `;
+}
+
 export function SettingsScreen({
   library,
   rideFiles,
@@ -389,7 +395,7 @@ export function SettingsScreen({
       });
       onDataChanged();
       setBackup({
-        text: `Restored. ${skipped > 0 ? `${skipped} deleted ${skipped === 1 ? "Ride was" : "Rides were"} skipped. ` : ""}Backups never include your intervals.icu key: enter it again under Connections.`,
+        text: `Restored. ${skippedSentence(skipped)}Backups never include your intervals.icu key: enter it again under Connections.`,
         failed: false,
       });
     } catch (e) {
