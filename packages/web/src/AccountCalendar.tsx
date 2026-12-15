@@ -58,7 +58,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   }, [props.refreshKey]);
   const [from, to] = useMemo(() => {
     const now = Date.now();
-    return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
+    return [localDay(now - 36_500 * DAY), localDay(now + 35 * DAY)] as const;
   }, []);
   const range = useCalendarRange(token, from, to, refreshKey);
   const fitnessDays = useAccountFitness(token, refreshKey);

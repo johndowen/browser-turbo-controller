@@ -641,7 +641,7 @@ it("1191-S16 an answer cached with no request time counts as requested before ev
     defaultOptions: { queries: { retry: false } },
   });
   client.setQueryData(
-    ["calendar", localDay(clock - 42 * DAY), localDay(clock + 35 * DAY)],
+    ["calendar", localDay(clock - 36_500 * DAY), localDay(clock + 35 * DAY)],
     { rides: [], plans: [] },
   );
   const view = await mount(store, { client });
@@ -758,3 +758,43 @@ it("1191-S22 the neighbouring Calendar tests still pass", async () => {
   expect(run.stdout + run.stderr).toContain("passed");
   expect(run.status).toBe(0);
 }, 55_000);
+
+const requested = (urls: string[]) => {
+  const url = new URL(urls[0] ?? "http://x/", "http://x");
+  return { from: url.searchParams.get("from") ?? "", count: urls.length };
+};
+
+it("1363-S1 the first screen is one /api/calendar request that reaches back past the oldest Ride", async () => {
+  clock = at;
+  const urls: string[] = [];
+  globalThis.fetch = async (input) => {
+    urls.push(String(input));
+    return new Response(
+      JSON.stringify({
+        rides: [
+          { ...accountRide("old", "Eleven years"), startedAt: at - 4015 * DAY },
+          { ...accountRide("mid", "Sixty days"), startedAt: at - 60 * DAY },
+          accountRide("now", "This week"),
+        ],
+        plans: [],
+      }),
+    );
+  };
+  const view = await mount(memoryRideFileStore());
+  const got = requested(urls.filter((u) => u.includes("/api/calendar")));
+  expect(got.count).toBe(1);
+  expect(got.from <= localDay(at - 4015 * DAY)).toBe(true);
+  expect(view.text()).toContain("This week");
+});
+
+it("1363-S2 the account's whole history is requested so the Ride list holds every Ride", async () => {
+  clock = at;
+  const urls: string[] = [];
+  globalThis.fetch = async (input) => {
+    urls.push(String(input));
+    return new Response(JSON.stringify({ rides: [], plans: [] }));
+  };
+  await mount(memoryRideFileStore());
+  const got = requested(urls.filter((u) => u.includes("/api/calendar")));
+  expect(got.from <= localDay(at - 4015 * DAY)).toBe(true);
+});
