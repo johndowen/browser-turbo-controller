@@ -64,12 +64,17 @@ export function runner<S>(
   let lastFailure: unknown = null;
   let busyFailures = 0;
   let current: AuthClient | null = null;
+  let runUser: string | null = null;
   let lastSyncedAt: number | null = null;
   const send = async (
     input: Parameters<typeof fetch>[0],
     init: RequestInit | undefined,
   ) => {
+    if (runUser !== null && current?.user()?.id !== runUser)
+      throw new Error("account changed");
     const token = await current?.token();
+    if (runUser !== null && current?.user()?.id !== runUser)
+      throw new Error("account changed");
     if (!token || !init)
       return withTimeout((options.fetcher ?? fetch)(input, init), timeoutMs);
     const headers = new Headers(init.headers);
@@ -153,6 +158,7 @@ export function runner<S>(
       waits = 0;
       lastFailure = null;
       current = client ?? null;
+      runUser = userId;
       setSyncStatus(parts.kind, { phase: "syncing" });
       const before = parts.snapshot ? await parts.snapshot() : null;
       const ok = await parts.sync.sync(userId, parts.server(token, observed));

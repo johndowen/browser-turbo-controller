@@ -155,6 +155,7 @@ export function startRidesSync(
     device: DeviceStore<RideUpload>;
     deleted?: DeletedRides;
     answers?: QueryClient;
+    account?: () => string | null;
   },
 ): {
   trigger(fresh?: boolean): void;
@@ -312,7 +313,9 @@ export function startRidesSync(
   const trigger = runner<RecordsRideClient>(options, {
     kind: "rides",
     sync: {
-      sync: async (_userId, server) => {
+      sync: async (userId, server) => {
+        const owner = options.account?.() ?? null;
+        if (owner !== null && owner !== userId) return false;
         current = server;
         return run();
       },
