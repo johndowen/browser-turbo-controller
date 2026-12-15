@@ -360,7 +360,8 @@ export const neonRideResultsDb = (
       await ready;
       const rows = await sql`
         select ride_id, started_at, outdoor, has_power, bests, drift,
-          lines is not null as complete
+          lines is not null as complete,
+          lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
       return rows.map(
         (r): RideResult => ({
@@ -375,6 +376,7 @@ export const neonRideResultsDb = (
           powerBands: {},
           heartRateBands: {},
           complete: Boolean(r.complete),
+          noRecording: Boolean(r.no_recording),
           ...(isDrift(r.drift) ? { drift: r.drift } : {}),
         }),
       );

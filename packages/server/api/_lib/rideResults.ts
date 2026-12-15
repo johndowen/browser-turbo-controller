@@ -29,6 +29,7 @@ export interface RideResult {
   readonly drift?: RideDrift;
   readonly lines?: readonly string[];
   readonly complete?: boolean;
+  readonly noRecording?: boolean;
 }
 export interface DriftSample {
   readonly ts: number;

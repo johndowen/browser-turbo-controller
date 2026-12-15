@@ -44,6 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         from: one(req.query.from),
         to: one(req.query.to),
         fill: one(req.query.fill),
+        incomplete: one(req.query.incomplete),
         limit: one(req.query.limit),
       },
       body: req.body,

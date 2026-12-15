@@ -87,6 +87,7 @@ const recordsRides = async (
         from: url.searchParams.get("from") ?? undefined,
         to: url.searchParams.get("to") ?? undefined,
         fill: url.searchParams.get("fill") ?? undefined,
+        incomplete: url.searchParams.get("incomplete") ?? undefined,
         limit: url.searchParams.get("limit") ?? undefined,
       },
       body: await readBody(request),

@@ -113,7 +113,7 @@ const resultOfLinesOrNone = (
   try {
     return resultsOfLines(id, startedAt, lines);
   } catch {
-    return noPowerResult(id, startedAt);
+    return noPowerResult(id, startedAt, false, lines);
   }
 };
 
@@ -122,9 +122,9 @@ const resultOrNone = (id: string, startedAt: number, file: Uint8Array) => {
     const parsed: unknown = JSON.parse(gunzipSync(file).toString("utf8"));
     return Array.isArray(parsed) && parsed.every((l) => typeof l === "string")
       ? resultOfLinesOrNone(id, startedAt, parsed)
-      : noPowerResult(id, startedAt);
+      : noPowerResult(id, startedAt, false, []);
   } catch {
-    return noPowerResult(id, startedAt);
+    return noPowerResult(id, startedAt, false, []);
   }
 };
 
@@ -190,6 +190,7 @@ export async function handleRideRecords(
       from?: string;
       to?: string;
       fill?: string;
+      incomplete?: string;
       limit?: string;
     };
     body: unknown;
@@ -228,7 +229,14 @@ export async function handleRideRecords(
         (r) => !r.deleted,
       );
       const results = await deps.results.listResults(userId);
-      const held = new Set(results.filter((r) => r.complete).map((r) => r.id));
+      const noRec = (r: { noRecording?: boolean; lines?: readonly string[] }) =>
+        r.noRecording === true || r.lines?.length === 0;
+      const held = new Set(
+        results.filter((r) => r.complete && !noRec(r)).map((r) => r.id),
+      );
+      const unfinished = new Set(
+        results.filter((r) => !r.complete).map((r) => r.id),
+      );
       if (request.query.stored === "") {
         return {
           status: 200,
@@ -236,7 +244,11 @@ export async function handleRideRecords(
             ids: records.filter((r) => held.has(r.id)).map((r) => r.id),
             missing: records
               .filter((r) => !held.has(r.id))
-              .map((r) => ({ id: r.id, name: r.name })),
+              .map((r) => ({
+                id: r.id,
+                name: r.name,
+                ...(unfinished.has(r.id) ? { preparing: true } : {}),
+              })),
           },
         };
       }
@@ -324,6 +336,18 @@ export async function handleRideRecords(
         }),
       };
     }
+    if (request.method === "GET" && request.query.incomplete !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      const done = new Set(
+        (await deps.results.listResults(userId))
+          .filter((r) => r.drift !== undefined && r.complete === true)
+          .map((r) => r.id),
+      );
+      const incomplete = (await deps.db.listRecords(userId)).filter(
+        (r) => !r.deleted && !done.has(r.id),
+      ).length;
+      return { status: 200, body: { incomplete } };
+    }
     if (request.method === "POST" && request.query.fill !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       const limit = Number(request.query.limit);
@@ -348,7 +372,7 @@ export async function handleRideRecords(
           userId,
           file
             ? resultOrNone(row.id, row.startedAt, file)
-            : noPowerResult(row.id, row.startedAt),
+            : noPowerResult(row.id, row.startedAt, false, []),
         );
       }
       return { status: 200, body: { ok: true, filled } };

@@ -434,7 +434,11 @@ export const fetchStoredRide =
 
 export interface StoredIndex {
   readonly ids: readonly string[];
-  readonly missing: readonly { id: string; name: string }[];
+  readonly missing: readonly {
+    id: string;
+    name: string;
+    preparing?: boolean;
+  }[];
 }
 
 export const fetchStoredIndex =
@@ -553,6 +557,24 @@ export async function fillPass(
     if (filled < FILL_LIMIT) return true;
   }
 }
+
+export const fetchIncompleteCount = async (
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch = fetch,
+): Promise<number | null> => {
+  const t = await token();
+  if (!t) return null;
+  const response = await fetcher("/api/records-rides?incomplete=1", {
+    headers: { Authorization: `Bearer ${t}` },
+  });
+  if (!response.ok) return null;
+  const body: unknown = await response.json();
+  const n =
+    typeof body === "object" && body !== null && "incomplete" in body
+      ? Number(body.incomplete)
+      : Number.NaN;
+  return Number.isFinite(n) ? n : null;
+};
 
 export interface AccountDriftRide {
   readonly id: string;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fillPass } from "./ridesSync.js";
+import { fetchIncompleteCount, fillPass } from "./ridesSync.js";
 
 const RETRY_MS = 30_000;
 const KEY = "turbo.fillRideIds";
@@ -26,28 +26,46 @@ export function useAccountFill(
   // biome-ignore lint/correctness/useExhaustiveDependencies: idsKey stands for rideIds
   useEffect(() => {
     if (!token || rideIds.length === 0 || running.current) return;
-    const seen = known();
-    if (seen && rideIds.every((id) => seen.has(id))) return;
     running.current = true;
-    setPending(true);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    fillPass(token).then(
-      (done) => {
-        running.current = false;
-        if (done) {
-          try {
-            localStorage.setItem(KEY, JSON.stringify(rideIds));
-          } catch {}
-          setPending(false);
-          setVersion((v) => v + 1);
-        } else timer = setTimeout(() => setRetry((r) => r + 1), RETRY_MS);
-      },
-      () => {
-        running.current = false;
-        timer = setTimeout(() => setRetry((r) => r + 1), RETRY_MS);
-      },
-    );
+    let gone = false;
+    const again = () => {
+      timer = setTimeout(() => setRetry((r) => r + 1), RETRY_MS);
+    };
+    fetchIncompleteCount(token)
+      .then((count) => {
+        if (gone) {
+          running.current = false;
+          return null;
+        }
+        const seen = known();
+        const unseen = !(seen && rideIds.every((id) => seen.has(id)));
+        if (count === null ? !unseen : count === 0) {
+          running.current = false;
+          return null;
+        }
+        setPending(true);
+        return fillPass(token);
+      })
+      .then(
+        (done) => {
+          if (done === null) return;
+          running.current = false;
+          if (done) {
+            try {
+              localStorage.setItem(KEY, JSON.stringify(rideIds));
+            } catch {}
+            setPending(false);
+            setVersion((v) => v + 1);
+          } else again();
+        },
+        () => {
+          running.current = false;
+          again();
+        },
+      );
     return () => {
+      gone = true;
       if (timer) clearTimeout(timer);
     };
   }, [token, idsKey, retry]);

@@ -330,6 +330,7 @@ export function SettingsScreen({
       const held = new Set(deviceIds);
       const storedLines = new Map<string, string[]>();
       let unnamed: string[] = [];
+      let preparing: string[] = [];
       if (token) {
         const index = await fetchStoredIndex(token)().catch(() => null);
         if (!index) {
@@ -351,9 +352,12 @@ export function SettingsScreen({
           const key = outdoor ? outdoorRideId(outdoor) : id;
           if (!held.has(key)) storedLines.set(key, lines);
         }
+        preparing = index.missing
+          .filter((m) => !held.has(m.id) && m.preparing === true)
+          .map((m) => m.name || m.id);
         unnamed = [
           ...index.missing
-            .filter((m) => !held.has(m.id))
+            .filter((m) => !held.has(m.id) && m.preparing !== true)
             .map((m) => m.name || m.id),
           ...unnamed,
         ];
@@ -375,10 +379,19 @@ export function SettingsScreen({
         "application/json",
       );
       setBackup({
-        text:
-          unnamed.length > 0
-            ? `Backup saved. The account holds no data for ${unnamed.join(", ")}, so ${unnamed.length === 1 ? "it was" : "they were"} left out.`
-            : "Backup saved.",
+        text: [
+          "Backup saved.",
+          ...(unnamed.length > 0
+            ? [
+                `The account holds no data for ${unnamed.join(", ")}, so ${unnamed.length === 1 ? "it was" : "they were"} left out.`,
+              ]
+            : []),
+          ...(preparing.length > 0
+            ? [
+                `The data for ${preparing.join(", ")} is still being prepared, so ${preparing.length === 1 ? "it was" : "they were"} left out for now.`,
+              ]
+            : []),
+        ].join(" "),
         failed: false,
       });
     } catch (e) {
