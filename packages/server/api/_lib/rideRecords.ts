@@ -9,6 +9,7 @@ import {
   accountRideBests,
   noPowerResult,
   type RideResult,
+  type RideResultStatus,
   type RideResultsDb,
   resultsOfLines,
 } from "./rideResults.js";
@@ -139,6 +140,28 @@ const nextSeq = async (db: RideRecordsDb, userId: string) =>
 
 const MAX_BACKFILL = 10;
 
+const statusOf = async (
+  results: RideResultsDb,
+  userId: string,
+): Promise<RideResultStatus[]> =>
+  results.listStatus
+    ? results.listStatus(userId)
+    : (await results.listResults(userId)).map((r) => ({
+        id: r.id,
+        complete: r.drift !== undefined && r.complete === true,
+        noRecording: r.noRecording === true || r.lines?.length === 0,
+        hasBests: r.bests.some((b) => b !== null),
+      }));
+
+const heldResult = async (
+  results: RideResultsDb,
+  userId: string,
+  id: string,
+): Promise<RideResult | null> =>
+  results.getResult
+    ? results.getResult(userId, id)
+    : ((await results.listResults(userId)).find((r) => r.id === id) ?? null);
+
 async function backfillSummaries(
   db: RideRecordsDb,
   blobs: RideBlobs,
@@ -233,9 +256,8 @@ export async function handleRideRecords(
       const records = (await deps.db.listRecords(userId)).filter(
         (r) => !r.deleted,
       );
-      const results = await deps.results.listResults(userId);
-      const noRec = (r: { noRecording?: boolean; lines?: readonly string[] }) =>
-        r.noRecording === true || r.lines?.length === 0;
+      const results = await statusOf(deps.results, userId);
+      const noRec = (r: { noRecording: boolean }) => r.noRecording;
       const held = new Set(
         results.filter((r) => r.complete && !noRec(r)).map((r) => r.id),
       );
@@ -262,7 +284,9 @@ export async function handleRideRecords(
         wanted && held.has(wanted.id)
           ? deps.results.getLines
             ? await deps.results.getLines(userId, wanted.id)
-            : (results.find((r) => r.id === wanted.id)?.lines ?? null)
+            : ((await deps.results.listResults(userId)).find(
+                (r) => r.id === wanted.id,
+              )?.lines ?? null)
           : null;
       if (!lines) return { status: 404, body: { error: "No such Ride." } };
       return { status: 200, body: { lines } };
@@ -344,8 +368,8 @@ export async function handleRideRecords(
     if (request.method === "GET" && request.query.incomplete !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       const done = new Set(
-        (await deps.results.listResults(userId))
-          .filter((r) => r.drift !== undefined && r.complete === true)
+        (await statusOf(deps.results, userId))
+          .filter((r) => r.complete)
           .map((r) => r.id),
       );
       const incomplete = (await deps.db.listRecords(userId)).filter(
@@ -358,11 +382,9 @@ export async function handleRideRecords(
       const limit = Number(request.query.limit);
       let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
       let filled = 0;
-      const stored = await deps.results.listResults(userId);
+      const stored = await statusOf(deps.results, userId);
       const complete = new Set(
-        stored
-          .filter((r) => r.drift !== undefined && r.complete === true)
-          .map((r) => r.id),
+        stored.filter((r) => r.complete).map((r) => r.id),
       );
       for (const row of await deps.db.listRecords(userId)) {
         if (row.deleted) {
@@ -373,23 +395,31 @@ export async function handleRideRecords(
         if (complete.has(row.id)) continue;
         budget -= 1;
         filled += 1;
-        const file = await deps.blobs.get(row.pointer);
-        const read = file ? resultOrNone(row.id, row.startedAt, file) : null;
-        const held = stored.find((r) => r.id === row.id);
-        let result: RideResult;
-        if (read !== null) {
-          result = read;
-        } else if (held?.bests.some((b) => b !== null)) {
-          result = {
-            ...held,
-            lines: [],
-            complete: true,
-            drift: held.drift ?? { ftp: null, samples: [] },
-          };
-        } else {
-          result = noPowerResult(row.id, row.startedAt, false, []);
+        try {
+          const file = await deps.blobs.get(row.pointer);
+          const read = file ? resultOrNone(row.id, row.startedAt, file) : null;
+          let result: RideResult = noPowerResult(
+            row.id,
+            row.startedAt,
+            false,
+            [],
+          );
+          if (read !== null) {
+            result = read;
+          } else if (stored.find((r) => r.id === row.id)?.hasBests) {
+            const held = await heldResult(deps.results, userId, row.id);
+            if (held?.bests.some((b) => b !== null))
+              result = {
+                ...held,
+                lines: [],
+                complete: true,
+                drift: held.drift ?? { ftp: null, samples: [] },
+              };
+          }
+          await deps.results.putResult(userId, result);
+        } catch (e) {
+          console.error(`ride ${row.id} not worked out: ${String(e)}`);
         }
-        await deps.results.putResult(userId, result);
       }
       return { status: 200, body: { ok: true, filled } };
     }

@@ -40,14 +40,27 @@ export interface RideDrift {
   readonly ftp: number | null;
   readonly samples: readonly DriftSample[];
 }
+export interface RideResultStatus {
+  readonly id: string;
+  readonly complete: boolean;
+  readonly noRecording: boolean;
+  readonly hasBests: boolean;
+}
+export interface RideResultParts {
+  readonly samples?: boolean;
+  readonly drift?: boolean;
+}
 export interface RideResultsDb {
-  listResults(userId: string): Promise<RideResult[]>;
+  listResults(userId: string, parts?: RideResultParts): Promise<RideResult[]>;
+  listStatus?(userId: string): Promise<RideResultStatus[]>;
+  getResult?(userId: string, id: string): Promise<RideResult | null>;
   hasResult(userId: string, id: string): Promise<boolean>;
   getLines?(userId: string, id: string): Promise<readonly string[] | null>;
   putResult(userId: string, row: RideResult): Promise<void>;
   removeResult(userId: string, id: string): Promise<void>;
 }
 
+const LIGHT: RideResultParts = { samples: false, drift: false };
 const BAND_WATTS = 5;
 const BAND_BPM = 5;
 
@@ -142,7 +155,7 @@ export async function accountBests(
   userId: string,
   range: { from?: number; to?: number },
 ): Promise<AccountBests> {
-  const inRange = (await db.listResults(userId)).filter(
+  const inRange = (await db.listResults(userId, LIGHT)).filter(
     (r) =>
       (range.from === undefined || r.startedAt >= range.from) &&
       (range.to === undefined || r.startedAt <= range.to),
@@ -166,7 +179,7 @@ export async function accountRideBests(
   userId: string,
 ): Promise<{ rides: RideBests[] }> {
   return {
-    rides: (await db.listResults(userId)).map((r) => ({
+    rides: (await db.listResults(userId, LIGHT)).map((r) => ({
       id: r.id,
       startedAt: r.startedAt,
       bests: r.hasPower ? r.bests : r.bests.map(() => null),
@@ -187,7 +200,7 @@ export async function accountBands(
   userId: string,
 ): Promise<{ rides: AccountBandRide[] }> {
   return {
-    rides: (await db.listResults(userId)).map((r) => ({
+    rides: (await db.listResults(userId, LIGHT)).map((r) => ({
       id: r.id,
       startedAt: r.startedAt,
       hasPower: r.hasPower,
@@ -203,16 +216,27 @@ export interface AccountDriftRide {
   readonly drift: RideDrift;
 }
 
+const DRIFT_BUDGET_BYTES = 1_500_000;
+
 export async function accountDrift(
   db: RideResultsDb,
   userId: string,
 ): Promise<{ rides: AccountDriftRide[] }> {
-  return {
-    rides: (await db.listResults(userId)).map((r) => ({
+  const all = (await db.listResults(userId, { samples: false })).sort(
+    (a, b) => b.startedAt - a.startedAt,
+  );
+  const rides: AccountDriftRide[] = [];
+  let bytes = 0;
+  for (const r of all) {
+    const ride: AccountDriftRide = {
       id: r.id,
       startedAt: r.startedAt,
       outdoor: r.outdoor,
       drift: r.drift ?? { ftp: null, samples: [] },
-    })),
-  };
+    };
+    bytes += JSON.stringify(ride).length;
+    if (bytes > DRIFT_BUDGET_BYTES && rides.length > 0) break;
+    rides.push(ride);
+  }
+  return { rides };
 }
