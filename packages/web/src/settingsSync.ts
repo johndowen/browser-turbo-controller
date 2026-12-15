@@ -4,6 +4,7 @@ import {
   USER_KEY as APPLE_USER_KEY,
 } from "./appleMusicLink.js";
 import { type ConnectionKey, onConnectionChanged } from "./connectionEvents.js";
+import { riderKey } from "./riderSettingsKey.js";
 import {
   isSpotifyTokens,
   SOURCES_KEY as SPOTIFY_SOURCES_KEY,
@@ -47,7 +48,7 @@ const isStringMap = (v: unknown): v is Record<string, string> =>
 
 function readConnection(key: ConnectionKey): unknown {
   try {
-    const raw = localStorage.getItem(connectionStorage[key]);
+    const raw = localStorage.getItem(riderKey(connectionStorage[key]));
     if (raw === null) return undefined;
     if (key === "appleMusicToken") return raw;
     const v: unknown = JSON.parse(raw);
@@ -60,7 +61,7 @@ function readConnection(key: ConnectionKey): unknown {
 
 function writeConnection(key: ConnectionKey, value: unknown): void {
   try {
-    const at = connectionStorage[key];
+    const at = riderKey(connectionStorage[key]);
     if (value === null || value === undefined) {
       if (key === "spotifyTokens" || key === "appleMusicToken")
         localStorage.removeItem(at);
