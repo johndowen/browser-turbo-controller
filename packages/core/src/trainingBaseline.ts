@@ -8,6 +8,7 @@ const WEEKS = 6;
 export interface BaselineRide {
   readonly summary: RideSummary;
   readonly lines: readonly string[] | null;
+  readonly stored?: "pending" | "none" | Readonly<Record<string, number>>;
 }
 
 export interface BaselineBands {
@@ -21,6 +22,7 @@ export interface BaselineWeek {
   readonly load: number;
   readonly noPower: number;
   readonly notAvailable: number;
+  readonly powered?: number;
   readonly zones?: readonly number[];
   readonly bands?: BaselineBands;
 }
@@ -68,6 +70,7 @@ const emptyWeek = () => ({
   load: 0,
   noPower: 0,
   notAvailable: 0,
+  powered: 0,
   zones: [0, 0, 0, 0, 0, 0, 0],
 });
 
@@ -84,11 +87,25 @@ export function trainingBaseline(input: {
     addDays(current, (i - WEEKS + 1) * 7),
   );
   const acc = starts.map(emptyWeek);
-  for (const { summary, lines } of rides) {
+  for (const { summary, lines, stored } of rides) {
     const week = starts.indexOf(mondayOf(key(new Date(summary.startedAt))));
     const a = acc[week];
     if (!a) continue;
     a.load += summary.load ?? 0;
+    if (stored !== undefined) {
+      if (stored === "pending") continue;
+      if (stored === "none") {
+        a.noPower++;
+        continue;
+      }
+      a.powered++;
+      if (ftpValue === null) continue;
+      for (const [watts, seconds] of Object.entries(stored)) {
+        const z = zoneOf((Number(watts) / ftpValue) * 100);
+        a.zones[z] = (a.zones[z] ?? 0) + seconds;
+      }
+      continue;
+    }
     if (lines === null) {
       a.notAvailable++;
       continue;
@@ -104,6 +121,7 @@ export function trainingBaseline(input: {
       a.noPower++;
       continue;
     }
+    a.powered++;
     if (ftpValue === null) continue;
     for (const s of samples) {
       if (s.power === null) continue;
@@ -116,6 +134,7 @@ export function trainingBaseline(input: {
     load: a.load,
     noPower: a.noPower,
     notAvailable: a.notAvailable,
+    powered: a.powered,
     ...(hasFtp ? { zones: a.zones, bands: bandsOf(a.zones) } : {}),
   });
   const sum = (f: (a: (typeof acc)[number]) => number) =>
@@ -128,6 +147,7 @@ export function trainingBaseline(input: {
       load: sum((a) => a.load),
       noPower: sum((a) => a.noPower),
       notAvailable: sum((a) => a.notAvailable),
+      powered: sum((a) => a.powered),
       zones,
     }),
   };

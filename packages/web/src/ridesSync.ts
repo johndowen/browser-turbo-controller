@@ -24,6 +24,7 @@ import {
 } from "@turbo/core";
 import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
 import type { AccountBestsAnswer } from "./accountBests.js";
+import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
 
@@ -426,6 +427,21 @@ export const fetchAccountBests =
     const { bests } = body;
     const uncounted = "uncounted" in body ? Number(body.uncounted) : 0;
     return Array.isArray(bests) ? { bests, uncounted } : null;
+  };
+
+export const fetchAccountBands =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (): Promise<readonly AccountBandRide[] | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher("/api/records-rides?bands=1", {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || !("rides" in body))
+      return null;
+    return Array.isArray(body.rides) ? body.rides : null;
   };
 
 const FILL_LIMIT = 20;
