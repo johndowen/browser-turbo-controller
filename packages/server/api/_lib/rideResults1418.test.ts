@@ -379,3 +379,50 @@ test("1418-S5 an uploaded Ride with power leaves a stored result with its bests 
   );
   assert.deepEqual(await get(w, { incomplete: "1" }), { incomplete: 0 });
 });
+
+test("1421-S1 a Ride filled without its recording is worked out by the next fill once the recording is stored", async () => {
+  const w = world();
+  const lines = await hard("late");
+  const startedAt = NOW - 4 * DAY;
+  for (const id of ["late", "gone"]) {
+    await w.db.putRecord("u1", {
+      seq: id === "late" ? 1 : 2,
+      id,
+      startedAt,
+      durationSeconds: 300,
+      load: 10,
+      source: "recorded",
+      name: id,
+      summary: null,
+      version: 1,
+      deleted: false,
+      pointer: `u1/${id}`,
+    });
+  }
+  const fillAll = async () => {
+    let total = 0;
+    for (let i = 0; i < 5; i++) {
+      const r = await call(w, "POST", { fill: "1" });
+      const n = filledOf(r.body);
+      total += n;
+      if (n === 0) break;
+    }
+    return total;
+  };
+  await fillAll();
+  assert.equal((await get(w, { incomplete: "1" })).incomplete, 0);
+  await w.blobs.put("u1/late", gzipSync(JSON.stringify(lines)));
+  assert.equal((await get(w, { incomplete: "1" })).incomplete, 1);
+  assert.equal(await fillAll(), 1);
+  assert.equal((await get(w, { incomplete: "1" })).incomplete, 0);
+  const got = await w.results.getResult?.("u1", "late");
+  const want = resultsOfLines("late", startedAt, lines);
+  assert.equal(got?.hasPower, true);
+  assert.deepEqual(got?.bests, want.bests);
+  assert.deepEqual(got?.powerBands, want.powerBands);
+  assert.deepEqual(got?.heartRateBands, want.heartRateBands);
+  assert.ok((got?.drift?.samples.length ?? 0) > 0);
+  const gone = await w.results.getResult?.("u1", "gone");
+  assert.equal(gone?.noRecording, true);
+  assert.equal(filledOf((await call(w, "POST", { fill: "1" })).body), 0);
+});

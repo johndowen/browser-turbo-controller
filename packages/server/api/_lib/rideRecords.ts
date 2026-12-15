@@ -367,14 +367,22 @@ export async function handleRideRecords(
     }
     if (request.method === "GET" && request.query.incomplete !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      const status = await statusOf(deps.results, userId);
       const done = new Set(
-        (await statusOf(deps.results, userId))
-          .filter((r) => r.complete)
-          .map((r) => r.id),
+        status.filter((r) => r.complete && !r.noRecording).map((r) => r.id),
       );
-      const incomplete = (await deps.db.listRecords(userId)).filter(
-        (r) => !r.deleted && !done.has(r.id),
-      ).length;
+      const marked = new Set(
+        status.filter((r) => r.complete && r.noRecording).map((r) => r.id),
+      );
+      let incomplete = 0;
+      for (const r of await deps.db.listRecords(userId)) {
+        if (r.deleted || done.has(r.id)) continue;
+        if (marked.has(r.id)) {
+          const file = await deps.blobs.get(r.pointer);
+          if (!file || resultOrNone(r.id, r.startedAt, file) === null) continue;
+        }
+        incomplete += 1;
+      }
       return { status: 200, body: { incomplete } };
     }
     if (request.method === "POST" && request.query.fill !== undefined) {
@@ -386,13 +394,21 @@ export async function handleRideRecords(
       const complete = new Set(
         stored.filter((r) => r.complete).map((r) => r.id),
       );
+      const marked = new Set(
+        stored.filter((r) => r.complete && r.noRecording).map((r) => r.id),
+      );
       for (const row of await deps.db.listRecords(userId)) {
         if (row.deleted) {
           await deps.results.removeResult(userId, row.id);
           continue;
         }
         if (budget <= 0) break;
-        if (complete.has(row.id)) continue;
+        if (complete.has(row.id)) {
+          if (!marked.has(row.id)) continue;
+          const held = await deps.blobs.get(row.pointer);
+          if (!held || resultOrNone(row.id, row.startedAt, held) === null)
+            continue;
+        }
         budget -= 1;
         filled += 1;
         try {
