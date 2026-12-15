@@ -431,7 +431,7 @@ export const neonRideResultsDb = (
       await ready;
       const rows = await sql`
         select ride_id,
-          (drift is not null and lines is not null) as complete,
+          (drift is not null and drift ? 'efforts' and lines is not null) as complete,
           coalesce(lines = '[]'::jsonb, false) as no_recording,
           has_power
         from rider_ride_results where user_id = ${userId}`;
