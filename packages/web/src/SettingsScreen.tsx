@@ -26,17 +26,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
-import {
-  type AccountPlan,
-  fetchAccountPlans,
-  PLANS_KEY,
-  savePlanOptions,
-} from "./accountPlans.js";
-import {
-  fetchSavedWorkouts,
-  mergeWorkouts,
-  WORKOUTS_KEY,
-} from "./accountWorkouts.js";
+import { readAccountData, restoreAccountPlans } from "./accountBackup.js";
+import type { AccountPlan } from "./accountPlans.js";
+import { mergeWorkouts } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -300,25 +292,6 @@ export function SettingsScreen({
   const queryClient = useContext(QueryClientContext) ?? unprovidedClient;
   const accountToken = async (): Promise<string | null> =>
     who.state === "ready" && who.auth.user() !== null ? who.auth.token() : null;
-  const readAccountData = async (
-    token: string,
-  ): Promise<{
-    workouts: readonly StoredWorkout[];
-    plans: readonly AccountPlan[];
-  } | null> => {
-    if (onlineManager.isOnline()) {
-      try {
-        const [workouts, plans] = await Promise.all([
-          fetchSavedWorkouts(fetch, token),
-          fetchAccountPlans(fetch, token),
-        ]);
-        return { workouts, plans };
-      } catch {}
-    }
-    const workouts = queryClient.getQueryData<StoredWorkout[]>(WORKOUTS_KEY);
-    const plans = queryClient.getQueryData<AccountPlan[]>(PLANS_KEY);
-    return workouts && plans ? { workouts, plans } : null;
-  };
   const backUp = async () => {
     if (!rideFiles) return;
     setBackingUp(true);
@@ -328,7 +301,7 @@ export function SettingsScreen({
       let workouts: readonly StoredWorkout[] = library.workouts;
       let plans: readonly AccountPlan[] = library.plans;
       if (token) {
-        const account = await readAccountData(token);
+        const account = await readAccountData(queryClient, fetch, token);
         if (!account) {
           setBackup({
             text: "The account's Workouts and Planned Workouts could not be read, so no backup was saved.",
@@ -394,26 +367,13 @@ export function SettingsScreen({
     }
     try {
       if (token) {
-        const saver = savePlanOptions(queryClient, fetch, token);
-        let failed = false;
-        for (const plan of parsed.backup.plans) {
-          try {
-            await saver.mutationFn({
-              kind: "put",
-              plan: {
-                date: plan.date,
-                name: plan.name,
-                text: plan.text,
-                load: plan.load ?? null,
-              },
-            });
-          } catch {
-            failed = true;
-          }
-        }
-        void queryClient.invalidateQueries({ queryKey: PLANS_KEY });
-        void queryClient.invalidateQueries({ queryKey: ["calendar"] });
-        if (failed) {
+        const allSaved = await restoreAccountPlans(
+          queryClient,
+          fetch,
+          token,
+          parsed.backup.plans,
+        );
+        if (!allSaved) {
           setBackup({
             text: "The Planned Workouts were not all restored.",
             failed: true,
