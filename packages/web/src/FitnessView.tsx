@@ -115,6 +115,7 @@ export function FitnessView({
   accountRides,
   downloadRide,
   loadAccountBests,
+  loadRideBests,
   loadAccountBands,
   fillPending = false,
   accountPlans,
@@ -127,6 +128,7 @@ export function FitnessView({
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
+  loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   loadAccountBands?:
     | (() => Promise<readonly AccountBandRide[] | null>)
     | undefined;
@@ -145,6 +147,9 @@ export function FitnessView({
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
+  const [accountRideBests, setAccountRideBests] = useState<
+    readonly RideBests[]
+  >([]);
   const [accountBests, setAccountBests] = useState<AccountBestsAnswer | null>(
     null,
   );
@@ -210,6 +215,11 @@ export function FitnessView({
             ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
             today: localDay(Date.now()),
           }).then(setBaseline, () => undefined);
+        if (signedIn && loadRideBests)
+          loadRideBests().then(
+            (r) => setAccountRideBests(r ?? []),
+            () => undefined,
+          );
         if (signedIn && loadAccountBests)
           loadAccountBests().then(setAccountBests, () => undefined);
         else
@@ -248,6 +258,7 @@ export function FitnessView({
     signedIn,
     accountRides,
     loadAccountBests,
+    loadRideBests,
     accountZones,
   ]);
 
@@ -258,13 +269,22 @@ export function FitnessView({
         ? weaknessAdvice({
             library,
             account: accountSettings,
-            bests,
+            bests: signedIn && loadRideBests ? accountRideBests : bests,
             rides,
             own: library.workouts,
             form: shownSeries[shownSeries.length - 1]?.form ?? null,
           })
         : null,
-    [shownSeries, library, accountSettings, bests, rides],
+    [
+      shownSeries,
+      library,
+      accountSettings,
+      bests,
+      rides,
+      accountRideBests,
+      signedIn,
+      loadRideBests,
+    ],
   );
   const accountForecast = useMemo(
     () =>
@@ -291,6 +311,7 @@ export function FitnessView({
         onStartRide={onStartRide}
         rideBests={bests}
         accountBests={signedIn && loadAccountBests ? accountBests : null}
+        weakestFromAccount={signedIn && !!loadRideBests}
         fillPending={fillPending}
         decouplingLimits={limits}
         baseline={baseline}
@@ -380,6 +401,7 @@ export function FitnessBody({
   onStartRide,
   rideBests = [],
   accountBests = null,
+  weakestFromAccount = false,
   fillPending = false,
   decouplingLimits = [],
   baseline = null,
@@ -399,6 +421,7 @@ export function FitnessBody({
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
   accountBests?: AccountBestsAnswer | null;
+  weakestFromAccount?: boolean;
   fillPending?: boolean;
   decouplingLimits?: readonly BandLimit[] | undefined;
   baseline?: TrainingBaseline | null;
@@ -489,7 +512,11 @@ export function FitnessBody({
             <BaselineCard baseline={baseline} fillPending={fillPending} />
           ) : null}
           {advice ? (
-            <WeakestAreaBlock advice={advice} onOpen={onOpenWorkout} />
+            <WeakestAreaBlock
+              advice={advice}
+              onOpen={onOpenWorkout}
+              fromAccount={weakestFromAccount}
+            />
           ) : null}
         </>
       ) : null}

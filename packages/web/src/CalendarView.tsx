@@ -11,6 +11,7 @@ import {
   type Library,
   listRides,
   localDay,
+  type RideBests,
   type RideFileStore,
   type RideSummary,
   type StartingForm,
@@ -65,6 +66,7 @@ export function CalendarView({
   waitingIds,
   uploadTimes,
   downloadRide,
+  loadRideBests,
   offlineNote,
   accountWorkouts,
   accountFitness,
@@ -87,6 +89,7 @@ export function CalendarView({
   waitingIds?: ReadonlySet<string> | undefined;
   uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   offlineNote?: string | null | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(
@@ -264,6 +267,7 @@ export function CalendarView({
           onOpenChange={setListOpen}
           accountRange={accountRange}
           downloadRide={downloadRide}
+          loadRideBests={loadRideBests}
           onChanged={() => setVersion((v) => v + 1)}
         />
       ) : (

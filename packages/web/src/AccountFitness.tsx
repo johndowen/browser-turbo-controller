@@ -23,6 +23,7 @@ import {
   downloadRideFile,
   fetchAccountBands,
   fetchAccountBests,
+  fetchAccountRideBests,
 } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
@@ -78,6 +79,10 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       {...props}
       loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
+      loadRideBests={useMemo(
+        () => (token ? fetchAccountRideBests(token) : undefined),
+        [token],
+      )}
       fillPending={fill.pending}
       accountRides={accountRides}
       downloadRide={downloadRide}

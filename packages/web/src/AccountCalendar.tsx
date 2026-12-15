@@ -20,7 +20,11 @@ import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
-import { downloadRideFile, subscribeUploadQueue } from "./ridesSync.js";
+import {
+  downloadRideFile,
+  fetchAccountRideBests,
+  subscribeUploadQueue,
+} from "./ridesSync.js";
 
 const DAY = 86_400_000;
 const WHOLE_HISTORY_DAYS = 36_500;
@@ -81,6 +85,10 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
         : props.library,
     [token, accountPlans, props.library, savePlan.mutateAsync],
   );
+  const rideBestsLoader = useMemo(
+    () => (token ? fetchAccountRideBests(token) : undefined),
+    [token],
+  );
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   return (
@@ -95,6 +103,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       waitingIds={waiting}
       uploadTimes={uploadTimes}
       downloadRide={token ? downloadRideFile(token) : undefined}
+      loadRideBests={rideBestsLoader}
     />
   );
 }
