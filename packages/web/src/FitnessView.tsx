@@ -111,7 +111,9 @@ export function FitnessView({
   downloadRide,
   accountPlans,
   initialRange,
+  saveFtp,
 }: {
+  saveFtp?: ((ftp: number) => Promise<void>) | undefined;
   initialRange?: FitnessRange | undefined;
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
@@ -137,6 +139,7 @@ export function FitnessView({
   const [open, setOpen] = useState<Analysis | null>(null);
   const [offer, setOffer] = useState<TestOffer | null>(null);
   const [, setVersion] = useState(0);
+  const [ftpError, setFtpError] = useState<string | null>(null);
 
   const openRide = async (id: string) => {
     try {
@@ -250,6 +253,21 @@ export function FitnessView({
         proposal={offer?.ftp ?? null}
         onAccept={(ftp) => {
           if (!offer) return;
+          if (signedIn && saveFtp) {
+            const date = offer.date;
+            setFtpError(null);
+            saveFtp(ftp).then(
+              () => {
+                answerTest(date);
+                setOffer(null);
+              },
+              (e: unknown) =>
+                setFtpError(
+                  e instanceof Error && e.message ? e.message : "Try again.",
+                ),
+            );
+            return;
+          }
           answerTest(offer.date);
           setOffer(null);
           void library.setFtp(ftp).then(() => setVersion((v) => v + 1));
@@ -260,6 +278,7 @@ export function FitnessView({
           setOffer(null);
         }}
       />
+      {ftpError ? <p role="alert">The FTP was not saved. {ftpError}</p> : null}
     </section>
   );
 }
