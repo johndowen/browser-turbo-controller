@@ -13,7 +13,10 @@ import {
   type WorkoutError,
 } from "@turbo/core";
 import { type ChangeEvent, useMemo, useRef, useState } from "react";
-import { mergeWorkouts } from "./accountWorkouts.js";
+import {
+  mergeWorkouts,
+  NEEDS_CONNECTION_TO_DELETE,
+} from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { PatternGallery } from "./PatternGallery.js";
@@ -57,7 +60,11 @@ export function WorkoutLibrary({
   saveNote = null,
   onSaved,
   accountWorkouts = [],
+  onDeleteAccount,
+  offline = false,
 }: {
+  onDeleteAccount?: (id: string) => Promise<void>;
+  offline?: boolean;
   accountWorkouts?: readonly StoredWorkout[];
   saveNote?: string | null;
   onSaved?: (workout: StoredWorkout) => void;
@@ -74,9 +81,10 @@ export function WorkoutLibrary({
   const [accountEdits, setAccountEdits] = useState<
     ReadonlyMap<string, StoredWorkout>
   >(new Map());
-  const listed = mergeWorkouts(library.workouts, accountWorkouts).map(
-    (w) => accountEdits.get(w.id) ?? w,
-  );
+  const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set());
+  const listed = mergeWorkouts(library.workouts, accountWorkouts)
+    .filter((w) => !removedIds.has(w.id))
+    .map((w) => accountEdits.get(w.id) ?? w);
   const findListed = (id: string) => listed.find((w) => w.id === id);
   const [draft, setDraft] = useState<Draft>(() => {
     const first = initialId ? findListed(initialId) : listed[0];
@@ -178,9 +186,19 @@ export function WorkoutLibrary({
       !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))
     )
       return;
+    if (onDeleteAccount) {
+      try {
+        await onDeleteAccount(saved.id);
+      } catch {
+        setNotice(null);
+        setErrors([{ line: 0, message: `Could not delete "${saved.name}"` }]);
+        return;
+      }
+      setRemovedIds((s) => new Set(s).add(saved.id));
+    }
     await library.delete(saved.id);
     onChange();
-    const next = library.workouts[0];
+    const next = listed.find((w) => w.id !== saved.id);
     show(next ? draftOf(next) : newDraft(), `Deleted "${saved.name}"`);
   };
 
@@ -305,7 +323,13 @@ export function WorkoutLibrary({
                 >
                   Export
                 </Button>
-                {onDevice ? <Button onClick={remove}>Delete</Button> : null}
+                {onDevice || onDeleteAccount ? (
+                  offline && onDeleteAccount ? (
+                    <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>
+                  ) : (
+                    <Button onClick={remove}>Delete</Button>
+                  )
+                ) : null}
                 {ftp === null ? (
                   <Button onClick={onOpenSettings}>
                     Set your FTP in Settings

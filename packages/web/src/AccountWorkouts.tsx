@@ -16,6 +16,7 @@ import {
 import { riderSettings, useCachedSettings } from "./accountSettings.js";
 import {
   saveLabel,
+  useDeleteWorkout,
   useSavedWorkouts,
   useSaveWorkout,
 } from "./accountWorkouts.js";
@@ -44,6 +45,7 @@ export function AccountWorkouts(
   }, []);
   const saved = useSavedWorkouts(token);
   const save = useSaveWorkout(token);
+  const deleteAccount = useDeleteWorkout(token);
   const accountPlans = useAccountPlans(token);
   const savePlan = useSavePlan(token);
   const planLibrary = useMemo(
@@ -78,6 +80,8 @@ export function AccountWorkouts(
       planLibrary={planLibrary}
       accountWorkouts={saved ?? []}
       saveNote={token ? saveLabel(online) : null}
+      onDeleteAccount={token ? deleteAccount : undefined}
+      offline={token !== null && !online}
       onSaved={token ? (w) => save.mutate(w) : () => undefined}
     />
   );
