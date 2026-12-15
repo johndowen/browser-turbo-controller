@@ -10,6 +10,7 @@ import {
 } from "@turbo/core";
 import { announceConnection } from "./connectionEvents.js";
 import { ITEM_FIELDS, parsePlaylistItem } from "./playlistItems";
+import { riderKey } from "./riderSettingsKey.js";
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -331,7 +332,7 @@ const GENRE_KEY = "music-genre";
 
 export function loadGenre(): Genre | "off" {
   try {
-    const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
+    const v = JSON.parse(localStorage.getItem(riderKey(GENRE_KEY)) ?? "null");
     return GENRES.find((g) => g === v) ?? "off";
   } catch {
     return "off";
@@ -340,7 +341,7 @@ export function loadGenre(): Genre | "off" {
 
 export function storedGenre(): Genre | "off" | undefined {
   try {
-    const v = JSON.parse(localStorage.getItem(GENRE_KEY) ?? "null");
+    const v = JSON.parse(localStorage.getItem(riderKey(GENRE_KEY)) ?? "null");
     return GENRES.find((g) => g === v) ?? (v === "off" ? "off" : undefined);
   } catch {
     return undefined;
@@ -349,6 +350,6 @@ export function storedGenre(): Genre | "off" | undefined {
 
 export function saveGenre(genre: Genre | "off"): void {
   try {
-    localStorage.setItem(GENRE_KEY, JSON.stringify(genre));
+    localStorage.setItem(riderKey(GENRE_KEY), JSON.stringify(genre));
   } catch {}
 }

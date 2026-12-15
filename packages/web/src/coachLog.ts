@@ -1,4 +1,5 @@
 import type { CoachCueKind, CoachStyle } from "@turbo/core";
+import { riderKey } from "./riderSettingsKey.js";
 
 const COACH_LOG_KEY = "turbo-coach-log";
 export const COACH_LOG_RIDES = 10;
@@ -43,7 +44,9 @@ function isStoredRide(value: unknown): value is Stored[number] {
 
 function load(storage: CoachLogStorage | null): Stored {
   try {
-    const parsed: unknown = JSON.parse(storage?.getItem(COACH_LOG_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(
+      storage?.getItem(riderKey(COACH_LOG_KEY)) ?? "[]",
+    );
     return Array.isArray(parsed) ? parsed.filter(isStoredRide) : [];
   } catch {
     return [];
@@ -52,7 +55,7 @@ function load(storage: CoachLogStorage | null): Stored {
 
 function save(storage: CoachLogStorage | null, rides: Stored): void {
   try {
-    storage?.setItem(COACH_LOG_KEY, JSON.stringify(rides));
+    storage?.setItem(riderKey(COACH_LOG_KEY), JSON.stringify(rides));
   } catch {
     return;
   }
