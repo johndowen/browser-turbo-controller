@@ -2,8 +2,9 @@ export function PrivacyStatement() {
   return (
     <div className="privacy-statement">
       <p>
-        Without an account, everything stays on this device. If you sign in, the
-        following is also kept in the cloud.
+        Your Rides and settings are kept in your account and in this browser.
+        They are shared with no other site except intervals.icu, and only when
+        you connect it. The following is kept in your account.
       </p>
       <h4>What is stored</h4>
       <ul>

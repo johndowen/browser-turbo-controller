@@ -1,7 +1,7 @@
 const SHOWN_KEY = "turbo.storageWarningShown";
 
 export const STORAGE_WARNING_MESSAGE =
-  "This browser may not keep your data: saved Rides can vanish and deleted Rides can return. Download your Rides now and then, or sign in to keep a copy.";
+  "This browser may not keep your data: saved Rides can vanish and deleted Rides can return. Download your Rides now and then; your account keeps a copy of your Rides.";
 
 export interface StorageWarningEnv {
   storage?: {

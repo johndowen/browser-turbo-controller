@@ -43,7 +43,7 @@ export function ScreenHeader({
 }) {
   const account = useContext(AccountContext);
   const label =
-    account.who === null ? "Not signed in" : `Signed in as ${account.who}`;
+    account.who === null ? "Signed out" : `Signed in as ${account.who}`;
   return (
     <header className="screen-header">
       <h2 className="screen-header__title">{title}</h2>

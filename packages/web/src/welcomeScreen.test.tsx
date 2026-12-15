@@ -132,7 +132,7 @@ describe("Welcome sign-in choice", () => {
     );
     expect(html).toContain("Already have an account");
     expect(html).toContain("Sign in");
-    expect(html).toContain("optional");
+    expect(html).toContain("Sign in to reach your account");
     expect(html.match(/btn--primary/g)).toHaveLength(1);
   });
 

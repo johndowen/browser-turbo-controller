@@ -32,7 +32,7 @@ describe("Settings identity", () => {
     const html = renderToStaticMarkup(
       <Identity who={ready(null)} onOpenAccount={() => {}} />,
     );
-    expect(html).toContain("Sign in to keep your settings");
+    expect(html).toContain("Sign in to reach your account settings");
     expect(html).toContain("Sign in</button>");
   });
 });
