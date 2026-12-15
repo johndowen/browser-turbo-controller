@@ -147,7 +147,13 @@ describe("1400 six-week table reads the account", () => {
   });
 
   it("1400-S4 says zone times need an FTP and still shows Load", () => {
-    const t = view(build(rides, results, null));
+    const week = {
+      start: "2026-12-14",
+      load: 40,
+      noPower: 0,
+      notAvailable: 0,
+    };
+    const t = view({ hasFtp: false, weeks: [week], total: week });
     expect(t).toContain("Zone times need an FTP. Set your FTP to see them.");
     expect(t).toContain("2026-12-14 40");
     expect(t).not.toContain("0:00");

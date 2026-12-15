@@ -38,7 +38,14 @@ it("1400-S1 scores stored bands by their lower watt as a percent of FTP", () => 
 });
 
 it("1400-S4 keeps Load and no zones without an FTP", () => {
-  const week = run(null).weeks[5];
+  const week = trainingBaseline({
+    rides: ["a", "b", "c"].map((id) => ({
+      summary: summary(id),
+      lines: [],
+    })),
+    ftp: null,
+    today: "2026-12-16",
+  }).weeks[5];
   expect(week?.zones).toBeUndefined();
   expect(week?.load).toBe(30);
 });
