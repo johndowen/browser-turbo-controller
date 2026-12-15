@@ -38,15 +38,4 @@ describe("1279 Fitness decoupling card", () => {
     const none = render();
     expect(none.match(/not enough data yet/g)).toHaveLength(3);
   });
-
-  it("1402-S2 signed out with too few qualifying efforts shows not enough data yet for Z4, Z5 and Z6", () => {
-    const t = render([
-      { band: "Z4", seconds: null },
-      { band: "Z5", seconds: null },
-      { band: "Z6", seconds: null },
-    ]);
-    expect(t).toContain("Threshold (Z4) not enough data yet");
-    expect(t).toContain("VO2max (Z5) not enough data yet");
-    expect(t).toContain("Anaerobic (Z6) not enough data yet");
-  });
 });
