@@ -798,3 +798,35 @@ it("1363-S2 the account's whole history is requested so the Ride list holds ever
   const got = requested(urls.filter((u) => u.includes("/api/calendar")));
   expect(got.from <= localDay(at - 4015 * DAY)).toBe(true);
 });
+
+it("1393-S4 a Ride waiting offline still shows Waiting to upload, and uploads by itself when the connection returns", async () => {
+  const store = memoryRideFileStore();
+  let offline = true;
+  const api = recordsApi();
+  const world = await syncing(store, "tok", {
+    ...api,
+    fetcher: async (url, init) => {
+      if (offline) throw new Error("offline");
+      return api.fetcher(url, init);
+    },
+  });
+  globalThis.fetch = () => {
+    throw new Error("offline");
+  };
+  vi.useRealTimers();
+  const view = await mount(store);
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  onlineManager.setOnline(false);
+  recorded(world.sync.rides, "r1", "Evening");
+  await world.run();
+  await view.refresh(1);
+  expect(view.text()).toContain(WAITING);
+  expect(api.puts).toEqual([]);
+  offline = false;
+  window.dispatchEvent(new Event("online"));
+  await world.run();
+  await world.run();
+  expect(api.puts).toContain("r1");
+});

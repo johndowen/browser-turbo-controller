@@ -25,3 +25,8 @@ it("1372-S2 the privacy statement opens with account and browser, and names inte
   for (const h of ["What is stored", "Who can see it", "How long it is kept"])
     expect(html).toContain(h);
 });
+
+it("1393-S3 the storage message and privacy text still carry none of the without-an-account wording", () => {
+  const text = `${STORAGE_WARNING_MESSAGE} ${renderToStaticMarkup(<PrivacyStatement />)}`;
+  for (const b of BANNED) expect(text).not.toContain(b);
+});
