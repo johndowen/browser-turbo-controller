@@ -18,7 +18,7 @@ import {
 } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
-import { downloadRideFile } from "./ridesSync.js";
+import { downloadRideFile, fetchAccountBests } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -54,9 +54,14 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? downloadRideFile(token) : undefined),
     [token],
   );
+  const loadAccountBests = useMemo(
+    () => (token ? fetchAccountBests(token) : undefined),
+    [token],
+  );
   return (
     <FitnessView
       {...props}
+      loadAccountBests={loadAccountBests}
       accountRides={accountRides}
       downloadRide={downloadRide}
       accountSettings={useCachedSettings()}

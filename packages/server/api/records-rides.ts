@@ -1,8 +1,14 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { clerkAuth } from "./_lib/auth.js";
-import { neonDailyFitnessDb, neonRideRecordsDb } from "./_lib/db.js";
+import {
+  neonDailyFitnessDb,
+  neonRideRecordsDb,
+  neonRideResultsDb,
+} from "./_lib/db.js";
 import { chooseRideFileStore } from "./_lib/rideFileStore.js";
 import { handleRideRecords } from "./_lib/rideRecords.js";
+
+const one = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -29,6 +35,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         id: typeof id === "string" ? id : undefined,
         since:
           typeof req.query.since === "string" ? req.query.since : undefined,
+        bests: one(req.query.bests),
+        from: one(req.query.from),
+        to: one(req.query.to),
+        fill: one(req.query.fill),
+        limit: one(req.query.limit),
       },
       body: req.body,
       now: Date.now(),
@@ -38,6 +49,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       db: neonRideRecordsDb(databaseUrl),
       blobs: store.rideBlobs,
       daily: neonDailyFitnessDb(databaseUrl),
+      results: neonRideResultsDb(databaseUrl),
     },
   );
   res.status(status).json(body);

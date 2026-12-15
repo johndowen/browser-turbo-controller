@@ -1,0 +1,135 @@
+import {
+  BEST_DURATIONS,
+  bestsOfLines,
+  foldRideFile,
+  isOutdoorRideId,
+  type PowerBest,
+  powerBests,
+  type RideBests,
+  readOutdoorRide,
+} from "@turbo/core";
+
+export interface RideSampleRow {
+  readonly second: number;
+  readonly power: number | null;
+  readonly heartRate: number | null;
+  readonly cadence: number | null;
+  readonly speed: number | null;
+  readonly distance?: number | null;
+}
+export interface RideResult {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly outdoor: boolean;
+  readonly hasPower: boolean;
+  readonly bests: readonly (number | null)[];
+  readonly samples: readonly RideSampleRow[];
+  readonly powerBands: Readonly<Record<string, number>>;
+  readonly heartRateBands: Readonly<Record<string, number>>;
+}
+export interface RideResultsDb {
+  listResults(userId: string): Promise<RideResult[]>;
+  hasResult(userId: string, id: string): Promise<boolean>;
+  putResult(userId: string, row: RideResult): Promise<void>;
+  removeResult(userId: string, id: string): Promise<void>;
+}
+
+const BAND_WATTS = 5;
+const BAND_BPM = 5;
+
+const bandsOf = (values: readonly (number | null)[], width: number) => {
+  const out: Record<string, number> = {};
+  for (const v of values) {
+    if (v === null) continue;
+    const key = String(Math.floor(v / width) * width);
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+};
+
+export const noPowerResult = (
+  id: string,
+  startedAt: number,
+  outdoor = false,
+): RideResult => ({
+  id,
+  startedAt,
+  outdoor,
+  hasPower: false,
+  bests: BEST_DURATIONS.map(() => null),
+  samples: [],
+  powerBands: {},
+  heartRateBands: {},
+});
+
+export function resultsOfLines(
+  id: string,
+  startedAt: number,
+  lines: readonly string[],
+): RideResult {
+  const imported = readOutdoorRide(lines);
+  const outdoor = isOutdoorRideId(id) || imported !== null;
+  const found = bestsOfLines({ id, startedAt, outdoor }, lines);
+  if (!found) return noPowerResult(id, startedAt, outdoor);
+  const samples: RideSampleRow[] = imported
+    ? imported.samples.map((s) => ({
+        second: Math.round((s.ts - imported.startedAt) / 1000),
+        power: s.power,
+        heartRate: s.heartRate,
+        cadence: s.cadence,
+        speed: s.speed,
+        distance: s.distance,
+      }))
+    : foldRideFile(lines).samples.map((s) => ({
+        second: s.workoutSecond,
+        power: s.power,
+        heartRate: s.heartRate,
+        cadence: s.cadence,
+        speed: s.speed,
+      }));
+  const watts = samples.map((s) => s.power);
+  if (!watts.some((w) => w !== null))
+    return noPowerResult(id, startedAt, outdoor);
+  return {
+    id,
+    startedAt,
+    outdoor: found.outdoor,
+    hasPower: true,
+    bests: found.bests,
+    samples,
+    powerBands: bandsOf(watts, BAND_WATTS),
+    heartRateBands: bandsOf(
+      samples.map((s) => s.heartRate),
+      BAND_BPM,
+    ),
+  };
+}
+
+export interface AccountBests {
+  readonly bests: PowerBest[];
+  readonly uncounted: number;
+}
+
+export async function accountBests(
+  db: RideResultsDb,
+  userId: string,
+  range: { from?: number; to?: number },
+): Promise<AccountBests> {
+  const inRange = (await db.listResults(userId)).filter(
+    (r) =>
+      (range.from === undefined || r.startedAt >= range.from) &&
+      (range.to === undefined || r.startedAt <= range.to),
+  );
+  const counted: RideBests[] = inRange
+    .filter((r) => r.hasPower)
+    .map((r) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      bests: r.bests,
+      outdoor: r.outdoor,
+    }));
+  return {
+    bests: powerBests(counted, null),
+    uncounted: inRange.filter((r) => !r.hasPower).length,
+  };
+}

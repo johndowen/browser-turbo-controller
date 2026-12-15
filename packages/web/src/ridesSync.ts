@@ -23,6 +23,7 @@ import {
   type Thresholds,
 } from "@turbo/core";
 import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
+import type { AccountBestsAnswer } from "./accountBests.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
 
@@ -408,4 +409,21 @@ export const downloadRideFile =
     return Array.isArray(lines) && lines.every((l) => typeof l === "string")
       ? lines
       : null;
+  };
+
+export const fetchAccountBests =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (): Promise<AccountBestsAnswer | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher("/api/records-rides?bests=1", {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || !("bests" in body))
+      return null;
+    const { bests } = body;
+    const uncounted = "uncounted" in body ? Number(body.uncounted) : 0;
+    return Array.isArray(bests) ? { bests, uncounted } : null;
   };

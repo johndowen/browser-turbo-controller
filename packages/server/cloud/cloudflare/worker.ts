@@ -10,6 +10,7 @@ import {
   neonDb,
   neonPlanRecordsDb,
   neonRideRecordsDb,
+  neonRideResultsDb,
   neonSettingRecordsDb,
   neonSettingsDb,
   neonWorkoutRecordsDb,
@@ -78,6 +79,11 @@ const recordsRides = async (
       query: {
         id: url.searchParams.get("id") ?? undefined,
         since: url.searchParams.get("since") ?? undefined,
+        bests: url.searchParams.get("bests") ?? undefined,
+        from: url.searchParams.get("from") ?? undefined,
+        to: url.searchParams.get("to") ?? undefined,
+        fill: url.searchParams.get("fill") ?? undefined,
+        limit: url.searchParams.get("limit") ?? undefined,
       },
       body: await readBody(request),
       now: Date.now(),
@@ -87,6 +93,7 @@ const recordsRides = async (
       db: neonRideRecordsDb(databaseUrl),
       blobs: store.rideBlobs,
       daily: neonDailyFitnessDb(databaseUrl),
+      results: neonRideResultsDb(databaseUrl),
     },
   );
   return json(status, body);

@@ -3,6 +3,7 @@ import type { AccountDb } from "./account.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
+import type { RideResult, RideResultsDb } from "./rideResults.js";
 import type { SettingRecordsDb } from "./settingRecords.js";
 import { settingRecordsStore } from "./settingRecordsStore.js";
 import type { SettingsDb } from "./settings.js";
@@ -319,6 +320,74 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
           ${rows.map((r) => r.fatigue)}::double precision[],
           ${rows.map((r) => r.form)}::double precision[])
         on conflict (user_id, day) do nothing`;
+    },
+  };
+};
+
+export const neonRideResultsDb = (url: string): RideResultsDb => {
+  const sql = neon(url);
+  const ready = sql`create table if not exists rider_ride_results (
+    user_id text not null,
+    ride_id text not null,
+    started_at double precision not null,
+    outdoor boolean not null,
+    has_power boolean not null,
+    bests jsonb not null,
+    samples jsonb not null,
+    power_bands jsonb not null,
+    heart_rate_bands jsonb not null,
+    primary key (user_id, ride_id)
+  )`;
+  return {
+    async listResults(userId) {
+      await ready;
+      const rows = await sql`
+        select ride_id, started_at, outdoor, has_power, bests
+        from rider_ride_results where user_id = ${userId}`;
+      return rows.map(
+        (r): RideResult => ({
+          id: String(r.ride_id),
+          startedAt: Number(r.started_at),
+          outdoor: Boolean(r.outdoor),
+          hasPower: Boolean(r.has_power),
+          bests: Array.isArray(r.bests)
+            ? r.bests.map((v) => (typeof v === "number" ? v : null))
+            : [],
+          samples: [],
+          powerBands: {},
+          heartRateBands: {},
+        }),
+      );
+    },
+    async hasResult(userId, id) {
+      await ready;
+      const rows = await sql`
+        select 1 as one from rider_ride_results
+        where user_id = ${userId} and ride_id = ${id}`;
+      return rows.length > 0;
+    },
+    async putResult(userId, row) {
+      await ready;
+      await sql`
+        insert into rider_ride_results
+          (user_id, ride_id, started_at, outdoor, has_power, bests, samples,
+           power_bands, heart_rate_bands)
+        values (${userId}, ${row.id}, ${row.startedAt}, ${row.outdoor},
+          ${row.hasPower}, ${JSON.stringify(row.bests)}::jsonb,
+          ${JSON.stringify(row.samples)}::jsonb,
+          ${JSON.stringify(row.powerBands)}::jsonb,
+          ${JSON.stringify(row.heartRateBands)}::jsonb)
+        on conflict (user_id, ride_id) do update set
+          started_at = excluded.started_at, outdoor = excluded.outdoor,
+          has_power = excluded.has_power, bests = excluded.bests,
+          samples = excluded.samples, power_bands = excluded.power_bands,
+          heart_rate_bands = excluded.heart_rate_bands`;
+    },
+    async removeResult(userId, id) {
+      await ready;
+      await sql`
+        delete from rider_ride_results
+        where user_id = ${userId} and ride_id = ${id}`;
     },
   };
 };

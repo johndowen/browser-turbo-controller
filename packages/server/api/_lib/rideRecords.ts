@@ -2,6 +2,12 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { listRides } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
+import {
+  accountBests,
+  noPowerResult,
+  type RideResultsDb,
+  resultsOfLines,
+} from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
 import { MAX_FUTURE_MS, type Reply } from "./workouts.js";
 
@@ -96,6 +102,17 @@ const keep = (s: unknown) => {
   };
 };
 
+const resultOrNone = (id: string, startedAt: number, file: Uint8Array) => {
+  try {
+    const parsed: unknown = JSON.parse(gunzipSync(file).toString("utf8"));
+    return Array.isArray(parsed) && parsed.every((l) => typeof l === "string")
+      ? resultsOfLines(id, startedAt, parsed)
+      : noPowerResult(id, startedAt);
+  } catch {
+    return noPowerResult(id, startedAt);
+  }
+};
+
 const nextSeq = async (db: RideRecordsDb, userId: string) =>
   (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
   1;
@@ -146,7 +163,15 @@ export async function handleRideRecords(
   request: {
     method: string;
     authorization: string | undefined;
-    query: { id?: string; since?: string };
+    query: {
+      id?: string;
+      since?: string;
+      bests?: string;
+      from?: string;
+      to?: string;
+      fill?: string;
+      limit?: string;
+    };
     body: unknown;
     now: number;
   },
@@ -155,6 +180,7 @@ export async function handleRideRecords(
     db: RideRecordsDb;
     blobs: RideBlobs;
     daily?: DailyFitnessDb;
+    results?: RideResultsDb;
   },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
@@ -176,6 +202,44 @@ export async function handleRideRecords(
     }
   };
   try {
+    if (request.method === "GET" && request.query.bests !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      const num = (v: string | undefined) =>
+        v === undefined || !Number.isFinite(Number(v)) ? undefined : Number(v);
+      const from = num(request.query.from);
+      const to = num(request.query.to);
+      return {
+        status: 200,
+        body: await accountBests(deps.results, userId, {
+          ...(from === undefined ? {} : { from }),
+          ...(to === undefined ? {} : { to }),
+        }),
+      };
+    }
+    if (request.method === "POST" && request.query.fill !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      const limit = Number(request.query.limit);
+      let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
+      let filled = 0;
+      for (const row of await deps.db.listRecords(userId)) {
+        if (row.deleted) {
+          await deps.results.removeResult(userId, row.id);
+          continue;
+        }
+        if (budget <= 0) break;
+        if (await deps.results.hasResult(userId, row.id)) continue;
+        budget -= 1;
+        filled += 1;
+        const file = await deps.blobs.get(row.pointer);
+        await deps.results.putResult(
+          userId,
+          file
+            ? resultOrNone(row.id, row.startedAt, file)
+            : noPowerResult(row.id, row.startedAt),
+        );
+      }
+      return { status: 200, body: { ok: true, filled } };
+    }
     if (request.method === "GET") {
       if (request.query.id === undefined) {
         const rows = await backfillSummaries(
@@ -251,6 +315,7 @@ export async function handleRideRecords(
         pointer: row?.pointer ?? pointerFor(userId, target),
       });
       if (row) await deps.blobs.remove([row.pointer]);
+      await deps.results?.removeResult(userId, target).catch(() => undefined);
       if (row) await refreshDays(row.startedAt);
       return { status: 200, body: { ok: true } };
     }
@@ -324,6 +389,14 @@ export async function handleRideRecords(
       pointer,
     });
     await refreshDays(startedAt, held?.startedAt ?? startedAt);
+    if (deps.results) {
+      const results = deps.results;
+      let result = noPowerResult(id, startedAt);
+      try {
+        result = resultsOfLines(id, startedAt, lines);
+      } catch {}
+      await results.putResult(userId, result).catch(() => undefined);
+    }
     return { status: 200, body: { ok: true, version } };
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));

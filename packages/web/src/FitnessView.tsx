@@ -39,6 +39,7 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { AccountBestsAnswer } from "./accountBests.js";
 import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
@@ -109,6 +110,7 @@ export function FitnessView({
   onOpenWorkout = () => undefined,
   accountRides,
   downloadRide,
+  loadAccountBests,
   accountPlans,
   initialRange,
   saveFtp,
@@ -118,6 +120,7 @@ export function FitnessView({
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
   accountSettings?: SettingValues | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
@@ -132,6 +135,9 @@ export function FitnessView({
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
+  const [accountBests, setAccountBests] = useState<AccountBestsAnswer | null>(
+    null,
+  );
   const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
@@ -162,12 +168,15 @@ export function FitnessView({
           ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
           today: localDay(Date.now()),
         }).then(setBaseline, () => undefined);
-        loadAllBests({
-          rides,
-          accountRides: signedIn ? (accountRides ?? []) : [],
-          read: (id) => rideFiles.read(id),
-          download: downloadRide,
-        }).then(setBests, () => undefined);
+        if (signedIn && loadAccountBests)
+          loadAccountBests().then(setAccountBests, () => undefined);
+        else
+          loadAllBests({
+            rides,
+            accountRides: signedIn ? (accountRides ?? []) : [],
+            read: (id) => rideFiles.read(id),
+            download: downloadRide,
+          }).then(setBests, () => undefined);
         storedEfforts(
           rideFiles,
           rides,
@@ -196,6 +205,7 @@ export function FitnessView({
     accountDays,
     signedIn,
     accountRides,
+    loadAccountBests,
   ]);
 
   const shownSeries = signedIn ? (accountDays ?? null) : series;
@@ -237,6 +247,7 @@ export function FitnessView({
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
+        accountBests={signedIn && loadAccountBests ? accountBests : null}
         decouplingLimits={limits}
         baseline={baseline}
         rides={rides}
@@ -324,6 +335,7 @@ export function FitnessBody({
   error,
   onStartRide,
   rideBests = [],
+  accountBests = null,
   decouplingLimits = [],
   baseline = null,
   rides = [],
@@ -341,6 +353,7 @@ export function FitnessBody({
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
+  accountBests?: AccountBestsAnswer | null;
   decouplingLimits?: readonly BandLimit[] | undefined;
   baseline?: TrainingBaseline | null;
   rides?: readonly RideSummary[];
@@ -419,7 +432,8 @@ export function FitnessBody({
             </>
           )}
           <PowerBestsCard
-            bests={powerBests(rideBests, null)}
+            bests={accountBests?.bests ?? powerBests(rideBests, null)}
+            uncounted={accountBests?.uncounted ?? 0}
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
@@ -510,10 +524,12 @@ const bestDate = (ms: number) =>
 
 function PowerBestsCard({
   bests,
+  uncounted,
   weightKg,
   onOpenRide,
 }: {
   bests: readonly PowerBest[];
+  uncounted: number;
   weightKg?: number | undefined;
   onOpenRide: (id: string) => void;
 }) {
@@ -549,6 +565,13 @@ function PowerBestsCard({
           </div>
         ))}
       </dl>
+      {uncounted > 0 ? (
+        <p className="fitness-bests-uncounted">
+          {uncounted === 1
+            ? "1 Ride could not be counted."
+            : `${uncounted} Rides could not be counted.`}
+        </p>
+      ) : null}
     </Card>
   );
 }
