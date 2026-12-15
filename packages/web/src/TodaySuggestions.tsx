@@ -30,12 +30,14 @@ export function TodaySuggestions({
   rides,
   library,
   startingForm,
+  accountForm,
   onRide,
 }: {
   today: string;
   rides: readonly RideSummary[];
   library: Library;
   startingForm: StartingForm | null;
+  accountForm?: number | undefined;
   onRide: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   if (rides.some((r) => localDay(r.startedAt) === today)) return null;
@@ -51,7 +53,7 @@ export function TodaySuggestions({
     start: fitnessStart(startingForm),
     finalDay: today,
   });
-  const form = series[series.length - 1]?.form ?? 0;
+  const form = accountForm ?? series[series.length - 1]?.form ?? 0;
   const suggestions = suggestRides({
     today,
     ftp,
