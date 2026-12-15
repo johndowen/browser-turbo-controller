@@ -78,8 +78,17 @@ test("961-S1 a Ride pushed twice is listed once with a version and its file read
   const rides = await list(f);
   assert.equal(rides.length, 1);
   assert.equal(typeof rides[0]?.version, "number");
+});
+
+test("1414-S2 a GET of an uploaded Ride's file answers 404 with no lines and DELETE still marks it deleted", async () => {
+  const f = fakes();
+  await call(f, "PUT", "a", ride());
   const file = await call(f, "GET", "a", undefined, "r1");
-  assert.deepEqual(file.body, { lines: ['{"ts":1}', '{"ts":2}'] });
+  assert.equal(file.status, 404);
+  assert.deepEqual(file.body, { error: "No such Ride." });
+  const gone = await call(f, "DELETE", "a", undefined, "r1");
+  assert.equal(gone.status, 200);
+  assert.equal((await list(f)).length, 0);
 });
 
 test("961-S2 a deleted Ride pushed again is not listed and is answered as deleted", async () => {

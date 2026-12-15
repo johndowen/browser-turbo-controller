@@ -13,7 +13,7 @@ export interface RecordsRideClient {
     readonly full: boolean;
   }>;
   list(): Promise<readonly RideRecordInfo[]>;
-  download(id: string): Promise<readonly string[] | null>;
+  download?(id: string): Promise<readonly string[] | null>;
   upload(ride: RideUpload): Promise<number | null>;
   remove(id: string): Promise<void>;
 }
