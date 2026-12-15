@@ -109,11 +109,17 @@ export function RideHistory({
   );
   const ridesKey = (rides ?? []).map((r) => r.id).join(",");
   useEffect(() => {
-    if (!rides || accountRange) return;
+    if (!rides) return;
     loadAllBests({
       rides,
       accountRides: [],
-      read: (id) => rideFiles.read(id),
+      read: accountRange
+        ? async (id) => {
+            const local = await rideFiles.read(id).catch(() => null);
+            if (local && local.length > 0) return local;
+            return (await downloadRide?.(id).catch(() => null)) ?? null;
+          }
+        : (id) => rideFiles.read(id),
       download: undefined,
     }).then(
       (all) => setBestLines(new Map(all.map((b) => [b.id, newBests(all, b)]))),
