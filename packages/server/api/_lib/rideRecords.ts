@@ -376,20 +376,20 @@ export async function handleRideRecords(
         const file = await deps.blobs.get(row.pointer);
         const read = file ? resultOrNone(row.id, row.startedAt, file) : null;
         const held = stored.find((r) => r.id === row.id);
-        const keepHeld =
-          read === null && held !== undefined && held.bests.some((b) => b !== null);
-        await deps.results.putResult(
-          userId,
-          read ??
-            (keepHeld
-              ? {
-                  ...held,
-                  lines: [],
-                  complete: true,
-                  drift: held.drift ?? { ftp: null, samples: [] },
-                }
-              : noPowerResult(row.id, row.startedAt, false, [])),
-        );
+        let result: RideResult;
+        if (read !== null) {
+          result = read;
+        } else if (held !== undefined && held.bests.some((b) => b !== null)) {
+          result = {
+            ...held,
+            lines: [],
+            complete: true,
+            drift: held.drift ?? { ftp: null, samples: [] },
+          };
+        } else {
+          result = noPowerResult(row.id, row.startedAt, false, []);
+        }
+        await deps.results.putResult(userId, result);
       }
       return { status: 200, body: { ok: true, filled } };
     }

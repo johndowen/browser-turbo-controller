@@ -224,8 +224,6 @@ test("1418-S3 the fill finishes in at most 3 calls and keeps a good stored row w
       deleted: false,
       pointer: `u1/${id}`,
     });
-    // r00, r01 no copy; r02 unreadable copy with good stored row; r03 empty
-    // stored result with a readable copy; the rest readable copies
     if (i >= 2 && i !== 2) await w.blobs.put(`u1/${id}`, gzipSync(JSON.stringify(lines)));
     if (i === 2) await w.blobs.put(`u1/${id}`, new Uint8Array([1, 2, 3]));
   }
@@ -324,7 +322,6 @@ test("1418-S4 every method and answer returns what putResult stored", async () =
   assert.deepEqual(await get(w, { incomplete: "1" }), { incomplete: 0 });
   assert.deepEqual((await get(w, { stored: "" })).ids, ["p"]);
   assert.deepEqual((await get(w, { stored: "p" })).lines, lines);
-  // a Ride without power charts the stored heart-rate samples
   const hr = {
     ...noPowerResult("h", NOW - DAY, false, []),
     samples: [0, 1, 2, 3].map((second) => ({
