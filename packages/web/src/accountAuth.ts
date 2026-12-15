@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { accountEnabled, loadAuth } from "./auth.js";
+import { hasRememberedSession, offlineTokenSource } from "./offlineSession.js";
 
 export type AuthState = "unknown" | "in" | "out";
 export type TokenSource = () => Promise<string | null>;
@@ -21,7 +22,12 @@ export function useAccountAuth(): {
           setAuth("in");
         } else setAuth("out");
       })
-      .catch(() => setAuth("out"));
+      .catch(() => {
+        if (hasRememberedSession()) {
+          setToken(() => offlineTokenSource);
+          setAuth("in");
+        } else setAuth("out");
+      });
   }, []);
   return { token, auth };
 }
