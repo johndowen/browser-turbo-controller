@@ -1,0 +1,405 @@
+import "fake-indexeddb/auto";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { Library, memoryLibraryStore } from "@turbo/core";
+import { IDBFactory } from "fake-indexeddb";
+import { act, type ReactElement } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AccountWorkouts } from "./AccountWorkouts.js";
+import type { AuthClient } from "./auth.js";
+import * as authModule from "./auth.js";
+
+class FakeNode {
+  childNodes: FakeNode[] = [];
+  parentNode: FakeNode | null = null;
+  attrs: Record<string, string> = {};
+  style: Record<string, unknown> = { setProperty() {}, removeProperty() {} };
+  nodeType = 1;
+  get options(): FakeNode[] {
+    return this.childNodes.filter((c) => c.nodeName === "option");
+  }
+  get ownerDocument(): unknown {
+    return Reflect.get(globalThis, "document");
+  }
+  constructor(
+    public nodeName: string,
+    public data = "",
+  ) {
+    this.nodeType = nodeName === "#text" ? 3 : nodeName === "#comment" ? 8 : 1;
+  }
+  get tagName() {
+    return this.nodeName.toUpperCase();
+  }
+  get firstChild(): FakeNode | null {
+    return this.childNodes[0] ?? null;
+  }
+  get nextSibling(): FakeNode | null {
+    const p = this.parentNode;
+    return p ? (p.childNodes[p.childNodes.indexOf(this) + 1] ?? null) : null;
+  }
+  get textContent() {
+    return this.nodeType === 3
+      ? this.data
+      : this.childNodes.map((c) => c.textContent).join("");
+  }
+  set textContent(v: string) {
+    this.childNodes = v ? [new FakeNode("#text", v)] : [];
+  }
+  set nodeValue(v: string) {
+    this.data = v;
+  }
+  get nodeValue() {
+    return this.data;
+  }
+  appendChild(c: FakeNode) {
+    return this.insertBefore(c, null);
+  }
+  insertBefore(c: FakeNode, ref: FakeNode | null) {
+    c.parentNode?.removeChild(c);
+    const i = ref ? this.childNodes.indexOf(ref) : -1;
+    if (i < 0) this.childNodes.push(c);
+    else this.childNodes.splice(i, 0, c);
+    c.parentNode = this;
+    return c;
+  }
+  removeChild(c: FakeNode) {
+    this.childNodes = this.childNodes.filter((x) => x !== c);
+    c.parentNode = null;
+    return c;
+  }
+  setAttribute(k: string, v: string) {
+    this.attrs[k] = String(v);
+  }
+  removeAttribute(k: string) {
+    delete this.attrs[k];
+  }
+  getAttribute(k: string) {
+    return this.attrs[k] ?? null;
+  }
+  querySelector(_selector: string): FakeNode | null {
+    return null;
+  }
+  addEventListener() {}
+  removeEventListener() {}
+  contains(n: FakeNode | null): boolean {
+    return n === this || this.childNodes.some((c) => c.contains(n));
+  }
+  find(pred: (n: FakeNode) => boolean): FakeNode | null {
+    if (pred(this)) return this;
+    for (const c of this.childNodes) {
+      const f = c.find(pred);
+      if (f) return f;
+    }
+    return null;
+  }
+}
+
+const listeners = new Map<string, (() => void)[]>();
+
+class FakeDocument extends FakeNode {
+  activeElement: FakeNode | null = null;
+  defaultView: unknown = globalThis;
+  body = new FakeNode("body");
+  documentElement = new FakeNode("html");
+  constructor() {
+    super("#document");
+  }
+  createElement(name: string) {
+    return new FakeNode(name);
+  }
+  createElementNS(_: string, name: string) {
+    return new FakeNode(name);
+  }
+  createTextNode(text: string) {
+    return new FakeNode("#text", text);
+  }
+  createComment(text: string) {
+    return new FakeNode("#comment", text);
+  }
+}
+
+const installDom = () => {
+  const store = new Map<string, string>();
+  Object.assign(globalThis, {
+    document: new FakeDocument(),
+    window: globalThis,
+    addEventListener: (type: string, listener: () => void) =>
+      void listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    removeEventListener: (type: string, listener: () => void) =>
+      void listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((x) => x !== listener),
+      ),
+    dispatchEvent: () => true,
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    },
+    matchMedia: () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+    HTMLIFrameElement: class {},
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+};
+
+const auth: AuthClient = {
+  user: () => ({ id: "u1", name: null, email: null }),
+  token: async () => "tok",
+  signInWithGoogle: async () => {},
+  sendEmailCode: async () => {},
+  verifyEmailCode: async () => {},
+  signOut: async () => {},
+};
+
+const HILL = { id: "a1", name: "Hill Repeats", text: "-10m 60%\n-20m 90%" };
+const noop = () => undefined;
+
+type Stored = { id: string; name: string; text: string };
+let account: Stored[] = [];
+let puts: Stored[] = [];
+let planPuts: Stored[] = [];
+let urls: string[] = [];
+let never = false;
+let refuse = false;
+let deletes: { url: string; auth: string | undefined }[] = [];
+const headers = (i: RequestInit) =>
+  Object.fromEntries(Object.entries(i.headers ?? {}));
+let editorLib: Library;
+
+beforeEach(async () => {
+  editorLib = await libraryWith([]);
+  installDom();
+  Object.assign(globalThis, { indexedDB: new IDBFactory() });
+  vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_1196");
+  authModule.resetAuthForTests?.(async () => auth);
+  onlineManager.setOnline(true);
+  account = [];
+  puts = [];
+  planPuts = [];
+  urls = [];
+  never = false;
+  refuse = false;
+  deletes = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    urls.push(`${init?.method ?? "GET"} ${url}`);
+    if (init?.method === "DELETE") {
+      deletes.push({ url: String(url), auth: headers(init).Authorization });
+      if (refuse) return new Response("{}", { status: 500 });
+      account = account.filter((w) => !String(url).endsWith(`id=${w.id}`));
+      return new Response("{}");
+    }
+    if (init?.method === "PUT") {
+      (String(url).includes("workouts") ? puts : planPuts).push(
+        JSON.parse(String(init.body)),
+      );
+      return new Response("{}");
+    }
+    if (String(url).includes("workouts")) {
+      if (never) return new Promise<Response>(() => undefined);
+      return new Response(JSON.stringify({ workouts: account }));
+    }
+    return new Response(JSON.stringify({ rides: [], plans: [] }));
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  authModule.resetAuthForTests?.();
+  onlineManager.setOnline(true);
+});
+
+const settle = async () => {
+  for (let i = 0; i < 60; i++)
+    await act(async () => {
+      await Promise.resolve();
+    });
+};
+
+const libraryWith = async (workouts: Stored[], ftp: number | null = 200) => {
+  const ids = workouts.map((w) => w.id);
+  const lib = await Library.open(
+    memoryLibraryStore(),
+    () => ids.shift() ?? "x",
+  );
+  if (ftp !== null) await lib.setFtp(ftp);
+  for (const w of workouts) await lib.create(w.name, w.text);
+  return lib;
+};
+
+const isElement = (n: unknown): n is Element => n instanceof FakeNode;
+
+const mount = async (element: () => ReactElement) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(["workouts"], account);
+  const host = new FakeNode("div");
+  const hostElement: unknown = host;
+  if (!isElement(hostElement)) throw new Error("host is not an element");
+  const root = createRoot(hostElement);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>{element()}</QueryClientProvider>,
+    );
+  });
+  await settle();
+  const propsOf = (n: FakeNode | null) => {
+    const key = n && Object.keys(n).find((k) => k.startsWith("__reactProps$"));
+    const props: unknown = key && n ? Reflect.get(n, key) : {};
+    return props instanceof Object
+      ? Object.fromEntries(Object.entries(props))
+      : {};
+  };
+  const call = async (n: FakeNode | null, prop: string, ...args: unknown[]) => {
+    const fn = propsOf(n)[prop];
+    if (typeof fn !== "function") throw new Error(`no ${prop} to call`);
+    await act(async () => {
+      fn(...args);
+    });
+    await settle();
+  };
+  const button = (label: string) =>
+    host.find(
+      (n) =>
+        n.nodeName === "button" &&
+        (n.textContent === label || n.attrs["aria-label"] === label),
+    );
+  const card = (name: string) =>
+    host.find(
+      (n) =>
+        n.nodeName === "button" &&
+        (n.attrs.class ?? "").includes("wk-workout") &&
+        n.textContent.startsWith(name),
+    );
+  const field = (tag: string, cls?: string) =>
+    host.find(
+      (n) => n.nodeName === tag && (cls === undefined || n.attrs.class === cls),
+    );
+  return {
+    text: () => host.textContent,
+    click: (label: string) => call(button(label), "onClick"),
+    pick: (name: string) => call(card(name), "onClick"),
+    openPlanAhead: () =>
+      call(
+        host.find(
+          (n) =>
+            n.nodeName === "button" && n.textContent.startsWith("Plan ahead"),
+        ),
+        "onClick",
+      ),
+    has: (label: string) => button(label) !== null,
+    isDisabled: (label: string) => propsOf(button(label)).disabled === true,
+    clickFirstPlan: () =>
+      call(
+        host.find((n) =>
+          (n.attrs["aria-label"] ?? "").startsWith("Plan a Workout on"),
+        ),
+        "onClick",
+      ),
+    setName: (value: string) =>
+      call(field("input", "wk-name"), "onChange", {
+        target: { value },
+        currentTarget: { value },
+      }),
+    zoneOption: (name: string) =>
+      host.find((n) => n.nodeName === "option" && n.textContent === name),
+    typeText: (value: string) =>
+      call(field("textarea"), "onChange", {
+        target: { value },
+        currentTarget: { value },
+      }),
+    nameValue: () => String(propsOf(field("input", "wk-name")).value),
+    textValue: () => String(propsOf(field("textarea")).value),
+    current: () =>
+      host.find((n) => n.attrs["aria-current"] === "true")?.textContent ?? null,
+  };
+};
+
+const screenFor = (lib: Library) => (
+  <AccountWorkouts
+    library={lib}
+    ftp={200}
+    onChange={noop}
+    onRide={noop}
+    onOpenSettings={noop}
+    initialSource="mine"
+    initialQuery=""
+  />
+);
+const openEdit = async (lib: Library, name: string) => {
+  const m = await mount(() => screenFor(lib));
+  await m.pick(name);
+  await m.click("Edit");
+  return m;
+};
+const confirmWith = (answer: boolean) =>
+  Object.assign(globalThis, { confirm: () => answer });
+
+it("1368-S1 an account-only Workout can be deleted from the account", async () => {
+  account = [HILL];
+  const m = await openEdit(editorLib, "Hill Repeats");
+  expect(m.has("Delete")).toBe(true);
+  confirmWith(false);
+  await m.click("Delete");
+  expect(deletes).toHaveLength(0);
+  expect(m.nameValue()).toBe("Hill Repeats");
+  confirmWith(true);
+  await m.click("Delete");
+  expect(deletes).toEqual([
+    { url: "/api/records-workouts?id=a1", auth: "Bearer tok" },
+  ]);
+  expect(m.text()).toContain('Deleted "Hill Repeats"');
+  expect(m.text()).not.toContain(">Hill Repeats<");
+  expect(m.nameValue()).toBe("New Workout");
+});
+
+it("1368-S1 a refused delete keeps the Workout and shows an error", async () => {
+  account = [HILL];
+  refuse = true;
+  const m = await openEdit(editorLib, "Hill Repeats");
+  confirmWith(true);
+  await m.click("Delete");
+  expect(m.nameValue()).toBe("Hill Repeats");
+  expect(m.text()).toContain("Could not delete");
+});
+
+it("1368-S1 offline the delete control needs a connection and removes nothing", async () => {
+  account = [HILL];
+  const m = await openEdit(editorLib, "Hill Repeats");
+  await act(async () => onlineManager.setOnline(false));
+  await settle();
+  expect(m.has("Needs a connection to delete")).toBe(true);
+  expect(m.isDisabled("Needs a connection to delete")).toBe(true);
+  expect(deletes).toHaveLength(0);
+});
+
+it("1368-S2 a Workout on the device and in the account is removed from both", async () => {
+  const lib = await libraryWith([HILL]);
+  account = [HILL];
+  const m = await openEdit(lib, "Hill Repeats");
+  confirmWith(true);
+  await m.click("Delete");
+  expect(lib.find("a1")).toBeUndefined();
+  expect(deletes.map((d) => d.url)).toEqual(["/api/records-workouts?id=a1"]);
+  expect(account).toEqual([]);
+  expect(m.text()).not.toContain(">Hill Repeats<");
+});
+
+it("1368-S2 offline neither copy of a Workout is removed", async () => {
+  const lib = await libraryWith([HILL]);
+  account = [HILL];
+  const m = await openEdit(lib, "Hill Repeats");
+  await act(async () => onlineManager.setOnline(false));
+  await settle();
+  expect(m.isDisabled("Needs a connection to delete")).toBe(true);
+  expect(lib.find("a1")).toBeDefined();
+  expect(deletes).toHaveLength(0);
+});

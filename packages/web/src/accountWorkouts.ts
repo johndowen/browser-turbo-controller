@@ -108,6 +108,23 @@ export function useSaveWorkout(token: (() => Promise<string | null>) | null) {
   });
 }
 
+export const NEEDS_CONNECTION_TO_DELETE = "Needs a connection to delete";
+
+export function useDeleteWorkout(token: (() => Promise<string | null>) | null) {
+  const client = useQueryClient();
+  return async (id: string): Promise<void> => {
+    if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION_TO_DELETE);
+    const t = await token?.();
+    if (!t) throw new Error("Sign in required.");
+    const response = await fetch(`${ENDPOINT}?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+    await client.invalidateQueries({ queryKey: WORKOUTS_KEY });
+  };
+}
+
 export function mergeWorkouts(
   device: readonly StoredWorkout[],
   account: readonly StoredWorkout[],

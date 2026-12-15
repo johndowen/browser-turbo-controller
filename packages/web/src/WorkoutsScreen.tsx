@@ -261,6 +261,8 @@ export function WorkoutsScreen({
   planLibrary,
   saveNote = null,
   onSaved,
+  onDeleteAccount,
+  offline = false,
   weakest = null,
 }: {
   weakest?: PowerAdvice | null;
@@ -268,6 +270,8 @@ export function WorkoutsScreen({
   planLibrary?: Library;
   saveNote?: string | null;
   onSaved?: (workout: StoredWorkout) => void;
+  onDeleteAccount?: ((id: string) => Promise<void>) | undefined;
+  offline?: boolean;
   initialPlanning?: boolean;
   today?: string;
   initialSource?: Source;
@@ -307,6 +311,8 @@ export function WorkoutsScreen({
         startNew={view.isNew}
         onBack={list}
         saveNote={saveNote}
+        offline={offline}
+        {...(onDeleteAccount ? { onDeleteAccount } : {})}
         accountWorkouts={accountWorkouts}
         {...(onSaved ? { onSaved } : {})}
       />
