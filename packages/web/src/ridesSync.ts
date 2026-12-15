@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import {
   type ActivitySource,
+  type Analysis,
   createRidesModule,
   type DateRange,
   type DeviceStore,
@@ -411,6 +412,39 @@ export const downloadRideFile =
     return Array.isArray(lines) && lines.every((l) => typeof l === "string")
       ? lines
       : null;
+  };
+
+export type AccountRideAnswer =
+  | { kind: "found"; analysis: Analysis; hasPower: boolean }
+  | { kind: "missing" }
+  | { kind: "failed" };
+
+export const fetchAccountRide =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (id: string): Promise<AccountRideAnswer> => {
+    try {
+      const t = await token();
+      if (!t) return { kind: "failed" };
+      const response = await fetcher(
+        `/api/records-rides?ride=${encodeURIComponent(id)}`,
+        { headers: { Authorization: `Bearer ${t}` } },
+      );
+      if (response.status === 404) return { kind: "missing" };
+      if (!response.ok) return { kind: "failed" };
+      const body: {
+        analysis?: Analysis;
+        hasPower?: boolean;
+      } = await response.json();
+      return body.analysis
+        ? {
+            kind: "found",
+            analysis: body.analysis,
+            hasPower: body.hasPower !== false,
+          }
+        : { kind: "failed" };
+    } catch {
+      return { kind: "failed" };
+    }
   };
 
 export const fetchAccountBests =
