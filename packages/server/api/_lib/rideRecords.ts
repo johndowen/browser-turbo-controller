@@ -379,7 +379,7 @@ export async function handleRideRecords(
         let result: RideResult;
         if (read !== null) {
           result = read;
-        } else if (held !== undefined && held.bests.some((b) => b !== null)) {
+        } else if (held?.bests.some((b) => b !== null)) {
           result = {
             ...held,
             lines: [],

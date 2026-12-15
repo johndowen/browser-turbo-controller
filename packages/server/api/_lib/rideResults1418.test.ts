@@ -31,7 +31,7 @@ const world = () => {
   const sql: Sql = async (strings, ...values) => {
     let text = strings[0] ?? "";
     for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
-    return (await pg.query(text, values)).rows as Record<string, unknown>[];
+    return (await pg.query<Record<string, unknown>>(text, values)).rows;
   };
   const rows = new Map<string, RideRecord>();
   const files = new Map<string, Uint8Array>();
@@ -48,7 +48,8 @@ const world = () => {
       files.set(p, d);
     },
     get: async (p) => files.get(p) ?? null,
-    list: async () => [...files.keys()].map((pathname) => ({ pathname })),
+    list: async () =>
+      [...files.keys()].map((pathname) => ({ pathname, uploadedAt: 0 })),
     remove: async (ps) => {
       for (const p of ps) files.delete(p);
     },
@@ -122,11 +123,19 @@ const upload = async (
 };
 
 type Body = Record<string, unknown>;
+const isBody = (v: unknown): v is Body => typeof v === "object" && v !== null;
+const rowsOf = (v: unknown): Body[] =>
+  Array.isArray(v) ? v.filter(isBody) : [];
+const num = (v: unknown): number => (typeof v === "number" ? v : -1);
 const get = async (w: World, query: Record<string, string>, token = "a") => {
   const r = await call(w, "GET", query, undefined, token);
   assert.equal(r.status, 200);
-  return JSON.parse(JSON.stringify(r.body)) as Body;
+  const parsed: unknown = JSON.parse(JSON.stringify(r.body));
+  assert.ok(isBody(parsed));
+  return parsed;
 };
+const filledOf = (body: unknown): number =>
+  isBody(body) ? num(body.filled) : -1;
 const watts = (b: Record<string, number>) =>
   Object.values(b).reduce((a, v) => a + v, 0);
 
@@ -150,11 +159,7 @@ test("1418-S1 the bands answer lists an uploaded and a filled Ride with powerBan
     pointer: "u1/fi",
   });
   await call(w, "POST", { fill: "1" });
-  const bands = (await get(w, { bands: "1" })).rides as {
-    id: string;
-    hasPower: boolean;
-    powerBands: Record<string, number>;
-  }[];
+  const bands = rowsOf((await get(w, { bands: "1" })).rides);
   for (const [id, ls, at] of [
     ["up", up.lines, up.startedAt],
     ["fi", lines, startedAt],
@@ -164,7 +169,16 @@ test("1418-S1 the bands answer lists an uploaded and a filled Ride with powerBan
     assert.equal(got?.hasPower, true, id);
     assert.ok(Object.keys(want.powerBands).length > 0);
     assert.deepEqual(got?.powerBands, want.powerBands, id);
-    assert.equal(watts(got?.powerBands ?? {}), want.samples.length, id);
+    const gotBands = isBody(got?.powerBands) ? got.powerBands : {};
+    assert.equal(
+      watts(
+        Object.fromEntries(
+          Object.entries(gotBands).map(([k, v]) => [k, num(v)]),
+        ),
+      ),
+      want.samples.length,
+      id,
+    );
   }
 });
 
@@ -179,29 +193,24 @@ test("1418-S2 bests, rideBests and drift answer for the first Rider only", async
     to: String(a.startedAt + DAY),
   });
   assert.equal(
-    (bests.bests as { seconds: number }[]).some((b) => b.seconds === 5),
+    rowsOf(bests.bests).some((b) => b.seconds === 5),
     true,
   );
   assert.equal(bests.uncounted, 0);
-  const rb = (await get(w, { rideBests: "1" })).rides as {
-    id: string;
-    bests: unknown;
-  }[];
+  const rb = rowsOf((await get(w, { rideBests: "1" })).rides);
   assert.deepEqual(
     rb.map((r) => r.id),
     ["a1"],
   );
   assert.deepEqual(rb[0]?.bests, want.bests);
-  const dr = (await get(w, { drift: "1" })).rides as {
-    id: string;
-    drift: { ftp: number | null; samples: unknown[] };
-  }[];
+  const dr = rowsOf((await get(w, { drift: "1" })).rides);
+  const drift = isBody(dr[0]?.drift) ? dr[0].drift : {};
   assert.deepEqual(
     dr.map((r) => r.id),
     ["a1"],
   );
-  assert.ok((dr[0]?.drift.samples.length ?? 0) > 0);
-  assert.equal(dr[0]?.drift.ftp, want.drift?.ftp);
+  assert.ok(rowsOf(drift.samples).length > 0);
+  assert.equal(drift.ftp, want.drift?.ftp);
 });
 
 test("1418-S3 the fill finishes in at most 3 calls and keeps a good stored row whose copy cannot be read", async () => {
@@ -224,7 +233,8 @@ test("1418-S3 the fill finishes in at most 3 calls and keeps a good stored row w
       deleted: false,
       pointer: `u1/${id}`,
     });
-    if (i >= 2 && i !== 2) await w.blobs.put(`u1/${id}`, gzipSync(JSON.stringify(lines)));
+    if (i >= 2 && i !== 2)
+      await w.blobs.put(`u1/${id}`, gzipSync(JSON.stringify(lines)));
     if (i === 2) await w.blobs.put(`u1/${id}`, new Uint8Array([1, 2, 3]));
   }
   const good = resultsOfLines("r02", NOW - 3 * DAY, lines);
@@ -258,15 +268,18 @@ test("1418-S3 the fill finishes in at most 3 calls and keeps a good stored row w
   let filled = 0;
   do {
     const r = await call(w, "POST", { fill: "1", limit: "20" });
-    filled = (r.body as { filled: number }).filled;
+    filled = filledOf(r.body);
     calls += 1;
   } while (filled >= 20 && calls < 5);
   assert.ok(calls <= 3, `fill calls ${calls}`);
   assert.deepEqual(await get(w, { incomplete: "1" }), { incomplete: 0 });
   const last = await call(w, "POST", { fill: "1", limit: "20" });
-  assert.equal((last.body as { filled: number }).filled, 0);
+  assert.equal(filledOf(last.body), 0);
   const list = await w.results.listResults("u1");
-  assert.equal(list.some((r) => r.id === "gone"), false);
+  assert.equal(
+    list.some((r) => r.id === "gone"),
+    false,
+  );
   assert.deepEqual(list.find((r) => r.id === "r02")?.bests, good.bests);
   assert.equal(list.find((r) => r.id === "r02")?.hasPower, true);
   assert.deepEqual(
@@ -306,19 +319,13 @@ test("1418-S4 every method and answer returns what putResult stored", async () =
   assert.deepEqual(back?.drift, full.drift);
   assert.equal(await w.results.hasResult("u1", "p"), true);
   assert.deepEqual(await w.results.getLines?.("u1", "p"), lines);
-  const bands = (await get(w, { bands: "1" })).rides as {
-    powerBands: unknown;
-  }[];
+  const bands = rowsOf((await get(w, { bands: "1" })).rides);
   assert.deepEqual(bands[0]?.powerBands, full.powerBands);
   assert.deepEqual(
-    ((await get(w, { rideBests: "1" })).rides as { bests: unknown }[])[0]
-      ?.bests,
+    rowsOf((await get(w, { rideBests: "1" })).rides)[0]?.bests,
     full.bests,
   );
-  assert.equal(
-    ((await get(w, { drift: "1" })).rides as { drift: unknown }[]).length,
-    1,
-  );
+  assert.equal(rowsOf((await get(w, { drift: "1" })).rides).length, 1);
   assert.deepEqual(await get(w, { incomplete: "1" }), { incomplete: 0 });
   assert.deepEqual((await get(w, { stored: "" })).ids, ["p"]);
   assert.deepEqual((await get(w, { stored: "p" })).lines, lines);
@@ -346,22 +353,18 @@ test("1418-S4 every method and answer returns what putResult stored", async () =
     pointer: "u1/h",
   });
   await w.results.putResult("u1", hr);
-  const ride = (await get(w, { ride: "h" })).analysis as {
-    chart: { time: number[]; heartRate: number[] };
-  };
-  assert.equal(ride.chart.heartRate.length, 4);
+  const analysis = (await get(w, { ride: "h" })).analysis;
+  const chart = isBody(analysis) ? analysis.chart : null;
+  assert.ok(isBody(chart) && Array.isArray(chart.heartRate));
+  assert.equal(chart.heartRate.length, 4);
   await w.results.removeResult("u1", "p");
   assert.equal(await w.results.hasResult("u1", "p"), false);
   assert.equal(
-    ((await get(w, { bands: "1" })).rides as { id: string }[]).some(
-      (r) => r.id === "p",
-    ),
+    rowsOf((await get(w, { bands: "1" })).rides).some((r) => r.id === "p"),
     false,
   );
   assert.equal(
-    ((await get(w, { rideBests: "1" })).rides as { id: string }[]).some(
-      (r) => r.id === "p",
-    ),
+    rowsOf((await get(w, { rideBests: "1" })).rides).some((r) => r.id === "p"),
     false,
   );
 });
