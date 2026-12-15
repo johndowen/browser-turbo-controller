@@ -421,8 +421,10 @@ export const neonRideResultsDb = (
           case when ${withEfforts} then jsonb_build_object(
             'ftp', drift->'ftp',
             'efforts', drift->'efforts',
+            'effortsFtp', drift->'effortsFtp',
             'samples', case
               when coalesce((drift->>'ftp')::double precision, 0) > 0
+                or drift->'effortsFtp' is not null
                 then '[]'::jsonb
               else coalesce(drift->'samples', '[]'::jsonb) end)
           end as drift,
@@ -456,13 +458,17 @@ export const neonRideResultsDb = (
         select ride_id,
           (drift is not null and drift ? 'efforts' and lines is not null) as complete,
           coalesce(lines = '[]'::jsonb, false) as no_recording,
-          has_power
+          has_power,
+          drift->'ftp' as ftp,
+          drift->'effortsFtp' as efforts_ftp
         from rider_ride_results where user_id = ${userId}`;
       return rows.map((r) => ({
         id: String(r.ride_id),
         complete: Boolean(r.complete),
         noRecording: Boolean(r.no_recording),
         hasBests: Boolean(r.has_power),
+        ftp: orNull(r.ftp),
+        effortsFtp: orNull(r.efforts_ftp),
       }));
     },
     async getResult(userId, id) {

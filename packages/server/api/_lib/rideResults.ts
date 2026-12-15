@@ -42,8 +42,11 @@ export interface RideDrift {
   readonly ftp: number | null;
   readonly samples: readonly DriftSample[];
   readonly efforts?: readonly Effort[];
+  readonly effortsFtp?: number;
 }
 export interface RideResultStatus {
+  readonly ftp?: number | null;
+  readonly effortsFtp?: number | null;
   readonly id: string;
   readonly complete: boolean;
   readonly noRecording: boolean;
@@ -226,6 +229,23 @@ export interface AccountDriftRide {
   readonly efforts: readonly Effort[];
 }
 
+export const withAccountFtp = (
+  result: RideResult,
+  accountFtp: number,
+): RideResult => {
+  const drift = result.drift;
+  if (!drift || accountFtp <= 0 || (drift.ftp != null && drift.ftp > 0))
+    return result;
+  return {
+    ...result,
+    drift: {
+      ...drift,
+      efforts: findEfforts(drift.samples, accountFtp),
+      effortsFtp: accountFtp,
+    },
+  };
+};
+
 export const withEfforts = (drift: RideDrift): RideDrift => ({
   ...drift,
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
@@ -245,7 +265,9 @@ export async function accountDrift(
       const efforts =
         drift.ftp != null && drift.ftp > 0
           ? (drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp))
-          : findEfforts(drift.samples, currentFtp);
+          : drift.effortsFtp != null && drift.effortsFtp === currentFtp
+            ? (drift.efforts ?? [])
+            : findEfforts(drift.samples, currentFtp);
       return {
         id: r.id,
         startedAt: r.startedAt,
