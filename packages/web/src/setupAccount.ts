@@ -6,16 +6,13 @@ import {
 } from "@tanstack/react-query";
 import { type RiderEntry, validateRider } from "@turbo/core";
 import { useContext, useEffect, useState } from "react";
-import {
-  NEEDS_CONNECTION,
-  type SettingSave,
-  saveSettingOptions,
-} from "./accountSettings.js";
+import { type SettingSave, saveSettingOptions } from "./accountSettings.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 
 const unprovided = new QueryClient();
 
 type Token = () => Promise<string | null>;
+
 export function setupChanges(
   entry: RiderEntry,
   baseline: Required<RiderEntry>,
@@ -53,6 +50,7 @@ export function setupChanges(
   }
   return changes;
 }
+
 export function useSetupAccountSaveIfProvided(
   loadAccount?: () => Promise<{
     user(): unknown;
@@ -81,8 +79,8 @@ export function useSetupAccountSaveIfProvided(
         if (!t) throw new Error("Sign in required.");
         await saveSettingOptions(client, fetch, t).mutationFn(change);
       },
-      onSuccess: (_d: unknown, change: SettingSave) =>
-        saveSettingOptions(client, fetch, "").onSuccess(_d, change),
+      onSuccess: (data: unknown, change: SettingSave) =>
+        saveSettingOptions(client, fetch, "").onSuccess(data, change),
     },
     client,
   );
@@ -97,5 +95,3 @@ export function useSetupAccountSaveIfProvided(
     }
   };
 }
-
-export { NEEDS_CONNECTION };

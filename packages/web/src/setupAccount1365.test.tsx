@@ -115,8 +115,6 @@ class FakeDocument extends FakeNode {
   }
 }
 
-const _x = (value: unknown): value is Element => value instanceof FakeNode;
-
 const installDom = () => {
   const store = new Map<string, string>();
   Object.assign(globalThis, {

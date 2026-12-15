@@ -14,15 +14,11 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
-import { riderSettings } from "./accountSettings.js";
+import { NEEDS_CONNECTION, riderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
-import {
-  NEEDS_CONNECTION,
-  setupChanges,
-  useSetupAccountSaveIfProvided,
-} from "./setupAccount.js";
+import { setupChanges, useSetupAccountSaveIfProvided } from "./setupAccount.js";
 
 export function todayText(): string {
   const d = new Date();
