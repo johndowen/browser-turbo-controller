@@ -7,6 +7,7 @@ import type { RideRecordsDb } from "./rideRecords.js";
 import type {
   RideDrift,
   RideResult,
+  RideResultParts,
   RideResultsDb,
   RideSampleRow,
 } from "./rideResults.js";
@@ -390,32 +391,63 @@ export const neonRideResultsDb = (
       () =>
         sql`alter table rider_ride_results add column if not exists lines jsonb`,
     );
-  return {
-    async listResults(userId) {
-      await ready;
-      const rows = await sql`
-        select ride_id, started_at, outdoor, has_power, bests, drift,
-          samples, power_bands, heart_rate_bands,
+  const list = async (
+    userId: string,
+    parts?: RideResultParts,
+    only?: string,
+  ): Promise<RideResult[]> => {
+    await ready;
+    const withSamples = parts?.samples !== false;
+    const withDrift = parts?.drift !== false;
+    const rows = await sql`
+        select ride_id, started_at, outdoor, has_power, bests,
+          case when ${withDrift} then drift end as drift,
+          case when ${withSamples} then samples else '[]'::jsonb end as samples,
+          power_bands, heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
+        from rider_ride_results where user_id = ${userId}
+          and (${only ?? null}::text is null or ride_id = ${only ?? null})`;
+    return rows.map(
+      (r): RideResult => ({
+        id: String(r.ride_id),
+        startedAt: Number(r.started_at),
+        outdoor: Boolean(r.outdoor),
+        hasPower: Boolean(r.has_power),
+        bests: Array.isArray(r.bests)
+          ? r.bests.map((v) => (typeof v === "number" ? v : null))
+          : [],
+        samples: sampleRows(r.samples),
+        powerBands: numberRecord(r.power_bands),
+        heartRateBands: numberRecord(r.heart_rate_bands),
+        complete: Boolean(r.complete),
+        noRecording: Boolean(r.no_recording),
+        ...(isDrift(r.drift) ? { drift: r.drift } : {}),
+      }),
+    );
+  };
+  return {
+    async listStatus(userId) {
+      await ready;
+      const rows = await sql`
+        select ride_id,
+          (drift is not null and lines is not null) as complete,
+          coalesce(lines = '[]'::jsonb, false) as no_recording,
+          has_power
         from rider_ride_results where user_id = ${userId}`;
-      return rows.map(
-        (r): RideResult => ({
-          id: String(r.ride_id),
-          startedAt: Number(r.started_at),
-          outdoor: Boolean(r.outdoor),
-          hasPower: Boolean(r.has_power),
-          bests: Array.isArray(r.bests)
-            ? r.bests.map((v) => (typeof v === "number" ? v : null))
-            : [],
-          samples: sampleRows(r.samples),
-          powerBands: numberRecord(r.power_bands),
-          heartRateBands: numberRecord(r.heart_rate_bands),
-          complete: Boolean(r.complete),
-          noRecording: Boolean(r.no_recording),
-          ...(isDrift(r.drift) ? { drift: r.drift } : {}),
-        }),
-      );
+      return rows.map((r) => ({
+        id: String(r.ride_id),
+        complete: Boolean(r.complete),
+        noRecording: Boolean(r.no_recording),
+        hasBests: Boolean(r.has_power),
+      }));
+    },
+    async getResult(userId, id) {
+      const [one] = await list(userId, undefined, id);
+      return one ?? null;
+    },
+    async listResults(userId, parts) {
+      return list(userId, parts);
     },
     async hasResult(userId, id) {
       await ready;
