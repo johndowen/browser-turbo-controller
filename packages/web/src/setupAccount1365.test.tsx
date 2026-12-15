@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import {
+  MutationObserver,
   onlineManager,
   QueryClient,
   QueryClientProvider,
@@ -260,4 +261,31 @@ it("1365-S4 the device profile is written whatever the account does", async () =
   await s.answer(["", "", "2026-12-01"]);
   expect(s.library.needsSetup).toBe(false);
   expect(s.library.ftp).toBe(250);
+});
+
+it("1365-S3 a Settings FTP change is still one PUT with key ftp, and offline says it needs a connection", async () => {
+  const { saveSettingOptions } = await import("./accountSettings.js");
+  const sent: { key: string; value: unknown }[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ settings: [] }));
+  };
+  const client = new QueryClient();
+  const save = (value: number) =>
+    new MutationObserver(
+      client,
+      saveSettingOptions(client, fetcher, "tok", () => 1_800_000_000_000),
+    )
+      .mutate({ key: "ftp", value })
+      .then(
+        () => "saved",
+        (e: unknown) => (e instanceof Error ? e.message : String(e)),
+      );
+  expect(await save(300)).toBe("saved");
+  expect(sent.map(({ key, value }) => ({ key, value }))).toEqual([
+    { key: "ftp", value: 300 },
+  ]);
+  onlineManager.setOnline(false);
+  expect(await save(310)).toBe("Needs a connection to save");
+  expect(sent).toHaveLength(1);
 });
