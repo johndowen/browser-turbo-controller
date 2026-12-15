@@ -190,7 +190,7 @@ test("1417-S1 1292-S12 an uploaded Ride reads back unchanged through the stored-
   assert.deepEqual(got.body, { lines });
 });
 
-test("1292-S10 the purge routes answer 404 Not found", async () => {
+test("1417-S2 1292-S10 the purge routes answer 404 Not found", async () => {
   const worker = (await import("./worker.js")).default;
   const env = {
     DATABASE_URL: "postgres://reader@localhost:1/btc",
