@@ -143,32 +143,112 @@ it("1203-S8 signed in and offline, the Fitness screen shows the offline note", (
   expect(f).toContain("Offline, showing data from 09:30");
 });
 
-it("1203-S9 signed in, the Planning calendar shows no projected figures for later weeks, Planned Workouts still show", async () => {
+async function planning(
+  plans: { date: string; name: string; load: number }[],
+  accountDays: FitnessDay[] | undefined,
+  signedIn = true,
+) {
   const store = memoryLibraryStore();
-  await store.putPlan({
-    date: "2026-12-16",
-    name: "Later Plan",
-    text: "x",
-    load: 80,
-  });
+  for (const p of plans) await store.putPlan({ ...p, text: "x" });
   const planned = await Library.open(store, () => "id");
-  const plan = (signedIn: boolean) =>
-    text(
-      renderToStaticMarkup(
-        <PlanningCalendar
-          library={planned}
-          onChange={() => undefined}
-          today={TODAY}
-          initialOpen
-          rides={[ride("a", 8)]}
-          signedIn={signedIn}
-        />,
-      ),
-    );
-  expect(plan(false)).toContain("Projected");
-  expect(plan(true)).toContain("Later Plan");
-  expect(plan(true)).toContain("Planned Load 80");
-  expect(plan(true)).not.toContain("Projected");
+  return text(
+    renderToStaticMarkup(
+      <PlanningCalendar
+        library={planned}
+        onChange={() => undefined}
+        today={TODAY}
+        initialOpen
+        rides={[ride("a", 8)]}
+        signedIn={signedIn}
+        accountDays={accountDays}
+      />,
+    ),
+  );
+}
+
+it("1203-S9 signed in, the Planning calendar shows projected figures from the account's latest day, Planned Workouts still show", async () => {
+  const plan = { date: "2026-12-16", name: "Later Plan", load: 80 };
+  const t = await planning([plan], answer);
+  expect(t).toContain("Later Plan");
+  expect(t).toContain("Planned Load 80");
+  expect(await planning([plan], undefined, false)).toContain("Projected");
+  expect(await planning([plan], undefined)).not.toContain("Projected");
+  expect(await planning([plan], [])).not.toContain("Projected");
+});
+
+it("1362-S1 signed in, each coming week's projection continues from the account's latest day and plans", async () => {
+  const t = await planning(
+    [{ date: "2026-12-16", name: "Later Plan", load: 80 }],
+    answer,
+  );
+  expect(t).toContain("Projected Fitness 43.9 · Fatigue 17.7 · Form +24.6");
+  expect(t).toContain("Projected Fitness 37.2 · Fatigue 6.5 · Form +30.6");
+  expect(t).toContain("Projected Fitness 31.5 · Fatigue 2.4 · Form +29.5");
+});
+
+it("1362-S2 signed in with no plans, coming weeks decay from the account's latest day", async () => {
+  const t = await planning([], answer);
+  expect(t).toContain("Projected Fitness 42.2 · Fatigue 11.7 · Form +29.7");
+  expect(t).toContain("Projected Fitness 35.7 · Fatigue 4.3 · Form +31.6");
+  expect(t).toContain("Projected Fitness 30.3 · Fatigue 1.6 · Form +29.2");
+});
+
+it("1362-S3 signed out, the coming week with the plan shows a Projected figure worked out on the device", async () => {
+  const t = await planning(
+    [{ date: "2026-12-16", name: "Later Plan", load: 80 }],
+    undefined,
+    false,
+  );
+  expect(t).toContain("Projected");
+});
+
+it("1362-S4 signed in before the account answer, the Calendar shows the Ride and no figures", () => {
+  const html = renderToStaticMarkup(
+    <CalendarView
+      rideFiles={memoryRideFileStore()}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      narrow={false}
+      today={TODAY}
+      accountRange={{ rides: [ride("a", 8)], plans: [] }}
+      accountFitness={{ days: undefined }}
+    />,
+  );
+  const header = text(
+    html.match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ?? "",
+  );
+  expect(header).not.toMatch(/Load \d/);
+  expect(text(html)).toContain("Ride a");
+  expect(text(html)).not.toMatch(/Fitness \d/);
+  expect(text(html)).not.toContain("Fatigue");
+});
+
+it("1362-S5 signed in, the current week's header shows the server's projected figure", () => {
+  const t = calendar({
+    accountFitness: { days: answer },
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [],
+      weeks: [
+        {
+          weekStart: "2026-12-07",
+          rideCount: 1,
+          durationSeconds: 3600,
+          distanceMeters: 0,
+          load: 90,
+          plannedLoad: 0,
+          riddenLoad: 90,
+          projected: { fitness: 61.3, fatigue: 22.4, form: 38.9 },
+        },
+      ],
+    },
+  });
+  expect(t).toContain("Fitness 61.3");
+  expect(t).toContain("Fatigue 22.4");
+  expect(t).toContain("Form +38.9");
 });
 
 it("1203-S10 signed in, Ramp is the week's closing account Fitness minus the previous week's", () => {
