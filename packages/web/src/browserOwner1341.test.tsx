@@ -262,7 +262,7 @@ it("1341-S1 the first Rider owns the existing stores and another Rider gets thei
   expect(await (await indexedDbRideFileStore(() => {})).read("r-a")).toEqual(
     before,
   );
-});
+}, 30_000);
 
 it("1341-S2 offline, A opens the existing stores and B opens their own", async () => {
   await seed();

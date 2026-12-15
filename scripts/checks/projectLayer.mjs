@@ -25,6 +25,10 @@ import {
   spacingTokens,
 } from "./glossaryChecks.mjs";
 import {
+  keptWrapperProblems,
+  literalTestPathProblems,
+} from "./keptWrappers.mjs";
+import {
   reloadBaselineText,
   reloadFindings,
   reloadProblems,
@@ -54,6 +58,13 @@ export function unsafeFound(ctx) {
 }
 
 export const projectChecks = [
+  {
+    name: "no-kept-wrappers",
+    run: (ctx) => [
+      ...keptWrapperProblems(ctx.list("scripts/checks")),
+      ...literalTestPathProblems(ctx.read("package.json")),
+    ],
+  },
   {
     name: "glossary-terms",
     run: (ctx) =>

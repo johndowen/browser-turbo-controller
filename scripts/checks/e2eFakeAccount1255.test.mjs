@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 
 const read = (p) =>
   readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -31,7 +32,8 @@ describe("1255-S1 one helper fakes a signed-in account", () => {
     assert.match(s, /fakeAccount\(\s*page/);
   });
   it("1255-S1 package.json test:factory lists this file", () => {
-    const s = JSON.parse(read("package.json")).scripts["test:factory"];
-    assert.ok(s.includes("scripts/checks/e2eFakeAccount1255.test.mjs"));
+    assert.ok(
+      testFactoryFiles().includes("scripts/checks/e2eFakeAccount1255.test.mjs"),
+    );
   });
 });

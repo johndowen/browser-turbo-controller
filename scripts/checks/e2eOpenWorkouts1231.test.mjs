@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "node:test";
+import { expect } from "./expectShim.mjs";
 
 const read = (f) =>
   readFileSync(new URL(`../../e2e/${f}`, import.meta.url), "utf8");

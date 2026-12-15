@@ -12,7 +12,7 @@
     "incident": "#416 (existing check, recorded as it is)"
   },
   {
-    "name": "Text uses the single character … never three dots",
+    "name": "Text uses the single character \u2026 never three dots",
     "kind": "mechanical",
     "check": "ellipsis",
     "incident": "#1083 (Web Interface Guidelines)"
@@ -188,5 +188,11 @@
     "kind": "mechanical",
     "check": "deploy-only-production",
     "incident": "#1239 (tested in scripts/checks/deployOnlyProduction1239.test.mjs)"
+  },
+  {
+    "name": "No kept wrapper test files: each test runs once, and test:factory names files by glob",
+    "kind": "mechanical",
+    "check": "no-kept-wrappers",
+    "incident": "#1376"
   }
 ]

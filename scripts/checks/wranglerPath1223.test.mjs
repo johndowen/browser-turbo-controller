@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 
 const CFG = "--config packages/server/cloud/cloudflare/wrangler.toml";
 const files = {
@@ -79,11 +80,8 @@ describe("1223-S2 wrangler steps keep their arguments", () => {
 
 describe("1223-S3 test:factory lists this file", () => {
   it("1223-S3 package.json test:factory includes the test", () => {
-    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.ok(
-      pkg.scripts["test:factory"].includes(
-        "scripts/checks/wranglerPath1223.test.mjs",
-      ),
+      testFactoryFiles().includes("scripts/checks/wranglerPath1223.test.mjs"),
     );
   });
 });
