@@ -395,8 +395,20 @@ export async function handleRideRecords(
     if (request.method === "GET" && request.query.incomplete !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       const status = await statusOf(deps.results, userId);
+      const countFtp = await currentFtp(deps.settings, userId);
       const done = new Set(
-        status.filter((r) => r.complete && !r.noRecording).map((r) => r.id),
+        status
+          .filter(
+            (r) =>
+              r.complete &&
+              !r.noRecording &&
+              !(
+                countFtp > 0 &&
+                !(r.ftp != null && r.ftp > 0) &&
+                r.effortsFtp !== countFtp
+              ),
+          )
+          .map((r) => r.id),
       );
       const marked = new Set(
         status.filter((r) => r.complete && r.noRecording).map((r) => r.id),
