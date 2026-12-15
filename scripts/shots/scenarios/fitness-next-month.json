@@ -1,56 +1,56 @@
 {
   "fitnessDays": [
     {
-      "date": "2026-12-01",
+      "date": "2026-06-08",
       "load": 50,
       "fitness": 41,
       "fatigue": 51,
       "form": -10
     },
     {
-      "date": "2026-12-02",
+      "date": "2026-06-09",
       "load": 50,
       "fitness": 42,
       "fatigue": 52,
       "form": -10
     },
     {
-      "date": "2026-12-03",
+      "date": "2026-06-10",
       "load": 50,
       "fitness": 43,
       "fatigue": 53,
       "form": -10
     },
     {
-      "date": "2026-12-04",
+      "date": "2026-06-11",
       "load": 50,
       "fitness": 44,
       "fatigue": 54,
       "form": -10
     },
     {
-      "date": "2026-12-05",
+      "date": "2026-06-12",
       "load": 50,
       "fitness": 45,
       "fatigue": 55,
       "form": -10
     },
     {
-      "date": "2026-12-06",
+      "date": "2026-06-13",
       "load": 50,
       "fitness": 46,
       "fatigue": 56,
       "form": -10
     },
     {
-      "date": "2026-12-07",
+      "date": "2026-06-14",
       "load": 50,
       "fitness": 47,
       "fatigue": 57,
       "form": -10
     },
     {
-      "date": "2026-12-08",
+      "date": "2026-06-15",
       "load": 50,
       "fitness": 48,
       "fatigue": 58,
@@ -59,7 +59,7 @@
   ],
   "plans": [
     {
-      "date": "2026-12-12",
+      "date": "2026-06-19",
       "name": "Tempo",
       "text": "- 10m 80%",
       "load": 80
