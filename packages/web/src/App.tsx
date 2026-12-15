@@ -359,7 +359,10 @@ export function App() {
         .then(async (queued) => {
           const waiting = queued.map((q) => q.id);
           if (!live) return;
-          if (waiting.length === 0) return setStorageNotice(null);
+          if (waiting.length === 0) {
+            setStorageNotice(null);
+            return;
+          }
           const text = await storageWarning({
             storage: navigator.storage,
             waiting,
