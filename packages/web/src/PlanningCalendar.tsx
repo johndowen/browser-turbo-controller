@@ -1,4 +1,5 @@
 import {
+  type FitnessDay,
   type FitnessInput,
   type Library,
   localDay,
@@ -26,6 +27,39 @@ import { WorkoutPicker } from "./WorkoutsScreen.js";
 
 const WEEKS = 3;
 
+function accountProjected(
+  days: readonly FitnessDay[] | undefined,
+  plans: readonly { date: string; load: number | null }[],
+  weekStart: string,
+) {
+  const last = days?.[days.length - 1];
+  if (!last) return null;
+  const loads = new Map<string, number>();
+  for (const p of plans)
+    if (p.date > last.date)
+      loads.set(p.date, (loads.get(p.date) ?? 0) + (p.load ?? 0));
+  const keepFitness = Math.exp(-1 / 42);
+  const keepFatigue = Math.exp(-1 / 7);
+  const end = new Date(`${weekStart}T00:00:00`);
+  end.setDate(end.getDate() + 6);
+  const endKey = localDay(end.getTime());
+  if (endKey <= last.date) return null;
+  let fitness = last.fitness;
+  let fatigue = last.fatigue;
+  const cursor = new Date(`${last.date}T00:00:00`);
+  let form = fitness - fatigue;
+  for (;;) {
+    cursor.setDate(cursor.getDate() + 1);
+    const date = localDay(cursor.getTime());
+    const load = loads.get(date) ?? 0;
+    form = fitness - fatigue;
+    fitness = fitness * keepFitness + load * (1 - keepFitness);
+    fatigue = fatigue * keepFatigue + load * (1 - keepFatigue);
+    if (date >= endKey) break;
+  }
+  return { fitness, fatigue, form };
+}
+
 export function PlanningCalendar({
   library,
   onChange,
@@ -36,6 +70,7 @@ export function PlanningCalendar({
   rides = [],
   start,
   signedIn = false,
+  accountDays,
   onRide,
   onOpenSettings,
   accountWorkouts = [],
@@ -50,6 +85,7 @@ export function PlanningCalendar({
   rides?: readonly RideSummary[];
   start?: FitnessInput["start"];
   signedIn?: boolean;
+  accountDays?: readonly FitnessDay[] | undefined;
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
   onOpenSettings?: (() => void) | undefined;
 }) {
@@ -115,12 +151,21 @@ export function PlanningCalendar({
       {[...horizon].reverse().map((week) => {
         return (
           <div key={week.weekStart}>
-            {week.projection ? (
+            {week.projection || signedIn ? (
               <WeekPlanSummary
                 week={
-                  signedIn
-                    ? { ...week.projection, projected: null }
-                    : week.projection
+                  week.projection && !signedIn
+                    ? week.projection
+                    : {
+                        weekStart: week.weekStart,
+                        plannedLoad: week.projection?.plannedLoad ?? 0,
+                        riddenLoad: week.projection?.riddenLoad ?? 0,
+                        projected: accountProjected(
+                          accountDays,
+                          library.plans,
+                          week.weekStart,
+                        ),
+                      }
                 }
                 projected={week.isProjected}
               />

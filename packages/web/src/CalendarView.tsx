@@ -277,6 +277,7 @@ export function CalendarView({
             rides={rides ?? []}
             start={start}
             signedIn={accountFitness !== undefined}
+            accountDays={accountFitness?.days}
             onRide={onRidePlan}
             onOpenSettings={onOpenSettings}
             onChange={() => setVersion((v) => v + 1)}
