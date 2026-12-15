@@ -146,6 +146,30 @@ describe("1285 today's ride suggestions", () => {
     expect(await rideFiles.ids()).toEqual([]);
   });
 
+  it("1370-S2 the 1285 behaviour holds with no account days, including direct calls", async () => {
+    const library = await openLibrary(250);
+    const onRide = vi.fn();
+    const tree = TodaySuggestions({
+      today,
+      rides: past,
+      library,
+      startingForm: steadyForm,
+      onRide,
+    });
+    const taps = buttons(tree);
+    expect(taps).toHaveLength(3);
+    taps[0]?.props.onClick?.();
+    expect(onRide).toHaveBeenCalledTimes(1);
+    expect(suggestionLoads(calendar(library, past))).toHaveLength(3);
+    expect(calendar(library, past)).not.toContain("High risk");
+    expect(calendar(library, [...past, ride(0, "today")])).not.toContain(
+      "Suggested for today",
+    );
+    expect(calendar(await openLibrary(null), past)).toContain(
+      "Set an FTP to see ride suggestions",
+    );
+  });
+
   it("1370-S1 suggestions use the account's latest Form on or before today", async () => {
     const library = await openLibrary(250);
     const day = (date: string, form: number): FitnessDay => ({
