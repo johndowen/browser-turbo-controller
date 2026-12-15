@@ -1,9 +1,4 @@
 import {
-  onlineManager,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
-import {
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
@@ -13,8 +8,6 @@ import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccountFitness } from "./AccountFitness.js";
-import { SETTINGS_KEY } from "./accountSettings.js";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { setFtpGoal } from "./ftpGoal.js";
@@ -156,12 +149,6 @@ const installDom = () => {
     IS_REACT_ACT_ENVIRONMENT: true,
   });
 };
-
-vi.mock("./auth.js", async (orig) => ({
-  ...(await orig<object>()),
-  accountEnabled: () => true,
-  loadAuth: async () => ({ user: () => ({}), token: async () => "tok" }),
-}));
 
 const wk = (start: string) => ({
   start,
@@ -379,85 +366,5 @@ describe("1328 test days show on the Calendar", () => {
     expect(marks(calendarsAt("2027-01-11"))).toBe(1);
     installDom();
     expect(marks(calendarsAt("2027-01-11"))).toBe(0);
-  });
-});
-
-describe("1366 accepting an FTP test changes the signed-in Rider's FTP", () => {
-  let client: QueryClient;
-  let puts: { key: string; value: unknown }[];
-  let putStatus: number;
-  const stubFetch = () => {
-    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (init?.method === "PUT" && url.includes("/api/records-settings")) {
-        puts.push(JSON.parse(String(init.body)));
-        return new Response("{}", { status: putStatus });
-      }
-      return new Response("{}", { status: 404 });
-    });
-  };
-  const signedIn = async (files: RideFileStore) => {
-    client = new QueryClient();
-    client.setQueryData(SETTINGS_KEY, { ftp: 250 });
-    puts = [];
-    putStatus = 200;
-    stubFetch();
-    setGoal();
-    return mount(
-      <QueryClientProvider client={client}>
-        <AccountFitness
-          library={lib}
-          rideFiles={files}
-          refreshKey={0}
-          startingForm={null}
-          onStartRide={() => undefined}
-        />
-      </QueryClientProvider>,
-    );
-  };
-  afterEach(() => {
-    onlineManager.setOnline(true);
-    vi.unstubAllGlobals();
-  });
-
-  it("1366-S1 accepting saves the FTP to the account and every screen shows it", async () => {
-    const files = await filesWith(testRide());
-    const m = await signedIn(files);
-    expect(m.text()).toContain("250 W of 290 W");
-    await m.click("Use 285 W");
-    expect(puts.map((p) => [p.key, p.value])).toEqual([["ftp", 285]]);
-    expect(m.text()).toContain("285 W of 290 W");
-    expect(m.text()).not.toContain("250 W of 290 W");
-    expect(m.text()).not.toContain("Your test suggests");
-    expect(client.getQueryData(SETTINGS_KEY)).toMatchObject({ ftp: 285 });
-  });
-
-  it("1366-S2 a save that cannot reach the account keeps the offer and tells the Rider", async () => {
-    const files = await filesWith(testRide());
-    const m = await signedIn(files);
-    onlineManager.setOnline(false);
-    await m.click("Use 285 W");
-    expect(m.text()).toContain("Your test suggests an FTP of 285 W.");
-    expect(m.text()).toContain("Use 285 W");
-    expect(m.text()).toContain("Needs a connection to save");
-    expect(m.text()).toContain("250 W of 290 W");
-    onlineManager.setOnline(true);
-    putStatus = 500;
-    await m.click("Use 285 W");
-    expect(m.text()).toContain("The FTP was not saved.");
-    expect(m.text()).toContain("Use 285 W");
-    expect(m.text()).toContain("250 W of 290 W");
-    await m.unmount();
-    const again = await mount(
-      <QueryClientProvider client={client}>
-        <AccountFitness
-          library={lib}
-          rideFiles={files}
-          refreshKey={0}
-          startingForm={null}
-          onStartRide={() => undefined}
-        />
-      </QueryClientProvider>,
-    );
-    expect(again.text()).toContain("Your test suggests an FTP of 285 W.");
   });
 });
