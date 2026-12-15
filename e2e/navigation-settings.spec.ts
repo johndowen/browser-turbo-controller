@@ -127,7 +127,7 @@ test("screen changes reset scroll and Settings controls clear the floating menu"
     .locator("summary", { hasText: "Backup, restore and delete" })
     .click();
   const last = page.getByRole("button", {
-    name: "Delete all data",
+    name: "Delete this device's data",
     exact: true,
   });
   await last.scrollIntoViewIfNeeded();

@@ -1,4 +1,9 @@
 import {
+  onlineManager,
+  QueryClient,
+  QueryClientContext,
+} from "@tanstack/react-query";
+import {
   AppleMusicAccount,
   backupChunks,
   type Devices,
@@ -9,11 +14,29 @@ import {
   type RideFileStore,
   restoreBackup,
   SpotifyAccount,
+  type StoredWorkout,
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
+import {
+  type AccountPlan,
+  fetchAccountPlans,
+  PLANS_KEY,
+  savePlanOptions,
+} from "./accountPlans.js";
+import {
+  fetchSavedWorkouts,
+  mergeWorkouts,
+  WORKOUTS_KEY,
+} from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -57,6 +80,8 @@ import {
   TEXT_SIZES,
   useTextSize,
 } from "./textSize.js";
+
+const unprovidedClient = new QueryClient();
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -272,16 +297,53 @@ export function SettingsScreen({
     failed: boolean;
   } | null>(null);
   const [backingUp, setBackingUp] = useState(false);
+  const queryClient = useContext(QueryClientContext) ?? unprovidedClient;
+  const accountToken = async (): Promise<string | null> =>
+    who.state === "ready" && who.auth.user() !== null ? who.auth.token() : null;
+  const readAccountData = async (
+    token: string,
+  ): Promise<{
+    workouts: readonly StoredWorkout[];
+    plans: readonly AccountPlan[];
+  } | null> => {
+    if (onlineManager.isOnline()) {
+      try {
+        const [workouts, plans] = await Promise.all([
+          fetchSavedWorkouts(fetch, token),
+          fetchAccountPlans(fetch, token),
+        ]);
+        return { workouts, plans };
+      } catch {}
+    }
+    const workouts = queryClient.getQueryData<StoredWorkout[]>(WORKOUTS_KEY);
+    const plans = queryClient.getQueryData<AccountPlan[]>(PLANS_KEY);
+    return workouts && plans ? { workouts, plans } : null;
+  };
   const backUp = async () => {
     if (!rideFiles) return;
     setBackingUp(true);
     setBackup({ text: "Backing up…", failed: false });
     try {
+      const token = await accountToken();
+      let workouts: readonly StoredWorkout[] = library.workouts;
+      let plans: readonly AccountPlan[] = library.plans;
+      if (token) {
+        const account = await readAccountData(token);
+        if (!account) {
+          setBackup({
+            text: "The account's Workouts and Planned Workouts could not be read, so no backup was saved.",
+            failed: true,
+          });
+          return;
+        }
+        workouts = mergeWorkouts(library.workouts, account.workouts);
+        plans = account.plans;
+      }
       const parts: string[] = [];
       for await (const chunk of backupChunks({
         profile: library.profileData,
-        workouts: library.workouts,
-        plans: library.plans,
+        workouts,
+        plans,
         rideIds: await rideFiles.ids(),
         readRide: (id) => rideFiles.read(id),
       })) {
@@ -309,9 +371,12 @@ export function SettingsScreen({
       setBackup({ text: parsed.message, failed: true });
       return;
     }
+    const token = await accountToken();
     if (
       !(await askConfirm(
-        "Restoring replaces ALL existing data (Profile, Workouts and Ride Files) with the contents of this backup. This cannot be undone. Replace everything?",
+        token
+          ? "Restoring replaces this device's Profile, Workouts and Ride Files with the contents of this backup. The backup's Planned Workouts are added to your account, replacing any on the same day; nothing else in your account is removed. This cannot be undone. Continue?"
+          : "Restoring replaces ALL existing data (Profile, Workouts and Ride Files) with the contents of this backup. This cannot be undone. Replace everything?",
       ))
     ) {
       setBackup({
@@ -320,7 +385,42 @@ export function SettingsScreen({
       });
       return;
     }
+    if (token && !onlineManager.isOnline()) {
+      setBackup({
+        text: "A connection is needed to restore.",
+        failed: true,
+      });
+      return;
+    }
     try {
+      if (token) {
+        const saver = savePlanOptions(queryClient, fetch, token);
+        let failed = false;
+        for (const plan of parsed.backup.plans) {
+          try {
+            await saver.mutationFn({
+              kind: "put",
+              plan: {
+                date: plan.date,
+                name: plan.name,
+                text: plan.text,
+                load: plan.load ?? null,
+              },
+            });
+          } catch {
+            failed = true;
+          }
+        }
+        void queryClient.invalidateQueries({ queryKey: PLANS_KEY });
+        void queryClient.invalidateQueries({ queryKey: ["calendar"] });
+        if (failed) {
+          setBackup({
+            text: "The Planned Workouts were not all restored.",
+            failed: true,
+          });
+          return;
+        }
+      }
       await restoreBackup(parsed.backup, {
         library,
         rides: rideFiles,
@@ -338,7 +438,7 @@ export function SettingsScreen({
     if (!rideFiles) return;
     if (
       !(await askConfirm(
-        "Delete ALL data: your Profile, every Workout and every Ride File? This cannot be undone. Back up first if you may want it.",
+        "Delete this device's data: its Profile, Workouts, Planned Workouts and Ride Files? Your account's data stays; delete the account from the Account screen. This cannot be undone. Back up first if you may want it.",
       ))
     )
       return;
@@ -355,7 +455,7 @@ export function SettingsScreen({
         },
       });
       onDataChanged();
-      setBackup({ text: "All data deleted.", failed: false });
+      setBackup({ text: "This device's data was deleted.", failed: false });
     } catch (e) {
       setBackup({ text: `Delete failed: ${errorMessage(e)}`, failed: true });
     }
@@ -514,7 +614,7 @@ export function SettingsScreen({
                 onClick={deleteEverything}
                 disabled={!rideFiles}
               >
-                Delete all data
+                Delete this device's data
               </Button>
             </p>
           </details>
