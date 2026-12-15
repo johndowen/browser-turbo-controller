@@ -10,6 +10,7 @@ import {
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
+import { useAccountPlans } from "./accountPlans.js";
 import { useCachedSettings } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
@@ -18,6 +19,7 @@ import { downloadRideFile } from "./ridesSync.js";
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
   const days = useAccountFitness(token, props.refreshKey);
+  const accountPlans = useAccountPlans(token);
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
@@ -47,6 +49,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       downloadRide={downloadRide}
       accountSettings={useCachedSettings()}
       accountDays={days}
+      accountPlans={accountPlans}
       signedIn={auth !== "out"}
       offlineNote={days ? offlineNote(updatedAt, online) : null}
     />

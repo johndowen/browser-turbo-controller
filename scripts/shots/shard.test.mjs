@@ -42,7 +42,9 @@ describe("1358-S2 shots start signed in", () => {
         email: "rider@example.com",
       });
       assert.deepEqual(state.api.me, { userId: "fake-user" });
-      assert.deepEqual(state.api.fitness, { days: [] });
+      assert.deepEqual(state.api.fitness, {
+        days: scenario.fitnessDays ?? [],
+      });
     }
     assert.deepEqual(signedOut, ["sign-in-screen.json"]);
   });

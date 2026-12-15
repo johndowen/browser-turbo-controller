@@ -11,11 +11,11 @@ export function startState(scenario) {
       ? null
       : {
           me: { userId: "fake-user" },
-          fitness: { days: [] },
+          fitness: { days: scenario.fitnessDays ?? [] },
           records: {
             settings: { settings: [] },
             workouts: { workouts: [] },
-            plans: { plans: [] },
+            plans: { plans: scenario.plans ?? [] },
             rides: { rides: [], deleted: [], cursor: null },
           },
         },
