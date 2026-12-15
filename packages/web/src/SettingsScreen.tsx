@@ -47,6 +47,7 @@ import { IntervalsForm } from "./IntervalsForm.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
+import { rideDeletedThroughRides } from "./ridesSync.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -381,13 +382,14 @@ export function SettingsScreen({
           return;
         }
       }
-      await restoreBackup(parsed.backup, {
+      const skipped = await restoreBackup(parsed.backup, {
         library,
         rides: rideFiles,
+        isDeleted: rideDeletedThroughRides,
       });
       onDataChanged();
       setBackup({
-        text: "Restored. Backups never include your intervals.icu key: enter it again under Connections.",
+        text: `Restored. ${skipped > 0 ? `${skipped} deleted ${skipped === 1 ? "Ride was" : "Rides were"} skipped. ` : ""}Backups never include your intervals.icu key: enter it again under Connections.`,
         failed: false,
       });
     } catch (e) {

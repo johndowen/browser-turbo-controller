@@ -29,29 +29,6 @@ export function importedServerId(localId: string): string {
 export const isImportedServerId = (id: string): boolean =>
   id.startsWith(IMPORTED_PREFIX);
 
-export interface DeletedRides {
-  has(id: string): boolean;
-  add(id: string): void;
-  all(): readonly string[];
-}
-
-export const isRideDeleted = (deleted: DeletedRides, id: string): boolean =>
-  deleted.has(id) || deleted.has(importedServerId(id));
-
-export function markRideDeleted(deleted: DeletedRides, id: string): void {
-  deleted.add(id);
-  deleted.add(importedServerId(id));
-}
-
-export function memoryDeletedRides(): DeletedRides {
-  const ids = new Set<string>();
-  return {
-    has: (id) => ids.has(id),
-    add: (id) => void ids.add(id),
-    all: () => [...ids],
-  };
-}
-
 export function memoryRideFileStore(): RideFileStore {
   const files = new Map<string, string[]>();
   return {

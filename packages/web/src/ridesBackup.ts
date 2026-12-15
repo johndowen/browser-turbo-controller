@@ -6,7 +6,7 @@ import {
 } from "@turbo/core";
 import type { startRidesSync } from "./ridesSync.js";
 
-type RidesSync = Pick<ReturnType<typeof startRidesSync>, "rides" | "deleted">;
+type RidesSync = Pick<ReturnType<typeof startRidesSync>, "rides" | "isDeleted">;
 
 export async function backupThroughRides(
   sync: RidesSync,
@@ -28,10 +28,10 @@ export async function restoreThroughRides(
   backup: Backup,
   sync: RidesSync,
   library: Library,
-): Promise<void> {
-  await restoreBackup(backup, {
+): Promise<number> {
+  return restoreBackup(backup, {
     library,
     rides: sync.rides,
-    ...(sync.deleted ? { deleted: sync.deleted } : {}),
+    isDeleted: (id) => sync.isDeleted(id),
   });
 }

@@ -3,7 +3,6 @@ import {
   type ActivitySource,
   createRidesModule,
   type DateRange,
-  type DeletedRides,
   type DeviceStore,
   type FileImport,
   type FitFile,
@@ -11,7 +10,6 @@ import {
   importedServerId,
   importFitFilesOnce,
   isOutdoorRideId,
-  markRideDeleted,
   outdoorRideId,
   type RecordsRideClient,
   RIDE_UPLOAD_TIMES_KEY,
@@ -142,6 +140,10 @@ let intervals:
     ) => Promise<SyncResult>)
   | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
+let deletedCheck: ((id: string) => Promise<boolean>) | null = null;
+
+export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
+  deletedCheck ? deletedCheck(id) : false;
 
 const queueListeners = new Set<() => void>();
 export function subscribeUploadQueue(listener: () => void): () => void {
@@ -153,7 +155,6 @@ export function startRidesSync(
   options: RunnerOptions & {
     store: RideFileStore;
     device: DeviceStore<RideUpload>;
-    deleted?: DeletedRides;
     answers?: QueryClient;
     account?: () => string | null;
   },
@@ -161,7 +162,7 @@ export function startRidesSync(
   trigger(fresh?: boolean): void;
   delete(id: string): Promise<void>;
   rides: RideFileStore;
-  deleted: DeletedRides | undefined;
+  isDeleted(id: string): Promise<boolean>;
   subscribe(listener: () => void): () => void;
 } {
   const files = options.store;
@@ -334,23 +335,23 @@ export function startRidesSync(
     const wire = wireId(id);
     toLocal.set(wire, id);
     files.file(id).clear();
-    if (options.deleted) markRideDeleted(options.deleted, id);
     await rides.delete(wire);
     await notifyHeld();
   };
   deleter = remove;
+  deletedCheck = (id) => rides.isDeleted(id);
   intervals = (range, credentials, source, thresholds, _store, sync) =>
     syncIntervalsIcu(range, credentials, source, thresholds, screens, {
       ...sync,
-      ...(options.deleted ? { deleted: options.deleted } : {}),
+      isDeleted: (id) => rides.isDeleted(id),
     });
   importer = (found, thresholds) =>
-    importFitFilesOnce(found, thresholds, screens, options.deleted);
+    importFitFilesOnce(found, thresholds, screens, (id) => rides.isDeleted(id));
   return {
     trigger,
     delete: remove,
     rides: screens,
-    deleted: options.deleted,
+    isDeleted: (id) => rides.isDeleted(id),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

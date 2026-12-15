@@ -17,7 +17,7 @@ import {
   type RecordsRideClient,
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
-import type { RideFileStore } from "./ridefile.js";
+import { importedServerId, type RideFileStore } from "./ridefile.js";
 import { rideServerAdapter } from "./rideServerAdapter.js";
 import type { RideServer, RideUpload } from "./rideSync.js";
 
@@ -40,6 +40,7 @@ export interface RidesModule {
     thresholds: Thresholds,
   ): Promise<FileImport[]>;
   delete(id: string): Promise<void>;
+  isDeleted(id: string): Promise<boolean>;
   sync(): Promise<void>;
   reachedAccount(id: string): Promise<boolean>;
 }
@@ -47,6 +48,8 @@ export interface RidesModule {
 export const RIDE_UPLOADS_KEY = "rides.uploads";
 export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
 const UPLOADED_KEY = "rides.uploaded";
+const TOMBSTONES_KEY = "rides.tombstones";
+const FEED_KEY = "rides.feedPosition";
 
 const rideKind: Kind<RideUpload> = {
   name: "rides",
@@ -113,8 +116,43 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       { id, failures: 0, lastTriedAt: 0 },
     ]);
   };
+  const tombstone = async (ids: readonly string[]): Promise<void> => {
+    const held = await options.device.outbox.load(TOMBSTONES_KEY);
+    const known = new Set(held.map((e) => e.id));
+    const added = ids.filter((id) => !known.has(id));
+    if (added.length === 0) return;
+    await options.device.outbox.save(TOMBSTONES_KEY, [
+      ...held,
+      ...[...new Set(added)].map((id) => ({
+        id,
+        failures: 0,
+        lastTriedAt: 0,
+      })),
+    ]);
+  };
+  const isDeleted = async (id: string): Promise<boolean> => {
+    const known = new Set(
+      (await options.device.outbox.load(TOMBSTONES_KEY)).map((e) => e.id),
+    );
+    return known.has(id) || known.has(importedServerId(id));
+  };
+  const learnDeletions = async (): Promise<void> => {
+    const records = options.records;
+    if (!records?.changes) return;
+    try {
+      const position = (await options.device.outbox.load(FEED_KEY))[0];
+      const since = position ? position.failures : 0;
+      const feed = await records.changes(since);
+      await tombstone(feed.deleted);
+      if (Number.isFinite(feed.cursor))
+        await options.device.outbox.save(FEED_KEY, [
+          { id: "position", failures: feed.cursor, lastTriedAt: 0 },
+        ]);
+    } catch {}
+  };
   return {
     list: () => engine.list(),
+    isDeleted,
     async open(id) {
       const ride = await engine.open(id);
       if (!ride || ride.lines.length > 0 || !options.records) return ride;
@@ -129,13 +167,18 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         files,
         thresholds,
         options.files,
+        isDeleted,
       );
       for (const id of await options.files.ids())
         if (!before.has(id)) await finish(id);
       return results;
     },
-    delete: (id) => engine.delete(id),
+    async delete(id) {
+      await tombstone([id, importedServerId(id)]);
+      await engine.delete(id);
+    },
     async sync() {
+      await learnDeletions();
       const confirmedBefore = new Set(
         (await options.device.outbox.load(UPLOADED_KEY)).map((e) => e.id),
       );
