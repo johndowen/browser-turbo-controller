@@ -331,6 +331,15 @@ const isDrift = (v: unknown): v is RideDrift =>
   "samples" in v &&
   Array.isArray(v.samples);
 
+const numberRecord = (v: unknown): Record<string, number> =>
+  typeof v === "object" && v !== null && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter(
+          (e): e is [string, number] => typeof e[1] === "number",
+        ),
+      )
+    : {};
+
 export const neonRideResultsDb = (
   url: string,
   sql: Sql = neon(url),
@@ -360,6 +369,7 @@ export const neonRideResultsDb = (
       await ready;
       const rows = await sql`
         select ride_id, started_at, outdoor, has_power, bests, drift,
+          samples, power_bands, heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
@@ -372,9 +382,11 @@ export const neonRideResultsDb = (
           bests: Array.isArray(r.bests)
             ? r.bests.map((v) => (typeof v === "number" ? v : null))
             : [],
-          samples: [],
-          powerBands: {},
-          heartRateBands: {},
+          samples: Array.isArray(r.samples)
+            ? (r.samples as RideResult["samples"])
+            : [],
+          powerBands: numberRecord(r.power_bands),
+          heartRateBands: numberRecord(r.heart_rate_bands),
           complete: Boolean(r.complete),
           noRecording: Boolean(r.no_recording),
           ...(isDrift(r.drift) ? { drift: r.drift } : {}),

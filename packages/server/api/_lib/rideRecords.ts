@@ -8,6 +8,7 @@ import {
   accountDrift,
   accountRideBests,
   noPowerResult,
+  type RideResult,
   type RideResultsDb,
   resultsOfLines,
 } from "./rideResults.js";
@@ -117,14 +118,18 @@ const resultOfLinesOrNone = (
   }
 };
 
-const resultOrNone = (id: string, startedAt: number, file: Uint8Array) => {
+const resultOrNone = (
+  id: string,
+  startedAt: number,
+  file: Uint8Array,
+): RideResult | null => {
   try {
     const parsed: unknown = JSON.parse(gunzipSync(file).toString("utf8"));
     return Array.isArray(parsed) && parsed.every((l) => typeof l === "string")
       ? resultOfLinesOrNone(id, startedAt, parsed)
-      : noPowerResult(id, startedAt, false, []);
+      : null;
   } catch {
-    return noPowerResult(id, startedAt, false, []);
+    return null;
   }
 };
 
@@ -353,8 +358,9 @@ export async function handleRideRecords(
       const limit = Number(request.query.limit);
       let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
       let filled = 0;
+      const stored = await deps.results.listResults(userId);
       const complete = new Set(
-        (await deps.results.listResults(userId))
+        stored
           .filter((r) => r.drift !== undefined && r.complete === true)
           .map((r) => r.id),
       );
@@ -368,11 +374,21 @@ export async function handleRideRecords(
         budget -= 1;
         filled += 1;
         const file = await deps.blobs.get(row.pointer);
+        const read = file ? resultOrNone(row.id, row.startedAt, file) : null;
+        const held = stored.find((r) => r.id === row.id);
+        const keepHeld =
+          read === null && held !== undefined && held.bests.some((b) => b !== null);
         await deps.results.putResult(
           userId,
-          file
-            ? resultOrNone(row.id, row.startedAt, file)
-            : noPowerResult(row.id, row.startedAt, false, []),
+          read ??
+            (keepHeld
+              ? {
+                  ...held,
+                  lines: [],
+                  complete: true,
+                  drift: held.drift ?? { ftp: null, samples: [] },
+                }
+              : noPowerResult(row.id, row.startedAt, false, [])),
         );
       }
       return { status: 200, body: { ok: true, filled } };
