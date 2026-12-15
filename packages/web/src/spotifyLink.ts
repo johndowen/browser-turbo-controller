@@ -30,7 +30,7 @@ export function localStorageMusicSourceStore(): MusicSourceStore {
     load() {
       try {
         const v: unknown = JSON.parse(
-          localStorage.getItem(SOURCES_KEY) ?? "{}",
+          localStorage.getItem(riderKey(SOURCES_KEY)) ?? "{}",
         );
         if (!isRecord(v)) return {};
         const map: Record<string, string> = {};
@@ -43,7 +43,7 @@ export function localStorageMusicSourceStore(): MusicSourceStore {
     },
     save(map) {
       try {
-        localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
+        localStorage.setItem(riderKey(SOURCES_KEY), JSON.stringify(map));
       } catch {}
       announceConnection("spotifySources");
     },
@@ -109,7 +109,9 @@ export function localStorageTokenStore(): SpotifyTokenStore {
   return {
     load() {
       try {
-        const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+        const v: unknown = JSON.parse(
+          localStorage.getItem(riderKey(KEY)) ?? "null",
+        );
         return isSpotifyTokens(v) ? v : null;
       } catch {
         return null;
@@ -117,13 +119,13 @@ export function localStorageTokenStore(): SpotifyTokenStore {
     },
     save(tokens) {
       try {
-        localStorage.setItem(KEY, JSON.stringify(tokens));
+        localStorage.setItem(riderKey(KEY), JSON.stringify(tokens));
       } catch {}
       announceConnection("spotifyTokens");
     },
     clear() {
       try {
-        localStorage.removeItem(KEY);
+        localStorage.removeItem(riderKey(KEY));
       } catch {}
       announceConnection("spotifyTokens");
     },

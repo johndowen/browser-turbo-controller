@@ -8,6 +8,7 @@ import {
   type Track,
 } from "@turbo/core";
 import { announceConnection } from "./connectionEvents.js";
+import { riderKey } from "./riderSettingsKey.js";
 
 const configuredToken: unknown = import.meta.env?.VITE_APPLE_MUSIC_TOKEN;
 const APPLE_MUSIC_DEVELOPER_TOKEN: string =
@@ -251,26 +252,29 @@ export function browserAppleMusicPlayer(
 }
 
 export function localStorageAppleMusicTokenStore(): AppleMusicTokenStore {
-  let fallback: string | null = null;
+  const fallbacks = new Map<string, string>();
   return {
     load() {
+      const at = riderKey(USER_KEY);
       try {
-        return localStorage.getItem(USER_KEY) ?? fallback;
+        return localStorage.getItem(at) ?? fallbacks.get(at) ?? null;
       } catch {
-        return fallback;
+        return fallbacks.get(at) ?? null;
       }
     },
     save(token) {
-      fallback = token;
+      const at = riderKey(USER_KEY);
+      fallbacks.set(at, token);
       try {
-        localStorage.setItem(USER_KEY, token);
+        localStorage.setItem(at, token);
       } catch {}
       announceConnection("appleMusicToken");
     },
     clear() {
-      fallback = null;
+      const at = riderKey(USER_KEY);
+      fallbacks.delete(at);
       try {
-        localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(at);
       } catch {}
       announceConnection("appleMusicToken");
     },
@@ -278,13 +282,13 @@ export function localStorageAppleMusicTokenStore(): AppleMusicTokenStore {
 }
 
 export function localStorageAppleMusicSourceStore(): MusicSourceStore {
-  let fallback: Record<string, string> = {};
+  const fallbacks = new Map<string, Record<string, string>>();
   return {
     load() {
+      const at = riderKey(SOURCES_KEY);
+      const fallback = fallbacks.get(at) ?? {};
       try {
-        const v: unknown = JSON.parse(
-          localStorage.getItem(SOURCES_KEY) ?? "null",
-        );
+        const v: unknown = JSON.parse(localStorage.getItem(at) ?? "null");
         if (!isRecord(v)) return fallback;
         const map: Record<string, string> = {};
         for (const [key, value] of Object.entries(v))
@@ -295,9 +299,10 @@ export function localStorageAppleMusicSourceStore(): MusicSourceStore {
       }
     },
     save(map) {
-      fallback = { ...map };
+      const at = riderKey(SOURCES_KEY);
+      fallbacks.set(at, { ...map });
       try {
-        localStorage.setItem(SOURCES_KEY, JSON.stringify(map));
+        localStorage.setItem(at, JSON.stringify(map));
       } catch {}
       announceConnection("appleMusicSources");
     },

@@ -1,6 +1,8 @@
 import type { DeviceMemory, KnownDevice } from "@turbo/core";
+import { riderKey } from "./riderSettingsKey.js";
 
-const KEY = "known-devices";
+const BASE_KEY = "known-devices";
+const KEY = () => riderKey(BASE_KEY);
 
 type Stored = Record<string, unknown>;
 
@@ -18,7 +20,7 @@ function readKnown(entry: unknown): KnownDevice[] {
 export function localStorageMemory(): DeviceMemory {
   const read = (): Stored => {
     try {
-      const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+      const parsed: unknown = JSON.parse(localStorage.getItem(KEY()) ?? "{}");
       return typeof parsed === "object" && parsed !== null
         ? (parsed as Stored)
         : {};
@@ -35,7 +37,7 @@ export function localStorageMemory(): DeviceMemory {
         const all = read();
         const others = readKnown(all[kind]).filter((d) => d.id !== device.id);
         localStorage.setItem(
-          KEY,
+          KEY(),
           JSON.stringify({ ...all, [kind]: [...others, device] }),
         );
       } catch {}
@@ -44,7 +46,7 @@ export function localStorageMemory(): DeviceMemory {
       try {
         const all = read();
         localStorage.setItem(
-          KEY,
+          KEY(),
           JSON.stringify({
             ...all,
             [kind]: readKnown(all[kind]).filter((d) => d.id !== id),
@@ -54,7 +56,7 @@ export function localStorageMemory(): DeviceMemory {
     },
     clear() {
       try {
-        localStorage.removeItem(KEY);
+        localStorage.removeItem(KEY());
       } catch {}
     },
   };
