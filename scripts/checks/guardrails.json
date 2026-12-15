@@ -188,5 +188,11 @@
     "kind": "mechanical",
     "check": "deploy-only-production",
     "incident": "#1239 (tested in scripts/checks/deployOnlyProduction1239.test.mjs)"
+  },
+  {
+    "name": "No kept wrapper test files: each test runs once, and test:factory names files by glob",
+    "kind": "mechanical",
+    "check": "no-kept-wrappers",
+    "incident": "#1376"
   }
 ]

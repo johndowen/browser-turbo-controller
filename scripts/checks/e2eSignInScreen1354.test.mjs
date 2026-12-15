@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 
 const read = (p) =>
   readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -88,9 +89,9 @@ describe("1359-S4 the Fitness view is unchanged", () => {
 
 describe("1359-S5 test:factory keeps the sign-in check file", () => {
   it("1359-S5 test:factory lists the 1354 check file once", () => {
-    const script = JSON.parse(read("package.json")).scripts["test:factory"];
-    const count =
-      script.split("scripts/checks/e2eSignInScreen1354.test.mjs").length - 1;
+    const count = testFactoryFiles().filter(
+      (f) => f === "scripts/checks/e2eSignInScreen1354.test.mjs",
+    ).length;
     assert.equal(count, 1);
   });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const read = (p) =>
@@ -40,8 +41,9 @@ describe("1252-S2 global setup stubs the API routes", () => {
 
 describe("1252-S3 test:factory lists this file", () => {
   it("1252-S3 package.json test:factory contains the test", () => {
-    const s = JSON.parse(read("package.json")).scripts["test:factory"];
-    assert.ok(s.includes("scripts/checks/e2eSignedIn1252.test.mjs"));
+    assert.ok(
+      testFactoryFiles().includes("scripts/checks/e2eSignedIn1252.test.mjs"),
+    );
   });
 });
 

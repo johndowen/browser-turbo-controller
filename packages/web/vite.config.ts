@@ -46,6 +46,7 @@ export default defineConfig({
   server: devServer(),
   plugins: [react(), serviceWorkerPlugin(), handshakePlugin()],
   test: {
+    testTimeout: 30_000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

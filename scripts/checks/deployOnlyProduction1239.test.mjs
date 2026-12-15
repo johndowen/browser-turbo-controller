@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { ledgerCheckNames, projectChecks } from "./projectLayer.mjs";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 import { WORLD_TEST_TIMEOUT_MS } from "./worldTestTimeout.mjs";
 
 const CFG = "--config packages/server/cloud/cloudflare/wrangler.toml";
@@ -188,11 +189,12 @@ describe("1239-S11 to S14 this repository", () => {
     );
   });
   it("1239-S14 test:factory lists both files", () => {
-    const t = JSON.parse(readFileSync("package.json", "utf8")).scripts[
-      "test:factory"
-    ];
+    const t = testFactoryFiles();
     assert.ok(t.includes("scripts/checks/deployOnlyProduction1239.test.mjs"));
-    assert.ok(t.includes("scripts/checks/projectLayerKept1239.test.mjs"));
+    assert.ok(t.includes("scripts/checks/dataLayer.test.mjs"));
+    assert.ok(t.includes("scripts/checks/storageRules.test.mjs"));
+    assert.ok(t.includes("scripts/checks/reloadRule.test.mjs"));
+    assert.ok(t.includes("scripts/checks/riderSettingsRule.test.mjs"));
   });
 });
 

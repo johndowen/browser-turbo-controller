@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { testFactoryFiles } from "../checks/testFactoryFiles.mjs";
 
 const read = (p) =>
   readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -51,9 +52,8 @@ describe("1217-S2 / S6 audit exceptions", () => {
 
 describe("1217-S4 / S5 wiring", () => {
   it("1217-S4 test:factory runs this file", () => {
-    assert.match(
-      JSON.parse(read("package.json")).scripts["test:factory"],
-      /scripts\/ci\/auditExceptions\.test\.mjs/,
+    assert.ok(
+      testFactoryFiles().includes("scripts/ci/auditExceptions.test.mjs"),
     );
   });
   it("1217-S5 guardrail records the removal under #1217", () => {

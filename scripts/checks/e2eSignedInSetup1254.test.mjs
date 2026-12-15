@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 
 const read = (p) =>
   readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -30,7 +31,7 @@ describe("1254-S1 completeSetup handles a signed-in start", () => {
 
 describe("1254-S2 test:factory lists this file", () => {
   it("1254-S2 package.json lists the test and keeps earlier entries", () => {
-    const t = JSON.parse(read("package.json")).scripts["test:factory"];
+    const t = testFactoryFiles();
     assert.ok(t.includes("scripts/checks/e2eSignedInSetup1254.test.mjs"));
     assert.ok(t.includes("scripts/checks/e2eSignedIn1252.test.mjs"));
     assert.ok(t.includes("scripts/apple-music-match.test.mjs"));

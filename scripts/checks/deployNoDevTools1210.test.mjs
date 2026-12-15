@@ -10,6 +10,7 @@ const { devToolsInDependenciesProblems } = await import(
 ).catch(() => ({}));
 
 import { projectChecks } from "./projectLayer.mjs";
+import { testFactoryFiles } from "./testFactoryFiles.mjs";
 
 const ctx = {
   read: (f) => readFileSync(f, "utf8"),
@@ -307,9 +308,8 @@ describe("1210-S12 this repository's packages", () => {
 
 describe("1210-S13 the test:factory script", () => {
   it("1210-S13 runs this file, which uses node:test", () => {
-    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     assert.ok(
-      pkg.scripts["test:factory"].includes(
+      testFactoryFiles().includes(
         "scripts/checks/deployNoDevTools1210.test.mjs",
       ),
     );
