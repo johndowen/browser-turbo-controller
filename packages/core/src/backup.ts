@@ -7,11 +7,7 @@ import type {
 } from "./library.js";
 import type { PlannedWorkout } from "./plannedWorkouts.js";
 import { isValidDate } from "./profile.js";
-import {
-  type DeletedRides,
-  isRideDeleted,
-  type RideFileStore,
-} from "./ridefile.js";
+import type { RideFileStore } from "./ridefile.js";
 import { isThemeChoice } from "./theme.js";
 
 export const BACKUP_VERSION = 1;
@@ -223,12 +219,16 @@ export async function restoreBackup(
   target: {
     readonly library: Library;
     readonly rides: RideFileStore;
-    readonly deleted?: DeletedRides;
+    readonly isDeleted?: (id: string) => boolean | Promise<boolean>;
   },
-): Promise<void> {
+): Promise<number> {
   await clearRides(target.rides);
+  let skipped = 0;
   for (const ride of backup.rides) {
-    if (target.deleted && isRideDeleted(target.deleted, ride.id)) continue;
+    if (target.isDeleted && (await target.isDeleted(ride.id))) {
+      skipped++;
+      continue;
+    }
     const file = target.rides.file(ride.id);
     for (const line of ride.lines) file.append(line);
   }
@@ -237,6 +237,7 @@ export async function restoreBackup(
     backup.workouts,
     backup.plans,
   );
+  return skipped;
 }
 
 export async function deleteAllData(target: {

@@ -4,8 +4,6 @@ import {
   backupChunks,
   deleteAllData,
   Library,
-  markRideDeleted,
-  memoryDeletedRides,
   memoryLibraryStore,
   memoryRideFileStore,
   parseBackup,
@@ -122,9 +120,12 @@ describe("restore", () => {
     const text = await backup(await setup());
     const library = await Library.open(memoryLibraryStore(), () => "x");
     const rides = memoryRideFileStore();
-    const deleted = memoryDeletedRides();
-    markRideDeleted(deleted, "r1");
-    await restoreBackup(parse(text), { library, rides, deleted });
+    const skipped = await restoreBackup(parse(text), {
+      library,
+      rides,
+      isDeleted: async (id) => id === "r1",
+    });
+    expect(skipped).toBe(1);
     expect(await rides.ids()).toEqual(["r2"]);
   });
 

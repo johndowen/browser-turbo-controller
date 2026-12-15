@@ -1,7 +1,6 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 import {
   type ActivitySource,
-  memoryDeletedRides,
   memoryDeviceStore,
   memoryRideFileStore,
   type RideUpload,
@@ -146,11 +145,9 @@ const recordsApi = () => {
 const instance = (api: ReturnType<typeof recordsApi>) => {
   const store = memoryRideFileStore();
   const device = memoryDeviceStore<RideUpload>();
-  const deleted = memoryDeletedRides();
   const sync = startRidesSync({
     store,
     device,
-    deleted,
     load: async () => auth,
     fetcher: api.fetcher,
     onApplied: () => {},

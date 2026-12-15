@@ -8,8 +8,6 @@ import {
   importFitFiles,
   isLargeSyncRange,
   listRides,
-  markRideDeleted,
-  memoryDeletedRides,
   memoryRideFileStore,
   type RemoteActivity,
   Ride,
@@ -670,19 +668,20 @@ describe("a ride's FTP and Load are fixed when it is saved", () => {
 describe("a deleted Ride stays deleted from outside", () => {
   it("an intervals.icu sync and an outdoor import do not bring a deleted Ride back", async () => {
     const store = memoryRideFileStore();
-    const deleted = memoryDeletedRides();
+    const gone = new Set<string>();
+    const isDeleted = (id: string) => gone.has(id);
     const { source } = fake([day(1)]);
     await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store);
     const id = (await store.ids())[0] ?? "";
     expect(id).not.toBe("");
-    markRideDeleted(deleted, id);
+    gone.add(id);
     store.file(id).clear();
     await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store, {
-      deleted,
+      isDeleted,
     });
     expect(await store.ids()).toEqual([]);
     const files = [{ name: "a.fit", bytes: fit(1, day(1).startedAt) }];
-    const [again] = await importFitFiles(files, THRESHOLDS, store, deleted);
+    const [again] = await importFitFiles(files, THRESHOLDS, store, isDeleted);
     expect(again?.status).toBe("recorded");
     expect(await store.ids()).toEqual([]);
   });

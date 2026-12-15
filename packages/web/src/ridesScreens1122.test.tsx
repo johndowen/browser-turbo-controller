@@ -85,7 +85,7 @@ const view = (accountRange: CalendarRange, files = memoryRideFileStore()) =>
 it("1122-S1 another device re-uploading 24 Rides never makes a Ride disappear here, and the Calendar shows only the account's answer", async () => {
   const w = world();
   await w.rides.sync();
-  expect(w.reads).toEqual([]);
+  expect(w.reads).toEqual(["changes"]);
   expect(await w.files.ids()).toHaveLength(24);
   const range = {
     rides: [summary("r0", "From Account", start - DAY)],
@@ -98,7 +98,7 @@ it("1122-S1 another device re-uploading 24 Rides never makes a Ride disappear he
 it("1122-S2 a Ride deleted on another device is gone from the Calendar, read from the account, and no pull brings it back", async () => {
   const w = world();
   await w.rides.sync();
-  expect(w.reads).toEqual([]);
+  expect(w.reads).toEqual(["changes"]);
   const range = {
     rides: [summary("r1", "Still There", start)],
     plans: [],
