@@ -263,9 +263,7 @@ export function FitnessView({
               },
               (e: unknown) =>
                 setFtpError(
-                  e instanceof Error && e.message
-                    ? e.message
-                    : "The FTP was not saved.",
+                  e instanceof Error && e.message ? e.message : "Try again.",
                 ),
             );
             return;

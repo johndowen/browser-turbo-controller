@@ -36,8 +36,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
-  const updatedAt =
-    useQueryClient().getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
+  const updatedAt = client.getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
   const [accountRides, setAccountRides] = useState<readonly RideSummary[]>([]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey re-fetches the account Rides
   useEffect(() => {
