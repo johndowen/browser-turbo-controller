@@ -4,7 +4,8 @@ import { SignInOptions } from "./AccountScreen.js";
 import { type AuthClient, loadAuth } from "./auth.js";
 import { Button, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
-import { SetupFlow, todayText } from "./SetupFlow.js";
+import { SetupFlow, setupBaseline, todayText } from "./SetupFlow.js";
+import { setupChanges, useSetupAccountSaveIfProvided } from "./setupAccount.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
 import { type OnboardingStep, trapTab } from "./welcomeFlow.js";
 
@@ -37,10 +38,13 @@ export function OnboardingDialog({
     typeof document === "undefined" ? null : document.activeElement,
   );
   const draft = useRef<Required<RiderEntry> | null>(null);
+  const sendToAccount = useSetupAccountSaveIfProvided();
   const leave = () => {
     const entry = draft.current;
     if (step !== "setup" || !entry) return onClose();
-    void library.keepPartialSetup(entry, todayText()).then(onClose);
+    void sendToAccount(setupChanges(entry, setupBaseline(library), todayText()))
+      .then(() => library.keepPartialSetup(entry, todayText()))
+      .then(onClose);
   };
   useBack(leave);
   useEffect(() => {

@@ -7,12 +7,15 @@ import {
 } from "@turbo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({
-  state: new Array<unknown>(),
-  cursor: 0,
-  downloads: new Array<{ name: string; bytes: unknown; type: string }>(),
-  posts: new Array<{ filename: string; body: unknown }>(),
-}));
+const h = vi.hoisted(() => {
+  const list = <T,>(): T[] => [];
+  return {
+    state: list<unknown>(),
+    cursor: 0,
+    downloads: list<{ name: string; bytes: unknown; type: string }>(),
+    posts: list<{ filename: string; body: unknown }>(),
+  };
+});
 vi.mock("react", () => ({
   useState: (init: unknown) => {
     const i = h.cursor++;

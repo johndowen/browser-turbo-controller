@@ -18,6 +18,11 @@ import { riderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
+import {
+  NEEDS_CONNECTION,
+  setupChanges,
+  useSetupAccountSaveIfProvided,
+} from "./setupAccount.js";
 
 export function todayText(): string {
   const d = new Date();
@@ -107,46 +112,49 @@ const STEPS: readonly SetupStep[] = [
   },
 ];
 
+export function setupBaseline(library: Library): Required<RiderEntry> {
+  const rider = riderSettings(library);
+  const saved = !library.needsSetup;
+  return {
+    birthYear: rider.birthYear === null ? "" : String(rider.birthYear),
+    compareWith: rider.compareWith ?? "",
+    ftp: rider.ftp === null ? "" : String(rider.ftp),
+    wPrime:
+      library.profileData.wPrime === undefined
+        ? ""
+        : String(library.profileData.wPrime),
+    weight:
+      saved && library.profileData.riderWeight !== undefined
+        ? String(rider.riderWeight)
+        : "",
+    thresholdHeartRate:
+      rider.thresholdHeartRate === null ? "" : String(rider.thresholdHeartRate),
+    startingFitness: rider.startingForm
+      ? String(rider.startingForm.fitness)
+      : "",
+    startingFatigue: rider.startingForm
+      ? String(rider.startingForm.fatigue)
+      : "",
+    startingAsOf: rider.startingForm?.asOf ?? todayText(),
+  };
+}
+
 export function SetupFlow({
   library,
   onDone,
   embedded = false,
   draft,
+  loadAccount,
 }: {
   library: Library;
   onDone: () => void;
   embedded?: boolean;
   draft?: { current: Required<RiderEntry> | null };
+  loadAccount?: Parameters<typeof useSetupAccountSaveIfProvided>[0];
 }) {
+  const sendToAccount = useSetupAccountSaveIfProvided(loadAccount);
   const [index, setIndex] = useState(0);
-  const baseline = (): Required<RiderEntry> => {
-    const rider = riderSettings(library);
-    const saved = !library.needsSetup;
-    return {
-      birthYear: rider.birthYear === null ? "" : String(rider.birthYear),
-      compareWith: rider.compareWith ?? "",
-      ftp: rider.ftp === null ? "" : String(rider.ftp),
-      wPrime:
-        library.profileData.wPrime === undefined
-          ? ""
-          : String(library.profileData.wPrime),
-      weight:
-        saved && library.profileData.riderWeight !== undefined
-          ? String(rider.riderWeight)
-          : "",
-      thresholdHeartRate:
-        rider.thresholdHeartRate === null
-          ? ""
-          : String(rider.thresholdHeartRate),
-      startingFitness: rider.startingForm
-        ? String(rider.startingForm.fitness)
-        : "",
-      startingFatigue: rider.startingForm
-        ? String(rider.startingForm.fatigue)
-        : "",
-      startingAsOf: rider.startingForm?.asOf ?? todayText(),
-    };
-  };
+  const baseline = () => setupBaseline(library);
   const [entry, setEntry] = useState<Required<RiderEntry>>(baseline);
   if (draft) draft.current = entry;
   const [errors, setErrors] = useState<readonly string[]>([]);
@@ -154,9 +162,15 @@ export function SetupFlow({
   const last = index === STEPS.length - 1;
 
   const finish = async (final: Required<RiderEntry>) => {
+    const before = baseline();
     const result = await library.completeSetup(final, todayText());
-    if (result.ok) onDone();
-    else setErrors(result.errors.map((e) => e.message));
+    if (result.ok) {
+      const sent = await sendToAccount(
+        setupChanges(final, before, todayText()),
+      );
+      if (sent) onDone();
+      else setErrors([NEEDS_CONNECTION]);
+    } else setErrors(result.errors.map((e) => e.message));
   };
 
   const advance = (final: Required<RiderEntry>) => {
@@ -185,7 +199,9 @@ export function SetupFlow({
   useBack(
     () =>
       index === 0
-        ? void library.keepPartialSetup(entry, todayText()).then(onDone)
+        ? void sendToAccount(setupChanges(entry, baseline(), todayText()))
+            .then(() => library.keepPartialSetup(entry, todayText()))
+            .then(onDone)
         : setIndex(index - 1),
     !embedded,
   );
