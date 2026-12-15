@@ -23,6 +23,7 @@ import { indexedDbDeviceStore } from "./deviceStore.js";
 import { downloadRideFile, subscribeUploadQueue } from "./ridesSync.js";
 
 const DAY = 86_400_000;
+const WHOLE_HISTORY_DAYS = 36_500;
 
 export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const { token, auth } = useAccountAuth();
@@ -58,7 +59,10 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   }, [props.refreshKey]);
   const [from, to] = useMemo(() => {
     const now = Date.now();
-    return [localDay(now - 42 * DAY), localDay(now + 35 * DAY)] as const;
+    return [
+      localDay(now - WHOLE_HISTORY_DAYS * DAY),
+      localDay(now + 35 * DAY),
+    ] as const;
   }, []);
   const range = useCalendarRange(token, from, to, refreshKey);
   const fitnessDays = useAccountFitness(token, refreshKey);
