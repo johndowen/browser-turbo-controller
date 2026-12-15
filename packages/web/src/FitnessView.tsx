@@ -301,7 +301,6 @@ export function FitnessBody({
   series,
   forecast = [],
   offlineNote = null,
-  noForecast = false,
   initialRange = "6 weeks",
   error,
   onStartRide,
@@ -319,7 +318,6 @@ export function FitnessBody({
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
   offlineNote?: string | null | undefined;
-  noForecast?: boolean;
   initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
@@ -378,9 +376,7 @@ export function FitnessBody({
                 label="Range"
                 value={range}
                 onChange={setRange}
-                options={FITNESS_RANGES.filter(
-                  (r) => !(noForecast && r === "next month"),
-                ).map((r) => ({ value: r, label: r }))}
+                options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
               <FitnessChart
                 days={days}
