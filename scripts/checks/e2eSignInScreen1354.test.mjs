@@ -49,7 +49,7 @@ describe("1359-S1 the sign-in describe starts from a no-settings state", () => {
 });
 
 describe("1359-S2 the Fitness charts test loops the ranges without today-mark", () => {
-  it("1359-S2 loops exactly the four ranges, checks faults and never mentions today-mark", () => {
+  it("1359-S2 loops the five ranges including next month, checks faults and its today-mark", () => {
     const sweep = read("e2e/layout-sweep.spec.ts");
     const start = sweep.indexOf(
       'test("the Fitness charts show a scale and dates that do not overlap or clip on every range"',
@@ -59,11 +59,11 @@ describe("1359-S2 the Fitness charts test loops the ranges without today-mark", 
     const block = sweep.slice(start, next > 0 ? next : undefined);
     assert.match(
       block,
-      /for \(const range of \["6 weeks", "6 months", "1 year", "all"\]\)/,
+      /for \(const range of \["6 weeks", "6 months", "1 year", "all", "next month"\]\)/,
     );
     assert.match(block, /expect\(faults, `Fitness charts, \$\{range\}`\)/);
     assert.match(block, /layoutFaults\(page\)/);
-    assert.doesNotMatch(block, /today-mark/);
+    assert.match(block, /today-mark/);
   });
 });
 
@@ -79,8 +79,8 @@ describe("1359-S3 the other sign-in tests keep their assertions", () => {
 });
 
 describe("1359-S4 the Fitness view is unchanged", () => {
-  it("1359-S4 FitnessView still drops next month for a signed-in Rider", () => {
-    assert.match(
+  it("1359-S4 FitnessView no longer drops next month for a signed-in Rider", () => {
+    assert.doesNotMatch(
       read("packages/web/src/FitnessView.tsx"),
       /noForecast=\{signedIn\}/,
     );

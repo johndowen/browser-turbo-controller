@@ -109,7 +109,11 @@ export function FitnessView({
   onOpenWorkout = () => undefined,
   accountRides,
   downloadRide,
+  accountPlans,
+  initialRange,
 }: {
+  initialRange?: FitnessRange | undefined;
+  accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   accountSettings?: SettingValues | undefined;
@@ -206,6 +210,17 @@ export function FitnessView({
         : null,
     [shownSeries, library, accountSettings, bests, rides],
   );
+  const accountForecast = useMemo(
+    () =>
+      accountDays && accountDays.length > 0
+        ? accountForecastDays(
+            accountDays,
+            accountPlans ?? [],
+            localDay(Date.now()),
+          )
+        : [],
+    [accountDays, accountPlans],
+  );
   if (open)
     return <AnalysisView analysis={open} onBack={() => setOpen(null)} />;
   return (
@@ -213,9 +228,9 @@ export function FitnessView({
       <ScreenHeader title="Fitness" />
       <FitnessBody
         series={signedIn ? (accountDays ?? null) : series}
-        forecast={signedIn ? [] : forecast}
+        forecast={signedIn ? accountForecast : forecast}
         offlineNote={signedIn ? offlineNote : null}
-        noForecast={signedIn}
+        initialRange={initialRange ?? "6 weeks"}
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
@@ -249,11 +264,43 @@ export function FitnessView({
   );
 }
 
+function accountForecastDays(
+  days: readonly FitnessDay[],
+  plans: readonly { date: string; load: number | null }[],
+  today: string,
+): FitnessDay[] {
+  const last = days[days.length - 1];
+  if (!last) return [];
+  const loads = new Map<string, number>();
+  for (const p of plans)
+    if (p.date > today)
+      loads.set(p.date, (loads.get(p.date) ?? 0) + (p.load ?? 0));
+  const keepFitness = Math.exp(-1 / 42);
+  const keepFatigue = Math.exp(-1 / 7);
+  const end = new Date(`${today}T00:00:00`);
+  end.setDate(end.getDate() + 30);
+  const out: FitnessDay[] = [];
+  let fitness = last.fitness;
+  let fatigue = last.fatigue;
+  const start = new Date(`${last.date}T00:00:00`);
+  for (let i = 1; ; i++) {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i);
+    if (day > end) break;
+    const date = localDay(day.getTime());
+    const load = loads.get(date) ?? 0;
+    const form = fitness - fatigue;
+    fitness = fitness * keepFitness + load * (1 - keepFitness);
+    fatigue = fatigue * keepFatigue + load * (1 - keepFatigue);
+    out.push({ date, load, fitness, fatigue, form });
+  }
+  return out;
+}
+
 export function FitnessBody({
   series,
   forecast = [],
   offlineNote = null,
-  noForecast = false,
   initialRange = "6 weeks",
   error,
   onStartRide,
@@ -271,7 +318,6 @@ export function FitnessBody({
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
   offlineNote?: string | null | undefined;
-  noForecast?: boolean;
   initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
@@ -330,9 +376,7 @@ export function FitnessBody({
                 label="Range"
                 value={range}
                 onChange={setRange}
-                options={FITNESS_RANGES.filter(
-                  (r) => !(noForecast && r === "next month"),
-                ).map((r) => ({ value: r, label: r }))}
+                options={FITNESS_RANGES.map((r) => ({ value: r, label: r }))}
               />
               <FitnessChart
                 days={days}

@@ -6,7 +6,7 @@ import {
   type RideSummary,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
@@ -132,7 +132,6 @@ it("1203-S7 signed in, the Fitness screen loads until the account answer arrives
   expect(waiting).not.toContain("70.0");
   const got = fitness({ signedIn: true, accountDays: answer });
   expect(got).toContain("56.2");
-  expect(got).not.toContain("next month");
 });
 
 it("1203-S8 signed in and offline, the Fitness screen shows the offline note", () => {
@@ -184,4 +183,50 @@ it("1203-S5 signed out, Calendar and Fitness work their figures out on the devic
   const f = fitness({ signedIn: false });
   expect(f).toMatch(/Fitness/);
   expect(f).not.toContain("56.2");
+});
+
+const week = Array.from({ length: 8 }, (_, i) =>
+  row(`2026-12-0${i + 1}`, 50 + i, 60 + i),
+);
+
+function openNextMonth(
+  plans: { date: string; load: number | null }[],
+  initialRange: "next month" | "6 weeks" = "next month",
+) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 8, 12));
+  const html = renderToStaticMarkup(
+    <FitnessView
+      library={library}
+      rideFiles={memoryRideFileStore()}
+      refreshKey={0}
+      startingForm={null}
+      onStartRide={() => undefined}
+      signedIn
+      accountDays={week}
+      accountPlans={plans}
+      initialRange={initialRange}
+    />,
+  );
+  vi.useRealTimers();
+  return {
+    labels: [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(
+      (m) => m[1],
+    ),
+    marks: html.split('data-testid="today-mark"').length - 1,
+    html,
+  };
+}
+
+it("1361-S1 signed in, next month follows the account's last day with the account plans", () => {
+  const got = openNextMonth([{ date: "2026-12-12", load: 80 }]);
+  expect(got.labels.indexOf("next month")).toBe(got.labels.indexOf("all") + 1);
+  expect(got.marks).toBe(2);
+  expect(text(got.html)).toContain("Today: forecast starts");
+});
+
+it("1361-S2 signed in with no plans, next month shows decay and the today marks", () => {
+  const got = openNextMonth([]);
+  expect(got.labels).toContain("next month");
+  expect(got.marks).toBe(2);
 });

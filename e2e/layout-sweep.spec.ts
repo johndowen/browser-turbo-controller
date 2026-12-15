@@ -1227,7 +1227,7 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
   page,
 }) => {
   await openFitnessWithRides(page);
-  for (const range of ["6 weeks", "6 months", "1 year", "all"]) {
+  for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
     await page.getByRole("button", { name: range, exact: true }).click();
     const panels = page.locator(".fitness-panel");
     await expect(panels.first()).toBeVisible();
@@ -1278,6 +1278,9 @@ test("the Fitness charts show a scale and dates that do not overlap or clip on e
     expect(faults, `Fitness charts, ${range}`).toEqual([]);
     expect(await layoutFaults(page), `Fitness, ${range}`).toEqual([]);
   }
+  await expect(page.getByTestId("today-mark")).toHaveCount(2);
+  await page.getByRole("button", { name: "6 weeks", exact: true }).click();
+  await expect(page.getByTestId("today-mark")).toHaveCount(0);
 });
 
 test("the bar follows the pointer across all the charts and snaps to a day", async ({
