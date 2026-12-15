@@ -23,6 +23,7 @@ import {
   type Thresholds,
 } from "@turbo/core";
 import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
+import type { AccountBestsAnswer } from "./accountBests.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
 
@@ -409,3 +410,44 @@ export const downloadRideFile =
       ? lines
       : null;
   };
+
+export const fetchAccountBests =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (): Promise<AccountBestsAnswer | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher("/api/records-rides?bests=1", {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || !("bests" in body))
+      return null;
+    const { bests } = body;
+    const uncounted = "uncounted" in body ? Number(body.uncounted) : 0;
+    return Array.isArray(bests) ? { bests, uncounted } : null;
+  };
+
+const FILL_LIMIT = 20;
+
+export async function fillPass(
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  for (;;) {
+    const t = await token();
+    if (!t) return false;
+    const response = await fetcher(`${ENDPOINT}?fill=1&limit=${FILL_LIMIT}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return false;
+    const body: unknown = await response.json();
+    const filled =
+      typeof body === "object" && body !== null && "filled" in body
+        ? Number(body.filled)
+        : Number.NaN;
+    if (!Number.isFinite(filled)) return false;
+    if (filled < FILL_LIMIT) return true;
+  }
+}

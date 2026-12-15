@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
+import { useAccountFill } from "./accountFill.js";
 import { useAccountFitness } from "./accountFitness.js";
 import { useAccountPlans } from "./accountPlans.js";
 import {
@@ -18,7 +19,7 @@ import {
 } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
-import { downloadRideFile } from "./ridesSync.js";
+import { downloadRideFile, fetchAccountBests } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -54,9 +55,20 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? downloadRideFile(token) : undefined),
     [token],
   );
+  const fill = useAccountFill(
+    token,
+    useMemo(() => accountRides.map((r) => r.id), [accountRides]),
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the bests again
+  const loadAccountBests = useMemo(
+    () => (token ? fetchAccountBests(token) : undefined),
+    [token, fill.version],
+  );
   return (
     <FitnessView
       {...props}
+      loadAccountBests={loadAccountBests}
+      fillPending={fill.pending}
       accountRides={accountRides}
       downloadRide={downloadRide}
       accountSettings={useCachedSettings()}

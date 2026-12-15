@@ -39,6 +39,7 @@ import {
   ZONES,
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { AccountBestsAnswer } from "./accountBests.js";
 import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
@@ -109,6 +110,8 @@ export function FitnessView({
   onOpenWorkout = () => undefined,
   accountRides,
   downloadRide,
+  loadAccountBests,
+  fillPending = false,
   accountPlans,
   initialRange,
   saveFtp,
@@ -118,6 +121,8 @@ export function FitnessView({
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
+  fillPending?: boolean;
   accountSettings?: SettingValues | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
@@ -132,6 +137,9 @@ export function FitnessView({
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
+  const [accountBests, setAccountBests] = useState<AccountBestsAnswer | null>(
+    null,
+  );
   const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [baseline, setBaseline] = useState<TrainingBaseline | null>(null);
@@ -162,12 +170,15 @@ export function FitnessView({
           ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
           today: localDay(Date.now()),
         }).then(setBaseline, () => undefined);
-        loadAllBests({
-          rides,
-          accountRides: signedIn ? (accountRides ?? []) : [],
-          read: (id) => rideFiles.read(id),
-          download: downloadRide,
-        }).then(setBests, () => undefined);
+        if (signedIn && loadAccountBests)
+          loadAccountBests().then(setAccountBests, () => undefined);
+        else
+          loadAllBests({
+            rides,
+            accountRides: signedIn ? (accountRides ?? []) : [],
+            read: (id) => rideFiles.read(id),
+            download: downloadRide,
+          }).then(setBests, () => undefined);
         storedEfforts(
           rideFiles,
           rides,
@@ -196,6 +207,7 @@ export function FitnessView({
     accountDays,
     signedIn,
     accountRides,
+    loadAccountBests,
   ]);
 
   const shownSeries = signedIn ? (accountDays ?? null) : series;
@@ -237,6 +249,8 @@ export function FitnessView({
         error={error}
         onStartRide={onStartRide}
         rideBests={bests}
+        accountBests={signedIn && loadAccountBests ? accountBests : null}
+        fillPending={fillPending}
         decouplingLimits={limits}
         baseline={baseline}
         rides={rides}
@@ -324,6 +338,8 @@ export function FitnessBody({
   error,
   onStartRide,
   rideBests = [],
+  accountBests = null,
+  fillPending = false,
   decouplingLimits = [],
   baseline = null,
   rides = [],
@@ -341,6 +357,8 @@ export function FitnessBody({
   error: string | null;
   onStartRide: () => void;
   rideBests?: readonly RideBests[];
+  accountBests?: AccountBestsAnswer | null;
+  fillPending?: boolean;
   decouplingLimits?: readonly BandLimit[] | undefined;
   baseline?: TrainingBaseline | null;
   rides?: readonly RideSummary[];
@@ -419,7 +437,9 @@ export function FitnessBody({
             </>
           )}
           <PowerBestsCard
-            bests={powerBests(rideBests, null)}
+            bests={accountBests?.bests ?? powerBests(rideBests, null)}
+            uncounted={accountBests?.uncounted ?? 0}
+            fillPending={fillPending}
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
@@ -508,15 +528,27 @@ const bestDate = (ms: number) =>
     year: "numeric",
   });
 
+function uncountedNote(fillPending: boolean, uncounted: number) {
+  if (fillPending) return "Some figures are still being worked out.";
+  if (uncounted === 1) return "1 Ride could not be counted.";
+  if (uncounted > 1) return `${uncounted} Rides could not be counted.`;
+  return null;
+}
+
 function PowerBestsCard({
   bests,
+  uncounted,
+  fillPending,
   weightKg,
   onOpenRide,
 }: {
   bests: readonly PowerBest[];
+  uncounted: number;
+  fillPending: boolean;
   weightKg?: number | undefined;
   onOpenRide: (id: string) => void;
 }) {
+  const note = uncountedNote(fillPending, uncounted);
   return (
     <Card className="fitness-bests-panel">
       <h2>Best power</h2>
@@ -549,6 +581,7 @@ function PowerBestsCard({
           </div>
         ))}
       </dl>
+      {note ? <p className="fitness-bests-uncounted">{note}</p> : null}
     </Card>
   );
 }
