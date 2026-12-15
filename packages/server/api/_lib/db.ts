@@ -4,7 +4,12 @@ import type { DailyFitnessDb } from "./dailyFitness.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
-import type { RideDrift, RideResult, RideResultsDb } from "./rideResults.js";
+import type {
+  RideDrift,
+  RideResult,
+  RideResultsDb,
+  RideSampleRow,
+} from "./rideResults.js";
 import type { SettingRecordsDb } from "./settingRecords.js";
 import { settingRecordsStore } from "./settingRecordsStore.js";
 import type { SettingsDb } from "./settings.js";
@@ -331,6 +336,36 @@ const isDrift = (v: unknown): v is RideDrift =>
   "samples" in v &&
   Array.isArray(v.samples);
 
+const orNull = (v: unknown): number | null =>
+  typeof v === "number" ? v : null;
+
+const sampleRows = (v: unknown): RideSampleRow[] => {
+  if (!Array.isArray(v)) return [];
+  const out: RideSampleRow[] = [];
+  for (const s of v) {
+    if (typeof s !== "object" || s === null) continue;
+    if (!("second" in s) || typeof s.second !== "number") continue;
+    out.push({
+      second: s.second,
+      power: "power" in s ? orNull(s.power) : null,
+      heartRate: "heartRate" in s ? orNull(s.heartRate) : null,
+      cadence: "cadence" in s ? orNull(s.cadence) : null,
+      speed: "speed" in s ? orNull(s.speed) : null,
+      ...("distance" in s ? { distance: orNull(s.distance) } : {}),
+    });
+  }
+  return out;
+};
+
+const numberRecord = (v: unknown): Record<string, number> =>
+  typeof v === "object" && v !== null && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v).filter(
+          (e): e is [string, number] => typeof e[1] === "number",
+        ),
+      )
+    : {};
+
 export const neonRideResultsDb = (
   url: string,
   sql: Sql = neon(url),
@@ -360,6 +395,7 @@ export const neonRideResultsDb = (
       await ready;
       const rows = await sql`
         select ride_id, started_at, outdoor, has_power, bests, drift,
+          samples, power_bands, heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
@@ -372,9 +408,9 @@ export const neonRideResultsDb = (
           bests: Array.isArray(r.bests)
             ? r.bests.map((v) => (typeof v === "number" ? v : null))
             : [],
-          samples: [],
-          powerBands: {},
-          heartRateBands: {},
+          samples: sampleRows(r.samples),
+          powerBands: numberRecord(r.power_bands),
+          heartRateBands: numberRecord(r.heart_rate_bands),
           complete: Boolean(r.complete),
           noRecording: Boolean(r.no_recording),
           ...(isDrift(r.drift) ? { drift: r.drift } : {}),
