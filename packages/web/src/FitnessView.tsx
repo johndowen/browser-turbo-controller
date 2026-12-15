@@ -528,6 +528,13 @@ const bestDate = (ms: number) =>
     year: "numeric",
   });
 
+function uncountedNote(fillPending: boolean, uncounted: number) {
+  if (fillPending) return "Some figures are still being worked out.";
+  if (uncounted === 1) return "1 Ride could not be counted.";
+  if (uncounted > 1) return `${uncounted} Rides could not be counted.`;
+  return null;
+}
+
 function PowerBestsCard({
   bests,
   uncounted,
@@ -541,6 +548,7 @@ function PowerBestsCard({
   weightKg?: number | undefined;
   onOpenRide: (id: string) => void;
 }) {
+  const note = uncountedNote(fillPending, uncounted);
   return (
     <Card className="fitness-bests-panel">
       <h2>Best power</h2>
@@ -573,17 +581,7 @@ function PowerBestsCard({
           </div>
         ))}
       </dl>
-      {fillPending ? (
-        <p className="fitness-bests-uncounted">
-          Some figures are still being worked out.
-        </p>
-      ) : uncounted > 0 ? (
-        <p className="fitness-bests-uncounted">
-          {uncounted === 1
-            ? "1 Ride could not be counted."
-            : `${uncounted} Rides could not be counted.`}
-        </p>
-      ) : null}
+      {note ? <p className="fitness-bests-uncounted">{note}</p> : null}
     </Card>
   );
 }
