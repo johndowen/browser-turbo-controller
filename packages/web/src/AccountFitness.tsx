@@ -23,6 +23,7 @@ import {
   downloadRideFile,
   fetchAccountBands,
   fetchAccountBests,
+  fetchAccountDrift,
   fetchAccountRide,
   fetchAccountRideBests,
 } from "./ridesSync.js";
@@ -83,9 +84,15 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? fetchAccountBands(token) : undefined),
     [token, fill.version],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the drift data again
+  const loadDrift = useMemo(
+    () => (token ? fetchAccountDrift(token) : undefined),
+    [token, fill.version],
+  );
   return (
     <FitnessView
       {...props}
+      loadDrift={loadDrift}
       loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
       loadRideBests={loadRideBests}

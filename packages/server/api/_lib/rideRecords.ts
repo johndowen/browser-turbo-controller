@@ -5,6 +5,7 @@ import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import {
   accountBands,
   accountBests,
+  accountDrift,
   accountRideBests,
   noPowerResult,
   type RideResultsDb,
@@ -182,6 +183,7 @@ export async function handleRideRecords(
       since?: string;
       bests?: string;
       bands?: string;
+      drift?: string;
       rideBests?: string;
       ride?: string;
       from?: string;
@@ -271,6 +273,10 @@ export async function handleRideRecords(
         body: await accountRideBests(deps.results, userId),
       };
     }
+    if (request.method === "GET" && request.query.drift !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      return { status: 200, body: await accountDrift(deps.results, userId) };
+    }
     if (request.method === "GET" && request.query.bands !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       return { status: 200, body: await accountBands(deps.results, userId) };
@@ -294,13 +300,18 @@ export async function handleRideRecords(
       const limit = Number(request.query.limit);
       let budget = Number.isFinite(limit) && limit > 0 ? limit : Infinity;
       let filled = 0;
+      const withDrift = new Set(
+        (await deps.results.listResults(userId))
+          .filter((r) => r.drift !== undefined)
+          .map((r) => r.id),
+      );
       for (const row of await deps.db.listRecords(userId)) {
         if (row.deleted) {
           await deps.results.removeResult(userId, row.id);
           continue;
         }
         if (budget <= 0) break;
-        if (await deps.results.hasResult(userId, row.id)) continue;
+        if (withDrift.has(row.id)) continue;
         budget -= 1;
         filled += 1;
         const file = await deps.blobs.get(row.pointer);

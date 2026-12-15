@@ -13,6 +13,7 @@ import {
   type FitnessRange,
   FORM_ZONES,
   type FormZone,
+  findEfforts,
   fitnessStart,
   fitnessWindow,
   foldRideFile,
@@ -58,7 +59,7 @@ import {
 } from "./loadBaseline.js";
 import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
-import type { AccountRideAnswer } from "./ridesSync.js";
+import type { AccountDriftRide, AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
@@ -117,6 +118,7 @@ export function FitnessView({
   loadRide,
   loadAccountBests,
   loadRideBests,
+  loadDrift,
   loadAccountBands,
   fillPending = false,
   accountPlans,
@@ -131,6 +133,7 @@ export function FitnessView({
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
+  loadDrift?: (() => Promise<readonly AccountDriftRide[] | null>) | undefined;
   loadAccountBands?:
     | (() => Promise<readonly AccountBandRide[] | null>)
     | undefined;
@@ -238,14 +241,29 @@ export function FitnessView({
             read: (id) => rideFiles.read(id),
             download: downloadRide,
           }).then(setBests, () => undefined);
-        storedEfforts(
-          rideFiles,
-          rides,
-          riderSettings(library, accountSettings ?? {}).ftp ?? 0,
-        ).then(
-          (e) => setLimits(bandLimits(e, localDay(Date.now()))),
-          () => undefined,
-        );
+        const ftpNow = riderSettings(library, accountSettings ?? {}).ftp ?? 0;
+        if (signedIn && loadDrift)
+          loadDrift().then(
+            (d) =>
+              setLimits(
+                bandLimits(
+                  (d ?? []).map((r) => ({
+                    startedAt: r.startedAt,
+                    efforts: findEfforts(
+                      r.drift.samples,
+                      r.drift.ftp ?? ftpNow,
+                    ),
+                  })),
+                  localDay(Date.now()),
+                ),
+              ),
+            () => undefined,
+          );
+        else
+          storedEfforts(rideFiles, rides, ftpNow).then(
+            (e) => setLimits(bandLimits(e, localDay(Date.now()))),
+            () => undefined,
+          );
         const tc = trainingCalendar({
           rides,
           plans: library.plans,
@@ -268,6 +286,7 @@ export function FitnessView({
     accountRides,
     loadAccountBests,
     loadRideBests,
+    loadDrift,
     accountZones,
   ]);
 

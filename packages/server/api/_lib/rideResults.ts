@@ -26,6 +26,16 @@ export interface RideResult {
   readonly samples: readonly RideSampleRow[];
   readonly powerBands: Readonly<Record<string, number>>;
   readonly heartRateBands: Readonly<Record<string, number>>;
+  readonly drift?: RideDrift;
+}
+export interface DriftSample {
+  readonly ts: number;
+  readonly power: number | null;
+  readonly heartRate: number | null;
+}
+export interface RideDrift {
+  readonly ftp: number | null;
+  readonly samples: readonly DriftSample[];
 }
 export interface RideResultsDb {
   listResults(userId: string): Promise<RideResult[]>;
@@ -60,6 +70,7 @@ export const noPowerResult = (
   samples: [],
   powerBands: {},
   heartRateBands: {},
+  drift: { ftp: null, samples: [] },
 });
 
 export function resultsOfLines(
@@ -87,6 +98,9 @@ export function resultsOfLines(
         cadence: s.cadence,
         speed: s.speed,
       }));
+  const driftSamples: DriftSample[] = (
+    imported ? imported.samples : foldRideFile(lines).samples
+  ).map((s) => ({ ts: s.ts, power: s.power, heartRate: s.heartRate }));
   const watts = samples.map((s) => s.power);
   if (!watts.some((w) => w !== null))
     return noPowerResult(id, startedAt, outdoor);
@@ -102,6 +116,10 @@ export function resultsOfLines(
       samples.map((s) => s.heartRate),
       BAND_BPM,
     ),
+    drift: {
+      ftp: imported ? null : foldRideFile(lines).ftp,
+      samples: driftSamples,
+    },
   };
 }
 
@@ -165,6 +183,27 @@ export async function accountBands(
       startedAt: r.startedAt,
       hasPower: r.hasPower,
       powerBands: r.powerBands,
+    })),
+  };
+}
+
+export interface AccountDriftRide {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly outdoor: boolean;
+  readonly drift: RideDrift;
+}
+
+export async function accountDrift(
+  db: RideResultsDb,
+  userId: string,
+): Promise<{ rides: AccountDriftRide[] }> {
+  return {
+    rides: (await db.listResults(userId)).map((r) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      outdoor: r.outdoor,
+      drift: r.drift ?? { ftp: null, samples: [] },
     })),
   };
 }
