@@ -153,9 +153,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
   return {
     list: () => engine.list(),
     isDeleted,
-    async open(id) {
-      return engine.open(id);
-    },
+    open: (id) => engine.open(id),
     finish,
     async importFit(files, thresholds) {
       const before = new Set(await options.files.ids());
