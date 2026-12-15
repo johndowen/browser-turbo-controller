@@ -9,6 +9,7 @@ import {
   handleRideRecords,
   type RideRecord,
 } from "../../api/_lib/rideRecords.js";
+import type { RideResult } from "../../api/_lib/rideResults.js";
 import {
   handleWorkoutRecords,
   type WorkoutRecordRow,
@@ -124,11 +125,23 @@ test("1292-S8 a Workout and a planned Workout deleted on device 1 are gone for d
   assert.deepEqual(gp.body, { plans: [] });
 });
 
-test("1292-S12 a stored Ride File reads back byte for byte after more than a day", async () => {
+test("1417-S1 1292-S12 an uploaded Ride reads back unchanged through the stored-Ride read after more than a day", async () => {
   const rows = new Map<string, RideRecord>();
   const files = new Map<string, Uint8Array>();
+  const results = new Map<string, RideResult>();
   const deps = {
     auth,
+    results: {
+      listResults: async (u: string) =>
+        [...results].filter(([k]) => k.startsWith(`${u}/`)).map(([, v]) => v),
+      hasResult: async (u: string, id: string) => results.has(`${u}/${id}`),
+      putResult: async (u: string, r: RideResult) => {
+        results.set(`${u}/${r.id}`, r);
+      },
+      removeResult: async (u: string, id: string) => {
+        results.delete(`${u}/${id}`);
+      },
+    },
     db: {
       listRecords: async () => [...rows.values()],
       getRecord: async (_u: string, id: string) => rows.get(id) ?? null,
@@ -167,12 +180,13 @@ test("1292-S12 a stored Ride File reads back byte for byte after more than a day
     {
       method: "GET",
       authorization: "Bearer a",
-      query: { id: "r1" },
+      query: { stored: "r1" },
       body: undefined,
       now: NOW + 3 * 86_400_000,
     },
     deps,
   );
+  assert.equal(got.status, 200);
   assert.deepEqual(got.body, { lines });
 });
 
