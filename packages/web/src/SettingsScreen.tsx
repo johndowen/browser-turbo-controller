@@ -328,7 +328,7 @@ export function SettingsScreen({
       const parts: string[] = [];
       const deviceIds = await rideFiles.ids();
       const held = new Set(deviceIds);
-      const fromAccount = new Map<string, string>();
+      const storedLines = new Map<string, string[]>();
       let unnamed: string[] = [];
       if (token) {
         const index = await fetchStoredIndex(token)().catch(() => null);
@@ -349,7 +349,7 @@ export function SettingsScreen({
           }
           const outdoor = readOutdoorRide(lines);
           const key = outdoor ? outdoorRideId(outdoor) : id;
-          if (!held.has(key)) fromAccount.set(key, id);
+          if (!held.has(key)) storedLines.set(key, lines);
         }
         unnamed = [
           ...index.missing
@@ -357,11 +357,6 @@ export function SettingsScreen({
             .map((m) => m.name || m.id),
           ...unnamed,
         ];
-      }
-      const storedLines = new Map<string, string[]>();
-      for (const [key, id] of fromAccount) {
-        const lines = await fetchStoredRide(async () => token)(id);
-        if (lines) storedLines.set(key, lines);
       }
       for await (const chunk of backupChunks({
         profile: library.profileData,
