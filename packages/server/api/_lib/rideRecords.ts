@@ -12,8 +12,10 @@ import {
   type RideResultStatus,
   type RideResultsDb,
   resultsOfLines,
+  withEfforts,
 } from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
+import type { SettingsDb } from "./settings.js";
 import { MAX_FUTURE_MS, type Reply } from "./workouts.js";
 
 const MAX_RIDE_LINES = 200_000;
@@ -146,6 +148,14 @@ const nextSeq = async (db: RideRecordsDb, userId: string) =>
   (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
   1;
 
+const currentFtp = async (
+  settings: SettingsDb | undefined,
+  userId: string,
+): Promise<number> => {
+  const value = (await settings?.allSettings(userId))?.ftp?.value;
+  return typeof value === "number" && value > 0 ? value : 0;
+};
+
 const MAX_BACKFILL = 10;
 
 const statusOf = async (
@@ -156,7 +166,7 @@ const statusOf = async (
     ? results.listStatus(userId)
     : (await results.listResults(userId)).map((r) => ({
         id: r.id,
-        complete: r.drift !== undefined && r.complete === true,
+        complete: r.drift?.efforts !== undefined && r.complete === true,
         noRecording: r.noRecording === true || r.lines?.length === 0,
         hasBests: r.bests.some((b) => b !== null),
       }));
@@ -238,6 +248,7 @@ export async function handleRideRecords(
     blobs: RideBlobs;
     daily?: DailyFitnessDb;
     results?: RideResultsDb;
+    settings?: SettingsDb;
   },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
@@ -353,7 +364,14 @@ export async function handleRideRecords(
     }
     if (request.method === "GET" && request.query.drift !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
-      return { status: 200, body: await accountDrift(deps.results, userId) };
+      return {
+        status: 200,
+        body: await accountDrift(
+          deps.results,
+          userId,
+          await currentFtp(deps.settings, userId),
+        ),
+      };
     }
     if (request.method === "GET" && request.query.bands !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
@@ -433,7 +451,7 @@ export async function handleRideRecords(
                 ...held,
                 lines: [],
                 complete: true,
-                drift: held.drift ?? { ftp: null, samples: [] },
+                drift: withEfforts(held.drift ?? { ftp: null, samples: [] }),
               };
           }
           await deps.results.putResult(userId, result);

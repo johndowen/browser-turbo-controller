@@ -5,7 +5,7 @@ import {
   createRidesModule,
   type DateRange,
   type DeviceStore,
-  type EffortSample,
+  type Effort,
   type FileImport,
   type FitFile,
   type IntervalsCredentials,
@@ -550,10 +550,7 @@ export interface AccountDriftRide {
   readonly id: string;
   readonly startedAt: number;
   readonly outdoor: boolean;
-  readonly drift: {
-    readonly ftp: number | null;
-    readonly samples: readonly EffortSample[];
-  };
+  readonly efforts: readonly Effort[];
 }
 
 export const fetchAccountDrift =

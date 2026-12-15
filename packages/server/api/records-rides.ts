@@ -4,6 +4,7 @@ import {
   neonDailyFitnessDb,
   neonRideRecordsDb,
   neonRideResultsDb,
+  neonSettingsDb,
 } from "./_lib/db.js";
 import { chooseRideFileStore } from "./_lib/rideFileStore.js";
 import { handleRideRecords } from "./_lib/rideRecords.js";
@@ -56,6 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       blobs: store.rideBlobs,
       daily: neonDailyFitnessDb(databaseUrl),
       results: neonRideResultsDb(databaseUrl),
+      settings: neonSettingsDb(databaseUrl),
     },
   );
   res.status(status).json(body);

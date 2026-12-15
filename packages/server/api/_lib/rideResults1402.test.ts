@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   bandLimits,
-  findEfforts,
+  type findEfforts,
   memoryRideFileStore,
   Ride,
   rideEfforts,
@@ -150,24 +150,17 @@ test("1402-S1 the drift answer gives the stored drift data of every live Ride, i
       id: string;
       startedAt: number;
       outdoor: boolean;
-      drift: {
-        ftp: number | null;
-        samples: {
-          ts: number;
-          power: number | null;
-          heartRate: number | null;
-        }[];
-      };
+      efforts: ReturnType<typeof findEfforts>;
     }[];
   } = JSON.parse(JSON.stringify(answer.body));
   assert.deepEqual(parsed.rides?.map((r) => r.id).sort(), ["a", "c", "e", "f"]);
-  assert.ok((parsed.rides ?? []).every((r) => r.drift?.samples?.length > 0));
+  assert.ok((parsed.rides ?? []).every((r) => r.efforts.length > 0));
   const today = new Date(NOW);
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const got = bandLimits(
     (parsed.rides ?? []).map((r) => ({
       startedAt: r.startedAt,
-      efforts: findEfforts(r.drift.samples, r.drift.ftp ?? 200),
+      efforts: r.efforts,
     })),
     key,
   );

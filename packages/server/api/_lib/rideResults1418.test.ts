@@ -204,13 +204,11 @@ test("1418-S2 bests, rideBests and drift answer for the first Rider only", async
   );
   assert.deepEqual(rb[0]?.bests, want.bests);
   const dr = rowsOf((await get(w, { drift: "1" })).rides);
-  const drift = isBody(dr[0]?.drift) ? dr[0].drift : {};
   assert.deepEqual(
     dr.map((r) => r.id),
     ["a1"],
   );
-  assert.ok(rowsOf(drift.samples).length > 0);
-  assert.equal(drift.ftp, want.drift?.ftp);
+  assert.deepEqual(dr[0]?.efforts, want.drift?.efforts);
 });
 
 test("1418-S3 the fill finishes in at most 3 calls and keeps a good stored row whose copy cannot be read", async () => {

@@ -1,6 +1,8 @@
 import {
   BEST_DURATIONS,
   bestsOfLines,
+  type Effort,
+  findEfforts,
   foldRideFile,
   isOutdoorRideId,
   type PowerBest,
@@ -39,6 +41,7 @@ export interface DriftSample {
 export interface RideDrift {
   readonly ftp: number | null;
   readonly samples: readonly DriftSample[];
+  readonly efforts?: readonly Effort[];
 }
 export interface RideResultStatus {
   readonly id: string;
@@ -89,7 +92,7 @@ export const noPowerResult = (
   samples: [],
   powerBands: {},
   heartRateBands: {},
-  drift: { ftp: null, samples: [] },
+  drift: { ftp: null, samples: [], efforts: [] },
 });
 
 export function resultsOfLines(
@@ -141,6 +144,10 @@ export function resultsOfLines(
     drift: {
       ftp: folded?.ftp ?? null,
       samples: driftSamples,
+      efforts:
+        folded?.ftp != null && folded.ftp > 0
+          ? findEfforts(driftSamples, folded.ftp)
+          : [],
     },
   };
 }
@@ -213,30 +220,39 @@ export interface AccountDriftRide {
   readonly id: string;
   readonly startedAt: number;
   readonly outdoor: boolean;
-  readonly drift: RideDrift;
+  readonly efforts: readonly Effort[];
 }
 
-const DRIFT_BUDGET_BYTES = 1_500_000;
+export const withEfforts = (drift: RideDrift): RideDrift => ({
+  ...drift,
+  efforts:
+    drift.efforts ??
+    (drift.ftp != null && drift.ftp > 0
+      ? findEfforts(drift.samples, drift.ftp)
+      : []),
+});
 
 export async function accountDrift(
   db: RideResultsDb,
   userId: string,
+  currentFtp: number,
 ): Promise<{ rides: AccountDriftRide[] }> {
   const all = (await db.listResults(userId, { samples: false })).sort(
     (a, b) => b.startedAt - a.startedAt,
   );
-  const rides: AccountDriftRide[] = [];
-  let bytes = 0;
-  for (const r of all) {
-    const ride: AccountDriftRide = {
-      id: r.id,
-      startedAt: r.startedAt,
-      outdoor: r.outdoor,
-      drift: r.drift ?? { ftp: null, samples: [] },
-    };
-    bytes += JSON.stringify(ride).length;
-    if (bytes > DRIFT_BUDGET_BYTES && rides.length > 0) break;
-    rides.push(ride);
-  }
-  return { rides };
+  return {
+    rides: all.map((r) => {
+      const drift = r.drift ?? { ftp: null, samples: [] };
+      const efforts =
+        drift.ftp != null && drift.ftp > 0
+          ? (drift.efforts ?? findEfforts(drift.samples, drift.ftp))
+          : findEfforts(drift.samples, currentFtp);
+      return {
+        id: r.id,
+        startedAt: r.startedAt,
+        outdoor: r.outdoor,
+        efforts,
+      };
+    }),
+  };
 }

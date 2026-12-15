@@ -13,7 +13,6 @@ import {
   type FitnessRange,
   FORM_ZONES,
   type FormZone,
-  findEfforts,
   fitnessStart,
   fitnessWindow,
   foldRideFile,
@@ -249,10 +248,7 @@ export function FitnessView({
                 bandLimits(
                   (d ?? []).map((r) => ({
                     startedAt: r.startedAt,
-                    efforts: findEfforts(
-                      r.drift.samples,
-                      r.drift.ftp ?? ftpNow,
-                    ),
+                    efforts: r.efforts,
                   })),
                   localDay(Date.now()),
                 ),
