@@ -10,6 +10,8 @@ import {
   simulatedTurbo,
 } from "@turbo/core";
 import type { Auth } from "./auth.js";
+import { neonRideResultsDb } from "./db.js";
+import type { Sql } from "./neonRideFiles.js";
 import {
   handleRideRecords,
   type RideRecord,
@@ -181,3 +183,27 @@ test("1402-S1 the drift answer gives the stored drift data of every live Ride, i
 });
 
 const fill = (w: World) => call(w, "POST", { fill: "1" });
+
+test("1402-S1 the Neon-backed store returns the stored drift data", async () => {
+  const drift = {
+    ftp: 250,
+    samples: [{ ts: 1, power: 200, heartRate: 140 }],
+  };
+  const sql: Sql = async (strings) =>
+    strings.join("?").includes("select ride_id")
+      ? [
+          {
+            ride_id: "a",
+            started_at: 5,
+            outdoor: false,
+            has_power: true,
+            bests: {},
+            drift,
+          },
+        ]
+      : [];
+  const rows = await neonRideResultsDb("postgres://stub", sql).listResults(
+    "u1",
+  );
+  assert.deepEqual(rows[0]?.drift, drift);
+});

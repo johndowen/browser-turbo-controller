@@ -82,6 +82,7 @@ export function resultsOfLines(
   const outdoor = isOutdoorRideId(id) || imported !== null;
   const found = bestsOfLines({ id, startedAt, outdoor }, lines);
   if (!found) return noPowerResult(id, startedAt, outdoor);
+  const folded = imported ? null : foldRideFile(lines);
   const samples: RideSampleRow[] = imported
     ? imported.samples.map((s) => ({
         second: Math.round((s.ts - imported.startedAt) / 1000),
@@ -91,7 +92,7 @@ export function resultsOfLines(
         speed: s.speed,
         distance: s.distance,
       }))
-    : foldRideFile(lines).samples.map((s) => ({
+    : (folded?.samples ?? []).map((s) => ({
         second: s.workoutSecond,
         power: s.power,
         heartRate: s.heartRate,
@@ -99,7 +100,7 @@ export function resultsOfLines(
         speed: s.speed,
       }));
   const driftSamples: DriftSample[] = (
-    imported ? imported.samples : foldRideFile(lines).samples
+    imported ? imported.samples : (folded?.samples ?? [])
   ).map((s) => ({ ts: s.ts, power: s.power, heartRate: s.heartRate }));
   const watts = samples.map((s) => s.power);
   if (!watts.some((w) => w !== null))
@@ -117,7 +118,7 @@ export function resultsOfLines(
       BAND_BPM,
     ),
     drift: {
-      ftp: imported ? null : foldRideFile(lines).ftp,
+      ftp: folded?.ftp ?? null,
       samples: driftSamples,
     },
   };

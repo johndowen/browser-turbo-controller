@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
+import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { RideDrift, RideResult, RideResultsDb } from "./rideResults.js";
@@ -330,8 +331,10 @@ const isDrift = (v: unknown): v is RideDrift =>
   "samples" in v &&
   Array.isArray(v.samples);
 
-export const neonRideResultsDb = (url: string): RideResultsDb => {
-  const sql = neon(url);
+export const neonRideResultsDb = (
+  url: string,
+  sql: Sql = neon(url),
+): RideResultsDb => {
   const ready = sql`create table if not exists rider_ride_results (
     user_id text not null,
     ride_id text not null,
