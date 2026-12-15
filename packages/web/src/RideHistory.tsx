@@ -14,6 +14,7 @@ import {
   listRides,
   type NewBest,
   newBests,
+  type RideBests,
   type RideFileStore,
   type RideSummary,
 } from "@turbo/core";
@@ -73,6 +74,7 @@ export function RideHistory({
   onChanged,
   accountRange,
   downloadRide,
+  loadRideBests,
 }: {
   rideFiles: RideFileStore;
   library: Library;
@@ -82,6 +84,7 @@ export function RideHistory({
   onChanged?: () => void;
   accountRange?: CalendarRange | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<{ id: string; analysis: Analysis } | null>(
@@ -110,6 +113,16 @@ export function RideHistory({
   const ridesKey = (rides ?? []).map((r) => r.id).join(",");
   useEffect(() => {
     if (!rides) return;
+    if (accountRange && loadRideBests) {
+      loadRideBests().then(
+        (all) =>
+          setBestLines(
+            new Map((all ?? []).map((b) => [b.id, newBests(all ?? [], b)])),
+          ),
+        () => undefined,
+      );
+      return;
+    }
     loadAllBests({
       rides,
       accountRides: [],

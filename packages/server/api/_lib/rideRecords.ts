@@ -5,6 +5,7 @@ import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import {
   accountBands,
   accountBests,
+  accountRideBests,
   noPowerResult,
   type RideResultsDb,
   resultsOfLines,
@@ -181,6 +182,7 @@ export async function handleRideRecords(
       since?: string;
       bests?: string;
       bands?: string;
+      rideBests?: string;
       from?: string;
       to?: string;
       fill?: string;
@@ -216,6 +218,13 @@ export async function handleRideRecords(
     }
   };
   try {
+    if (request.method === "GET" && request.query.rideBests !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      return {
+        status: 200,
+        body: await accountRideBests(deps.results, userId),
+      };
+    }
     if (request.method === "GET" && request.query.bands !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       return { status: 200, body: await accountBands(deps.results, userId) };

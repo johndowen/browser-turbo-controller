@@ -134,6 +134,20 @@ export async function accountBests(
   };
 }
 
+export async function accountRideBests(
+  db: RideResultsDb,
+  userId: string,
+): Promise<{ rides: RideBests[] }> {
+  return {
+    rides: (await db.listResults(userId)).map((r) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      bests: r.hasPower ? r.bests : r.bests.map(() => null),
+      outdoor: r.outdoor,
+    })),
+  };
+}
+
 export interface AccountBandRide {
   readonly id: string;
   readonly startedAt: number;

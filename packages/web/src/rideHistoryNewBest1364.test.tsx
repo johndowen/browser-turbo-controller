@@ -1,14 +1,22 @@
 import {
+  type FitnessDay,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
+  type RideBests,
   type RideSummary,
 } from "@turbo/core";
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it } from "vitest";
+import { FitnessView } from "./FitnessView.js";
 import { RideHistory } from "./RideHistory.js";
+import {
+  useWeaknessForWorkouts,
+  WeakestAreaRow,
+  weaknessAdvice,
+} from "./WeakestArea.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 
@@ -333,4 +341,175 @@ it("1364-S4 a signed-out list still shows New best for a later device Ride", asy
     />,
   );
   expect(m.text()).toMatch(/New best: [^,]+, 239 W/);
+});
+
+const failingFiles = (reads: string[]) => ({
+  ...memoryRideFileStore(),
+  read: async (id: string) => {
+    reads.push(id);
+    throw new Error("Ride File read");
+  },
+});
+const bestsOf = (
+  id: string,
+  ago: number,
+  bests: (number | null)[],
+): RideBests => ({
+  id,
+  startedAt: Date.now() - ago * day,
+  bests,
+  outdoor: false,
+});
+
+function Probe(props: {
+  load: () => Promise<readonly RideBests[] | null>;
+  files: ReturnType<typeof memoryRideFileStore>;
+}) {
+  const advice = useWeaknessForWorkouts({
+    library,
+    rideFiles: props.files,
+    account: { riderWeight: 75, birthYear: new Date().getFullYear() - 45 },
+    accountDays: [],
+    signedIn: true,
+    loadRideBests: props.load,
+    accountWorkouts: [],
+    startingForm: null,
+  });
+  return <WeakestAreaRow advice={advice} onOpen={() => undefined} />;
+}
+
+it("1401-S1 the weakest area on Fitness and Workouts comes from the account's bests, with no Ride File read", async () => {
+  const answerRides = [
+    bestsOf("A", 20, [900, 400, 300, 250]),
+    bestsOf("B", 40, [null, null, null, 280]),
+    bestsOf("C", 120, [null, null, null, 400]),
+    bestsOf("D", 10, [null, null, null, null]),
+  ];
+  const reads: string[] = [];
+  let requests = 0;
+  const load = async () => {
+    requests++;
+    return answerRides;
+  };
+  const account = { riderWeight: 75, birthYear: new Date().getFullYear() - 45 };
+  const expected = weaknessAdvice({
+    library,
+    account,
+    bests: [answerRides[0], answerRides[1]].filter(
+      (r): r is RideBests => r !== undefined,
+    ),
+    rides: [],
+    own: [],
+    form: 0,
+  });
+  const sentence = expected.profile.weakest?.sentence ?? "missing";
+  const days: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+    date: `2030-01-${String(i + 1).padStart(2, "0")}`,
+    load: 50,
+    fitness: 10,
+    fatigue: 10,
+    form: 0,
+  }));
+  const fitness = await mount(
+    <FitnessView
+      library={library}
+      rideFiles={failingFiles(reads)}
+      refreshKey={0}
+      startingForm={null}
+      onStartRide={() => undefined}
+      accountDays={days}
+      signedIn
+      accountSettings={account}
+      loadRideBests={load}
+    />,
+  );
+  expect(requests).toBe(1);
+  expect(fitness.text()).toContain(sentence);
+  expect(fitness.text()).toContain("Rides in the last 90 days");
+  expect(fitness.text()).not.toContain("Based on Rides on this device");
+  const workouts = await mount(
+    <Probe load={load} files={failingFiles(reads)} />,
+  );
+  expect(requests).toBe(2);
+  const suggestions = expected.suggestions.map((x) => x.name);
+  expect(suggestions.length).toBeGreaterThan(0);
+  for (const name of suggestions) expect(workouts.text()).toContain(name);
+  expect(reads).toEqual([]);
+});
+
+it("1401-S2 a New best line judges against the account's bests, with one request and no Ride File read", async () => {
+  const o = acct("o", NOW - 100 * day);
+  const r = acct("r", NOW - 20 * day);
+  const p = acct("p", NOW - 5 * day);
+  const z = acct("z", NOW - 2 * day);
+  const answer: RideBests[] = [
+    {
+      id: "o",
+      startedAt: o.startedAt,
+      bests: [1000, null, null, 331],
+      outdoor: false,
+    },
+    {
+      id: "r",
+      startedAt: r.startedAt,
+      bests: [900, null, null, 213],
+      outdoor: false,
+    },
+    {
+      id: "p",
+      startedAt: p.startedAt,
+      bests: [null, null, null, null],
+      outdoor: false,
+    },
+    {
+      id: "z",
+      startedAt: z.startedAt,
+      bests: [800, null, null, 451],
+      outdoor: false,
+    },
+  ];
+  const reads: string[] = [];
+  let requests = 0;
+  const m = await mount(
+    <RideHistory
+      rideFiles={failingFiles(reads)}
+      library={library}
+      refreshKey={0}
+      onStartRide={() => undefined}
+      accountRange={{ rides: [r, p, z], plans: [] }}
+      downloadRide={async (id) => {
+        reads.push(id);
+        throw new Error("download");
+      }}
+      loadRideBests={async () => {
+        requests++;
+        return answer;
+      }}
+    />,
+  );
+  expect(requests).toBe(1);
+  expect(m.text()).toMatch(/New best: [^,]+, 451 W/);
+  expect(m.text()).not.toContain("213 W");
+  expect(m.text()).not.toContain("800 W");
+  expect(m.text()).not.toContain("900 W");
+  expect(reads).toEqual([]);
+});
+
+it("1401-S3 a signed-out later 200 W Ride shows no New best line", async () => {
+  const files = memoryRideFileStore();
+  for (const [id, start, w] of [
+    ["s3a", NOW - 2 * day, 250],
+    ["s3b", NOW - day, 200],
+  ] as const)
+    for (const l of powerLines(start, w)) files.file(id).append(l);
+  const m = await mount(
+    <RideHistory
+      rideFiles={files}
+      library={library}
+      refreshKey={0}
+      onStartRide={() => undefined}
+    />,
+  );
+  expect(m.text()).toMatch(/New best: [^,]+, 250 W/);
+  expect(m.text()).not.toContain("200 W");
 });

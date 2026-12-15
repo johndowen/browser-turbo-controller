@@ -14,6 +14,7 @@ import {
   type RecordsRideClient,
   RIDE_UPLOAD_TIMES_KEY,
   RIDE_UPLOADS_KEY,
+  type RideBests,
   type RideFileStore,
   type RideRecordInfo,
   type RideUpload,
@@ -427,6 +428,21 @@ export const fetchAccountBests =
     const { bests } = body;
     const uncounted = "uncounted" in body ? Number(body.uncounted) : 0;
     return Array.isArray(bests) ? { bests, uncounted } : null;
+  };
+
+export const fetchAccountRideBests =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (): Promise<readonly RideBests[] | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher("/api/records-rides?rideBests=1", {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || !("rides" in body))
+      return null;
+    return Array.isArray(body.rides) ? body.rides : null;
   };
 
 export const fetchAccountBands =

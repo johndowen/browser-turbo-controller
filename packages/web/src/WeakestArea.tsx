@@ -99,9 +99,11 @@ export function WeakestAreaRow({
 export function WeakestAreaBlock({
   advice,
   onOpen,
+  fromAccount = false,
 }: {
   advice: PowerAdvice;
   onOpen: OpenWorkout;
+  fromAccount?: boolean;
 }) {
   const { profile } = advice;
   const test = (name: string) => (
@@ -132,7 +134,9 @@ export function WeakestAreaBlock({
       </p>
       <p className="weakest-note">
         Compared with riders your age{profile.estimated ? " (estimated)" : ""}.
-        Based on Rides on this device.
+        {fromAccount
+          ? " Based on your Rides in the last 90 days."
+          : " Based on Rides on this device."}
       </p>
       {advice.recoveryFirst ? <p>{RECOVERY_FIRST}</p> : null}
       <Suggestions advice={advice} onOpen={onOpen} />
@@ -163,6 +167,7 @@ export function useWeaknessForWorkouts(input: {
   signedIn: boolean;
   accountWorkouts: readonly StoredWorkout[];
   startingForm: StartingForm | null;
+  loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   refreshKey?: unknown;
 }): PowerAdvice | null {
   const { library, rideFiles, signedIn, accountDays } = input;
@@ -177,7 +182,10 @@ export function useWeaknessForWorkouts(input: {
     let live = true;
     listRides(rideFiles).then(
       async (rides) => {
-        const bests = await storedRideBests(rideFiles, rides);
+        const bests =
+          signedIn && input.loadRideBests
+            ? ((await input.loadRideBests()) ?? [])
+            : await storedRideBests(rideFiles, rides);
         const series = trainingCalendar({
           rides,
           plans: library.plans,
@@ -191,7 +199,14 @@ export function useWeaknessForWorkouts(input: {
     return () => {
       live = false;
     };
-  }, [rideFiles, library, input.startingForm, input.refreshKey]);
+  }, [
+    rideFiles,
+    library,
+    input.startingForm,
+    input.refreshKey,
+    signedIn,
+    input.loadRideBests,
+  ]);
   return useMemo(() => {
     if (!facts) return null;
     const days = signedIn ? accountDays : facts.series;

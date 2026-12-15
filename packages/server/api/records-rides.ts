@@ -37,6 +37,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           typeof req.query.since === "string" ? req.query.since : undefined,
         bests: one(req.query.bests),
         bands: one(req.query.bands),
+        rideBests: one(req.query.rideBests),
         from: one(req.query.from),
         to: one(req.query.to),
         fill: one(req.query.fill),
