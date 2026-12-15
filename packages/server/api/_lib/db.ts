@@ -1,9 +1,10 @@
 import { neon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
+import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
-import type { RideResult, RideResultsDb } from "./rideResults.js";
+import type { RideDrift, RideResult, RideResultsDb } from "./rideResults.js";
 import type { SettingRecordsDb } from "./settingRecords.js";
 import { settingRecordsStore } from "./settingRecordsStore.js";
 import type { SettingsDb } from "./settings.js";
@@ -324,8 +325,16 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
   };
 };
 
-export const neonRideResultsDb = (url: string): RideResultsDb => {
-  const sql = neon(url);
+const isDrift = (v: unknown): v is RideDrift =>
+  typeof v === "object" &&
+  v !== null &&
+  "samples" in v &&
+  Array.isArray(v.samples);
+
+export const neonRideResultsDb = (
+  url: string,
+  sql: Sql = neon(url),
+): RideResultsDb => {
   const ready = sql`create table if not exists rider_ride_results (
     user_id text not null,
     ride_id text not null,
@@ -337,12 +346,15 @@ export const neonRideResultsDb = (url: string): RideResultsDb => {
     power_bands jsonb not null,
     heart_rate_bands jsonb not null,
     primary key (user_id, ride_id)
-  )`;
+  )`.then(
+    () =>
+      sql`alter table rider_ride_results add column if not exists drift jsonb`,
+  );
   return {
     async listResults(userId) {
       await ready;
       const rows = await sql`
-        select ride_id, started_at, outdoor, has_power, bests
+        select ride_id, started_at, outdoor, has_power, bests, drift
         from rider_ride_results where user_id = ${userId}`;
       return rows.map(
         (r): RideResult => ({
@@ -356,6 +368,7 @@ export const neonRideResultsDb = (url: string): RideResultsDb => {
           samples: [],
           powerBands: {},
           heartRateBands: {},
+          ...(isDrift(r.drift) ? { drift: r.drift } : {}),
         }),
       );
     },
@@ -371,17 +384,19 @@ export const neonRideResultsDb = (url: string): RideResultsDb => {
       await sql`
         insert into rider_ride_results
           (user_id, ride_id, started_at, outdoor, has_power, bests, samples,
-           power_bands, heart_rate_bands)
+           power_bands, heart_rate_bands, drift)
         values (${userId}, ${row.id}, ${row.startedAt}, ${row.outdoor},
           ${row.hasPower}, ${JSON.stringify(row.bests)}::jsonb,
           ${JSON.stringify(row.samples)}::jsonb,
           ${JSON.stringify(row.powerBands)}::jsonb,
-          ${JSON.stringify(row.heartRateBands)}::jsonb)
+          ${JSON.stringify(row.heartRateBands)}::jsonb,
+          ${JSON.stringify(row.drift ?? null)}::jsonb)
         on conflict (user_id, ride_id) do update set
           started_at = excluded.started_at, outdoor = excluded.outdoor,
           has_power = excluded.has_power, bests = excluded.bests,
           samples = excluded.samples, power_bands = excluded.power_bands,
-          heart_rate_bands = excluded.heart_rate_bands`;
+          heart_rate_bands = excluded.heart_rate_bands,
+          drift = excluded.drift`;
     },
     async removeResult(userId, id) {
       await ready;

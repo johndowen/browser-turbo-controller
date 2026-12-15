@@ -26,6 +26,16 @@ export interface RideResult {
   readonly samples: readonly RideSampleRow[];
   readonly powerBands: Readonly<Record<string, number>>;
   readonly heartRateBands: Readonly<Record<string, number>>;
+  readonly drift?: RideDrift;
+}
+export interface DriftSample {
+  readonly ts: number;
+  readonly power: number | null;
+  readonly heartRate: number | null;
+}
+export interface RideDrift {
+  readonly ftp: number | null;
+  readonly samples: readonly DriftSample[];
 }
 export interface RideResultsDb {
   listResults(userId: string): Promise<RideResult[]>;
@@ -60,6 +70,7 @@ export const noPowerResult = (
   samples: [],
   powerBands: {},
   heartRateBands: {},
+  drift: { ftp: null, samples: [] },
 });
 
 export function resultsOfLines(
@@ -71,6 +82,7 @@ export function resultsOfLines(
   const outdoor = isOutdoorRideId(id) || imported !== null;
   const found = bestsOfLines({ id, startedAt, outdoor }, lines);
   if (!found) return noPowerResult(id, startedAt, outdoor);
+  const folded = imported ? null : foldRideFile(lines);
   const samples: RideSampleRow[] = imported
     ? imported.samples.map((s) => ({
         second: Math.round((s.ts - imported.startedAt) / 1000),
@@ -80,13 +92,16 @@ export function resultsOfLines(
         speed: s.speed,
         distance: s.distance,
       }))
-    : foldRideFile(lines).samples.map((s) => ({
+    : (folded?.samples ?? []).map((s) => ({
         second: s.workoutSecond,
         power: s.power,
         heartRate: s.heartRate,
         cadence: s.cadence,
         speed: s.speed,
       }));
+  const driftSamples: DriftSample[] = (
+    imported ? imported.samples : (folded?.samples ?? [])
+  ).map((s) => ({ ts: s.ts, power: s.power, heartRate: s.heartRate }));
   const watts = samples.map((s) => s.power);
   if (!watts.some((w) => w !== null))
     return noPowerResult(id, startedAt, outdoor);
@@ -102,6 +117,10 @@ export function resultsOfLines(
       samples.map((s) => s.heartRate),
       BAND_BPM,
     ),
+    drift: {
+      ftp: folded?.ftp ?? null,
+      samples: driftSamples,
+    },
   };
 }
 
@@ -165,6 +184,27 @@ export async function accountBands(
       startedAt: r.startedAt,
       hasPower: r.hasPower,
       powerBands: r.powerBands,
+    })),
+  };
+}
+
+export interface AccountDriftRide {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly outdoor: boolean;
+  readonly drift: RideDrift;
+}
+
+export async function accountDrift(
+  db: RideResultsDb,
+  userId: string,
+): Promise<{ rides: AccountDriftRide[] }> {
+  return {
+    rides: (await db.listResults(userId)).map((r) => ({
+      id: r.id,
+      startedAt: r.startedAt,
+      outdoor: r.outdoor,
+      drift: r.drift ?? { ftp: null, samples: [] },
     })),
   };
 }
