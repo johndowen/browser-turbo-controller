@@ -10,8 +10,10 @@ import {
   deleteAllData,
   type Library,
   type MusicSourceStore,
+  outdoorRideId,
   parseBackup,
   type RideFileStore,
+  readOutdoorRide,
   restoreBackup,
   SpotifyAccount,
   type StoredWorkout,
@@ -47,7 +49,11 @@ import { IntervalsForm } from "./IntervalsForm.js";
 import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
-import { rideDeletedThroughRides } from "./ridesSync.js";
+import {
+  fetchStoredIndex,
+  fetchStoredRide,
+  rideDeletedThroughRides,
+} from "./ridesSync.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -320,12 +326,48 @@ export function SettingsScreen({
         plans = account.plans;
       }
       const parts: string[] = [];
+      const deviceIds = await rideFiles.ids();
+      const held = new Set(deviceIds);
+      const storedLines = new Map<string, string[]>();
+      let unnamed: string[] = [];
+      let preparing: string[] = [];
+      if (token) {
+        const index = await fetchStoredIndex(token)().catch(() => null);
+        if (!index) {
+          setBackup({
+            text: "The account's Rides could not be read, so no backup was saved.",
+            failed: true,
+          });
+          return;
+        }
+        const read = fetchStoredRide(async () => token);
+        for (const id of index.ids) {
+          if (held.has(id)) continue;
+          const lines = await read(id);
+          if (!lines) {
+            unnamed.push(id);
+            continue;
+          }
+          const outdoor = readOutdoorRide(lines);
+          const key = outdoor ? outdoorRideId(outdoor) : id;
+          if (!held.has(key)) storedLines.set(key, lines);
+        }
+        preparing = index.missing
+          .filter((m) => !held.has(m.id) && m.preparing === true)
+          .map((m) => m.name || m.id);
+        unnamed = [
+          ...index.missing
+            .filter((m) => !held.has(m.id) && m.preparing !== true)
+            .map((m) => m.name || m.id),
+          ...unnamed,
+        ];
+      }
       for await (const chunk of backupChunks({
         profile: library.profileData,
         workouts,
         plans,
-        rideIds: await rideFiles.ids(),
-        readRide: (id) => rideFiles.read(id),
+        rideIds: [...deviceIds, ...storedLines.keys()],
+        readRide: async (id) => storedLines.get(id) ?? rideFiles.read(id),
       })) {
         parts.push(chunk);
         await new Promise<void>((resolve) => setTimeout(resolve));
@@ -336,7 +378,22 @@ export function SettingsScreen({
         new Blob(parts),
         "application/json",
       );
-      setBackup({ text: "Backup saved.", failed: false });
+      setBackup({
+        text: [
+          "Backup saved.",
+          ...(unnamed.length > 0
+            ? [
+                `The account holds no data for ${unnamed.join(", ")}, so ${unnamed.length === 1 ? "it was" : "they were"} left out.`,
+              ]
+            : []),
+          ...(preparing.length > 0
+            ? [
+                `The data for ${preparing.join(", ")} is still being prepared, so ${preparing.length === 1 ? "it was" : "they were"} left out for now.`,
+              ]
+            : []),
+        ].join(" "),
+        failed: false,
+      });
     } catch (e) {
       setBackup({ text: `Backup failed: ${errorMessage(e)}`, failed: true });
     } finally {

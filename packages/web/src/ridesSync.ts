@@ -415,6 +415,45 @@ export const downloadRideFile =
       : null;
   };
 
+export const fetchStoredRide =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (id: string): Promise<string[] | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher(
+      `/api/records-rides?stored=${encodeURIComponent(id)}`,
+      { headers: { Authorization: `Bearer ${t}` } },
+    );
+    if (!response.ok) return null;
+    const body: { lines?: unknown } = await response.json();
+    return Array.isArray(body.lines) &&
+      body.lines.every((l) => typeof l === "string")
+      ? body.lines
+      : null;
+  };
+
+export interface StoredIndex {
+  readonly ids: readonly string[];
+  readonly missing: readonly {
+    id: string;
+    name: string;
+    preparing?: boolean;
+  }[];
+}
+
+export const fetchStoredIndex =
+  (token: string, fetcher: typeof fetch = fetch) =>
+  async (): Promise<StoredIndex | null> => {
+    const response = await fetcher("/api/records-rides?stored=", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    const body: Partial<StoredIndex> = await response.json();
+    return Array.isArray(body.ids) && Array.isArray(body.missing)
+      ? { ids: body.ids, missing: body.missing }
+      : null;
+  };
+
 export type AccountRideAnswer =
   | { kind: "found"; analysis: Analysis; hasPower: boolean }
   | { kind: "missing" }
@@ -518,6 +557,24 @@ export async function fillPass(
     if (filled < FILL_LIMIT) return true;
   }
 }
+
+export const fetchIncompleteCount = async (
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch = fetch,
+): Promise<number | null> => {
+  const t = await token();
+  if (!t) return null;
+  const response = await fetcher("/api/records-rides?incomplete=1", {
+    headers: { Authorization: `Bearer ${t}` },
+  });
+  if (!response.ok) return null;
+  const body: unknown = await response.json();
+  const n =
+    typeof body === "object" && body !== null && "incomplete" in body
+      ? Number(body.incomplete)
+      : Number.NaN;
+  return Number.isFinite(n) ? n : null;
+};
 
 export interface AccountDriftRide {
   readonly id: string;

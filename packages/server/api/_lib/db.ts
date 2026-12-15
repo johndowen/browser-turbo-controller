@@ -346,15 +346,22 @@ export const neonRideResultsDb = (
     power_bands jsonb not null,
     heart_rate_bands jsonb not null,
     primary key (user_id, ride_id)
-  )`.then(
-    () =>
-      sql`alter table rider_ride_results add column if not exists drift jsonb`,
-  );
+  )`
+    .then(
+      () =>
+        sql`alter table rider_ride_results add column if not exists drift jsonb`,
+    )
+    .then(
+      () =>
+        sql`alter table rider_ride_results add column if not exists lines jsonb`,
+    );
   return {
     async listResults(userId) {
       await ready;
       const rows = await sql`
-        select ride_id, started_at, outdoor, has_power, bests, drift
+        select ride_id, started_at, outdoor, has_power, bests, drift,
+          lines is not null as complete,
+          lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
       return rows.map(
         (r): RideResult => ({
@@ -368,6 +375,8 @@ export const neonRideResultsDb = (
           samples: [],
           powerBands: {},
           heartRateBands: {},
+          complete: Boolean(r.complete),
+          noRecording: Boolean(r.no_recording),
           ...(isDrift(r.drift) ? { drift: r.drift } : {}),
         }),
       );
@@ -379,24 +388,35 @@ export const neonRideResultsDb = (
         where user_id = ${userId} and ride_id = ${id}`;
       return rows.length > 0;
     },
+    async getLines(userId, id) {
+      await ready;
+      const rows = await sql`
+        select lines from rider_ride_results
+        where user_id = ${userId} and ride_id = ${id}`;
+      const lines = rows[0]?.lines;
+      return Array.isArray(lines) && lines.every((l) => typeof l === "string")
+        ? lines
+        : null;
+    },
     async putResult(userId, row) {
       await ready;
       await sql`
         insert into rider_ride_results
           (user_id, ride_id, started_at, outdoor, has_power, bests, samples,
-           power_bands, heart_rate_bands, drift)
+           power_bands, heart_rate_bands, drift, lines)
         values (${userId}, ${row.id}, ${row.startedAt}, ${row.outdoor},
           ${row.hasPower}, ${JSON.stringify(row.bests)}::jsonb,
           ${JSON.stringify(row.samples)}::jsonb,
           ${JSON.stringify(row.powerBands)}::jsonb,
           ${JSON.stringify(row.heartRateBands)}::jsonb,
-          ${JSON.stringify(row.drift ?? null)}::jsonb)
+          ${JSON.stringify(row.drift ?? null)}::jsonb,
+          ${row.lines ? JSON.stringify(row.lines) : null}::jsonb)
         on conflict (user_id, ride_id) do update set
           started_at = excluded.started_at, outdoor = excluded.outdoor,
           has_power = excluded.has_power, bests = excluded.bests,
           samples = excluded.samples, power_bands = excluded.power_bands,
           heart_rate_bands = excluded.heart_rate_bands,
-          drift = excluded.drift`;
+          drift = excluded.drift, lines = excluded.lines`;
     },
     async removeResult(userId, id) {
       await ready;
