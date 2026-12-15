@@ -2,7 +2,6 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
-  type Analysis,
   type FitnessDay,
   fitnessStart,
   importedServerId,
@@ -29,7 +28,7 @@ import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
-import { openRide } from "./openAccountRide.js";
+import { type OpenedRide, openRide } from "./openAccountRide.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
@@ -131,11 +130,7 @@ export function CalendarView({
     return () => query.removeEventListener("change", update);
   }, []);
   const narrow = narrowProp ?? narrowMedia;
-  const [open, setOpen] = useState<{
-    id: string;
-    analysis: Analysis;
-    noPower: boolean;
-  } | null>(null);
+  const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [mode, setMode] = useState<"weeks" | "list">(
