@@ -17,6 +17,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 - `seed` (default true): restore the fixture first. `false` starts as a brand-new Rider.
 - `localStorage` (default none): an object of keys to JSON values set before the app loads, e.g. a Spotify sign-in.
 - `refuseStoragePersistence` (default false): the browser refuses to keep storage, so the storage warning shows.
+- `waitingRide` (default false): one finished Ride sits in the upload outbox, so the storage message can show.
 - `expectCrash` (default false): the scenario crashes on purpose, so its console and page errors do not fail the run. Any other scenario still fails on them.
 - `start` (default none): a URL hash to open first, e.g. `"#catalogue"` for the component catalogue.
 - `{ "click": "Name" }`: press the button or link with that name. Settings

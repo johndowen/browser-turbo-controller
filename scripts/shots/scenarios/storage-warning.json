@@ -1,5 +1,6 @@
 {
   "refuseStoragePersistence": true,
+  "waitingRide": true,
   "steps": [
     { "shot": "storage-warning" },
     { "click": "Dismiss" },

@@ -9,6 +9,7 @@ import {
   type KnownDevice,
   Library,
   localDay,
+  RIDE_UPLOADS_KEY,
   Ride,
   type RideFileStore,
   type RideUpload,
@@ -80,7 +81,7 @@ import {
 import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
-import { startRidesSync } from "./ridesSync.js";
+import { startRidesSync, subscribeUploadQueue } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -323,12 +324,6 @@ export function App() {
 
   useEffect(() => {
     void requestPersistentStorage();
-    void storageWarning({
-      storage: navigator.storage,
-      memory: localStorage,
-    })
-      .then(setStorageNotice)
-      .catch(() => undefined);
     const stopWatching = onStorageFailure(() =>
       setError(STORAGE_UNAVAILABLE_MESSAGE),
     );
@@ -354,6 +349,35 @@ export function App() {
       off();
     };
   }, []);
+
+  useEffect(() => {
+    if (area === null) return;
+    let live = true;
+    const check = () =>
+      void indexedDbDeviceStore<unknown>(undefined, area)
+        .then((d) => d.outbox.load(RIDE_UPLOADS_KEY))
+        .then(async (queued) => {
+          const waiting = queued.map((q) => q.id);
+          if (!live) return;
+          if (waiting.length === 0) {
+            setStorageNotice(null);
+            return;
+          }
+          const text = await storageWarning({
+            storage: navigator.storage,
+            waiting,
+            memory: localStorage,
+          });
+          if (live && text) setStorageNotice(text);
+        })
+        .catch(() => undefined);
+    check();
+    const stopQueue = subscribeUploadQueue(check);
+    return () => {
+      live = false;
+      stopQueue();
+    };
+  }, [area]);
 
   useEffect(() => {
     if (area === null) return;
