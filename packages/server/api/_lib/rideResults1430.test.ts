@@ -22,8 +22,11 @@ import {
 import type { RideBlobs } from "./rides.js";
 
 const auth: Auth = {
-  verify: async (t) =>
-    t === "a" ? { userId: "u1" } : t === "b" ? { userId: "u2" } : null,
+  verify: async (t) => {
+    if (t === "a") return { userId: "u1" };
+    if (t === "b") return { userId: "u2" };
+    return null;
+  },
 };
 const NOW = 1_800_000_000_000;
 

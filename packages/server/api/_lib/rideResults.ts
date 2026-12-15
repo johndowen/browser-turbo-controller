@@ -251,6 +251,17 @@ export const withEfforts = (drift: RideDrift): RideDrift => ({
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
 });
 
+const driftEfforts = (
+  drift: RideDrift,
+  currentFtp: number,
+): readonly Effort[] => {
+  if (drift.ftp != null && drift.ftp > 0)
+    return drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp);
+  if (drift.effortsFtp != null && drift.effortsFtp === currentFtp)
+    return drift.efforts ?? [];
+  return findEfforts(drift.samples, currentFtp);
+};
+
 export async function accountDrift(
   db: RideResultsDb,
   userId: string,
@@ -262,17 +273,11 @@ export async function accountDrift(
   return {
     rides: all.map((r) => {
       const drift = r.drift ?? { ftp: null, samples: [] };
-      const efforts =
-        drift.ftp != null && drift.ftp > 0
-          ? (drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp))
-          : drift.effortsFtp != null && drift.effortsFtp === currentFtp
-            ? (drift.efforts ?? [])
-            : findEfforts(drift.samples, currentFtp);
       return {
         id: r.id,
         startedAt: r.startedAt,
         outdoor: r.outdoor,
-        efforts,
+        efforts: driftEfforts(drift, currentFtp),
       };
     }),
   };
