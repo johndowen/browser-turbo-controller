@@ -4,7 +4,7 @@ import {
   isFtpTestMinutes,
   type TrainingBaseline,
 } from "@turbo/core";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { onAccountChange } from "./accountIdentity.js";
 import {
   readGoal,
@@ -14,6 +14,7 @@ import {
   testMinutesOf,
   writeGoal,
 } from "./ftpGoal.js";
+import { generationNotice } from "./planWorkouts.js";
 
 export function FtpGoalCard({
   ftp,
@@ -56,9 +57,15 @@ export function FtpGoalCard({
     setGoal(null);
     setMessage(null);
   };
+  const planNotice = useSyncExternalStore(
+    generationNotice.subscribe,
+    generationNotice.get,
+    () => null,
+  );
   return (
     <section className="card fitness-goal" aria-label="FTP target">
       <h2>FTP target</h2>
+      {planNotice ? <p role="status">{planNotice}</p> : null}
       {ftp === null ? (
         <p>Set your FTP first, then you can set a target.</p>
       ) : (
