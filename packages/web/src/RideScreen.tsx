@@ -89,6 +89,7 @@ import { finishAfterAsking } from "./finishConfirm.js";
 import { formatClock } from "./format.js";
 import { STOPPED_PEDALLING_GAP_LABEL } from "./pauseLabels.js";
 import "./ride.css";
+import { onAccountChange } from "./accountIdentity.js";
 import { browserAppleMusicPlayer } from "./appleMusicLink.js";
 import { Button, Dialog, Notice, StatusPill } from "./components.js";
 import { DevicesScreen } from "./DevicesScreen.js";
@@ -298,6 +299,14 @@ export function RideScreen({
   useEffect(() => {
     if (coach.on) void clips.prepare(coach.style);
   }, [clips, coach.on, coach.style]);
+  useEffect(
+    () =>
+      onAccountChange(() => {
+        setCoach(readCoach());
+        setGenre(loadGenre());
+      }),
+    [],
+  );
   const [coachBlocked, setCoachBlocked] = useState(voice === null);
   const changeCoach = (next: CoachSettings) => {
     setCoach(next);

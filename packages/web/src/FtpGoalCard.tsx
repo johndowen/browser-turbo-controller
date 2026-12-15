@@ -4,7 +4,8 @@ import {
   isFtpTestMinutes,
   type TrainingBaseline,
 } from "@turbo/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onAccountChange } from "./accountIdentity.js";
 import {
   readGoal,
   type SavedGoal,
@@ -32,6 +33,7 @@ export function FtpGoalCard({
   today: string;
 }) {
   const [goal, setGoal] = useState<SavedGoal | null>(readGoal);
+  useEffect(() => onAccountChange(() => setGoal(readGoal())), []);
   const [target, setTarget] = useState("");
   const [weeks, setWeeks] = useState("8");
   const [message, setMessage] = useState<string | null>(null);

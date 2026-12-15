@@ -3,6 +3,7 @@ import {
   coachStyleFrom,
   DEFAULT_COACH_STYLE,
 } from "@turbo/core";
+import { riderKey } from "./riderSettingsKey.js";
 
 export interface CoachSettings {
   readonly on: boolean;
@@ -34,7 +35,7 @@ export function readCoach(
   storage: CoachStorage | null = deviceStorage(),
 ): CoachSettings {
   try {
-    const raw = storage?.getItem(COACH_STORAGE_KEY);
+    const raw = storage?.getItem(riderKey(COACH_STORAGE_KEY));
     if (!raw) return DEFAULT_COACH;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return DEFAULT_COACH;
@@ -59,7 +60,7 @@ export function saveCoach(
   storage: CoachStorage | null = deviceStorage(),
 ): void {
   try {
-    storage?.setItem(COACH_STORAGE_KEY, JSON.stringify(settings));
+    storage?.setItem(riderKey(COACH_STORAGE_KEY), JSON.stringify(settings));
   } catch {}
 }
 

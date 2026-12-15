@@ -13,6 +13,7 @@ import {
   proposeFtpFromTest,
   type TrainingBaseline,
 } from "@turbo/core";
+import { riderKey } from "./riderSettingsKey.js";
 
 const KEY = "turbo.ftpGoal";
 
@@ -93,7 +94,7 @@ function isSavedGoal(g: unknown): g is SavedGoal {
 
 export function readGoal(): SavedGoal | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(riderKey(KEY));
     if (!raw) return null;
     const g: unknown = JSON.parse(raw);
     return isSavedGoal(g) ? g : null;
@@ -104,8 +105,8 @@ export function readGoal(): SavedGoal | null {
 
 export function writeGoal(goal: SavedGoal | null): void {
   try {
-    if (goal) localStorage.setItem(KEY, JSON.stringify(goal));
-    else localStorage.removeItem(KEY);
+    if (goal) localStorage.setItem(riderKey(KEY), JSON.stringify(goal));
+    else localStorage.removeItem(riderKey(KEY));
   } catch {
     return;
   }
