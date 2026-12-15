@@ -102,11 +102,23 @@ const keep = (s: unknown) => {
   };
 };
 
+const resultOfLinesOrNone = (
+  id: string,
+  startedAt: number,
+  lines: readonly string[],
+) => {
+  try {
+    return resultsOfLines(id, startedAt, lines);
+  } catch {
+    return noPowerResult(id, startedAt);
+  }
+};
+
 const resultOrNone = (id: string, startedAt: number, file: Uint8Array) => {
   try {
     const parsed: unknown = JSON.parse(gunzipSync(file).toString("utf8"));
     return Array.isArray(parsed) && parsed.every((l) => typeof l === "string")
-      ? resultsOfLines(id, startedAt, parsed)
+      ? resultOfLinesOrNone(id, startedAt, parsed)
       : noPowerResult(id, startedAt);
   } catch {
     return noPowerResult(id, startedAt);
@@ -389,14 +401,9 @@ export async function handleRideRecords(
       pointer,
     });
     await refreshDays(startedAt, held?.startedAt ?? startedAt);
-    if (deps.results) {
-      const results = deps.results;
-      let result = noPowerResult(id, startedAt);
-      try {
-        result = resultsOfLines(id, startedAt, lines);
-      } catch {}
-      await results.putResult(userId, result).catch(() => undefined);
-    }
+    await deps.results
+      ?.putResult(userId, resultOfLinesOrNone(id, startedAt, lines))
+      .catch(() => undefined);
     return { status: 200, body: { ok: true, version } };
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));
