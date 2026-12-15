@@ -193,6 +193,64 @@ it("1362-S2 signed in with no plans, coming weeks decay from the account's lates
   expect(t).toContain("Projected Fitness 30.3 · Fatigue 1.6 · Form +29.2");
 });
 
+it("1362-S3 signed out, the coming week with the plan shows a Projected figure worked out on the device", async () => {
+  const t = await planning(
+    [{ date: "2026-12-16", name: "Later Plan", load: 80 }],
+    undefined,
+    false,
+  );
+  expect(t).toContain("Projected");
+});
+
+it("1362-S4 signed in before the account answer, the Calendar shows the Ride and no figures", () => {
+  const html = renderToStaticMarkup(
+    <CalendarView
+      rideFiles={memoryRideFileStore()}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      narrow={false}
+      today={TODAY}
+      accountRange={{ rides: [ride("a", 8)], plans: [] }}
+      accountFitness={{ days: undefined }}
+    />,
+  );
+  const header = text(
+    html.match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ?? "",
+  );
+  expect(header).not.toMatch(/Load \d/);
+  expect(text(html)).toContain("Ride a");
+  expect(text(html)).not.toMatch(/Fitness \d/);
+  expect(text(html)).not.toContain("Fatigue");
+});
+
+it("1362-S5 signed in, the current week's header shows the server's projected figure", () => {
+  const t = calendar({
+    accountFitness: { days: answer },
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [],
+      weeks: [
+        {
+          weekStart: "2026-12-07",
+          rideCount: 1,
+          durationSeconds: 3600,
+          distanceMeters: 0,
+          load: 90,
+          plannedLoad: 0,
+          riddenLoad: 90,
+          projected: { fitness: 61.3, fatigue: 22.4, form: 38.9 },
+        },
+      ],
+    },
+  });
+  expect(t).toContain("Fitness 61.3");
+  expect(t).toContain("Fatigue 22.4");
+  expect(t).toContain("Form +38.9");
+});
+
 it("1203-S10 signed in, Ramp is the week's closing account Fitness minus the previous week's", () => {
   const t = calendar({ accountFitness: { days: answer } });
   expect(t).toContain("Ramp +5.7");
