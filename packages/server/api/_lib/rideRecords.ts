@@ -119,6 +119,14 @@ const resultOfLinesOrNone = (
   }
 };
 
+const hasReadableRecording = async (
+  blobs: RideBlobs,
+  row: { id: string; startedAt: number; pointer: string },
+): Promise<boolean> => {
+  const file = await blobs.get(row.pointer);
+  return !!file && resultOrNone(row.id, row.startedAt, file) !== null;
+};
+
 const resultOrNone = (
   id: string,
   startedAt: number,
@@ -377,10 +385,8 @@ export async function handleRideRecords(
       let incomplete = 0;
       for (const r of await deps.db.listRecords(userId)) {
         if (r.deleted || done.has(r.id)) continue;
-        if (marked.has(r.id)) {
-          const file = await deps.blobs.get(r.pointer);
-          if (!file || resultOrNone(r.id, r.startedAt, file) === null) continue;
-        }
+        if (marked.has(r.id) && !(await hasReadableRecording(deps.blobs, r)))
+          continue;
         incomplete += 1;
       }
       return { status: 200, body: { incomplete } };
@@ -405,9 +411,7 @@ export async function handleRideRecords(
         if (budget <= 0) break;
         if (complete.has(row.id)) {
           if (!marked.has(row.id)) continue;
-          const held = await deps.blobs.get(row.pointer);
-          if (!held || resultOrNone(row.id, row.startedAt, held) === null)
-            continue;
+          if (!(await hasReadableRecording(deps.blobs, row))) continue;
         }
         budget -= 1;
         filled += 1;
