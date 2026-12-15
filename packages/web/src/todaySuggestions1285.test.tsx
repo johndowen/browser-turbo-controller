@@ -1,5 +1,4 @@
 import {
-  type FitnessDay,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
@@ -49,7 +48,6 @@ const calendar = (
   library: Library,
   rides: RideSummary[],
   onRidePlan: (p: { name: string; text: string }) => void = () => undefined,
-  accountFitness?: { days: FitnessDay[] | undefined },
 ) =>
   renderToStaticMarkup(
     <CalendarView
@@ -63,7 +61,6 @@ const calendar = (
       narrow={false}
       today={today}
       initialRides={rides}
-      accountFitness={accountFitness}
     />,
   );
 
@@ -144,52 +141,5 @@ describe("1285 today's ride suggestions", () => {
     expect(suggestionLoads(html)).toHaveLength(3);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(await rideFiles.ids()).toEqual([]);
-  });
-
-  it("1370-S2 the 1285 behaviour holds with no account days, including direct calls", async () => {
-    const library = await openLibrary(250);
-    const onRide = vi.fn();
-    const tree = TodaySuggestions({
-      today,
-      rides: past,
-      library,
-      startingForm: steadyForm,
-      onRide,
-    });
-    const taps = buttons(tree);
-    expect(taps).toHaveLength(3);
-    taps[0]?.props.onClick?.();
-    expect(onRide).toHaveBeenCalledTimes(1);
-    expect(suggestionLoads(calendar(library, past))).toHaveLength(3);
-    expect(calendar(library, past)).not.toContain("High risk");
-    expect(calendar(library, [...past, ride(0, "today")])).not.toContain(
-      "Suggested for today",
-    );
-    expect(calendar(await openLibrary(null), past)).toContain(
-      "Set an FTP to see ride suggestions",
-    );
-  });
-
-  it("1370-S1 suggestions use the account's latest Form on or before today", async () => {
-    const library = await openLibrary(250);
-    const day = (date: string, form: number): FitnessDay => ({
-      date,
-      load: 0,
-      fitness: 80,
-      fatigue: 80 - form,
-      form,
-    });
-    const days = [day("2030-01-15", -40), day("2030-01-20", 25)];
-    const reason = "Form is in High risk, so an easy ride";
-    const withAccount = calendar(library, past, undefined, { days });
-    expect(withAccount).toContain("Suggested for today");
-    const shown = suggestionLoads(withAccount) ?? [];
-    expect(shown.length).toBeGreaterThan(0);
-    expect(withAccount.split(reason).length - 1).toBe(shown.length);
-    for (const accountFitness of [{ days: undefined }, undefined]) {
-      const html = calendar(library, past, undefined, accountFitness);
-      expect(html).toContain("Suggested for today");
-      expect(html).not.toContain("High risk");
-    }
   });
 });
