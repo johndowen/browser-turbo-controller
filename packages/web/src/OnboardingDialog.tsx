@@ -137,7 +137,7 @@ function WelcomeSignIn({
       <h2 className="dialog__title">Sign in</h2>
       <p>Welcome back. Sign in to bring your settings to this device.</p>
       <p className="muted">
-        Signing in is optional. Riding never needs it, or a network.
+        Your Rides stay in your account and this browser, never shared.
       </p>
       {loaded.state === "loading" ? <p role="status">Loading…</p> : null}
       {loaded.state === "unavailable" ? (

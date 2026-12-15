@@ -297,6 +297,11 @@ export function CalendarView({
               rides={rides}
               library={library}
               startingForm={startingForm}
+              accountForm={
+                accountFitness?.days
+                  ? latestOnOrBefore(accountFitness.days, today)?.form
+                  : undefined
+              }
               onRide={onRidePlan}
             />
           ) : null}

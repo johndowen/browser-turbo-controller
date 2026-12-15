@@ -83,7 +83,7 @@ describe("Settings layout", () => {
       settings.match(
         /<details class="settings__disclosure">[\s\S]*?<\/details>/,
       )?.[0] ?? "";
-    for (const w of ["Back up", "Restore", "Delete all data"])
+    for (const w of ["Back up", "Restore", "Delete this device&#x27;s data"])
       expect(d).toContain(w);
   });
 

@@ -110,7 +110,7 @@ export function AccountScreen({
       />
       <div className="settings__column">
         <p className="muted">
-          Signing in is optional. Riding never needs it, or a network.
+          Your Rides stay in your account and this browser, never shared.
         </p>
         {loaded.state === "loading" ? <p role="status">Loading…</p> : null}
         {loaded.state === "unavailable" ? (

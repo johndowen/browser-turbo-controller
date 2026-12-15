@@ -23,8 +23,8 @@ it("1005-S2 a signed-in Rider sees Signed in as <name> on the account icon", () 
   expect(render("Sam")).toContain('aria-label="Signed in as Sam"');
 });
 
-it("1005-S2 a signed-out Rider sees Not signed in on the account icon", () => {
-  expect(render(null)).toContain('aria-label="Not signed in"');
+it("1005-S2 a signed-out Rider sees Signed out on the account icon", () => {
+  expect(render(null)).toContain('aria-label="Signed out"');
 });
 
 it("1005-S3 the action is a small icon button in the header", () => {

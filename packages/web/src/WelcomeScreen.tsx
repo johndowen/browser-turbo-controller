@@ -22,7 +22,7 @@ export function WelcomeScreen({
       <div className="form-actions">
         <Button onClick={onSignIn}>Sign in</Button>
       </div>
-      <p className="muted">Signing in is optional. Riding never needs it.</p>
+      <p className="muted">Sign in to reach your account.</p>
     </section>
   );
 }
