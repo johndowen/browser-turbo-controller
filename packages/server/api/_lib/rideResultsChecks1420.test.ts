@@ -39,3 +39,12 @@ test("1420-S3 the 1302 server ride actions test is unchanged from 193ea2ee", () 
   );
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
 });
+
+test("1429-S1 the 1302 server ride actions test is byte-for-byte the file on main (blob 9f9f0b88)", () => {
+  const r = spawnSync(
+    "git",
+    ["hash-object", "packages/web/src/serverRideActions1302.test.tsx"],
+    { cwd: root, encoding: "utf8" },
+  );
+  assert.ok(r.stdout.startsWith("9f9f0b88"), `${r.stdout}${r.stderr}`);
+});

@@ -397,17 +397,40 @@ export const neonRideResultsDb = (
     only?: string,
   ): Promise<RideResult[]> => {
     await ready;
-    const withSamples = parts?.samples !== false;
-    const withDrift = parts?.drift !== false;
-    const rows = await sql`
+    const withEfforts = parts?.drift === "efforts";
+    const withDrift = parts?.drift !== false && !withEfforts;
+    const rows = only
+      ? await sql`
         select ride_id, started_at, outdoor, has_power, bests,
           case when ${withDrift} then drift end as drift,
-          case when ${withSamples} then samples else '[]'::jsonb end as samples,
+          samples, power_bands, heart_rate_bands,
+          lines is not null as complete,
+          lines = '[]'::jsonb as no_recording
+        from rider_ride_results
+        where user_id = ${userId} and ride_id = ${only}`
+      : parts?.samples !== false
+        ? await sql`
+        select ride_id, started_at, outdoor, has_power, bests,
+          case when ${withDrift} then drift end as drift,
+          samples, power_bands, heart_rate_bands,
+          lines is not null as complete,
+          lines = '[]'::jsonb as no_recording
+        from rider_ride_results where user_id = ${userId}`
+        : await sql`
+        select ride_id, started_at, outdoor, has_power, bests,
+          case when ${withEfforts} then jsonb_build_object(
+            'ftp', drift->'ftp',
+            'efforts', drift->'efforts',
+            'samples', case
+              when coalesce((drift->>'ftp')::double precision, 0) > 0
+                then '[]'::jsonb
+              else coalesce(drift->'samples', '[]'::jsonb) end)
+          end as drift,
+          '[]'::jsonb as samples,
           power_bands, heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
-        from rider_ride_results where user_id = ${userId}
-          and (${only ?? null}::text is null or ride_id = ${only ?? null})`;
+        from rider_ride_results where user_id = ${userId}`;
     return rows.map(
       (r): RideResult => ({
         id: String(r.ride_id),

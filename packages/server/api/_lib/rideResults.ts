@@ -51,7 +51,7 @@ export interface RideResultStatus {
 }
 export interface RideResultParts {
   readonly samples?: boolean;
-  readonly drift?: boolean;
+  readonly drift?: boolean | "efforts";
 }
 export interface RideResultsDb {
   listResults(userId: string, parts?: RideResultParts): Promise<RideResult[]>;
@@ -236,9 +236,9 @@ export async function accountDrift(
   userId: string,
   currentFtp: number,
 ): Promise<{ rides: AccountDriftRide[] }> {
-  const all = (await db.listResults(userId, { samples: false })).sort(
-    (a, b) => b.startedAt - a.startedAt,
-  );
+  const all = (
+    await db.listResults(userId, { samples: false, drift: "efforts" })
+  ).sort((a, b) => b.startedAt - a.startedAt);
   return {
     rides: all.map((r) => {
       const drift = r.drift ?? { ftp: null, samples: [] };

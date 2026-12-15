@@ -315,7 +315,7 @@ export async function handleRideRecords(
       if (!row || row.deleted)
         return { status: 404, body: { error: "No such Ride." } };
       const stored = deps.results
-        ? (await deps.results.listResults(userId)).find((r) => r.id === row.id)
+        ? await heldResult(deps.results, userId, row.id)
         : undefined;
       const file = await deps.blobs.get(row.pointer);
       let analysis: Analysis | null = null;
