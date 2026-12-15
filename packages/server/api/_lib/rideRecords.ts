@@ -157,6 +157,16 @@ const currentFtp = async (
   return typeof value === "number" && value > 0 ? value : 0;
 };
 
+const needsAccountFtpEfforts = (
+  r: RideResultStatus,
+  accountFtp: number,
+): boolean =>
+  r.complete &&
+  !r.noRecording &&
+  accountFtp > 0 &&
+  !(r.ftp != null && r.ftp > 0) &&
+  r.effortsFtp !== accountFtp;
+
 const MAX_BACKFILL = 10;
 
 const statusOf = async (
@@ -395,8 +405,16 @@ export async function handleRideRecords(
     if (request.method === "GET" && request.query.incomplete !== undefined) {
       if (!deps.results) return { status: 404, body: { error: "Not found." } };
       const status = await statusOf(deps.results, userId);
+      const countFtp = await currentFtp(deps.settings, userId);
       const done = new Set(
-        status.filter((r) => r.complete && !r.noRecording).map((r) => r.id),
+        status
+          .filter(
+            (r) =>
+              r.complete &&
+              !r.noRecording &&
+              !needsAccountFtpEfforts(r, countFtp),
+          )
+          .map((r) => r.id),
       );
       const marked = new Set(
         status.filter((r) => r.complete && r.noRecording).map((r) => r.id),
@@ -419,14 +437,7 @@ export async function handleRideRecords(
       const stored = await statusOf(deps.results, userId);
       const stale = new Set(
         stored
-          .filter(
-            (r) =>
-              r.complete &&
-              !r.noRecording &&
-              accountFtp > 0 &&
-              !(r.ftp != null && r.ftp > 0) &&
-              r.effortsFtp !== accountFtp,
-          )
+          .filter((r) => needsAccountFtpEfforts(r, accountFtp))
           .map((r) => r.id),
       );
       const complete = new Set(
