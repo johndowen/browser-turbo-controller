@@ -95,6 +95,12 @@ export const noPowerResult = (
   drift: { ftp: null, samples: [], efforts: [] },
 });
 
+const effortsAtFtp = (
+  samples: readonly DriftSample[],
+  ftp: number | null | undefined,
+): readonly Effort[] =>
+  ftp != null && ftp > 0 ? findEfforts(samples, ftp) : [];
+
 export function resultsOfLines(
   id: string,
   startedAt: number,
@@ -144,10 +150,7 @@ export function resultsOfLines(
     drift: {
       ftp: folded?.ftp ?? null,
       samples: driftSamples,
-      efforts:
-        folded?.ftp != null && folded.ftp > 0
-          ? findEfforts(driftSamples, folded.ftp)
-          : [],
+      efforts: effortsAtFtp(driftSamples, folded?.ftp),
     },
   };
 }
@@ -225,11 +228,7 @@ export interface AccountDriftRide {
 
 export const withEfforts = (drift: RideDrift): RideDrift => ({
   ...drift,
-  efforts:
-    drift.efforts ??
-    (drift.ftp != null && drift.ftp > 0
-      ? findEfforts(drift.samples, drift.ftp)
-      : []),
+  efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
 });
 
 export async function accountDrift(
@@ -245,7 +244,7 @@ export async function accountDrift(
       const drift = r.drift ?? { ftp: null, samples: [] };
       const efforts =
         drift.ftp != null && drift.ftp > 0
-          ? (drift.efforts ?? findEfforts(drift.samples, drift.ftp))
+          ? (drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp))
           : findEfforts(drift.samples, currentFtp);
       return {
         id: r.id,
