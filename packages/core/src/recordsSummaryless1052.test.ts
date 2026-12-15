@@ -71,6 +71,6 @@ it("1052-S3 opening a Ride without a summary downloads its file alone", async ()
   const adapter = recordsRideAdapter(client);
   await adapter.pull("rides");
   expect(downloads).toEqual([]);
-  expect(await client.download("r3")).toEqual(['{"t":1}']);
+  expect(await client.download?.("r3")).toEqual(['{"t":1}']);
   expect(downloads).toEqual(["r3"]);
 });

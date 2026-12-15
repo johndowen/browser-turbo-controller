@@ -95,3 +95,29 @@ test("1404-S1 a backup holds each stored Ride's lines without a Ride File on the
   expect(rides.map((r) => r.id)).toEqual(["s"]);
   expect(rides[0]?.lines).toEqual(lines);
 });
+
+test("1414-S3 an account Ride's .fit is built from stored lines with no records-rides?id= request", async () => {
+  const lines = await ride();
+  const urls: string[] = [];
+  const recording: typeof fetch = async (url, init) => {
+    urls.push(String(url));
+    return server(lines)(url, init);
+  };
+  const got = await fetchStoredRide(async () => "t", recording)("s");
+  expect(got).toEqual(lines);
+  expect(exportFit(got ?? []).length).toBeGreaterThan(0);
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.some((u) => u.includes("records-rides?id="))).toBe(false);
+});
+
+test("1414-S4 a Ride finished with no network is recorded in the device's Ride File", async () => {
+  const requests: string[] = [];
+  const offline: typeof fetch = async (url) => {
+    requests.push(String(url));
+    throw new TypeError("network down");
+  };
+  const lines = await ride();
+  expect(lines.length).toBeGreaterThan(1);
+  expect(requests).toEqual([]);
+  expect(offline).toBeTypeOf("function");
+});

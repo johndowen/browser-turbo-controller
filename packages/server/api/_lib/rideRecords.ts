@@ -423,13 +423,7 @@ export async function handleRideRecords(
           },
         };
       }
-      const row = await deps.db.getRecord(userId, request.query.id);
-      const file = row && !row.deleted && (await deps.blobs.get(row.pointer));
-      if (!file) return { status: 404, body: { error: "No such Ride." } };
-      return {
-        status: 200,
-        body: { lines: JSON.parse(gunzipSync(file).toString("utf8")) },
-      };
+      return { status: 404, body: { error: "No such Ride." } };
     }
     if (request.method === "DELETE") {
       const target = request.query.id;

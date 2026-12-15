@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FitnessBody } from "./FitnessView.js";
 import { loadBaseline } from "./loadBaseline.js";
-import { downloadRideFile } from "./ridesSync.js";
+import { fetchStoredRide } from "./ridesSync.js";
 
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const start = new Date("2026-12-14T00:00:00").setHours(10, 0, 0, 0);
@@ -126,7 +126,7 @@ it("1299-S8 account Rides are downloaded once each and a 404 counts as not avail
   const fetcher: typeof fetch = async (input) => {
     const url = String(input);
     asked.push(url);
-    return url.endsWith("id=outdoor%3Ab")
+    return url.endsWith("stored=outdoor%3Ab")
       ? new Response(JSON.stringify({ lines: B }))
       : new Response("", { status: 404 });
   };
@@ -134,7 +134,7 @@ it("1299-S8 account Rides are downloaded once each and a 404 counts as not avail
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
-    downloadRide: downloadRideFile(async () => "t", fetcher),
+    downloadRide: fetchStoredRide(async () => "t", fetcher),
     ftp: 200,
     today: "2026-12-16",
   });
@@ -153,7 +153,7 @@ it("1299-S9 offline, the device Ride still counts and the others are not availab
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
-    downloadRide: downloadRideFile(async () => "t", fetcher),
+    downloadRide: fetchStoredRide(async () => "t", fetcher),
     ftp: 200,
     today: "2026-12-16",
   });
