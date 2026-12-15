@@ -271,7 +271,6 @@ const mount = async (element: ReactElement) => {
     root.render(element);
   });
   await settle();
-  const _unused = 0;
   const button = (label: string) =>
     host.find((n) => n.nodeName === "button" && n.textContent === label);
   return {
