@@ -427,3 +427,27 @@ export const fetchAccountBests =
     const uncounted = "uncounted" in body ? Number(body.uncounted) : 0;
     return Array.isArray(bests) ? { bests, uncounted } : null;
   };
+
+const FILL_LIMIT = 20;
+
+export async function fillPass(
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  for (;;) {
+    const t = await token();
+    if (!t) return false;
+    const response = await fetcher(`${ENDPOINT}?fill=1&limit=${FILL_LIMIT}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return false;
+    const body: unknown = await response.json();
+    const filled =
+      typeof body === "object" && body !== null && "filled" in body
+        ? Number(body.filled)
+        : Number.NaN;
+    if (!Number.isFinite(filled)) return false;
+    if (filled < FILL_LIMIT) return true;
+  }
+}
