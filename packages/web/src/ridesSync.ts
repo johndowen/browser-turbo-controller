@@ -18,6 +18,7 @@ import {
   type RideBests,
   type RideFileStore,
   type RideRecordInfo,
+  type RideSyncState,
   type RideUpload,
   readOutdoorRide,
   type SyncResult,
@@ -145,6 +146,12 @@ let intervals:
     ) => Promise<SyncResult>)
   | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
+let stateReader: (() => Promise<Map<string, RideSyncState>>) | null = null;
+
+export const rideSyncStatesThroughRides = async (): Promise<
+  Map<string, RideSyncState>
+> => (stateReader ? stateReader() : new Map());
+
 let deletedCheck: ((id: string) => Promise<boolean>) | null = null;
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
@@ -344,6 +351,13 @@ export function startRidesSync(
   };
   deleter = remove;
   deletedCheck = (id) => rides.isDeleted(id);
+  stateReader = async () => {
+    const found = new Map<string, RideSyncState>();
+    for (const id of await files.ids())
+      if ((await files.read(id)).length > 0)
+        found.set(id, await rides.state(wireId(id)));
+    return found;
+  };
   intervals = (range, credentials, source, thresholds, _store, sync) =>
     syncIntervalsIcu(range, credentials, source, thresholds, screens, {
       ...sync,
