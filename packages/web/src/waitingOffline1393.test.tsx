@@ -3,6 +3,7 @@ import {
   memoryLibraryStore,
   memoryRideFileStore,
   type RideSummary,
+  type RideSyncState,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -47,4 +48,24 @@ it("1393-S4 a Ride waiting offline still shows Waiting to upload with no network
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+it("787-S5 each Calendar Ride card shows one chip for its sync state", () => {
+  const states = new Map<string, RideSyncState>([
+    ["mine", { kind: "refused", reason: "Bad Ride." }],
+  ]);
+  const html = renderToStaticMarkup(
+    <CalendarView
+      rideFiles={memoryRideFileStore()}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      initialRides={[local]}
+      syncStates={states}
+    />,
+  );
+  expect(html).toContain("Refused: Bad Ride.");
+  expect(html).not.toContain("Waiting to upload");
 });

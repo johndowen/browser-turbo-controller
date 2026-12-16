@@ -43,6 +43,14 @@ import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import { Card, Chip, FilterBar } from "./components.js";
+import type { RideSyncState } from "@turbo/core";
+
+const syncChipText = (s: RideSyncState | undefined): string => {
+  if (s?.kind === "saved") return "saved to your account";
+  if (s?.kind === "notSignedIn") return "Not signed in on this device";
+  if (s?.kind === "refused") return `Refused: ${s.reason}`;
+  return "Waiting to upload";
+};
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
@@ -64,6 +72,7 @@ export function CalendarView({
   initialRides,
   accountRange,
   waitingIds,
+  syncStates,
   uploadTimes,
   downloadRide,
   loadRide,
@@ -88,6 +97,7 @@ export function CalendarView({
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
+  syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
   uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
@@ -461,7 +471,11 @@ export function CalendarView({
                                         </span>
                                       ) : null}
                                       {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                                      {isWaiting(r.id) ? (
+                                      {syncStates?.has(r.id) ? (
+                                        <Chip>
+                                          {syncChipText(syncStates.get(r.id))}
+                                        </Chip>
+                                      ) : isWaiting(r.id) ? (
                                         <Chip>Waiting to upload</Chip>
                                       ) : null}
                                       {r.id === justFinishedId ? (
