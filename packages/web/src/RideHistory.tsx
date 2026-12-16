@@ -17,6 +17,7 @@ import {
   type RideBests,
   type RideFileStore,
   type RideSummary,
+  type RideSyncState,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
 import {
@@ -24,7 +25,7 @@ import {
   type CoachDelivery,
   readCoachLog,
 } from "./coachLog.js";
-import { Button, EmptyState, StatPill } from "./components.js";
+import { Button, Chip, EmptyState, StatPill } from "./components.js";
 import { useBack } from "./confirm.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import {
@@ -66,6 +67,13 @@ export function DuplicateNote({
   );
 }
 
+export const syncChipText = (s: RideSyncState | undefined): string => {
+  if (s?.kind === "saved") return "saved to your account";
+  if (s?.kind === "notSignedIn") return "Not signed in on this device";
+  if (s?.kind === "refused") return `Refused: ${s.reason}`;
+  return "Waiting to upload";
+};
+
 export function RideHistory({
   rideFiles,
   library,
@@ -74,10 +82,14 @@ export function RideHistory({
   onOpenChange,
   onChanged,
   accountRange,
+  heldRides,
+  syncStates,
   downloadRide,
   loadRide,
   loadRideBests,
 }: {
+  heldRides?: readonly RideSummary[] | undefined;
+  syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
   rideFiles: RideFileStore;
   library: Library;
   refreshKey: unknown;
@@ -98,7 +110,9 @@ export function RideHistory({
   useEffect(() => onOpenChange?.(open !== null), [open, onOpenChange]);
 
   const rides = accountRange
-    ? [...accountRange.rides].sort((a, b) => b.startedAt - a.startedAt)
+    ? [...accountRange.rides, ...(heldRides ?? [])].sort(
+        (a, b) => b.startedAt - a.startedAt,
+      )
     : localRides;
 
   useEffect(() => {
@@ -177,6 +191,7 @@ export function RideHistory({
         analysis={open.analysis}
         rideId={open.id}
         noPower={open.noPower}
+        syncState={syncStates?.get(open.id)}
         onBack={() => setOpen(null)}
       />
     );
@@ -218,6 +233,12 @@ export function RideHistory({
                   <td>{when(r.startedAt)}</td>
                   <td>
                     {r.name}
+                    {syncStates?.has(r.id) ? (
+                      <>
+                        {" "}
+                        <Chip>{syncChipText(syncStates.get(r.id))}</Chip>
+                      </>
+                    ) : null}
                     <DuplicateNote ride={r} rides={rides} />
                     {(bestLines.get(r.id) ?? []).map((b) => (
                       <p className="history-new-best" key={b.label}>
@@ -335,7 +356,9 @@ export function AnalysisView({
   onBack,
   outdoorPanel,
   noPower,
+  syncState,
 }: {
+  syncState?: RideSyncState | undefined;
   analysis: Analysis;
   noPower?: boolean;
   rideId?: string;
@@ -346,6 +369,16 @@ export function AnalysisView({
   const r = a.ridden;
   const p = a.planned;
   const summary = (): ReactNode => {
+    if (syncState)
+      return (
+        <>
+          <p role="status">{syncChipText(syncState)}</p>
+          {summaryBody()}
+        </>
+      );
+    return summaryBody();
+  };
+  const summaryBody = (): ReactNode => {
     if (noPower) return <p>{NO_POWER_NOTE}</p>;
     if (!r) return <p>Nothing was recorded in this Ride.</p>;
     return (

@@ -1,5 +1,10 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay, RIDE_UPLOAD_TIMES_KEY, RIDE_UPLOADS_KEY } from "@turbo/core";
+import {
+  localDay,
+  RIDE_UPLOAD_TIMES_KEY,
+  RIDE_UPLOADS_KEY,
+  type RideSyncState,
+} from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -24,6 +29,7 @@ import {
   fetchAccountRide,
   fetchAccountRideBests,
   fetchStoredRide,
+  rideSyncStatesThroughRides,
   subscribeUploadQueue,
 } from "./ridesSync.js";
 
@@ -35,6 +41,9 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
   const [queueTick, setQueueTick] = useState(0);
   const refreshKey = `${String(props.refreshKey)}:${queueTick}`;
+  const [heldStates, setHeldStates] = useState<
+    ReadonlyMap<string, RideSyncState>
+  >(new Map());
   const [uploadTimes, setUploadTimes] = useState<ReadonlyMap<string, number>>(
     new Map(),
   );
@@ -51,6 +60,8 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
         if (!live) return;
         setWaiting(new Set(uploads.map((e) => e.id)));
         setUploadTimes(new Map(times.map((e) => [e.id, e.failures])));
+        const states = await rideSyncStatesThroughRides();
+        if (live) setHeldStates(states);
       });
     read();
     const off = subscribeUploadQueue(() => {
@@ -90,6 +101,19 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     () => (token ? fetchAccountRideBests(token) : undefined),
     [token],
   );
+  const syncStates = useMemo(() => {
+    if (!accountEnabled()) return undefined;
+    return new Map(
+      [...heldStates]
+        .filter(([id, state]) => state.kind !== "waiting" || waiting.has(id))
+        .map(([id, state]): [string, RideSyncState] => [
+          id,
+          auth === "out" && state.kind === "waiting"
+            ? { kind: "notSignedIn" }
+            : state,
+        ]),
+    );
+  }, [heldStates, auth, waiting]);
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   return (
@@ -102,6 +126,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
+      syncStates={syncStates}
       uploadTimes={uploadTimes}
       downloadRide={token ? fetchStoredRide(token) : undefined}
       loadRide={token ? fetchAccountRide(token) : undefined}

@@ -180,11 +180,13 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     const refused = (await loadRefusals()).get(id);
     if (refused && refused.lineCount === (await options.files.read(id)).length)
       return { kind: "refused", reason: refused.reason };
-    if (await engine.isConfirmed(id)) return { kind: "saved" };
     const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
       (e) => e.id === id,
     );
-    if (uploaded) return { kind: "saved" };
+    if (uploaded) {
+      if (uploaded.failures === (await options.files.read(id)).length)
+        return { kind: "saved" };
+    } else if (await engine.isConfirmed(id)) return { kind: "saved" };
     if (options.signedIn && !options.signedIn()) return { kind: "notSignedIn" };
     return { kind: "waiting" };
   };
@@ -333,9 +335,18 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         await finish(id);
       }
       await remember();
-      await engine.sync();
+      let failure: { readonly error: unknown } | undefined;
+      try {
+        await engine.sync();
+      } catch (error) {
+        failure = { error };
+      }
       for (const id of refusals.keys()) waiting.delete(id);
       await saveRefusals(refusals);
+      if (failure) {
+        await remember();
+        throw failure.error;
+      }
       const held = new Set(await options.files.ids());
       const missing = (await engine.list()).filter(
         (r) => !r.summary && held.has(r.id),

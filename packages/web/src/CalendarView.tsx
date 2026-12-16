@@ -33,7 +33,7 @@ import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
-import { AnalysisView, RideHistory } from "./RideHistory.js";
+import { AnalysisView, RideHistory, syncChipText } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
@@ -44,13 +44,6 @@ import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
 import type { RideSyncState } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
-
-const syncChipText = (s: RideSyncState | undefined): string => {
-  if (s?.kind === "saved") return "saved to your account";
-  if (s?.kind === "notSignedIn") return "Not signed in on this device";
-  if (s?.kind === "refused") return `Refused: ${s.reason}`;
-  return "Waiting to upload";
-};
 
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
@@ -117,6 +110,7 @@ export function CalendarView({
   const keptLocal = (id: string) => {
     if (accountIds.has(wire(id))) return false;
     if (isWaiting(id)) return true;
+    if (syncStates?.get(id)?.kind === "refused") return true;
     const uploadedAt = uploadTimes?.get(id);
     return (
       uploadedAt !== undefined && uploadedAt >= (accountRange?.requestedAt ?? 0)
@@ -224,6 +218,7 @@ export function CalendarView({
         analysis={open.analysis}
         rideId={open.id}
         noPower={open.noPower}
+        syncState={syncStates?.get(open.id)}
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
       />
@@ -281,6 +276,8 @@ export function CalendarView({
           onStartRide={onStartRide}
           onOpenChange={setListOpen}
           accountRange={accountRange}
+          heldRides={(rides ?? []).filter((r) => !accountIds.has(r.id))}
+          syncStates={syncStates}
           downloadRide={downloadRide}
           loadRide={loadRide}
           loadRideBests={loadRideBests}
