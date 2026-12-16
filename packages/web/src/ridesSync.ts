@@ -145,6 +145,7 @@ let intervals:
       sync?: IntervalsOptions,
     ) => Promise<SyncResult>)
   | null = null;
+let retrier: ((id: string) => Promise<void>) | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
 let stateReader: (() => Promise<Map<string, RideSyncState>>) | null = null;
 
@@ -153,6 +154,10 @@ export const rideSyncStatesThroughRides = async (): Promise<
 > => (stateReader ? stateReader() : new Map());
 
 let deletedCheck: ((id: string) => Promise<boolean>) | null = null;
+
+export const retryRideThroughRides = async (id: string): Promise<void> => {
+  if (retrier) await retrier(id);
+};
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
   deletedCheck ? deletedCheck(id) : false;
@@ -350,6 +355,10 @@ export function startRidesSync(
     await notifyHeld();
   };
   deleter = remove;
+  retrier = async (id) => {
+    await rides.retry(wireId(id));
+    for (const l of queueListeners) l();
+  };
   deletedCheck = (id) => rides.isDeleted(id);
   stateReader = async () => {
     const found = new Map<string, RideSyncState>();

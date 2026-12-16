@@ -160,18 +160,25 @@ const installDom = () => {
   });
 };
 
+let refusedBody = "";
 let upload: { status: number; body: unknown } = { status: 200, body: {} };
 beforeEach(() => {
   installDom();
   Object.assign(globalThis, { indexedDB: new IDBFactory() });
   vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_1447");
   onlineManager.setOnline(true);
+  refusedBody = "";
   upload = { status: 200, body: { ok: true, version: 1 } };
   const kept: unknown[] = [];
   vi.stubGlobal(
     "fetch",
     async (_url: unknown, init?: { method?: string; body?: unknown }) => {
       if (init?.method === "PUT") {
+        if (refusedBody && String(init.body).includes(refusedBody))
+          return new Response(
+            JSON.stringify({ error: "That time is in the future." }),
+            { status: 422 },
+          );
         if (upload.status === 200) kept.push(JSON.parse(String(init.body)));
         return new Response(JSON.stringify(upload.body), {
           status: upload.status,
@@ -212,27 +219,34 @@ const settle = async () => {
     });
 };
 
-const hold = async (name: string) => {
+const hold = async (
+  name: string,
+  id = "r1",
+  others: [string, string][] = [],
+) => {
   const store = await indexedDbRideFileStore(() => {});
-  let now = new Date().setHours(10, 0, 0, 0);
-  const turbo = simulatedTurbo();
-  const r = Ride.start({
-    name,
-    text: "Warmup\n-2m 50%",
-    ftp: 200,
-    turbo,
-    heartRateStrap: null,
-    clock: { now: () => now },
-    file: store.file("r1"),
-    id: "r1",
-  });
-  if (!r.ok) throw new Error(r.message);
-  turbo.setPedalling(true);
-  for (let i = 0; i < 30; i++) {
-    now += 1000;
-    r.ride.tick();
+  const all: [string, string][] = [[name, id], ...others];
+  for (const [n, i] of all) {
+    let now = new Date().setHours(10, 0, 0, 0);
+    const turbo = simulatedTurbo();
+    const r = Ride.start({
+      name: n,
+      text: "Warmup\n-2m 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: store.file(i),
+      id: i,
+    });
+    if (!r.ok) throw new Error(r.message);
+    turbo.setPedalling(true);
+    for (let k = 0; k < 30; k++) {
+      now += 1000;
+      r.ride.tick();
+    }
+    r.ride.finish();
   }
-  r.ride.finish();
 };
 
 const mount = async (client: AuthClient) => {
@@ -340,4 +354,89 @@ it("1447-S4 with no user on this device the held Ride shows Not signed in on thi
   expect(host.textContent).toContain("Evening");
   expect(host.textContent).toContain("Not signed in on this device");
   expect(host.textContent).not.toContain("Waiting to upload");
+});
+
+const press = async (n: FakeNode) => {
+  const key = Object.keys(n).find((k) => k.startsWith("__reactProps$"));
+  const props: { onClick?: (e: unknown) => void } = key
+    ? Reflect.get(n, key)
+    : {};
+  await act(async () => {
+    props.onClick?.({ currentTarget: n });
+  });
+  await settle();
+};
+
+const body = (): FakeNode => {
+  const doc: unknown = document;
+  if (!(doc instanceof FakeDocument)) throw new Error("no document");
+  return doc.body;
+};
+
+const menuButton = (host: FakeNode, name: string) =>
+  host.find(
+    (n) =>
+      n.nodeName === "button" &&
+      n.attrs["aria-label"] === `Actions for ${name}`,
+  );
+
+const openMenu = async (host: FakeNode, name: string) => {
+  const button = menuButton(host, name);
+  if (!button) throw new Error("no menu button");
+  await press(button);
+};
+
+const retryItem = () =>
+  body().find(
+    (n) =>
+      n.attrs.role === "menuitem" &&
+      n.textContent === "Retry saving to your account",
+  );
+
+const putsOf = (log: string[]) => log.filter((m) => m === "PUT").length;
+
+it("1445-S1 the menu of a refused Ride has Retry saving to your account", async () => {
+  await hold("Evening");
+  refuse();
+  const app = await mount(signedIn);
+  expect(app.text()).toContain("Refused:");
+  await openMenu(app.host, "Evening");
+  expect(retryItem()).not.toBeNull();
+});
+
+it("1445-S2 choosing Retry saving to your account sends the Ride once and the chip becomes saved", async () => {
+  await hold("Evening");
+  refuse();
+  const app = await mount(signedIn);
+  await openMenu(app.host, "Evening");
+  const item = retryItem();
+  if (!item) throw new Error("no retry item");
+  upload = { status: 200, body: { ok: true, version: 1 } };
+  const log: string[] = [];
+  const inner = globalThis.fetch;
+  vi.stubGlobal("fetch", async (u: string, init?: RequestInit) => {
+    if (init?.method === "PUT") log.push("PUT");
+    return inner(u, init);
+  });
+  await press(item);
+  expect(putsOf(log)).toBe(1);
+  expect(app.text()).toContain("saved to your account");
+  expect(app.text()).not.toContain("Refused:");
+});
+
+it("1445-S3 a saved Ride has no retry item while a refused one has", async () => {
+  await hold("Saved ride", "r1", [["Refused ride", "r2"]]);
+  refusedBody = '"r2"';
+  const app = await mount(signedIn);
+  await settle();
+  await settle();
+  expect(app.text()).toContain("saved to your account");
+  expect(app.text()).toContain("Refused:");
+  await openMenu(app.host, "Refused ride");
+  expect(retryItem()).not.toBeNull();
+  const refusedButton = menuButton(app.host, "Refused ride");
+  if (!refusedButton) throw new Error("no menu button");
+  await press(refusedButton);
+  await openMenu(app.host, "Saved ride");
+  expect(retryItem()).toBeNull();
 });

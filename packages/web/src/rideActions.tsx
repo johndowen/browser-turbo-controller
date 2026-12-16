@@ -19,7 +19,7 @@ export type UploadState = { text: string; failed: boolean } | "busy";
 
 export type RideAction =
   | {
-      key: "open" | "download" | "upload" | "delete";
+      key: "open" | "download" | "upload" | "delete" | "retry";
       kind: "button";
       label: string;
       apart?: boolean;
@@ -43,6 +43,7 @@ export function rideActionsFor(
     download: () => void;
     startUpload: () => void;
     remove?: () => void;
+    retry?: () => void;
   },
 ): { actions: RideAction[]; message: RideActionMessage | null } {
   const actions: RideAction[] = [
@@ -75,6 +76,13 @@ export function rideActionsFor(
       href: STRAVA_UPLOAD_URL,
     });
   }
+  if (state.retry)
+    actions.push({
+      key: "retry",
+      kind: "button",
+      label: "Retry saving to your account",
+      run: state.retry,
+    });
   if (state.remove)
     actions.push({
       key: "delete",
@@ -137,7 +145,12 @@ export function useRideActions(
     setUploads((u) => ({ ...u, [ride.id]: outcome }));
   };
 
-  return (ride: RideSummary, open: () => void, remove?: () => void) =>
+  return (
+    ride: RideSummary,
+    open: () => void,
+    remove?: () => void,
+    retry?: () => void,
+  ) =>
     rideActionsFor(ride, {
       isUploaded: library.isUploaded(ride.id),
       upload: uploads[ride.id],
@@ -145,5 +158,6 @@ export function useRideActions(
       download: () => void download(ride),
       startUpload: () => void upload(ride),
       ...(remove ? { remove } : {}),
+      ...(retry ? { retry } : {}),
     });
 }

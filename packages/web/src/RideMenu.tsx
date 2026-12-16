@@ -15,6 +15,7 @@ const ICONS: Record<RideAction["key"], IconName> = {
   open: "open",
   download: "download",
   upload: "upload",
+  retry: "upload",
   uploaded: "check",
   strava: "external",
   delete: "trash",
@@ -185,7 +186,11 @@ export function RideMenu({
                     disabled={a.disabled}
                     className={a.apart ? "ride-menu__apart" : undefined}
                     onClick={() => {
-                      if (a.key === "open" || a.key === "delete")
+                      if (
+                        a.key === "open" ||
+                        a.key === "delete" ||
+                        a.key === "retry"
+                      )
                         onOpenChange(false);
                       a.run();
                     }}

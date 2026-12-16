@@ -36,7 +36,7 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory, syncChipText } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import type { AccountRideAnswer } from "./ridesSync.js";
+import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -448,6 +448,11 @@ export function CalendarView({
                               r,
                               () => void show(r.id),
                               () => void remove(r),
+                              ["refused", "waiting"].includes(
+                                syncStates?.get(r.id)?.kind ?? "",
+                              )
+                                ? () => void retryRideThroughRides(r.id)
+                                : undefined,
                             );
                             return (
                               <RideMenu
