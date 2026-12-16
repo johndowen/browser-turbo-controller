@@ -91,7 +91,22 @@ export function accountPlanLibrary(
   accountPlans: readonly AccountPlan[],
   save: (change: PlanChange) => Promise<void>,
 ): Library {
-  const plans = [...accountPlans].sort(byPlanDate);
+  const current = riderSettings(library, {});
+  const plans = accountPlans
+    .map((p) =>
+      current.ftp === null
+        ? p
+        : {
+            ...p,
+            load:
+              estimatePlanLoad(
+                p.text,
+                current.ftp,
+                current.thresholdHeartRate,
+              ) ?? p.load,
+          },
+    )
+    .sort(byPlanDate);
   const attempt = async (
     change: PlanChange,
     plan: AccountPlan,
