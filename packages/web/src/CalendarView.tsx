@@ -67,6 +67,7 @@ export function CalendarView({
   accountRange,
   waitingIds,
   syncStates,
+  canRetry,
   uploadTimes,
   downloadRide,
   loadRide,
@@ -92,6 +93,7 @@ export function CalendarView({
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
+  canRetry?: boolean | undefined;
   uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
@@ -448,9 +450,8 @@ export function CalendarView({
                               r,
                               () => void show(r.id),
                               () => void remove(r),
-                              ["refused", "waiting"].includes(
-                                syncStates?.get(r.id)?.kind ?? "",
-                              )
+                              canRetry &&
+                                syncStates?.get(r.id)?.kind === "refused"
                                 ? () => void retryRideThroughRides(r.id)
                                 : undefined,
                             );

@@ -127,6 +127,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
       syncStates={syncStates}
+      canRetry={auth === "in"}
       uploadTimes={uploadTimes}
       downloadRide={token ? fetchStoredRide(token) : undefined}
       loadRide={token ? fetchAccountRide(token) : undefined}
