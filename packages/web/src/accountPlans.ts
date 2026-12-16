@@ -91,22 +91,13 @@ export function accountPlanLibrary(
   accountPlans: readonly AccountPlan[],
   save: (change: PlanChange) => Promise<void>,
 ): Library {
-  const current = riderSettings(library, {});
-  const plans = accountPlans
-    .map((p) =>
-      current.ftp === null
-        ? p
-        : {
-            ...p,
-            load:
-              estimatePlanLoad(
-                p.text,
-                current.ftp,
-                current.thresholdHeartRate,
-              ) ?? p.load,
-          },
-    )
-    .sort(byPlanDate);
+  const rider = riderSettings(library, {});
+  const atCurrentFtp = (p: AccountPlan): AccountPlan => {
+    if (rider.ftp === null) return p;
+    const load = estimatePlanLoad(p.text, rider.ftp, rider.thresholdHeartRate);
+    return { ...p, load: load ?? p.load };
+  };
+  const plans = accountPlans.map(atCurrentFtp).sort(byPlanDate);
   const attempt = async (
     change: PlanChange,
     plan: AccountPlan,
@@ -124,7 +115,6 @@ export function accountPlanLibrary(
   ): Promise<PlanResult> => {
     if (plans.some((p) => p.date === date) && !replace)
       return Promise.resolve(planRefused(OCCUPIED_PLAN_DATE, true));
-    const rider = riderSettings(library, {});
     const plan = {
       date,
       name: name.trim(),
