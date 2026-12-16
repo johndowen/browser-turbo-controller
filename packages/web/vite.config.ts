@@ -1,5 +1,6 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
@@ -14,6 +15,26 @@ function commitSha(): string {
   } catch {
     return "unknown";
   }
+}
+
+function versionPlugin() {
+  let outDir = "";
+  return {
+    name: "version-json",
+    apply: "build",
+    configResolved(config: { root: string; build: { outDir: string } }) {
+      outDir = join(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      let commit: string;
+      try {
+        commit = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+      } catch {
+        commit = commitSha();
+      }
+      writeFileSync(join(outDir, "version.json"), JSON.stringify({ commit }));
+    },
+  };
 }
 
 function devServer() {
@@ -44,7 +65,7 @@ export default defineConfig({
     },
   },
   server: devServer(),
-  plugins: [react(), serviceWorkerPlugin(), handshakePlugin()],
+  plugins: [react(), serviceWorkerPlugin(), versionPlugin(), handshakePlugin()],
   test: {
     testTimeout: 30_000,
     coverage: {
