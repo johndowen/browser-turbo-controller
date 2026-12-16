@@ -42,8 +42,8 @@ import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import "./calendar.css";
-import { Card, Chip, FilterBar } from "./components.js";
 import type { RideSyncState } from "@turbo/core";
+import { Card, Chip, FilterBar } from "./components.js";
 
 const syncChipText = (s: RideSyncState | undefined): string => {
   if (s?.kind === "saved") return "saved to your account";
@@ -51,6 +51,7 @@ const syncChipText = (s: RideSyncState | undefined): string => {
   if (s?.kind === "refused") return `Refused: ${s.reason}`;
   return "Waiting to upload";
 };
+
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
