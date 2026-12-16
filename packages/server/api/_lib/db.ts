@@ -523,3 +523,33 @@ export const neonRideResultsDb = (
     },
   };
 };
+
+const parsed = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+export const neonRideSettingsDb = (
+  url: string,
+  build?: (url: string) => {
+    query: (text: string, params?: unknown[]) => Promise<unknown>;
+  },
+): SettingsDb => {
+  const records = neonSettingRecordsDb(url, build);
+  return {
+    async allSettings(userId) {
+      const out: Record<string, { value: unknown; at: number }> = {};
+      for (const row of await records.list(userId)) {
+        const value = parsed(row.value);
+        if (value !== undefined) out[row.key] = { value, at: row.at };
+      }
+      return out;
+    },
+    async putSetting() {
+      throw new Error("Ride answers only read settings.");
+    },
+  };
+};
