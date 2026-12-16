@@ -7,7 +7,11 @@ export interface Kind<T> {
 }
 export interface ServerAdapter<T> {
   pull(kind: string): Promise<readonly T[]>;
-  push(kind: string, records: readonly T[]): Promise<void>;
+  push(
+    kind: string,
+    records: readonly T[],
+    // biome-ignore lint/suspicious/noConfusingVoidType: existing adapters return void
+  ): Promise<void | { readonly refused: readonly string[] }>;
   pullChanges?(kind: string): Promise<ServerChanges<T>>;
   delete?(kind: string, id: string): Promise<void>;
   signedIn?(): Promise<boolean>;
@@ -209,8 +213,13 @@ export const createDataEngine = <T>(
     const unconfirmed = all.filter(
       (r) => confirmed.get(kind.keyOf(r)) !== JSON.stringify(r),
     );
-    await timed("push", () => server.push(kind.name, unconfirmed));
-    for (const r of all) confirmed.set(kind.keyOf(r), JSON.stringify(r));
+    const pushed = await timed("push", () =>
+      server.push(kind.name, unconfirmed),
+    );
+    const refused = new Set(pushed ? pushed.refused : []);
+    for (const r of all)
+      if (!refused.has(kind.keyOf(r)))
+        confirmed.set(kind.keyOf(r), JSON.stringify(r));
     await persist();
   };
   const run = async (): Promise<void> => {

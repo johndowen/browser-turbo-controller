@@ -21,6 +21,7 @@ Database `browser-turbo-controller`. When the app is opened for one account's ar
 | `rides.uploads` (outbox key)      | Finished Rides still waiting to reach the account           | Next sync finds and re-uploads them                          | No                                                                 |
 | `rides.uploaded` (outbox key)     | How many lines of each Ride the account already has         | Next sync re-checks each Ride                                | No                                                                 |
 | `rides.uploadedAt` (outbox key)   | When each Ride upload was confirmed, by local Ride id       | Calendar lists the Ride by its server answer only            | No                                                                 |
+| `rides.refused` (outbox key)      | Rides the server refused, with the reason and line count    | The Ride shows Waiting to upload again                       | No                                                                 |
 | `rides.tombstones` (outbox key)   | Ids of Rides the Rider deleted, here or on another device   | Next sync reads the account's deletions again from the start | No                                                                 |
 | `rides.feedPosition` (outbox key) | How far the account's Ride changes feed has been read       | Next sync asks from the start                                | No                                                                 |
 

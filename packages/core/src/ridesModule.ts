@@ -29,7 +29,14 @@ export interface RidesModuleOptions {
   readonly engine?: EngineOptions;
   readonly localId?: (id: string) => string;
   readonly now?: () => number;
+  readonly signedIn?: () => boolean;
 }
+
+export type RideSyncState =
+  | { readonly kind: "saved" }
+  | { readonly kind: "waiting" }
+  | { readonly kind: "notSignedIn" }
+  | { readonly kind: "refused"; readonly reason: string };
 
 export interface RidesModule {
   list(): Promise<readonly RideUpload[]>;
@@ -43,11 +50,14 @@ export interface RidesModule {
   isDeleted(id: string): Promise<boolean>;
   sync(): Promise<void>;
   reachedAccount(id: string): Promise<boolean>;
+  state(id: string): Promise<RideSyncState>;
+  retry(id: string): Promise<RideSyncState>;
 }
 
 export const RIDE_UPLOADS_KEY = "rides.uploads";
 export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
 const UPLOADED_KEY = "rides.uploaded";
+const REFUSED_KEY = "rides.refused";
 const TOMBSTONES_KEY = "rides.tombstones";
 const FEED_KEY = "rides.feedPosition";
 
@@ -68,12 +78,62 @@ const uploadOnly = (
   }),
 });
 
+interface Refusal {
+  readonly id: string;
+  readonly reason: string;
+  readonly lineCount: number;
+}
+
 export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
+  const loadRefusals = async (): Promise<Map<string, Refusal>> => {
+    const found = new Map<string, Refusal>();
+    for (const e of await options.device.outbox.load(REFUSED_KEY)) {
+      try {
+        const parsed: unknown = JSON.parse(e.id);
+        if (
+          Array.isArray(parsed) &&
+          typeof parsed[0] === "string" &&
+          typeof parsed[1] === "string"
+        )
+          found.set(parsed[0], {
+            id: parsed[0],
+            reason: parsed[1],
+            lineCount: e.failures,
+          });
+      } catch {}
+    }
+    return found;
+  };
+  const saveRefusals = (all: Map<string, Refusal>) =>
+    options.device.outbox.save(
+      REFUSED_KEY,
+      [...all.values()].map((r) => ({
+        id: JSON.stringify([r.id, r.reason]),
+        failures: r.lineCount,
+        lastTriedAt: 0,
+      })),
+    );
+  let refusals = new Map<string, Refusal>();
+  const lineCounts = new Map<string, number>();
   const engine = createDataEngine(
     rideKind,
     options.device,
     options.records
-      ? uploadOnly(recordsRideAdapter(options.records))
+      ? uploadOnly(
+          recordsRideAdapter(options.records, undefined, {
+            skip: (ride) => {
+              const r = refusals.get(ride.id);
+              return r !== undefined && r.lineCount === ride.lines.length;
+            },
+            refused: (id, reason) => {
+              refusals.set(id, {
+                id,
+                reason,
+                lineCount: lineCounts.get(id) ?? 0,
+              });
+            },
+          }),
+        )
       : options.server && rideServerAdapter(options.server),
     options.engine,
   );
@@ -115,6 +175,18 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       ...waiting,
       { id, failures: 0, lastTriedAt: 0 },
     ]);
+  };
+  const state = async (id: string): Promise<RideSyncState> => {
+    const refused = (await loadRefusals()).get(id);
+    if (refused && refused.lineCount === (await options.files.read(id)).length)
+      return { kind: "refused", reason: refused.reason };
+    if (await engine.isConfirmed(id)) return { kind: "saved" };
+    const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
+      (e) => e.id === id,
+    );
+    if (uploaded) return { kind: "saved" };
+    if (options.signedIn && !options.signedIn()) return { kind: "notSignedIn" };
+    return { kind: "waiting" };
   };
   const tombstone = async (ids: readonly string[]): Promise<void> => {
     const held = await options.device.outbox.load(TOMBSTONES_KEY);
@@ -173,6 +245,11 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     },
     async sync() {
       await learnDeletions();
+      refusals = await loadRefusals();
+      for (const id of await options.files.ids())
+        lineCounts.set(id, (await options.files.read(id)).length);
+      for (const [id, r] of refusals)
+        if (lineCounts.get(id) !== r.lineCount) refusals.delete(id);
       const confirmedBefore = new Set(
         (await options.device.outbox.load(UPLOADED_KEY)).map((e) => e.id),
       );
@@ -242,6 +319,10 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       for (const id of await options.files.ids()) {
         const lines = await options.files.read(id);
         if (lines.length === 0 || uploaded.get(id) === lines.length) continue;
+        if (refusals.has(id)) {
+          waiting.delete(id);
+          continue;
+        }
         if (!uploaded.has(id) && (await engine.isConfirmed(id))) {
           uploaded.set(id, lines.length);
           waiting.delete(id);
@@ -253,6 +334,8 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       }
       await remember();
       await engine.sync();
+      for (const id of refusals.keys()) waiting.delete(id);
+      await saveRefusals(refusals);
       const held = new Set(await options.files.ids());
       const missing = (await engine.list()).filter(
         (r) => !r.summary && held.has(r.id),
@@ -286,5 +369,16 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       await resend();
     },
     reachedAccount: (id) => engine.isConfirmed(id),
+    state,
+    async retry(id) {
+      const held = await loadRefusals();
+      held.delete(id);
+      await saveRefusals(held);
+      refusals = held;
+      if (options.signedIn && !options.signedIn()) return state(id);
+      await finish(id);
+      await this.sync();
+      return state(id);
+    },
   };
 };

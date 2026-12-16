@@ -14,7 +14,9 @@ export interface RecordsRideClient {
   }>;
   list(): Promise<readonly RideRecordInfo[]>;
   download?(id: string): Promise<readonly string[] | null>;
-  upload(ride: RideUpload): Promise<number | null>;
+  upload(
+    ride: RideUpload,
+  ): Promise<number | null | { readonly refused: string }>;
   remove(id: string): Promise<void>;
 }
 
@@ -26,6 +28,10 @@ export interface SyncPosition {
 export const recordsRideAdapter = (
   client: RecordsRideClient,
   position?: SyncPosition,
+  refusals?: {
+    readonly skip: (ride: RideUpload) => boolean;
+    readonly refused: (id: string, reason: string) => void;
+  },
 ): ServerAdapter<RideUpload> => {
   const held = new Map<string, { version: number; ride: RideUpload }>();
   let kept: number | null = null;
@@ -72,11 +78,20 @@ export const recordsRideAdapter = (
       };
     },
     async push(_kind, rides) {
+      const refused: string[] = [];
       for (const ride of rides) {
         if (ride.lines.length === 0) continue;
+        if (refusals?.skip(ride)) {
+          refused.push(ride.id);
+          continue;
+        }
         const version = await client.upload(ride);
-        if (version !== null) held.set(ride.id, { version, ride });
+        if (typeof version === "object" && version !== null) {
+          refusals?.refused(ride.id, version.refused);
+          refused.push(ride.id);
+        } else if (version !== null) held.set(ride.id, { version, ride });
       }
+      return { refused };
     },
     async delete(_kind, id) {
       held.delete(id);

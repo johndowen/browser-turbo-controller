@@ -56,6 +56,8 @@ const field = (body: unknown, key: string): unknown =>
     ? Object.entries(body).find(([k]) => k === key)?.[1]
     : undefined;
 
+const REFUSED_FALLBACK = "The server would not accept this Ride.";
+
 export const httpRecordsClient = (
   token: string,
   fetcher: typeof fetch = fetch,
@@ -92,7 +94,15 @@ export const httpRecordsClient = (
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(ride),
       });
-      if (response.status === 422 || response.status === 400) return null;
+      if (response.status === 422 || response.status === 400) {
+        const reason = field(await response.json().catch(() => null), "error");
+        return {
+          refused:
+            typeof reason === "string" && reason !== ""
+              ? reason
+              : REFUSED_FALLBACK,
+        };
+      }
       if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
       const version = field(await response.json(), "version");
       return typeof version === "number" ? version : null;
