@@ -45,12 +45,12 @@ const runsInZones = (
   for (const s of samples) {
     if (s.ts - previous > MAX_STEP_MS) current = null;
     previous = s.ts;
-    const inZone =
-      s.power !== null &&
-      s.heartRate !== null &&
-      s.power > 0 &&
-      zones.includes(zoneOf((s.power / ftp) * 100));
-    if (!inZone || s.power === null || s.heartRate === null) {
+    if (
+      s.power === null ||
+      s.heartRate === null ||
+      s.power <= 0 ||
+      !zones.includes(zoneOf((s.power / ftp) * 100))
+    ) {
       current = null;
       continue;
     }
