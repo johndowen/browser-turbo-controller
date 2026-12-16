@@ -180,8 +180,10 @@ const statusOf = async (
         id: r.id,
         complete:
           r.drift?.efforts !== undefined &&
-          r.drift.durability !== undefined &&
+          (r.drift.durability !== undefined || r.drift.samples.length === 0) &&
           r.complete === true,
+        ftp: r.drift?.ftp ?? null,
+        effortsFtp: r.drift?.effortsFtp ?? null,
         noRecording: r.noRecording === true || r.lines?.length === 0,
         hasBests: r.bests.some((b) => b !== null),
       }));
