@@ -1,19 +1,38 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { handshakePlugin } from "./handshakePlugin.js";
 import { serviceWorkerPlugin } from "./pwa.js";
 
-function commitSha(): string {
-  const env = process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
-  if (env) return env;
+function gitHead(): string | undefined {
   try {
     return execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
   } catch {
-    return "unknown";
+    return undefined;
   }
+}
+
+function commitSha(): string {
+  const env = process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
+  return env || gitHead() || "unknown";
+}
+
+function versionPlugin() {
+  let outDir = "";
+  return {
+    name: "version-json",
+    apply: "build",
+    configResolved(config: { root: string; build: { outDir: string } }) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const commit = gitHead() ?? commitSha();
+      writeFileSync(join(outDir, "version.json"), JSON.stringify({ commit }));
+    },
+  };
 }
 
 function devServer() {
@@ -44,7 +63,7 @@ export default defineConfig({
     },
   },
   server: devServer(),
-  plugins: [react(), serviceWorkerPlugin(), handshakePlugin()],
+  plugins: [react(), serviceWorkerPlugin(), versionPlugin(), handshakePlugin()],
   test: {
     testTimeout: 30_000,
     coverage: {
