@@ -161,25 +161,18 @@ const installDom = () => {
   });
 };
 
-let refusedBody = "";
 let upload: { status: number; body: unknown } = { status: 200, body: {} };
 beforeEach(() => {
   installDom();
   Object.assign(globalThis, { indexedDB: new IDBFactory() });
-  vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_1447");
+  vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_1451");
   onlineManager.setOnline(true);
-  refusedBody = "";
   upload = { status: 200, body: { ok: true, version: 1 } };
   const kept: unknown[] = [];
   vi.stubGlobal(
     "fetch",
     async (_url: unknown, init?: { method?: string; body?: unknown }) => {
       if (init?.method === "PUT") {
-        if (refusedBody && String(init.body).includes(refusedBody))
-          return new Response(
-            JSON.stringify({ error: "That time is in the future." }),
-            { status: 422 },
-          );
         if (upload.status === 200) kept.push(JSON.parse(String(init.body)));
         return new Response(JSON.stringify(upload.body), {
           status: upload.status,
@@ -288,13 +281,6 @@ const mount = async (client: AuthClient | null) => {
   });
   await settle();
   return { host, text: () => host.textContent };
-};
-
-const _refuse = () => {
-  upload = {
-    status: 422,
-    body: { error: "That time is in the future." },
-  };
 };
 
 const press = async (n: FakeNode) => {
