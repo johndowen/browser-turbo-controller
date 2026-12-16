@@ -577,3 +577,30 @@ export const fetchIncompleteCount = async (
       : Number.NaN;
   return Number.isFinite(n) ? n : null;
 };
+
+export interface AccountDurabilityRide {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly decoupling: number | null;
+  readonly threshold: {
+    readonly reps: number;
+    readonly minutes: number;
+    readonly watts: number;
+    readonly rise: number;
+  } | null;
+}
+
+export const fetchAccountDurability =
+  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
+  async (): Promise<readonly AccountDurabilityRide[] | null> => {
+    const t = await token();
+    if (!t) return null;
+    const response = await fetcher("/api/records-rides?durability=1", {
+      headers: { Authorization: `Bearer ${t}` },
+    });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    if (typeof body !== "object" || body === null || !("rides" in body))
+      return null;
+    return Array.isArray(body.rides) ? body.rides : null;
+  };

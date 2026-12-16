@@ -22,6 +22,7 @@ import { FitnessView } from "./FitnessView.js";
 import {
   fetchAccountBands,
   fetchAccountBests,
+  fetchAccountDurability,
   fetchAccountRide,
   fetchAccountRideBests,
   fetchStoredRide,
@@ -83,9 +84,15 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? fetchAccountBands(token) : undefined),
     [token, fill.version],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the figures again
+  const loadDurability = useMemo(
+    () => (token ? fetchAccountDurability(token) : undefined),
+    [token, fill.version],
+  );
   return (
     <FitnessView
       {...props}
+      loadDurability={loadDurability}
       loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
       loadRideBests={loadRideBests}

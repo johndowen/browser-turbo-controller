@@ -63,6 +63,11 @@ export {
   type SearchTimer,
 } from "./deviceSearch.js";
 export { type Devices, devices } from "./devices.js";
+export {
+  type Durability,
+  durabilityOf,
+  type ThresholdFigure,
+} from "./durability.js";
 export * from "./editHistory.js";
 export {
   CALORIES_ESTIMATE_NOTE,

@@ -397,6 +397,7 @@ export const neonRideResultsDb = (
     only?: string,
   ): Promise<RideResult[]> => {
     await ready;
+    const samplesKey = "samples";
     const withEfforts = parts?.drift === "efforts";
     const withDrift = parts?.drift !== false && !withEfforts;
     const rows = only
@@ -422,13 +423,13 @@ export const neonRideResultsDb = (
             'ftp', drift->'ftp',
             'efforts', drift->'efforts',
             'effortsFtp', drift->'effortsFtp',
-            'samples', case
+            'durability', drift->'durability',
+            ${samplesKey}::text, case
               when coalesce((drift->>'ftp')::double precision, 0) > 0
                 or drift->'effortsFtp' is not null
                 then '[]'::jsonb
-              else coalesce(drift->'samples', '[]'::jsonb) end)
+              else coalesce(drift->${samplesKey}::text, '[]'::jsonb) end)
           end as drift,
-          '[]'::jsonb as samples,
           power_bands, heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
@@ -455,13 +456,19 @@ export const neonRideResultsDb = (
     async listStatus(userId) {
       await ready;
       const rows = await sql`
-        select ride_id,
-          (drift is not null and drift ? 'efforts' and lines is not null) as complete,
-          coalesce(lines = '[]'::jsonb, false) as no_recording,
-          has_power,
-          drift->'ftp' as ftp,
-          drift->'effortsFtp' as efforts_ftp
-        from rider_ride_results where user_id = ${userId}`;
+        select ride_id, complete, no_recording, has_power, ftp, efforts_ftp
+        from (
+          select ride_id,
+            (drift->'efforts' is not null
+              and (drift->'durability' is not null
+                or coalesce(jsonb_array_length(drift->'samples'), 0) = 0)
+              and lines is not null) as complete,
+            coalesce(lines = '[]'::jsonb, false) as no_recording,
+            has_power,
+            drift->'ftp' as ftp,
+            drift->'effortsFtp' as efforts_ftp
+          from rider_ride_results where user_id = ${userId}
+        ) as status`;
       return rows.map((r) => ({
         id: String(r.ride_id),
         complete: Boolean(r.complete),

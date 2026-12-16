@@ -1,6 +1,8 @@
 import {
   BEST_DURATIONS,
   bestsOfLines,
+  type Durability,
+  durabilityOf,
   type Effort,
   findEfforts,
   foldRideFile,
@@ -43,6 +45,7 @@ export interface RideDrift {
   readonly samples: readonly DriftSample[];
   readonly efforts?: readonly Effort[];
   readonly effortsFtp?: number;
+  readonly durability?: Durability;
 }
 export interface RideResultStatus {
   readonly ftp?: number | null;
@@ -95,7 +98,12 @@ export const noPowerResult = (
   samples: [],
   powerBands: {},
   heartRateBands: {},
-  drift: { ftp: null, samples: [], efforts: [] },
+  drift: {
+    ftp: null,
+    samples: [],
+    efforts: [],
+    durability: { decoupling: null, threshold: null },
+  },
 });
 
 const effortsAtFtp = (
@@ -154,6 +162,7 @@ export function resultsOfLines(
       ftp: folded?.ftp ?? null,
       samples: driftSamples,
       efforts: effortsAtFtp(driftSamples, folded?.ftp),
+      durability: durabilityOf(driftSamples, folded?.ftp),
     },
   };
 }
@@ -242,6 +251,7 @@ export const withAccountFtp = (
       ...drift,
       efforts: findEfforts(drift.samples, accountFtp),
       effortsFtp: accountFtp,
+      durability: durabilityOf(drift.samples, accountFtp),
     },
   };
 };
@@ -249,6 +259,7 @@ export const withAccountFtp = (
 export const withEfforts = (drift: RideDrift): RideDrift => ({
   ...drift,
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
+  durability: drift.durability ?? durabilityOf(drift.samples, drift.ftp),
 });
 
 const driftEfforts = (
@@ -280,5 +291,38 @@ export async function accountDrift(
         efforts: driftEfforts(drift, currentFtp),
       };
     }),
+  };
+}
+
+export interface AccountDurabilityRide {
+  readonly id: string;
+  readonly startedAt: number;
+  readonly decoupling: number | null;
+  readonly threshold: Durability["threshold"];
+}
+
+export async function accountDurability(
+  db: RideResultsDb,
+  userId: string,
+): Promise<{ rides: AccountDurabilityRide[] }> {
+  const all = await db.listResults(userId, {
+    samples: false,
+    drift: "efforts",
+  });
+  return {
+    rides: all
+      .filter(
+        (r) =>
+          r.drift?.durability &&
+          (r.drift.durability.decoupling !== null ||
+            r.drift.durability.threshold !== null),
+      )
+      .sort((a, b) => b.startedAt - a.startedAt)
+      .map((r) => ({
+        id: r.id,
+        startedAt: r.startedAt,
+        decoupling: r.drift?.durability?.decoupling ?? null,
+        threshold: r.drift?.durability?.threshold ?? null,
+      })),
   };
 }

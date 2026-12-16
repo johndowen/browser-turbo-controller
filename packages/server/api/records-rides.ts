@@ -39,6 +39,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         bests: one(req.query.bests),
         bands: one(req.query.bands),
         drift: one(req.query.drift),
+        durability: one(req.query.durability),
         rideBests: one(req.query.rideBests),
         ride: one(req.query.ride),
         stored: one(req.query.stored),
