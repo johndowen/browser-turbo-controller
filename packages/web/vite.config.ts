@@ -1,20 +1,23 @@
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { handshakePlugin } from "./handshakePlugin.js";
 import { serviceWorkerPlugin } from "./pwa.js";
 
-function commitSha(): string {
-  const env = process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
-  if (env) return env;
+function gitHead(): string | undefined {
   try {
     return execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
   } catch {
-    return "unknown";
+    return undefined;
   }
+}
+
+function commitSha(): string {
+  const env = process.env.GITHUB_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
+  return env || gitHead() || "unknown";
 }
 
 function versionPlugin() {
@@ -23,15 +26,10 @@ function versionPlugin() {
     name: "version-json",
     apply: "build",
     configResolved(config: { root: string; build: { outDir: string } }) {
-      outDir = join(config.root, config.build.outDir);
+      outDir = resolve(config.root, config.build.outDir);
     },
     closeBundle() {
-      let commit: string;
-      try {
-        commit = execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
-      } catch {
-        commit = commitSha();
-      }
+      const commit = gitHead() ?? commitSha();
       writeFileSync(join(outDir, "version.json"), JSON.stringify({ commit }));
     },
   };
