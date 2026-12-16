@@ -4,9 +4,6 @@
 // biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative SVG, labelled by surrounding element; separate accessibility review
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 import {
-  type BandLimit,
-  bandLimits,
-  DECOUPLING_BANDS,
   dayReadout,
   FITNESS_RANGES,
   type FitnessDay,
@@ -31,7 +28,6 @@ import {
   type SettingValues,
   type StartingForm,
   stepDay,
-  storedEfforts,
   type TrainingBaseline,
   trainingCalendar,
   ZONES,
@@ -58,7 +54,7 @@ import {
 } from "./loadBaseline.js";
 import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
-import type { AccountDriftRide, AccountRideAnswer } from "./ridesSync.js";
+import type { AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
@@ -117,7 +113,6 @@ export function FitnessView({
   loadRide,
   loadAccountBests,
   loadRideBests,
-  loadDrift,
   loadAccountBands,
   fillPending = false,
   accountPlans,
@@ -132,7 +127,6 @@ export function FitnessView({
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
-  loadDrift?: (() => Promise<readonly AccountDriftRide[] | null>) | undefined;
   loadAccountBands?:
     | (() => Promise<readonly AccountBandRide[] | null>)
     | undefined;
@@ -157,7 +151,6 @@ export function FitnessView({
   const [accountBests, setAccountBests] = useState<AccountBestsAnswer | null>(
     null,
   );
-  const [limits, setLimits] = useState<readonly BandLimit[]>([]);
   const [rides, setRides] = useState<readonly RideSummary[]>([]);
   const [fetchedBaseline, setBaseline] = useState<TrainingBaseline | null>(
     null,
@@ -240,26 +233,6 @@ export function FitnessView({
             read: (id) => rideFiles.read(id),
             download: downloadRide,
           }).then(setBests, () => undefined);
-        const ftpNow = riderSettings(library, accountSettings ?? {}).ftp ?? 0;
-        if (signedIn && loadDrift)
-          loadDrift().then(
-            (d) =>
-              setLimits(
-                bandLimits(
-                  (d ?? []).map((r) => ({
-                    startedAt: r.startedAt,
-                    efforts: r.efforts,
-                  })),
-                  localDay(Date.now()),
-                ),
-              ),
-            () => undefined,
-          );
-        else
-          storedEfforts(rideFiles, rides, ftpNow).then(
-            (e) => setLimits(bandLimits(e, localDay(Date.now()))),
-            () => undefined,
-          );
         const tc = trainingCalendar({
           rides,
           plans: library.plans,
@@ -282,7 +255,6 @@ export function FitnessView({
     accountRides,
     loadAccountBests,
     loadRideBests,
-    loadDrift,
     accountZones,
   ]);
 
@@ -343,7 +315,6 @@ export function FitnessView({
         accountBests={signedIn && loadAccountBests ? accountBests : null}
         weakestFromAccount={signedIn && !!loadRideBests}
         fillPending={fillPending}
-        decouplingLimits={limits}
         baseline={baseline}
         rides={rides}
         weightKg={library.profileData.riderWeight}
@@ -433,7 +404,6 @@ export function FitnessBody({
   accountBests = null,
   weakestFromAccount = false,
   fillPending = false,
-  decouplingLimits = [],
   baseline = null,
   rides = [],
   weightKg,
@@ -453,7 +423,6 @@ export function FitnessBody({
   accountBests?: AccountBestsAnswer | null;
   weakestFromAccount?: boolean;
   fillPending?: boolean;
-  decouplingLimits?: readonly BandLimit[] | undefined;
   baseline?: TrainingBaseline | null;
   rides?: readonly RideSummary[];
   weightKg?: number | undefined;
@@ -537,7 +506,6 @@ export function FitnessBody({
             weightKg={weightKg}
             onOpenRide={onOpenRide}
           />
-          <DecouplingCard limits={decouplingLimits} />
           {baseline ? (
             <BaselineCard baseline={baseline} fillPending={fillPending} />
           ) : null}
@@ -956,44 +924,6 @@ function FitnessChart({
         </span>
       </figcaption>
     </figure>
-  );
-}
-
-const zoneName = (id: BandLimit["band"]): string => {
-  const name = ZONES.find((z) => z.id === id)?.name ?? id;
-  return `${name} (${id})`;
-};
-
-const heldFor = (seconds: number): string => {
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
-  if (s === 0) return `${m}m`;
-  if (m === 0) return `${s}s`;
-  return `${m}m${s}s`;
-};
-
-function DecouplingCard({ limits }: { limits: readonly BandLimit[] }) {
-  return (
-    <Card
-      as="section"
-      className="fitness-decoupling-panel"
-      aria-label="Hold before heart rate drifts"
-    >
-      <h2>Hold before heart rate drifts</h2>
-      <dl className="fitness-decoupling">
-        {DECOUPLING_BANDS.map((band) => {
-          const seconds = limits.find((l) => l.band === band)?.seconds ?? null;
-          return (
-            <div key={band}>
-              <dt>{zoneName(band)}</dt>
-              <dd>
-                {seconds === null ? "not enough data yet" : heldFor(seconds)}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-    </Card>
   );
 }
 

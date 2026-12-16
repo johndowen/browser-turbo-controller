@@ -5,7 +5,6 @@ import {
   createRidesModule,
   type DateRange,
   type DeviceStore,
-  type Effort,
   type FileImport,
   type FitFile,
   type IntervalsCredentials,
@@ -555,25 +554,3 @@ export const fetchIncompleteCount = async (
       : Number.NaN;
   return Number.isFinite(n) ? n : null;
 };
-
-export interface AccountDriftRide {
-  readonly id: string;
-  readonly startedAt: number;
-  readonly outdoor: boolean;
-  readonly efforts: readonly Effort[];
-}
-
-export const fetchAccountDrift =
-  (token: () => Promise<string | null>, fetcher: typeof fetch = fetch) =>
-  async (): Promise<readonly AccountDriftRide[] | null> => {
-    const t = await token();
-    if (!t) return null;
-    const response = await fetcher("/api/records-rides?drift=1", {
-      headers: { Authorization: `Bearer ${t}` },
-    });
-    if (!response.ok) return null;
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null || !("rides" in body))
-      return null;
-    return Array.isArray(body.rides) ? body.rides : null;
-  };
