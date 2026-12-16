@@ -4,9 +4,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import meHandler from "../../api/me.js";
 import recordsHandler from "../../api/records-rides.js";
 
-let answerFetch: typeof fetch = async () =>
+globalThis.fetch = async () =>
   Response.json({ rows: [], fields: [], command: "CREATE", rowCount: 0 });
-globalThis.fetch = (input, init) => answerFetch(input, init);
 
 const worker = (await import("./worker.js").catch(() => undefined))?.default;
 
@@ -37,7 +36,7 @@ const call = async (path: string, env: Env, init?: RequestInit) => {
 };
 
 const vercel = async (
-  handler: Entry,
+  handler: (q: VercelRequest, s: VercelResponse) => Promise<void>,
   query: Record<string, string>,
   method = "GET",
   body?: unknown,
@@ -227,7 +226,7 @@ const neonWorld = async () => {
       .toString("base64url");
     return `${head}.${body}.${sig}`;
   };
-  answerFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     if (url.includes("clerk")) return Response.json({ keys: [jwk] });
     const body = JSON.parse(String(init?.body));
