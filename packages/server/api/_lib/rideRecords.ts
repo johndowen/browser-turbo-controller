@@ -6,6 +6,7 @@ import {
   accountBands,
   accountBests,
   accountDrift,
+  accountDurability,
   accountRideBests,
   noPowerResult,
   type RideResult,
@@ -177,7 +178,10 @@ const statusOf = async (
     ? results.listStatus(userId)
     : (await results.listResults(userId)).map((r) => ({
         id: r.id,
-        complete: r.drift?.efforts !== undefined && r.complete === true,
+        complete:
+          r.drift?.efforts !== undefined &&
+          r.drift.durability !== undefined &&
+          r.complete === true,
         noRecording: r.noRecording === true || r.lines?.length === 0,
         hasBests: r.bests.some((b) => b !== null),
       }));
@@ -241,6 +245,7 @@ export async function handleRideRecords(
       bests?: string;
       bands?: string;
       drift?: string;
+      durability?: string;
       rideBests?: string;
       ride?: string;
       stored?: string;
@@ -382,6 +387,13 @@ export async function handleRideRecords(
           userId,
           await currentFtp(deps.settings, userId),
         ),
+      };
+    }
+    if (request.method === "GET" && request.query.durability !== undefined) {
+      if (!deps.results) return { status: 404, body: { error: "Not found." } };
+      return {
+        status: 200,
+        body: await accountDurability(deps.results, userId),
       };
     }
     if (request.method === "GET" && request.query.bands !== undefined) {

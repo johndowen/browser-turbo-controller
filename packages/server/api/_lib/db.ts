@@ -422,6 +422,7 @@ export const neonRideResultsDb = (
             'ftp', drift->'ftp',
             'efforts', drift->'efforts',
             'effortsFtp', drift->'effortsFtp',
+            'durability', drift->'durability',
             'samples', case
               when coalesce((drift->>'ftp')::double precision, 0) > 0
                 or drift->'effortsFtp' is not null
@@ -456,7 +457,7 @@ export const neonRideResultsDb = (
       await ready;
       const rows = await sql`
         select ride_id,
-          (drift is not null and drift ? 'efforts' and lines is not null) as complete,
+          (drift is not null and drift ? 'efforts' and drift ? 'durability' and lines is not null) as complete,
           coalesce(lines = '[]'::jsonb, false) as no_recording,
           has_power,
           drift->'ftp' as ftp,

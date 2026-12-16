@@ -36,6 +36,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AccountBestsAnswer } from "./accountBests.js";
 import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
+import { DurabilityCard } from "./DurabilityCard.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
 import { dateTicks, gridValues } from "./fitnessAxis.js";
 import { formatDuration } from "./format.js";
@@ -54,7 +55,7 @@ import {
 } from "./loadBaseline.js";
 import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
-import type { AccountRideAnswer } from "./ridesSync.js";
+import type { AccountDurabilityRide, AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
@@ -114,6 +115,7 @@ export function FitnessView({
   loadAccountBests,
   loadRideBests,
   loadAccountBands,
+  loadDurability,
   fillPending = false,
   accountPlans,
   initialRange,
@@ -129,6 +131,9 @@ export function FitnessView({
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   loadAccountBands?:
     | (() => Promise<readonly AccountBandRide[] | null>)
+    | undefined;
+  loadDurability?:
+    | (() => Promise<readonly AccountDurabilityRide[] | null>)
     | undefined;
   fillPending?: boolean;
   accountSettings?: SettingValues | undefined;
@@ -158,6 +163,13 @@ export function FitnessView({
   const [bandResults, setBandResults] = useState<
     readonly AccountBandRide[] | null
   >(null);
+  const [durability, setDurability] = useState<
+    readonly AccountDurabilityRide[] | null
+  >(null);
+  useEffect(() => {
+    if (signedIn && loadDurability)
+      loadDurability().then(setDurability, () => undefined);
+  }, [signedIn, loadDurability, refreshKey]);
   const accountZones = signedIn && !!loadAccountBands;
   const ftp = riderSettings(library, accountSettings ?? {}).ftp ?? null;
   const baseline = useMemo(() => {
@@ -322,6 +334,9 @@ export function FitnessView({
         advice={advice}
         onOpenWorkout={onOpenWorkout}
       />
+      {signedIn && durability ? (
+        <DurabilityCard rides={durability} now={Date.now()} />
+      ) : null}
       <FtpGoalCard
         ftp={riderSettings(library, accountSettings ?? {}).ftp ?? null}
         baseline={baseline}
