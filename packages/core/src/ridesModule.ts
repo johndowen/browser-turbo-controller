@@ -224,7 +224,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         ]);
     } catch {}
   };
-  return {
+  const module: RidesModule = {
     list: () => engine.list(),
     isDeleted,
     open: (id) => engine.open(id),
@@ -388,8 +388,9 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       refusals = held;
       if (options.signedIn && !options.signedIn()) return state(id);
       await finish(id);
-      await this.sync();
+      await module.sync();
       return state(id);
     },
   };
+  return module;
 };

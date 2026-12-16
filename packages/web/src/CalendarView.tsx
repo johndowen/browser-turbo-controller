@@ -36,7 +36,7 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory, syncChipText } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import type { AccountRideAnswer } from "./ridesSync.js";
+import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -67,6 +67,7 @@ export function CalendarView({
   accountRange,
   waitingIds,
   syncStates,
+  canRetry,
   uploadTimes,
   downloadRide,
   loadRide,
@@ -92,6 +93,7 @@ export function CalendarView({
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
+  canRetry?: boolean | undefined;
   uploadTimes?: ReadonlyMap<string, number> | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
@@ -448,6 +450,10 @@ export function CalendarView({
                               r,
                               () => void show(r.id),
                               () => void remove(r),
+                              canRetry &&
+                                syncStates?.get(r.id)?.kind === "refused"
+                                ? () => void retryRideThroughRides(r.id)
+                                : undefined,
                             );
                             return (
                               <RideMenu
