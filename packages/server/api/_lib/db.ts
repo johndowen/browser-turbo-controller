@@ -460,7 +460,7 @@ export const neonRideResultsDb = (
         from (
           select ride_id,
             (drift->'efforts' is not null
-              and (drift->'durability' is not null
+              and (coalesce(jsonb_exists(drift->'durability', 'ftp'), false)
                 or coalesce(jsonb_array_length(drift->'samples'), 0) = 0)
               and lines is not null) as complete,
             coalesce(lines = '[]'::jsonb, false) as no_recording,

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { PGlite } from "@electric-sql/pglite";
 import {
+  type Durability,
   durabilityOf,
   foldRideFile,
   memoryRideFileStore,
@@ -328,4 +329,70 @@ test("1455-S4 without listStatus the same Rides are counted", async () => {
     },
   );
   assert.deepEqual(r.body, { incomplete: 1 });
+});
+
+test("1460-S4 a stored durability without its FTP is filled again", async () => {
+  accountFtp = 250;
+  const w = world();
+  const lines = await hard("r1", 250, 20);
+  const bare = noFtp(lines);
+  await seedOne(w, "r1", NOW - 4000, lines, 1);
+  await w.db.putRecord("u1", {
+    seq: 2,
+    id: "r2",
+    startedAt: NOW - 3000,
+    durationSeconds: 1200,
+    load: 10,
+    source: "recorded",
+    name: "r2",
+    summary: null,
+    version: 1,
+    deleted: false,
+    pointer: "u1/r2",
+  });
+  await seedOne(w, "r3", NOW - 2000, bare, 3);
+  await seedOne(w, "r4", NOW - 1000, lines, 4);
+  const old = (id: string, source: readonly string[]): RideResult => {
+    const r = resultsOfLines(id, NOW, source);
+    const d = r.drift ?? { ftp: null, samples: [] };
+    const { ftp: _f, ...rest } = d.durability ?? {
+      ftp: null,
+      decoupling: null,
+      threshold: null,
+    };
+    const withoutFtp: Durability = JSON.parse(JSON.stringify(rest));
+    return { ...r, drift: { ...d, effortsFtp: 250, durability: withoutFtp } };
+  };
+  await w.results.putResult("u1", old("r1", lines));
+  const r2 = old("r2", lines);
+  await w.results.putResult("u1", { ...r2, lines: [] });
+  const r3 = old("r3", bare);
+  await w.results.putResult("u1", {
+    ...r3,
+    drift: {
+      ...(r3.drift ?? { ftp: null, samples: [] }),
+      durability: { ftp: null, decoupling: null, threshold: null },
+    },
+  });
+  await w.results.putResult("u1", {
+    ...noPowerResult("r4", NOW, false, ["x"]),
+    complete: true,
+    lines: ["x"],
+    drift: { ftp: 250, samples: [], efforts: [] },
+  });
+  const { listStatus: _l, ...noStatus } = w.results;
+  const fallback: World = { ...w, results: noStatus };
+  assert.deepEqual(await incomplete(fallback), { incomplete: 2 });
+  assert.deepEqual(await incomplete(w), { incomplete: 2 });
+  await fillAll(w);
+  const stored = async (id: string) =>
+    (
+      await w.sql`select drift->'durability' as d from rider_ride_results
+        where user_id = 'u1' and ride_id = ${id}`
+    )[0]?.d;
+  const expected = durabilityOf(foldRideFile(lines).samples, 250);
+  assert.equal(expected.ftp, 250);
+  assert.deepEqual(await stored("r1"), expected);
+  assert.deepEqual(await stored("r2"), expected);
+  assert.deepEqual(await incomplete(w), { incomplete: 0 });
 });

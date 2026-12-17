@@ -14,13 +14,14 @@ export interface ThresholdFigure {
 }
 
 export interface Durability {
+  readonly ftp: number | null;
   readonly decoupling: number | null;
   readonly threshold: ThresholdFigure | null;
 }
 
 interface Run {
-  readonly power: number[];
-  readonly heartRate: number[];
+  readonly power: (number | null)[];
+  readonly heartRate: (number | null)[];
 }
 
 const MAX_STEP_MS = 1500;
@@ -30,9 +31,12 @@ const MIN_REP_SECONDS = 180;
 const LAST_SECONDS = 120;
 const STEADY_SPREAD = 0.1;
 const REP_SPREAD = 0.05;
+const BRIDGE_SECONDS = 60;
 
-const mean = (v: readonly number[]): number =>
-  v.reduce((a, b) => a + b, 0) / (v.length || 1);
+const mean = (all: readonly (number | null)[]): number => {
+  const v = all.filter((x): x is number => x !== null);
+  return v.reduce((a, b) => a + b, 0) / (v.length || 1);
+};
 
 const runsInZones = (
   samples: readonly DurabilitySample[],
@@ -41,27 +45,40 @@ const runsInZones = (
 ): Run[] => {
   const out: Run[] = [];
   let current: Run | null = null;
+  let pending: DurabilitySample[] = [];
   let previous = Number.NEGATIVE_INFINITY;
   for (const s of samples) {
-    if (s.ts - previous > MAX_STEP_MS) current = null;
-    previous = s.ts;
-    if (
-      s.power === null ||
-      s.heartRate === null ||
-      s.power <= 0 ||
-      !zones.includes(zoneOf((s.power / ftp) * 100))
-    ) {
+    if (s.ts - previous > MAX_STEP_MS) {
       current = null;
+      pending = [];
+    }
+    previous = s.ts;
+    const inZone =
+      s.power !== null &&
+      s.heartRate !== null &&
+      s.power > 0 &&
+      zones.includes(zoneOf((s.power / ftp) * 100));
+    if (!inZone) {
+      if (current) {
+        pending.push(s);
+        if (pending.length >= BRIDGE_SECONDS) {
+          current = null;
+          pending = [];
+        }
+      }
       continue;
     }
     if (!current) {
       current = { power: [], heartRate: [] };
       out.push(current);
     }
-    current.power.push(s.power);
-    current.heartRate.push(s.heartRate);
+    for (const d of [...pending, s]) {
+      current.power.push(d.power);
+      current.heartRate.push(d.heartRate);
+    }
+    pending = [];
   }
-  return out;
+  return out.filter((r) => zones.includes(zoneOf((mean(r.power) / ftp) * 100)));
 };
 
 const steadyDecoupling = (run: Run): number | null => {
@@ -115,12 +132,14 @@ export function durabilityOf(
   samples: readonly DurabilitySample[],
   ftp: number | null | undefined,
 ): Durability {
-  if (ftp == null || ftp <= 0) return { decoupling: null, threshold: null };
+  if (ftp == null || ftp <= 0)
+    return { ftp: null, decoupling: null, threshold: null };
   const figures = runsInZones(samples, ftp, [1, 2])
     .sort((a, b) => b.power.length - a.power.length)
     .map(steadyDecoupling)
     .filter((v): v is number => v !== null);
   return {
+    ftp,
     decoupling: figures[0] ?? null,
     threshold: thresholdFigure(samples, ftp),
   };
