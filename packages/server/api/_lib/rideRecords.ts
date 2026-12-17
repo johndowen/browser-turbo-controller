@@ -180,7 +180,9 @@ const statusOf = async (
         id: r.id,
         complete:
           r.drift?.efforts !== undefined &&
-          (r.drift.durability !== undefined || r.drift.samples.length === 0) &&
+          (r.drift.durability !== undefined
+            ? "ftp" in r.drift.durability
+            : r.drift.samples.length === 0) &&
           r.complete === true,
         ftp: r.drift?.ftp ?? null,
         effortsFtp: r.drift?.effortsFtp ?? null,
@@ -490,7 +492,10 @@ export async function handleRideRecords(
                 ...held,
                 lines: [],
                 complete: true,
-                drift: withEfforts(held.drift ?? { ftp: null, samples: [] }),
+                drift: withEfforts(
+                  held.drift ?? { ftp: null, samples: [] },
+                  accountFtp,
+                ),
               };
           }
           await deps.results.putResult(userId, result);

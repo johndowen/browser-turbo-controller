@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 type Samples = readonly { ts: number; power: number; heartRate: number }[];
-const core: { durabilityOf?: (s: Samples, ftp: number) => unknown } =
+const core: { durabilityOf?: (s: Samples, ftp: number | null) => unknown } =
   await import("./index.js");
 const durabilityOf = (s: Samples, ftp: number) => {
   const found = core.durabilityOf?.(s, ftp);
@@ -105,5 +105,99 @@ describe("1444-S4 no figure in Z5 and Z6", () => {
         decoupling: null,
         threshold: null,
       });
+  });
+});
+
+type Pt = { ts: number; power: number; heartRate: number };
+const build = (secs: readonly (readonly [number, number, number])[]): Pt[] => {
+  const out: Pt[] = [];
+  for (const [n, power, heartRate] of secs)
+    for (let i = 0; i < n; i++)
+      out.push({ ts: out.length * 1000, power, heartRate });
+  return out;
+};
+interface Found {
+  ftp?: number | null;
+  decoupling?: number | null;
+  threshold?: { reps: number; minutes: number } | null;
+}
+const full = (s: Pt[], ftp: number | null): Found => {
+  const found: unknown = core.durabilityOf?.(s, ftp);
+  return found instanceof Object ? found : {};
+};
+const rep = (): Pt[] =>
+  Array.from({ length: 480 }, (_, i) => ({
+    ts: 0,
+    power: i % 15 === 7 ? 230 : 270,
+    heartRate: 160,
+  }));
+const join = (parts: readonly (readonly Pt[])[]): Pt[] =>
+  parts.flat().map((s, i) => ({ ...s, ts: i * 1000 }));
+
+describe("1460-S1 threshold reps bridged over brief dips", () => {
+  it("1460-S1 finds 3 reps of 8 minutes", () => {
+    const gap = build([[180, 140, 130]]);
+    const samples = join([
+      build([[600, 150, 120]]),
+      rep(),
+      gap,
+      rep(),
+      gap,
+      rep(),
+    ]);
+    const found = full(samples, FTP);
+    expect(found.threshold?.reps).toBe(3);
+    expect(found.threshold?.minutes).toBe(8);
+  });
+});
+
+describe("1460-S2 decoupling through brief dips", () => {
+  it("1460-S2 is 0 with dips below Z2", () => {
+    const samples = Array.from({ length: 3600 }, (_, i) => ({
+      ts: i * 1000,
+      power: i % 20 === 5 ? 140 : 190,
+      heartRate: 130,
+    }));
+    expect(durabilityOf(samples, FTP).decoupling).toBe(0);
+  });
+});
+
+describe("1460-S3 breaks, joined means and the ftp key", () => {
+  it("1460-S3 keeps the rules of a break, a zone and no FTP", () => {
+    const a = full(
+      join([
+        build([[480, 275, 150]]),
+        build([[120, 140, 120]]),
+        build([[480, 275, 155]]),
+      ]),
+      FTP,
+    );
+    expect(a.threshold?.reps).toBe(2);
+    expect(a.ftp).toBe(FTP);
+    const block = Array.from({ length: 600 }, (_, i) => ({
+      ts: 0,
+      power: i % 20 === 9 ? 270 : 230,
+      heartRate: 140,
+    }));
+    const b = full(join([block, build([[240, 140, 120]]), block]), FTP);
+    expect(b.threshold).toBeNull();
+    expect(b.ftp).toBe(FTP);
+    const one = build([[600, 275, 150]]);
+    for (const none of [null, 0])
+      expect(full(one, none)).toEqual({
+        ftp: null,
+        decoupling: null,
+        threshold: null,
+      });
+    const t =
+      full(
+        join([
+          build([[480, 275, 150]]),
+          build([[120, 140, 120]]),
+          build([[480, 275, 155]]),
+        ]),
+        FTP,
+      ).threshold ?? {};
+    expect(Object.keys(t).sort()).toEqual(["minutes", "reps", "rise", "watts"]);
   });
 });

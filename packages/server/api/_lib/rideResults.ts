@@ -102,7 +102,7 @@ export const noPowerResult = (
     ftp: null,
     samples: [],
     efforts: [],
-    durability: { decoupling: null, threshold: null },
+    durability: { ftp: null, decoupling: null, threshold: null },
   },
 });
 
@@ -256,10 +256,16 @@ export const withAccountFtp = (
   };
 };
 
-export const withEfforts = (drift: RideDrift): RideDrift => ({
+export const withEfforts = (drift: RideDrift, accountFtp = 0): RideDrift => ({
   ...drift,
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
-  durability: drift.durability ?? durabilityOf(drift.samples, drift.ftp),
+  durability:
+    drift.durability && "ftp" in drift.durability
+      ? drift.durability
+      : durabilityOf(
+          drift.samples,
+          drift.ftp != null && drift.ftp > 0 ? drift.ftp : accountFtp,
+        ),
 });
 
 const driftEfforts = (
