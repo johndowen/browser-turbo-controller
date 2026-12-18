@@ -7,7 +7,6 @@ import {
   importedServerId,
   isOutdoorRideId,
   type Library,
-  listRides,
   localDay,
   type RideBests,
   type RideFileStore,
@@ -47,7 +46,12 @@ import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
-import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
+import {
+  type RideCommands,
+  rideCommandsFrom,
+  type WaitingRides,
+  waitingRidesFrom,
+} from "./waitingRides.js";
 import "./calendar.css";
 import type { RideSyncState } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
@@ -60,6 +64,8 @@ const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
 export function CalendarView({
   rideFiles,
+  waiting: waitingProp,
+  commands: commandsProp,
   library,
   refreshKey,
   startingForm,
@@ -86,6 +92,8 @@ export function CalendarView({
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
   rideFiles: RideFileStore;
+  waiting?: WaitingRides | undefined;
+  commands?: RideCommands | undefined;
   library: Library;
   refreshKey: unknown;
   startingForm: StartingForm | null;
@@ -154,6 +162,14 @@ export function CalendarView({
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
 
+  const waiting = useMemo(
+    () => waitingProp ?? waitingRidesFrom(rideFiles),
+    [waitingProp, rideFiles],
+  );
+  const commands = useMemo(
+    () => commandsProp ?? rideCommandsFrom(rideFiles),
+    [commandsProp, rideFiles],
+  );
   const account = useContext(AccountContext);
   const statuses = useSyncExternalStore(
     subscribeSyncStatus,
@@ -163,10 +179,8 @@ export function CalendarView({
   const syncState = calendarSyncState(statuses);
   const syncedAt = syncState.phase === "synced" ? syncState.at : 0;
   useEffect(() => {
-    listRides(rideFiles).then(setRides, (e: unknown) =>
-      setError(shownError(e)),
-    );
-  }, [rideFiles, refreshKey, version, syncedAt]);
+    waiting.list().then(setRides, (e: unknown) => setError(shownError(e)));
+  }, [waiting, refreshKey, version, syncedAt]);
 
   const justFinishedShown =
     justFinishedId !== undefined && rides?.some((r) => r.id === justFinishedId);
@@ -178,8 +192,6 @@ export function CalendarView({
   }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
-  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
-  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
   const actionsFor = useRideActions(waiting, library, setError, downloadRide);
   const show = async (id: string) => {
     try {
@@ -212,7 +224,7 @@ export function CalendarView({
       <OutdoorRidePanel
         id={open.id}
         analysis={open.analysis}
-        rideFiles={rideFiles}
+        commands={commands}
         library={library}
         onChanged={() => {
           void show(open.id);
@@ -430,7 +442,7 @@ export function CalendarView({
                                 setPlanDate(d.date);
                                 setPlanKey((k) => k + 1);
                               }}
-                              rideFiles={rideFiles}
+                              commands={commands}
                               library={library}
                               onImported={() => setVersion((v) => v + 1)}
                               onError={(m) => setError(m)}
