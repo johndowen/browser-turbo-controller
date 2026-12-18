@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessBody } from "./FitnessView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const fit = await import("./accountFitness.js").catch(() => undefined);
 const cal = await import("./calendarRange.js").catch(() => undefined);
@@ -56,7 +57,8 @@ it("1093-S2 the Calendar header for 30 Nov – 6 Dec shows the account's time, d
   );
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

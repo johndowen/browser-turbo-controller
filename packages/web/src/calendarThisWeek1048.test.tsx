@@ -9,6 +9,7 @@ import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { dayLabel } from "./format.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const today = "2030-01-09";
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -33,7 +34,8 @@ const earlier: RideSummary = {
 const calendar = (narrow: boolean) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

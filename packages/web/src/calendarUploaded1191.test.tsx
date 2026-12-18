@@ -1,3 +1,4 @@
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import "fake-indexeddb/auto";
 import {
   onlineManager,
@@ -314,7 +315,8 @@ const mount = async (
       root.render(
         <QueryClientProvider client={client}>
           <AccountCalendar
-            rideFiles={store}
+            waiting={waitingRidesFrom(store)}
+            commands={rideCommandsFrom(store)}
             library={library}
             refreshKey={refreshKey}
             startingForm={null}
@@ -722,7 +724,8 @@ it("1191-S21 CalendarView shows Waiting to upload for a waiting local Ride the r
   const library = await Library.open(memoryLibraryStore(), () => "id");
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

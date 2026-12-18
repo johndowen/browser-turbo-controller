@@ -8,8 +8,9 @@ import {
 } from "@turbo/core";
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 vi.mock("uplot", () => ({
   default: class {
@@ -17,8 +18,6 @@ vi.mock("uplot", () => ({
     setSize() {}
   },
 }));
-
-import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const BASE = Math.round(
@@ -366,7 +365,7 @@ const setup = async (rideStore: RideFileStore) => {
   installDom();
   const lib = await Library.open(memoryLibraryStore(), () => "id");
   await lib.setFtp(250);
-  const { calls, store } = spyStore();
+  const { calls } = spyStore();
   const real = rideCommandsFrom(rideStore);
   const log: Record<string, unknown[][]> = {
     importFit: [],
@@ -395,7 +394,6 @@ const setup = async (rideStore: RideFileStore) => {
   };
   const m = await mount(
     <CalendarView
-      rideFiles={store}
       waiting={waitingRidesFrom(rideStore)}
       commands={commands}
       library={lib}
@@ -448,4 +446,35 @@ it("1467-S3 an Outdoor Ride's Load and delete go through commands", async () => 
   expect(log.deleteOutdoorRide).toEqual([[id]]);
   expect(m.text()).toContain("Weeks");
   expect(calls.n).toBe(0);
+});
+
+describe("1468-S1 the Calendar takes no Ride File store", () => {
+  it("1468-S1 no Calendar file names rideFiles or RideFileStore, and App passes waiting and commands", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = (f: string) =>
+      readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+    for (const f of [
+      "CalendarView.tsx",
+      "AccountCalendar.tsx",
+      "DayMenu.tsx",
+      "OutdoorRidePanel.tsx",
+      "RideHistory.tsx",
+    ]) {
+      expect(src(f)).not.toMatch(/rideFiles|RideFileStore/);
+    }
+    const app = src("App.tsx");
+    const el = app.slice(app.indexOf("<AccountCalendar"));
+    const props = el.slice(0, el.indexOf("/>"));
+    expect(props).toContain("waiting=");
+    expect(props).toContain("commands=");
+    expect(props).not.toContain("rideFiles=");
+  });
+  it("1468-S2 CalendarView and RideHistory declare waiting and commands without ?", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["CalendarView.tsx", "RideHistory.tsx"]) {
+      const s = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+      expect(s).toMatch(/\n\s+waiting: WaitingRides;/);
+      expect(s).toMatch(/\n\s+commands: RideCommands;/);
+    }
+  });
 });
