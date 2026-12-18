@@ -580,7 +580,7 @@ it("1465-S1 Ride History opens an account Ride and a waiting Ride through the re
     deleteOutdoorRide: unused,
     deleteRide: async () => undefined,
   };
-  const m = await mount(
+  const history = (
     <RideHistory
       rideFiles={spy.store}
       waiting={reader}
@@ -598,33 +598,15 @@ it("1465-S1 Ride History opens an account Ride and a waiting Ride through the re
           hasPower: true,
         };
       }}
-    />,
+    />
   );
+  const m = await mount(history);
   expect(m.text()).toContain("Uploaded ride");
   expect(m.text()).toContain("Waiting ride");
   await m.click("Open", "Uploaded ride");
   expect(m.text()).toContain("Uploaded ride");
   await m.unmount();
-  const m2 = await mount(
-    <RideHistory
-      rideFiles={spy.store}
-      waiting={reader}
-      commands={commands}
-      library={library}
-      refreshKey={0}
-      onStartRide={() => undefined}
-      accountRange={{ rides: [u], plans: [] }}
-      heldRides={[w]}
-      loadRide={async (id) => {
-        loaded.push(id);
-        return {
-          kind: "found",
-          analysis: analyseRide(powerLines(NOW, 150, 120, "Uploaded ride")),
-          hasPower: true,
-        };
-      }}
-    />,
-  );
+  const m2 = await mount(history);
   await m2.click("Open", "Waiting ride");
   expect(m2.text()).toContain("Waiting ride");
   expect(loaded).toEqual(["u"]);
