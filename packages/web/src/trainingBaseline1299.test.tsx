@@ -110,7 +110,7 @@ const week = (b: TrainingBaseline | undefined) => b?.weeks[5];
 
 it("1299-S7 the account FTP decides the zones, not the library FTP", async () => {
   const b = await loadBaseline({
-    readRide: store({ "outdoor:a": A }),
+    rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: [],
     downloadRide: undefined,
@@ -131,7 +131,7 @@ it("1299-S8 account Rides are downloaded once each and a 404 counts as not avail
       : new Response("", { status: 404 });
   };
   const b = await loadBaseline({
-    readRide: store({ "outdoor:a": A }),
+    rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
     downloadRide: fetchStoredRide(async () => "t", fetcher),
@@ -150,7 +150,7 @@ it("1299-S9 offline, the device Ride still counts and the others are not availab
     throw new Error("offline");
   };
   const b = await loadBaseline({
-    readRide: store({ "outdoor:a": A }),
+    rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
     downloadRide: fetchStoredRide(async () => "t", fetcher),
