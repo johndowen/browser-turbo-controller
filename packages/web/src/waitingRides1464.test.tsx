@@ -9,8 +9,6 @@ import { afterEach, expect, it, vi } from "vitest";
 const waiting = await import("./waitingRides.js").catch(() => undefined);
 const opening = await import("./openAccountRide.js");
 const deleting = await import("./deleteRide.js");
-const ride = await import("./rideActions.js");
-void ride;
 
 afterEach(() => {
   vi.unstubAllGlobals();
