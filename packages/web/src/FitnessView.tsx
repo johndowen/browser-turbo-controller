@@ -215,19 +215,18 @@ export function FitnessView({
   const [, setVersion] = useState(0);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
-  const reader = waiting;
   const readLines = (id: string): Promise<string[] | null> => {
     if (signedIn && (accountRides ?? []).some((r) => r.id === id))
       return downloadRide?.(id) ?? Promise.resolve(null);
     if (!signedIn && !readGoal()) return Promise.resolve(null);
-    return reader.lines(id);
+    return waiting.lines(id);
   };
 
   const openRide = async (id: string) => {
     try {
       setOpen(
         await openAnyRide(
-          reader,
+          waiting,
           id,
           loadRide,
           (accountRides ?? []).some((r) => r.id === id),
@@ -239,7 +238,7 @@ export function FitnessView({
   };
 
   useEffect(() => {
-    reader.list().then(
+    waiting.list().then(
       (rides) => {
         setRides(rides);
         loadTestOffer(
@@ -283,7 +282,7 @@ export function FitnessView({
       (e: unknown) => setError(shownError(e)),
     );
   }, [
-    reader,
+    waiting,
     refreshKey,
     startingForm?.asOf,
     startingForm?.fitness,
