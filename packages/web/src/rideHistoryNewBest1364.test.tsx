@@ -1,4 +1,5 @@
 import {
+  analyseRide,
   type FitnessDay,
   Library,
   memoryLibraryStore,
@@ -9,7 +10,14 @@ import {
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+
+vi.mock("uplot", () => ({
+  default: class {
+    destroy() {}
+  },
+}));
+
 import { FitnessView } from "./FitnessView.js";
 import { RideHistory } from "./RideHistory.js";
 import {
@@ -17,6 +25,11 @@ import {
   WeakestAreaRow,
   weaknessAdvice,
 } from "./WeakestArea.js";
+import {
+  type RideCommands,
+  rideCommandsFrom,
+  waitingRidesFrom,
+} from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 
@@ -168,15 +181,25 @@ const installDom = () => {
       removeEventListener() {},
     }),
     HTMLIFrameElement: class {},
+    getComputedStyle: () => ({ getPropertyValue: () => "#000" }),
+    MutationObserver: class {
+      observe() {}
+      disconnect() {}
+    },
     IS_REACT_ACT_ENVIRONMENT: true,
   });
 };
 
-const powerLines = (start: number, watts: number, seconds = 120) => [
+const powerLines = (
+  start: number,
+  watts: number,
+  seconds = 120,
+  name = "Test",
+) => [
   JSON.stringify({
     type: "ride-start",
     ts: start,
-    name: "Test",
+    name,
     text: "",
     ftp: 276,
     steps: [],
@@ -212,12 +235,15 @@ const mount = async (element: ReactElement) => {
     root.render(element);
   });
   await settle();
-  const button = (label: string) =>
-    host.find((n) => n.nodeName === "button" && n.textContent === label);
+  const button = (label: string, inRow?: string) =>
+    (inRow
+      ? host.find((n) => n.nodeName === "tr" && n.textContent.includes(inRow))
+      : host
+    )?.find((n) => n.nodeName === "button" && n.textContent === label) ?? null;
   return {
     text: () => host.textContent,
-    click: async (label: string) => {
-      const n = button(label);
+    click: async (label: string, inRow?: string) => {
+      const n = button(label, inRow);
       const key =
         n && Object.keys(n).find((k) => k.startsWith("__reactProps$"));
       const props: unknown = key && n ? Reflect.get(n, key) : {};
@@ -512,4 +538,112 @@ it("1401-S3 a signed-out later 200 W Ride shows no New best line", async () => {
   );
   expect(m.text()).toMatch(/New best: [^,]+, 250 W/);
   expect(m.text()).not.toContain("200 W");
+});
+
+const spyStore = () => {
+  const calls: string[] = [];
+  const spy = (name: string) => (): never => {
+    calls.push(name);
+    throw new Error(`Ride File store ${name}`);
+  };
+  return {
+    calls,
+    store: { ids: spy("ids"), read: spy("read"), file: spy("file") },
+  };
+};
+const named = (n: string, id: string, startedAt: number): RideSummary => ({
+  ...summary(1),
+  id,
+  name: n,
+  startedAt,
+});
+
+it("1465-S1 Ride History opens an account Ride and a waiting Ride through the reader and never the Ride File store", async () => {
+  const spy = spyStore();
+  const w = named("Waiting ride", "w", NOW);
+  const u = named("Uploaded ride", "u", NOW - day);
+  const lineReads: string[] = [];
+  const reader = {
+    list: async () => [w],
+    lines: async (id: string) => {
+      lineReads.push(id);
+      return id === "w" ? powerLines(NOW, 150, 120, "Waiting ride") : null;
+    },
+  };
+  const loaded: string[] = [];
+  const unused = async (): Promise<never> => {
+    throw new Error("not used");
+  };
+  const commands: RideCommands = {
+    importFit: unused,
+    enterLoad: unused,
+    deleteOutdoorRide: unused,
+    deleteRide: async () => undefined,
+  };
+  const history = (
+    <RideHistory
+      rideFiles={spy.store}
+      waiting={reader}
+      commands={commands}
+      library={library}
+      refreshKey={0}
+      onStartRide={() => undefined}
+      accountRange={{ rides: [u], plans: [] }}
+      heldRides={[w]}
+      loadRide={async (id) => {
+        loaded.push(id);
+        return {
+          kind: "found",
+          analysis: analyseRide(powerLines(NOW, 150, 120, "Uploaded ride")),
+          hasPower: true,
+        };
+      }}
+    />
+  );
+  const m = await mount(history);
+  expect(m.text()).toContain("Uploaded ride");
+  expect(m.text()).toContain("Waiting ride");
+  await m.click("Open", "Uploaded ride");
+  expect(m.text()).toContain("Uploaded ride");
+  await m.unmount();
+  const m2 = await mount(history);
+  await m2.click("Open", "Waiting ride");
+  expect(m2.text()).toContain("Waiting ride");
+  expect(loaded).toEqual(["u"]);
+  expect(lineReads).not.toContain("u");
+  expect(spy.calls).toEqual([]);
+});
+
+it("1465-S2 Ride History deletes a waiting Ride through the commands and never the Ride File store", async () => {
+  const spy = spyStore();
+  const files = memoryRideFileStore();
+  for (const [id, start, n] of [
+    ["w", NOW, "Waiting ride"],
+    ["v", NOW - day, "Other ride"],
+  ] as const)
+    for (const l of powerLines(start, 150, 120, n)) files.file(id).append(l);
+  const deleted: string[] = [];
+  const real = rideCommandsFrom(files);
+  Object.assign(globalThis, { confirm: () => true });
+  const m = await mount(
+    <RideHistory
+      rideFiles={spy.store}
+      waiting={waitingRidesFrom(files)}
+      commands={{
+        ...real,
+        deleteRide: async (id: string) => {
+          deleted.push(id);
+          await real.deleteRide(id);
+        },
+      }}
+      library={library}
+      refreshKey={0}
+      onStartRide={() => undefined}
+    />,
+  );
+  await m.click("Delete…", "Waiting ride");
+  expect(deleted).toEqual(["w"]);
+  expect(m.text()).toContain("Other ride");
+  expect(m.text()).not.toContain("Waiting ride");
+  expect(spy.calls).toEqual([]);
 });
