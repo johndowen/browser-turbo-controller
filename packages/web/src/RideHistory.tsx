@@ -156,6 +156,10 @@ export function RideHistory({
     );
   }, [ridesKey, rideFiles, accountRange]);
 
+  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
+  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
+  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
+
   const show = async (id: string) => {
     try {
       const opened = await openRide(
@@ -169,10 +173,6 @@ export function RideHistory({
       setError(shownError(e));
     }
   };
-
-  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
-  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
-  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
 
   const remove = async (ride: RideSummary) => {
     const note = await deleteRideWithApproval(
