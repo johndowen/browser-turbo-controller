@@ -16,7 +16,6 @@ import {
   forecastWindow,
   formZone,
   type Library,
-  listRides,
   localDay,
   MIN_FITNESS_DAYS,
   type PowerAdvice,
@@ -64,7 +63,7 @@ import {
   WeakestAreaBlock,
   weaknessAdvice,
 } from "./WeakestArea.js";
-import { waitingRidesFrom } from "./waitingRides.js";
+import { type WaitingRides, waitingRidesFrom } from "./waitingRides.js";
 import "./fitness.css";
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
@@ -77,17 +76,31 @@ const ZONE_CLASS: Record<FormZone["name"], string> = {
 };
 
 async function loadTestOffer(
-  rideFiles: RideFileStore,
+  readLines: (id: string) => Promise<readonly string[] | null>,
   rides: readonly RideSummary[],
+  accountRides: readonly RideSummary[],
+  loadRide: ((id: string) => Promise<AccountRideAnswer>) | undefined,
 ): Promise<TestOffer | null> {
   const goal = readGoal();
+  if (!goal) return null;
   const watts = new Map<number, number[]>();
   for (const r of rides) {
     try {
-      watts.set(
-        r.startedAt,
-        foldRideFile(await rideFiles.read(r.id)).samples.map((x) => x.power),
-      );
+      if (loadRide && accountRides.some((a) => a.id === r.id)) {
+        const answer = await loadRide(r.id);
+        if (answer.kind === "found")
+          watts.set(
+            r.startedAt,
+            answer.analysis.chart.power.filter((x): x is number => x !== null),
+          );
+      } else {
+        const lines = await readLines(r.id);
+        if (lines)
+          watts.set(
+            r.startedAt,
+            foldRideFile(lines).samples.map((x) => x.power),
+          );
+      }
     } catch {}
   }
   return pendingTestOffer(
@@ -102,6 +115,7 @@ async function loadTestOffer(
 export function FitnessView({
   library,
   rideFiles,
+  waiting,
   refreshKey,
   startingForm,
   onStartRide,
@@ -144,6 +158,7 @@ export function FitnessView({
   offlineNote?: string | null | undefined;
   library: Library;
   rideFiles: RideFileStore;
+  waiting?: WaitingRides | undefined;
   refreshKey: unknown;
   startingForm: StartingForm | null;
   onStartRide: () => void;
@@ -203,11 +218,22 @@ export function FitnessView({
   const [, setVersion] = useState(0);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
+  const reader = useMemo(
+    () => waiting ?? waitingRidesFrom(rideFiles),
+    [waiting, rideFiles],
+  );
+  const readLines = (id: string): Promise<string[] | null> =>
+    signedIn && (accountRides ?? []).some((r) => r.id === id)
+      ? (downloadRide?.(id) ?? Promise.resolve(null))
+      : waiting && !signedIn
+        ? Promise.resolve(null)
+        : reader.lines(id);
+
   const openRide = async (id: string) => {
     try {
       setOpen(
         await openAnyRide(
-          waitingRidesFrom(rideFiles),
+          reader,
           id,
           loadRide,
           (accountRides ?? []).some((r) => r.id === id),
@@ -219,13 +245,18 @@ export function FitnessView({
   };
 
   useEffect(() => {
-    listRides(rideFiles).then(
+    reader.list().then(
       (rides) => {
         setRides(rides);
-        loadTestOffer(rideFiles, rides).then(setOffer, () => undefined);
+        loadTestOffer(
+          readLines,
+          rides,
+          signedIn ? (accountRides ?? []) : [],
+          signedIn ? loadRide : undefined,
+        ).then(setOffer, () => undefined);
         if (!accountZones)
           loadBaseline({
-            rideFiles,
+            rideFiles: { read: async (id) => (await readLines(id)) ?? [] },
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
             downloadRide,
@@ -243,7 +274,7 @@ export function FitnessView({
           loadAllBests({
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
-            read: (id) => rideFiles.read(id),
+            read: readLines,
             download: downloadRide,
           }).then(setBests, () => undefined);
         const tc = trainingCalendar({
@@ -258,7 +289,7 @@ export function FitnessView({
       (e: unknown) => setError(shownError(e)),
     );
   }, [
-    rideFiles,
+    reader,
     refreshKey,
     startingForm?.asOf,
     startingForm?.fitness,
