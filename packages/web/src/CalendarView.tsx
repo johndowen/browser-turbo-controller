@@ -282,6 +282,8 @@ export function CalendarView({
       {mode === "list" ? (
         <RideHistory
           rideFiles={rideFiles}
+          waiting={waiting}
+          commands={commands}
           library={library}
           refreshKey={`${String(refreshKey)}:${version}`}
           onStartRide={onStartRide}

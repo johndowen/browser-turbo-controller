@@ -5,14 +5,18 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import { energyText } from "./energySetting.js";
-import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
+import {
+  type RideCommands,
+  rideCommandsFrom,
+  type WaitingRides,
+  waitingRidesFrom,
+} from "./waitingRides.js";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
   type Analysis,
   type HeartRateLapStats,
   type Library,
-  listRides,
   type NewBest,
   newBests,
   type RideBests,
@@ -77,6 +81,8 @@ export const syncChipText = (s: RideSyncState | undefined): string => {
 
 export function RideHistory({
   rideFiles,
+  waiting: waitingProp,
+  commands: commandsProp,
   library,
   refreshKey,
   onStartRide,
@@ -92,6 +98,8 @@ export function RideHistory({
   heldRides?: readonly RideSummary[] | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
   rideFiles: RideFileStore;
+  waiting?: WaitingRides | undefined;
+  commands?: RideCommands | undefined;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
@@ -102,6 +110,14 @@ export function RideHistory({
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
+  const waiting = useMemo(
+    () => waitingProp ?? waitingRidesFrom(rideFiles),
+    [waitingProp, rideFiles],
+  );
+  const commands = useMemo(
+    () => commandsProp ?? rideCommandsFrom(rideFiles),
+    [commandsProp, rideFiles],
+  );
   const [localRides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,14 +134,13 @@ export function RideHistory({
 
   useEffect(() => {
     if (accountRange) return;
-    listRides(rideFiles).then(setRides, (e: unknown) =>
-      setError(shownError(e)),
-    );
-  }, [rideFiles, refreshKey, version, accountRange]);
+    waiting.list().then(setRides, (e: unknown) => setError(shownError(e)));
+  }, [waiting, refreshKey, version, accountRange]);
 
   const [bestLines, setBestLines] = useState<ReadonlyMap<string, NewBest[]>>(
     new Map(),
   );
+  const accountIds = new Set((accountRange?.rides ?? []).map((r) => r.id));
   const ridesKey = (rides ?? []).map((r) => r.id).join(",");
   useEffect(() => {
     if (!rides) return;
@@ -144,20 +159,20 @@ export function RideHistory({
       accountRides: [],
       read: accountRange
         ? async (id) => {
-            const local = await rideFiles.read(id).catch(() => null);
+            if (accountIds.has(id))
+              return (await downloadRide?.(id).catch(() => null)) ?? null;
+            const local = await waiting.lines(id).catch(() => null);
             if (local && local.length > 0) return local;
             return (await downloadRide?.(id).catch(() => null)) ?? null;
           }
-        : (id) => rideFiles.read(id),
+        : (id) => waiting.lines(id),
       download: undefined,
     }).then(
       (all) => setBestLines(new Map(all.map((b) => [b.id, newBests(all, b)]))),
       () => undefined,
     );
-  }, [ridesKey, rideFiles, accountRange]);
+  }, [ridesKey, waiting, accountRange]);
 
-  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
-  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
   const actionsFor = useRideActions(waiting, library, setError, downloadRide);
 
   const show = async (id: string) => {
