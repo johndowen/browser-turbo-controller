@@ -112,7 +112,7 @@ it("1006-S5 while Rides are loading the Calendar and Fitness show a loading stat
     renderToStaticMarkup(
       <FitnessView
         library={library}
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
         refreshKey={0}
         startingForm={null}
         onStartRide={() => undefined}

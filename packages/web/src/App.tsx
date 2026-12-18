@@ -730,7 +730,7 @@ export function App() {
             {screen === "workouts" && (
               <AccountWorkouts
                 library={library}
-                rideFiles={screenRides ?? rideFiles ?? undefined}
+                waiting={waitingReader ?? undefined}
                 {...(openedWorkout ? { initialView: openedWorkout } : {})}
                 ftp={riderSettings(library, cachedAccountSettings).ftp}
                 onChange={refresh}
@@ -775,7 +775,7 @@ export function App() {
                       setOpenedWorkout({ kind: "detail", source, id });
                       setScreen("workouts");
                     }}
-                    rideFiles={screenRides ?? rideFiles}
+                    waiting={waitingReader}
                     refreshKey={viewRefreshKey}
                     startingForm={
                       riderSettings(library, cachedAccountSettings).startingForm

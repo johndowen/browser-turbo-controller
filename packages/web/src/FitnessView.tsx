@@ -22,7 +22,6 @@ import {
   type PowerBest,
   powerBests,
   type RideBests,
-  type RideFileStore,
   type RideSummary,
   type SettingValues,
   type StartingForm,
@@ -63,7 +62,7 @@ import {
   WeakestAreaBlock,
   weaknessAdvice,
 } from "./WeakestArea.js";
-import { type WaitingRides, waitingRidesFrom } from "./waitingRides.js";
+import type { WaitingRides } from "./waitingRides.js";
 import "./fitness.css";
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
@@ -114,7 +113,6 @@ async function loadTestOffer(
 
 export function FitnessView({
   library,
-  rideFiles,
   waiting,
   refreshKey,
   startingForm,
@@ -157,8 +155,7 @@ export function FitnessView({
   signedIn?: boolean | undefined;
   offlineNote?: string | null | undefined;
   library: Library;
-  rideFiles: RideFileStore;
-  waiting?: WaitingRides | undefined;
+  waiting: WaitingRides;
   refreshKey: unknown;
   startingForm: StartingForm | null;
   onStartRide: () => void;
@@ -218,14 +215,11 @@ export function FitnessView({
   const [, setVersion] = useState(0);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
-  const reader = useMemo(
-    () => waiting ?? waitingRidesFrom(rideFiles),
-    [waiting, rideFiles],
-  );
+  const reader = waiting;
   const readLines = (id: string): Promise<string[] | null> => {
     if (signedIn && (accountRides ?? []).some((r) => r.id === id))
       return downloadRide?.(id) ?? Promise.resolve(null);
-    if (waiting && !signedIn) return Promise.resolve(null);
+    if (!signedIn && !readGoal()) return Promise.resolve(null);
     return reader.lines(id);
   };
 
@@ -256,7 +250,7 @@ export function FitnessView({
         ).then(setOffer, () => undefined);
         if (!accountZones)
           loadBaseline({
-            rideFiles: { read: async (id) => (await readLines(id)) ?? [] },
+            readRide: { read: async (id) => (await readLines(id)) ?? [] },
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
             downloadRide,

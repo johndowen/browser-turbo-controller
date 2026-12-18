@@ -9,6 +9,7 @@ import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountFitness } from "./AccountFitness.js";
+import { waitingRidesFrom } from "./waitingRides.js";
 
 class FakeNode {
   childNodes: FakeNode[] = [];
@@ -226,7 +227,7 @@ const render = async (files: RideFileStore) =>
     <QueryClientProvider client={new QueryClient()}>
       <AccountFitness
         library={lib}
-        rideFiles={files}
+        waiting={waitingRidesFrom(files)}
         refreshKey={0}
         startingForm={null}
         onStartRide={() => undefined}

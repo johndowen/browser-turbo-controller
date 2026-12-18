@@ -64,7 +64,7 @@ const fitness = (props: Record<string, unknown>) =>
     renderToStaticMarkup(
       <FitnessView
         library={library}
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
         refreshKey={0}
         startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
         onStartRide={() => undefined}
@@ -282,7 +282,7 @@ function openNextMonth(
   const html = renderToStaticMarkup(
     <FitnessView
       library={library}
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
       refreshKey={0}
       startingForm={null}
       onStartRide={() => undefined}

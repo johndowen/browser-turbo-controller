@@ -267,7 +267,7 @@ afterEach(() => {
 const fitness = (files: RideFileStore) => (
   <FitnessView
     library={lib}
-    rideFiles={files}
+    waiting={waitingRidesFrom(files)}
     refreshKey={0}
     startingForm={null}
     onStartRide={() => undefined}
@@ -399,7 +399,7 @@ describe("1466 Fitness reads Rides through the account and the reader", () => {
   ) => (
     <FitnessView
       library={lib}
-      rideFiles={store}
+      waiting={waitingRidesFrom(store)}
       refreshKey={0}
       startingForm={null}
       onStartRide={() => undefined}
