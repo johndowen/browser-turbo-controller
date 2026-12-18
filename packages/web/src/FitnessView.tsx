@@ -64,6 +64,7 @@ import {
   WeakestAreaBlock,
   weaknessAdvice,
 } from "./WeakestArea.js";
+import { waitingRidesFrom } from "./waitingRides.js";
 import "./fitness.css";
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`;
@@ -206,7 +207,7 @@ export function FitnessView({
     try {
       setOpen(
         await openAnyRide(
-          rideFiles,
+          waitingRidesFrom(rideFiles),
           id,
           loadRide,
           (accountRides ?? []).some((r) => r.id === id),

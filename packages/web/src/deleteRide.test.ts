@@ -2,6 +2,7 @@ import { memoryRideFileStore, type RideSummary } from "@turbo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { rideActionsFor } from "./rideActions.js";
+import { rideCommandsFrom } from "./waitingRides.js";
 
 const summary = (id: string): RideSummary => ({
   id,
@@ -49,14 +50,24 @@ describe("deleting a Ride with approval", () => {
   it("removes only the approved Ride", async () => {
     stub(true);
     const store = seeded();
-    const note = await deleteRideWithApproval(summary("a"), store, false);
+    const note = await deleteRideWithApproval(
+      summary("a"),
+      rideCommandsFrom(store).deleteRide,
+      false,
+    );
     expect(note).not.toBeNull();
     expect(await store.ids()).toEqual(["b"]);
   });
   it("leaves the Ride untouched on Cancel", async () => {
     stub(false);
     const store = seeded();
-    expect(await deleteRideWithApproval(summary("a"), store, false)).toBeNull();
+    expect(
+      await deleteRideWithApproval(
+        summary("a"),
+        rideCommandsFrom(store).deleteRide,
+        false,
+      ),
+    ).toBeNull();
     expect(await store.ids()).toEqual(["a", "b"]);
   });
 });

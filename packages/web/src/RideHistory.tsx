@@ -2,7 +2,7 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import { energyText } from "./energySetting.js";
 import "uplot/dist/uPlot.min.css";
@@ -41,6 +41,7 @@ import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
 import { shownError } from "./storage.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -155,10 +156,12 @@ export function RideHistory({
     );
   }, [ridesKey, rideFiles, accountRange]);
 
+  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
+  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
   const show = async (id: string) => {
     try {
       const opened = await openRide(
-        rideFiles,
+        waiting,
         id,
         loadRide,
         accountRange?.rides.some((r) => r.id === id) ?? false,
@@ -169,12 +172,12 @@ export function RideHistory({
     }
   };
 
-  const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
+  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
 
   const remove = async (ride: RideSummary) => {
     const note = await deleteRideWithApproval(
       ride,
-      rideFiles,
+      commands.deleteRide,
       library.intervalsCredentials !== null,
     );
     if (note === null) return;

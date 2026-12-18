@@ -1,17 +1,6 @@
-import { type Analysis, analyseRide, type RideFileStore } from "@turbo/core";
+import { type Analysis, analyseRide } from "@turbo/core";
 import type { AccountRideAnswer } from "./ridesSync.js";
-
-export async function openAccountRide(
-  rideFiles: RideFileStore,
-  id: string,
-  download: ((id: string) => Promise<string[] | null>) | undefined,
-): Promise<Analysis> {
-  if (!(await rideFiles.ids()).includes(id) && download) {
-    const lines = await download(id);
-    if (lines) return analyseRide(lines);
-  }
-  return analyseRide(await rideFiles.read(id));
-}
+import type { WaitingRides } from "./waitingRides.js";
 
 export interface OpenedRide {
   readonly analysis: Analysis;
@@ -21,7 +10,7 @@ export interface OpenedRide {
 export const NO_POWER_NOTE = "This Ride has no power data in the account.";
 
 export async function openRide(
-  rideFiles: RideFileStore,
+  waiting: WaitingRides,
   id: string,
   loadRide: ((id: string) => Promise<AccountRideAnswer>) | undefined,
   inAccount: boolean,
@@ -32,8 +21,7 @@ export async function openRide(
       throw new Error("The Ride could not be loaded.");
     return { analysis: answer.analysis, noPower: !answer.hasPower };
   }
-  return {
-    analysis: await openAccountRide(rideFiles, id, undefined),
-    noPower: false,
-  };
+  const lines = await waiting.lines(id);
+  if (!lines) throw new Error("The Ride could not be loaded.");
+  return { analysis: analyseRide(lines), noPower: false };
 }
