@@ -11,13 +11,15 @@ import {
   setSyncStatus,
   syncNow,
 } from "./syncStatus.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const calendar = (who: string | null) =>
   renderToStaticMarkup(
     <AccountContext.Provider value={{ who, open: () => undefined }}>
       <CalendarView
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={library}
         refreshKey={0}
         startingForm={null}

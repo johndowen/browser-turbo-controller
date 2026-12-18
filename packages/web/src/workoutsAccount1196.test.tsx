@@ -1,3 +1,4 @@
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import "fake-indexeddb/auto";
 import {
   onlineManager,
@@ -411,7 +412,8 @@ it("1196-S4 the Calendar's picker lists the account's Workouts and plans the one
   account = [HILL];
   const m = await mount(() => (
     <AccountCalendar
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={editorLib}
       refreshKey={0}
       startingForm={null}
@@ -486,7 +488,8 @@ it("1196-S10 the picker shows Starter Workouts and the device's at once while th
   const lib = await libraryWith([LOCAL]);
   const m = await mount(() => (
     <AccountCalendar
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={lib}
       refreshKey={0}
       startingForm={null}

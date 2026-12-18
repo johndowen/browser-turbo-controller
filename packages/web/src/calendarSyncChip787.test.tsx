@@ -8,6 +8,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const local: RideSummary = {
@@ -31,7 +32,8 @@ it("787-S5 each Calendar Ride card shows one chip for its sync state", () => {
   ]);
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

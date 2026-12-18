@@ -14,6 +14,7 @@ import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { setFtpGoal } from "./ftpGoal.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 class FakeNode {
   childNodes: FakeNode[] = [];
@@ -335,7 +336,8 @@ const calendarsAt = (today: string) =>
   renderToStaticMarkup(
     <>
       <CalendarView
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={lib}
         refreshKey={0}
         startingForm={null}

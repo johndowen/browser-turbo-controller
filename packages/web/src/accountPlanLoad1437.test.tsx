@@ -1,5 +1,6 @@
 import { AccountCalendar } from "./AccountCalendar.js";
 import { fetchAccountSettings, libraryWithAccount } from "./accountSettings.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import "fake-indexeddb/auto";
 import {
   onlineManager,
@@ -201,7 +202,8 @@ const account = async (ftp: number | null) =>
 
 const calendar = (library: Library): ReactElement => (
   <AccountCalendar
-    rideFiles={memoryRideFileStore()}
+    waiting={waitingRidesFrom(memoryRideFileStore())}
+    commands={rideCommandsFrom(memoryRideFileStore())}
     library={library}
     refreshKey={0}
     startingForm={null}

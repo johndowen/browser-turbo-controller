@@ -9,7 +9,6 @@ import {
   type Library,
   localDay,
   type RideBests,
-  type RideFileStore,
   type RideSummary,
   type StartingForm,
   type StoredWorkout,
@@ -17,13 +16,7 @@ import {
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
-import {
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
@@ -46,12 +39,7 @@ import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
-import {
-  type RideCommands,
-  rideCommandsFrom,
-  type WaitingRides,
-  waitingRidesFrom,
-} from "./waitingRides.js";
+import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
 import type { RideSyncState } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
@@ -63,9 +51,8 @@ const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
 export function CalendarView({
-  rideFiles,
-  waiting: waitingProp,
-  commands: commandsProp,
+  waiting,
+  commands,
   library,
   refreshKey,
   startingForm,
@@ -91,9 +78,8 @@ export function CalendarView({
 }: {
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
-  rideFiles: RideFileStore;
-  waiting?: WaitingRides | undefined;
-  commands?: RideCommands | undefined;
+  waiting: WaitingRides;
+  commands: RideCommands;
   library: Library;
   refreshKey: unknown;
   startingForm: StartingForm | null;
@@ -162,14 +148,6 @@ export function CalendarView({
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
 
-  const waiting = useMemo(
-    () => waitingProp ?? waitingRidesFrom(rideFiles),
-    [waitingProp, rideFiles],
-  );
-  const commands = useMemo(
-    () => commandsProp ?? rideCommandsFrom(rideFiles),
-    [commandsProp, rideFiles],
-  );
   const account = useContext(AccountContext);
   const statuses = useSyncExternalStore(
     subscribeSyncStatus,
@@ -293,7 +271,6 @@ export function CalendarView({
       )}
       {mode === "list" ? (
         <RideHistory
-          rideFiles={rideFiles}
           waiting={waiting}
           commands={commands}
           library={library}

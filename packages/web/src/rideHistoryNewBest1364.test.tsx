@@ -274,7 +274,8 @@ const history = (
   downloadRide?: (id: string) => Promise<string[] | null>,
 ) => (
   <RideHistory
-    rideFiles={files}
+    waiting={waitingRidesFrom(files)}
+    commands={rideCommandsFrom(files)}
     library={library}
     refreshKey={0}
     onStartRide={() => undefined}
@@ -360,7 +361,8 @@ it("1364-S4 a signed-out list still shows New best for a later device Ride", asy
     for (const l of powerLines(start, w)) files.file(id).append(l);
   const m = await mount(
     <RideHistory
-      rideFiles={files}
+      waiting={waitingRidesFrom(files)}
+      commands={rideCommandsFrom(files)}
       library={library}
       refreshKey={0}
       onStartRide={() => undefined}
@@ -498,7 +500,8 @@ it("1401-S2 a New best line judges against the account's bests, with one request
   let requests = 0;
   const m = await mount(
     <RideHistory
-      rideFiles={failingFiles(reads)}
+      waiting={waitingRidesFrom(failingFiles(reads))}
+      commands={rideCommandsFrom(failingFiles(reads))}
       library={library}
       refreshKey={0}
       onStartRide={() => undefined}
@@ -530,7 +533,8 @@ it("1401-S3 a signed-out later 200 W Ride shows no New best line", async () => {
     for (const l of powerLines(start, w)) files.file(id).append(l);
   const m = await mount(
     <RideHistory
-      rideFiles={files}
+      waiting={waitingRidesFrom(files)}
+      commands={rideCommandsFrom(files)}
       library={library}
       refreshKey={0}
       onStartRide={() => undefined}
@@ -582,7 +586,6 @@ it("1465-S1 Ride History opens an account Ride and a waiting Ride through the re
   };
   const history = (
     <RideHistory
-      rideFiles={spy.store}
       waiting={reader}
       commands={commands}
       library={library}
@@ -627,7 +630,6 @@ it("1465-S2 Ride History deletes a waiting Ride through the commands and never t
   Object.assign(globalThis, { confirm: () => true });
   const m = await mount(
     <RideHistory
-      rideFiles={spy.store}
       waiting={waitingRidesFrom(files)}
       commands={{
         ...real,

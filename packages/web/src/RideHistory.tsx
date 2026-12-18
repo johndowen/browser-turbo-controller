@@ -2,15 +2,10 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import { energyText } from "./energySetting.js";
-import {
-  type RideCommands,
-  rideCommandsFrom,
-  type WaitingRides,
-  waitingRidesFrom,
-} from "./waitingRides.js";
+import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
@@ -20,7 +15,6 @@ import {
   type NewBest,
   newBests,
   type RideBests,
-  type RideFileStore,
   type RideSummary,
   type RideSyncState,
 } from "@turbo/core";
@@ -80,9 +74,8 @@ export const syncChipText = (s: RideSyncState | undefined): string => {
 };
 
 export function RideHistory({
-  rideFiles,
-  waiting: waitingProp,
-  commands: commandsProp,
+  waiting,
+  commands,
   library,
   refreshKey,
   onStartRide,
@@ -97,9 +90,8 @@ export function RideHistory({
 }: {
   heldRides?: readonly RideSummary[] | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
-  rideFiles: RideFileStore;
-  waiting?: WaitingRides | undefined;
-  commands?: RideCommands | undefined;
+  waiting: WaitingRides;
+  commands: RideCommands;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
@@ -110,14 +102,6 @@ export function RideHistory({
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
-  const waiting = useMemo(
-    () => waitingProp ?? waitingRidesFrom(rideFiles),
-    [waitingProp, rideFiles],
-  );
-  const commands = useMemo(
-    () => commandsProp ?? rideCommandsFrom(rideFiles),
-    [commandsProp, rideFiles],
-  );
   const [localRides, setRides] = useState<RideSummary[] | null>(null);
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -1,3 +1,4 @@
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import "fake-indexeddb/auto";
 import { QueryClient } from "@tanstack/react-query";
 import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
@@ -14,7 +15,8 @@ const isCalendar = (v: unknown): v is { rides: { name: string }[] } =>
 const view = (props: Record<string, unknown>) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

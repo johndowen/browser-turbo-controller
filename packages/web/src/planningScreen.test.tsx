@@ -11,6 +11,7 @@ import { PlanningCalendar } from "./PlanningCalendar.js";
 import { movePlanTo, planOnDate } from "./planning.js";
 import { present } from "./testing/present.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const noop = () => undefined;
 const open = async () => {
@@ -154,7 +155,8 @@ describe("Ride replaces its plan", () => {
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
     const html = renderToStaticMarkup(
       <CalendarView
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={library}
         refreshKey={0}
         startingForm={null}

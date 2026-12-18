@@ -744,13 +744,12 @@ export function App() {
                 }
               />
             )}
-            {rideFiles ? (
+            {rideFiles && waitingReader && rideCommands ? (
               <>
                 {screen === "calendar" && (
                   <AccountCalendar
-                    rideFiles={screenRides ?? rideFiles}
-                    waiting={waitingReader ?? undefined}
-                    commands={rideCommands ?? undefined}
+                    waiting={waitingReader}
+                    commands={rideCommands}
                     library={library}
                     refreshKey={viewRefreshKey}
                     startingForm={

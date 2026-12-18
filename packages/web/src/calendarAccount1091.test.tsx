@@ -7,6 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const mod = await import("./calendarRange.js").catch(() => undefined);
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -52,7 +53,8 @@ const fakeFetch: typeof fetch = async (url) => {
 const view = (props: Record<string, unknown>) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

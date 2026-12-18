@@ -7,6 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { RideHistory } from "./RideHistory.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 
@@ -38,7 +39,8 @@ it("1092-S1 Ride History lists all 12 account Rides newest first and downloads n
   };
   const html = renderToStaticMarkup(
     <RideHistory
-      rideFiles={counting}
+      waiting={waitingRidesFrom(counting)}
+      commands={rideCommandsFrom(counting)}
       library={library}
       refreshKey={0}
       onStartRide={() => undefined}
