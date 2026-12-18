@@ -6,7 +6,6 @@ import {
   type RideSummary,
 } from "@turbo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { waitingRidesFrom } from "./waitingRides.js";
 
 const h = vi.hoisted(() => ({
   state: new Array<unknown>(),
@@ -88,7 +87,7 @@ const world = async (fetchRide?: Fetcher) => {
   const get = () => {
     h.cursor = 0;
     return useRideActions(
-      waitingRidesFrom(files),
+      files,
       library,
       (m) => errors.push(m),
       fetchRide,
@@ -97,7 +96,7 @@ const world = async (fetchRide?: Fetcher) => {
   const press = async (key: string, r = R) => {
     h.cursor = 0;
     const acts = useRideActions(
-      waitingRidesFrom(files),
+      files,
       library,
       (m) => errors.push(m),
       fetchRide,
