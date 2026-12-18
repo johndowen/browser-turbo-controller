@@ -538,6 +538,9 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: echo "results=$(echo "$NEEDS" | tr -d '\n')" >> "$GITHUB_OUTPUT"
+      - name: Fail when a needed job failed
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
 
   promote:
     name: Promote

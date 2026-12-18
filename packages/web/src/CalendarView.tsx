@@ -18,7 +18,13 @@ import {
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
-import { useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
@@ -41,6 +47,7 @@ import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import "./calendar.css";
 import type { RideSyncState } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
@@ -171,12 +178,14 @@ export function CalendarView({
   }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
-  const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
+  const waiting = useMemo(() => waitingRidesFrom(rideFiles), [rideFiles]);
+  const commands = useMemo(() => rideCommandsFrom(rideFiles), [rideFiles]);
+  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
   const show = async (id: string) => {
     try {
       setOpen({
         id,
-        ...(await openRide(rideFiles, id, loadRide, accountIds.has(id))),
+        ...(await openRide(waiting, id, loadRide, accountIds.has(id))),
       });
     } catch (e) {
       setError(shownError(e));
@@ -187,7 +196,7 @@ export function CalendarView({
     try {
       const note = await deleteRideWithApproval(
         ride,
-        rideFiles,
+        commands.deleteRide,
         library.intervalsCredentials !== null,
       );
       if (note === null) return;
