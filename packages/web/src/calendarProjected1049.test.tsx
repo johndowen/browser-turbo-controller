@@ -2,6 +2,7 @@ import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const cal = await import("./calendarRange.js").catch(() => undefined);
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -35,7 +36,8 @@ it("1049-S1 the Calendar header shows Load 120 with Planned Load 80, Ridden Load
   );
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}
@@ -99,7 +101,8 @@ it("1049-S3 a past week's header counts only what was ridden, with no Projected 
   );
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

@@ -12,6 +12,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const { importFitForDay, importResultText } = await import(
   "./dayImportFit.js"
@@ -113,7 +114,8 @@ const ride: RideSummary = {
 const html = (today: string) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

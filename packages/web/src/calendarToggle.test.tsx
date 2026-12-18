@@ -4,11 +4,13 @@ import { describe, expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { canPlanDay } from "./planning.js";
 import { RideHistory } from "./RideHistory.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const html = renderToStaticMarkup(
   <CalendarView
-    rideFiles={memoryRideFileStore()}
+    waiting={waitingRidesFrom(memoryRideFileStore())}
+    commands={rideCommandsFrom(memoryRideFileStore())}
     library={library}
     refreshKey={0}
     startingForm={null}
@@ -27,7 +29,8 @@ describe("Calendar screen", () => {
   it("renders the List view as the History section (Import FIT and sync load with the Rides)", () => {
     const list = renderToStaticMarkup(
       <RideHistory
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={library}
         refreshKey={0}
         onStartRide={() => undefined}

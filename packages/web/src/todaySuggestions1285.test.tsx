@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const today = "2030-01-16";
 const WORKOUTS: [string, string][] = [
@@ -51,7 +52,8 @@ const calendar = (
 ) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={steadyForm}
@@ -126,7 +128,8 @@ describe("1285 today's ride suggestions", () => {
     const rideFiles = memoryRideFileStore();
     const html = renderToStaticMarkup(
       <CalendarView
-        rideFiles={rideFiles}
+        waiting={waitingRidesFrom(rideFiles)}
+        commands={rideCommandsFrom(rideFiles)}
         library={library}
         refreshKey={0}
         startingForm={steadyForm}

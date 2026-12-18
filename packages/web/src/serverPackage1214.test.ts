@@ -143,7 +143,7 @@ it("1214-S6 the eight replaced tests differ from the base only in import and roo
     expect(changed.length, name).toBeGreaterThan(0);
     for (const l of changed) {
       expect(l, name).toMatch(
-        /api|server|^[-+]\s*(import|\} from|false,|\)|\))/,
+        /api|server|rideFiles=|waiting=|commands=|^[-+]\s*(import|\} from|false,|\)|\))/,
       );
     }
     const names = (src: string) =>

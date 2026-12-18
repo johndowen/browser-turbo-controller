@@ -109,6 +109,7 @@ import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
 import type { View } from "./WorkoutsScreen.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import { webBluetoothPort } from "./webBluetooth.js";
 import { handshakeClient, webrtcLink } from "./webrtcLink.js";
 import {
@@ -186,6 +187,15 @@ export function App() {
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
+  const deviceRides = screenRides ?? rideFiles;
+  const waitingReader = useMemo(
+    () => (deviceRides ? waitingRidesFrom(deviceRides) : null),
+    [deviceRides],
+  );
+  const rideCommands = useMemo(
+    () => (deviceRides ? rideCommandsFrom(deviceRides) : null),
+    [deviceRides],
+  );
   const [error, setError] = useState<string | null>(null);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
@@ -734,11 +744,12 @@ export function App() {
                 }
               />
             )}
-            {rideFiles ? (
+            {rideFiles && waitingReader && rideCommands ? (
               <>
                 {screen === "calendar" && (
                   <AccountCalendar
-                    rideFiles={screenRides ?? rideFiles}
+                    waiting={waitingReader}
+                    commands={rideCommands}
                     library={library}
                     refreshKey={viewRefreshKey}
                     startingForm={

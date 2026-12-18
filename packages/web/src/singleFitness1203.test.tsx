@@ -10,6 +10,7 @@ import { expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -44,7 +45,8 @@ const calendar = (props: Record<string, unknown>) =>
   text(
     renderToStaticMarkup(
       <CalendarView
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={library}
         refreshKey={0}
         startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
@@ -104,7 +106,8 @@ it("1203-S3 a Ride waiting to upload shows marked, and the figures stay the acco
 it("1203-S4 before the first account answer the Calendar shows Rides and no device-worked figures", () => {
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}
@@ -205,7 +208,8 @@ it("1362-S3 signed out, the coming week with the plan shows a Projected figure w
 it("1362-S4 signed in before the account answer, the Calendar shows the Ride and no figures", () => {
   const html = renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

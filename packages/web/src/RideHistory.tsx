@@ -5,17 +5,16 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import { energyText } from "./energySetting.js";
+import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
   type Analysis,
   type HeartRateLapStats,
   type Library,
-  listRides,
   type NewBest,
   newBests,
   type RideBests,
-  type RideFileStore,
   type RideSummary,
   type RideSyncState,
 } from "@turbo/core";
@@ -75,7 +74,8 @@ export const syncChipText = (s: RideSyncState | undefined): string => {
 };
 
 export function RideHistory({
-  rideFiles,
+  waiting,
+  commands,
   library,
   refreshKey,
   onStartRide,
@@ -90,7 +90,8 @@ export function RideHistory({
 }: {
   heldRides?: readonly RideSummary[] | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
-  rideFiles: RideFileStore;
+  waiting: WaitingRides;
+  commands: RideCommands;
   library: Library;
   refreshKey: unknown;
   onStartRide: () => void;
@@ -117,14 +118,13 @@ export function RideHistory({
 
   useEffect(() => {
     if (accountRange) return;
-    listRides(rideFiles).then(setRides, (e: unknown) =>
-      setError(shownError(e)),
-    );
-  }, [rideFiles, refreshKey, version, accountRange]);
+    waiting.list().then(setRides, (e: unknown) => setError(shownError(e)));
+  }, [waiting, refreshKey, version, accountRange]);
 
   const [bestLines, setBestLines] = useState<ReadonlyMap<string, NewBest[]>>(
     new Map(),
   );
+  const accountIds = new Set((accountRange?.rides ?? []).map((r) => r.id));
   const ridesKey = (rides ?? []).map((r) => r.id).join(",");
   useEffect(() => {
     if (!rides) return;
@@ -143,22 +143,26 @@ export function RideHistory({
       accountRides: [],
       read: accountRange
         ? async (id) => {
-            const local = await rideFiles.read(id).catch(() => null);
+            if (accountIds.has(id))
+              return (await downloadRide?.(id).catch(() => null)) ?? null;
+            const local = await waiting.lines(id).catch(() => null);
             if (local && local.length > 0) return local;
             return (await downloadRide?.(id).catch(() => null)) ?? null;
           }
-        : (id) => rideFiles.read(id),
+        : (id) => waiting.lines(id),
       download: undefined,
     }).then(
       (all) => setBestLines(new Map(all.map((b) => [b.id, newBests(all, b)]))),
       () => undefined,
     );
-  }, [ridesKey, rideFiles, accountRange]);
+  }, [ridesKey, waiting, accountRange]);
+
+  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
 
   const show = async (id: string) => {
     try {
       const opened = await openRide(
-        rideFiles,
+        waiting,
         id,
         loadRide,
         accountRange?.rides.some((r) => r.id === id) ?? false,
@@ -169,12 +173,10 @@ export function RideHistory({
     }
   };
 
-  const actionsFor = useRideActions(rideFiles, library, setError, downloadRide);
-
   const remove = async (ride: RideSummary) => {
     const note = await deleteRideWithApproval(
       ride,
-      rideFiles,
+      commands.deleteRide,
       library.intervalsCredentials !== null,
     );
     if (note === null) return;

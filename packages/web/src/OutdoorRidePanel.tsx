@@ -1,20 +1,16 @@
 import {
   type Analysis,
   deleteConfirmation,
-  deleteOutdoorRide,
-  enterOutdoorLoad,
   type Library,
   type LoadSource,
   MAX_ENTERED_LOAD,
-  type RideFileStore,
 } from "@turbo/core";
 import { useState } from "react";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { askConfirm } from "./confirm.js";
-import { deleteRideThroughRides } from "./ridesSync.js";
 import { isSignedIn } from "./signedIn.js";
-import { syncNow } from "./syncStatus.js";
+import type { RideCommands } from "./waitingRides.js";
 
 const loadSourceText = (source: LoadSource) =>
   source === "none" ? "no Load" : `from ${source}`;
@@ -22,14 +18,14 @@ const loadSourceText = (source: LoadSource) =>
 export function OutdoorRidePanel({
   id,
   analysis,
-  rideFiles,
+  commands,
   library,
   onChanged,
   onDeleted,
 }: {
   id: string;
   analysis: Analysis;
-  rideFiles: RideFileStore;
+  commands: RideCommands;
   library: Library;
   onChanged: () => void;
   onDeleted: () => void;
@@ -42,7 +38,7 @@ export function OutdoorRidePanel({
 
   const save = async () => {
     const value = text.trim() === "" ? NaN : Number(text);
-    const result = await enterOutdoorLoad(rideFiles, id, value, {
+    const result = await commands.enterLoad(id, value, {
       ftp: rider.ftp,
       thresholdHeartRate: rider.thresholdHeartRate,
     });
@@ -61,10 +57,8 @@ export function OutdoorRidePanel({
       ))
     )
       return;
-    const result = await deleteOutdoorRide(rideFiles, id);
+    const result = await commands.deleteOutdoorRide(id);
     if (result.ok) {
-      await deleteRideThroughRides(id, rideFiles);
-      syncNow();
       onDeleted();
     } else setError(result.message);
   };

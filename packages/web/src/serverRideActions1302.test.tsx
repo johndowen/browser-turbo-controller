@@ -6,13 +6,17 @@ import {
   type RideSummary,
 } from "@turbo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { waitingRidesFrom } from "./waitingRides.js";
 
-const h = vi.hoisted(() => ({
-  state: new Array<unknown>(),
-  cursor: 0,
-  downloads: new Array<{ name: string; bytes: unknown; type: string }>(),
-  posts: new Array<{ filename: string; body: unknown }>(),
-}));
+const h = vi.hoisted(() => {
+  const emptyList = <T,>(): T[] => [];
+  return {
+    state: [] as unknown[],
+    cursor: 0,
+    downloads: emptyList<{ name: string; bytes: unknown; type: string }>(),
+    posts: emptyList<{ filename: string; body: unknown }>(),
+  };
+});
 vi.mock("react", () => ({
   useState: (init: unknown) => {
     const i = h.cursor++;
@@ -87,7 +91,7 @@ const world = async (fetchRide?: Fetcher) => {
   const get = () => {
     h.cursor = 0;
     return useRideActions(
-      files,
+      waitingRidesFrom(files),
       library,
       (m) => errors.push(m),
       fetchRide,
@@ -96,7 +100,7 @@ const world = async (fetchRide?: Fetcher) => {
   const press = async (key: string, r = R) => {
     h.cursor = 0;
     const acts = useRideActions(
-      files,
+      waitingRidesFrom(files),
       library,
       (m) => errors.push(m),
       fetchRide,

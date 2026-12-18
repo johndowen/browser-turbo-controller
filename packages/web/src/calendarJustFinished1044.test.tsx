@@ -10,6 +10,7 @@ import { expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const ride: RideSummary = {
@@ -29,7 +30,8 @@ const ride: RideSummary = {
 const calendar = (justFinishedId?: string) =>
   renderToStaticMarkup(
     <CalendarView
-      rideFiles={memoryRideFileStore()}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={library}
       refreshKey={0}
       startingForm={null}

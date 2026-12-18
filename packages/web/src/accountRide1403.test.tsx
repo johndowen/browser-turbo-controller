@@ -8,6 +8,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AnalysisView } from "./RideHistory.js";
+import { waitingRidesFrom } from "./waitingRides.js";
 
 const recordInto = (store: ReturnType<typeof memoryRideFileStore>) => {
   let now = 1_700_000_000_000;
@@ -78,7 +79,7 @@ describe("1403 Ride detail loads from the account", () => {
   it("1403-S1 an account Ride opens from the account answer and no Ride File is read", async () => {
     const f = failing();
     const opened = await openRide(
-      f.store,
+      waitingRidesFrom(f.store),
       "up",
       async () => ({
         kind: "found",
@@ -94,14 +95,19 @@ describe("1403 Ride detail loads from the account", () => {
   it("1403-S2 an account Ride whose account request fails shows an error and does not use the device", async () => {
     const f = failing();
     await expect(
-      openRide(f.store, "both", async () => ({ kind: "failed" }), true),
+      openRide(
+        waitingRidesFrom(f.store),
+        "both",
+        async () => ({ kind: "failed" }),
+        true,
+      ),
     ).rejects.toThrow("The Ride could not be loaded.");
     expect(f.reads).toEqual([]);
   });
   it("1403-S3 a Ride without power data says so in one line and draws no power figures", async () => {
     const f = failing();
     const opened = await openRide(
-      f.store,
+      waitingRidesFrom(f.store),
       "hr",
       async () => ({
         kind: "found",

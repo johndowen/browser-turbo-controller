@@ -1,5 +1,7 @@
 import {
+  analyseRide,
   Library,
+  listRides,
   memoryLibraryStore,
   memoryRideFileStore,
   type RideFileStore,
@@ -12,6 +14,7 @@ import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { setFtpGoal } from "./ftpGoal.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 class FakeNode {
   childNodes: FakeNode[] = [];
@@ -333,7 +336,8 @@ const calendarsAt = (today: string) =>
   renderToStaticMarkup(
     <>
       <CalendarView
-        rideFiles={memoryRideFileStore()}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
         library={lib}
         refreshKey={0}
         startingForm={null}
@@ -366,5 +370,103 @@ describe("1328 test days show on the Calendar", () => {
     expect(marks(calendarsAt("2027-01-11"))).toBe(1);
     installDom();
     expect(marks(calendarsAt("2027-01-11"))).toBe(0);
+  });
+});
+
+describe("1466 Fitness reads Rides through the account and the reader", () => {
+  const spyStore = () => {
+    const calls = { n: 0 };
+    const boom = () => {
+      calls.n++;
+      throw new Error("Ride File store reached");
+    };
+    const store: unknown = { ids: boom, read: boom, file: boom };
+    const isStore = (x: unknown): x is RideFileStore => x instanceof Object;
+    if (!isStore(store)) throw new Error("no store");
+    return { calls, store };
+  };
+  const summaryOf = async (lines: string[]) => {
+    const m = memoryRideFileStore();
+    for (const l of lines) m.file("test").append(l);
+    const [first] = await listRides(m);
+    if (!first) throw new Error("no Ride");
+    return first;
+  };
+  const open = (
+    store: RideFileStore,
+    extra: Record<string, unknown>,
+    signedIn = true,
+  ) => (
+    <FitnessView
+      library={lib}
+      rideFiles={store}
+      refreshKey={0}
+      startingForm={null}
+      onStartRide={() => undefined}
+      signedIn={signedIn}
+      {...extra}
+    />
+  );
+  it("1466-S1 an account test Ride is offered from loadRide, not the reader or the store", async () => {
+    setGoal();
+    const lines = testRide();
+    const summary = await summaryOf(lines);
+    const { calls, store } = spyStore();
+    const loadRide = vi.fn(async (_id: string) => ({
+      kind: "found" as const,
+      analysis: analyseRide(lines),
+      hasPower: true,
+    }));
+    const linesCalls: string[] = [];
+    const waiting = {
+      list: async () => [summary],
+      lines: async (id: string) => {
+        linesCalls.push(id);
+        return lines;
+      },
+    };
+    const m = await mount(
+      open(store, { accountRides: [summary], loadRide, waiting }),
+    );
+    expect(m.text()).toContain("Your test suggests an FTP of 285 W.");
+    expect(loadRide.mock.calls.map((c) => c[0])).toEqual(["test"]);
+    expect(linesCalls).not.toContain("test");
+    expect(calls.n).toBe(0);
+  });
+  it("1466-S2 a waiting test Ride is offered from the reader, with no account call", async () => {
+    setGoal();
+    const lines = testRide();
+    const summary = await summaryOf(lines);
+    const { calls, store } = spyStore();
+    const loadRide = vi.fn(async (_id: string) => ({
+      kind: "missing" as const,
+    }));
+    const waiting = {
+      list: async () => [summary],
+      lines: async () => lines,
+    };
+    const m = await mount(open(store, { accountRides: [], loadRide, waiting }));
+    expect(m.text()).toContain("Your test suggests an FTP of 285 W.");
+    expect(loadRide).toHaveBeenCalledTimes(0);
+    expect(calls.n).toBe(0);
+  });
+  it("1466-S3 signed out with no goal reads no waiting Ride lines and shows no 300 W", async () => {
+    const lines = rideLines(new Date(2027, 0, 1, 8).getTime(), 0, 600).map(
+      (l) => l.replace(/"power":317/g, '"power":300'),
+    );
+    const summary = await summaryOf(lines);
+    const { calls, store } = spyStore();
+    const linesCalls: string[] = [];
+    const waiting = {
+      list: async () => [summary],
+      lines: async (id: string) => {
+        linesCalls.push(id);
+        return lines;
+      },
+    };
+    const m = await mount(open(store, { waiting }, false));
+    expect(linesCalls).toEqual([]);
+    expect(calls.n).toBe(0);
+    expect(m.text()).not.toContain("300 W");
   });
 });
