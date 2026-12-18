@@ -1,7 +1,12 @@
-import { memoryRideFileStore, type RideSummary } from "@turbo/core";
+import {
+  memoryRideFileStore,
+  type RideSummary,
+  remainingCopiesNote,
+} from "@turbo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { rideActionsFor } from "./rideActions.js";
+import { rideCommandsFrom } from "./waitingRides.js";
 
 const summary = (id: string): RideSummary => ({
   id,
@@ -49,14 +54,24 @@ describe("deleting a Ride with approval", () => {
   it("removes only the approved Ride", async () => {
     stub(true);
     const store = seeded();
-    const note = await deleteRideWithApproval(summary("a"), store, false);
+    const note = await deleteRideWithApproval(
+      summary("a"),
+      rideCommandsFrom(store).deleteRide,
+      false,
+    );
     expect(note).not.toBeNull();
     expect(await store.ids()).toEqual(["b"]);
   });
   it("leaves the Ride untouched on Cancel", async () => {
     stub(false);
     const store = seeded();
-    expect(await deleteRideWithApproval(summary("a"), store, false)).toBeNull();
+    expect(
+      await deleteRideWithApproval(
+        summary("a"),
+        rideCommandsFrom(store).deleteRide,
+        false,
+      ),
+    ).toBeNull();
     expect(await store.ids()).toEqual(["a", "b"]);
   });
 });
@@ -81,4 +96,19 @@ describe("Delete… in the Calendar Ride menu", () => {
       rideActionsFor(summary("r1"), base).actions.map((a) => a.key),
     ).not.toContain("delete");
   });
+});
+
+it("1464-S4 deleteRideWithApproval calls the delete callback once on confirm and never on cancel", async () => {
+  const deleteRide = vi.fn(async () => undefined);
+  stub(true);
+  expect(await deleteRideWithApproval(summary("a"), deleteRide, false)).toBe(
+    remainingCopiesNote(false),
+  );
+  expect(deleteRide.mock.calls).toEqual([["a"]]);
+  deleteRide.mockClear();
+  stub(false);
+  expect(
+    await deleteRideWithApproval(summary("a"), deleteRide, false),
+  ).toBeNull();
+  expect(deleteRide).toHaveBeenCalledTimes(0);
 });

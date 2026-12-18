@@ -3,12 +3,12 @@ import {
   intervalsIcuUploader,
   isOutdoorRideId,
   type Library,
-  type RideFileStore,
   type RideSummary,
   uploadRide,
 } from "@turbo/core";
 import { useState } from "react";
 import { downloadFile, postToIntervals, shownError } from "./storage.js";
+import type { WaitingRides } from "./waitingRides.js";
 
 export const STRAVA_UPLOAD_URL = "https://www.strava.com/upload/select";
 
@@ -99,13 +99,14 @@ const FETCH_FAILED =
   "This Ride could not be fetched. Try again when you are online.";
 
 export function useRideActions(
-  rideFiles: RideFileStore,
+  waiting: WaitingRides,
   library: Library,
   onError: (message: string) => void,
   fetchRide?: (id: string) => Promise<string[] | null>,
 ) {
   const linesFor = async (id: string): Promise<string[]> => {
-    if ((await rideFiles.ids()).includes(id)) return rideFiles.read(id);
+    const waitingLines = await waiting.lines(id);
+    if (waitingLines) return waitingLines;
     const lines = await fetchRide?.(id).catch(() => null);
     if (!lines) throw new Error(FETCH_FAILED);
     return lines;
