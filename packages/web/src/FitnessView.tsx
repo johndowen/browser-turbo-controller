@@ -222,12 +222,12 @@ export function FitnessView({
     () => waiting ?? waitingRidesFrom(rideFiles),
     [waiting, rideFiles],
   );
-  const readLines = (id: string): Promise<string[] | null> =>
-    signedIn && (accountRides ?? []).some((r) => r.id === id)
-      ? (downloadRide?.(id) ?? Promise.resolve(null))
-      : waiting && !signedIn
-        ? Promise.resolve(null)
-        : reader.lines(id);
+  const readLines = (id: string): Promise<string[] | null> => {
+    if (signedIn && (accountRides ?? []).some((r) => r.id === id))
+      return downloadRide?.(id) ?? Promise.resolve(null);
+    if (waiting && !signedIn) return Promise.resolve(null);
+    return reader.lines(id);
+  };
 
   const openRide = async (id: string) => {
     try {
