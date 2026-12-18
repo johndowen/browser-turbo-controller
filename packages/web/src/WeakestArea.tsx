@@ -2,13 +2,11 @@ import {
   type FitnessDay,
   fitnessStart,
   type Library,
-  listRides,
   localDay,
   type PowerAdvice,
   powerAdvice,
   RECOVERY_FIRST,
   type RideBests,
-  type RideFileStore,
   type RideSummary,
   type SettingValues,
   STARTER_WORKOUTS,
@@ -23,6 +21,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { riderSettings } from "./accountSettings.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
+import type { WaitingRides } from "./waitingRides.js";
 import "./weakestArea.css";
 
 export type OpenWorkout = (source: "starter" | "saved", id: string) => void;
@@ -161,7 +160,7 @@ export function WeakestAreaBlock({
 
 export function useWeaknessForWorkouts(input: {
   library: Library;
-  rideFiles: RideFileStore | undefined;
+  waiting: WaitingRides | undefined;
   account: SettingValues | undefined;
   accountDays: readonly FitnessDay[] | undefined;
   signedIn: boolean;
@@ -170,7 +169,7 @@ export function useWeaknessForWorkouts(input: {
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   refreshKey?: unknown;
 }): PowerAdvice | null {
-  const { library, rideFiles, signedIn, accountDays } = input;
+  const { library, waiting, signedIn, accountDays } = input;
   const [facts, setFacts] = useState<{
     bests: readonly RideBests[];
     rides: readonly RideSummary[];
@@ -178,14 +177,17 @@ export function useWeaknessForWorkouts(input: {
   } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a changed refreshKey reloads the Rides
   useEffect(() => {
-    if (!rideFiles) return;
+    if (!waiting) return;
     let live = true;
-    listRides(rideFiles).then(
+    waiting.list().then(
       async (rides) => {
         const bests =
           signedIn && input.loadRideBests
             ? ((await input.loadRideBests()) ?? [])
-            : await storedRideBests(rideFiles, rides);
+            : await storedRideBests(
+                { read: async (id) => (await waiting.lines(id)) ?? [] },
+                rides,
+              );
         const series = trainingCalendar({
           rides,
           plans: library.plans,
@@ -200,7 +202,7 @@ export function useWeaknessForWorkouts(input: {
       live = false;
     };
   }, [
-    rideFiles,
+    waiting,
     library,
     input.startingForm,
     input.refreshKey,

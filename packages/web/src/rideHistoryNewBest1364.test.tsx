@@ -1,13 +1,16 @@
+import { readFileSync } from "node:fs";
 import {
   analyseRide,
+  BEST_DURATIONS,
   type FitnessDay,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
+  type PowerAdvice,
   type RideBests,
   type RideSummary,
 } from "@turbo/core";
-import { act, type ReactElement } from "react";
+import { act, type ReactElement, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -395,7 +398,7 @@ function Probe(props: {
 }) {
   const advice = useWeaknessForWorkouts({
     library,
-    rideFiles: props.files,
+    waiting: useMemo(() => waitingRidesFrom(props.files), [props.files]),
     account: { riderWeight: 75, birthYear: new Date().getFullYear() - 45 },
     accountDays: [],
     signedIn: true,
@@ -441,7 +444,7 @@ it("1401-S1 the weakest area on Fitness and Workouts comes from the account's be
   const fitness = await mount(
     <FitnessView
       library={library}
-      rideFiles={failingFiles(reads)}
+      waiting={waitingRidesFrom(failingFiles(reads))}
       refreshKey={0}
       startingForm={null}
       onStartRide={() => undefined}
@@ -648,4 +651,55 @@ it("1465-S2 Ride History deletes a waiting Ride through the commands and never t
   expect(m.text()).toContain("Other ride");
   expect(m.text()).not.toContain("Waiting ride");
   expect(spy.calls).toEqual([]);
+});
+
+it("1405-S1 Fitness, Workouts and the weakest area read no Ride File store, and App passes waiting", () => {
+  for (const f of ["FitnessView", "AccountWorkouts", "WeakestArea"]) {
+    const src = readFileSync(new URL(`./${f}.tsx`, import.meta.url), "utf8");
+    expect(src).not.toContain("rideFiles");
+    expect(src).not.toContain("RideFileStore");
+  }
+  const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+  for (const tag of ["<AccountFitness", "<AccountWorkouts"]) {
+    const props = app.slice(app.indexOf(tag)).split("/>")[0] ?? "";
+    expect(props).toContain("waiting=");
+    expect(props).not.toContain("rideFiles=");
+  }
+});
+
+it("1405-S2 the FitnessView props type declares waiting: WaitingRides with no ?", () => {
+  const src = readFileSync(
+    new URL("./FitnessView.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toMatch(/\n\s*waiting: WaitingRides;/);
+  expect(src).not.toContain("waiting?:");
+});
+
+function Spy(props: {
+  files: ReturnType<typeof memoryRideFileStore>;
+  seen: (PowerAdvice | null)[];
+}) {
+  const advice = useWeaknessForWorkouts({
+    library,
+    waiting: useMemo(() => waitingRidesFrom(props.files), [props.files]),
+    account: { riderWeight: 75, birthYear: new Date().getFullYear() - 45 },
+    accountDays: [],
+    signedIn: false,
+    accountWorkouts: [],
+    startingForm: null,
+  });
+  props.seen.push(advice);
+  return null;
+}
+
+it("1405-S3 a signed-out weakest area uses the waiting Rides' 20-minute best", async () => {
+  const files = memoryRideFileStore();
+  for (const l of powerLines(NOW - day, 250, 1500)) files.file("s5").append(l);
+  const seen: (PowerAdvice | null)[] = [];
+  await mount(<Spy files={files} seen={seen} />);
+  const last = seen[seen.length - 1];
+  const twenty = BEST_DURATIONS.findIndex((d) => d.seconds === 1200);
+  expect(last?.profile.percentiles[twenty]).not.toBeNull();
+  expect(last?.profile.percentiles[twenty]).toBeDefined();
 });

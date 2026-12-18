@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountFitness } from "./AccountFitness.js";
 import { SETTINGS_KEY } from "./accountSettings.js";
 import { setFtpGoal } from "./ftpGoal.js";
+import { waitingRidesFrom } from "./waitingRides.js";
 
 class FakeNode {
   childNodes: FakeNode[] = [];
@@ -294,7 +295,7 @@ describe("1366 accepting an FTP test changes the signed-in Rider's FTP", () => {
       <QueryClientProvider client={client}>
         <AccountFitness
           library={lib}
-          rideFiles={files}
+          waiting={waitingRidesFrom(files)}
           refreshKey={0}
           startingForm={null}
           onStartRide={() => undefined}
@@ -339,7 +340,7 @@ describe("1366 accepting an FTP test changes the signed-in Rider's FTP", () => {
       <QueryClientProvider client={client}>
         <AccountFitness
           library={lib}
-          rideFiles={files}
+          waiting={waitingRidesFrom(files)}
           refreshKey={0}
           startingForm={null}
           onStartRide={() => undefined}

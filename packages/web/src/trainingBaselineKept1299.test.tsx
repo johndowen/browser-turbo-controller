@@ -2,13 +2,14 @@ import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { FitnessView } from "./FitnessView.js";
+import { waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
 const render = (rideFiles: ReturnType<typeof memoryRideFileStore>) =>
   renderToStaticMarkup(
     <FitnessView
       library={library}
-      rideFiles={rideFiles}
+      waiting={waitingRidesFrom(rideFiles)}
       refreshKey={0}
       startingForm={null}
       onStartRide={() => undefined}

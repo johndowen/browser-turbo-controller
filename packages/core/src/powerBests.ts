@@ -58,7 +58,7 @@ function powerSamples(id: string, lines: readonly string[]) {
 }
 
 export async function storedRideBests(
-  store: RideFileStore,
+  store: Pick<RideFileStore, "read">,
   rides: readonly { id: string; startedAt: number; outdoor: boolean }[],
 ): Promise<RideBests[]> {
   const out: RideBests[] = [];

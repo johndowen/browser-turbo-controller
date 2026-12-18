@@ -7,19 +7,24 @@ import {
 } from "@turbo/core";
 
 export async function loadBaseline(input: {
-  rideFiles: Pick<RideFileStore, "read">;
+  rideFiles?: Pick<RideFileStore, "read">;
+  readRide?: Pick<RideFileStore, "read">;
   rides: readonly RideSummary[];
   accountRides: readonly RideSummary[];
   downloadRide: ((id: string) => Promise<string[] | null>) | undefined;
   ftp: number | null;
   today: string;
 }): Promise<TrainingBaseline> {
+  const reader = input.readRide ?? input.rideFiles;
   const own = new Set(input.rides.map((r) => r.id));
   const remote = input.accountRides.filter((r) => !own.has(r.id));
   const all = await Promise.all([
     ...input.rides.map(async (summary): Promise<BaselineRide> => {
       try {
-        return { summary, lines: await input.rideFiles.read(summary.id) };
+        return {
+          summary,
+          lines: reader ? await reader.read(summary.id) : null,
+        };
       } catch {
         return { summary, lines: null };
       }

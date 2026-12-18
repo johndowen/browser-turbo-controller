@@ -1,5 +1,4 @@
 import { onlineManager } from "@tanstack/react-query";
-import type { RideFileStore } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -25,10 +24,11 @@ import { hasRememberedSession, offlineTokenSource } from "./offlineSession.js";
 import { fetchAccountRideBests } from "./ridesSync.js";
 import { useWeaknessForWorkouts } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
+import type { WaitingRides } from "./waitingRides.js";
 
 export function AccountWorkouts(
   props: ComponentProps<typeof WorkoutsScreen> & {
-    rideFiles?: RideFileStore | undefined;
+    waiting?: WaitingRides | undefined;
   },
 ) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
@@ -71,7 +71,7 @@ export function AccountWorkouts(
   );
   const weakest = useWeaknessForWorkouts({
     library: props.library,
-    rideFiles: props.rideFiles,
+    waiting: props.waiting,
     account,
     accountDays,
     signedIn: token !== null,
