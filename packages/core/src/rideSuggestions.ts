@@ -115,8 +115,11 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
   const recoveryReason = highRisk
     ? "Form is in High risk, so an easy ride"
     : "You rode two hard days in a row, so an easy ride";
+  const afterHard = !recoveryOnly && hardDays[0] === true;
   const allowed = (c: Candidate) =>
-    !recoveryOnly || (isLow(c.mainZone) && c.load < usual);
+    recoveryOnly
+      ? isLow(c.mainZone) && c.load < usual
+      : !afterHard || zoneIndex(c.mainZone) <= 1 || c.load <= usual;
 
   const week =
     input.outline?.find(
@@ -173,7 +176,11 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
     names.add(c.name);
     picked.push({
       ...c,
-      reason: recoveryOnly ? `${recoveryReason}. ${reason}` : reason,
+      reason: recoveryOnly
+        ? `${recoveryReason}. ${reason}`
+        : afterHard
+          ? `Easy or lighter, after yesterday's hard ride. ${reason}`
+          : reason,
     });
   };
 
