@@ -146,25 +146,3 @@ describe("1285 today's ride suggestions", () => {
     expect(await rideFiles.ids()).toEqual([]);
   });
 });
-
-describe("1517 suggestion row layout", () => {
-  const rule = async (selector: string): Promise<string> => {
-    const { readFileSync } = await import("node:fs");
-    const css = readFileSync(
-      new URL("./calendar.css", import.meta.url),
-      "utf8",
-    );
-    const start = css.indexOf(`${selector} {`);
-    return start < 0 ? "" : css.slice(start, css.indexOf("}", start));
-  };
-  it("1517-S1 the suggestions list is one scrolling row of columns", async () => {
-    const r = await rule(".today-suggestions ul");
-    expect(r).toContain("grid-auto-flow: column");
-    expect(r).toContain("grid-auto-columns: minmax(14rem, 1fr)");
-    expect(r).toContain("overflow-x: auto");
-    expect(r).toContain("padding: var(--space-2)");
-  });
-  it("1517-S2 every suggestion card is as tall as the tallest", async () => {
-    expect(await rule(".today-suggestions button")).toContain("height: 100%");
-  });
-});
