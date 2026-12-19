@@ -19,6 +19,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 
 - **Only a lookup-only Spotify app's values may be passed to factory sandboxes.** `SPOTIFY_LOOKUP_CLIENT_ID` and `SPOTIFY_LOOKUP_CLIENT_SECRET` in `.sandcastle/factory.env` must belong to a dedicated app that can only read the public catalogue, never a Rider or account app.
 - **The Ride File is an append-only log and riding never waits on the network.** Never mutate or rewrite stored Ride lines; A Rider needs an account and signs in to use the app; once signed in, starting, riding and finishing a Ride need no network or server, and a Ride still records while disconnected.
+- **After a Ride is uploaded, the app never reads its Ride File; everything comes from the database.** A screen never takes a Ride File store; check `data-layer`.
 - **Outside activity sites are not integrated, except intervals.icu.** No sign-in, stored credentials, server functions or automatic upload for any other site, and a new outside service is the owner's decision. Connection tokens never reach a Ride File, export or backup.
 - **The browser suite starts from a saved set-up app.** New browser tests start from the saved state in `e2e/global-setup.ts`; only tests of setup itself opt out.
 - **Error reports carry nothing about the Rider.** Reports are built by allow-listing fields, so adding a field needs the owner's approval in the ticket.

@@ -23,11 +23,23 @@ const RIDE_TOUCHES = [
   { pattern: /\/api\/records-rides/, what: "the records API for Rides" },
 ];
 
+const SCREEN = /^packages\/web\/src\/[^/]+\.tsx$/;
+const SCREEN_EXEMPT = ["packages/web/src/RideScreen.tsx"];
+
 export function dataLayerProblems(files, layer = DATA_LAYER) {
   const problems = [];
   for (const [file, source] of files) {
     if (layer.includes(file) || /\.test\.tsx?$/.test(file)) continue;
     const code = stripComments(file, source);
+    if (SCREEN.test(file) && !SCREEN_EXEMPT.includes(file)) {
+      code.split("\n").forEach((line, index) => {
+        if (/\bRideFileStore\b/.test(line)) {
+          problems.push(
+            `${file}:${index + 1} takes a Ride File store; a screen reads Rides through the waiting-Rides reader and changes them through Ride commands`,
+          );
+        }
+      });
+    }
     code.split("\n").forEach((line, index) => {
       for (const rule of RIDE_TOUCHES) {
         if (rule.pattern.test(line)) {

@@ -54,6 +54,12 @@
     "incident": "#981 (parent #974, asked for in #796)"
   },
   {
+    "name": "A screen never takes a Ride File store; it reads Rides through the waiting-Rides reader and changes them through Ride commands",
+    "kind": "mechanical",
+    "check": "data-layer",
+    "incident": "#1398 (ticket #1485, test scripts/checks/rideFileScreens1485.test.mjs)"
+  },
+  {
     "name": "Lint is clean",
     "kind": "mechanical",
     "check": "lint",
