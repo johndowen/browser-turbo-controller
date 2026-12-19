@@ -15,7 +15,7 @@ test("1504-S2 pairing the Turbo on the Pre-Ride screen connects it without leavi
   page,
 }) => {
   await open(page);
-  const row = page.locator(".preride-device").filter({ hasText: "Turbo" });
+  const row = page.locator(".preride-device").filter({ hasText: /^Turbo/ });
   await row.getByRole("button", { name: "Pair", exact: true }).click();
   await expect(row).toContainText("Connected: E2E Turbo");
   await expect(
