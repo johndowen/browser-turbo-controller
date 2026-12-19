@@ -869,7 +869,6 @@ export function RideScreen({
           <>
             {remote ? (
               <Button
-                compact
                 aria-label={`Remote: ${remote.connected() ? "connected" : "not connected"}`}
                 onClick={() => setConnectingRemote(true)}
               >

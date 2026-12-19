@@ -1156,6 +1156,14 @@ button.ride-pill--button {
   flex: none;
   min-width: 56px;
 }
+.control-bar--bottom button {
+  min-height: 48px;
+}
+@media (min-width: 1024px) {
+  .control-bar--bottom button {
+    min-height: 56px;
+  }
+}
 @media (min-width: 1024px) {
   .control-bar__row {
     flex-wrap: nowrap;
