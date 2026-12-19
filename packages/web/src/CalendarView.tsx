@@ -395,9 +395,7 @@ export function CalendarView({
                       {shownProjected && !pending ? (
                         <span>
                           <i className="plan-projected">
-                            Projected by{" "}
-                            {projectedDayLabel(w.days[6]?.date ?? w.weekStart)}{" "}
-                            ·{" "}
+                            {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
                           </i>
                           Fitness {oneDecimal(shownProjected.fitness)} · Fatigue{" "}
                           {oneDecimal(shownProjected.fatigue)} · Form{" "}
