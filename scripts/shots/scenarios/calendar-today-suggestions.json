@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "click": "Calendar" },
+    { "click": { "css": ".ride-menu-button" } },
+    { "click": { "css": ".ride-menu__apart" } },
+    { "click": "OK" },
+    { "shot": "calendar-today-suggestions" }
+  ]
+}
