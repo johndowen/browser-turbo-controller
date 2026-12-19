@@ -374,6 +374,7 @@ const setup = async (rideStore: RideFileStore) => {
     deleteRide: [],
   };
   const commands = {
+    syncIntervals: real.syncIntervals,
     importFit: async (...a: Parameters<typeof real.importFit>) => {
       log.importFit?.push(a);
       return [{ name: "a.fit", status: "imported" as const }];

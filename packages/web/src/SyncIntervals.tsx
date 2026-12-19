@@ -4,7 +4,6 @@ import {
   intervalsIcuActivitySource,
   isLargeSyncRange,
   type Library,
-  type RideFileStore,
   type SyncProgress,
   type SyncRangeOption,
   type SyncResult,
@@ -14,9 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card, Dialog, FilterBar } from "./components.js";
 import { useBack } from "./confirm.js";
-import { syncIntervalsThroughRides } from "./ridesSync.js";
 import { BrowserStorageError, getFromIntervals } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
+import type { RideCommands } from "./waitingRides.js";
 
 const source = intervalsIcuActivitySource(getFromIntervals);
 const errorMessage = (e: unknown) =>
@@ -95,12 +94,12 @@ function NoFtpDialog({
 }
 
 export function SyncIntervals({
-  rideFiles,
+  commands,
   library,
   onSynced,
   onOpenSettings,
 }: {
-  rideFiles: RideFileStore;
+  commands: RideCommands;
   library: Library;
   onSynced: () => void;
   onOpenSettings: () => void;
@@ -136,12 +135,11 @@ export function SyncIntervals({
     setProgress(null);
     try {
       setResult(
-        await syncIntervalsThroughRides(
+        await commands.syncIntervals(
           range,
           credentials,
           source,
           { ftp: rider.ftp, thresholdHeartRate: rider.thresholdHeartRate },
-          rideFiles,
           { cancel: token, onProgress: setProgress },
         ),
       );

@@ -583,6 +583,7 @@ it("1465-S1 Ride History opens an account Ride and a waiting Ride through the re
   };
   const commands: RideCommands = {
     importFit: unused,
+    syncIntervals: unused,
     enterLoad: unused,
     deleteOutdoorRide: unused,
     deleteRide: async () => undefined,
