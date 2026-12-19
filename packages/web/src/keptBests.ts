@@ -16,7 +16,6 @@ export async function loadAllBests(input: {
   rides: readonly RideSummary[];
   accountRides: readonly RideSummary[];
   read: (id: string) => Promise<readonly string[] | null>;
-  download: ((id: string) => Promise<string[] | null>) | undefined;
   area?: string | undefined;
 }): Promise<RideBests[]> {
   const own = new Set(
@@ -35,10 +34,7 @@ export async function loadAllBests(input: {
   const result = await allRideBests({
     rides: [...input.rides, ...remote],
     kept: saved.filter(isKept),
-    read: (id) =>
-      remoteIds.has(id)
-        ? (input.download?.(id) ?? Promise.resolve(null))
-        : input.read(id),
+    read: (id) => (remoteIds.has(id) ? Promise.resolve(null) : input.read(id)),
   });
   await store?.save(BESTS_KEY, result.kept).catch(() => undefined);
   return result.bests;

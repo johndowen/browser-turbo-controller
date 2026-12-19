@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FitnessBody } from "./FitnessView.js";
 import { loadBaseline } from "./loadBaseline.js";
-import { fetchStoredRide } from "./ridesSync.js";
 
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const start = new Date("2026-12-14T00:00:00").setHours(10, 0, 0, 0);
@@ -113,7 +112,6 @@ it("1299-S7 the account FTP decides the zones, not the library FTP", async () =>
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: [],
-    downloadRide: undefined,
     ftp: 200,
     today: "2026-12-16",
   });
@@ -121,39 +119,31 @@ it("1299-S7 the account FTP decides the zones, not the library FTP", async () =>
   expect(week(b)?.zones?.[2]).toBe(0);
 });
 
-it("1299-S8 account Rides are downloaded once each and a 404 counts as not available", async () => {
+it("1506-S1 account-only Rides are never downloaded, so they count as not available", async () => {
   const asked: string[] = [];
-  const fetcher: typeof fetch = async (input) => {
-    const url = String(input);
-    asked.push(url);
-    return url.endsWith("stored=outdoor%3Ab")
-      ? new Response(JSON.stringify({ lines: B }))
-      : new Response("", { status: 404 });
-  };
-  const b = await loadBaseline({
+  const input = {
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
-    downloadRide: fetchStoredRide(async () => "t", fetcher),
+    downloadRide: async (id: string) => {
+      asked.push(id);
+      return id === "outdoor:b" ? B : null;
+    },
     ftp: 200,
     today: "2026-12-16",
-  });
-  expect(week(b)?.load).toBe(47);
+  };
+  const b = await loadBaseline(input);
+  expect(asked).toEqual([]);
+  expect(week(b)?.notAvailable).toBe(2);
   expect(week(b)?.zones?.[3]).toBe(60);
-  expect(week(b)?.zones?.[0]).toBe(120);
-  expect(week(b)?.notAvailable).toBe(1);
-  expect(asked.some((u) => u.includes("outdoor%3Aa"))).toBe(false);
+  expect(week(b)?.load).toBe(47);
 });
 
 it("1299-S9 offline, the device Ride still counts and the others are not available", async () => {
-  const fetcher: typeof fetch = async () => {
-    throw new Error("offline");
-  };
   const b = await loadBaseline({
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
-    downloadRide: fetchStoredRide(async () => "t", fetcher),
     ftp: 200,
     today: "2026-12-16",
   });

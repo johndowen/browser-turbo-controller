@@ -47,34 +47,36 @@ describe("1347-S1 power bests across every Ride in the account", () => {
     const t = render(20, [...bests, old]);
     expect(t).toContain("5 minutes 340 W 15 Jun 2029");
   });
+});
 
-  it("1347-S1 account Rides join the device bests, once each, and a failed download is left out", async () => {
-    const summary = (id: string, days: number) => ({
-      id,
-      name: id,
-      startedAt: Date.UTC(2030, 5, 1) - days * 86_400_000,
-      durationSeconds: 1800,
-      load: 50,
-      plannedLoad: null,
-      outdoor: false,
-      loadSource: "power" as const,
-      averagePower: 200,
-      averageHeartRate: null,
-      distanceMeters: null,
-      powerGraph: [],
-    });
-    const downloads: string[] = [];
-    const out = await keptBests?.loadAllBests({
-      rides: [],
-      accountRides: [summary("far", 200), summary("broken", 10)],
-      read: async () => null,
-      download: async (id) => {
-        downloads.push(id);
-        return null;
-      },
-      area: "test-1347-s1",
-    });
-    expect(downloads.sort()).toEqual(["broken", "far"]);
-    expect(out).toEqual([]);
-  });
+const summary = (id: string, days: number) => ({
+  id,
+  name: id,
+  startedAt: Date.UTC(2030, 5, 1) - days * 86_400_000,
+  durationSeconds: 1800,
+  load: 50,
+  plannedLoad: null,
+  outdoor: false,
+  loadSource: "power" as const,
+  averagePower: 200,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [],
+});
+
+it("1506-S2 account-only Rides are never sent to download", async () => {
+  const downloads: string[] = [];
+  const input = {
+    rides: [],
+    accountRides: [summary("far", 200)],
+    read: async () => null,
+    download: async (id: string) => {
+      downloads.push(id);
+      return null;
+    },
+    area: "test-1506-s2",
+  };
+  const out = await keptBests?.loadAllBests(input);
+  expect(downloads).toEqual([]);
+  expect(out).toEqual([]);
 });

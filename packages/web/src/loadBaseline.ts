@@ -11,7 +11,6 @@ export async function loadBaseline(input: {
   readRide?: Pick<RideFileStore, "read">;
   rides: readonly RideSummary[];
   accountRides: readonly RideSummary[];
-  downloadRide: ((id: string) => Promise<string[] | null>) | undefined;
   ftp: number | null;
   today: string;
 }): Promise<TrainingBaseline> {
@@ -29,16 +28,7 @@ export async function loadBaseline(input: {
         return { summary, lines: null };
       }
     }),
-    ...remote.map(async (summary): Promise<BaselineRide> => {
-      try {
-        return {
-          summary,
-          lines: (await input.downloadRide?.(summary.id)) ?? null,
-        };
-      } catch {
-        return { summary, lines: null };
-      }
-    }),
+    ...remote.map((summary): BaselineRide => ({ summary, lines: null })),
   ]);
   return trainingBaseline({ rides: all, ftp: input.ftp, today: input.today });
 }

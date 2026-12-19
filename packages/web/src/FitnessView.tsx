@@ -252,7 +252,6 @@ export function FitnessView({
             readRide: { read: async (id) => (await readLines(id)) ?? [] },
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
-            downloadRide,
             ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
             today: localDay(Date.now()),
           }).then(setBaseline, () => undefined);
@@ -268,7 +267,6 @@ export function FitnessView({
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
             read: readLines,
-            download: downloadRide,
           }).then(setBests, () => undefined);
         const tc = trainingCalendar({
           rides,
