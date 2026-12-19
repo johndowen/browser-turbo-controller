@@ -1,4 +1,4 @@
-import { memoryRideFileStore, Ride } from "@turbo/core";
+import { liveStats, memoryRideFileStore, Ride } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -261,18 +261,27 @@ afterEach(() => {
     Reflect.deleteProperty(globalThis, k);
 });
 
-const fakeRemote = () => {
+const fakeRemote = (unpaired = false) => {
   let on = false;
+  let secret: string | null = unpaired ? null : "s";
+  let waiting = false;
+  let pairs = 0;
   const listeners = new Set<() => void>();
   return {
     set(v: boolean) {
       on = v;
       for (const l of listeners) l();
     },
-    secret: () => "s",
+    secret: () => secret,
     connected: () => on,
-    waiting: () => false,
-    pair() {},
+    waiting: () => waiting,
+    pairs: () => pairs,
+    pair() {
+      pairs++;
+      secret = "s";
+      waiting = true;
+      for (const l of listeners) l();
+    },
     forget() {},
     needed() {},
     start() {},
@@ -398,5 +407,127 @@ describe("1351 manual reconnect", () => {
     await m.advance(1000);
     expect(reconnects()).toBe(1);
     expect(m.host.textContent).toContain("The Turbo disconnected.");
+  });
+});
+
+const remoteBtn = (m: Awaited<ReturnType<typeof mount>>) =>
+  m.host
+    .all()
+    .find(
+      (n) =>
+        n.nodeName === "button" &&
+        /^Remote: /.test(n.attrs["aria-label"] ?? ""),
+    );
+const riding = async (unpaired: boolean) => {
+  const remote = fakeRemote(unpaired);
+  const m = await mount(undefined, { remote });
+  m.sim.turbo.setPedalling(true);
+  m.sim.turbo.setPower(150);
+  await m.advance(1000);
+  return { remote, m };
+};
+const opened = async (unpaired = true) => {
+  const r = await riding(unpaired);
+  const b = remoteBtn(r.m);
+  expect(b).toBeDefined();
+  if (b) await r.m.click(b);
+  return r;
+};
+const connectDialog = (m: Awaited<ReturnType<typeof mount>>) =>
+  m.host
+    .all()
+    .find(
+      (n) =>
+        n.attrs.role === "dialog" && n.attrs["aria-label"] === "Connect Remote",
+    );
+
+describe("1512 connect Remote during a Ride", () => {
+  it("1512-S1 control bar Remote button shows the connection", async () => {
+    const { remote, m } = await riding(true);
+    expect(remoteBtn(m)?.attrs["aria-label"]).toBe("Remote: not connected");
+    remote.set(true);
+    await m.advance(1000);
+    expect(remoteBtn(m)?.attrs["aria-label"]).toBe("Remote: connected");
+  });
+
+  it("1512-S2 pressing it opens the Connect Remote dialog with the QR", async () => {
+    const { m } = await opened();
+    expect(connectDialog(m)).toBeDefined();
+    expect(
+      m.host
+        .all()
+        .some(
+          (n) => n.attrs["aria-label"] === "Pairing QR that opens the Remote",
+        ),
+    ).toBe(true);
+    expect(m.host.textContent).toContain(
+      "Waiting for your phone to scan the QR",
+    );
+    expect(m.card()).toBeDefined();
+    expect(m.ride.state.phase).toBe("riding");
+  });
+
+  it("1512-S3 the Ride keeps recording while the dialog is open", async () => {
+    const { m } = await opened();
+    const before = liveStats(m.ride.state).elapsedSeconds;
+    const samples = count("sample");
+    const pauses = count("pause");
+    await m.advance(1000);
+    await m.advance(1000);
+    await m.advance(1000);
+    expect(liveStats(m.ride.state).elapsedSeconds).toBe(before + 3);
+    expect(count("sample")).toBeGreaterThan(samples);
+    expect(count("pause")).toBe(pauses);
+  });
+
+  it("1512-S4 the dialog closes by itself once the Remote connects", async () => {
+    const { remote, m } = await opened();
+    remote.set(true);
+    await m.advance(1000);
+    expect(connectDialog(m)).toBeUndefined();
+    expect(m.host.textContent).toContain("Remote connected");
+    expect(m.ride.state.phase).toBe("riding");
+  });
+
+  it("1512-S5 Close returns to the Ride still riding", async () => {
+    const { m } = await opened();
+    const pauses = count("pause");
+    const closes = m.host
+      .all()
+      .filter((n) => n.nodeName === "button" && n.textContent === "Close");
+    expect(closes.length).toBe(1);
+    expect(closes[0]?.attrs.class ?? "").not.toContain("compact");
+    if (closes[0]) await m.click(closes[0]);
+    expect(connectDialog(m)).toBeUndefined();
+    expect(m.ride.state.phase).toBe("riding");
+    expect(count("pause")).toBe(pauses);
+  });
+
+  it("1512-S6 Pair a Remote opens the dialog, not Devices", async () => {
+    let devices = 0;
+    const remote = fakeRemote(true);
+    const m = await mount(undefined, {
+      remote,
+      onOpenDevices: () => devices++,
+    });
+    m.sim.turbo.setPedalling(true);
+    m.sim.turbo.setPower(150);
+    await m.advance(1000);
+    await m.click(m.button(/^Pair a Remote$/));
+    expect(connectDialog(m)).toBeDefined();
+    expect(devices).toBe(0);
+  });
+
+  it("1512-S7 a dropped paired Remote shows its existing QR without pairing again", async () => {
+    const { remote, m } = await opened(false);
+    expect(connectDialog(m)).toBeDefined();
+    expect(
+      m.host
+        .all()
+        .some(
+          (n) => n.attrs["aria-label"] === "Pairing QR that opens the Remote",
+        ),
+    ).toBe(true);
+    expect(remote.pairs()).toBe(0);
   });
 });
