@@ -1,0 +1,286 @@
+import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import type { RideFileStore } from "@turbo/core";
+import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
+import type { AuthClient } from "./auth.js";
+import { SettingsScreen } from "./SettingsScreen.js";
+import { setSyncStatus } from "./syncStatus.js";
+import { type RideCommands, rideCommandsFrom } from "./waitingRides.js";
+
+class FakeNode {
+  childNodes: FakeNode[] = [];
+  parentNode: FakeNode | null = null;
+  attrs: Record<string, string> = {};
+  style: Record<string, string> = {};
+  nodeType = 1;
+  get ownerDocument(): unknown {
+    return Reflect.get(globalThis, "document");
+  }
+  constructor(
+    public nodeName: string,
+    public data = "",
+  ) {
+    this.nodeType = nodeName === "#text" ? 3 : nodeName === "#comment" ? 8 : 1;
+  }
+  get tagName() {
+    return this.nodeName.toUpperCase();
+  }
+  get firstChild(): FakeNode | null {
+    return this.childNodes[0] ?? null;
+  }
+  get nextSibling(): FakeNode | null {
+    const p = this.parentNode;
+    return p ? (p.childNodes[p.childNodes.indexOf(this) + 1] ?? null) : null;
+  }
+  get textContent() {
+    return this.nodeType === 3
+      ? this.data
+      : this.childNodes.map((c) => c.textContent).join("");
+  }
+  set textContent(v: string) {
+    this.childNodes = v ? [new FakeNode("#text", v)] : [];
+  }
+  set nodeValue(v: string) {
+    this.data = v;
+  }
+  get nodeValue() {
+    return this.data;
+  }
+  appendChild(c: FakeNode) {
+    return this.insertBefore(c, null);
+  }
+  insertBefore(c: FakeNode, ref: FakeNode | null) {
+    c.parentNode?.removeChild(c);
+    const i = ref ? this.childNodes.indexOf(ref) : -1;
+    if (i < 0) this.childNodes.push(c);
+    else this.childNodes.splice(i, 0, c);
+    c.parentNode = this;
+    return c;
+  }
+  removeChild(c: FakeNode) {
+    this.childNodes = this.childNodes.filter((x) => x !== c);
+    c.parentNode = null;
+    return c;
+  }
+  setAttribute(k: string, v: string) {
+    this.attrs[k] = String(v);
+  }
+  removeAttribute(k: string) {
+    delete this.attrs[k];
+  }
+  getAttribute(k: string) {
+    return this.attrs[k] ?? null;
+  }
+  addEventListener() {}
+  removeEventListener() {}
+  contains(n: FakeNode | null): boolean {
+    return n === this || this.childNodes.some((c) => c.contains(n));
+  }
+  find(pred: (n: FakeNode) => boolean): FakeNode | null {
+    if (pred(this)) return this;
+    for (const c of this.childNodes) {
+      const f = c.find(pred);
+      if (f) return f;
+    }
+    return null;
+  }
+}
+
+const listeners = new Map<string, (() => void)[]>();
+
+class FakeDocument extends FakeNode {
+  activeElement: FakeNode | null = null;
+  defaultView: unknown = globalThis;
+  body = new FakeNode("body");
+  documentElement = new FakeNode("html");
+  constructor() {
+    super("#document");
+  }
+  createElement(name: string) {
+    return new FakeNode(name);
+  }
+  createElementNS(_: string, name: string) {
+    return new FakeNode(name);
+  }
+  createTextNode(text: string) {
+    return new FakeNode("#text", text);
+  }
+  createComment(text: string) {
+    return new FakeNode("#comment", text);
+  }
+}
+
+const isElement = (value: unknown): value is Element =>
+  value instanceof FakeNode;
+
+const _isChangeProps = (v: unknown): v is { onChange: (e: unknown) => void } =>
+  typeof v === "object" &&
+  v !== null &&
+  "onChange" in v &&
+  typeof v.onChange === "function";
+
+const installDom = () => {
+  const store = new Map<string, string>();
+  Object.assign(globalThis, {
+    document: new FakeDocument(),
+    window: globalThis,
+    addEventListener: (type: string, listener: () => void) =>
+      void listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    removeEventListener: (type: string, listener: () => void) =>
+      void listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((x) => x !== listener),
+      ),
+    dispatchEvent: () => true,
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    },
+    matchMedia: () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+    HTMLIFrameElement: class {},
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+};
+
+describe("1483 Settings imports and syncs through commands", () => {
+  const propsOf = (n: FakeNode | null): Record<string, unknown> => {
+    const k = Object.keys(n ?? {}).find((x) => x.startsWith("__reactProps"));
+    return Reflect.get(n ?? {}, k ?? "") ?? {};
+  };
+  async function mountSettings(library: Library, commands: RideCommands) {
+    const auth: AuthClient = {
+      user: () => null,
+      signInWithGoogle: async () => {},
+      sendEmailCode: async () => {},
+      verifyEmailCode: async () => {},
+      signOut: async () => {},
+      token: async () => null,
+    };
+    installDom();
+    onlineManager.setOnline(true);
+    let touched = 0;
+    const touch = () => {
+      touched++;
+      throw new Error("device Ride File read");
+    };
+    const rideFiles: RideFileStore = { ids: touch, read: touch, file: touch };
+    const host = new FakeNode("div");
+    if (!isElement(host)) throw new Error("host is not an element");
+    const root = createRoot(host);
+    setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SettingsScreen
+            library={library}
+            rideFiles={rideFiles}
+            commands={commands}
+            loadAccount={async () => auth}
+            onChange={() => undefined}
+            onBack={() => undefined}
+            onRunSetup={() => undefined}
+            onDataChanged={() => undefined}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    return { host, touched: () => touched };
+  }
+  const baseCommands = () => rideCommandsFrom(memoryRideFileStore());
+
+  it("1483-S1 the Import FIT files input goes to commands.importFit and no Ride File is touched", async () => {
+    const calls: unknown[][] = [];
+    const commands: RideCommands = {
+      ...baseCommands(),
+      importFit: async (...a) => {
+        calls.push(a);
+        return [{ name: "a.fit", status: "imported" }];
+      },
+    };
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    const m = await mountSettings(library, commands);
+    const input = m.host.find((n) => n.attrs.accept === ".fit");
+    const onChange = propsOf(input).onChange;
+    if (typeof onChange !== "function") throw new Error("no file input");
+    await act(async () => {
+      onChange({
+        target: {
+          files: [
+            { name: "a.fit", arrayBuffer: async () => new ArrayBuffer(0) },
+          ],
+          value: "",
+        },
+      });
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(m.host.textContent).toContain("a.fit: Imported");
+    });
+    expect(calls).toHaveLength(1);
+    const files = calls[0]?.[0];
+    expect(Array.isArray(files) ? files.map((f) => f.name) : null).toEqual([
+      "a.fit",
+    ]);
+    expect(calls[0]?.[1]).toEqual({ ftp: null, thresholdHeartRate: null });
+    expect(m.touched()).toBe(0);
+  });
+
+  it("1483-S2 Sync from intervals.icu goes to commands.syncIntervals and no Ride File is touched", async () => {
+    const calls: unknown[][] = [];
+    const commands: RideCommands = {
+      ...baseCommands(),
+      syncIntervals: async (...a) => {
+        calls.push(a);
+        return { ok: true, end: "complete", activities: [] };
+      },
+    };
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.setFtp(250);
+    await library.setIntervalsCredentials("i123", "key");
+    globalThis.fetch = async () => {
+      throw new Error("no network");
+    };
+    const m = await mountSettings(library, commands);
+    const button = m.host.find(
+      (n) =>
+        n.nodeName === "button" && n.textContent === "Sync from intervals.icu",
+    );
+    const onClick = propsOf(button).onClick;
+    if (typeof onClick !== "function") throw new Error("no sync button");
+    await act(async () => {
+      onClick();
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(m.host.textContent).toContain(
+        "Sync complete. No activities in that range.",
+      );
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]).toEqual({ athleteId: "i123", apiKey: "key" });
+    expect(calls[0]?.[3]).toMatchObject({ ftp: 250 });
+    expect(m.touched()).toBe(0);
+  });
+
+  it("1483-S3 ImportFit and SyncIntervals take commands and name no Ride File store", () => {
+    for (const f of ["ImportFit.tsx", "SyncIntervals.tsx"]) {
+      const text = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+      expect(text).not.toContain("rideFiles");
+      expect(text).not.toContain("RideFileStore");
+      expect(text).toContain("commands: RideCommands;");
+    }
+  });
+});

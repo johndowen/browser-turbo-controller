@@ -78,7 +78,7 @@ import {
   TEXT_SIZES,
   useTextSize,
 } from "./textSize.js";
-import type { RideCommands } from "./waitingRides.js";
+import { type RideCommands, rideCommandsFrom } from "./waitingRides.js";
 
 const unprovidedClient = new QueryClient();
 
@@ -224,7 +224,7 @@ function skippedSentence(skipped: number): string {
 export function SettingsScreen({
   library,
   rideFiles,
-  commands,
+  commands: commandsProp,
   onChange,
   onBack,
   onRunSetup,
@@ -254,6 +254,8 @@ export function SettingsScreen({
   loadAccount?: () => Promise<AuthClient>;
   account?: AccountRider | undefined;
 }) {
+  const commands =
+    commandsProp ?? (rideFiles ? rideCommandsFrom(rideFiles) : null);
   useBack(onBack);
   const showAccount = accountEnabled();
   const who = useWho(loadAccount);
