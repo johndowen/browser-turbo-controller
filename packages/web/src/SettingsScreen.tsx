@@ -9,8 +9,6 @@ import {
   type Library,
   type MusicSourceStore,
   parseBackup,
-  type RideFileStore,
-  restoreBackup,
   SpotifyAccount,
   type StoredWorkout,
   THEME_CHOICES,
@@ -48,11 +46,7 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
-import {
-  fetchStoredIndex,
-  fetchStoredRide,
-  rideDeletedThroughRides,
-} from "./ridesSync.js";
+import { fetchStoredIndex, fetchStoredRide } from "./ridesSync.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -78,7 +72,7 @@ import {
   TEXT_SIZES,
   useTextSize,
 } from "./textSize.js";
-import { type RideCommands, rideCommandsFrom } from "./waitingRides.js";
+import type { RideCommands } from "./waitingRides.js";
 
 const unprovidedClient = new QueryClient();
 
@@ -223,8 +217,7 @@ function skippedSentence(skipped: number): string {
 
 export function SettingsScreen({
   library,
-  rideFiles,
-  commands: commandsProp,
+  commands,
   onChange,
   onBack,
   onRunSetup,
@@ -239,8 +232,7 @@ export function SettingsScreen({
   account: accountRider,
 }: {
   library: Library;
-  rideFiles: RideFileStore | null;
-  commands?: RideCommands | null;
+  commands: RideCommands | null;
   onChange: () => void;
   onBack: () => void;
   onRunSetup: () => void;
@@ -254,8 +246,6 @@ export function SettingsScreen({
   loadAccount?: () => Promise<AuthClient>;
   account?: AccountRider | undefined;
 }) {
-  const commands =
-    commandsProp ?? (rideFiles ? rideCommandsFrom(rideFiles) : null);
   useBack(onBack);
   const showAccount = accountEnabled();
   const who = useWho(loadAccount);
@@ -387,7 +377,7 @@ export function SettingsScreen({
   };
   const fileInput = useRef<HTMLInputElement>(null);
   const restore = async (file: File) => {
-    if (!rideFiles) return;
+    if (!commands?.restoreRides || !signedInRider) return;
     const parsed = parseBackup(await file.text());
     if (!parsed.ok) {
       setBackup({ text: parsed.message, failed: true });
@@ -416,7 +406,7 @@ export function SettingsScreen({
     }
     try {
       let accountIds: readonly string[] = [];
-      if (token && commands?.restoreRides) {
+      if (token) {
         const index = await fetchStoredIndex(token)().catch(() => null);
         if (!index) {
           setBackup({
@@ -442,24 +432,15 @@ export function SettingsScreen({
           return;
         }
       }
-      let skipped = 0;
-      if (token && commands?.restoreRides) {
-        await library.replaceAll(
-          parsed.backup.profile,
-          parsed.backup.workouts,
-          parsed.backup.plans,
-        );
-        skipped = await commands.restoreRides(
-          parsed.backup.rides,
-          new Set(accountIds),
-        );
-      } else {
-        skipped = await restoreBackup(parsed.backup, {
-          library,
-          rides: rideFiles,
-          isDeleted: rideDeletedThroughRides,
-        });
-      }
+      await library.replaceAll(
+        parsed.backup.profile,
+        parsed.backup.workouts,
+        parsed.backup.plans,
+      );
+      const skipped = await commands.restoreRides(
+        parsed.backup.rides,
+        new Set(accountIds),
+      );
       onDataChanged();
       setBackup({
         text: `Restored. ${skippedSentence(skipped)}Backups never include your intervals.icu key: enter it again under Connections.`,
@@ -609,7 +590,7 @@ export function SettingsScreen({
               />
               <Button
                 onClick={() => fileInput.current?.click()}
-                disabled={!rideFiles}
+                disabled={!commands?.restoreRides || !signedInRider}
               >
                 Restore
               </Button>{" "}

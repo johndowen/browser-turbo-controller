@@ -8,7 +8,7 @@ it("1097-S5 the Settings screen still shows the Rider profile from the device Li
   const html = renderToStaticMarkup(
     <SettingsScreen
       library={library}
-      rideFiles={null}
+      commands={null}
       onChange={() => undefined}
       onBack={() => undefined}
       onRunSetup={() => undefined}

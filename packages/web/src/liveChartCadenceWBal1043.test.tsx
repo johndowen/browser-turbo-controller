@@ -87,7 +87,7 @@ it("1043-S3 W′ shows 20.0 kJ by default in Settings, can be changed, and the c
     renderToStaticMarkup(
       <SettingsScreen
         library={library}
-        rideFiles={null}
+        commands={null}
         onChange={() => undefined}
         onBack={() => undefined}
         onRunSetup={() => undefined}

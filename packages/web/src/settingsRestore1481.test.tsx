@@ -4,7 +4,6 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import type { RideFileStore } from "@turbo/core";
 import {
   Library,
   memoryLibraryStore,
@@ -194,12 +193,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       new Response(JSON.stringify({ ids: ["k"], missing: [] }), {
         status: code,
       });
-    let touched = 0;
-    const touch = () => {
-      touched++;
-      throw new Error("device Ride File read");
-    };
-    const rideFiles: RideFileStore = { ids: touch, read: touch, file: touch };
     const restored: unknown[][] = [];
     const commands: RideCommands = {
       ...rideCommandsFrom(memoryRideFileStore()),
@@ -226,7 +219,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
         <QueryClientProvider client={new QueryClient()}>
           <SettingsScreen
             library={library}
-            rideFiles={rideFiles}
             commands={commands}
             loadAccount={async () => auth}
             onChange={() => undefined}
@@ -262,7 +254,7 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       });
       return host.textContent;
     };
-    return { restored, touched: () => touched, status };
+    return { restored, status };
   }
 
   it("1481-S2 Restore hands the backup's Rides and the account's ids to commands", async () => {
@@ -276,7 +268,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
     expect(t.restored[0]?.[0]).toEqual([{ id: "a", lines: ["x", "y"] }]);
     const ids = t.restored[0]?.[1];
     expect(ids instanceof Set ? [...ids] : null).toEqual(["k"]);
-    expect(t.touched()).toBe(0);
   });
 
   it("1481-S3 an unreadable account index restores nothing", async () => {

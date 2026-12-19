@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
+import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SettingsScreen } from "./SettingsScreen.js";
@@ -44,7 +44,7 @@ describe("1480 backup Rides come from the account only", () => {
     const html = renderToStaticMarkup(
       <SettingsScreen
         library={library}
-        rideFiles={memoryRideFileStore()}
+        commands={null}
         onChange={() => undefined}
         onBack={() => undefined}
         onRunSetup={() => undefined}
