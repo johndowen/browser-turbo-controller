@@ -83,6 +83,18 @@ interface Candidate extends RideSuggestion {
 }
 
 export function suggestRides(input: SuggestionInput): RideSuggestion[] {
+  return work(input).picked;
+}
+
+export function heldPlanReason(input: SuggestionInput): string | null {
+  return work(input).held;
+}
+
+function work(input: SuggestionInput): {
+  picked: RideSuggestion[];
+  held: string | null;
+} {
+  let held: string | null = null;
   const { today, ftp, form, rides } = input;
   const usual = usualDailyLoad(rides, today);
   const average = averageDailyLoad(rides, today);
@@ -200,11 +212,24 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
   let hardCount = 0;
   const take = (c: Candidate, reason: string) => {
     if (picked.length >= SUGGESTION_COUNT || names.has(c.name)) return;
-    if (recentNames.has(c.name)) return;
-    if (recentHardZones.has(c.mainZone.id)) return;
-    if (!allowed(c)) return;
-    if (recentLoad + c.load > windowLoadCeiling + 1e-9) return;
-    if (capped && c.hard && hardCount >= 1) return;
+    const hold = (why: string) => {
+      if (c.reason === "Planned for today" && held === null)
+        held = `Not suggested: ${why}`;
+    };
+    if (recentNames.has(c.name))
+      return hold(`you rode ${c.name} in the last 3 days`);
+    if (recentHardZones.has(c.mainZone.id))
+      return hold("it repeats the zone of a hard ride in the last 3 days");
+    if (!allowed(c))
+      return hold(
+        recoveryOnly
+          ? "you need an easy ride"
+          : "too hard after yesterday's hard ride",
+      );
+    if (recentLoad + c.load > windowLoadCeiling + 1e-9)
+      return hold("it would take your last 4 days over your usual load");
+    if (capped && c.hard && hardCount >= 1)
+      return hold("another hard ride is already suggested");
     if (c.hard) hardCount += 1;
     names.add(c.name);
     let fullReason = reason;
@@ -230,7 +255,7 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
       c,
       `Close to your usual load of ${Math.round(usual)} for a ride like this`,
     );
-  return picked.map(({ hard: _hard, ...s }) => s);
+  return { picked: picked.map(({ hard: _hard, ...s }) => s), held };
 }
 
 function behindZ4(
