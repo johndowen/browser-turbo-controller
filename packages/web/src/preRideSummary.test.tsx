@@ -1,4 +1,4 @@
-import { simulatedTurbo } from "@turbo/core";
+import { simulatedHeartRateStrap, simulatedTurbo } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PreRide, type PreRideProps } from "./PreRide.js";
@@ -75,5 +75,38 @@ describe("returning from Devices", () => {
     const back = backFromDevices(openDevices({ workout, onDevices: false }));
     expect(back.onDevices).toBe(false);
     expect(back.workout).toBe(workout);
+  });
+});
+
+describe("1504 pair from the Pre-Ride screen", () => {
+  it("1504-S1 an unconnected Turbo offers Reconnect to the latest known one, a connected strap offers none, a new meter offers Pair", () => {
+    const strap = simulatedHeartRateStrap();
+    Object.defineProperty(strap, "name", { value: "HRM-Pro" });
+    const out = html({
+      realStrap: strap,
+      known: (kind) =>
+        kind === "turbo"
+          ? [
+              { id: "a", name: "KICKR", lastUsed: 1 },
+              { id: "b", name: "Neo", lastUsed: 5 },
+            ]
+          : [],
+      onPair: async () => ({ ok: false, message: "no browser" }),
+    });
+    const rows = out
+      .split('<li class="preride-device">')
+      .slice(1)
+      .map((r) => r.split("</li>")[0] ?? "");
+    expect(rows).toHaveLength(3);
+    const texts = (row: string) =>
+      [...row.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map((m) =>
+        (m[1] ?? "").replace(/<[^>]*>/g, ""),
+      );
+    expect(texts(rows[0] ?? "")).toEqual(["Reconnect Neo"]);
+    expect(texts(rows[1] ?? "")).toEqual([]);
+    expect(rows[1]).toContain("Connected: HRM-Pro");
+    expect(texts(rows[2] ?? "")).toEqual(["Pair"]);
+    expect(out).toContain("Open Devices");
+    expect(out).toContain("Use simulated Turbo");
   });
 });
