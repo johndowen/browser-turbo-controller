@@ -105,12 +105,10 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
     };
   };
 
+  const isHardRide = (r: SuggestionRide) =>
+    r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average;
   const rideHard = (day: string) =>
-    rides.some(
-      (r) =>
-        r.date === day &&
-        (r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average),
-    );
+    rides.some((r) => r.date === day && isHardRide(r));
   const hardDays = [1, 2, 3].map((n) => rideHard(addDays(today, -n)));
   const twoInARow = hardDays[0] === true && hardDays[1] === true;
   const highRisk = formZone(form).name === "High risk";
@@ -180,10 +178,19 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
         (r) =>
           r.date >= addDays(today, -RECENT_DAYS) &&
           r.date < today &&
-          (r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average),
+          isHardRide(r),
       )
       .flatMap((r) => (r.mainZone ? [r.mainZone] : [])),
   );
+  const lastHard = [1, 2, 3].find((n) => hardDays[n - 1]);
+  const lastHardDaysAgo = lastHard ?? 0;
+  const lastHardZone = rides.find(
+    (r) =>
+      r.date === addDays(today, -lastHardDaysAgo) &&
+      r.mainZone &&
+      isHardRide(r),
+  )?.mainZone;
+  const lastHardZoneName = ZONES.find((z) => z.id === lastHardZone)?.name;
   const recentLoad = rides
     .filter((r) => r.date >= addDays(today, -RECENT_DAYS) && r.date < today)
     .reduce((t, r) => t + r.load, 0);
@@ -203,7 +210,9 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
     let fullReason = reason;
     if (recoveryOnly) fullReason = `${recoveryReason}. ${reason}`;
     else if (afterHard)
-      fullReason = `Easy or lighter, after yesterday's hard ride. ${reason}`;
+      fullReason = `Easy or lighter, after yesterday's ${lastHardZoneName ?? "hard"} ride. ${reason}`;
+    else if (lastHard && lastHardZoneName)
+      fullReason = `${lastHardDaysAgo} days after your last ${lastHardZoneName} ride. ${reason}`;
     picked.push({ ...c, reason: fullReason });
   };
 
