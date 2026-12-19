@@ -9,6 +9,7 @@ const BAND = 0.2;
 const HARD_LOAD_RATIO = 1.5;
 const HISTORY_DAYS = 28;
 const RECENT_DAYS = 3;
+const LOAD_WINDOW_DAYS = RECENT_DAYS + 1;
 
 export interface SuggestionRide {
   readonly date: string;
@@ -183,10 +184,10 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
       )
       .flatMap((r) => (r.mainZone ? [r.mainZone] : [])),
   );
-  const lastThreeLoad = rides
-    .filter((r) => r.date >= addDays(today, -3) && r.date < today)
+  const recentLoad = rides
+    .filter((r) => r.date >= addDays(today, -RECENT_DAYS) && r.date < today)
     .reduce((t, r) => t + r.load, 0);
-  const fourDayCeiling = 4 * average * 1.2;
+  const windowLoadCeiling = LOAD_WINDOW_DAYS * average * (1 + BAND);
   const picked: Candidate[] = [];
   const names = new Set<string>();
   let hardCount = 0;
@@ -195,7 +196,7 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
     if (recentNames.has(c.name)) return;
     if (recentHardZones.has(c.mainZone.id)) return;
     if (!allowed(c)) return;
-    if (lastThreeLoad + c.load > fourDayCeiling + 1e-9) return;
+    if (recentLoad + c.load > windowLoadCeiling + 1e-9) return;
     if (capped && c.hard && hardCount >= 1) return;
     if (c.hard) hardCount += 1;
     names.add(c.name);
