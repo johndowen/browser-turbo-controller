@@ -337,11 +337,13 @@ export async function handleRideRecords(
       const stored = deps.results
         ? await heldResult(deps.results, userId, row.id)
         : undefined;
-      const file = await deps.blobs.get(row.pointer);
       let analysis: Analysis | null = null;
-      if (file) {
+      if (deps.results) {
         try {
-          analysis = analyseRide(JSON.parse(gunzipSync(file).toString("utf8")));
+          const lines = deps.results.getLines
+            ? await deps.results.getLines(userId, row.id)
+            : (stored?.lines ?? null);
+          if (lines) analysis = analyseRide(lines);
         } catch {}
       }
       const hasPower =

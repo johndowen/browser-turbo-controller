@@ -158,3 +158,59 @@ test("1403-S3 a Ride whose stored result has no power says so and keeps its hear
   assert.equal(got.analysis.ridden, null);
   assert.deepEqual(got.analysis.chart.heartRate, [120, 125]);
 });
+
+test("1545-S1 the detail answer reads stored results and never the Ride File copy", async () => {
+  const w = world();
+  const lines = ridden();
+  assert.equal((await upload(w, "up", lines)).status, 200);
+  const asked: string[] = [];
+  w.blobs.get = async (p) => {
+    asked.push(p);
+    return null;
+  };
+  const r = await call(w, "GET", "a", { ride: "up" });
+  assert.equal(r.status, 200);
+  const got: { analysis: unknown; hasPower: boolean } = JSON.parse(
+    JSON.stringify(r.body),
+  );
+  assert.equal(got.hasPower, true);
+  assert.deepEqual(
+    got.analysis,
+    JSON.parse(JSON.stringify(analyseRide(lines))),
+  );
+  assert.deepEqual(asked, []);
+});
+
+test("1545-S2 a Ride whose stored result has no power reads no Ride File copy", async () => {
+  const w = world();
+  assert.equal((await upload(w, "hr", ridden())).status, 200);
+  await w.resultsDb.putResult("u1", {
+    id: "hr",
+    startedAt: NOW - 86_400_000,
+    outdoor: false,
+    hasPower: false,
+    bests: [],
+    samples: [
+      { second: 0, power: null, heartRate: 120, cadence: null, speed: null },
+      { second: 1, power: null, heartRate: 125, cadence: null, speed: null },
+    ],
+    powerBands: {},
+    heartRateBands: {},
+  });
+  const asked: string[] = [];
+  const inner = w.blobs.get;
+  w.blobs.get = async (p) => {
+    asked.push(p);
+    return inner(p);
+  };
+  const r = await call(w, "GET", "a", { ride: "hr" });
+  assert.equal(r.status, 200);
+  const got: {
+    analysis: { ridden: unknown; chart: { heartRate: number[] } };
+    hasPower: boolean;
+  } = JSON.parse(JSON.stringify(r.body));
+  assert.equal(got.hasPower, false);
+  assert.equal(got.analysis.ridden, null);
+  assert.deepEqual(got.analysis.chart.heartRate, [120, 125]);
+  assert.deepEqual(asked, []);
+});
