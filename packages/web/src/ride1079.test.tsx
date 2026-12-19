@@ -89,10 +89,8 @@ it("1079-S5 going back is a bordered Library button", () => {
   expect(html).not.toContain("Back to library");
 });
 
-it("1079-S6 the chart legend is on one line", () => {
-  const ys = [
-    ...graph.matchAll(/y=\{PAD_TOP \+ (\d+)\}\s*className="wk-graph__legend/g),
-  ].map((m) => m[1]);
-  expect(ys.length).toBeGreaterThan(3);
-  expect(new Set(ys).size).toBe(1);
+it("1079-S6 the chart legend is one list of entries, not text drawn inside the chart", () => {
+  const items = [...graph.matchAll(/<li className="wk-graph__legend-/g)];
+  expect(items.length).toBeGreaterThan(3);
+  expect(graph).not.toMatch(/<text[^>]*wk-graph__legend/);
 });

@@ -214,25 +214,44 @@
   stroke-width: 1.4;
 }
 .wk-graph__legend-cadence {
-  fill: var(--color-chart-cadence);
+  color: var(--color-chart-cadence);
 }
 .wk-graph__legend-wbal {
-  fill: var(--color-chart-wbal);
+  color: var(--color-chart-wbal);
 }
-.wk-graph__legend text {
-  font-size: calc(var(--text-xs) * 1.5);
+.wk-graph__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  width: 112px;
+  box-sizing: border-box;
+}
+.ride-live__chart .wk-graph {
+  display: flex;
+}
+.ride-live__chart .wk-graph__svg {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+.ride-live__chart .wk-graph__legend {
+  flex: none;
 }
 .wk-graph__tip-hr {
   color: var(--color-chart-hr);
 }
 .wk-graph__legend-hr {
-  fill: var(--color-chart-hr);
+  color: var(--color-chart-hr);
 }
 .wk-graph__legend-power {
-  fill: var(--color-text);
+  color: var(--color-text);
 }
 .wk-graph__legend-target {
-  fill: var(--color-accent);
+  color: var(--color-accent);
 }
 .wk-graph__playhead {
   stroke: var(--color-accent);
