@@ -240,11 +240,8 @@ function planSuggestions(input: SuggestionInput): {
     if (c.hard) hardCount += 1;
     names.add(c.name);
     let fullReason = reason;
-    if (
-      topEndSkipped &&
-      zoneIndex(c.mainZone) >= 1 &&
-      zoneIndex(c.mainZone) <= 2
-    ) {
+    const zoneRank = zoneIndex(c.mainZone);
+    if (topEndSkipped && zoneRank >= 1 && zoneRank <= 2) {
       topEndSkipped = false;
       fullReason = "Base: top-end work waits for the build";
     }
