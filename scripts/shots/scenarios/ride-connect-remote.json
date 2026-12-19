@@ -1,0 +1,15 @@
+{
+  "steps": [
+    { "click": "Workouts" },
+    { "click": "Mine" },
+    { "click": { "css": ".card--select" } },
+    { "click": "Ride" },
+    { "click": "Use simulated Turbo" },
+    { "click": "Start Ride" },
+    { "click": "Ride without music" },
+    { "wait": 1500 },
+    { "click": "Pair a Remote" },
+    { "wait": 1000 },
+    { "shot": "ride-connect-remote" }
+  ]
+}
