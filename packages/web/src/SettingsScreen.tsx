@@ -10,10 +10,8 @@ import {
   deleteAllData,
   type Library,
   type MusicSourceStore,
-  outdoorRideId,
   parseBackup,
   type RideFileStore,
-  readOutdoorRide,
   restoreBackup,
   SpotifyAccount,
   type StoredWorkout,
@@ -29,6 +27,10 @@ import {
 } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
 import { readAccountData, restoreAccountPlans } from "./accountBackup.js";
+import {
+  type AccountBackupRides,
+  accountBackupRides,
+} from "./accountBackupRides.js";
 import type { AccountPlan } from "./accountPlans.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
 import {
@@ -303,10 +305,10 @@ export function SettingsScreen({
   } | null>(null);
   const [backingUp, setBackingUp] = useState(false);
   const queryClient = useContext(QueryClientContext) ?? unprovidedClient;
+  const signedInRider = who.state === "ready" && who.auth.user() !== null;
   const accountToken = async (): Promise<string | null> =>
-    who.state === "ready" && who.auth.user() !== null ? who.auth.token() : null;
+    who.state === "ready" && signedInRider ? who.auth.token() : null;
   const backUp = async () => {
-    if (!rideFiles) return;
     setBackingUp(true);
     setBackup({ text: "Backing up…", failed: false });
     try {
@@ -326,11 +328,12 @@ export function SettingsScreen({
         plans = account.plans;
       }
       const parts: string[] = [];
-      const deviceIds = await rideFiles.ids();
-      const held = new Set(deviceIds);
-      const storedLines = new Map<string, string[]>();
-      let unnamed: string[] = [];
-      let preparing: string[] = [];
+      let rides: AccountBackupRides = {
+        rideIds: [],
+        readRide: async () => [],
+        unnamed: [],
+        preparing: [],
+      };
       if (token) {
         const index = await fetchStoredIndex(token)().catch(() => null);
         if (!index) {
@@ -340,34 +343,18 @@ export function SettingsScreen({
           });
           return;
         }
-        const read = fetchStoredRide(async () => token);
-        for (const id of index.ids) {
-          if (held.has(id)) continue;
-          const lines = await read(id);
-          if (!lines) {
-            unnamed.push(id);
-            continue;
-          }
-          const outdoor = readOutdoorRide(lines);
-          const key = outdoor ? outdoorRideId(outdoor) : id;
-          if (!held.has(key)) storedLines.set(key, lines);
-        }
-        preparing = index.missing
-          .filter((m) => !held.has(m.id) && m.preparing === true)
-          .map((m) => m.name || m.id);
-        unnamed = [
-          ...index.missing
-            .filter((m) => !held.has(m.id) && m.preparing !== true)
-            .map((m) => m.name || m.id),
-          ...unnamed,
-        ];
+        rides = await accountBackupRides({
+          index,
+          read: fetchStoredRide(async () => token),
+        });
       }
+      const { unnamed, preparing } = rides;
       for await (const chunk of backupChunks({
         profile: library.profileData,
         workouts,
         plans,
-        rideIds: [...deviceIds, ...storedLines.keys()],
-        readRide: async (id) => storedLines.get(id) ?? rideFiles.read(id),
+        rideIds: rides.rideIds,
+        readRide: rides.readRide,
       })) {
         parts.push(chunk);
         await new Promise<void>((resolve) => setTimeout(resolve));
@@ -602,7 +589,7 @@ export function SettingsScreen({
           <details className="settings__disclosure">
             <summary>Backup, restore and delete</summary>
             <p>
-              <Button onClick={backUp} disabled={backingUp || !rideFiles}>
+              <Button onClick={backUp} disabled={backingUp || !signedInRider}>
                 Back up
               </Button>{" "}
               <span className="muted">
