@@ -17,7 +17,7 @@ import {
 import { Icon, type IconName } from "./icons.js";
 import { RemoteCard } from "./RemoteCard.js";
 import type { RemoteHost } from "./remoteHost.js";
-import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { ScreenHeader } from "./ScreenHeader.js";
 import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./devices.css";
 
@@ -100,14 +100,12 @@ export function DevicesScreen({
 
   return (
     <section className="devices" aria-label="Devices">
-      <ScreenHeader
-        title="Devices"
-        action={
-          onBack ? (
-            <HeaderAction label="Back" icon="back" onClick={onBack} />
-          ) : null
-        }
-      />
+      <ScreenHeader title="Devices" />
+      {onBack ? (
+        <Button block onClick={onBack}>
+          Back to Workout
+        </Button>
+      ) : null}
       <StatusPill tone={pairedCount > 0 ? "ok" : "idle"}>
         {pairedCount} of {KINDS.length} paired
       </StatusPill>

@@ -141,3 +141,26 @@ describe("Bluetooth not responding", () => {
     expect(html).not.toContain(">Pair<");
   });
 });
+
+describe("1505-S1 Devices opened from a Workout", () => {
+  it("1505-S1 has one full-size Back to Workout button and no icon Back", () => {
+    const html = renderToStaticMarkup(
+      <DevicesScreen
+        devices={fresh()}
+        known={() => []}
+        trail={null}
+        onBack={() => undefined}
+      />,
+    );
+    const buttons = html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    const back = buttons.filter((b) => b.includes("Back to Workout"));
+    expect(back).toHaveLength(1);
+    expect(back[0]).toContain("btn--block");
+    expect(back[0]).not.toContain("btn--compact");
+    expect(html).not.toContain('aria-label="Back"');
+    const without = renderToStaticMarkup(
+      <DevicesScreen devices={fresh()} known={() => []} trail={null} />,
+    );
+    expect(without).not.toContain("Back to Workout");
+  });
+});
