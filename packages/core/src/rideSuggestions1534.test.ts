@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import {
+  heldPlanReason,
+  type SuggestionInput,
+  type SuggestionRide,
+  suggestRides,
+} from "./rideSuggestions.js";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const day = (o: number) => {
+  const d = new Date(2030, 0, 16 + o);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const rides: SuggestionRide[] = Array.from({ length: 28 }, (_, i) => ({
+  date: day(-(i + 1)),
+  load: 80,
+  seconds: 3600,
+  z4plusShare: 0.05,
+}));
+const sprintsText = `-10m 55%\n${"-2m 135%\n-1m 50%\n".repeat(7)}-2m 135%\n-1m 50%\n-10m 50%`;
+const library = [
+  { name: "Sprints", text: sprintsText },
+  { name: "Tempo", text: "-75m 85%" },
+  { name: "E60", text: "-60m 70%" },
+  { name: "Spin", text: "-40m 55%" },
+  {
+    name: "Thr",
+    text: "-10m 55%\n-8m 98%\n-4m 50%\n-8m 98%\n-4m 50%\n-8m 98%\n-4m 50%\n-8m 98%\n-5m 50%",
+  },
+];
+const base: SuggestionInput = {
+  today: "2030-01-16",
+  ftp: 250,
+  form: 10,
+  plans: [],
+  rides,
+  library,
+  outline: null,
+};
+const pairs = (i: SuggestionInput) =>
+  suggestRides(i).map((s) => [s.name, s.reason]);
+
+describe("1534", () => {
+  it("1534-S1 in Base, sprint and anaerobic work gives way to endurance or tempo", () => {
+    expect(pairs({ ...base, phase: "base" })).toEqual([
+      ["Thr", "Close to your usual load of 80 for a ride like this"],
+      ["Tempo", "Base: top-end work waits for the build"],
+      ["E60", "Close to your usual load of 80 for a ride like this"],
+    ]);
+    expect(pairs({ ...base, phase: "build" })).toEqual([
+      ["Sprints", "Close to your usual load of 80 for a ride like this"],
+      ["Thr", "Close to your usual load of 80 for a ride like this"],
+      ["Tempo", "Close to your usual load of 80 for a ride like this"],
+    ]);
+  });
+  it("1534-S2 in Base, a planned sprint session is held back and named", () => {
+    const i: SuggestionInput = {
+      ...base,
+      phase: "base",
+      outline: [
+        {
+          week: 1,
+          start: "2030-01-14",
+          targetLoad: 500,
+          emphasis: "build",
+          retest: false,
+          z4plusShare: 0.05,
+        },
+      ],
+      plans: [
+        { date: "2030-01-16", name: "Sprints", text: sprintsText, load: null },
+      ],
+    };
+    expect(heldPlanReason(i)).toBe(
+      "Not suggested: top-end work waits for the build",
+    );
+    expect(suggestRides(i).map((s) => s.name)).toEqual(["Thr", "Tempo", "E60"]);
+  });
+});

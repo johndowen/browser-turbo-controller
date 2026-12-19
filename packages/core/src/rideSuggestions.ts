@@ -1,6 +1,7 @@
 import { formZone } from "./fitness.js";
 import { mainZone } from "./mainZone.js";
 import { estimatePlanLoad, type PlannedWorkout } from "./plannedWorkouts.js";
+import type { SeasonPhase } from "./seasonPlan.js";
 import type { PlanWeek } from "./trainingPlan.js";
 import { ZONES, type Zone } from "./zones.js";
 
@@ -28,6 +29,7 @@ export interface SuggestionInput {
   readonly rides: readonly SuggestionRide[];
   readonly library: readonly { readonly name: string; readonly text: string }[];
   readonly outline: readonly PlanWeek[] | null;
+  readonly phase?: SeasonPhase;
 }
 
 export interface RideSuggestion {
@@ -210,12 +212,17 @@ function planSuggestions(input: SuggestionInput): {
   const picked: Candidate[] = [];
   const names = new Set<string>();
   let hardCount = 0;
+  let topEndSkipped = false;
   const take = (c: Candidate, reason: string) => {
     if (picked.length >= SUGGESTION_COUNT || names.has(c.name)) return;
     const hold = (why: string) => {
       if (c.reason === "Planned for today" && held === null)
         held = `Not suggested: ${why}`;
     };
+    if (input.phase === "base" && zoneIndex(c.mainZone) >= 5) {
+      topEndSkipped = true;
+      return hold("top-end work waits for the build");
+    }
     if (recentNames.has(c.name))
       return hold(`you rode ${c.name} in the last 3 days`);
     if (recentHardZones.has(c.mainZone.id))
@@ -233,6 +240,11 @@ function planSuggestions(input: SuggestionInput): {
     if (c.hard) hardCount += 1;
     names.add(c.name);
     let fullReason = reason;
+    const zoneRank = zoneIndex(c.mainZone);
+    if (topEndSkipped && zoneRank >= 1 && zoneRank <= 2) {
+      topEndSkipped = false;
+      fullReason = "Base: top-end work waits for the build";
+    }
     if (recoveryOnly) fullReason = `${recoveryReason}. ${reason}`;
     else if (afterHard)
       fullReason = `Easy or lighter, after yesterday's ${lastHardZoneName ?? "hard"} ride. ${reason}`;
