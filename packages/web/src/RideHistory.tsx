@@ -143,11 +143,9 @@ export function RideHistory({
       accountRides: [],
       read: accountRange
         ? async (id) => {
-            if (accountIds.has(id))
-              return (await downloadRide?.(id).catch(() => null)) ?? null;
+            if (accountIds.has(id)) return null;
             const local = await waiting.lines(id).catch(() => null);
-            if (local && local.length > 0) return local;
-            return (await downloadRide?.(id).catch(() => null)) ?? null;
+            return local && local.length > 0 ? local : null;
           }
         : (id) => waiting.lines(id),
       download: undefined,

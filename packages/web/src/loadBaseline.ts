@@ -30,14 +30,7 @@ export async function loadBaseline(input: {
       }
     }),
     ...remote.map(async (summary): Promise<BaselineRide> => {
-      try {
-        return {
-          summary,
-          lines: (await input.downloadRide?.(summary.id)) ?? null,
-        };
-      } catch {
-        return { summary, lines: null };
-      }
+      return { summary, lines: null };
     }),
   ]);
   return trainingBaseline({ rides: all, ftp: input.ftp, today: input.today });

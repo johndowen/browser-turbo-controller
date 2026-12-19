@@ -10,7 +10,7 @@ import {
   type RideBests,
   type RideSummary,
 } from "@turbo/core";
-import { act, type ReactElement, useMemo } from "react";
+import { act, type ComponentProps, type ReactElement, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -275,6 +275,7 @@ const history = (
   rides: RideSummary[],
   files: ReturnType<typeof memoryRideFileStore>,
   downloadRide?: (id: string) => Promise<string[] | null>,
+  loadRideBests?: ComponentProps<typeof RideHistory>["loadRideBests"],
 ) => (
   <RideHistory
     waiting={waitingRidesFrom(files)}
@@ -284,35 +285,28 @@ const history = (
     onStartRide={() => undefined}
     accountRange={{ rides, plans: [] }}
     downloadRide={downloadRide}
+    loadRideBests={loadRideBests}
   />
 );
 
-it("1364-S1 a signed-in Ride list shows New best from Rides only available through downloadRide", async () => {
+it("1506-S3 a signed-in list with no loadRideBests downloads no Ride and shows no New best", async () => {
   const a = acct("s1a", NOW - 2 * day);
   const b = acct("s1b", NOW - day);
   const linesOf: Record<string, string[]> = {
     s1a: powerLines(a.startedAt, 150),
     s1b: powerLines(b.startedAt, 237),
   };
-  const files = memoryRideFileStore();
   const got: string[] = [];
-  const html = renderToStaticMarkup(
-    history([a, b], files, async (id) => linesOf[id] ?? null),
-  );
-  expect(html).not.toContain("New best");
   const m = await mount(
-    history([a, b], files, async (id) => {
+    history([a, b], memoryRideFileStore(), async (id) => {
       got.push(id);
       return linesOf[id] ?? null;
     }),
   );
-  expect(got).toContain("s1a");
-  expect(m.text()).toMatch(/New best: [^,]+, 237 W/);
-  const broken = await mount(history([a, b], files, async () => null));
-  expect(broken.text()).toContain("Acct s1a");
-  expect(broken.text()).toContain("Acct s1b");
-  expect(broken.text()).not.toContain("New best");
-  expect(broken.text().toLowerCase()).not.toContain("error");
+  expect(m.text()).toContain("Acct s1a");
+  expect(m.text()).toContain("Acct s1b");
+  expect(m.text()).not.toContain("New best");
+  expect(got).toEqual([]);
 });
 
 it("1364-S2 an older, higher Ride outside the recent weeks stops a New best line", async () => {
@@ -327,10 +321,14 @@ it("1364-S2 an older, higher Ride outside the recent weeks stops a New best line
     s2z: 451,
   };
   const m = await mount(
-    history([o, r, n, z], memoryRideFileStore(), async (id) => {
-      const x = [o, r, n, z].find((q) => q.id === id);
-      return x ? powerLines(x.startedAt, watts[id] ?? 0) : null;
-    }),
+    history([o, r, n, z], memoryRideFileStore(), undefined, async () =>
+      [o, r, n, z].map((x) => ({
+        id: x.id,
+        startedAt: x.startedAt,
+        bests: [watts[x.id] ?? 0, null, null, null],
+        outdoor: false,
+      })),
+    ),
   );
   expect(m.text()).toMatch(/New best: [^,]+, 451 W/);
   expect(m.text()).not.toContain("213 W");
