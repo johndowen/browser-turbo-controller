@@ -81,7 +81,7 @@ describe("1285 ride suggestions", () => {
     }
   });
 
-  it("1285-S2 two hard days in a row give three easy suggestions below the usual load", () => {
+  it("1285-S2 two hard days in a row give only easy suggestions below the usual load and the 4-day load", () => {
     const rides = [
       ride(-1, 150, 0),
       ride(-2, 114, 0.8),
@@ -102,7 +102,7 @@ describe("1285 ride suggestions", () => {
         { name: "E110", text: E110 },
       ],
     });
-    expect(r).toHaveLength(3);
+    expect(r.map((s) => s.name)).toEqual(["Spin"]);
     for (const s of r) {
       expect(["Z1", "Z2"]).toContain(s.mainZone.id);
       expect(s.load).toBeLessThan(u);
