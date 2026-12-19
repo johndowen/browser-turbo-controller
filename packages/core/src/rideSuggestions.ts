@@ -174,14 +174,11 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
     if (capped && c.hard && hardCount >= 1) return;
     if (c.hard) hardCount += 1;
     names.add(c.name);
-    picked.push({
-      ...c,
-      reason: recoveryOnly
-        ? `${recoveryReason}. ${reason}`
-        : afterHard
-          ? `Easy or lighter, after yesterday's hard ride. ${reason}`
-          : reason,
-    });
+    let fullReason = reason;
+    if (recoveryOnly) fullReason = `${recoveryReason}. ${reason}`;
+    else if (afterHard)
+      fullReason = `Easy or lighter, after yesterday's hard ride. ${reason}`;
+    picked.push({ ...c, reason: fullReason });
   };
 
   const behind = week && !recoveryOnly ? behindZ4(rides, week, today) : false;
