@@ -193,7 +193,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       new Response(JSON.stringify({ ids: ["k"], missing: [] }), {
         status: code,
       });
-    const touched = 0;
     const restored: unknown[][] = [];
     const commands: RideCommands = {
       ...rideCommandsFrom(memoryRideFileStore()),
@@ -255,7 +254,7 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       });
       return host.textContent;
     };
-    return { restored, touched: () => touched, status };
+    return { restored, status };
   }
 
   it("1481-S2 Restore hands the backup's Rides and the account's ids to commands", async () => {
@@ -269,7 +268,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
     expect(t.restored[0]?.[0]).toEqual([{ id: "a", lines: ["x", "y"] }]);
     const ids = t.restored[0]?.[1];
     expect(ids instanceof Set ? [...ids] : null).toEqual(["k"]);
-    expect(t.touched()).toBe(0);
   });
 
   it("1481-S3 an unreadable account index restores nothing", async () => {

@@ -175,7 +175,6 @@ describe("1483 Settings imports and syncs through commands", () => {
     };
     installDom();
     onlineManager.setOnline(true);
-    const touched = 0;
     const host = new FakeNode("div");
     if (!isElement(host)) throw new Error("host is not an element");
     const root = createRoot(host);
@@ -195,7 +194,7 @@ describe("1483 Settings imports and syncs through commands", () => {
         </QueryClientProvider>,
       );
     });
-    return { host, touched: () => touched };
+    return { host };
   }
   const baseCommands = () => rideCommandsFrom(memoryRideFileStore());
 
@@ -233,7 +232,6 @@ describe("1483 Settings imports and syncs through commands", () => {
       "a.fit",
     ]);
     expect(calls[0]?.[1]).toEqual({ ftp: null, thresholdHeartRate: null });
-    expect(m.touched()).toBe(0);
   });
 
   it("1483-S2 Sync from intervals.icu goes to commands.syncIntervals and no Ride File is touched", async () => {
@@ -270,7 +268,6 @@ describe("1483 Settings imports and syncs through commands", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[1]).toEqual({ athleteId: "i123", apiKey: "key" });
     expect(calls[0]?.[3]).toMatchObject({ ftp: 250 });
-    expect(m.touched()).toBe(0);
   });
 
   it("1483-S3 ImportFit and SyncIntervals take commands and name no Ride File store", () => {
