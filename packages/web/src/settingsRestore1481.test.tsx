@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { readFileSync } from "node:fs";
 import {
   onlineManager,
   QueryClient,
@@ -285,5 +286,135 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       /The account's Rides could not be read, so nothing was restored\./,
     );
     expect(t.restored).toHaveLength(0);
+  });
+});
+
+describe("1483 Settings imports and syncs through commands", () => {
+  const propsOf = (n: FakeNode | null): Record<string, unknown> => {
+    const k = Object.keys(n ?? {}).find((x) => x.startsWith("__reactProps"));
+    return Reflect.get(n ?? {}, k ?? "") ?? {};
+  };
+  async function mountSettings(library: Library, commands: RideCommands) {
+    const auth: AuthClient = {
+      user: () => null,
+      signInWithGoogle: async () => {},
+      sendEmailCode: async () => {},
+      verifyEmailCode: async () => {},
+      signOut: async () => {},
+      token: async () => null,
+    };
+    installDom();
+    onlineManager.setOnline(true);
+    let touched = 0;
+    const touch = () => {
+      touched++;
+      throw new Error("device Ride File read");
+    };
+    const rideFiles: RideFileStore = { ids: touch, read: touch, file: touch };
+    const host = new FakeNode("div");
+    if (!isElement(host)) throw new Error("host is not an element");
+    const root = createRoot(host);
+    setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SettingsScreen
+            library={library}
+            rideFiles={rideFiles}
+            commands={commands}
+            loadAccount={async () => auth}
+            onChange={() => undefined}
+            onBack={() => undefined}
+            onRunSetup={() => undefined}
+            onDataChanged={() => undefined}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    return { host, touched: () => touched };
+  }
+  const baseCommands = () => rideCommandsFrom(memoryRideFileStore());
+
+  it("1483-S1 the Import FIT files input goes to commands.importFit and no Ride File is touched", async () => {
+    const calls: unknown[][] = [];
+    const commands: RideCommands = {
+      ...baseCommands(),
+      importFit: async (...a) => {
+        calls.push(a);
+        return [{ name: "a.fit", status: "imported" }];
+      },
+    };
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    const m = await mountSettings(library, commands);
+    const input = m.host.find((n) => n.attrs.accept === ".fit");
+    const onChange = propsOf(input).onChange;
+    if (typeof onChange !== "function") throw new Error("no file input");
+    await act(async () => {
+      onChange({
+        target: {
+          files: [
+            { name: "a.fit", arrayBuffer: async () => new ArrayBuffer(0) },
+          ],
+          value: "",
+        },
+      });
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(m.host.textContent).toContain("a.fit: Imported");
+    });
+    expect(calls).toHaveLength(1);
+    const files = calls[0]?.[0];
+    expect(Array.isArray(files) ? files.map((f) => f.name) : null).toEqual([
+      "a.fit",
+    ]);
+    expect(calls[0]?.[1]).toEqual({ ftp: null, thresholdHeartRate: null });
+    expect(m.touched()).toBe(0);
+  });
+
+  it("1483-S2 Sync from intervals.icu goes to commands.syncIntervals and no Ride File is touched", async () => {
+    const calls: unknown[][] = [];
+    const commands: RideCommands = {
+      ...baseCommands(),
+      syncIntervals: async (...a) => {
+        calls.push(a);
+        return { ok: true, end: "complete", activities: [] };
+      },
+    };
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.setFtp(250);
+    await library.setIntervalsCredentials("i123", "key");
+    globalThis.fetch = async () => {
+      throw new Error("no network");
+    };
+    const m = await mountSettings(library, commands);
+    const button = m.host.find(
+      (n) =>
+        n.nodeName === "button" && n.textContent === "Sync from intervals.icu",
+    );
+    const onClick = propsOf(button).onClick;
+    if (typeof onClick !== "function") throw new Error("no sync button");
+    await act(async () => {
+      onClick();
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      expect(m.host.textContent).toContain(
+        "Sync complete. No activities in that range.",
+      );
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]).toEqual({ athleteId: "i123", apiKey: "key" });
+    expect(calls[0]?.[3]).toMatchObject({ ftp: 250 });
+    expect(m.touched()).toBe(0);
+  });
+
+  it("1483-S3 ImportFit and SyncIntervals take commands and name no Ride File store", () => {
+    for (const f of ["ImportFit.tsx", "SyncIntervals.tsx"]) {
+      const text = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+      expect(text).not.toContain("rideFiles");
+      expect(text).not.toContain("RideFileStore");
+      expect(text).toContain("commands: RideCommands;");
+    }
   });
 });

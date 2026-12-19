@@ -59,6 +59,7 @@ const settingsWith = async (connected: boolean) => {
     <SettingsScreen
       library={lib}
       rideFiles={memoryRideFileStore()}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       connectionsOpen
       onChange={() => undefined}
       onBack={() => undefined}

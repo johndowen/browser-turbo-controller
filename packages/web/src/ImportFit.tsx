@@ -1,20 +1,21 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-import type { FileImport, Library, RideFileStore } from "@turbo/core";
+import type { FileImport, Library } from "@turbo/core";
 import { useRef, useState } from "react";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
-import { importFitForDay, importResultText } from "./dayImportFit.js";
+import { importResultText } from "./dayImportFit.js";
+import type { RideCommands } from "./waitingRides.js";
 
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
 export function ImportFit({
-  rideFiles,
+  commands,
   library,
   onImported,
   onError,
 }: {
-  rideFiles: RideFileStore;
+  commands: RideCommands;
   library: Library;
   onImported: () => void;
   onError: (message: string) => void;
@@ -35,11 +36,10 @@ export function ImportFit({
         })),
       );
       setResults(
-        await importFitForDay(
-          read,
-          { ftp: rider.ftp, thresholdHeartRate: rider.thresholdHeartRate },
-          rideFiles,
-        ),
+        await commands.importFit(read, {
+          ftp: rider.ftp,
+          thresholdHeartRate: rider.thresholdHeartRate,
+        }),
       );
       onImported();
     } catch (e) {

@@ -549,9 +549,9 @@ export function SettingsScreen({
                   return result;
                 }}
               />
-              {rideFiles && library.intervalsCredentials ? (
+              {commands && library.intervalsCredentials ? (
                 <SyncIntervals
-                  rideFiles={rideFiles}
+                  commands={commands}
                   library={library}
                   onSynced={onChange}
                   onOpenSettings={() => undefined}
@@ -573,9 +573,9 @@ export function SettingsScreen({
           </>
         )}
         <Section title="Data">
-          {rideFiles ? (
+          {commands ? (
             <ImportFit
-              rideFiles={rideFiles}
+              commands={commands}
               library={library}
               onImported={onDataChanged}
               onError={(m) => setBackup({ text: m, failed: true })}

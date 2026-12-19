@@ -13,6 +13,7 @@ vi.mock("react", async (orig) => {
 vi.mock("./signedIn.js", () => ({ isSignedIn: async () => true }));
 
 const { ImportFit } = await import("./ImportFit.js");
+const { rideCommandsFrom } = await import("./waitingRides.js");
 const status = await import("./syncStatus.js");
 const library = await Library.open(memoryLibraryStore(), () => "id");
 
@@ -34,7 +35,7 @@ const runImport = async () => {
   const errors: string[] = [];
   let imported = 0;
   const el = ImportFit({
-    rideFiles: memoryRideFileStore(),
+    commands: rideCommandsFrom(memoryRideFileStore()),
     library,
     onImported: () => void imported++,
     onError: (m) => void errors.push(m),
