@@ -307,7 +307,7 @@ export function SettingsScreen({
   const queryClient = useContext(QueryClientContext) ?? unprovidedClient;
   const signedInRider = who.state === "ready" && who.auth.user() !== null;
   const accountToken = async (): Promise<string | null> =>
-    who.state === "ready" && who.auth.user() !== null ? who.auth.token() : null;
+    who.state === "ready" && signedInRider ? who.auth.token() : null;
   const backUp = async () => {
     setBackingUp(true);
     setBackup({ text: "Backing up…", failed: false });
