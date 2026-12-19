@@ -224,12 +224,14 @@ export function WorkoutGraph({
 
   const sampleAt = new Map(ride?.samples.map((s) => [s.workoutSecond, s]));
 
-  const svgBox = (e: MouseEvent<HTMLDivElement>) =>
-    (svgRef.current ?? e.currentTarget).getBoundingClientRect();
+  const viewXAt = (e: MouseEvent<HTMLDivElement>) => {
+    const svgRect = (svgRef.current ?? e.currentTarget).getBoundingClientRect();
+    return ((e.clientX - svgRect.left) / svgRect.width) * W;
+  };
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const viewX = ((e.clientX - svgBox(e).left) / svgBox(e).width) * W;
+    const viewX = viewXAt(e);
     const second = Math.floor(((viewX - PAD_LEFT) / GRAPH_W) * total);
     if (second < 0 || second >= total) setHover(null);
     else
@@ -242,7 +244,7 @@ export function WorkoutGraph({
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     if (!onSelectStep) return;
-    const viewX = ((e.clientX - svgBox(e).left) / svgBox(e).width) * W;
+    const viewX = viewXAt(e);
     const second = Math.floor(((viewX - PAD_LEFT) / GRAPH_W) * total);
     const index = plan.stepAt[second];
     if (index !== undefined) onSelectStep(index);
