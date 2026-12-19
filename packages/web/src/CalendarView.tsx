@@ -394,7 +394,9 @@ export function CalendarView({
                       <WeekFitnessValues fitness={shownFitness} />
                       {shownProjected && !pending ? (
                         <span>
-                          <i className="plan-projected">Projected </i>
+                          <i className="plan-projected">
+                            {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
+                          </i>
                           Fitness {oneDecimal(shownProjected.fitness)} · Fatigue{" "}
                           {oneDecimal(shownProjected.fatigue)} · Form{" "}
                           {signed(shownProjected.form)}
@@ -631,4 +633,15 @@ function PowerGraph({ ride }: { ride: RideSummary }) {
       })}
     </svg>
   );
+}
+
+function projectedDayLabel(date: string): string {
+  return new Date(`${date}T00:00:00Z`)
+    .toLocaleDateString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC",
+    })
+    .replace(",", "");
 }
