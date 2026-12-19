@@ -16,7 +16,6 @@ export {
   type BackupInput,
   type BackupParse,
   backupChunks,
-  deleteAllData,
   parseBackup,
   restoreBackup,
   serialiseBackup,

@@ -6,8 +6,6 @@ import {
 import {
   AppleMusicAccount,
   backupChunks,
-  type Devices,
-  deleteAllData,
   type Library,
   type MusicSourceStore,
   parseBackup,
@@ -48,7 +46,6 @@ import {
 } from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
-import { localStorageMemory } from "./knownDevices.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import {
@@ -234,8 +231,6 @@ export function SettingsScreen({
   onDataChanged,
   onOpenAccount,
   connectionsOpen = false,
-  deviceSearch,
-  onForgetRemote,
   spotify,
   musicSources,
   appleMusic,
@@ -252,8 +247,6 @@ export function SettingsScreen({
   onDataChanged: () => void;
   onOpenAccount?: () => void;
   connectionsOpen?: boolean;
-  deviceSearch?: Pick<Devices, "forgetAll">;
-  onForgetRemote?: () => void;
   spotify?: SpotifyAccount;
   musicSources?: MusicSourceStore;
   appleMusic?: AppleMusicAccount;
@@ -474,32 +467,6 @@ export function SettingsScreen({
       setBackup({ text: `Restore failed: ${errorMessage(e)}`, failed: true });
     }
   };
-  const deleteEverything = async () => {
-    if (!rideFiles) return;
-    if (
-      !(await askConfirm(
-        "Delete this device's data: its Profile, Workouts, Planned Workouts and Ride Files? Your account's data stays; delete the account from the Account screen. This cannot be undone. Back up first if you may want it.",
-      ))
-    )
-      return;
-    try {
-      await deleteAllData({
-        library,
-        rides: rideFiles,
-        devices: {
-          clear: () => {
-            if (deviceSearch) deviceSearch.forgetAll();
-            else localStorageMemory().clear();
-            onForgetRemote?.();
-          },
-        },
-      });
-      onDataChanged();
-      setBackup({ text: "This device's data was deleted.", failed: false });
-    } catch (e) {
-      setBackup({ text: `Delete failed: ${errorMessage(e)}`, failed: true });
-    }
-  };
   return (
     <section aria-label="Settings" className="settings">
       <ScreenHeader
@@ -615,7 +582,7 @@ export function SettingsScreen({
             />
           ) : null}
           <details className="settings__disclosure">
-            <summary>Backup, restore and delete</summary>
+            <summary>Backup and restore</summary>
             <p>
               <Button onClick={backUp} disabled={backingUp || !signedInRider}>
                 Back up
@@ -647,15 +614,6 @@ export function SettingsScreen({
               <span className="muted">
                 Replaces all existing data with a backup file.
               </span>
-            </p>
-            <p>
-              <Button
-                variant="danger"
-                onClick={deleteEverything}
-                disabled={!rideFiles}
-              >
-                Delete this device's data
-              </Button>
             </p>
           </details>
           {backup ? (

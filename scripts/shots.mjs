@@ -87,9 +87,7 @@ async function seed(page) {
   await page
     .getByText("Data", { exact: true })
     .click({ timeout: STEP_TIMEOUT });
-  await page
-    .getByText("Backup, restore and delete")
-    .click({ timeout: STEP_TIMEOUT });
+  await page.getByText("Backup and restore").click({ timeout: STEP_TIMEOUT });
   await page
     .getByLabel("Backup file")
     .setInputFiles(fixturePath, { timeout: STEP_TIMEOUT });
