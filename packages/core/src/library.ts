@@ -434,16 +434,6 @@ export class Library {
     await this.replaceProfile(profile);
   }
 
-  async clearAll(): Promise<void> {
-    for (const w of this.list) await this.store.deleteWorkout(w.id);
-    this.list = [];
-    for (const p of this.plansList) await this.store.deletePlan(p.date);
-    this.plansList = [];
-    await this.store.clearProfile();
-    this.profile = { ftp: null };
-    this.profileSaved = false;
-  }
-
   private patch(change: Partial<Profile>): Promise<{ readonly ok: true }> {
     return this.replaceProfile({ ...this.profile, ...change });
   }

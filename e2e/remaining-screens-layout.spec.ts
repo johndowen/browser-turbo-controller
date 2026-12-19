@@ -158,7 +158,7 @@ for (const theme of ["Dark", "Light"] as const) {
 
     test("Settings: every section open fits", async ({ page }) => {
       await openSettings(page);
-      await page.getByText("Backup, restore and delete").click();
+      await page.getByText("Backup and restore").click();
       await fits(page, "Settings sections open");
     });
 

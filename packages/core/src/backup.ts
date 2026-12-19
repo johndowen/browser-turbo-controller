@@ -1,4 +1,3 @@
-import type { DeviceMemory } from "./deviceSearch.js";
 import type {
   Library,
   Profile,
@@ -238,14 +237,4 @@ export async function restoreBackup(
     backup.plans,
   );
   return skipped;
-}
-
-export async function deleteAllData(target: {
-  readonly library: Library;
-  readonly rides: RideFileStore;
-  readonly devices: Pick<DeviceMemory, "clear">;
-}): Promise<void> {
-  await clearRides(target.rides);
-  await target.library.clearAll();
-  target.devices.clear();
 }

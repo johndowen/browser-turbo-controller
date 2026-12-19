@@ -697,8 +697,6 @@ export function App() {
         ) : library && screen === "settings" ? (
           <AccountSettings
             connectionsOpen={openConnections}
-            deviceSearch={devices}
-            onForgetRemote={remote.forget}
             spotify={spotify}
             musicSources={musicSources}
             appleMusic={appleMusic}

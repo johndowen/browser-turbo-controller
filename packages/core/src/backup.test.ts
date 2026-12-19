@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import * as core from "./index.js";
 import {
   BACKUP_VERSION,
   backupChunks,
-  deleteAllData,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
@@ -239,25 +239,9 @@ describe("restore", () => {
   });
 });
 
-describe("delete all data", () => {
-  it("clears the Known device memory", async () => {
-    const { library, rides } = await setup();
-    const stored = [{ id: "kickr", name: "KICKR", lastUsed: 1 }];
-    await deleteAllData({
-      library,
-      rides,
-      devices: { clear: () => stored.splice(0) },
-    });
-    expect(stored).toEqual([]);
-  });
-
-  it("removes the Profile, Workouts and Ride Files", async () => {
-    const { library, rides } = await setup();
-    await deleteAllData({ library, rides, devices: { clear() {} } });
-    expect(library.workouts).toEqual([]);
-    expect(library.ftp).toBeNull();
-    expect(library.intervalsCredentials).toBeNull();
-    expect(library.needsSetup).toBe(true);
-    expect(await rides.ids()).toEqual([]);
+describe("1482-S2 the delete-all API is gone", () => {
+  it("1482-S2 core has no deleteAllData and Library has no clearAll", () => {
+    expect("deleteAllData" in core).toBe(false);
+    expect("clearAll" in core.Library.prototype).toBe(false);
   });
 });

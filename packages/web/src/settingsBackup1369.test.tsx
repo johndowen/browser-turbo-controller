@@ -7,7 +7,7 @@ import { PLANS_KEY } from "./accountPlans.js";
 import { mergeWorkouts, WORKOUTS_KEY } from "./accountWorkouts.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 
-it("1369-S3 the delete control says it deletes this device's data, not all data", async () => {
+it("1482-S1 Settings has no Delete this device and the summary reads Backup and restore", async () => {
   const library = await Library.open(memoryLibraryStore(), () => "id");
   const html = renderToStaticMarkup(
     <SettingsScreen
@@ -19,8 +19,21 @@ it("1369-S3 the delete control says it deletes this device's data, not all data"
       onDataChanged={() => undefined}
     />,
   );
-  expect(html).toContain("Delete this device&#x27;s data");
-  expect(html).not.toContain("Delete all data");
+  expect(html).not.toContain("Delete this device");
+  expect(html).toContain("<summary>Backup and restore</summary>");
+});
+
+it("1482-S3 SettingsScreen and App carry no deviceSearch or onForgetRemote", async () => {
+  const { readFileSync } = await import("node:fs");
+  const dir = new URL(".", import.meta.url);
+  const screen = readFileSync(new URL("SettingsScreen.tsx", dir), "utf8");
+  const app = readFileSync(new URL("App.tsx", dir), "utf8");
+  expect(screen).not.toContain("deviceSearch");
+  expect(screen).not.toContain("onForgetRemote");
+  const el = app.slice(app.indexOf("<AccountSettings"));
+  const tag = el.slice(0, el.indexOf("/>"));
+  expect(tag).not.toContain("deviceSearch=");
+  expect(tag).not.toContain("onForgetRemote=");
 });
 
 const workout = (id: string): StoredWorkout => ({

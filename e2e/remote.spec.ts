@@ -107,27 +107,3 @@ test("the Remote page says Not paired until it has been paired", async ({
   await expect(phone.getByText("Not paired")).toBeVisible();
   await context.close();
 });
-
-test("Delete this device's data removes the Remote pairing", async ({
-  page,
-}) => {
-  await openDevices(page);
-  await remoteCard(page)
-    .getByRole("button", { name: "Pair a Remote", exact: true })
-    .click();
-  await expect(remoteCard(page)).toContainText("Waiting for your phone");
-  await page.goto("/settings");
-  await page.locator("summary", { hasText: /^Data$/ }).click();
-  await page
-    .locator("summary", { hasText: "Backup, restore and delete" })
-    .click();
-  await page
-    .getByRole("button", { name: "Delete this device's data", exact: true })
-    .click();
-  await page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
-  await expect(page.getByText("This device's data was deleted.")).toBeVisible();
-  const stored = await page.evaluate(() =>
-    Object.keys(localStorage).filter((k) => k.startsWith("remote")),
-  );
-  expect(stored).toEqual([]);
-});
