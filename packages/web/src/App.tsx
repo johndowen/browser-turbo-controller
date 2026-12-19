@@ -706,6 +706,7 @@ export function App() {
             onOpenAccount={() => setAccount(true)}
             library={library}
             rideFiles={screenRides ?? rideFiles}
+            commands={rideCommands}
             onChange={refresh}
             onBack={() => setScreen(START_SCREEN)}
             onRunSetup={() => setOnboarding("setup")}
