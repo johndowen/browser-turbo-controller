@@ -19,6 +19,7 @@ const toSuggestionRide = (r: RideSummary): SuggestionRide => {
   const hardSlices = slices.filter((s) => s.zone >= Z4_INDEX).length;
   return {
     date: localDay(r.startedAt),
+    name: r.name,
     load: r.load ?? 0,
     seconds: r.durationSeconds,
     z4plusShare: slices.length === 0 ? 0 : hardSlices / slices.length,

@@ -140,3 +140,17 @@ describe("1370 today's suggestions use the account's Form", () => {
     }
   });
 });
+
+describe("1521 no suggestion was ridden in the last 3 days", () => {
+  it("1521-S2 a Workout ridden 2 days ago is not a card", async () => {
+    const library = await openLibrary(250);
+    const rides = past.map((r) =>
+      r.id === "r-2" ? { ...r, name: "Steady 90" } : r,
+    );
+    const html = calendar(library, rides);
+    const from = html.indexOf("Suggested for today");
+    const block = html.slice(from, html.indexOf("</section>", from));
+    const names = [...block.matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(names).toEqual(["Steady 100", "Steady 110", "Spin"]);
+  });
+});

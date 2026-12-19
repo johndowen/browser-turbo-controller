@@ -8,12 +8,14 @@ export const SUGGESTION_COUNT = 3;
 const BAND = 0.2;
 const HARD_LOAD_RATIO = 1.5;
 const HISTORY_DAYS = 28;
+const RECENT_DAYS = 3;
 
 export interface SuggestionRide {
   readonly date: string;
   readonly load: number;
   readonly seconds: number;
   readonly z4plusShare: number;
+  readonly name?: string;
 }
 
 export interface SuggestionInput {
@@ -165,11 +167,17 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
         ...libraryCandidates.filter((c) => !inBand(c)),
       ];
 
+  const recentNames = new Set(
+    rides
+      .filter((r) => r.date >= addDays(today, -RECENT_DAYS) && r.date < today)
+      .flatMap((r) => (r.name ? [r.name] : [])),
+  );
   const picked: Candidate[] = [];
   const names = new Set<string>();
   let hardCount = 0;
   const take = (c: Candidate, reason: string) => {
     if (picked.length >= SUGGESTION_COUNT || names.has(c.name)) return;
+    if (recentNames.has(c.name)) return;
     if (!allowed(c)) return;
     if (capped && c.hard && hardCount >= 1) return;
     if (c.hard) hardCount += 1;
