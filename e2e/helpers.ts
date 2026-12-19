@@ -291,6 +291,8 @@ export async function fakeAccount(
     return route.fulfill({ json: { plans: [...plans.values()] } });
   });
   await page.route("**/api/records-rides", (route) =>
-    route.fulfill({ json: { rides: [], deleted: [], cursor: null } }),
+    route.fulfill({
+      json: { rides: [], deleted: [], cursor: null, ids: [], missing: [] },
+    }),
   );
 }

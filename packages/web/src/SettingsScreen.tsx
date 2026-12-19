@@ -81,6 +81,7 @@ import {
   TEXT_SIZES,
   useTextSize,
 } from "./textSize.js";
+import type { RideCommands } from "./waitingRides.js";
 
 const unprovidedClient = new QueryClient();
 
@@ -226,6 +227,7 @@ function skippedSentence(skipped: number): string {
 export function SettingsScreen({
   library,
   rideFiles,
+  commands,
   onChange,
   onBack,
   onRunSetup,
@@ -243,6 +245,7 @@ export function SettingsScreen({
 }: {
   library: Library;
   rideFiles: RideFileStore | null;
+  commands?: RideCommands | null;
   onChange: () => void;
   onBack: () => void;
   onRunSetup: () => void;
@@ -417,6 +420,18 @@ export function SettingsScreen({
       return;
     }
     try {
+      let accountIds: readonly string[] = [];
+      if (token && commands?.restoreRides) {
+        const index = await fetchStoredIndex(token)().catch(() => null);
+        if (!index) {
+          setBackup({
+            text: "The account's Rides could not be read, so nothing was restored.",
+            failed: true,
+          });
+          return;
+        }
+        accountIds = index.ids;
+      }
       if (token) {
         const allSaved = await restoreAccountPlans(
           queryClient,
@@ -432,11 +447,24 @@ export function SettingsScreen({
           return;
         }
       }
-      const skipped = await restoreBackup(parsed.backup, {
-        library,
-        rides: rideFiles,
-        isDeleted: rideDeletedThroughRides,
-      });
+      let skipped = 0;
+      if (token && commands?.restoreRides) {
+        await library.replaceAll(
+          parsed.backup.profile,
+          parsed.backup.workouts,
+          parsed.backup.plans,
+        );
+        skipped = await commands.restoreRides(
+          parsed.backup.rides,
+          new Set(accountIds),
+        );
+      } else {
+        skipped = await restoreBackup(parsed.backup, {
+          library,
+          rides: rideFiles,
+          isDeleted: rideDeletedThroughRides,
+        });
+      }
       onDataChanged();
       setBackup({
         text: `Restored. ${skippedSentence(skipped)}Backups never include your intervals.icu key: enter it again under Connections.`,

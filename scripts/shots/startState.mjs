@@ -16,7 +16,13 @@ export function startState(scenario) {
             settings: { settings: [] },
             workouts: { workouts: [] },
             plans: { plans: [] },
-            rides: { rides: [], deleted: [], cursor: null },
+            rides: {
+              rides: [],
+              deleted: [],
+              cursor: null,
+              ids: [],
+              missing: [],
+            },
           },
         },
   };
