@@ -123,7 +123,6 @@ export function FitnessView({
   accountSettings,
   onOpenWorkout = () => undefined,
   accountRides,
-  downloadRide,
   loadRide,
   loadAccountBests,
   loadRideBests,
@@ -138,7 +137,6 @@ export function FitnessView({
   initialRange?: FitnessRange | undefined;
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
-  downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadAccountBests?: (() => Promise<AccountBestsAnswer | null>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
@@ -217,7 +215,7 @@ export function FitnessView({
 
   const readLines = (id: string): Promise<string[] | null> => {
     if (signedIn && (accountRides ?? []).some((r) => r.id === id))
-      return downloadRide?.(id) ?? Promise.resolve(null);
+      return Promise.resolve(null);
     if (!signedIn && !readGoal()) return Promise.resolve(null);
     return waiting.lines(id);
   };
