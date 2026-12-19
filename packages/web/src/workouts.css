@@ -213,26 +213,40 @@
   stroke: var(--color-chart-wbal);
   stroke-width: 1.4;
 }
-.wk-graph__legend-cadence {
-  fill: var(--color-chart-cadence);
-}
-.wk-graph__legend-wbal {
-  fill: var(--color-chart-wbal);
-}
-.wk-graph__legend text {
-  font-size: calc(var(--text-xs) * 1.5);
-}
 .wk-graph__tip-hr {
   color: var(--color-chart-hr);
 }
-.wk-graph__legend-hr {
-  fill: var(--color-chart-hr);
+.wk-graph__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
 }
-.wk-graph__legend-power {
-  fill: var(--color-text);
+.wk-graph__key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
-.wk-graph__legend-target {
-  fill: var(--color-accent);
+.wk-graph__swatch {
+  width: var(--space-3);
+  height: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+}
+.wk-graph__swatch--target {
+  background: var(--color-accent);
+}
+.wk-graph__swatch--hr {
+  background: var(--color-chart-hr);
+}
+.wk-graph__swatch--cadence {
+  background: var(--color-chart-cadence);
+}
+.wk-graph__swatch--wbal {
+  background: var(--color-chart-wbal);
 }
 .wk-graph__playhead {
   stroke: var(--color-accent);
