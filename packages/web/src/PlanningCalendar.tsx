@@ -117,6 +117,11 @@ export function PlanningCalendar({
     start,
     horizonWeeks: WEEKS,
   });
+  const ridden = new Set(rides.map((r) => localDay(r.startedAt)));
+  const firstFuturePlan = library.plans
+    .map((p) => p.date)
+    .filter((d) => d >= today && !ridden.has(d))
+    .sort()[0];
   const body = (
     <>
       {message ? <p role="status">{message}</p> : null}
@@ -160,11 +165,16 @@ export function PlanningCalendar({
                         weekStart: week.weekStart,
                         plannedLoad: week.projection?.plannedLoad ?? 0,
                         riddenLoad: week.projection?.riddenLoad ?? 0,
-                        projected: accountProjected(
-                          accountDays,
-                          library.plans,
-                          week.weekStart,
-                        ),
+                        projected:
+                          firstFuturePlan !== undefined &&
+                          firstFuturePlan <=
+                            (week.days[6]?.date ?? week.weekStart)
+                            ? accountProjected(
+                                accountDays,
+                                library.plans,
+                                week.weekStart,
+                              )
+                            : null,
                       }
                 }
                 projected={week.isProjected}

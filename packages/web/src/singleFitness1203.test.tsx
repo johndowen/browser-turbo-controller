@@ -6,7 +6,7 @@ import {
   type RideSummary,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
@@ -189,11 +189,9 @@ it("1362-S1 signed in, each coming week's projection continues from the account'
   expect(t).toContain("Projected Fitness 31.5 · Fatigue 2.4 · Form +29.5");
 });
 
-it("1362-S2 signed in with no plans, coming weeks decay from the account's latest day", async () => {
+it("1362-S2 (changed by 1515-S1) signed in with no plans, coming weeks show no Projected figure", async () => {
   const t = await planning([], answer);
-  expect(t).toContain("Projected Fitness 42.2 · Fatigue 11.7 · Form +29.7");
-  expect(t).toContain("Projected Fitness 35.7 · Fatigue 4.3 · Form +31.6");
-  expect(t).toContain("Projected Fitness 30.3 · Fatigue 1.6 · Form +29.2");
+  expect(t).not.toContain("Projected");
 });
 
 it("1362-S3 signed out, the coming week with the plan shows a Projected figure worked out on the device", async () => {
@@ -235,7 +233,7 @@ it("1362-S5 signed in, the current week's header shows the server's projected fi
     accountFitness: { days: answer },
     accountRange: {
       rides: [ride("a", 8)],
-      plans: [],
+      plans: [{ date: "2026-12-10", name: "P", text: "x", load: 80 }],
       weeks: [
         {
           weekStart: "2026-12-07",
@@ -313,4 +311,67 @@ it("1361-S2 signed in with no plans, next month shows decay and the today marks"
   const got = openNextMonth([]);
   expect(got.labels).toContain("next month");
   expect(got.marks).toBe(2);
+});
+
+it("1515-S1 no Planned Workout from today onwards, no week shows Projected", async () => {
+  for (const plans of [
+    [],
+    [
+      { date: "2026-12-07", name: "Earlier Plan", load: 80 },
+      { date: "2026-12-08", name: "Today Plan", load: 80 },
+    ],
+  ]) {
+    const t = await planning(plans, answer);
+    expect(t).not.toContain("Projected");
+    expect(t).toContain("Planned Load 0");
+  }
+});
+
+describe("1515-S2 1515-S3 the week header's Projected needs a Planned Workout from today", () => {
+  const W = {
+    weekStart: "2026-12-07",
+    rideCount: 1,
+    durationSeconds: 3600,
+    distanceMeters: 0,
+    load: 90,
+    plannedLoad: 0,
+    riddenLoad: 90,
+    projected: { fitness: 65.8, fatigue: 51.2, form: 8.3 },
+  };
+  for (const [id, plans] of [
+    ["1515-S2", []],
+    [
+      "1515-S3",
+      [{ date: "2026-12-16", name: "Later Plan", text: "x", load: 80 }],
+    ],
+  ] as const) {
+    it(`${id} the week of 7 Dec shows the closing figures and no Projected`, () => {
+      const html = renderToStaticMarkup(
+        <CalendarView
+          waiting={waitingRidesFrom(memoryRideFileStore())}
+          commands={rideCommandsFrom(memoryRideFileStore())}
+          library={library}
+          refreshKey={0}
+          startingForm={null}
+          onOpenSettings={() => undefined}
+          onStartRide={() => undefined}
+          narrow={false}
+          today={TODAY}
+          accountRange={{
+            rides: [ride("a", 8)],
+            plans: [...plans],
+            weeks: [W],
+          }}
+          accountFitness={{ days: answer }}
+        />,
+      );
+      const header = text(
+        html.match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ??
+          "",
+      );
+      expect(header).toContain("Fitness 56.2 Fatigue 65.0 Form -8.8 Ramp +5.7");
+      expect(header).not.toContain("Projected");
+      expect(text(html)).not.toContain("Projected");
+    });
+  }
 });
