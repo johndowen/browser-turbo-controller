@@ -16,7 +16,6 @@ export async function loadAllBests(input: {
   rides: readonly RideSummary[];
   accountRides: readonly RideSummary[];
   read: (id: string) => Promise<readonly string[] | null>;
-  download: ((id: string) => Promise<string[] | null>) | undefined;
   area?: string | undefined;
 }): Promise<RideBests[]> {
   const own = new Set(

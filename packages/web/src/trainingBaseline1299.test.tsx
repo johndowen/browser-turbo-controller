@@ -7,7 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FitnessBody } from "./FitnessView.js";
 import { loadBaseline } from "./loadBaseline.js";
-import { fetchStoredRide } from "./ridesSync.js";
 
 const text = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const start = new Date("2026-12-14T00:00:00").setHours(10, 0, 0, 0);
@@ -113,7 +112,6 @@ it("1299-S7 the account FTP decides the zones, not the library FTP", async () =>
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: [],
-    downloadRide: undefined,
     ftp: 200,
     today: "2026-12-16",
   });
@@ -142,14 +140,10 @@ it("1506-S1 account-only Rides are never downloaded, so they count as not availa
 });
 
 it("1299-S9 offline, the device Ride still counts and the others are not available", async () => {
-  const fetcher: typeof fetch = async () => {
-    throw new Error("offline");
-  };
   const b = await loadBaseline({
     rideFiles: store({ "outdoor:a": A }),
     rides: [day("outdoor:a", 20)],
     accountRides: account,
-    downloadRide: fetchStoredRide(async () => "t", fetcher),
     ftp: 200,
     today: "2026-12-16",
   });

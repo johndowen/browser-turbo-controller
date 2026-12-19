@@ -148,7 +148,6 @@ export function RideHistory({
             return local && local.length > 0 ? local : null;
           }
         : (id) => waiting.lines(id),
-      download: undefined,
     }).then(
       (all) => setBestLines(new Map(all.map((b) => [b.id, newBests(all, b)]))),
       () => undefined,
