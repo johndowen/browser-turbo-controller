@@ -2,6 +2,7 @@ import {
   dailyLoads,
   fitnessSeries,
   fitnessStart,
+  heldPlanReason,
   type Library,
   localDay,
   type RideSummary,
@@ -61,7 +62,7 @@ export function TodaySuggestions({
     finalDay: today,
   });
   const form = accountForm ?? series[series.length - 1]?.form ?? 0;
-  const suggestions = suggestRides({
+  const input = {
     today,
     ftp,
     form,
@@ -69,24 +70,34 @@ export function TodaySuggestions({
     rides: rides.map(toSuggestionRide),
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
-  });
-  if (suggestions.length === 0) return null;
+  };
+  const suggestions = suggestRides(input);
+  const held = heldPlanReason(input);
+  const plan = library.plans.find((p) => p.date === today);
+  const heldLine =
+    held !== null && plan ? `${plan.name}, planned for today. ${held}` : null;
+  if (suggestions.length === 0 && heldLine === null) return null;
   return (
     <section className="today-suggestions" aria-label="Suggestions for today">
       <h2>Suggested for today</h2>
-      <ul>
-        {suggestions.map((s) => (
-          <li key={s.name}>
-            <button
-              type="button"
-              onClick={() => onRide?.({ name: s.name, text: s.text })}
-            >
-              <b>{s.name}</b> <span>Load {Math.round(s.load)}</span>
-              <span>{s.reason}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {suggestions.length > 0 && (
+        <ul>
+          {suggestions.map((s) => (
+            <li key={s.name}>
+              <button
+                type="button"
+                onClick={() => onRide?.({ name: s.name, text: s.text })}
+              >
+                <b>{s.name}</b> <span>Load {Math.round(s.load)}</span>
+                <span>{s.reason}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {heldLine !== null && (
+        <p className="today-suggestions-held">{heldLine}</p>
+      )}
     </section>
   );
 }

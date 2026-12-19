@@ -1,0 +1,89 @@
+import { Library, memoryLibraryStore, type RideSummary } from "@turbo/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TodaySuggestions } from "./TodaySuggestions.js";
+
+const today = "2030-01-16";
+const ride = (offset: number): RideSummary => ({
+  outdoor: false,
+  loadSource: "power",
+  id: `r${offset}`,
+  name: offset === -2 ? "Tempo" : "Ride",
+  startedAt: new Date(2030, 0, 16 + offset, 8).getTime(),
+  durationSeconds: 3600,
+  load: 80,
+  plannedLoad: null,
+  averagePower: 150,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [],
+});
+const heldRides = Array.from({ length: 28 }, (_, i) => ride(-(i + 1)));
+const steadyForm = { fitness: 80, fatigue: 80, asOf: "2029-12-18" };
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("1531 held Planned Workout", () => {
+  const held =
+    "Tempo, planned for today. Not suggested: you rode Tempo in the last 3 days";
+  const heldMarkup = async (withWorkouts: boolean) => {
+    const store = new Map<string, string>([
+      [
+        "turbo.ftpGoal",
+        JSON.stringify({
+          outline: [
+            {
+              week: 1,
+              start: "2030-01-14",
+              targetLoad: 500,
+              emphasis: "build",
+              retest: false,
+              z4plusShare: 0.05,
+            },
+          ],
+        }),
+      ],
+    ]);
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    const library = await Library.open(memoryLibraryStore(), () =>
+      Math.random().toString(),
+    );
+    await library.setFtp(250);
+    if (withWorkouts) {
+      await library.create("Steady 90", "-90m 70%");
+      await library.create("Spin", "-40m 55%");
+    }
+    await library.planWorkout(today, "Tempo", "-75m 85%");
+    return renderToStaticMarkup(
+      <TodaySuggestions
+        today={today}
+        rides={heldRides}
+        library={library}
+        startingForm={steadyForm}
+        onRide={undefined}
+      />,
+    );
+  };
+
+  it("1531-S1 the held line follows the suggestions", async () => {
+    const html = await heldMarkup(true);
+    expect(html).toContain("Steady 90");
+    expect(html).toContain("Spin");
+    expect(html.match(/<p class="today-suggestions-held">/g)).toHaveLength(1);
+    expect(html).toContain(`<p class="today-suggestions-held">${held}</p>`);
+    expect(html.indexOf("</ul>")).toBeLessThan(
+      html.indexOf("today-suggestions-held"),
+    );
+  });
+
+  it("1531-S2 with no Workouts the section holds only the heading and the line", async () => {
+    const html = await heldMarkup(false);
+    expect(html).toBe(
+      `<section class="today-suggestions" aria-label="Suggestions for today"><h2>Suggested for today</h2><p class="today-suggestions-held">${held}</p></section>`,
+    );
+  });
+});
