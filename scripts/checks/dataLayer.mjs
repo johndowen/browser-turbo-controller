@@ -31,16 +31,13 @@ export function dataLayerProblems(files, layer = DATA_LAYER) {
   for (const [file, source] of files) {
     if (layer.includes(file) || /\.test\.tsx?$/.test(file)) continue;
     const code = stripComments(file, source);
-    if (SCREEN.test(file) && !SCREEN_EXEMPT.includes(file)) {
-      code.split("\n").forEach((line, index) => {
-        if (/\bRideFileStore\b/.test(line)) {
-          problems.push(
-            `${file}:${index + 1} takes a Ride File store; a screen reads Rides through the waiting-Rides reader and changes them through Ride commands`,
-          );
-        }
-      });
-    }
+    const isScreen = SCREEN.test(file) && !SCREEN_EXEMPT.includes(file);
     code.split("\n").forEach((line, index) => {
+      if (isScreen && /\bRideFileStore\b/.test(line)) {
+        problems.push(
+          `${file}:${index + 1} takes a Ride File store; a screen reads Rides through the waiting-Rides reader and changes them through Ride commands`,
+        );
+      }
       for (const rule of RIDE_TOUCHES) {
         if (rule.pattern.test(line)) {
           problems.push(

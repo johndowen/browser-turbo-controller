@@ -22,8 +22,7 @@ describe("1485-S1 a screen that takes a Ride File store", () => {
 describe("1485-S2 the rule is recorded", () => {
   it("1485-S2 the ledger, owner rules and CLAUDE.md carry it", () => {
     const ledger = JSON.parse(text("scripts/checks/guardrails.json"));
-    const entries = ledger;
-    const entry = entries.find(
+    const entry = ledger.find(
       (e) =>
         e.name ===
         "A screen never takes a Ride File store; it reads Rides through the waiting-Rides reader and changes them through Ride commands",
