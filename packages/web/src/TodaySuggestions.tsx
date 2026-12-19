@@ -8,6 +8,7 @@ import {
   type StartingForm,
   type SuggestionRide,
   suggestRides,
+  ZONES,
 } from "@turbo/core";
 import { riderSettings } from "./accountSettings.js";
 import { readGoal } from "./ftpGoal.js";
@@ -17,7 +18,12 @@ const Z4_INDEX = 3;
 const toSuggestionRide = (r: RideSummary): SuggestionRide => {
   const slices = r.powerGraph;
   const hardSlices = slices.filter((s) => s.zone >= Z4_INDEX).length;
+  const counts = new Map<number, number>();
+  for (const s of slices) counts.set(s.zone, (counts.get(s.zone) ?? 0) + 1);
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  const zone = top ? ZONES[top[0]] : undefined;
   return {
+    ...(zone ? { mainZone: zone.id } : {}),
     date: localDay(r.startedAt),
     name: r.name,
     load: r.load ?? 0,

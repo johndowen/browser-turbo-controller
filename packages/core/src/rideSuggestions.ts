@@ -16,6 +16,7 @@ export interface SuggestionRide {
   readonly seconds: number;
   readonly z4plusShare: number;
   readonly name?: string;
+  readonly mainZone?: string;
 }
 
 export interface SuggestionInput {
@@ -172,12 +173,24 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
       .filter((r) => r.date >= addDays(today, -RECENT_DAYS) && r.date < today)
       .flatMap((r) => (r.name ? [r.name] : [])),
   );
+  const recentHardZones = new Set(
+    rides
+      .filter(
+        (r) =>
+          r.date >= addDays(today, -RECENT_DAYS) &&
+          r.date < today &&
+          r.mainZone !== undefined &&
+          (r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average),
+      )
+      .flatMap((r) => (r.mainZone ? [r.mainZone] : [])),
+  );
   const picked: Candidate[] = [];
   const names = new Set<string>();
   let hardCount = 0;
   const take = (c: Candidate, reason: string) => {
     if (picked.length >= SUGGESTION_COUNT || names.has(c.name)) return;
     if (recentNames.has(c.name)) return;
+    if (recentHardZones.has(c.mainZone.id)) return;
     if (!allowed(c)) return;
     if (capped && c.hard && hardCount >= 1) return;
     if (c.hard) hardCount += 1;
