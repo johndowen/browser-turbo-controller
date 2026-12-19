@@ -25,7 +25,6 @@ import {
   fetchAccountDurability,
   fetchAccountRide,
   fetchAccountRideBests,
-  fetchStoredRide,
 } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
@@ -58,10 +57,6 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       .then((r) => r && setAccountRides(r.rides))
       .catch(() => undefined);
   }, [token, auth, props.refreshKey]);
-  const downloadRide = useMemo(
-    () => (token ? fetchStoredRide(token) : undefined),
-    [token],
-  );
   const loadRide = useMemo(
     () => (token ? fetchAccountRide(token) : undefined),
     [token],
@@ -98,7 +93,6 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       loadRideBests={loadRideBests}
       fillPending={fill.pending}
       accountRides={accountRides}
-      downloadRide={downloadRide}
       loadRide={loadRide}
       accountSettings={useCachedSettings()}
       accountDays={days}

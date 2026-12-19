@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   analyseRide,
   Library,
@@ -468,5 +469,41 @@ describe("1466 Fitness reads Rides through the account and the reader", () => {
     expect(linesCalls).toEqual([]);
     expect(calls.n).toBe(0);
     expect(m.text()).not.toContain("300 W");
+  });
+  it("1543-S1 an account Ride is never sent to download, only waiting Rides are read", async () => {
+    const base = await summaryOf(testRide());
+    const one = { ...base, id: "ride-1" };
+    const two = { ...base, id: "ride-2" };
+    const { store } = spyStore();
+    const downloads: string[] = [];
+    const linesCalls: string[] = [];
+    const waiting = {
+      list: async () => [one, two],
+      lines: async (id: string) => {
+        linesCalls.push(id);
+        return null;
+      },
+    };
+    const downloadRide = async (id: string) => {
+      downloads.push(id);
+      return null;
+    };
+    await mount(open(store, { accountRides: [one], waiting, downloadRide }));
+    expect(downloads).toEqual([]);
+    expect(linesCalls).toContain("ride-2");
+    expect(linesCalls).not.toContain("ride-1");
+  });
+  it("1543-S2 neither Fitness file mentions downloadRide or fetchStoredRide", () => {
+    const view = readFileSync(
+      new URL("./FitnessView.tsx", import.meta.url),
+      "utf8",
+    );
+    const acc = readFileSync(
+      new URL("./AccountFitness.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(view).not.toContain("downloadRide");
+    expect(acc).not.toContain("downloadRide");
+    expect(acc).not.toContain("fetchStoredRide");
   });
 });
