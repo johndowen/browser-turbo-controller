@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { SuggestionInput, SuggestionRide } from "./rideSuggestions.js";
-import * as mod from "./rideSuggestions.js";
+import {
+  heldPlanReason,
+  type SuggestionInput,
+  type SuggestionRide,
+  suggestRides,
+} from "./rideSuggestions.js";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const day = (o: number) => {
@@ -50,14 +54,14 @@ const input = (rides: SuggestionRide[], plan = tempo): SuggestionInput => ({
 describe("1529", () => {
   it("1529-S1 a hard ride yesterday holds back today's Tempo", () => {
     const i = input([ride(-1, 80, 0.8), ...fill(2, 28)]);
-    expect(mod.heldPlanReason?.(i)).toBe(
+    expect(heldPlanReason(i)).toBe(
       "Not suggested: too hard after yesterday's hard ride",
     );
-    expect(mod.suggestRides(i)).toEqual([]);
+    expect(suggestRides(i)).toEqual([]);
   });
   it("1529-S2 a ride of the same name holds it back", () => {
     const i = input([ride(-1), ride(-2, 80, 0.05, "Tempo"), ...fill(3, 28)]);
-    expect(mod.heldPlanReason?.(i)).toBe(
+    expect(heldPlanReason(i)).toBe(
       "Not suggested: you rode Tempo in the last 3 days",
     );
   });
@@ -72,14 +76,14 @@ describe("1529", () => {
       [ride(-1, 110), ride(-2, 110), ride(-3, 110), ...fill(4, 28)],
       e110,
     );
-    expect(mod.heldPlanReason?.(i)).toBe(
+    expect(heldPlanReason(i)).toBe(
       "Not suggested: it would take your last 4 days over your usual load",
     );
   });
   it("1529-S4 nothing holds it back", () => {
     const i = input(fill(1, 28));
-    expect(mod.heldPlanReason?.(i)).toBeNull();
-    const out = mod.suggestRides(i);
+    expect(heldPlanReason(i)).toBeNull();
+    const out = suggestRides(i);
     expect(out.map((s) => [s.name, s.reason])).toEqual([
       ["Tempo", "Planned for today"],
     ]);

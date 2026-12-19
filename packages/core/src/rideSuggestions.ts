@@ -83,14 +83,14 @@ interface Candidate extends RideSuggestion {
 }
 
 export function suggestRides(input: SuggestionInput): RideSuggestion[] {
-  return work(input).picked;
+  return planSuggestions(input).picked;
 }
 
 export function heldPlanReason(input: SuggestionInput): string | null {
-  return work(input).held;
+  return planSuggestions(input).held;
 }
 
-function work(input: SuggestionInput): {
+function planSuggestions(input: SuggestionInput): {
   picked: RideSuggestion[];
   held: string | null;
 } {
