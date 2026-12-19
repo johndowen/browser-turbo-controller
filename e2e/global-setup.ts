@@ -22,7 +22,9 @@ export default async function globalSetup(config: FullConfig) {
     route.fulfill({ json: { userId: "fake-user" } }),
   );
   await page.route("**/api/records-*", (route) =>
-    route.fulfill({ json: { plans: [], settings: [], rides: [] } }),
+    route.fulfill({
+      json: { plans: [], settings: [], rides: [], ids: [], missing: [] },
+    }),
   );
   await fakeAccount(page);
   await completeSetup(page, "200", { fresh: true });
