@@ -793,6 +793,8 @@ export function RideScreen({
         onSpeed={changeSpeed}
         onSkip={run}
         onDevice={device}
+        known={known}
+        onPair={(kind) => devices.pair(kind)}
       />
     );
   }

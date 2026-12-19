@@ -4,12 +4,13 @@ import {
   type Device,
   type DeviceKind,
   type DeviceState,
+  type KnownDevice,
   parseWorkout,
   planWorkout,
   type Turbo,
   ZONES,
 } from "@turbo/core";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Button, Card, Notice } from "./components.js";
 import { formatDuration } from "./format.js";
 import { Icon, type IconName } from "./icons.js";
@@ -47,6 +48,10 @@ export interface PreRideProps {
   readonly onSpeed: (speed: Speed) => void;
   readonly onSkip: (seconds: number) => void;
   readonly onDevice: (label: string, change: () => void) => void;
+  readonly known?: ((kind: DeviceKind) => readonly KnownDevice[]) | undefined;
+  readonly onPair?: (
+    kind: DeviceKind,
+  ) => Promise<{ ok: boolean; message?: string }>;
 }
 
 export function startBlocker(
@@ -90,6 +95,26 @@ export function PreRide(p: PreRideProps) {
     meter: p.powerMeter,
   };
 
+  const [pairing, setPairing] = useState<DeviceKind | null>(null);
+  const [pairErrors, setPairErrors] = useState<
+    Partial<Record<DeviceKind, string>>
+  >({});
+  const pair = async (kind: DeviceKind) => {
+    if (!p.onPair) return;
+    setPairing(kind);
+    setPairErrors((all) => ({ ...all, [kind]: undefined }));
+    try {
+      const result = await p.onPair(kind);
+      if (!result.ok)
+        setPairErrors((all) => ({
+          ...all,
+          [kind]: result.message ?? "Could not pair.",
+        }));
+    } finally {
+      setPairing(null);
+    }
+  };
+
   const anyDeviceMissing = KINDS.some((k) => p.deviceState(k) !== "connected");
 
   const status = (kind: DeviceKind): string => {
@@ -97,6 +122,13 @@ export function PreRide(p: PreRideProps) {
     if (state === "none")
       return kind === "turbo" && p.useSimulated ? "Simulated" : "Not connected";
     return state === "connected" ? "Connected" : "Dropped";
+  };
+
+  const pairLabel = (kind: DeviceKind): string => {
+    const latest = [...(p.known?.(kind) ?? [])].sort(
+      (a, b) => b.lastUsed - a.lastUsed,
+    )[0];
+    return latest ? `Reconnect ${latest.name}` : "Pair";
   };
 
   const row = (
@@ -119,7 +151,17 @@ export function PreRide(p: PreRideProps) {
             {name ? `: ${name}` : ""}
           </span>
           {hint ? <span className="preride-hint">{hint}</span> : null}
+          {pairErrors[kind] ? (
+            <span role="alert" className="preride-device__status">
+              {pairErrors[kind]}
+            </span>
+          ) : null}
         </div>
+        {p.onPair && p.deviceState(kind) !== "connected" ? (
+          <Button disabled={pairing !== null} onClick={() => void pair(kind)}>
+            {pairing === kind ? "Pairing…" : pairLabel(kind)}
+          </Button>
+        ) : null}
       </li>
     );
   };
