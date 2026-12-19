@@ -305,6 +305,7 @@ export * from "./rideServerAdapter.js";
 export * from "./rideSuggestions.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
+export * from "./seasonPlan.js";
 export {
   CYCLING_POWER_MEASUREMENT,
   CYCLING_POWER_SERVICE,
