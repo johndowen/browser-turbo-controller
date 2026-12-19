@@ -138,3 +138,96 @@ describe("Workout graph heart-rate line", () => {
     expect(d?.match(/L/g)?.length).toBe(2);
   });
 });
+
+describe("1509 Ride chart legend", () => {
+  const parsed = parseWorkout("-10m 65%", 170);
+  if (!parsed.ok) throw new Error("expected a Workout");
+  const plan = planWorkout(parsed.workout, 200);
+  const percent = (plan.watts ?? []).map((w) => (w / 200) * 100);
+  const sample = (
+    second: number,
+    heartRate: number | null,
+    cadence: number | null,
+  ): RideSample => ({
+    ts: second * 1000,
+    cadence,
+    adjustment: 0,
+    speed: null,
+    distance: null,
+    targetHeartRate: null,
+    powerSet: null,
+    workoutSecond: second,
+    power: 130,
+    target: 130,
+    heartRate,
+  });
+  const draw = (heartRate: number | null, cadence: number | null) =>
+    renderToStaticMarkup(
+      <WorkoutGraph
+        plan={plan}
+        percent={percent}
+        ftp={200}
+        ride={{
+          samples: [0, 1, 2].map((i) => sample(i, heartRate, cadence)),
+          playhead: 3,
+        }}
+      />,
+    );
+
+  it("1509-S1 the legend is a list above the chart with a colour key per name", () => {
+    const html = draw(140, 90);
+    const lists = html.match(/<ul\b[^>]*>/g) ?? [];
+    expect(lists.length).toBe(1);
+    expect(lists[0]).toContain('class="wk-graph__key"');
+    expect(lists[0]).toContain('data-testid="wk-graph-legend"');
+    expect(html.indexOf("<ul")).toBeLessThan(html.indexOf("<svg"));
+    const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(
+      (m) => m[1] ?? "",
+    );
+    expect(items.map((i) => i.replace(/<[^>]*>/g, ""))).toEqual([
+      "Power",
+      "Target",
+      "HR (bpm)",
+      "Cadence",
+      "W′ bal",
+    ]);
+    ["power", "target", "hr", "cadence", "wbal"].forEach((key, n) => {
+      const span = items[n]?.match(/<span\b[^>]*>/)?.[0] ?? "";
+      expect(span).toContain('aria-hidden="true"');
+      expect(span).toContain(
+        `class="wk-graph__swatch wk-graph__swatch--${key}"`,
+      );
+    });
+    const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
+    expect(svg).not.toContain("wk-graph__legend");
+  });
+
+  it("1509-S2 without a strap or cadence the key lists only W′ bal", () => {
+    const html = draw(null, null);
+    expect(html).toContain('<ul class="wk-graph__key"');
+    const items = [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) =>
+      (m[1] ?? "").replace(/<[^>]*>/g, ""),
+    );
+    expect(items).toEqual(["W′ bal"]);
+    expect(html).not.toContain("wk-graph-legend");
+  });
+
+  it("1509-S3 the key wraps with token gaps and swatches are token sized", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(
+      new URL("./workouts.css", import.meta.url),
+      "utf8",
+    );
+    const rule = (sel: string) =>
+      css.match(
+        new RegExp(`\\n${sel.replace(".", "\\.")}\\s*\\{([^}]*)\\}`),
+      )?.[1] ?? "";
+    const key = rule(".wk-graph__key");
+    expect(key).toContain("display: flex");
+    expect(key).toContain("flex-wrap: wrap");
+    expect(key).toMatch(/gap:\s*var\(--space-/);
+    const swatch = rule(".wk-graph__swatch");
+    expect(swatch).toMatch(/width:\s*var\(--space-/);
+    expect(swatch).toMatch(/height:\s*var\(--space-/);
+  });
+});
