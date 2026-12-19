@@ -179,7 +179,6 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
         (r) =>
           r.date >= addDays(today, -RECENT_DAYS) &&
           r.date < today &&
-          r.mainZone !== undefined &&
           (r.z4plusShare > 0.5 || r.load >= HARD_LOAD_RATIO * average),
       )
       .flatMap((r) => (r.mainZone ? [r.mainZone] : [])),
