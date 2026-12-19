@@ -362,7 +362,18 @@ export function CalendarView({
                   weekPlan.plannedLoad > 0
                     ? weekPlan.projected
                     : undefined;
-                const shownProjected = account?.projected ?? planProjected;
+                const firstFuturePlan = (
+                  accountRange ? accountRange.plans : library.plans
+                )
+                  .map((p) => p.date)
+                  .filter((d) => d >= today)
+                  .sort()[0];
+                const accountProjected =
+                  firstFuturePlan !== undefined &&
+                  firstFuturePlan <= (w.days[6]?.date ?? w.weekStart)
+                    ? account?.projected
+                    : undefined;
+                const shownProjected = accountProjected ?? planProjected;
                 return (
                   <div className="calendar-week" key={w.weekStart}>
                     <header className="calendar-week-total">
