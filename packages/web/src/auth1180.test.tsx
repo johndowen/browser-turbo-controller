@@ -235,7 +235,7 @@ describe("1180 one shared sign-in client", () => {
         <QueryClientProvider client={new QueryClient()}>
           <AccountSettings
             library={library}
-            rideFiles={null}
+            commands={null}
             onChange={() => {}}
             onBack={() => {}}
             onRunSetup={() => {}}

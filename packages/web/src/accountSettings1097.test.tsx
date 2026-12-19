@@ -62,7 +62,7 @@ const screen = async (client: QueryClient) => {
         <QueryClientProvider client={client}>
           <wrapper.AccountSettings
             library={library}
-            rideFiles={null}
+            commands={null}
             onChange={noop}
             onBack={noop}
             onRunSetup={noop}

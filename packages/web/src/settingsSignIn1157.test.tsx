@@ -174,7 +174,7 @@ it("1157-S1 signing in on the Settings screen shows the account's FTP at once", 
         <QueryClientProvider client={client}>
           <AccountSettings
             library={library}
-            rideFiles={null}
+            commands={null}
             onChange={() => {}}
             onBack={() => {}}
             onRunSetup={() => {}}

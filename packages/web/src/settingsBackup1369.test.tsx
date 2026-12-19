@@ -12,7 +12,7 @@ it("1482-S1 Settings has no Delete this device and the summary reads Backup and 
   const html = renderToStaticMarkup(
     <SettingsScreen
       library={library}
-      rideFiles={null}
+      commands={null}
       onChange={() => undefined}
       onBack={() => undefined}
       onRunSetup={() => undefined}

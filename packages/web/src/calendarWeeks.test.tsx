@@ -58,7 +58,7 @@ const settingsWith = async (connected: boolean) => {
   return renderToStaticMarkup(
     <SettingsScreen
       library={lib}
-      rideFiles={memoryRideFileStore()}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       connectionsOpen
       onChange={() => undefined}
       onBack={() => undefined}

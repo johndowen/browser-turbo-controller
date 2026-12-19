@@ -4,7 +4,6 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import type { RideFileStore } from "@turbo/core";
 import {
   Library,
   memoryLibraryStore,
@@ -194,12 +193,7 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
       new Response(JSON.stringify({ ids: ["k"], missing: [] }), {
         status: code,
       });
-    let touched = 0;
-    const touch = () => {
-      touched++;
-      throw new Error("device Ride File read");
-    };
-    const rideFiles: RideFileStore = { ids: touch, read: touch, file: touch };
+    const touched = 0;
     const restored: unknown[][] = [];
     const commands: RideCommands = {
       ...rideCommandsFrom(memoryRideFileStore()),
@@ -226,7 +220,6 @@ describe("1481 Restore sends the backup's missing Rides to the account", () => {
         <QueryClientProvider client={new QueryClient()}>
           <SettingsScreen
             library={library}
-            rideFiles={rideFiles}
             commands={commands}
             loadAccount={async () => auth}
             onChange={() => undefined}

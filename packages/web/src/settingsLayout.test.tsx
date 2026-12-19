@@ -20,7 +20,7 @@ const library = await Library.open(memoryLibraryStore(), () => "id");
 const settings = renderToStaticMarkup(
   <SettingsScreen
     library={library}
-    rideFiles={null}
+    commands={null}
     onChange={() => undefined}
     onBack={() => undefined}
     onRunSetup={() => undefined}
@@ -158,7 +158,7 @@ describe("Settings Apple Music entry", () => {
     const connected = renderToStaticMarkup(
       <SettingsScreen
         library={library}
-        rideFiles={null}
+        commands={null}
         onChange={() => undefined}
         onBack={() => undefined}
         onRunSetup={() => undefined}
