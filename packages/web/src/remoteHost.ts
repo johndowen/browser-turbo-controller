@@ -5,6 +5,7 @@ export interface RemoteHost {
   secret(): string | null;
   connected(): boolean;
   waiting(): boolean;
+  gaveUp(): boolean;
   pair(): void;
   forget(): void;
   needed(on: boolean): void;
@@ -68,6 +69,10 @@ export function createRemoteHost(deps: {
     secret: () => secret,
     connected: () => link?.state() === "connected",
     waiting: () => secret !== null && confirmed.read() !== secret,
+    gaveUp: () =>
+      secret !== null &&
+      confirmed.read() !== secret &&
+      link?.state() === "idle",
     pair() {
       secret = newSecret();
       pairing.write(secret);

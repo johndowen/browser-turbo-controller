@@ -272,6 +272,7 @@ const fakeRemote = () => {
     secret: () => "s",
     connected: () => on,
     waiting: () => false,
+    gaveUp: () => false,
     pair() {},
     forget() {},
     needed() {},
