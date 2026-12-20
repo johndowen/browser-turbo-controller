@@ -13,10 +13,12 @@ export function SeasonPlanCard({
   plan,
   onSave,
   onDone,
+  onDismiss,
 }: {
   plan: SeasonPlan | null;
   onSave?: ((plan: SeasonPlan) => Promise<void>) | undefined;
   onDone?: (() => void) | undefined;
+  onDismiss?: (() => void) | undefined;
 }) {
   const initial = plan && onDone ? seasonPlanFormFrom(plan) : null;
   const [text, setText] = useState(initial?.holdFitness ?? "");
@@ -141,6 +143,10 @@ export function SeasonPlanCard({
       {onDone ? (
         <button type="button" onClick={onDone}>
           Cancel
+        </button>
+      ) : onDismiss && !plan ? (
+        <button type="button" onClick={onDismiss}>
+          Not now
         </button>
       ) : null}
     </form>
