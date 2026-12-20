@@ -110,6 +110,7 @@ const recordsRides = async (
 };
 
 const withReadBytes = async (
+  request: Request,
   run: () => Promise<Response>,
 ): Promise<Response> => {
   const meter = readMeter();
@@ -117,6 +118,14 @@ const withReadBytes = async (
   const res = await run();
   const out = new Response(res.body, res);
   out.headers.set("x-db-read-bytes", String(meter.bytes));
+  console.log(
+    JSON.stringify({
+      answer: new URL(request.url).pathname,
+      method: request.method,
+      status: res.status,
+      dbReadBytes: meter.bytes,
+    }),
+  );
   return out;
 };
 
@@ -173,52 +182,56 @@ const routes: Record<
   "/api/me": (request, _env, secretKey, databaseUrl) =>
     me(request, secretKey, databaseUrl),
   "/api/records-rides": (request, env, secretKey, databaseUrl) =>
-    withReadBytes(() => recordsRides(request, env, secretKey, databaseUrl)),
+    withReadBytes(request, () =>
+      recordsRides(request, env, secretKey, databaseUrl),
+    ),
   "/api/account": account,
-  "/api/calendar": async (request, _env, secretKey, databaseUrl) => {
-    const { status, body } = await handleCalendarRange(
-      {
-        method: request.method,
-        authorization: authorization(request),
-        query: {
-          from: param(request, "from"),
-          to: param(request, "to"),
-          tz: param(request, "tz"),
+  "/api/calendar": (request, _env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleCalendarRange(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          query: {
+            from: param(request, "from"),
+            to: param(request, "to"),
+            tz: param(request, "tz"),
+          },
+          now: Date.now(),
         },
-        now: Date.now(),
-      },
-      {
-        auth: clerkAuth(secretKey),
-        rides: neonRideRecordsDb(databaseUrl),
-        plans: neonPlanRecordsDb(databaseUrl),
-        daily: neonDailyFitnessDb(databaseUrl),
-      },
-    );
-    return json(status, body);
-  },
-  "/api/fitness": async (request, _env, secretKey, databaseUrl) => {
-    const { status, body } = await handleFitness(
-      {
-        method: request.method,
-        authorization: authorization(request),
-        query: {
-          from: param(request, "from"),
-          to: param(request, "to"),
-          since: param(request, "since"),
+        {
+          auth: clerkAuth(secretKey),
+          rides: neonRideRecordsDb(databaseUrl),
+          plans: neonPlanRecordsDb(databaseUrl),
+          daily: neonDailyFitnessDb(databaseUrl),
         },
-        now: Date.now(),
-      },
-      {
-        auth: clerkAuth(secretKey),
-        daily: neonDailyFitnessDb(databaseUrl),
-        rides: neonRideRecordsDb(databaseUrl),
-        plans: neonPlanRecordsDb(databaseUrl),
-        settings: neonSettingRecordsDb(databaseUrl),
-        legacySettings: neonSettingsDb(databaseUrl),
-      },
-    );
-    return json(status, body);
-  },
+      );
+      return json(status, body);
+    }),
+  "/api/fitness": (request, _env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleFitness(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          query: {
+            from: param(request, "from"),
+            to: param(request, "to"),
+            since: param(request, "since"),
+          },
+          now: Date.now(),
+        },
+        {
+          auth: clerkAuth(secretKey),
+          daily: neonDailyFitnessDb(databaseUrl),
+          rides: neonRideRecordsDb(databaseUrl),
+          plans: neonPlanRecordsDb(databaseUrl),
+          settings: neonSettingRecordsDb(databaseUrl),
+          legacySettings: neonSettingsDb(databaseUrl),
+        },
+      );
+      return json(status, body);
+    }),
   "/api/records-plans": async (request, _env, secretKey, databaseUrl) => {
     const { status, body } = await handlePlanRecords(
       {
