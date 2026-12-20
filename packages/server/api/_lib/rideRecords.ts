@@ -40,6 +40,14 @@ export interface RideRecordsDb {
   listRecords(userId: string): Promise<RideRecord[]>;
   listRange?(userId: string, from: number, to: number): Promise<RideRecord[]>;
   lastSeq?(userId: string): Promise<number>;
+  listSyncKeys?(
+    userId: string,
+  ): Promise<{ id: string; pointer: string; deleted: boolean; seq: number }[]>;
+  listChanged?(
+    userId: string,
+    since: number,
+    alsoIds: string[],
+  ): Promise<RideRecord[]>;
   getRecord(userId: string, id: string): Promise<RideRecord | null>;
   putRecord(userId: string, row: RideRecord): Promise<void>;
 }
@@ -532,6 +540,52 @@ export async function handleRideRecords(
       return { status: 200, body: { ok: true, filled } };
     }
     if (request.method === "GET") {
+      const sinceNum =
+        request.query.since === undefined
+          ? undefined
+          : Number(request.query.since);
+      if (
+        request.query.id === undefined &&
+        sinceNum !== undefined &&
+        Number.isFinite(sinceNum) &&
+        deps.db.listSyncKeys &&
+        deps.db.listChanged &&
+        deps.db.lastSeq
+      ) {
+        const keys = await deps.db.listSyncKeys(userId);
+        const present = new Set(
+          (await deps.blobs.list(`rides/${encodeURIComponent(userId)}/`)).map(
+            (b) => b.pathname,
+          ),
+        );
+        const lackingIds = keys
+          .filter((k) => !k.deleted && !present.has(k.pointer))
+          .map((k) => k.id);
+        const lacking = new Set(lackingIds);
+        const rows = await backfillSummaries(
+          deps.db,
+          deps.blobs,
+          userId,
+          await deps.db.listChanged(userId, sinceNum, lackingIds),
+        );
+        const cursor = await deps.db.lastSeq(userId);
+        return {
+          status: 200,
+          body: {
+            rides: rows
+              .filter((r) => !r.deleted)
+              .map((r) =>
+                lacking.has(r.id)
+                  ? { ...details(r), fileMissing: true }
+                  : details(r),
+              ),
+            deleted: rows
+              .filter((r) => r.deleted && (r.seq ?? 0) > sinceNum)
+              .map((r) => r.id),
+            cursor,
+          },
+        };
+      }
       if (request.query.id === undefined) {
         const rows = await backfillSummaries(
           deps.db,

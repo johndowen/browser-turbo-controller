@@ -157,6 +157,26 @@ export const neonRideRecordsDb = (url: string): RideRecordsDb => {
         where user_id = ${userId}`;
       return Number(rows[0]?.seq ?? 0);
     },
+    async listSyncKeys(userId) {
+      await upgradedSummary;
+      const rows = await sql`
+        select id, pointer, deleted, seq from rider_ride_records
+        where user_id = ${userId}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        pointer: String(r.pointer),
+        deleted: Boolean(r.deleted),
+        seq: Number(r.seq),
+      }));
+    },
+    async listChanged(userId, since, alsoIds) {
+      await upgradedSummary;
+      const rows = await sql`
+        select * from rider_ride_records
+        where user_id = ${userId}
+        and (seq > ${since} or id = any(${alsoIds}))`;
+      return rows.map(toRow);
+    },
     async getRecord(userId, id) {
       await upgradedSummary;
       const rows = await sql`
