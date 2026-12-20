@@ -1,3 +1,4 @@
+import type { FitnessDay, RideSummary } from "@turbo/core";
 import {
   analyseRide,
   Library,
@@ -468,5 +469,66 @@ describe("1466 Fitness reads Rides through the account and the reader", () => {
     expect(linesCalls).toEqual([]);
     expect(calls.n).toBe(0);
     expect(m.text()).not.toContain("300 W");
+  });
+});
+
+describe("1626 the Fitness tab fetches bests once", () => {
+  it("1626-S1 new account days and Rides do not fetch the bests again", async () => {
+    let rideBestsCalls = 0;
+    let accountBestsCalls = 0;
+    const loadRideBests = async () => {
+      rideBestsCalls++;
+      return [];
+    };
+    const loadAccountBests = async () => {
+      accountBestsCalls++;
+      return { bests: [], uncounted: 0 };
+    };
+    const waiting = {
+      ...waitingRidesFrom(memoryRideFileStore()),
+      list: async () => [],
+      lines: async () => null,
+    };
+    const element = (days: FitnessDay[], rides: RideSummary[]) => (
+      <FitnessView
+        library={lib}
+        waiting={waiting}
+        refreshKey={0}
+        startingForm={null}
+        onStartRide={() => undefined}
+        signedIn={true}
+        accountDays={days}
+        accountRides={rides}
+        loadRideBests={loadRideBests}
+        loadAccountBests={loadAccountBests}
+      />
+    );
+    const host = new FakeNode("div");
+    const hostElement: unknown = host;
+    if (!isElement(hostElement)) throw new Error("host is not an element");
+    const root = createRoot(hostElement);
+    await act(async () => {
+      root.render(element([], []));
+    });
+    await settle();
+    await act(async () => {
+      root.render(
+        element(
+          [
+            {
+              date: "2027-01-10",
+              load: 50,
+              fitness: 10,
+              fatigue: 10,
+              form: 0,
+            },
+          ],
+          [],
+        ),
+      );
+    });
+    await settle();
+    expect([rideBestsCalls, accountBestsCalls]).toEqual([1, 1]);
+    await act(async () => root.unmount());
   });
 });

@@ -244,6 +244,16 @@ export function FitnessView({
   };
 
   useEffect(() => {
+    if (signedIn && loadRideBests)
+      loadRideBests().then(
+        (r) => setAccountRideBests(r ?? []),
+        () => undefined,
+      );
+    if (signedIn && loadAccountBests)
+      loadAccountBests().then(setAccountBests, () => undefined);
+  }, [signedIn, refreshKey, loadRideBests, loadAccountBests]);
+
+  useEffect(() => {
     waiting.list().then(
       (rides) => {
         setRides(rides);
@@ -261,14 +271,7 @@ export function FitnessView({
             ftp: riderSettings(library, accountSettings ?? {}).ftp ?? null,
             today: localDay(Date.now()),
           }).then(setBaseline, () => undefined);
-        if (signedIn && loadRideBests)
-          loadRideBests().then(
-            (r) => setAccountRideBests(r ?? []),
-            () => undefined,
-          );
-        if (signedIn && loadAccountBests)
-          loadAccountBests().then(setAccountBests, () => undefined);
-        else
+        if (!(signedIn && loadAccountBests))
           loadAllBests({
             rides,
             accountRides: signedIn ? (accountRides ?? []) : [],
