@@ -1,5 +1,5 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { accountPlanLibrary } from "./accountPlans.js";
 import * as accountSettings from "./accountSettings.js";
 
@@ -65,4 +65,77 @@ it("1168-S7 using account settings leaves the device profile as it was", async (
   const v = rideSettings(lib, { ftp: 300 });
   expect(v.ftp).toBe(300);
   expect(lib.ftp).toBe(250);
+});
+
+describe("1565 season plan setting", () => {
+  const goals = [
+    {
+      kind: "base",
+      name: "Winter miles",
+      start: "2030-01-01",
+      end: "2030-02-28",
+    },
+  ];
+  it("1565-S1 fetchAccountSettings returns the season plan", async () => {
+    const m = await import("./accountSettings.js");
+    const seasonPlan = { holdFitness: 70, goals };
+    const fetcher: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          settings: [
+            { key: "seasonPlan", value: seasonPlan, at: 1 },
+            { key: "ftp", value: 250, at: 1 },
+          ],
+        }),
+        { status: 200 },
+      );
+    expect(await m.fetchAccountSettings(fetcher, "t")).toEqual({
+      seasonPlan,
+      ftp: 250,
+    });
+  });
+
+  it("1565-S2 accountSeasonPlan accepts a plan and rejects the rest", async () => {
+    const f =
+      "accountSeasonPlan" in accountSettings
+        ? accountSettings.accountSeasonPlan
+        : () => "missing";
+    const seasonPlan = {
+      holdFitness: 70,
+      goals: [
+        {
+          kind: "peak",
+          name: "Summer peak",
+          date: "2030-07-01",
+          targetFitness: 90,
+        },
+        {
+          kind: "raceSeason",
+          name: "Cross",
+          start: "2030-09-01",
+          end: "2031-01-15",
+        },
+      ],
+    };
+    expect(f({ seasonPlan })).toEqual(seasonPlan);
+    for (const bad of [
+      {},
+      { seasonPlan: "x" },
+      { seasonPlan: { holdFitness: "70", goals: [] } },
+      {
+        seasonPlan: {
+          holdFitness: null,
+          goals: [
+            {
+              kind: "winter",
+              name: "W",
+              start: "2030-01-01",
+              end: "2030-02-01",
+            },
+          ],
+        },
+      },
+    ])
+      expect(f(bad)).toBeNull();
+  });
 });

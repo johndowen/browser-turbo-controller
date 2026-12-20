@@ -20,6 +20,7 @@ import {
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
+import { accountSeasonPlan, useCachedSettings } from "./accountSettings.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
@@ -116,6 +117,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   }, [heldStates, auth, waiting]);
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
+  const seasonPlan = accountSeasonPlan(useCachedSettings());
   return (
     <CalendarView
       {...props}
@@ -123,6 +125,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       library={planLibrary}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
+      seasonPlan={seasonPlan}
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}

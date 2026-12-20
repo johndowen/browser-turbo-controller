@@ -1,4 +1,9 @@
-import { Library, memoryLibraryStore, type RideSummary } from "@turbo/core";
+import {
+  Library,
+  memoryLibraryStore,
+  type RideSummary,
+  type SeasonPlan,
+} from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -84,6 +89,68 @@ describe("1531 held Planned Workout", () => {
     const html = await heldMarkup(false);
     expect(html).toBe(
       `<section class="today-suggestions" aria-label="Suggestions for today"><h2>Suggested for today</h2><p class="today-suggestions-held">${held}</p></section>`,
+    );
+  });
+});
+
+describe("1565 season plan phase", () => {
+  const sprints = `-10m 55%\n${"-2m 135%\n-1m 50%\n".repeat(7)}-2m 135%\n-1m 50%\n-10m 50%`;
+  const render = async (seasonPlan: SeasonPlan | null) => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) =>
+        k === "turbo.ftpGoal"
+          ? JSON.stringify({
+              outline: [
+                {
+                  week: 1,
+                  start: "2030-01-14",
+                  targetLoad: 500,
+                  emphasis: "build",
+                  retest: false,
+                  z4plusShare: 0.05,
+                },
+              ],
+            })
+          : null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const library = await Library.open(memoryLibraryStore(), () =>
+      Math.random().toString(),
+    );
+    await library.setFtp(250);
+    await library.create("Steady 90", "-90m 70%");
+    await library.create("Spin", "-40m 55%");
+    await library.planWorkout(today, "Sprints", sprints);
+    return renderToStaticMarkup(
+      <TodaySuggestions
+        today={today}
+        rides={heldRides}
+        library={library}
+        startingForm={steadyForm}
+        seasonPlan={seasonPlan}
+        onRide={undefined}
+      />,
+    );
+  };
+
+  it("1565-S3 the base phase holds top-end work", async () => {
+    const html = await render({
+      holdFitness: null,
+      goals: [
+        {
+          kind: "base",
+          name: "Winter miles",
+          start: "2030-01-01",
+          end: "2030-02-28",
+        },
+      ],
+    });
+    expect(html).toContain(
+      '<p class="today-suggestions-held">Sprints, planned for today. Not suggested: top-end work waits for the build</p>',
+    );
+    expect(await render(null)).not.toContain(
+      "top-end work waits for the build",
     );
   });
 });
