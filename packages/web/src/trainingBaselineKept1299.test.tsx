@@ -1,4 +1,9 @@
-import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
+import {
+  Library,
+  memoryLibraryStore,
+  memoryRideFileStore,
+  type SettingValues,
+} from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { FitnessView } from "./FitnessView.js";
@@ -35,4 +40,35 @@ it("1299-S14 a signed-out Rider's Ride is saved and shown with no network reques
   expect(await store.ids()).toEqual(["a"]);
   expect(fetcher).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
+});
+
+it("1566-S2 the Fitness tab shows today's phase under the header", () => {
+  const html = (accountSettings: SettingValues) =>
+    renderToStaticMarkup(
+      <FitnessView
+        library={library}
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        refreshKey={0}
+        startingForm={null}
+        onStartRide={() => undefined}
+        accountSettings={accountSettings}
+      />,
+    );
+  const on = html({
+    seasonPlan: {
+      holdFitness: null,
+      goals: [
+        {
+          kind: "raceSeason",
+          name: "Always racing",
+          start: "2000-01-01",
+          end: "2999-12-31",
+        },
+      ],
+    },
+  });
+  const line = '<p class="season-phase">Race season: Always racing</p>';
+  expect(on).toContain(line);
+  expect(on.indexOf(line)).toBeGreaterThan(on.indexOf("</h2>"));
+  expect(html({})).not.toContain("season-phase");
 });
