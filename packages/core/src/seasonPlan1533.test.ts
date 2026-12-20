@@ -129,3 +129,25 @@ it("1533-S4 a plan with no goals holds", () => {
     reason: "Hold: keeping Fitness near 70",
   });
 });
+
+it("1569-S1 holdFitnessPlan turns text into a plan and refuses bad text", async () => {
+  const mod: Record<string, unknown> = await import("./seasonPlan.js");
+  const fn = mod.holdFitnessPlan;
+  const hold = (t: string, c: unknown): unknown =>
+    typeof fn === "function" ? fn(t, c) : undefined;
+  expect(hold("70", null)).toEqual({ holdFitness: 70, goals: [] });
+  const goals = [
+    {
+      kind: "base",
+      name: "Winter miles",
+      start: "2030-01-01",
+      end: "2030-02-28",
+    },
+  ];
+  expect(hold(" 85 ", { holdFitness: null, goals })).toEqual({
+    holdFitness: 85,
+    goals,
+  });
+  for (const t of ["", "abc", "0", "201", "70.5"])
+    expect(hold(t, null)).toBeNull();
+});

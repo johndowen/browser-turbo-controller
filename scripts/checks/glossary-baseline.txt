@@ -20,3 +20,6 @@ packages/web/src/SyncIntervals.tsx | Sync | Sync results
 packages/web/src/planStatus.tsx | plan | ${Math.round(day.percent)}% of plan
 packages/web/src/WorkoutEditor.tsx | LTHR | -40m 82-87% LTHR
 packages/web/src/rideActions.tsx | Download | Download .fit
+packages/web/src/SeasonPlanCard.tsx | plan | What's your plan this season?
+packages/web/src/SeasonPlanCard.tsx | plan | Save plan
+packages/web/src/SeasonPlanCard.tsx | save | Save plan
