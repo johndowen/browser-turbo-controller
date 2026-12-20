@@ -76,6 +76,9 @@ describe("1534", () => {
     );
     expect(suggestRides(i).map((s) => s.name)).toEqual(["Thr", "Tempo", "E60"]);
   });
+});
+
+describe("1571 peak phase", () => {
   it("1571-S2 in Peak, only lighter rides are suggested and name the goal", () => {
     expect(pairs({ ...base, phase: "peak", peakGoal: "Summer peak" })).toEqual([
       ["E60", "Peak: keeping fresh for Summer peak"],
