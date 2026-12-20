@@ -1,5 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay, type RideSummary } from "@turbo/core";
+import { localDay, type RideSummary, type SeasonPlan } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -38,6 +38,13 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     client.setQueryData(SETTINGS_KEY, (old: object | undefined) => ({
       ...old,
       ftp,
+    }));
+  };
+  const saveSeasonPlan = async (seasonPlan: SeasonPlan) => {
+    await save.mutateAsync({ key: "seasonPlan", value: seasonPlan });
+    client.setQueryData(SETTINGS_KEY, (old: object | undefined) => ({
+      ...old,
+      seasonPlan,
     }));
   };
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
@@ -98,6 +105,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       accountDays={days}
       accountPlans={accountPlans}
       saveFtp={saveFtp}
+      saveSeasonPlan={saveSeasonPlan}
       signedIn={auth !== "out"}
       offlineNote={days ? offlineNote(updatedAt, online) : null}
     />

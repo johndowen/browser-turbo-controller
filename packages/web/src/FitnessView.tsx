@@ -23,6 +23,7 @@ import {
   powerBests,
   type RideBests,
   type RideSummary,
+  type SeasonPlan,
   type SettingValues,
   type StartingForm,
   stepDay,
@@ -56,6 +57,7 @@ import { AnalysisView } from "./RideHistory.js";
 import type { AccountDurabilityRide, AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
 import { SeasonPhaseLine } from "./SeasonPhaseLine.js";
+import { SeasonPlanCard } from "./SeasonPlanCard.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import {
@@ -133,8 +135,10 @@ export function FitnessView({
   accountPlans,
   initialRange,
   saveFtp,
+  saveSeasonPlan,
 }: {
   saveFtp?: ((ftp: number) => Promise<void>) | undefined;
+  saveSeasonPlan?: ((plan: SeasonPlan) => Promise<void>) | undefined;
   initialRange?: FitnessRange | undefined;
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
@@ -341,6 +345,10 @@ export function FitnessView({
       <SeasonPhaseLine
         plan={accountSeasonPlan(accountSettings ?? {})}
         today={localDay(Date.now())}
+      />
+      <SeasonPlanCard
+        plan={accountSeasonPlan(accountSettings ?? {})}
+        onSave={saveSeasonPlan}
       />
       <FitnessBody
         series={signedIn ? (accountDays ?? null) : series}

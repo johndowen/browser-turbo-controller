@@ -86,3 +86,14 @@ export function seasonPhase(
   if (distance <= 84) return { phase: "build", reason: `Build: ${weeks}` };
   return { phase: "base", reason: `Base: ${weeks}` };
 }
+
+export function holdFitnessPlan(
+  text: string,
+  current: SeasonPlan | null,
+): SeasonPlan | null {
+  const t = text.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  if (n < 1 || n > 200) return null;
+  return { holdFitness: n, goals: current?.goals ?? [] };
+}
