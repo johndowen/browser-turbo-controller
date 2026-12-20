@@ -6,3 +6,9 @@ it("1128-S2 the account Settings keys include the connections and nothing else i
   expect(isSettingKey("intervals")).toBe(true);
   expect(isSettingKey("turbo-theme")).toBe(false);
 });
+
+it("1563-S2 seasonPlan is an account Setting and not a secret", async () => {
+  const m = await import("./settingsSync.js");
+  expect(m.isSettingKey("seasonPlan")).toBe(true);
+  expect(m.SECRET_SETTINGS.map(String).includes("seasonPlan")).toBe(false);
+});
