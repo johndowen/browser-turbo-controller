@@ -151,3 +151,27 @@ it("1569-S1 holdFitnessPlan turns text into a plan and refuses bad text", async 
   for (const t of ["", "abc", "0", "201", "70.5"])
     expect(hold(t, null)).toBeNull();
 });
+
+it("1571-S1 phaseGoal names the goal that decides today", () => {
+  const plan: SeasonPlan = {
+    holdFitness: 70,
+    goals: [
+      {
+        kind: "base",
+        name: "Winter miles",
+        start: "2030-01-01",
+        end: "2030-02-28",
+      },
+      {
+        kind: "peak",
+        name: "Summer peak",
+        date: "2030-07-01",
+        targetFitness: 90,
+      },
+    ],
+  };
+  const pg = season?.phaseGoal;
+  expect(pg?.(plan, "2030-06-20")).toEqual(plan.goals[1]);
+  expect(pg?.(plan, "2030-01-10")).toEqual(plan.goals[0]);
+  expect(pg?.(plan, "2030-07-02")).toBeNull();
+});

@@ -154,3 +154,56 @@ describe("1565 season plan phase", () => {
     );
   });
 });
+
+describe("1571 peak phase", () => {
+  const sprints = `-10m 55%\n${"-2m 135%\n-1m 50%\n".repeat(7)}-2m 135%\n-1m 50%\n-10m 50%`;
+  const render = async (seasonPlan: SeasonPlan | null) => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) =>
+        k === "turbo.ftpGoal"
+          ? JSON.stringify({
+              outline: [
+                {
+                  week: 1,
+                  start: "2030-01-14",
+                  targetLoad: 500,
+                  emphasis: "build",
+                  retest: false,
+                  z4plusShare: 0.05,
+                },
+              ],
+            })
+          : null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const library = await Library.open(memoryLibraryStore(), () =>
+      Math.random().toString(),
+    );
+    await library.setFtp(250);
+    await library.create("Steady 90", "-90m 70%");
+    await library.create("Spin", "-40m 55%");
+    await library.planWorkout(today, "Sprints", sprints);
+    return renderToStaticMarkup(
+      <TodaySuggestions
+        today={today}
+        rides={heldRides}
+        library={library}
+        startingForm={steadyForm}
+        seasonPlan={seasonPlan}
+        onRide={undefined}
+      />,
+    );
+  };
+
+  it("1571-S4 the peak phase shows fresh rides and holds heavy planned work", async () => {
+    const html = await render({
+      holdFitness: null,
+      goals: [{ kind: "peak", name: "Summer peak", date: "2030-01-20" }],
+    });
+    expect(html).toContain("<span>Peak: keeping fresh for Summer peak</span>");
+    expect(html).toContain(
+      '<p class="today-suggestions-held">Sprints, planned for today. Not suggested: too much load before Summer peak</p>',
+    );
+  });
+});

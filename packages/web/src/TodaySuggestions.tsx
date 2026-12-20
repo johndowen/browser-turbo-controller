@@ -5,6 +5,7 @@ import {
   heldPlanReason,
   type Library,
   localDay,
+  phaseGoal,
   type RideSummary,
   type SeasonPlan,
   type StartingForm,
@@ -34,6 +35,14 @@ const toSuggestionRide = (r: RideSummary): SuggestionRide => {
     z4plusShare: slices.length === 0 ? 0 : hardSlices / slices.length,
   };
 };
+
+function seasonInput(seasonPlan: SeasonPlan, today: string) {
+  const goal = phaseGoal(seasonPlan, today);
+  return {
+    phase: seasonPhase(seasonPlan, today).phase,
+    ...(goal ? { peakGoal: goal.name } : {}),
+  };
+}
 
 export function TodaySuggestions({
   today,
@@ -74,7 +83,7 @@ export function TodaySuggestions({
     rides: rides.map(toSuggestionRide),
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
-    ...(seasonPlan ? { phase: seasonPhase(seasonPlan, today).phase } : {}),
+    ...(seasonPlan ? seasonInput(seasonPlan, today) : {}),
   };
   const suggestions = suggestRides(input);
   const held = heldPlanReason(input);

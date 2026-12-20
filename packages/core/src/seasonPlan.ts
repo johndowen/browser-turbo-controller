@@ -39,10 +39,14 @@ const daysBetween = (from: string, to: string) =>
 
 const RANK = { peak: 0, raceSeason: 1, base: 2 } as const;
 
-export function seasonPhase(
+export function phaseGoal(plan: SeasonPlan, today: string): SeasonGoal | null {
+  return nearest(plan, today)?.goal ?? null;
+}
+
+function nearest(
   plan: SeasonPlan,
   today: string,
-): SeasonPhaseResult {
+): { goal: SeasonGoal; distance: number } | undefined {
   let best: { goal: SeasonGoal; distance: number } | undefined;
   for (const goal of plan.goals) {
     let distance: number;
@@ -61,6 +65,14 @@ export function seasonPhase(
       best = { goal, distance };
     }
   }
+  return best;
+}
+
+export function seasonPhase(
+  plan: SeasonPlan,
+  today: string,
+): SeasonPhaseResult {
+  const best = nearest(plan, today);
   if (!best) {
     return {
       phase: "hold",
