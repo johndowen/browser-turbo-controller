@@ -134,6 +134,12 @@ export const neonRideRecordsDb = (url: string): RideRecordsDb => {
         select * from rider_ride_records where user_id = ${userId}`;
       return rows.map(toRow);
     },
+    async listRange(userId, from, to) {
+      await upgradedSummary;
+      const rows = await sql`
+        select * from rider_ride_records where user_id = ${userId} and started_at >= ${from} and started_at < ${to}`;
+      return rows.map(toRow);
+    },
     async lastSeq(userId) {
       await upgradedSummary;
       const rows = await sql`
