@@ -876,19 +876,17 @@ export function RideScreen({
         }}
         onDiscard={() => void discard()}
         extra={
-          state && !over && state.turbo === "dropped" ? (
-            state && !over && state.turbo === "dropped" && turbo.connected ? (
-              <Button
-                onClick={() =>
-                  act(
-                    "Turbo paired. It holds the low default until you Resume.",
-                    ride.pairTurbo(turbo),
-                  )
-                }
-              >
-                Pair Turbo
-              </Button>
-            ) : null
+          state && !over && state.turbo === "dropped" && turbo.connected ? (
+            <Button
+              onClick={() =>
+                act(
+                  "Turbo paired. It holds the low default until you Resume.",
+                  ride.pairTurbo(turbo),
+                )
+              }
+            >
+              Pair Turbo
+            </Button>
           ) : null
         }
       />
