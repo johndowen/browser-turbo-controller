@@ -6,14 +6,10 @@
     "registry": "https://npm.pkg.github.com",
     "version": "0.6.225"
   },
-  "tickets": {
-    "branch": "per-ticket"
-  },
+  "tickets": { "branch": "per-ticket" },
   "projectHooks": ".sandcastle/project/hooks.ts",
   "imageStack": "node",
-  "release": {
-    "kind": "deploy"
-  },
+  "release": { "kind": "deploy" },
   "requiredChecks": ["Checks / Results"],
   "ci": {
     "nodeVersion": 22,

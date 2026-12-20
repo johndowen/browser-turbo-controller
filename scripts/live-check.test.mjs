@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { liveCheckPlan, runLiveCheck } from "./live-check.mjs";
 
@@ -78,14 +80,12 @@ describe("1580", () => {
 });
 
 describe("1581", () => {
-  it("1581-S1 factory settings name the live site and the live command", async () => {
-    const { readFileSync } = await import("node:fs");
+  it("1581-S1 factory settings name the live site and the live command", () => {
     const s = JSON.parse(readFileSync("factory.settings.json", "utf8"));
     assert.equal(s.ci.liveSiteUrl, "https://btc.johndowen.workers.dev");
     assert.equal(s.verify.live.command, "node scripts/live-check.mjs");
   });
-  it("1581-S2 the live config lists the live test with the site address", async () => {
-    const { spawnSync } = await import("node:child_process");
+  it("1581-S2 the live config lists the live test with the site address", () => {
     const r = spawnSync(
       "pnpm",
       [
@@ -100,8 +100,7 @@ describe("1581", () => {
     );
     assert.match(r.stdout, /fitness-settings\.live\.ts/);
   });
-  it("1581-S3 the main browser suite does not list the live test", async () => {
-    const { spawnSync } = await import("node:child_process");
+  it("1581-S3 the main browser suite does not list the live test", () => {
     const r = spawnSync("pnpm", ["exec", "playwright", "test", "--list"], {
       encoding: "utf8",
     });
