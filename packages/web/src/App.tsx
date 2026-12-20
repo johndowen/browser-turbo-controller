@@ -41,6 +41,7 @@ import {
   useAccountSettings,
   useCachedSettings,
 } from "./accountSettings.js";
+import { useFreshAccountWorkouts, useSaveWorkout } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -81,6 +82,7 @@ import {
 import { createRemoteHost } from "./remoteHost.js";
 import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
+import { riderKey } from "./riderSettingsKey.js";
 import { startRidesSync, subscribeUploadQueue } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { Sidebar } from "./Sidebar.js";
@@ -118,6 +120,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
+import { sendMissingWorkoutsOnce } from "./workoutsHandover.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -184,6 +187,23 @@ export function App() {
         : null,
     [storedLibrary, cachedAccountSettings],
   );
+  const saveAccountWorkout = useSaveWorkout(planToken).mutateAsync;
+  const freshAccountWorkouts = useFreshAccountWorkouts(planToken);
+  const workoutsHandover = useRef(false);
+  useEffect(() => {
+    if (!library || !planToken || !freshAccountWorkouts) return;
+    if (workoutsHandover.current) return;
+    workoutsHandover.current = true;
+    void sendMissingWorkoutsOnce({
+      device: library.workouts,
+      account: freshAccountWorkouts,
+      save: (w) => saveAccountWorkout(w),
+      storage: localStorage,
+      key: riderKey("turbo.workoutsSent"),
+    }).catch(() => {
+      workoutsHandover.current = false;
+    });
+  }, [library, planToken, freshAccountWorkouts, saveAccountWorkout]);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);

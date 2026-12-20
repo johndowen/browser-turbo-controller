@@ -95,6 +95,23 @@ export function useSavedWorkouts(
   }).data;
 }
 
+export function useFreshAccountWorkouts(
+  token: (() => Promise<string | null>) | null,
+): readonly StoredWorkout[] | undefined {
+  const query = useQuery({
+    queryKey: WORKOUTS_KEY,
+    enabled: token !== null,
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchSavedWorkouts(fetch, t);
+    },
+  });
+  return query.isFetchedAfterMount && !query.isPlaceholderData
+    ? query.data
+    : undefined;
+}
+
 export function useSaveWorkout(token: (() => Promise<string | null>) | null) {
   const client = useQueryClient();
   return useMutation({
