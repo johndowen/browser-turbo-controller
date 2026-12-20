@@ -14,6 +14,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
   const secret = remote.secret();
   const connected = remote.connected();
   const waiting = remote.waiting() && !connected;
+  const gaveUp = remote.gaveUp() && !connected;
   const link = secret ? pairingLink(window.location.href, secret) : null;
   const forget = () => {
     remote.forget();
@@ -21,6 +22,7 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
   };
   let stateLabel = "Remote paired, not connected";
   if (connected) stateLabel = "Remote connected";
+  else if (gaveUp) stateLabel = "Couldn't find your phone";
   else if (waiting) stateLabel = "Waiting for your phone to scan the QR";
 
   return (
@@ -48,7 +50,12 @@ export function RemoteCard({ remote }: { remote: RemoteHost }) {
       </div>
       <div className="devices__actions">
         {waiting ? (
-          <Button onClick={forget}>Cancel</Button>
+          <>
+            {gaveUp ? (
+              <Button onClick={() => remote.resume()}>Try again</Button>
+            ) : null}
+            <Button onClick={forget}>Cancel</Button>
+          </>
         ) : (
           <>
             <Button

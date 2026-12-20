@@ -63,4 +63,31 @@ describe("the Remote card on Devices", () => {
     expect(html).toContain("Pair a different Remote");
     expect(html).not.toContain("Cancel");
   });
+  it("1610-S1 a card whose link gave up says so and offers one Try again", () => {
+    const { host, ends } = setup();
+    host.pair();
+    ends[0]?.[0].close();
+    const html = render(host);
+    expect(html).toContain("Couldn&#x27;t find your phone");
+    expect(html.match(/Try again/g)?.length).toBe(1);
+    expect(html).not.toContain("Waiting for your phone to scan the QR");
+  });
+  it("1610-S2 gaveUp is true once idle and resume makes it false and waiting", () => {
+    const { host, ends } = setup();
+    host.pair();
+    ends[0]?.[0].close();
+    expect(host.gaveUp()).toBe(true);
+    host.resume();
+    expect(host.gaveUp()).toBe(false);
+    expect(ends[0]?.[0].state()).toBe("waiting");
+  });
+  it("1610-S3 a waiting link has not given up and offers no Try again", () => {
+    const { host, ends } = setup();
+    host.pair();
+    expect(ends[0]?.[0].state()).toBe("waiting");
+    expect(host.gaveUp()).toBe(false);
+    const html = render(host);
+    expect(html).toContain("Waiting for your phone to scan the QR");
+    expect(html).not.toContain("Try again");
+  });
 });
