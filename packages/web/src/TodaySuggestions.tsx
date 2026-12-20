@@ -5,6 +5,7 @@ import {
   heldPlanReason,
   type Library,
   localDay,
+  phaseGoal,
   type RideSummary,
   type SeasonPlan,
   type StartingForm,
@@ -74,7 +75,14 @@ export function TodaySuggestions({
     rides: rides.map(toSuggestionRide),
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
-    ...(seasonPlan ? { phase: seasonPhase(seasonPlan, today).phase } : {}),
+    ...(seasonPlan
+      ? {
+          phase: seasonPhase(seasonPlan, today).phase,
+          ...(phaseGoal(seasonPlan, today)
+            ? { peakGoal: phaseGoal(seasonPlan, today)?.name ?? "" }
+            : {}),
+        }
+      : {}),
   };
   const suggestions = suggestRides(input);
   const held = heldPlanReason(input);

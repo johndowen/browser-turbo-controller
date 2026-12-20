@@ -153,4 +153,15 @@ describe("1565 season plan phase", () => {
       "top-end work waits for the build",
     );
   });
+
+  it("1571-S4 the peak phase shows fresh rides and holds heavy planned work", async () => {
+    const html = await render({
+      holdFitness: null,
+      goals: [{ kind: "peak", name: "Summer peak", date: "2030-01-20" }],
+    });
+    expect(html).toContain("<span>Peak: keeping fresh for Summer peak</span>");
+    expect(html).toContain(
+      '<p class="today-suggestions-held">Sprints, planned for today. Not suggested: too much load before Summer peak</p>',
+    );
+  });
 });

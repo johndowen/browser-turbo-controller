@@ -30,6 +30,7 @@ export interface SuggestionInput {
   readonly library: readonly { readonly name: string; readonly text: string }[];
   readonly outline: readonly PlanWeek[] | null;
   readonly phase?: SeasonPhase;
+  readonly peakGoal?: string;
 }
 
 export interface RideSuggestion {
@@ -223,6 +224,8 @@ function planSuggestions(input: SuggestionInput): {
       topEndSkipped = true;
       return hold("top-end work waits for the build");
     }
+    if (input.phase === "peak" && !(isLow(c.mainZone) && c.load < usual))
+      return hold(`too much load before ${input.peakGoal ?? "your goal"}`);
     if (recentNames.has(c.name))
       return hold(`you rode ${c.name} in the last 3 days`);
     if (recentHardZones.has(c.mainZone.id))
@@ -250,6 +253,8 @@ function planSuggestions(input: SuggestionInput): {
       fullReason = `Easy or lighter, after yesterday's ${lastHardZoneName ?? "hard"} ride. ${reason}`;
     else if (lastHard && lastHardZoneName)
       fullReason = `${lastHardDaysAgo} days after your last ${lastHardZoneName} ride. ${reason}`;
+    if (input.phase === "peak")
+      fullReason = `Peak: keeping fresh for ${input.peakGoal ?? "your goal"}`;
     picked.push({ ...c, reason: fullReason });
   };
 

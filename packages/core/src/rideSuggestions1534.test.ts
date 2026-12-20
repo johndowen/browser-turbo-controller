@@ -76,4 +76,36 @@ describe("1534", () => {
     );
     expect(suggestRides(i).map((s) => s.name)).toEqual(["Thr", "Tempo", "E60"]);
   });
+  it("1571-S2 in Peak, only lighter rides are suggested and name the goal", () => {
+    expect(pairs({ ...base, phase: "peak", peakGoal: "Summer peak" })).toEqual([
+      ["E60", "Peak: keeping fresh for Summer peak"],
+      ["Spin", "Peak: keeping fresh for Summer peak"],
+    ]);
+    expect(
+      suggestRides({ ...base, phase: "build" }).map((s) => s.name),
+    ).toEqual(["Sprints", "Thr", "Tempo"]);
+  });
+  it("1571-S3 in Peak, a planned Tempo is held back and names the goal", () => {
+    const i: SuggestionInput = {
+      ...base,
+      phase: "peak",
+      peakGoal: "Summer peak",
+      outline: [
+        {
+          week: 1,
+          start: "2030-01-14",
+          targetLoad: 500,
+          emphasis: "build",
+          retest: false,
+          z4plusShare: 0.05,
+        },
+      ],
+      plans: [
+        { date: "2030-01-16", name: "Tempo", text: "-75m 85%", load: null },
+      ],
+    };
+    expect(heldPlanReason(i)).toBe(
+      "Not suggested: too much load before Summer peak",
+    );
+  });
 });
