@@ -222,3 +222,73 @@ it("787-S6 retry clears the refusal when the server now accepts", async () => {
   const reopened = w.open();
   expect((await reopened.state("A")).kind).not.toBe("refused");
 });
+
+const resendWorld = async (listAnswer: "marked" | "empty") => {
+  const files = memoryRideFileStore();
+  let now = 1_700_000_000_000;
+  const turbo = simulatedTurbo();
+  const started = Ride.start({
+    name: "R",
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file: files.file("R"),
+  });
+  if (!started.ok) throw new Error(started.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    started.ride.tick();
+  }
+  started.ride.finish();
+  const reads: string[] = [];
+  const uploads: { id: string; lines: readonly string[] }[] = [];
+  const info = {
+    id: "R",
+    startedAt: now,
+    durationSeconds: 30,
+    load: null,
+    source: "recorded",
+    name: "R",
+    version: 1,
+    fileMissing: true,
+  };
+  const rides = createRidesModule({
+    files,
+    device: memoryDeviceStore<RideUpload>(),
+    records: {
+      changes: async () => {
+        reads.push("changes");
+        return { rides: [info], deleted: [], cursor: 1, full: false };
+      },
+      list: async () => {
+        reads.push("list");
+        return listAnswer === "marked" ? [info] : [];
+      },
+      download: async () => null,
+      upload: async (ride) => {
+        uploads.push({ id: ride.id, lines: ride.lines });
+        return 2;
+      },
+      remove: async () => {},
+    },
+  });
+  await rides.sync();
+  reads.length = 0;
+  uploads.length = 0;
+  return { rides, reads, uploads, files };
+};
+
+it("1624-S1 a second sync reads the Ride list once, from changes only", async () => {
+  const { rides, reads } = await resendWorld("marked");
+  await rides.sync();
+  expect(reads).toEqual(["changes"]);
+});
+
+it("1624-S2 the Rides to send again come from the changes answer", async () => {
+  const { rides, uploads, files } = await resendWorld("empty");
+  await rides.sync();
+  expect(uploads).toEqual([{ id: "R", lines: await files.read("R") }]);
+});
