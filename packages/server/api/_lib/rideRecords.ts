@@ -38,6 +38,7 @@ export interface RideRecord {
 }
 export interface RideRecordsDb {
   listRecords(userId: string): Promise<RideRecord[]>;
+  listRange?(userId: string, from: number, to: number): Promise<RideRecord[]>;
   lastSeq?(userId: string): Promise<number>;
   getRecord(userId: string, id: string): Promise<RideRecord | null>;
   putRecord(userId: string, row: RideRecord): Promise<void>;

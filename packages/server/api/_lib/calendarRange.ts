@@ -63,20 +63,29 @@ export async function handleCalendarRange(
   )
     return { status: 400, body: { error: "Bad date range." } };
   const [records, planRows] = await Promise.all([
-    deps.rides.listRecords(identity.userId),
+    deps.rides.listRange
+      ? deps.rides.listRange(
+          identity.userId,
+          Date.parse(`${from}T00:00:00Z`) + tz * 60_000,
+          Date.parse(`${to}T00:00:00Z`) + 86_400_000 + tz * 60_000,
+        )
+      : deps.rides.listRecords(identity.userId),
     deps.plans.list(identity.userId),
   ]);
   const rides = records.filter((r) => {
     const day = dayOf(r.startedAt, tz);
     return !r.deleted && day >= from && day <= to;
   });
+  const now = request.now ?? Date.now();
   const plans = planRows.filter((p) => p.date >= from && p.date <= to);
   const matched = fulfilments(plans, rides, tz);
   if (deps.daily)
     await fillOnFirstUse(
       { daily: deps.daily, rides: deps.rides },
       identity.userId,
-      Date.now(),
+      now,
+      null,
+      true,
     );
   const stored = deps.daily
     ? await deps.daily.range(identity.userId, mondayOf(from), to)
@@ -89,7 +98,6 @@ export async function handleCalendarRange(
         return { ...w, plannedLoad, riddenLoad: w.load };
       })
     : undefined;
-  const now = request.now ?? Date.now();
   const current = deps.daily
     ? await projectThisWeek(deps.daily, identity.userId, planRows, now)
     : null;
