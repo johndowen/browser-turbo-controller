@@ -36,8 +36,6 @@ export const mondayOf = (day: string) => {
   const dow = new Date(`${day}T00:00:00Z`).getUTCDay();
   return addDay(day, -((dow + 6) % 7));
 };
-const KEEP_FITNESS = Math.exp(-1 / 42);
-const KEEP_FATIGUE = Math.exp(-1 / 7);
 const distanceOf = (r: RideRecord) => {
   const summary = r.summary;
   if (typeof summary !== "object" || summary === null) return 0;
@@ -127,8 +125,8 @@ export async function recomputeFrom(
     start = prev
       ? {
           date: addDay(prev.day, 1),
-          fitness: prev.fitness * KEEP_FITNESS + prev.load * (1 - KEEP_FITNESS),
-          fatigue: prev.fatigue * KEEP_FATIGUE + prev.load * (1 - KEEP_FATIGUE),
+          fitness: prev.fitness,
+          fatigue: prev.fatigue,
         }
       : undefined;
     begin = start?.date ?? from;

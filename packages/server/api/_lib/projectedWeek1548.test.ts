@@ -137,3 +137,82 @@ test("1548-S6 Sunday's planned Workout is added without decaying Sunday first", 
   near(w?.projected.fitness, 66 + 84 * (1 - k42));
   near(w?.projected.fatigue, 55 + 84 * (1 - k7));
 });
+
+type Ride = import("./rideRecords.js").RideRecord;
+const recompute = async (
+  stored: DailyFitnessRow[],
+  rideAt: { at: string; load: number }[],
+  from: string,
+  now: string,
+) => {
+  const mod = await import("./dailyFitness.js");
+  const rows = [...stored];
+  const daily: DailyFitnessDb = {
+    range: async () => rows,
+    before: async (_u, day) =>
+      [...rows].reverse().find((x) => x.day < day) ?? null,
+    count: async () => rows.length,
+    replaceFrom: async (_u, day, next) => {
+      rows.splice(0, rows.length, ...rows.filter((x) => x.day < day), ...next);
+    },
+  };
+  const records = rideAt.map(
+    (r, i): Ride => ({
+      id: `r${i}`,
+      startedAt: Date.parse(r.at),
+      durationSeconds: 3600,
+      load: r.load,
+      source: "app",
+      name: "Ride",
+      version: 1,
+      deleted: false,
+      pointer: `rides/u1/r${i}.records.json.gz`,
+    }),
+  );
+  await mod.recomputeFrom(
+    { daily, rides: { ...rides, listRecords: async () => records } },
+    "u1",
+    from,
+    Date.parse(now),
+  );
+  return (d: string) => rows.find((x) => x.day === d);
+};
+const row = (day: string, load: number): DailyFitnessRow => ({
+  day,
+  load,
+  rideCount: load > 0 ? 1 : 0,
+  durationSeconds: 0,
+  distanceMeters: 0,
+  fitness: 70,
+  fatigue: 60,
+  form: 10,
+});
+
+test("1555-S1 the stored day before is carried on without decaying it twice", async () => {
+  const at = await recompute(
+    [row("2026-12-11", 0)],
+    [{ at: "2026-12-12T18:00:00Z", load: 60 }],
+    "2026-12-12",
+    "2026-12-12T20:00:00Z",
+  );
+  near(at("2026-12-12")?.fitness, 70 * k42 + 60 * (1 - k42));
+  near(at("2026-12-12")?.fatigue, 60 * k7 + 60 * (1 - k7));
+  near(at("2026-12-11")?.fitness, 70);
+  near(at("2026-12-11")?.fatigue, 60);
+});
+
+test("1555-S2 the day before's load is not counted again", async () => {
+  const at = await recompute(
+    [row("2026-12-11", 50)],
+    [
+      { at: "2026-12-11T18:00:00Z", load: 50 },
+      { at: "2026-12-13T18:00:00Z", load: 40 },
+    ],
+    "2026-12-13",
+    "2026-12-13T20:00:00Z",
+  );
+  near(at("2026-12-12")?.fitness, 70 * k42);
+  near(at("2026-12-12")?.fatigue, 60 * k7);
+  near(at("2026-12-13")?.fitness, 70 * k42 ** 2 + 40 * (1 - k42));
+  near(at("2026-12-13")?.fatigue, 60 * k7 ** 2 + 40 * (1 - k7));
+});
