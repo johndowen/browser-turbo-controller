@@ -28,6 +28,7 @@ import {
   keptWrapperProblems,
   literalTestPathProblems,
 } from "./keptWrappers.mjs";
+import { pollingProblems } from "./pollingRule.mjs";
 import {
   reloadBaselineText,
   reloadFindings,
@@ -196,6 +197,19 @@ export const projectChecks = [
             .list("packages")
             .filter((f) => /^packages\/[^/]+\/package\.json$/.test(f)),
         ].map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "polling-rule",
+    run: (ctx) =>
+      pollingProblems(
+        ctx
+          .list("packages")
+          .filter(
+            (f) =>
+              /\/src\/.*\.tsx?$/.test(f) && !/\.(test|spec)\.tsx?$/.test(f),
+          )
+          .map((f) => [f, ctx.read(f)]),
       ),
   },
   {
