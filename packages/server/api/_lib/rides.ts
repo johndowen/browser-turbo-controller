@@ -18,6 +18,6 @@ export interface RidesDb {
 export interface RideBlobs {
   put(pathname: string, data: Uint8Array): Promise<void>;
   get(pathname: string): Promise<Uint8Array | null>;
-  list(): Promise<{ pathname: string; uploadedAt: number }[]>;
+  list(prefix?: string): Promise<{ pathname: string; uploadedAt: number }[]>;
   remove(pathnames: string[]): Promise<void>;
 }

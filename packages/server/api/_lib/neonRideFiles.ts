@@ -48,13 +48,19 @@ export const neonRideFiles = (
       const row = rows[0];
       return row ? fromDb(row.data) : null;
     },
-    async list() {
+    async list(prefix = "rides/") {
       await ready();
-      const rows = await sql`select pathname, uploaded_at from ride_files`;
-      return rows.map((r) => ({
-        pathname: String(r.pathname),
-        uploadedAt: Number(r.uploaded_at),
-      }));
+      const rows = await sql`
+        select pathname, uploaded_at from ride_files
+        where pathname like ${`${likeEscape(prefix)}%`}`;
+      return rows
+        .map((r) => ({
+          pathname: String(r.pathname),
+          uploadedAt: Number(r.uploaded_at),
+        }))
+        .sort((a, b) =>
+          a.pathname < b.pathname ? -1 : a.pathname > b.pathname ? 1 : 0,
+        );
     },
     async remove(pathnames) {
       await ready();

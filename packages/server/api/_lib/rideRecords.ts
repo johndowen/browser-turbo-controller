@@ -541,7 +541,9 @@ export async function handleRideRecords(
         );
         const cursor = rows.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
         const present = new Set(
-          (await deps.blobs.list()).map((b) => b.pathname),
+          (await deps.blobs.list(`rides/${encodeURIComponent(userId)}/`)).map(
+            (b) => b.pathname,
+          ),
         );
         const lacking = new Set(
           rows

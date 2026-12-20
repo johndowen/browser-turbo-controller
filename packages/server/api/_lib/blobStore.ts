@@ -17,11 +17,11 @@ export const vercelRideBlobs = (token: string): RideBlobs => ({
     if (found?.statusCode !== 200) return null;
     return new Uint8Array(await new Response(found.stream).arrayBuffer());
   },
-  async list() {
+  async list(prefix = "rides/") {
     const out: { pathname: string; uploadedAt: number }[] = [];
     let cursor: string | undefined;
     do {
-      const page = await list({ prefix: "rides/", cursor, token });
+      const page = await list({ prefix, cursor, token });
       for (const b of page.blobs)
         out.push({ pathname: b.pathname, uploadedAt: b.uploadedAt.getTime() });
       cursor = page.hasMore ? page.cursor : undefined;
