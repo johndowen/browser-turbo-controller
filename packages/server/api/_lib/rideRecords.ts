@@ -147,13 +147,16 @@ const resultOrNone = (
   }
 };
 
+const newestSeq = async (db: RideRecordsDb, userId: string) => {
+  if (db.lastSeq) {
+    return db.lastSeq(userId);
+  }
+  const records = await db.listRecords(userId);
+  return records.reduce((m, r) => Math.max(m, r.seq ?? 0), 0);
+};
+
 const nextSeq = async (db: RideRecordsDb, userId: string) =>
-  (db.lastSeq
-    ? await db.lastSeq(userId)
-    : (await db.listRecords(userId)).reduce(
-        (m, r) => Math.max(m, r.seq ?? 0),
-        0,
-      )) + 1;
+  (await newestSeq(db, userId)) + 1;
 
 const currentFtp = async (
   settings: SettingsDb | undefined,
