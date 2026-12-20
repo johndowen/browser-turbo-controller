@@ -16,6 +16,12 @@ on:
       FACTORY_PACKAGES_TOKEN:
         description: Token that can read the private factory package (needed once the project pins a factory version)
         required: false
+      VERIFY_USER:
+        description: Sign-in name of the verification Rider for the live check
+        required: false
+      VERIFY_PASSWORD:
+        description: Sign-in password of the verification Rider for the live check
+        required: false
 
 jobs:
   smoke:
@@ -27,7 +33,7 @@ jobs:
       group: incidents-health
       cancel-in-progress: false
     runs-on: ${{ vars.FACTORY_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,6 +67,36 @@ jobs:
         env:
           LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || steps.config.outputs.liveSiteUrl }}
           SHA: ${{ inputs.sha }}
+      - if: ${{ !cancelled() }}
+        run: corepack enable
+      - if: ${{ !cancelled() }}
+        env:
+          FACTORY_CONFIG: ${{ inputs.config }}
+          FACTORY_PACKAGES_TOKEN: ${{ secrets.FACTORY_PACKAGES_TOKEN }}
+        run: |
+          read -r scope registry <<<"$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.env.FACTORY_CONFIG,"utf8")).factoryPackage??{};console.log([c.scope,c.registry].join(" "))')"
+          if [ -n "$scope" ] && [ -n "$registry" ]; then
+            echo "${scope}:registry=${registry}" >> "$HOME/.npmrc"
+            if [ -n "$FACTORY_PACKAGES_TOKEN" ]; then
+              echo "//${registry#https://}/:_authToken=$FACTORY_PACKAGES_TOKEN" >> "$HOME/.npmrc"
+            fi
+          fi
+      - id: live
+        if: ${{ !cancelled() }}
+        run: node "$FACTORY_DIR/scripts/ci/live-verify.mjs"
+        env:
+          LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || steps.config.outputs.liveSiteUrl }}
+          VERIFY_USER: ${{ secrets.VERIFY_USER }}
+          VERIFY_PASSWORD: ${{ secrets.VERIFY_PASSWORD }}
+          FACTORY_CONFIG: ${{ inputs.config }}
+          LIVE_RESULT: ${{ runner.temp }}/live-result.json
+      - if: always()
+        run: node "$FACTORY_DIR/scripts/ci/live-report.mjs"
+        env:
+          LIVE_RESULT: ${{ runner.temp }}/live-result.json
+          SHA: ${{ inputs.sha }}
+          LIVE_SITE_URL: ${{ vars.LIVE_SITE_URL || steps.config.outputs.liveSiteUrl }}
+          GH_TOKEN: ${{ github.token }}
       - if: always()
         run: node "$FACTORY_DIR/scripts/port/incidents-cli.mjs" smoke
         env:
