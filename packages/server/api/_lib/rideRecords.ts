@@ -371,11 +371,11 @@ export async function handleRideRecords(
         await deps.results.putAnalysis(userId, row.id, analysis);
       if (analysis && hasPower)
         return { status: 200, body: { analysis, hasPower: true } };
-      const samples =
-        (head && deps.results
+      const withSamples =
+        head && deps.results
           ? await heldResult(deps.results, userId, row.id)
-          : stored
-        )?.samples ?? [];
+          : stored;
+      const samples = withSamples?.samples ?? [];
       const time = samples.map((s) => s.second);
       const bare: Analysis = {
         name: row.name,
