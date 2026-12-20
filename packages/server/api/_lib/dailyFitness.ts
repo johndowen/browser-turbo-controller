@@ -92,9 +92,16 @@ export async function recomputeFrom(
   form: StartingValues | null = null,
   carry: DailyFitnessRow | null = null,
 ): Promise<DailyFitnessRow[]> {
-  const rides = (await deps.rides.listRecords(userId)).filter(
-    (r) => !r.deleted,
-  );
+  const partial = !!deps.rides.listRange && !form && day > "0000-01-01";
+  const listed =
+    partial && deps.rides.listRange
+      ? await deps.rides.listRange(
+          userId,
+          Date.parse(`${day}T00:00:00Z`),
+          Number.MAX_SAFE_INTEGER,
+        )
+      : await deps.rides.listRecords(userId);
+  const rides = listed.filter((r) => !r.deleted);
   const perDay = new Map<
     string,
     { load: number; count: number; time: number; distance: number }
@@ -111,7 +118,7 @@ export async function recomputeFrom(
   }
   const days = [...perDay.keys()].sort();
   const first = days[0];
-  if (first === undefined && !form) {
+  if (first === undefined && !form && !partial) {
     await deps.daily.replaceFrom(userId, day, []);
     return [];
   }
@@ -131,6 +138,10 @@ export async function recomputeFrom(
         }
       : undefined;
     begin = start?.date ?? from;
+    if (first === undefined && !prev) {
+      await deps.daily.replaceFrom(userId, day, []);
+      return [];
+    }
   }
   const last = days[days.length - 1] ?? start?.date ?? day;
   const nowDay = utcDay(now);

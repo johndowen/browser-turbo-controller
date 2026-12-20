@@ -155,3 +155,82 @@ test("1093-S4 the Ride record and sign-in modules the listed tests cover still e
   assert.equal(typeof records.handleRideRecords, "function");
   assert.ok(Object.keys(me).length > 0);
 });
+
+const rangeFakes = (records: Row[]) => {
+  const f = fakes(records);
+  const lists: string[][] = [];
+  const rides: Rides = {
+    ...f.rides,
+    listRange: async (_u, from, to) => {
+      const out = records.filter(
+        (r) => r.startedAt >= from && r.startedAt < to,
+      );
+      lists.push(out.map((r) => r.id));
+      return out;
+    },
+  };
+  return { ...f, rides, lists };
+};
+
+test("1635-S1 working out from a day reads only the Rides from that day on", async () => {
+  assert.ok(mod);
+  const all = [
+    ride("a", "2026-11-30", 80),
+    ride("b", "2026-12-02", 60),
+    ride("c", "2026-12-05", 50),
+  ];
+  const f = rangeFakes(all);
+  const now = Date.parse("2026-12-06T18:00:00Z");
+  await mod.recomputeFrom(
+    { daily: f.daily, rides: fakes(all.slice(0, 2)).rides },
+    "u1",
+    "0000-01-01",
+    now,
+  );
+  f.calls.listRecords = 0;
+  await mod.recomputeFrom(
+    { daily: f.daily, rides: f.rides },
+    "u1",
+    "2026-12-05",
+    now,
+  );
+  assert.equal(f.calls.listRecords, 0);
+  assert.ok(f.lists.length > 0);
+  for (const l of f.lists) assert.deepEqual(l, ["c"]);
+  const row = f.rows.get("2026-12-05");
+  assert.equal(row?.load, 50);
+  assert.equal(row?.rideCount, 1);
+  const g = rangeFakes(all);
+  await mod.recomputeFrom(
+    { daily: g.daily, rides: g.rides },
+    "u1",
+    "0000-01-01",
+    now,
+  );
+  const want = g.rows.get("2026-12-05");
+  assert.ok(Math.abs((row?.fitness ?? 0) - (want?.fitness ?? 99)) < 1e-9);
+  assert.ok(Math.abs((row?.fatigue ?? 0) - (want?.fatigue ?? 99)) < 1e-9);
+});
+
+test("1635-S2 a Ride marked deleted zeroes its day without reading the others", async () => {
+  assert.ok(mod);
+  const all = [
+    ride("a", "2026-11-30", 80),
+    ride("b", "2026-12-02", 60),
+    ride("c", "2026-12-05", 50),
+  ];
+  const f = rangeFakes(all);
+  const now = Date.parse("2026-12-06T18:00:00Z");
+  const deps = { daily: f.daily, rides: f.rides };
+  await mod.recomputeFrom(deps, "u1", "0000-01-01", now);
+  const before = f.rows.get("2026-12-04");
+  all[2] = { ...ride("c", "2026-12-05", 50), deleted: true };
+  f.calls.listRecords = 0;
+  await mod.recomputeFrom(deps, "u1", "2026-12-05", now);
+  assert.equal(f.calls.listRecords, 0);
+  for (const d of ["2026-12-05", "2026-12-06"]) {
+    assert.equal(f.rows.get(d)?.load, 0);
+    assert.equal(f.rows.get(d)?.rideCount, 0);
+  }
+  assert.equal(f.rows.get("2026-12-04"), before);
+});
