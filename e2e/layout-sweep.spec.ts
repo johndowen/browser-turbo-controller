@@ -781,6 +781,21 @@ test("the Devices screen fits the width with the Remote QR showing", async ({
   expect(await layoutFaults(page), "Devices with the QR").toEqual([]);
 });
 
+test("the Connect Remote dialog over the Ride screen fits the width", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await saveWorkout(page, "Sweep ride", "-10m 60%\n-10m 90%");
+  await openSimulatedRide(page);
+  await page
+    .getByRole("button", { name: "Pair a Remote", exact: true })
+    .click();
+  await expect(
+    page.getByRole("img", { name: "Pairing QR that opens the Remote" }),
+  ).toBeVisible();
+  expect(await layoutFaults(page), "Connect Remote dialog").toEqual([]);
+});
+
 for (const theme of ["dark", "light"]) {
   test(`the Remote page fits the width in ${theme}, paired and not`, async ({
     browser,
