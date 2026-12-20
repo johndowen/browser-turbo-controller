@@ -99,6 +99,7 @@ import { Icon } from "./icons.js";
 import { LapsCard, lapDescription, lapName } from "./LapTable.js";
 import { PreRide, Simulator, type Speed } from "./PreRide.js";
 import type { PreRideMusicStatus } from "./PreRideMusic.js";
+import { QrCode } from "./QrCode.js";
 import { RideCoachControls } from "./RideCoachControls.js";
 import { RideMusicControls } from "./RideMusicControls.js";
 import { RideMusicMenu } from "./RideMusicMenu.js";
@@ -113,6 +114,8 @@ import {
 } from "./RideReadouts.js";
 import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
+import { pairingLink } from "./remotePairing.js";
+import "./remote.css";
 import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -440,6 +443,14 @@ export function RideScreen({
     if (remoteConnected) remoteWasConnected.current = true;
   }, [remoteConnected]);
   const liveRide = ride && !discarded ? ride : null;
+  const [connectingRemote, setConnectingRemote] = useState(false);
+  const openConnectRemote = () => {
+    if (remote && !remote.secret()) remote.pair();
+    setConnectingRemote(true);
+  };
+  useEffect(() => {
+    if (remoteConnected) setConnectingRemote(false);
+  }, [remoteConnected]);
   const statusMessage = encodeRemoteStatus(remoteStatus(liveRide, coach));
   useEffect(() => {
     if (!remote) return;
@@ -881,6 +892,19 @@ export function RideScreen({
       />
     ) : null;
 
+  const remoteButton =
+    remote && !over ? (
+      <Button
+        compact
+        aria-label={
+          remote.connected() ? "Remote: connected" : "Remote: not connected"
+        }
+        onClick={openConnectRemote}
+      >
+        {remote.connected() ? "Remote: connected" : "Remote: not connected"}
+      </Button>
+    ) : null;
+
   return (
     <section className="ride-screen">
       <header className="ride-header">
@@ -977,7 +1001,7 @@ export function RideScreen({
             )}
           </>
         ) : remote && !remote.secret() ? (
-          <Button compact className="ride-remote" onClick={onOpenDevices}>
+          <Button compact className="ride-remote" onClick={openConnectRemote}>
             Pair a Remote
           </Button>
         ) : null}
@@ -1032,6 +1056,12 @@ export function RideScreen({
           </Notice>
         ) : null}
       </div>
+      {connectingRemote && remote && !over ? (
+        <ConnectRemoteDialog
+          remote={remote}
+          onClose={() => setConnectingRemote(false)}
+        />
+      ) : null}
       {reconnecting && !over ? (
         <ReconnectDialog
           devices={devices}
@@ -1081,6 +1111,7 @@ export function RideScreen({
         <RideStatus
           state={state}
           discarded={discarded}
+          remoteButton={remoteButton}
           onOpenDevices={onOpenDevices}
           simulator={simulator}
           thresholdHeartRate={thresholdHeartRate}
@@ -1133,6 +1164,7 @@ function useElementSize() {
 function RideStatus({
   state,
   discarded,
+  remoteButton,
   onOpenDevices,
   simulator,
   thresholdHeartRate,
@@ -1140,6 +1172,7 @@ function RideStatus({
 }: {
   state: RideState;
   discarded: boolean;
+  remoteButton: ReactNode;
   onOpenDevices: () => void;
   simulator: ReactNode;
   thresholdHeartRate: number | null;
@@ -1373,6 +1406,7 @@ function RideStatus({
             {describeGap(lastGap)}
           </details>
         ) : null}
+        {remoteButton}
         <button
           type="button"
           className="ride-text-size"
@@ -1453,6 +1487,40 @@ function ReconnectDialog({
         {...(remote ? { remote } : {})}
         known={known}
       />
+    </Dialog>
+  );
+}
+
+function ConnectRemoteDialog({
+  remote,
+  onClose,
+}: {
+  remote: RemoteHost;
+  onClose: () => void;
+}) {
+  useBack(onClose);
+  const secret = remote.secret();
+  const link = secret ? pairingLink(window.location.href, secret) : null;
+  return (
+    <Dialog
+      label="Connect Remote"
+      className="ride-reconnect"
+      onBackdropClick={onClose}
+    >
+      <Button onClick={onClose}>Close</Button>
+      {link ? (
+        <div className="remote-pairing">
+          <QrCode text={link} label="Pairing QR that opens the Remote" />
+          <p>
+            {remote.waiting()
+              ? "Waiting for your phone to scan the QR"
+              : "Scan this with your phone, or open this link on it:"}
+          </p>
+          <a className="remote-pairing__link" href={link}>
+            {link}
+          </a>
+        </div>
+      ) : null}
     </Dialog>
   );
 }
