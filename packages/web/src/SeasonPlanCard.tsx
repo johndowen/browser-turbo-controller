@@ -58,11 +58,7 @@ export function SeasonPlanCard({
       }}
     >
       <h3>
-        {onDone ? (
-          <>Change your season plan</>
-        ) : (
-          <>What's your plan this season?</>
-        )}
+        {onDone ? "Change your season plan" : "What's your plan this season?"}
       </h3>
       <label>
         Fitness to hold all year
