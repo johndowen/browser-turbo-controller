@@ -209,5 +209,10 @@ test("the Ride screen offers Pair a Remote when none is paired", async ({
   await page
     .getByRole("button", { name: "Pair a Remote", exact: true })
     .click();
-  await expect(page.getByRole("region", { name: "Devices" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Connect Remote" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Pairing QR that opens the Remote" }),
+  ).toBeVisible();
 });
