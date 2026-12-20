@@ -470,6 +470,18 @@ export async function handleRideRecords(
         status.filter((r) => r.complete && r.noRecording).map((r) => r.id),
       );
       let incomplete = 0;
+      if (deps.db.listSyncKeys) {
+        for (const k of await deps.db.listSyncKeys(userId)) {
+          if (k.deleted || done.has(k.id)) continue;
+          if (marked.has(k.id)) {
+            const full = await deps.db.getRecord(userId, k.id);
+            if (!full || !(await hasReadableRecording(deps.blobs, full)))
+              continue;
+          }
+          incomplete += 1;
+        }
+        return { status: 200, body: { incomplete } };
+      }
       for (const r of await deps.db.listRecords(userId)) {
         if (r.deleted || done.has(r.id)) continue;
         if (marked.has(r.id) && !(await hasReadableRecording(deps.blobs, r)))
