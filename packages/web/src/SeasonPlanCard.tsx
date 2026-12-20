@@ -144,7 +144,8 @@ export function SeasonPlanCard({
         <button type="button" onClick={onDone}>
           Cancel
         </button>
-      ) : onDismiss && !plan ? (
+      ) : null}
+      {!onDone && !plan && onDismiss ? (
         <button type="button" onClick={onDismiss}>
           Not now
         </button>

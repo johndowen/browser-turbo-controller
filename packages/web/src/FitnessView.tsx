@@ -342,23 +342,19 @@ export function FitnessView({
         onBack={() => setOpen(null)}
       />
     );
+  const seasonPlan = accountSeasonPlan(accountSettings ?? {});
   return (
     <section className="fitness">
       <ScreenHeader title="Fitness" />
-      <SeasonPhaseLine
-        plan={accountSeasonPlan(accountSettings ?? {})}
-        today={localDay(Date.now())}
-      />
-      {accountSeasonPlan(accountSettings ?? {}) &&
-      saveSeasonPlan &&
-      !changingPlan ? (
+      <SeasonPhaseLine plan={seasonPlan} today={localDay(Date.now())} />
+      {seasonPlan && saveSeasonPlan && !changingPlan ? (
         <button type="button" onClick={() => setChangingPlan(true)}>
           Change plan
         </button>
       ) : null}
-      {accountSeasonPlan(accountSettings ?? {}) || !saveSeasonPlan ? (
+      {seasonPlan || !saveSeasonPlan ? (
         <SeasonPlanCard
-          plan={accountSeasonPlan(accountSettings ?? {})}
+          plan={seasonPlan}
           onSave={saveSeasonPlan}
           onDone={changingPlan ? () => setChangingPlan(false) : undefined}
         />
