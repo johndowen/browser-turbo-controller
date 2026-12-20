@@ -163,6 +163,7 @@ export function FitnessView({
   startingForm: StartingForm | null;
   onStartRide: () => void;
 }) {
+  const [changingPlan, setChangingPlan] = useState(false);
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
@@ -346,9 +347,17 @@ export function FitnessView({
         plan={accountSeasonPlan(accountSettings ?? {})}
         today={localDay(Date.now())}
       />
+      {accountSeasonPlan(accountSettings ?? {}) &&
+      saveSeasonPlan &&
+      !changingPlan ? (
+        <button type="button" onClick={() => setChangingPlan(true)}>
+          Change plan
+        </button>
+      ) : null}
       <SeasonPlanCard
         plan={accountSeasonPlan(accountSettings ?? {})}
         onSave={saveSeasonPlan}
+        onDone={changingPlan ? () => setChangingPlan(false) : undefined}
       />
       <FitnessBody
         series={signedIn ? (accountDays ?? null) : series}
