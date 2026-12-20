@@ -1004,6 +1004,10 @@ export function RideScreen({
           <Button compact className="ride-remote" onClick={openConnectRemote}>
             Pair a Remote
           </Button>
+        ) : remote?.secret() && !over ? (
+          <Button compact className="ride-remote" onClick={openConnectRemote}>
+            Connect Remote
+          </Button>
         ) : null}
         {background ? (
           <Notice>
