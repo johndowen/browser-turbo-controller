@@ -36,6 +36,14 @@ const toSuggestionRide = (r: RideSummary): SuggestionRide => {
   };
 };
 
+function seasonInput(seasonPlan: SeasonPlan, today: string) {
+  const goal = phaseGoal(seasonPlan, today);
+  return {
+    phase: seasonPhase(seasonPlan, today).phase,
+    ...(goal ? { peakGoal: goal.name } : {}),
+  };
+}
+
 export function TodaySuggestions({
   today,
   rides,
@@ -75,14 +83,7 @@ export function TodaySuggestions({
     rides: rides.map(toSuggestionRide),
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
-    ...(seasonPlan
-      ? {
-          phase: seasonPhase(seasonPlan, today).phase,
-          ...(phaseGoal(seasonPlan, today)
-            ? { peakGoal: phaseGoal(seasonPlan, today)?.name ?? "" }
-            : {}),
-        }
-      : {}),
+    ...(seasonPlan ? seasonInput(seasonPlan, today) : {}),
   };
   const suggestions = suggestRides(input);
   const held = heldPlanReason(input);
