@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { liveCheckPlan, runLiveCheck } from "./live-check.mjs";
 
-const URL = "https://btc.johndowen.workers.dev";
+const SITE_URL = "https://btc.johndowen.workers.dev";
+
 describe("1580", () => {
   it("1580-S1 a missing secret or site address gives a not-set-up message", () => {
-    assert.deepEqual(liveCheckPlan({ LIVE_SITE_URL: URL }), {
+    assert.deepEqual(liveCheckPlan({ LIVE_SITE_URL: SITE_URL }), {
       run: false,
       message:
         "Live check not set up: add the VERIFY_USER and VERIFY_PASSWORD repository secrets.",
@@ -21,7 +22,7 @@ describe("1580", () => {
   it("1580-S2 a full set-up plans install, browser and the live test", () => {
     assert.deepEqual(
       liveCheckPlan({
-        LIVE_SITE_URL: URL,
+        LIVE_SITE_URL: SITE_URL,
         VERIFY_USER: "rider",
         VERIFY_PASSWORD: "424242",
       }),
@@ -43,7 +44,7 @@ describe("1580", () => {
       return 0;
     };
     assert.equal(
-      runLiveCheck({ LIVE_SITE_URL: URL }, none, (l) => lines.push(l)),
+      runLiveCheck({ LIVE_SITE_URL: SITE_URL }, none, (l) => lines.push(l)),
       0,
     );
     assert.equal(calls.length, 0);
@@ -51,7 +52,7 @@ describe("1580", () => {
       "Live check not set up: add the VERIFY_USER and VERIFY_PASSWORD repository secrets.",
     ]);
     const env = {
-      LIVE_SITE_URL: URL,
+      LIVE_SITE_URL: SITE_URL,
       VERIFY_USER: "rider",
       VERIFY_PASSWORD: "424242",
     };
