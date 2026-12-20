@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { liveCheckPlan, runLiveCheck } from "./live-check.mjs";
 
@@ -74,5 +76,35 @@ describe("1580", () => {
     assert.equal(calls[0][1], env);
     assert.equal(calls[1][1], env);
     assert.ok(!lines.some((l) => l.includes("rider") || l.includes("424242")));
+  });
+});
+
+describe("1581", () => {
+  it("1581-S1 factory settings name the live site and the live command", () => {
+    const s = JSON.parse(readFileSync("factory.settings.json", "utf8"));
+    assert.equal(s.ci.liveSiteUrl, "https://btc.johndowen.workers.dev");
+    assert.equal(s.verify.live.command, "node scripts/live-check.mjs");
+  });
+  it("1581-S2 the live config lists the live test with the site address", () => {
+    const r = spawnSync(
+      "pnpm",
+      [
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        "playwright.live.config.ts",
+        "--list",
+      ],
+      { encoding: "utf8", env: { ...process.env, LIVE_SITE_URL: SITE_URL } },
+    );
+    assert.match(r.stdout, /fitness-settings\.live\.ts/);
+  });
+  it("1581-S3 the main browser suite does not list the live test", () => {
+    const r = spawnSync("pnpm", ["exec", "playwright", "test", "--list"], {
+      encoding: "utf8",
+    });
+    assert.ok(r.stdout.includes("navigation-settings.spec.ts"));
+    assert.ok(!r.stdout.includes("fitness-settings.live"));
   });
 });
