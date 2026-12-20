@@ -311,11 +311,7 @@ test("1556-S2 a second read works nothing out again", async () => {
   assert.equal(w.calls.replace, replace);
 });
 
-const sinceFixture = async (
-  storedEnd: string,
-  rideToday: boolean,
-  since: string,
-) => {
+const sinceFixture = async (storedEnd: string, since: string) => {
   const NOW = Date.parse("2026-12-20T12:00:00Z");
   const { handleFitness } = await import("./dailyFitness.js");
   const end = Date.parse(`${storedEnd}T00:00:00Z`);
@@ -356,7 +352,7 @@ const sinceFixture = async (
     pointer: "p",
   };
   const rides: Rides = {
-    listRecords: async () => (rideToday ? [ride] : [ride]),
+    listRecords: async () => [ride],
     getRecord: async () => null,
     putRecord: async () => {},
   };
@@ -373,21 +369,13 @@ const sinceFixture = async (
 };
 
 test("1589-S1 a Rider already told about today gets no days and reads no rows", async () => {
-  const { reply, rowsRead } = await sinceFixture(
-    "2026-12-20",
-    true,
-    "2026-12-20",
-  );
+  const { reply, rowsRead } = await sinceFixture("2026-12-20", "2026-12-20");
   assert.deepEqual(JSON.parse(JSON.stringify(reply.body)).days, []);
   assert.equal(rowsRead, 0);
 });
 
 test("1589-S2 only the day after the one named is sent, from one row read", async () => {
-  const { reply, rowsRead } = await sinceFixture(
-    "2026-12-19",
-    true,
-    "2026-12-19",
-  );
+  const { reply, rowsRead } = await sinceFixture("2026-12-19", "2026-12-19");
   const days: { date: string; load: number }[] = JSON.parse(
     JSON.stringify(reply.body),
   ).days;
@@ -398,7 +386,7 @@ test("1589-S2 only the day after the one named is sent, from one row read", asyn
 });
 
 test("1589-S4 a since that is not a date answers 400", async () => {
-  const { reply } = await sinceFixture("2026-12-20", true, "yesterday");
+  const { reply } = await sinceFixture("2026-12-20", "yesterday");
   assert.equal(reply.status, 400);
   assert.deepEqual(reply.body, { error: "Bad date range." });
 });
