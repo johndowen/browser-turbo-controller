@@ -78,5 +78,5 @@ test("1139-S1 a message put on one device is read on another within 60 seconds, 
   assert.equal(got.text, message);
   clock += 2_000;
   const missing = await call("GET");
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 204);
 });
