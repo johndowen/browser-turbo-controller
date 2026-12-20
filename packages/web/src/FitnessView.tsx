@@ -32,7 +32,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AccountBestsAnswer } from "./accountBests.js";
-import { riderSettings } from "./accountSettings.js";
+import { accountSeasonPlan, riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { DurabilityCard } from "./DurabilityCard.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
@@ -55,6 +55,7 @@ import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
 import type { AccountDurabilityRide, AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
+import { SeasonPhaseLine } from "./SeasonPhaseLine.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import {
@@ -337,6 +338,10 @@ export function FitnessView({
   return (
     <section className="fitness">
       <ScreenHeader title="Fitness" />
+      <SeasonPhaseLine
+        plan={accountSeasonPlan(accountSettings ?? {})}
+        today={localDay(Date.now())}
+      />
       <FitnessBody
         series={signedIn ? (accountDays ?? null) : series}
         forecast={signedIn ? accountForecast : forecast}
