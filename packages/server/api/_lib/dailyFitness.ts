@@ -312,7 +312,7 @@ export async function projectThisWeek(
   const loads = new Map<string, number>([[last.day, last.load]]);
   let riddenLoad = 0;
   let plannedLoad = 0;
-  for (const r of rows) if (r.day >= monday) riddenLoad += r.load;
+  for (const r of rows) riddenLoad += r.load;
   const rodeToday = (day: string) => (loads.get(day) ?? 0) > 0;
   for (const p of plans) {
     if (p.date < today || p.date > sunday || rodeToday(p.date)) continue;
