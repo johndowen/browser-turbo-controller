@@ -84,15 +84,27 @@ const DENY_URLS = [
 
 let active = false;
 
-export const MAX_REPORTS_PER_SESSION = 20;
+export const MAX_REPORTS_PER_SESSION = 10;
 let sent = 0;
+const seen = new Set<string>();
 
 export function resetReportCount(): void {
   sent = 0;
+  seen.clear();
 }
 
-function allowSend(): boolean {
+function eventKey(event: Sentry.ErrorEvent): string {
+  const first = event.exception?.values?.[0];
+  return first
+    ? `${first.type ?? ""}: ${first.value ?? ""}`
+    : `msg: ${event.message ?? ""}`;
+}
+
+function allowSend(event: Sentry.ErrorEvent): boolean {
   if (!crashReportsEnabled() || sent >= MAX_REPORTS_PER_SESSION) return false;
+  const key = eventKey(event);
+  if (seen.has(key)) return false;
+  seen.add(key);
   sent += 1;
   return true;
 }
@@ -139,7 +151,7 @@ export function initErrorReporting(opts: {
       maxBreadcrumbs: 0,
       ignoreErrors: NOISE,
       denyUrls: DENY_URLS,
-      beforeSend: (event) => (allowSend() ? scrubEvent(event) : null),
+      beforeSend: (event) => (allowSend(event) ? scrubEvent(event) : null),
       beforeBreadcrumb: () => null,
     });
     active = true;
