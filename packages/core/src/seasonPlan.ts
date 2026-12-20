@@ -109,3 +109,54 @@ export function holdFitnessPlan(
   if (n < 1 || n > 200) return null;
   return { holdFitness: n, goals: current?.goals ?? [] };
 }
+
+export interface SeasonPlanForm {
+  readonly holdFitness: string;
+  readonly goal: {
+    readonly kind: "" | "peak" | "raceSeason" | "base";
+    readonly name: string;
+    readonly date: string;
+    readonly start: string;
+    readonly end: string;
+    readonly targetFitness: string;
+  };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function optionalFitness(text: string): number | null | undefined {
+  const t = text.trim();
+  if (t === "") return null;
+  if (!/^\d+$/.test(t)) return undefined;
+  const n = Number(t);
+  return n >= 1 && n <= 200 ? n : undefined;
+}
+
+function goalFromForm(
+  g: SeasonPlanForm["goal"],
+): SeasonGoal | null | undefined {
+  if (g.kind === "") return null;
+  const name = g.name.trim();
+  if (name === "") return undefined;
+  if (g.kind === "peak") {
+    if (!DATE.test(g.date)) return undefined;
+    const target = optionalFitness(g.targetFitness);
+    if (target === undefined) return undefined;
+    return target === null
+      ? { kind: "peak", name, date: g.date }
+      : { kind: "peak", name, date: g.date, targetFitness: target };
+  }
+  if (!DATE.test(g.start) || !DATE.test(g.end) || g.start > g.end) {
+    return undefined;
+  }
+  return { kind: g.kind, name, start: g.start, end: g.end };
+}
+
+export function seasonPlanFromForm(form: SeasonPlanForm): SeasonPlan | null {
+  const hold = optionalFitness(form.holdFitness);
+  if (hold === undefined) return null;
+  const goal = goalFromForm(form.goal);
+  if (goal === undefined) return null;
+  if (hold === null && !goal) return null;
+  return { holdFitness: hold, goals: goal ? [goal] : [] };
+}
