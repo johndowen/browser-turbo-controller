@@ -160,6 +160,29 @@ export function useCachedSettings(): SettingValues {
 
 const isStr = (v: unknown): v is string => typeof v === "string";
 
+function seasonGoal(g: unknown): SeasonGoal | null {
+  if (typeof g !== "object" || g === null) return null;
+  const o = Object.fromEntries(Object.entries(g));
+  if (!isStr(o.name)) return null;
+  if (o.kind === "peak") {
+    if (!isStr(o.date)) return null;
+    if (o.targetFitness === undefined)
+      return { kind: "peak", name: o.name, date: o.date };
+    if (typeof o.targetFitness !== "number") return null;
+    return {
+      kind: "peak",
+      name: o.name,
+      date: o.date,
+      targetFitness: o.targetFitness,
+    };
+  }
+  if (o.kind === "raceSeason" || o.kind === "base") {
+    if (!isStr(o.start) || !isStr(o.end)) return null;
+    return { kind: o.kind, name: o.name, start: o.start, end: o.end };
+  }
+  return null;
+}
+
 export function accountSeasonPlan(account: SettingValues): SeasonPlan | null {
   const v: unknown = account.seasonPlan;
   if (typeof v !== "object" || v === null) return null;
@@ -171,18 +194,10 @@ export function accountSeasonPlan(account: SettingValues): SeasonPlan | null {
     return null;
   const out: SeasonGoal[] = [];
   for (const g of goals) {
-    if (typeof g !== "object" || g === null) return null;
-    const o = Object.fromEntries(Object.entries(g));
-    if (!isStr(o.name)) return null;
-    if (o.kind === "peak") {
-      if (!isStr(o.date)) return null;
-      if (o.targetFitness !== undefined && typeof o.targetFitness !== "number")
-        return null;
-    } else if (o.kind === "raceSeason" || o.kind === "base") {
-      if (!isStr(o.start) || !isStr(o.end)) return null;
-    } else return null;
+    const goal = seasonGoal(g);
+    if (!goal) return null;
+    out.push(goal);
   }
-  for (const g of goals) out.push(g);
   return { holdFitness, goals: out };
 }
 
