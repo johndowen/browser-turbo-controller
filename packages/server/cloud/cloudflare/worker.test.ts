@@ -211,3 +211,35 @@ test("1632-S3 the records-settings answer reports and logs its read bytes once",
     dbReadBytes: 0,
   });
 });
+
+for (const [n, path, method] of [
+  [1, "/api/me", "GET"],
+  [2, "/api/account", "DELETE"],
+] as const) {
+  test(`1637-S${n} the ${path} answer reports and logs its read bytes once`, async () => {
+    assert.ok(worker, "worker.ts exports a default Worker");
+    const lines: unknown[] = [];
+    const original = console.log;
+    console.log = (first: unknown) => {
+      lines.push(first);
+    };
+    let res: Response | undefined;
+    try {
+      res = await worker.fetch(
+        new Request(`https://btc.example${path}`, { method }),
+        withSecrets,
+      );
+    } finally {
+      console.log = original;
+    }
+    assert.equal(res?.status, 401);
+    assert.equal(res?.headers.get("x-db-read-bytes"), "0");
+    assert.equal(lines.length, 1);
+    assert.deepEqual(JSON.parse(String(lines[0])), {
+      answer: path,
+      method,
+      status: 401,
+      dbReadBytes: 0,
+    });
+  });
+}
