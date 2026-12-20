@@ -15,7 +15,7 @@
     "nodeVersion": 22,
     "packageManager": "pnpm",
     "install": "pnpm install --frozen-lockfile",
-    "liveSiteUrl": "https://browser-turbo-controller.vercel.app",
+    "liveSiteUrl": "https://btc.johndowen.workers.dev",
     "browserShards": 4,
     "buildEnv": {
       "VITE_SPOTIFY_CLIENT_ID": "e2e-client",
@@ -119,5 +119,10 @@
       ".github/workflows/ci.yml"
     ],
     "unmatchedRunsBrowser": false
+  },
+  "verify": {
+    "live": {
+      "command": "node scripts/live-check.mjs"
+    }
   }
 }
