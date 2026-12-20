@@ -180,12 +180,13 @@ const routes: Record<
   ) => Promise<Response>
 > = {
   "/api/me": (request, _env, secretKey, databaseUrl) =>
-    me(request, secretKey, databaseUrl),
+    withReadBytes(request, () => me(request, secretKey, databaseUrl)),
   "/api/records-rides": (request, env, secretKey, databaseUrl) =>
     withReadBytes(request, () =>
       recordsRides(request, env, secretKey, databaseUrl),
     ),
-  "/api/account": account,
+  "/api/account": (request, env, secretKey, databaseUrl) =>
+    withReadBytes(request, () => account(request, env, secretKey, databaseUrl)),
   "/api/calendar": (request, _env, secretKey, databaseUrl) =>
     withReadBytes(request, async () => {
       const { status, body } = await handleCalendarRange(
