@@ -396,7 +396,7 @@ export function FitnessView({
   );
 }
 
-function accountForecastDays(
+export function accountForecastDays(
   days: readonly FitnessDay[],
   plans: readonly { date: string; load: number | null }[],
   today: string,
@@ -405,7 +405,7 @@ function accountForecastDays(
   if (!last) return [];
   const loads = new Map<string, number>();
   for (const p of plans)
-    if (p.date > today)
+    if (p.date >= today)
       loads.set(p.date, (loads.get(p.date) ?? 0) + (p.load ?? 0));
   const keepFitness = Math.exp(-1 / 42);
   const keepFatigue = Math.exp(-1 / 7);
@@ -414,6 +414,11 @@ function accountForecastDays(
   const out: FitnessDay[] = [];
   let fitness = last.fitness;
   let fatigue = last.fatigue;
+  if (last.date === today) {
+    const todays = loads.get(today) ?? 0;
+    fitness += todays * (1 - keepFitness);
+    fatigue += todays * (1 - keepFatigue);
+  }
   const start = new Date(`${last.date}T00:00:00`);
   for (let i = 1; ; i++) {
     const day = new Date(start);

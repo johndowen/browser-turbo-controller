@@ -8,7 +8,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
-import { FitnessView } from "./FitnessView.js";
+import { accountForecastDays, FitnessView } from "./FitnessView.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
@@ -374,4 +374,34 @@ describe("1515-S2 1515-S3 the week header's Projected needs a Planned Workout fr
       expect(text(html)).not.toContain("Projected");
     });
   }
+});
+
+describe("1557 the forecast counts today's unridden plan once", () => {
+  const k42 = Math.exp(-1 / 42);
+  const k7 = Math.exp(-1 / 7);
+  it("1557-S1 today's plan is counted in tomorrow's figures", () => {
+    const out = accountForecastDays(
+      [{ date: "2026-12-19", load: 0, fitness: 67.3, fatigue: 60, form: 7.3 }],
+      [{ date: "2026-12-19", load: 60 }],
+      "2026-12-19",
+    );
+    const next = out.find((d) => d.date === "2026-12-20");
+    expect(next?.fitness).toBeCloseTo((67.3 + 60 * (1 - k42)) * k42, 9);
+    expect(next?.fatigue).toBeCloseTo((60 + 60 * (1 - k7)) * k7, 9);
+  });
+  it("1557-S2 a plan today after older account days gives today the load", () => {
+    const out = accountForecastDays(
+      [{ date: "2026-12-16", load: 0, fitness: 70, fatigue: 60, form: 10 }],
+      [{ date: "2026-12-19", load: 60 }],
+      "2026-12-19",
+    );
+    const base = 70 * k42 ** 3 + 60 * (1 - k42);
+    const today = out.find((d) => d.date === "2026-12-19");
+    expect(today?.load).toBe(60);
+    expect(today?.fitness).toBeCloseTo(base, 9);
+    expect(out.find((d) => d.date === "2026-12-20")?.fitness).toBeCloseTo(
+      base * k42,
+      9,
+    );
+  });
 });
