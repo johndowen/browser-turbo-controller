@@ -1,6 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import type { SeasonPlan } from "@turbo/core";
-import { localDay, type RideSummary } from "@turbo/core";
+import { localDay, type RideSummary, type SeasonPlan } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
