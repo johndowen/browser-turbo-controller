@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { PGlite } from "@electric-sql/pglite";
 import {
+  analyseRide,
   memoryRideFileStore,
   Ride,
   simulatedHeartRateStrap,
@@ -16,6 +17,7 @@ import {
   type RideRecord,
   type RideRecordsDb,
 } from "./rideRecords.js";
+import { resultsOfLines } from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
 
 const auth: Auth = {
@@ -197,4 +199,96 @@ test("1422-S3 a Ride that cannot be worked out does not lose the others in its b
   w.blobs.get = get0;
   await call(w, "POST", { fill: "1", limit: "20" });
   assert.deepEqual(await get(w, { incomplete: "1" }), { incomplete: 0 });
+});
+
+const rode = async (id: string, minutes: number) => {
+  const files = memoryRideFileStore();
+  let now = 1_700_000_000_000;
+  const turbo = simulatedTurbo();
+  const started = Ride.start({
+    name: "Steady",
+    text: `Work\n-${minutes}m 100%`,
+    ftp: 250,
+    turbo,
+    heartRateStrap: simulatedHeartRateStrap(140),
+    clock: { now: () => now },
+    file: files.file(id),
+    id,
+  });
+  if (!started.ok) throw new Error(started.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < minutes * 60; i++) {
+    now += 1000;
+    started.ride.tick();
+  }
+  started.ride.finish();
+  return files.read(id);
+};
+
+const openWorld = async (minutes: number) => {
+  const w = world();
+  const returned: Record<string, unknown>[][] = [];
+  const spy: Sql = async (strings, ...values) => {
+    const rows = await w.sql(strings, ...values);
+    returned.push(rows);
+    return rows;
+  };
+  const results = neonRideResultsDb("postgres://none", spy);
+  const lines = await rode("r1", minutes);
+  await seedRides(w, 1, lines);
+  await results.putResult("u1", resultsOfLines("m000", NOW - DAY, lines));
+  const open = async () => {
+    returned.length = 0;
+    const r = await handleRideRecords(
+      {
+        method: "GET",
+        authorization: "Bearer a",
+        query: { ride: "m000" },
+        body: undefined,
+        now: NOW,
+      },
+      { auth, db: w.db, blobs: w.blobs, results },
+    );
+    return { body: JSON.parse(JSON.stringify(r.body)), rows: returned.flat() };
+  };
+  return { results, lines, open };
+};
+const has = (rows: Record<string, unknown>[], key: string) =>
+  rows.filter((r) => key in r).length;
+
+test("1588-S1 a Ride opened twice answers its analysis and the second open reads no lines, samples or drift", async () => {
+  const o = await openWorld(20);
+  const want = JSON.parse(
+    JSON.stringify({ analysis: analyseRide(o.lines), hasPower: true }),
+  );
+  const first = await o.open();
+  const second = await o.open();
+  assert.deepEqual(first.body, want);
+  assert.deepEqual(second.body, want);
+  for (const k of ["lines", "samples", "drift"])
+    assert.equal(has(second.rows, k), 0, k);
+});
+
+test("1588-S2 the first open reads lines in one query and never samples or drift", async () => {
+  const o = await openWorld(20);
+  const first = await o.open();
+  assert.equal(has(first.rows, "lines"), 1);
+  assert.equal(has(first.rows, "samples"), 0);
+  assert.equal(has(first.rows, "drift"), 0);
+});
+
+test("1588-S3 putting results again replaces the stored analysis", async () => {
+  const o = await openWorld(20);
+  await o.open();
+  const newLines = await rode("r2", 10);
+  await o.results.putResult("u1", resultsOfLines("m000", NOW - DAY, newLines));
+  const next = await o.open();
+  assert.deepEqual(
+    next.body,
+    JSON.parse(
+      JSON.stringify({ analysis: analyseRide(newLines), hasPower: true }),
+    ),
+  );
+  const after = await o.open();
+  assert.equal(has(after.rows, "lines"), 0);
 });

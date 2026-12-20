@@ -397,6 +397,10 @@ export const neonRideResultsDb = (
     .then(
       () =>
         sql`alter table rider_ride_results add column if not exists lines jsonb`,
+    )
+    .then(
+      () =>
+        sql`alter table rider_ride_results add column if not exists analysis jsonb`,
     );
   const list = async (
     userId: string,
@@ -509,6 +513,22 @@ export const neonRideResultsDb = (
         ? lines
         : null;
     },
+    async getAnalysis(userId, id) {
+      await ready;
+      const rows = await sql`
+        select analysis, has_power from rider_ride_results
+        where user_id = ${userId} and ride_id = ${id}`;
+      const r = rows[0];
+      return r
+        ? { analysis: r.analysis ?? null, hasPower: Boolean(r.has_power) }
+        : null;
+    },
+    async putAnalysis(userId, id, analysis) {
+      await ready;
+      await sql`
+        update rider_ride_results set analysis = ${JSON.stringify(analysis)}::jsonb
+        where user_id = ${userId} and ride_id = ${id}`;
+    },
     async putResult(userId, row) {
       await ready;
       await sql`
@@ -527,7 +547,8 @@ export const neonRideResultsDb = (
           has_power = excluded.has_power, bests = excluded.bests,
           samples = excluded.samples, power_bands = excluded.power_bands,
           heart_rate_bands = excluded.heart_rate_bands,
-          drift = excluded.drift, lines = excluded.lines`;
+          drift = excluded.drift, lines = excluded.lines,
+          analysis = null`;
     },
     async removeResult(userId, id) {
       await ready;

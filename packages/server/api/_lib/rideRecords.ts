@@ -342,9 +342,18 @@ export async function handleRideRecords(
       const row = await deps.db.getRecord(userId, request.query.ride);
       if (!row || row.deleted)
         return { status: 404, body: { error: "No such Ride." } };
-      const stored = deps.results
-        ? await heldResult(deps.results, userId, row.id)
-        : undefined;
+      const head = deps.results?.getAnalysis
+        ? await deps.results.getAnalysis(userId, row.id)
+        : null;
+      if (head?.analysis && head.hasPower)
+        return {
+          status: 200,
+          body: { analysis: head.analysis, hasPower: true },
+        };
+      const stored =
+        deps.results && !head
+          ? await heldResult(deps.results, userId, row.id)
+          : undefined;
       let analysis: Analysis | null = null;
       if (deps.results) {
         try {
@@ -357,10 +366,16 @@ export async function handleRideRecords(
       const hasPower =
         analysis !== null &&
         analysis.ridden !== null &&
-        stored?.hasPower !== false;
+        (head ? head.hasPower : stored?.hasPower !== false);
+      if (analysis && hasPower && deps.results?.putAnalysis)
+        await deps.results.putAnalysis(userId, row.id, analysis);
       if (analysis && hasPower)
         return { status: 200, body: { analysis, hasPower: true } };
-      const samples = stored?.samples ?? [];
+      const samples =
+        (head && deps.results
+          ? await heldResult(deps.results, userId, row.id)
+          : stored
+        )?.samples ?? [];
       const time = samples.map((s) => s.second);
       const bare: Analysis = {
         name: row.name,
