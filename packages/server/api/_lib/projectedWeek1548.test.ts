@@ -216,3 +216,97 @@ test("1555-S2 the day before's load is not counted again", async () => {
   near(at("2026-12-13")?.fitness, 70 * k42 ** 2 + 40 * (1 - k42));
   near(at("2026-12-13")?.fatigue, 60 * k7 ** 2 + 40 * (1 - k7));
 });
+
+const fitnessModule = await import("./dailyFitness.js");
+const fitnessWorld = () => {
+  const stored: DailyFitnessRow[] = [
+    {
+      day: "2026-12-12",
+      load: 60,
+      rideCount: 1,
+      durationSeconds: 3600,
+      distanceMeters: 0,
+      fitness: 70,
+      fatigue: 60,
+      form: 10,
+    },
+  ];
+  const calls = { list: 0, replace: 0 };
+  const daily: DailyFitnessDb = {
+    range: async (_u, from, to) =>
+      stored.filter((x) => x.day >= from && x.day <= to),
+    before: async (_u, day) =>
+      [...stored].reverse().find((x) => x.day < day) ?? null,
+    count: async () => stored.length,
+    replaceFrom: async (_u, day, rows) => {
+      calls.replace++;
+      const keep = stored.filter((x) => x.day < day);
+      stored.length = 0;
+      stored.push(...keep, ...rows);
+    },
+  };
+  const ridesDb: Rides = {
+    ...rides,
+    listRecords: async () => {
+      calls.list++;
+      return [
+        {
+          id: "r1",
+          startedAt: Date.parse("2026-12-12T18:00:00Z"),
+          durationSeconds: 3600,
+          load: 60,
+          source: "app",
+          name: "Ride",
+          version: 1,
+          pointer: "p",
+          deleted: false,
+        },
+      ];
+    },
+  };
+  return { daily, ridesDb, calls };
+};
+const askFitness = (w: ReturnType<typeof fitnessWorld>) =>
+  fitnessModule.handleFitness(
+    {
+      method: "GET",
+      authorization: "Bearer a",
+      query: {},
+      now: Date.parse("2026-12-19T12:00:00Z"),
+    },
+    { auth, daily: w.daily, rides: w.ridesDb },
+  );
+interface Day {
+  date: string;
+  load: number;
+  fitness: number;
+  fatigue: number;
+}
+const daysOf = (r: { body: unknown }): Day[] => {
+  const parsed: { days?: Day[] } = JSON.parse(JSON.stringify(r.body));
+  return parsed.days ?? [];
+};
+
+test("1556-S1 stored days are carried on to today", async () => {
+  const days = daysOf(await askFitness(fitnessWorld()));
+  assert.equal(days.length, 8);
+  const last = days[days.length - 1];
+  assert.equal(last?.date, "2026-12-19");
+  assert.equal(last?.load, 0);
+  near(last?.fitness, 70 * k42 ** 7);
+  near(last?.fatigue, 60 * k7 ** 7);
+  assert.equal(days[0]?.fitness, 70);
+  assert.equal(days[0]?.fatigue, 60);
+});
+
+test("1556-S2 a second read works nothing out again", async () => {
+  const w = fitnessWorld();
+  const first = daysOf(await askFitness(w));
+  const list = w.calls.list;
+  const replace = w.calls.replace;
+  const second = daysOf(await askFitness(w));
+  assert.equal(first[first.length - 1]?.date, "2026-12-19");
+  assert.deepEqual(second, first);
+  assert.equal(w.calls.list, list);
+  assert.equal(w.calls.replace, replace);
+});
