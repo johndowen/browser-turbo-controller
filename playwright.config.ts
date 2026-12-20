@@ -10,6 +10,7 @@ const port = Number(process.env.E2E_PORT ?? 4174);
 export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   testDir: "./e2e",
+  testIgnore: ["**/live/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
