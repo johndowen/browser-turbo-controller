@@ -126,19 +126,25 @@ test("1628-S4 the records route answers 401 with x-db-read-bytes 0", async () =>
   assert.equal(res.headers.get("x-db-read-bytes"), "0");
 });
 
-for (const name of ["calendar", "fitness"]) {
-  test(`1630-S${name === "calendar" ? 1 : 2} the ${name} route answers 401 with x-db-read-bytes 0`, async () => {
-    assert.ok(worker, "worker.ts exports a default Worker");
-    const res = await worker.fetch(
-      new Request(
-        `https://btc.example/api/${name}?from=2026-12-01&to=2026-12-31`,
-      ),
-      withSecrets,
-    );
-    assert.equal(res.status, 401);
-    assert.equal(res.headers.get("x-db-read-bytes"), "0");
-  });
-}
+const unauthorisedRange = async (name: string) => {
+  assert.ok(worker, "worker.ts exports a default Worker");
+  const res = await worker.fetch(
+    new Request(
+      `https://btc.example/api/${name}?from=2026-12-01&to=2026-12-31`,
+    ),
+    withSecrets,
+  );
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("x-db-read-bytes"), "0");
+};
+
+test("1630-S1 the calendar route answers 401 with x-db-read-bytes 0", async () => {
+  await unauthorisedRange("calendar");
+});
+
+test("1630-S2 the fitness route answers 401 with x-db-read-bytes 0", async () => {
+  await unauthorisedRange("fitness");
+});
 
 test("1630-S3 a records-rides answer logs its read bytes once", async () => {
   assert.ok(worker, "worker.ts exports a default Worker");
