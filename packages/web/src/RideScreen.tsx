@@ -116,6 +116,7 @@ import { adoptConnectedTurbo, recoveredStatus } from "./recoveredRide.js";
 import type { RemoteHost } from "./remoteHost.js";
 import { pairingLink } from "./remotePairing.js";
 import "./remote.css";
+import { RemotePairingWait } from "./RemotePairingWait.js";
 import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
@@ -1515,11 +1516,7 @@ function ConnectRemoteDialog({
       {link ? (
         <div className="remote-pairing">
           <QrCode text={link} label="Pairing QR that opens the Remote" />
-          <p>
-            {remote.waiting()
-              ? "Waiting for your phone to scan the QR"
-              : "Scan this with your phone, or open this link on it:"}
-          </p>
+          <RemotePairingWait remote={remote} />
           <a className="remote-pairing__link" href={link}>
             {link}
           </a>
