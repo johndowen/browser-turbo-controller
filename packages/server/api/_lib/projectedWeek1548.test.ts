@@ -404,3 +404,71 @@ test("1589-S3 the Vercel function and the worker pass since to handleFitness", a
   assert.match(vercel, /since: one\(req\.query\.since\)/);
   assert.match(worker, /since: param\(request, "since"\)/);
 });
+
+const week1592 = async (lastDay: string, now: number) => {
+  const { projectThisWeek } = await import("./dailyFitness.js");
+  const stored: DailyFitnessRow[] = [];
+  for (let i = 59; i >= 0; i--) {
+    const d = new Date(Date.parse(`${lastDay}T00:00:00Z`) - i * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    stored.push({
+      day: d,
+      load: 10,
+      rideCount: 1,
+      durationSeconds: 0,
+      distanceMeters: 0,
+      fitness: 50,
+      fatigue: 40,
+      form: 10,
+    });
+  }
+  let rowsRead = 0;
+  const daily: DailyFitnessDb = {
+    range: async (_u, from, to) => {
+      const r = stored.filter((x) => x.day >= from && x.day <= to);
+      rowsRead += r.length;
+      return r;
+    },
+    before: async (_u, day) => {
+      const r = stored.filter((x) => x.day < day).pop() ?? null;
+      rowsRead += r ? 1 : 0;
+      return r;
+    },
+    count: async () => stored.length,
+    replaceFrom: async () => {},
+  };
+  const result = await projectThisWeek(daily, "u1", [], now);
+  return { result, rowsRead };
+};
+
+test("1592-S1 this week reads only this week's stored days", async () => {
+  const { result, rowsRead } = await week1592(
+    "2026-12-20",
+    Date.parse("2026-12-20T12:00:00Z"),
+  );
+  assert.deepEqual(result, {
+    weekStart: "2026-12-14",
+    plannedLoad: 0,
+    riddenLoad: 70,
+    day: "2026-12-20",
+    fitness: 50,
+    fatigue: 40,
+    form: 10,
+  });
+  assert.equal(rowsRead, 7);
+});
+
+test("1592-S2 a week with no stored day reads one row before it", async () => {
+  const { result, rowsRead } = await week1592(
+    "2026-12-12",
+    Date.parse("2026-12-16T12:00:00Z"),
+  );
+  assert.equal(result?.weekStart, "2026-12-14");
+  assert.equal(result?.plannedLoad, 0);
+  assert.equal(result?.riddenLoad, 0);
+  assert.equal(result?.day, "2026-12-20");
+  near(result?.fitness, 50 * Math.exp(-8 / 42));
+  near(result?.fatigue, 40 * Math.exp(-8 / 7));
+  assert.equal(rowsRead, 1);
+});

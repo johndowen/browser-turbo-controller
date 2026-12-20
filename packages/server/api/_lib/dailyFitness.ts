@@ -306,8 +306,8 @@ export async function projectThisWeek(
   const today = utcDay(now);
   const monday = mondayOf(today);
   const sunday = addDay(monday, 6);
-  const rows = await daily.range(userId, "0000-01-01", today);
-  const last = rows[rows.length - 1];
+  const rows = await daily.range(userId, monday, today);
+  const last = rows[rows.length - 1] ?? (await daily.before(userId, monday));
   if (!last) return null;
   const loads = new Map<string, number>([[last.day, last.load]]);
   let riddenLoad = 0;
