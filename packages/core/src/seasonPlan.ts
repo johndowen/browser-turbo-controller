@@ -160,3 +160,19 @@ export function seasonPlanFromForm(form: SeasonPlanForm): SeasonPlan | null {
   if (hold === null && !goal) return null;
   return { holdFitness: hold, goals: goal ? [goal] : [] };
 }
+
+export function seasonPlanFormFrom(plan: SeasonPlan): SeasonPlanForm {
+  const g = plan.goals[0];
+  const text = (n: number | null | undefined) => (n == null ? "" : String(n));
+  return {
+    holdFitness: text(plan.holdFitness),
+    goal: {
+      kind: g ? g.kind : "",
+      name: g ? g.name : "",
+      date: g && g.kind === "peak" ? g.date : "",
+      start: g && g.kind !== "peak" ? g.start : "",
+      end: g && g.kind !== "peak" ? g.end : "",
+      targetFitness: g && g.kind === "peak" ? text(g.targetFitness) : "",
+    },
+  };
+}

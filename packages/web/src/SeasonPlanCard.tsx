@@ -1,6 +1,7 @@
 import {
   type SeasonPlan,
   type SeasonPlanForm,
+  seasonPlanFormFrom,
   seasonPlanFromForm,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
@@ -11,23 +12,28 @@ const goalKind = (value: string): SeasonPlanForm["goal"]["kind"] =>
 export function SeasonPlanCard({
   plan,
   onSave,
+  onDone,
 }: {
   plan: SeasonPlan | null;
   onSave?: ((plan: SeasonPlan) => Promise<void>) | undefined;
+  onDone?: (() => void) | undefined;
 }) {
-  const [text, setText] = useState("");
+  const initial = plan && onDone ? seasonPlanFormFrom(plan) : null;
+  const [text, setText] = useState(initial?.holdFitness ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [kind, setKind] = useState<SeasonPlanForm["goal"]["kind"]>("");
-  const [name, setName] = useState("");
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [target, setTarget] = useState("");
+  const [kind, setKind] = useState<SeasonPlanForm["goal"]["kind"]>(
+    initial?.goal.kind ?? "",
+  );
+  const [name, setName] = useState(initial?.goal.name ?? "");
+  const [date, setDate] = useState(initial?.goal.date ?? "");
+  const [start, setStart] = useState(initial?.goal.start ?? "");
+  const [end, setEnd] = useState(initial?.goal.end ?? "");
+  const [target, setTarget] = useState(initial?.goal.targetFitness ?? "");
   const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) alertRef.current?.focus();
   }, [error]);
-  if (plan || !onSave) return null;
+  if ((plan && !onDone) || !onSave) return null;
   return (
     <form
       className="card season-plan"
@@ -44,12 +50,16 @@ export function SeasonPlanCard({
           return;
         }
         setError(null);
-        onSave(next).catch(() =>
-          setError("Your answer did not reach the account. Try again."),
-        );
+        onSave(next)
+          .then(() => onDone?.())
+          .catch(() =>
+            setError("Your answer did not reach the account. Try again."),
+          );
       }}
     >
-      <h3>What's your plan this season?</h3>
+      <h3>
+        {onDone ? "Change your season plan" : "What's your plan this season?"}
+      </h3>
       <label>
         Fitness to hold all year
         <input
@@ -128,6 +138,11 @@ export function SeasonPlanCard({
         </p>
       ) : null}
       <button type="submit">Save plan</button>
+      {onDone ? (
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+      ) : null}
     </form>
   );
 }
