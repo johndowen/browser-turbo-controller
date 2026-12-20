@@ -65,6 +65,11 @@ export interface RideResultsDb {
   getResult?(userId: string, id: string): Promise<RideResult | null>;
   hasResult(userId: string, id: string): Promise<boolean>;
   getLines?(userId: string, id: string): Promise<readonly string[] | null>;
+  getAnalysis?(
+    userId: string,
+    id: string,
+  ): Promise<{ analysis: unknown | null; hasPower: boolean } | null>;
+  putAnalysis?(userId: string, id: string, analysis: unknown): Promise<void>;
   putResult(userId: string, row: RideResult): Promise<void>;
   removeResult(userId: string, id: string): Promise<void>;
 }
