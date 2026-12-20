@@ -310,3 +310,97 @@ test("1556-S2 a second read works nothing out again", async () => {
   assert.equal(w.calls.list, list);
   assert.equal(w.calls.replace, replace);
 });
+
+const sinceFixture = async (storedEnd: string, since: string) => {
+  const NOW = Date.parse("2026-12-20T12:00:00Z");
+  const { handleFitness } = await import("./dailyFitness.js");
+  const end = Date.parse(`${storedEnd}T00:00:00Z`);
+  const stored: DailyFitnessRow[] = Array.from({ length: 60 }, (_, i) => ({
+    day: new Date(end - (59 - i) * 86_400_000).toISOString().slice(0, 10),
+    load: 0,
+    rideCount: 0,
+    durationSeconds: 0,
+    distanceMeters: 0,
+    fitness: 50,
+    fatigue: 40,
+    form: 10,
+  }));
+  let rowsRead = 0;
+  const daily: DailyFitnessDb = {
+    range: async (_u, from, to) => {
+      const r = stored.filter((x) => x.day >= from && x.day <= to);
+      rowsRead += r.length;
+      return r;
+    },
+    before: async (_u, day) => {
+      const r = stored.filter((x) => x.day < day).pop() ?? null;
+      rowsRead += r ? 1 : 0;
+      return r;
+    },
+    count: async () => stored.length,
+    replaceFrom: async () => {},
+  };
+  const ride = {
+    id: "r1",
+    startedAt: NOW - 3_600_000,
+    durationSeconds: 3600,
+    load: 50,
+    source: "app",
+    name: "r",
+    version: 1,
+    deleted: false,
+    pointer: "p",
+  };
+  const rides: Rides = {
+    listRecords: async () => [ride],
+    getRecord: async () => null,
+    putRecord: async () => {},
+  };
+  const reply = await handleFitness(
+    {
+      method: "GET",
+      authorization: "Bearer a",
+      query: { since },
+      now: NOW,
+    },
+    { auth, rides, daily },
+  );
+  return { reply, rowsRead };
+};
+
+test("1589-S1 a Rider already told about today gets no days and reads no rows", async () => {
+  const { reply, rowsRead } = await sinceFixture("2026-12-20", "2026-12-20");
+  assert.deepEqual(JSON.parse(JSON.stringify(reply.body)).days, []);
+  assert.equal(rowsRead, 0);
+});
+
+test("1589-S2 only the day after the one named is sent, from one row read", async () => {
+  const { reply, rowsRead } = await sinceFixture("2026-12-19", "2026-12-19");
+  const days: { date: string; load: number }[] = JSON.parse(
+    JSON.stringify(reply.body),
+  ).days;
+  assert.equal(days.length, 1);
+  assert.equal(days[0]?.date, "2026-12-20");
+  assert.equal(days[0]?.load, 50);
+  assert.equal(rowsRead, 1);
+});
+
+test("1589-S4 a since that is not a date answers 400", async () => {
+  const { reply } = await sinceFixture("2026-12-20", "yesterday");
+  assert.equal(reply.status, 400);
+  assert.deepEqual(reply.body, { error: "Bad date range." });
+});
+
+test("1589-S3 the Vercel function and the worker pass since to handleFitness", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const vercel = await readFile(
+    new URL("../fitness.ts", import.meta.url),
+    "utf8",
+  );
+  const worker = await readFile(
+    new URL("../../cloud/cloudflare/worker.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(vercel, /since: one\(req\.query\.since\)/);
+  assert.match(worker, /since: param\(request, "since"\)/);
+});

@@ -91,7 +91,7 @@ export async function recomputeFrom(
   now: number,
   form: StartingValues | null = null,
   carry: DailyFitnessRow | null = null,
-): Promise<void> {
+): Promise<DailyFitnessRow[]> {
   const rides = (await deps.rides.listRecords(userId)).filter(
     (r) => !r.deleted,
   );
@@ -113,7 +113,7 @@ export async function recomputeFrom(
   const first = days[0];
   if (first === undefined && !form) {
     await deps.daily.replaceFrom(userId, day, []);
-    return;
+    return [];
   }
   const EPOCH = "0000-01-01";
   let begin = EPOCH;
@@ -141,23 +141,21 @@ export async function recomputeFrom(
     start,
     finalDay: [last, nowDay].sort().pop() ?? nowDay,
   });
-  await deps.daily.replaceFrom(
-    userId,
-    begin,
-    series.map((s) => {
-      const t = perDay.get(s.date);
-      return {
-        day: s.date,
-        load: s.load,
-        rideCount: t?.count ?? 0,
-        durationSeconds: t?.time ?? 0,
-        distanceMeters: t?.distance ?? 0,
-        fitness: s.fitness,
-        fatigue: s.fatigue,
-        form: s.form,
-      };
-    }),
-  );
+  const written = series.map((s) => {
+    const t = perDay.get(s.date);
+    return {
+      day: s.date,
+      load: s.load,
+      rideCount: t?.count ?? 0,
+      durationSeconds: t?.time ?? 0,
+      distanceMeters: t?.distance ?? 0,
+      fitness: s.fitness,
+      fatigue: s.fatigue,
+      form: s.form,
+    };
+  });
+  await deps.daily.replaceFrom(userId, begin, written);
+  return written;
 }
 
 export async function fillOnFirstUse(
@@ -165,20 +163,25 @@ export async function fillOnFirstUse(
   userId: string,
   now: number,
   form: StartingValues | null = null,
-): Promise<void> {
-  if (form) {
-    await recomputeFrom(deps, userId, "0000-01-01", now, form);
-    return;
-  }
+  newestByOneRow = false,
+): Promise<DailyFitnessRow[] | null> {
+  if (form) return recomputeFrom(deps, userId, "0000-01-01", now, form);
   if ((await deps.daily.count(userId)) > 0) {
     const today = utcDay(now);
-    const stored = await deps.daily.range(userId, "0000-01-01", "9999-12-31");
-    const newest = stored[stored.length - 1];
-    if (!newest || newest.day >= today) return;
-    await recomputeFrom(deps, userId, addDay(newest.day, 1), now, null, newest);
-    return;
+    const newest = newestByOneRow
+      ? await deps.daily.before(userId, "9999-12-31")
+      : (await deps.daily.range(userId, "0000-01-01", "9999-12-31")).pop();
+    if (!newest || newest.day >= today) return null;
+    return recomputeFrom(
+      deps,
+      userId,
+      addDay(newest.day, 1),
+      now,
+      null,
+      newest,
+    );
   }
-  await recomputeFrom(deps, userId, "0000-01-01", now);
+  return recomputeFrom(deps, userId, "0000-01-01", now);
 }
 
 const refused = { status: 401, body: { error: "Sign in required." } };
@@ -187,7 +190,7 @@ export async function handleFitness(
   request: {
     method: string;
     authorization: string | undefined;
-    query: { from?: string; to?: string };
+    query: { from?: string; to?: string; since?: string };
     now: number;
   },
   deps: {
@@ -205,17 +208,31 @@ export async function handleFitness(
   if (!identity) return refused;
   if (request.method !== "GET")
     return { status: 405, body: { error: "Not allowed." } };
-  const from = request.query.from ?? "0000-01-01";
+  const since = request.query.since;
+  if (since !== undefined && !DATE.test(since))
+    return { status: 400, body: { error: "Bad date range." } };
+  const from =
+    since !== undefined
+      ? addDay(since, 1)
+      : (request.query.from ?? "0000-01-01");
   const to = request.query.to ?? "9999-12-31";
   if (!DATE.test(from) || !DATE.test(to))
     return { status: 400, body: { error: "Bad date range." } };
-  await fillOnFirstUse(
-    deps,
-    identity.userId,
-    request.now,
-    await readStartingForm(identity.userId, deps),
-  );
-  const rows = await deps.daily.range(identity.userId, from, to);
+  const form = await readStartingForm(identity.userId, deps);
+  const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
+  const written = caughtUp
+    ? null
+    : await fillOnFirstUse(
+        deps,
+        identity.userId,
+        request.now,
+        form,
+        since !== undefined,
+      );
+  const rows =
+    since !== undefined && written
+      ? written.filter((r) => r.day >= from && r.day <= to)
+      : await deps.daily.range(identity.userId, from, to);
   const projected = deps.plans
     ? await projectThisWeek(
         deps.daily,

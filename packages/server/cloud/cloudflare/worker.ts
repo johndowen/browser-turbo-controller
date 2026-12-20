@@ -188,7 +188,11 @@ const routes: Record<
       {
         method: request.method,
         authorization: authorization(request),
-        query: { from: param(request, "from"), to: param(request, "to") },
+        query: {
+          from: param(request, "from"),
+          to: param(request, "to"),
+          since: param(request, "since"),
+        },
         now: Date.now(),
       },
       {
