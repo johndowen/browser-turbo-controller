@@ -674,9 +674,15 @@ export async function handleRideRecords(
       pointer,
     });
     await refreshDays(startedAt, held?.startedAt ?? startedAt);
-    await deps.results
-      ?.putResult(userId, resultOfLinesOrNone(id, startedAt, lines))
-      .catch(() => undefined);
+    const stored = resultOfLinesOrNone(id, startedAt, lines);
+    await deps.results?.putResult(userId, stored).catch(() => undefined);
+    const putAnalysis = deps.results?.putAnalysis;
+    if (stored.hasPower && putAnalysis)
+      await (async () => {
+        const analysis = analyseRide(lines);
+        if (analysis.ridden !== null)
+          await putAnalysis.call(deps.results, userId, id, analysis);
+      })().catch(() => undefined);
     return { status: 200, body: { ok: true, version } };
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));
