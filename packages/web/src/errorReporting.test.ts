@@ -115,24 +115,50 @@ describe("reporting", () => {
     });
   });
 
-  it("caps reports per session so a crash loop cannot flood", () => {
-    initErrorReporting({
-      dsn: "https://k@o.ingest.sentry.io/1",
-      release: "abc",
-    });
+  const DSN = "https://k@o.ingest.sentry.io/1";
+  const evOf = (value: string): Sentry.ErrorEvent => ({
+    type: undefined,
+    exception: { values: [{ type: "Error", value }] },
+  });
+  const start = () => {
+    initErrorReporting({ dsn: DSN, release: "abc" });
     const beforeSend = vi.mocked(Sentry.init).mock.calls[0]?.[0]?.beforeSend;
     resetReportCount();
-    const ev: Sentry.ErrorEvent = {
-      type: undefined,
-      exception: { values: [{ type: "Error", value: "x" }] },
-    };
-    const results = Array.from({ length: MAX_REPORTS_PER_SESSION + 5 }, () =>
-      beforeSend?.(ev, {}),
+    return beforeSend;
+  };
+
+  it("1607-S1 sends each problem once", () => {
+    const beforeSend = start();
+    const ev = evOf("handshake failed");
+    const r = [1, 2, 3].map(() => beforeSend?.(ev, {}));
+    expect(r[0]).toMatchObject({
+      exception: { values: [{ value: "handshake failed" }] },
+    });
+    expect(r[1]).toBeNull();
+    expect(r[2]).toBeNull();
+  });
+
+  it("1607-S2 caps reports at 10 a session", () => {
+    const beforeSend = start();
+    const results = Array.from({ length: 15 }, (_, i) =>
+      beforeSend?.(evOf(`e${i}`), {}),
     );
-    expect(results.filter(Boolean)).toHaveLength(MAX_REPORTS_PER_SESSION);
-    expect(MAX_REPORTS_PER_SESSION).toBe(20);
+    expect(results.map((r) => r !== null)).toEqual(
+      Array.from({ length: 15 }, (_, i) => i < 10),
+    );
+    expect(MAX_REPORTS_PER_SESSION).toBe(10);
+  });
+
+  it("1607-S3 a reset lets a problem be sent again", () => {
+    const beforeSend = start();
+    const ev = evOf("handshake failed");
+    beforeSend?.(ev, {});
+    expect(beforeSend?.(ev, {})).toBeNull();
     resetReportCount();
-    expect(beforeSend?.(ev, {})).toBeTruthy();
+    const again = beforeSend?.(ev, {});
+    expect(again).toMatchObject({
+      exception: { values: [{ value: "handshake failed" }] },
+    });
   });
 
   it("uses duplicate suppression", () => {
