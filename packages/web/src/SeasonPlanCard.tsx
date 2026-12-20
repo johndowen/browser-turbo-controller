@@ -1,5 +1,12 @@
-import { holdFitnessPlan, type SeasonPlan } from "@turbo/core";
-import { useState } from "react";
+import {
+  type SeasonPlan,
+  type SeasonPlanForm,
+  seasonPlanFromForm,
+} from "@turbo/core";
+import { useEffect, useRef, useState } from "react";
+
+const goalKind = (value: string): SeasonPlanForm["goal"]["kind"] =>
+  value === "peak" || value === "raceSeason" || value === "base" ? value : "";
 
 export function SeasonPlanCard({
   plan,
@@ -10,15 +17,30 @@ export function SeasonPlanCard({
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<SeasonPlanForm["goal"]["kind"]>("");
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [target, setTarget] = useState("");
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) alertRef.current?.focus();
+  }, [error]);
   if (plan || !onSave) return null;
   return (
     <form
       className="card season-plan"
       onSubmit={(e) => {
         e.preventDefault();
-        const next = holdFitnessPlan(text, null);
+        const next = seasonPlanFromForm({
+          holdFitness: text,
+          goal: { kind, name, date, start, end, targetFitness: target },
+        });
         if (!next) {
-          setError("Enter a whole number from 1 to 200.");
+          setError(
+            "Check the plan: a Fitness from 1 to 200, and a goal needs its name and dates.",
+          );
           return;
         }
         setError(null);
@@ -38,7 +60,73 @@ export function SeasonPlanCard({
           onChange={(e) => setText(e.target.value)}
         />
       </label>
-      {error ? <p role="alert">{error}</p> : null}
+      <fieldset>
+        <legend>A goal (optional)</legend>
+        <label>
+          Kind
+          <select
+            name="goalKind"
+            value={kind}
+            onChange={(e) => setKind(goalKind(e.target.value))}
+          >
+            <option value="">No goal</option>
+            <option value="peak">Peak for a date</option>
+            <option value="raceSeason">Race season</option>
+            <option value="base">Base miles</option>
+          </select>
+        </label>
+        <label>
+          Goal name
+          <input
+            name="goalName"
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          Date (peak)
+          <input
+            type="date"
+            name="goalDate"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <label>
+          Starts (race season or base miles)
+          <input
+            type="date"
+            name="goalStart"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+        <label>
+          Ends (race season or base miles)
+          <input
+            type="date"
+            name="goalEnd"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
+        </label>
+        <label>
+          Target Fitness (optional)
+          <input
+            name="goalTarget"
+            inputMode="numeric"
+            autoComplete="off"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          />
+        </label>
+      </fieldset>
+      {error ? (
+        <p role="alert" ref={alertRef} tabIndex={-1}>
+          {error}
+        </p>
+      ) : null}
       <button type="submit">Save plan</button>
     </form>
   );
