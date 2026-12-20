@@ -876,40 +876,35 @@ export function RideScreen({
         }}
         onDiscard={() => void discard()}
         extra={
-          remote || (state && !over && state.turbo === "dropped") ? (
-            <>
-              {state &&
-              !over &&
-              state.turbo === "dropped" &&
-              turbo.connected ? (
-                <Button
-                  onClick={() =>
-                    act(
-                      "Turbo paired. It holds the low default until you Resume.",
-                      ride.pairTurbo(turbo),
-                    )
-                  }
-                >
-                  Pair Turbo
-                </Button>
-              ) : null}
-              {remote && !over ? (
-                <Button
-                  compact
-                  aria-label={
-                    remote.connected()
-                      ? "Remote: connected"
-                      : "Remote: not connected"
-                  }
-                  onClick={openConnectRemote}
-                >
-                  Remote
-                </Button>
-              ) : null}
-            </>
+          state && !over && state.turbo === "dropped" ? (
+            state && !over && state.turbo === "dropped" && turbo.connected ? (
+              <Button
+                onClick={() =>
+                  act(
+                    "Turbo paired. It holds the low default until you Resume.",
+                    ride.pairTurbo(turbo),
+                  )
+                }
+              >
+                Pair Turbo
+              </Button>
+            ) : null
           ) : null
         }
       />
+    ) : null;
+
+  const remoteButton =
+    remote && !over ? (
+      <Button
+        compact
+        aria-label={
+          remote.connected() ? "Remote: connected" : "Remote: not connected"
+        }
+        onClick={openConnectRemote}
+      >
+        {remote.connected() ? "Remote: connected" : "Remote: not connected"}
+      </Button>
     ) : null;
 
   return (
@@ -1118,6 +1113,7 @@ export function RideScreen({
         <RideStatus
           state={state}
           discarded={discarded}
+          remoteButton={remoteButton}
           onOpenDevices={onOpenDevices}
           simulator={simulator}
           thresholdHeartRate={thresholdHeartRate}
@@ -1170,6 +1166,7 @@ function useElementSize() {
 function RideStatus({
   state,
   discarded,
+  remoteButton,
   onOpenDevices,
   simulator,
   thresholdHeartRate,
@@ -1177,6 +1174,7 @@ function RideStatus({
 }: {
   state: RideState;
   discarded: boolean;
+  remoteButton: ReactNode;
   onOpenDevices: () => void;
   simulator: ReactNode;
   thresholdHeartRate: number | null;
@@ -1410,6 +1408,7 @@ function RideStatus({
             {describeGap(lastGap)}
           </details>
         ) : null}
+        {remoteButton}
         <button
           type="button"
           className="ride-text-size"

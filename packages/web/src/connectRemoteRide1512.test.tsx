@@ -422,4 +422,46 @@ describe("1512 connect Remote during a Ride", () => {
     expect(cls(remoteBtn)).toContain("btn--compact");
     expect(cls(m.button(/^Pause$/))).not.toContain("btn--compact");
   });
+
+  const within = (n: Node_ | undefined, test: (a: Node_) => boolean) => {
+    for (let a = n?.parentNode; a; a = a.parentNode) if (test(a)) return true;
+    return false;
+  };
+  const inStatus = (a: Node_) =>
+    (a.attrs.class ?? "").includes("ride-statusbar");
+  const isBar = (a: Node_) => a.attrs["aria-label"] === "Ride controls";
+
+  it("1553-S1 the Remote button sits in the status bar, not the control bar", async () => {
+    const m = await riding(fakeRemote());
+    const b = named(m, "Remote: not connected");
+    expect(within(b, inStatus)).toBe(true);
+    const bar = m.host.all().find(isBar);
+    const remotes = (bar?.all() ?? []).filter(
+      (n) =>
+        n.nodeName === "button" &&
+        (n.attrs["aria-label"]?.startsWith("Remote") ||
+          n.textContent.startsWith("Remote")),
+    );
+    expect(bar).toBeDefined();
+    expect(remotes.length).toBe(0);
+  });
+
+  it("1553-S2 the status bar Remote button reads its connection", async () => {
+    const remote = fakeRemote();
+    const m = await riding(remote);
+    expect(named(m, "Remote: not connected")?.textContent).toBe(
+      "Remote: not connected",
+    );
+    remote.set(true);
+    await m.advance(1000);
+    expect(named(m, "Remote: connected")?.textContent).toBe(
+      "Remote: connected",
+    );
+  });
+
+  it("1553-S3 pressing the status bar Remote button shows the dialog while riding", async () => {
+    const m = await opened();
+    expect(dialog(m)?.attrs["aria-label"]).toBe("Connect Remote");
+    expect(m.ride.state.phase).toBe("riding");
+  });
 });
