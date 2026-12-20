@@ -373,4 +373,46 @@ describe("1553 Remote control in the Ride status bar", () => {
     expect(dialog(m)?.attrs["aria-label"]).toBe("Connect Remote");
     expect(m.ride.state.phase).toBe("riding");
   });
+
+  const messages = (m: M) =>
+    m.host.all().find((n) => (n.attrs.class ?? "").includes("ride-messages"));
+  const buttons = (n: Node_ | undefined) =>
+    (n?.all() ?? []).filter((x) => x.nodeName === "button");
+
+  it("1560-S1 a paired Remote not yet connected offers Connect Remote at the top", async () => {
+    const remote = fakeRemote(true);
+    const m = await riding(remote);
+    const bs = buttons(messages(m));
+    expect(bs.length).toBe(1);
+    expect(bs[0]?.textContent).toBe("Connect Remote");
+    expect(bs[0]?.attrs.class ?? "").toContain("btn--compact");
+  });
+
+  it("1560-S2 pressing Connect Remote shows the dialog without pairing again", async () => {
+    const remote = fakeRemote(true);
+    const m = await riding(remote);
+    const b = buttons(messages(m))[0];
+    expect(b?.textContent).toBe("Connect Remote");
+    if (!b) throw new Error("no button");
+    await m.click(b);
+    expect(dialog(m)?.attrs["aria-label"]).toBe("Connect Remote");
+    expect(remote.pairCalls()).toBe(0);
+    expect(m.ride.state.phase).toBe("riding");
+  });
+
+  it("1560-S3 once the Remote connects the button and dialog go", async () => {
+    const remote = fakeRemote(true);
+    const m = await riding(remote);
+    const b = buttons(messages(m))[0];
+    expect(b?.textContent).toBe("Connect Remote");
+    if (!b) throw new Error("no button");
+    await m.click(b);
+    remote.set(true);
+    await m.advance(1000);
+    expect(messages(m)?.textContent).toContain("Remote connected");
+    expect(
+      buttons(messages(m)).some((x) => x.textContent === "Connect Remote"),
+    ).toBe(false);
+    expect(dialog(m)).toBeUndefined();
+  });
 });
