@@ -1,4 +1,4 @@
-import { fitnessSeries } from "@turbo/core";
+import { FATIGUE_DAYS, FITNESS_DAYS, fitnessSeries } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord, RideRecordsDb } from "./rideRecords.js";
@@ -297,20 +297,27 @@ export async function projectThisWeek(
     loads.set(p.date, (loads.get(p.date) ?? 0) + load);
     plannedLoad += load;
   }
-  const series = fitnessSeries({
-    loads,
-    start: { date: last.day, fitness: last.fitness, fatigue: last.fatigue },
-    finalDay: sunday,
-  });
-  const end = series.find((d) => d.date === sunday);
-  if (!end) return null;
+  const keepFitness = Math.exp(-1 / FITNESS_DAYS);
+  const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
+  let fitness = last.fitness;
+  let fatigue = last.fatigue;
+  const stepDay = (day: string, decay: boolean) => {
+    const load = day === last.day && last.load > 0 ? 0 : (loads.get(day) ?? 0);
+    fitness =
+      (decay ? fitness * keepFitness : fitness) + load * (1 - keepFitness);
+    fatigue =
+      (decay ? fatigue * keepFatigue : fatigue) + load * (1 - keepFatigue);
+  };
+  if (last.day === today) stepDay(today, false);
+  for (let day = addDay(last.day, 1); day <= sunday; day = addDay(day, 1))
+    stepDay(day, true);
   return {
     weekStart: monday,
     plannedLoad,
     riddenLoad,
     day: sunday,
-    fitness: end.fitness,
-    fatigue: end.fatigue,
-    form: end.form,
+    fitness,
+    fatigue,
+    form: fitness - fatigue,
   };
 }
