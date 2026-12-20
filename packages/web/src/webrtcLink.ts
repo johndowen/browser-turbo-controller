@@ -7,13 +7,12 @@ import {
 } from "@turbo/core";
 
 const STUN_SERVERS = ["stun:stun.l.google.com:19302"];
-const POLL_MS = 2000;
+const POLL_MS = 1000;
+const FAST_POLLS = 5;
 const OFFER_LIFETIME_MS = 25_000;
 const SLOW_OFFER_LIFETIME_MS = 50_000;
-const FAST_POLL_WINDOW_MS = 60_000;
-const MAX_POLL_MS = 16_000;
-const POLL_BACKOFF_STEP_MS = 30_000;
-export const IDLE_GIVE_UP_MS = 10 * 60_000;
+const MAX_POLL_MS = 30_000;
+export const IDLE_GIVE_UP_MS = 5 * 60_000;
 export const CONNECT_GIVE_UP_MS = 60_000;
 const GATHER_TIMEOUT_MS = 3000;
 
@@ -207,13 +206,8 @@ export function webrtcLink(
   let heardAt = Date.now();
   let said = false;
 
-  const pollDelay = () => {
-    const quiet = Date.now() - windowStart;
-    if (quiet < FAST_POLL_WINDOW_MS) return POLL_MS;
-    const steps =
-      Math.floor((quiet - FAST_POLL_WINDOW_MS) / POLL_BACKOFF_STEP_MS) + 1;
-    return Math.min(POLL_MS * 2 ** steps, MAX_POLL_MS);
-  };
+  let polls = 0;
+  const nextPoll = () => Math.min(POLL_MS * 2 ** polls++, MAX_POLL_MS);
   const givenUp = () => Date.now() - windowStart >= IDLE_GIVE_UP_MS;
 
   const set = (next: LinkState) => {
@@ -251,10 +245,10 @@ export function webrtcLink(
         description: { type: "offer", sdp: local.sdp },
       });
       const lifetime =
-        pollDelay() === POLL_MS ? OFFER_LIFETIME_MS : SLOW_OFFER_LIFETIME_MS;
+        polls < FAST_POLLS ? OFFER_LIFETIME_MS : SLOW_OFFER_LIFETIME_MS;
       const until = Date.now() + lifetime;
-      while (posted && !signal.aborted && Date.now() < until) {
-        await env.sleep(pollDelay(), signal);
+      while (posted && !signal.aborted && !givenUp() && Date.now() < until) {
+        await env.sleep(nextPoll(), signal);
         if (signal.aborted) return;
         const answer = await handshake.get("answer");
         if (!answer || answer.id !== id) continue;
@@ -287,11 +281,10 @@ export function webrtcLink(
   const remoteRound = async (signal: AbortSignal, lastId: { v: string }) => {
     if (state !== "unreachable") set("waiting");
     if (signal.aborted) return;
+    await env.sleep(nextPoll(), signal);
+    if (signal.aborted) return;
     const offer = await handshake.get("offer");
-    if (!offer || offer.id === lastId.v) {
-      await env.sleep(pollDelay(), signal);
-      return;
-    }
+    if (!offer || offer.id === lastId.v) return;
     lastId.v = offer.id;
     set("connecting");
     const peer = env.createPeer();
@@ -342,10 +335,12 @@ export function webrtcLink(
         if (role === "host") await hostRound(signal);
         else await remoteRound(signal, lastId);
       } catch {
-        await env.sleep(pollDelay(), signal);
+        await env.sleep(nextPoll(), signal);
       }
-      if (state === "connected" || state === "connecting")
+      if (state === "connected" || state === "connecting") {
         windowStart = Date.now();
+        polls = 0;
+      }
       if (!signal.aborted && role === "host") set("waiting");
     }
     if (!signal.aborted) {
@@ -361,6 +356,7 @@ export function webrtcLink(
     if (running || !wanted || hiddenNow()) return;
     running = new AbortController();
     windowStart = Date.now();
+    polls = 0;
     set("waiting");
     void run(running.signal);
   };
