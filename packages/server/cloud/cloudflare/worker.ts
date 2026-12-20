@@ -232,48 +232,51 @@ const routes: Record<
       );
       return json(status, body);
     }),
-  "/api/records-plans": async (request, _env, secretKey, databaseUrl) => {
-    const { status, body } = await handlePlanRecords(
-      {
-        method: request.method,
-        authorization: authorization(request),
-        query: { id: param(request, "id") },
-        body: await readBody(request),
-        now: Date.now(),
-      },
-      { auth: clerkAuth(secretKey), db: neonPlanRecordsDb(databaseUrl) },
-    );
-    return json(status, body);
-  },
-  "/api/records-workouts": async (request, _env, secretKey, databaseUrl) => {
-    const { status, body } = await handleWorkoutRecords(
-      {
-        method: request.method,
-        authorization: authorization(request),
-        query: { id: param(request, "id") },
-        body: await readBody(request),
-        now: Date.now(),
-      },
-      { auth: clerkAuth(secretKey), db: neonWorkoutRecordsDb(databaseUrl) },
-    );
-    return json(status, body);
-  },
-  "/api/records-settings": async (request, env, secretKey, databaseUrl) => {
-    const { status, body } = await handleSettingRecords(
-      {
-        method: request.method,
-        authorization: authorization(request),
-        body: await readBody(request),
-        now: Date.now(),
-      },
-      {
-        auth: clerkAuth(secretKey),
-        db: neonSettingRecordsDb(databaseUrl),
-        ...(env.TOKEN_KEYS && { crypto: tokenCrypto(env.TOKEN_KEYS) }),
-      },
-    );
-    return json(status, body);
-  },
+  "/api/records-plans": (request, _env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handlePlanRecords(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          query: { id: param(request, "id") },
+          body: await readBody(request),
+          now: Date.now(),
+        },
+        { auth: clerkAuth(secretKey), db: neonPlanRecordsDb(databaseUrl) },
+      );
+      return json(status, body);
+    }),
+  "/api/records-workouts": (request, _env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleWorkoutRecords(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          query: { id: param(request, "id") },
+          body: await readBody(request),
+          now: Date.now(),
+        },
+        { auth: clerkAuth(secretKey), db: neonWorkoutRecordsDb(databaseUrl) },
+      );
+      return json(status, body);
+    }),
+  "/api/records-settings": (request, env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleSettingRecords(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          body: await readBody(request),
+          now: Date.now(),
+        },
+        {
+          auth: clerkAuth(secretKey),
+          db: neonSettingRecordsDb(databaseUrl),
+          ...(env.TOKEN_KEYS && { crypto: tokenCrypto(env.TOKEN_KEYS) }),
+        },
+      );
+      return json(status, body);
+    }),
 };
 
 const handshake = async (request: Request, databaseUrl: string) => {
