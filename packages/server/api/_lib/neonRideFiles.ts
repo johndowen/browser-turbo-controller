@@ -14,6 +14,11 @@ const fromDb = (value: unknown): Uint8Array => {
   if (value instanceof Uint8Array) return new Uint8Array(value);
   return new Uint8Array();
 };
+const comparePathnames = (a: string, b: string) => {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export const neonRideFiles = (
@@ -48,13 +53,17 @@ export const neonRideFiles = (
       const row = rows[0];
       return row ? fromDb(row.data) : null;
     },
-    async list() {
+    async list(prefix = "rides/") {
       await ready();
-      const rows = await sql`select pathname, uploaded_at from ride_files`;
-      return rows.map((r) => ({
-        pathname: String(r.pathname),
-        uploadedAt: Number(r.uploaded_at),
-      }));
+      const rows = await sql`
+        select pathname, uploaded_at from ride_files
+        where pathname like ${`${likeEscape(prefix)}%`}`;
+      return rows
+        .map((r) => ({
+          pathname: String(r.pathname),
+          uploadedAt: Number(r.uploaded_at),
+        }))
+        .sort((a, b) => comparePathnames(a.pathname, b.pathname));
     },
     async remove(pathnames) {
       await ready();
