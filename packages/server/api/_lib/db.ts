@@ -1,6 +1,7 @@
-import { neon } from "@neondatabase/serverless";
+import { neon as rawNeon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
+import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
@@ -15,6 +16,15 @@ import type { SettingRecordsDb } from "./settingRecords.js";
 import { settingRecordsStore } from "./settingRecordsStore.js";
 import type { SettingsDb } from "./settings.js";
 import type { WorkoutRecordsDb } from "./workoutRecords.js";
+
+const neon = (url: string) => {
+  const meter = activeMeter();
+  const raw = rawNeon(url);
+  return Object.assign(meteredSql(raw, meter), {
+    query: meteredQuery(raw.query, meter),
+  });
+};
+
 export interface Db {
   touchRider(userId: string): Promise<{ createdAt: string }>;
 }

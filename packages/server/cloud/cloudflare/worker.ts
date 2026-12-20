@@ -16,6 +16,7 @@ import {
   neonSettingsDb,
   neonWorkoutRecordsDb,
 } from "../../api/_lib/db.js";
+import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
 import { chooseRideFileStore } from "../../api/_lib/rideFileStore.js";
@@ -108,6 +109,17 @@ const recordsRides = async (
   return json(status, body);
 };
 
+const withReadBytes = async (
+  run: () => Promise<Response>,
+): Promise<Response> => {
+  const meter = readMeter();
+  useMeter(meter);
+  const res = await run();
+  const out = new Response(res.body, res);
+  out.headers.set("x-db-read-bytes", String(meter.bytes));
+  return out;
+};
+
 const isNotFound = (e: unknown) =>
   typeof e === "object" && e !== null && "status" in e && e.status === 404;
 
@@ -160,7 +172,8 @@ const routes: Record<
 > = {
   "/api/me": (request, _env, secretKey, databaseUrl) =>
     me(request, secretKey, databaseUrl),
-  "/api/records-rides": recordsRides,
+  "/api/records-rides": (request, env, secretKey, databaseUrl) =>
+    withReadBytes(() => recordsRides(request, env, secretKey, databaseUrl)),
   "/api/account": account,
   "/api/calendar": async (request, _env, secretKey, databaseUrl) => {
     const { status, body } = await handleCalendarRange(

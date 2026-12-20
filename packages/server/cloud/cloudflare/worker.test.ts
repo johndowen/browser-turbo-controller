@@ -115,3 +115,13 @@ test("1134-S4 unknown /api/ names answer 404 JSON; other paths go to assets or i
   const page = await call("/calendar", withSecrets);
   assert.equal(page.text, "index-html");
 });
+
+test("1628-S4 the records route answers 401 with x-db-read-bytes 0", async () => {
+  assert.ok(worker, "worker.ts exports a default Worker");
+  const res = await worker.fetch(
+    new Request("https://btc.example/api/records-rides"),
+    withSecrets,
+  );
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("x-db-read-bytes"), "0");
+});
