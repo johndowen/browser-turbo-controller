@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import {
   type Library,
+  type SeasonGoal,
+  type SeasonPlan,
   type SettingKey,
   type SettingValues,
   type StartingForm,
@@ -27,6 +29,7 @@ export const ACCOUNT_SETTINGS = [
   "birthYear",
   "compareWith",
   "startingForm",
+  "seasonPlan",
 ] as const satisfies readonly SettingKey[];
 
 const isKey = (k: unknown): k is SettingKey =>
@@ -153,6 +156,34 @@ export function useCachedSettings(): SettingValues {
       enabled: false,
     }).data ?? {}
   );
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string";
+
+export function accountSeasonPlan(account: SettingValues): SeasonPlan | null {
+  const v: unknown = account.seasonPlan;
+  if (typeof v !== "object" || v === null) return null;
+  const { holdFitness, goals } = Object.fromEntries(Object.entries(v));
+  if (
+    !(holdFitness === null || typeof holdFitness === "number") ||
+    !Array.isArray(goals)
+  )
+    return null;
+  const out: SeasonGoal[] = [];
+  for (const g of goals) {
+    if (typeof g !== "object" || g === null) return null;
+    const o = Object.fromEntries(Object.entries(g));
+    if (!isStr(o.name)) return null;
+    if (o.kind === "peak") {
+      if (!isStr(o.date)) return null;
+      if (o.targetFitness !== undefined && typeof o.targetFitness !== "number")
+        return null;
+    } else if (o.kind === "raceSeason" || o.kind === "base") {
+      if (!isStr(o.start) || !isStr(o.end)) return null;
+    } else return null;
+  }
+  for (const g of goals) out.push(g);
+  return { holdFitness, goals: out };
 }
 
 export function accountStartingForm(

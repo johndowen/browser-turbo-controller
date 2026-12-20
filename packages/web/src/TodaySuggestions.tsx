@@ -6,8 +6,10 @@ import {
   type Library,
   localDay,
   type RideSummary,
+  type SeasonPlan,
   type StartingForm,
   type SuggestionRide,
+  seasonPhase,
   suggestRides,
   ZONES,
 } from "@turbo/core";
@@ -39,6 +41,7 @@ export function TodaySuggestions({
   library,
   startingForm,
   accountForm,
+  seasonPlan,
   onRide,
 }: {
   today: string;
@@ -46,6 +49,7 @@ export function TodaySuggestions({
   library: Library;
   startingForm: StartingForm | null;
   accountForm?: number | undefined;
+  seasonPlan?: SeasonPlan | null | undefined;
   onRide: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   if (rides.some((r) => localDay(r.startedAt) === today)) return null;
@@ -70,6 +74,7 @@ export function TodaySuggestions({
     rides: rides.map(toSuggestionRide),
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
+    ...(seasonPlan ? { phase: seasonPhase(seasonPlan, today).phase } : {}),
   };
   const suggestions = suggestRides(input);
   const held = heldPlanReason(input);

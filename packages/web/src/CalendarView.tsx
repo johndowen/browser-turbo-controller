@@ -41,7 +41,7 @@ import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
-import type { RideSyncState } from "@turbo/core";
+import type { RideSyncState, SeasonPlan } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
 
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
@@ -75,7 +75,9 @@ export function CalendarView({
   offlineNote,
   accountWorkouts,
   accountFitness,
+  seasonPlan,
 }: {
+  seasonPlan?: SeasonPlan | null | undefined;
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
   waiting: WaitingRides;
@@ -321,6 +323,7 @@ export function CalendarView({
                   ? latestOnOrBefore(accountFitness.days, today)?.form
                   : undefined
               }
+              seasonPlan={seasonPlan}
               onRide={onRidePlan}
             />
           ) : null}
