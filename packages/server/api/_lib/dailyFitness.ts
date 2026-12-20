@@ -90,6 +90,7 @@ export async function recomputeFrom(
   day: string,
   now: number,
   form: StartingValues | null = null,
+  carry: DailyFitnessRow | null = null,
 ): Promise<void> {
   const rides = (await deps.rides.listRecords(userId)).filter(
     (r) => !r.deleted,
@@ -121,7 +122,7 @@ export async function recomputeFrom(
     start = { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue };
   } else {
     const from = day > (first ?? day) ? day : (first ?? day);
-    const prev = await deps.daily.before(userId, from);
+    const prev = carry ?? (await deps.daily.before(userId, from));
     start = prev
       ? {
           date: addDay(prev.day, 1),
@@ -169,7 +170,14 @@ export async function fillOnFirstUse(
     await recomputeFrom(deps, userId, "0000-01-01", now, form);
     return;
   }
-  if ((await deps.daily.count(userId)) > 0) return;
+  if ((await deps.daily.count(userId)) > 0) {
+    const today = utcDay(now);
+    const stored = await deps.daily.range(userId, "0000-01-01", "9999-12-31");
+    const newest = stored[stored.length - 1];
+    if (!newest || newest.day >= today) return;
+    await recomputeFrom(deps, userId, addDay(newest.day, 1), now, null, newest);
+    return;
+  }
   await recomputeFrom(deps, userId, "0000-01-01", now);
 }
 
