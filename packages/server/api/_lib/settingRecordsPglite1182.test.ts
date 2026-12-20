@@ -108,3 +108,42 @@ test("1182-S5 the PGlite tests run and pass without DATABASE_URL or CLERK_SECRET
   assert.match(r.stdout, /# skipped 0\b/);
   assert.match(r.stdout, /# fail 0\b/);
 });
+
+test("1563-S1 a seasonPlan put is stored and returned", async () => {
+  const plan = {
+    holdFitness: 70,
+    goals: [
+      {
+        kind: "peak",
+        name: "Summer peak",
+        date: "2031-07-01",
+        targetFitness: 90,
+      },
+    ],
+  };
+  const rows: { key: string; value: string; at: number }[] = [];
+  const db = {
+    list: async () => rows,
+    put: async (_u: string, r: { key: string; value: string; at: number }) => {
+      rows.push(r);
+    },
+  };
+  const a: Auth = {
+    verify: async (t) => (t === "a" ? { userId: "u1" } : null),
+  };
+  const call = (method: string, body: unknown) =>
+    handleSettingRecords(
+      { method, authorization: "Bearer a", body, now: 1_000_000 },
+      { auth: a, db },
+    );
+  const p = await call("PUT", { key: "seasonPlan", value: plan, at: 999_000 });
+  assert.equal(p.status, 200);
+  assert.deepEqual(p.body, { ok: true });
+  assert.deepEqual(rows, [
+    { key: "seasonPlan", value: JSON.stringify(plan), at: 999_000 },
+  ]);
+  const g = await call("GET", null);
+  assert.deepEqual(g.body, {
+    settings: [{ key: "seasonPlan", value: plan, at: 999_000 }],
+  });
+});
