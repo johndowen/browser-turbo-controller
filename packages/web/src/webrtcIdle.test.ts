@@ -106,11 +106,11 @@ describe("an idle handshake", () => {
       link.close();
     });
 
-    it(`the ${role} still polls every 2 seconds at first so a pairing connects promptly`, async () => {
+    it(`the ${role} still polls promptly at first so a pairing connects quickly`, async () => {
       const { link, counts } = setup(role);
       link.connect();
       await vi.advanceTimersByTimeAsync(20_000);
-      expect(counts.requests).toBeGreaterThanOrEqual(9);
+      expect(counts.requests).toBeGreaterThanOrEqual(4);
       link.close();
     });
   }
@@ -136,4 +136,86 @@ describe("the handshake round trip", () => {
     expect(read.status).toBe(200);
     expect(JSON.parse(read.body)).toEqual(details);
   });
+});
+
+describe("1601 handshake poll schedule", () => {
+  const gets = (role: "host" | "remote") => {
+    const calls: string[] = [];
+    const handshake: Handshake = {
+      get: async (slot) => {
+        calls.push(slot);
+        return null;
+      },
+      put: async () => true,
+      remove: async () => {},
+    };
+    const link = webrtcLink(role, handshake, {
+      createPeer: () => {
+        const made = peer();
+        if (!isPeer(made)) throw new Error("fake peer");
+        return made;
+      },
+      newId: () => "o1",
+      sleep: (ms) =>
+        new Promise((resolve) => {
+          setTimeout(resolve, ms);
+        }),
+      visibility: { visible: () => true, onChange: () => () => {} },
+    });
+    return {
+      link,
+      calls,
+      count: (slot: string) => calls.filter((c) => c === slot).length,
+    };
+  };
+
+  it("1601-S1 the remote polls after 1, 2, 4, 8, 16 s", async () => {
+    const { link, count } = gets("remote");
+    link.connect();
+    const seen: number[] = [];
+    let at = 0;
+    for (const t of [1500, 3500, 7500, 15_500, 31_500]) {
+      await vi.advanceTimersByTimeAsync(t - at);
+      at = t;
+      seen.push(count("offer"));
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+    link.close();
+  });
+
+  it("1601-S2 the remote then polls every 30 s", async () => {
+    const { link, count } = gets("remote");
+    link.connect();
+    await vi.advanceTimersByTimeAsync(31_500);
+    const before = count("offer");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(count("offer") - before).toBe(4);
+    link.close();
+  });
+
+  it("1601-S3 the host polls for the answer on the same schedule", async () => {
+    const { link, count } = gets("host");
+    link.connect();
+    const seen: number[] = [];
+    let at = 0;
+    for (const t of [1500, 7500, 15_500]) {
+      await vi.advanceTimersByTimeAsync(t - at);
+      at = t;
+      seen.push(count("answer"));
+    }
+    expect(seen).toEqual([1, 3, 4]);
+    link.close();
+  });
+
+  for (const role of ["host", "remote"] as const) {
+    it(`1601-S4 the ${role} gives up after 5 minutes and then makes no calls`, async () => {
+      const { link, calls } = gets(role);
+      link.connect();
+      await vi.advanceTimersByTimeAsync(302_000);
+      expect(link.state()).toBe("idle");
+      const before = calls.length;
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
+      expect(calls.length).toBe(before);
+    });
+  }
 });
