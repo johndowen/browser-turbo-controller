@@ -387,6 +387,14 @@ button.ride-pill--button {
 .control-bar--bottom {
   bottom: var(--space-2);
 }
+.control-bar button.btn--compact {
+  min-height: 48px;
+}
+@media (min-width: 1024px) {
+  .control-bar button.btn--compact {
+    min-height: 56px;
+  }
+}
 .control-bar button {
   display: inline-flex;
   align-items: center;
