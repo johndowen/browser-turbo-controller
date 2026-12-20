@@ -70,7 +70,7 @@ export async function handleHandshake(
   switch (request.method) {
     case "GET": {
       const found = await store.get(storeKey);
-      return found === null ? reply(404) : reply(200, found);
+      return found === null ? reply(204) : reply(200, found);
     }
     case "DELETE":
       await store.delete(storeKey);

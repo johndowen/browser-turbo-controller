@@ -19,8 +19,8 @@ test("1139-S6 an offer is put, read, expires and is deleted as in core", async (
   assert.equal((await call("PUT", body)).status, 204);
   assert.equal((await call("GET")).body, body);
   now += (HANDSHAKE_TTL_SECONDS + 1) * 1000;
-  assert.equal((await call("GET")).status, 404);
+  assert.equal((await call("GET")).status, 204);
   await call("PUT", body);
   assert.equal((await call("DELETE")).status, 204);
-  assert.equal((await call("GET")).status, 404);
+  assert.equal((await call("GET")).status, 204);
 });

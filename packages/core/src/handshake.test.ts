@@ -42,7 +42,7 @@ describe("the handshake", () => {
   it("keeps different pairing keys apart", async () => {
     const { call } = setup();
     await call("PUT", "offer", offer());
-    expect((await call("GET", "offer", "", "b".repeat(64))).status).toBe(404);
+    expect((await call("GET", "offer", "", "b".repeat(64))).status).toBe(204);
   });
 
   it("expires a message after about 60 seconds", async () => {
@@ -51,19 +51,39 @@ describe("the handshake", () => {
     advance(HANDSHAKE_TTL_SECONDS - 1);
     expect((await call("GET", "offer")).status).toBe(200);
     advance(2);
-    expect((await call("GET", "offer")).status).toBe(404);
+    expect((await call("GET", "offer")).status).toBe(204);
   });
 
-  it("answers 404 for a missing entry so the client retries", async () => {
+  it("answers 204 for a missing entry so the client retries", async () => {
     const { call } = setup();
-    expect((await call("GET", "answer")).status).toBe(404);
+    expect((await call("GET", "answer")).status).toBe(204);
+  });
+
+  it("1600-S1 an empty store answers 204 with an empty body", async () => {
+    const { call } = setup();
+    const got = await call("GET", "answer");
+    expect(got.status).toBe(204);
+    expect(got.body).toBe("");
+  });
+
+  it("1600-S2 another key's empty slot answers 204", async () => {
+    const { call } = setup();
+    await call("PUT", "offer", offer());
+    expect((await call("GET", "offer", "", "c".repeat(64))).status).toBe(204);
+  });
+
+  it("1600-S3 a deleted offer answers 204", async () => {
+    const { call } = setup();
+    await call("PUT", "offer", offer());
+    await call("DELETE", "offer");
+    expect((await call("GET", "offer")).status).toBe(204);
   });
 
   it("deletes an entry", async () => {
     const { call } = setup();
     await call("PUT", "offer", offer());
     expect((await call("DELETE", "offer")).status).toBe(204);
-    expect((await call("GET", "offer")).status).toBe(404);
+    expect((await call("GET", "offer")).status).toBe(204);
   });
 
   it("refuses a body over the size limit", async () => {
@@ -87,7 +107,7 @@ describe("the handshake", () => {
     ]) {
       expect((await call("PUT", "offer", body)).status).toBe(400);
     }
-    expect((await call("GET", "offer")).status).toBe(404);
+    expect((await call("GET", "offer")).status).toBe(204);
   });
 
   it("drops fields other than connection details", async () => {
