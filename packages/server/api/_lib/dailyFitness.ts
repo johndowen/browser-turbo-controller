@@ -308,19 +308,16 @@ export async function projectThisWeek(
     fatigue =
       (decay ? fatigue * keepFatigue : fatigue) + load * (1 - keepFatigue);
   };
-  if (last.day === today) {
-    stepDay(today, false);
-  }
+  if (last.day === today) stepDay(today, false);
   for (let day = addDay(last.day, 1); day <= sunday; day = addDay(day, 1))
     stepDay(day, true);
-  const end = { fitness, fatigue, form: fitness - fatigue };
   return {
     weekStart: monday,
     plannedLoad,
     riddenLoad,
     day: sunday,
-    fitness: end.fitness,
-    fatigue: end.fatigue,
-    form: end.form,
+    fitness,
+    fatigue,
+    form: fitness - fatigue,
   };
 }
