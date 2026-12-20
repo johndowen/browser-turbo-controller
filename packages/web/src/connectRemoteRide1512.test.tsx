@@ -460,7 +460,11 @@ describe("1512 connect Remote during a Ride", () => {
   });
 
   it("1553-S3 pressing the status bar Remote button shows the dialog while riding", async () => {
-    const m = await opened();
+    const m = await riding(fakeRemote());
+    const b = named(m, "Remote: not connected");
+    expect(within(b, inStatus)).toBe(true);
+    if (!b) throw new Error("no Remote button");
+    await m.click(b);
     expect(dialog(m)?.attrs["aria-label"]).toBe("Connect Remote");
     expect(m.ride.state.phase).toBe("riding");
   });
