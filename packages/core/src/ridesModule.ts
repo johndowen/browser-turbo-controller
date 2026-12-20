@@ -15,6 +15,7 @@ import {
 } from "./outdoorStore.js";
 import {
   type RecordsRideClient,
+  type RideRecordInfo,
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
 import { importedServerId, type RideFileStore } from "./ridefile.js";
@@ -210,9 +211,11 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     );
     return known.has(id) || known.has(importedServerId(id));
   };
-  const learnDeletions = async (): Promise<void> => {
+  const learnDeletions = async (): Promise<
+    readonly RideRecordInfo[] | null
+  > => {
     const records = options.records;
-    if (!records?.changes) return;
+    if (!records?.changes) return null;
     try {
       const position = (await options.device.outbox.load(FEED_KEY))[0];
       const since = position ? position.failures : 0;
@@ -222,7 +225,10 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         await options.device.outbox.save(FEED_KEY, [
           { id: "position", failures: feed.cursor, lastTriedAt: 0 },
         ]);
-    } catch {}
+      return feed.rides;
+    } catch {
+      return null;
+    }
   };
   const module: RidesModule = {
     list: () => engine.list(),
@@ -246,7 +252,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       await engine.delete(id);
     },
     async sync() {
-      await learnDeletions();
+      const fed = await learnDeletions();
       refusals = await loadRefusals();
       for (const id of await options.files.ids())
         lineCounts.set(id, (await options.files.read(id)).length);
@@ -259,7 +265,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         if (!options.records || confirmedBefore.size === 0) return;
         let marked: string[];
         try {
-          marked = (await options.records.list())
+          marked = (fed ?? (await options.records.list()))
             .filter((r) => r.fileMissing === true && confirmedBefore.has(r.id))
             .map((r) => r.id);
         } catch {
