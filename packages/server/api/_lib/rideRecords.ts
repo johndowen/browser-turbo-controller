@@ -38,6 +38,7 @@ export interface RideRecord {
 }
 export interface RideRecordsDb {
   listRecords(userId: string): Promise<RideRecord[]>;
+  lastSeq?(userId: string): Promise<number>;
   getRecord(userId: string, id: string): Promise<RideRecord | null>;
   putRecord(userId: string, row: RideRecord): Promise<void>;
 }
@@ -147,8 +148,12 @@ const resultOrNone = (
 };
 
 const nextSeq = async (db: RideRecordsDb, userId: string) =>
-  (await db.listRecords(userId)).reduce((m, r) => Math.max(m, r.seq ?? 0), 0) +
-  1;
+  (db.lastSeq
+    ? await db.lastSeq(userId)
+    : (await db.listRecords(userId)).reduce(
+        (m, r) => Math.max(m, r.seq ?? 0),
+        0,
+      )) + 1;
 
 const currentFtp = async (
   settings: SettingsDb | undefined,

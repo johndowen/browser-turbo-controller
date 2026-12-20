@@ -125,3 +125,91 @@ test("1289-S14 a record whose file is present has no missing mark, with or witho
     assert.equal("fileMissing" in (b.rides[0] ?? {}), false);
   }
 });
+
+const seqStore = () => {
+  const f = fakes();
+  const all = new Map<string, RideRecord>();
+  const owner = new Map<string, string>([
+    ["r0", "u1"],
+    ["x9", "u2"],
+  ]);
+  let lists = 0;
+  const row = (id: string, seq: number): RideRecord => ({
+    id,
+    startedAt: 1,
+    durationSeconds: 1,
+    load: null,
+    source: "power",
+    name: "x",
+    version: 1,
+    deleted: false,
+    pointer: `rides/${owner.get(id)}/${id}.records.json.gz`,
+    seq,
+  });
+  all.set("r0", row("r0", 7));
+  all.set("x9", row("x9", 99));
+  const mine = (u: string) =>
+    [...all.values()].filter((r) => owner.get(r.id) === u);
+  const db: RideRecordsDb = {
+    listRecords: async (u) => {
+      lists++;
+      return mine(u);
+    },
+    lastSeq: async (u) => Math.max(0, ...mine(u).map((r) => r.seq ?? 0)),
+    getRecord: async (u, id) =>
+      owner.get(id) === u ? (all.get(id) ?? null) : null,
+    putRecord: async (u, r) => {
+      owner.set(r.id, u);
+      all.set(r.id, r);
+    },
+  };
+  return { all, db, lists: () => lists, blobs: f.blobs };
+};
+const seqCall = (
+  s: ReturnType<typeof seqStore>,
+  method: string,
+  body: unknown,
+  query = {},
+) =>
+  handleRideRecords(
+    { method, authorization: "Bearer a", query, body, now: 1_000_000_000_000 },
+    { auth, db: s.db, blobs: s.blobs },
+  );
+const seqPut = (id: string, name: string) => ({
+  id,
+  startedAt: 999_999_990_000,
+  durationSeconds: 600,
+  load: 42,
+  source: "power",
+  name,
+  lines: ['{"ts":1}', '{"ts":2}'],
+});
+
+test("1585-S1 saving a new Ride reads only the newest number", async () => {
+  const s = seqStore();
+  const r = await seqCall(s, "PUT", seqPut("r1", "Sweet"));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, version: 1 });
+  assert.equal(s.all.get("r1")?.seq, 8);
+  assert.equal(s.lists(), 0);
+});
+
+test("1585-S2 saving a changed Ride reads only the newest number", async () => {
+  const s = seqStore();
+  const r = await seqCall(s, "PUT", seqPut("r0", "Sweeter"));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true, version: 2 });
+  assert.equal(s.all.get("r0")?.name, "Sweeter");
+  assert.equal(s.all.get("r0")?.seq, 8);
+  assert.equal(s.lists(), 0);
+});
+
+test("1585-S3 taking a Ride off the account reads only the newest number", async () => {
+  const s = seqStore();
+  const r = await seqCall(s, "DELETE", undefined, { id: "r0" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true });
+  assert.equal(s.all.get("r0")?.deleted, true);
+  assert.equal(s.all.get("r0")?.seq, 8);
+  assert.equal(s.lists(), 0);
+});
