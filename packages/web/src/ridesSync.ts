@@ -262,11 +262,11 @@ export function startRidesSync(
     if (held === lastHeld) return;
     const first = lastHeld === "";
     lastHeld = held;
-    const quiet = first && savedFrom === undefined && !accountChanged;
-    const from =
-      first && savedFrom === undefined && accountChanged && !changedWhole
-        ? (changedFrom ?? undefined)
-        : savedFrom;
+    const firstUnsaved = first && savedFrom === undefined;
+    const quiet = firstUnsaved && !accountChanged;
+    let from = savedFrom;
+    if (firstUnsaved && accountChanged && !changedWhole)
+      from = changedFrom ?? undefined;
     if (options.answers) refreshAnswers(options.answers, quiet ? null : from);
     for (const l of listeners) l();
     for (const l of queueListeners) l();
