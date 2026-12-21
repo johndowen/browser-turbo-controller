@@ -1,13 +1,10 @@
 import { focusManager, QueryClient } from "@tanstack/react-query";
-import type { FitnessDay } from "@turbo/core";
 import { ANSWER_MAX_AGE } from "./accountCache.js";
-import { fetchAccountFitness } from "./accountFitness.js";
+import { fitnessQuery, fullNext } from "./accountFitness.js";
 
 const ANSWER_STALE_MS = 60_000;
 
 export type AnswerToken = () => Promise<string | null>;
-
-const fullNext = new WeakSet<QueryClient>();
 
 export function createAnswerClient(
   token: AnswerToken,
@@ -20,19 +17,7 @@ export function createAnswerClient(
   client.setQueryDefaults(["calendar"], { staleTime: ANSWER_STALE_MS });
   client.setQueryDefaults(["fitness"], {
     staleTime: ANSWER_STALE_MS,
-    queryFn: async () => {
-      const t = await token();
-      if (!t) throw new Error("Sign in required.");
-      const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
-      const since =
-        fullNext.has(client) || !held?.length
-          ? undefined
-          : held[held.length - 1]?.date;
-      fullNext.delete(client);
-      const days = await fetchAccountFitness(fetcher, t, since);
-      if (!since || !held) return days;
-      return [...held.filter((d) => d.date <= since), ...days];
-    },
+    queryFn: fitnessQuery(client, token, fetcher).queryFn,
   });
   return client;
 }
