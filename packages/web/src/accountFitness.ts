@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { FitnessDay } from "@turbo/core";
 import { useEffect } from "react";
 
@@ -40,13 +44,33 @@ export function useAccountFitness(
     void client.invalidateQueries({ queryKey: ["fitness"] });
   }, [client, refreshKey]);
   const query = useQuery({
-    queryKey: ["fitness"],
+    ...fitnessQuery(client, async () => (await token?.()) ?? null, fetch),
     enabled: token !== null,
-    queryFn: async () => {
-      const t = await token?.();
-      if (!t) throw new Error("Sign in required.");
-      return fetchAccountFitness(fetch, t);
-    },
   });
   return query.data;
+}
+
+export const fullNext = new WeakSet<QueryClient>();
+
+export function fitnessQuery(
+  client: QueryClient,
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch,
+) {
+  return {
+    queryKey: ["fitness"],
+    queryFn: async (): Promise<FitnessDay[]> => {
+      const t = await token();
+      if (!t) throw new Error("Sign in required.");
+      const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
+      const since =
+        fullNext.has(client) || !held?.length
+          ? undefined
+          : held[held.length - 1]?.date;
+      fullNext.delete(client);
+      const days = await fetchAccountFitness(fetcher, t, since);
+      if (!since || !held) return days;
+      return [...held.filter((d) => d.date <= since), ...days];
+    },
+  };
 }

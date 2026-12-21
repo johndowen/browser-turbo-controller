@@ -12,12 +12,13 @@ import {
   type RideUpload,
 } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createAnswerClient,
   refetchOnFocus,
   refreshAnswers,
 } from "./accountAnswers.js";
+import * as fitnessModule from "./accountFitness.js";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
@@ -280,4 +281,63 @@ it("1646-S2 a saved or removed Ride makes the next Fitness fetch ask for every d
   await client.fetchQuery({ queryKey: ["fitness"] });
   expect(urls).toEqual(["/api/fitness?since=2026-12-20", "/api/fitness"]);
   expect(client.getQueryData(["fitness"])).toHaveLength(1);
+});
+
+describe("1648 the Fitness query every screen runs", () => {
+  const setup = (held: boolean) => {
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(
+        JSON.stringify({
+          days: [
+            {
+              date: "2026-12-21",
+              load: 0,
+              fitness: 40.5,
+              fatigue: 30,
+              form: 10.5,
+            },
+          ],
+        }),
+      );
+    };
+    const client = new QueryClient();
+    if (held) client.setQueryData(["fitness"], heldDays);
+    return { urls, client, fetcher };
+  };
+  const run = (c: QueryClient, f: typeof fetch) =>
+    c.fetchQuery({
+      ...fitnessModule.fitnessQuery(c, async () => "tok", f),
+      staleTime: 0,
+    });
+
+  it("1648-S1 a held Fitness answer is asked for only the days after the newest", async () => {
+    const { urls, client, fetcher } = setup(true);
+    expect(typeof fitnessModule.fitnessQuery).toBe("function");
+    const answer = await run(client, fetcher);
+    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+    expect(answer).toHaveLength(21);
+    expect(answer[0]).toEqual(heldDays[0]);
+    expect(answer[19]).toEqual(heldDays[19]);
+    expect(answer[20]?.date).toBe("2026-12-21");
+  });
+
+  it("1648-S2 a saved or removed Ride makes the next Fitness query ask for every day", async () => {
+    const { urls, client, fetcher } = setup(true);
+    expect(typeof fitnessModule.fitnessQuery).toBe("function");
+    await run(client, fetcher);
+    refreshAnswers(client);
+    await run(client, fetcher);
+    expect(urls).toEqual(["/api/fitness?since=2026-12-20", "/api/fitness"]);
+    expect(client.getQueryData(["fitness"])).toHaveLength(1);
+  });
+
+  it("1648-S3 with no held days the Fitness query asks for every day", async () => {
+    const { urls, client, fetcher } = setup(false);
+    expect(typeof fitnessModule.fitnessQuery).toBe("function");
+    const answer = await run(client, fetcher);
+    expect(urls).toEqual(["/api/fitness"]);
+    expect(answer).toHaveLength(1);
+  });
 });
