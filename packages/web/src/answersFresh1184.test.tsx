@@ -341,3 +341,47 @@ describe("1648 the Fitness query every screen runs", () => {
     expect(answer).toHaveLength(1);
   });
 });
+
+describe("1650 the Fitness full-ask mark while a fetch waits", () => {
+  it("1650-S1 a second ask while the first fetch waits for the token still asks for every day", async () => {
+    let open: () => void = () => {};
+    const gate = new Promise<void>((r) => {
+      open = r;
+    });
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(
+        JSON.stringify({
+          days: [
+            { date: "2026-12-21", load: 50, fitness: 41, fatigue: 35, form: 6 },
+          ],
+        }),
+      );
+    };
+    const client = createAnswerClient(async () => {
+      await gate;
+      return "tok";
+    }, fetcher);
+    const held: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+      date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+      load: 0,
+      fitness: 40,
+      fatigue: 30,
+      form: 10,
+    }));
+    client.setQueryData(["fitness"], held);
+    refreshAnswers(client);
+    fitnessModule.fullNext.add(client);
+    const again = client.invalidateQueries({
+      queryKey: ["fitness"],
+      refetchType: "all",
+    });
+    open();
+    await again;
+    expect(urls).toEqual(["/api/fitness", "/api/fitness"]);
+    expect(client.getQueryData(["fitness"])).toEqual([
+      { date: "2026-12-21", load: 50, fitness: 41, fatigue: 35, form: 6 },
+    ]);
+  });
+});

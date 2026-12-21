@@ -60,14 +60,14 @@ export function fitnessQuery(
   return {
     queryKey: ["fitness"],
     queryFn: async (): Promise<FitnessDay[]> => {
-      const t = await token();
-      if (!t) throw new Error("Sign in required.");
       const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
       const since =
         fullNext.has(client) || !held?.length
           ? undefined
           : held[held.length - 1]?.date;
       fullNext.delete(client);
+      const t = await token();
+      if (!t) throw new Error("Sign in required.");
       const days = await fetchAccountFitness(fetcher, t, since);
       if (!since || !held) return days;
       return [...held.filter((d) => d.date <= since), ...days];
