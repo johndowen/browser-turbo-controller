@@ -472,3 +472,69 @@ describe("1656 a saved Ride's day starts the Fitness ask", () => {
     expect(api.calls.indexOf(SINCE, put)).toBeGreaterThan(put);
   });
 });
+
+describe("1658 opening the app with nothing changed asks after the newest day", () => {
+  const held: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+    date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+    load: 0,
+    fitness: 40,
+    fatigue: 30,
+    form: 10,
+  }));
+  const open = async (changes: object) => {
+    const calls: string[] = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      const u = String(url);
+      calls.push(`${init?.method ?? "GET"} ${u}`);
+      if (u.startsWith("/api/fitness"))
+        return new Response(JSON.stringify({ days: [] }));
+      if (init?.method === "PUT")
+        return new Response(JSON.stringify({ ok: true, version: 1 }));
+      return new Response(JSON.stringify(changes));
+    };
+    const client = createAnswerClient(async () => "tok", fetcher);
+    client.setQueryData(["fitness"], held);
+    globalThis.indexedDB = new IDBFactory();
+    startRidesSync({
+      store: memoryRideFileStore(),
+      device: await indexedDbDeviceStore<RideUpload>(),
+      load: async () => ({ ...auth, token: async () => "tok" }),
+      fetcher,
+      onApplied: () => {},
+      enabled: () => true,
+      signInWaitMs: () => 1000,
+      timeoutMs: 10_000,
+      answers: client,
+    });
+    await settle();
+    return calls.filter((c) => c.startsWith("GET /api/fitness"));
+  };
+  const none = { rides: [], deleted: [], cursor: 1 };
+
+  it("1658-S1 the first sync with nothing changed asks only after the newest day", async () => {
+    expect(await open(none)).toEqual(["GET /api/fitness?since=2026-12-20"]);
+  });
+
+  it("1658-S2 a change on the account still asks for every day", async () => {
+    const a = await open(none);
+    const b = await open({
+      rides: [
+        {
+          id: "r9",
+          startedAt: Date.parse("2026-12-05T08:00:00Z"),
+          durationSeconds: 3600,
+          load: 50,
+          source: "recorded",
+          name: "r9",
+          version: 1,
+        },
+      ],
+      deleted: [],
+      cursor: 2,
+    });
+    const c = await open({ rides: [], deleted: ["r9"], cursor: 2 });
+    expect(a).toEqual(["GET /api/fitness?since=2026-12-20"]);
+    expect(b).toEqual(["GET /api/fitness"]);
+    expect(c).toEqual(["GET /api/fitness"]);
+  });
+});
