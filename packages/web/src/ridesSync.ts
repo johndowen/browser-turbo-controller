@@ -204,13 +204,20 @@ export function startRidesSync(
     if (!current) throw new Error("Rides sync has no records client");
     return current;
   };
+  let accountChanged = false;
   const client: RecordsRideClient = {
-    list: () => active().list(),
+    list: () => {
+      accountChanged = true;
+      return active().list();
+    },
     changes: (since) => {
       const c = active();
-      return c.changes
-        ? c.changes(since)
-        : Promise.reject(new Error("no changes"));
+      if (!c.changes) return Promise.reject(new Error("no changes"));
+      return c.changes(since).then((got) => {
+        if (got.rides.length > 0 || got.deleted.length > 0)
+          accountChanged = true;
+        return got;
+      });
     },
     upload: (ride) => active().upload(ride),
     remove: (id) => active().remove(id),
@@ -246,8 +253,11 @@ export function startRidesSync(
   let savedFrom: string | null | undefined;
   const notify = (held: string) => {
     if (held === lastHeld) return;
+    const first = lastHeld === "";
     lastHeld = held;
-    if (options.answers) refreshAnswers(options.answers, savedFrom);
+    const quiet = first && savedFrom === undefined && !accountChanged;
+    if (options.answers)
+      refreshAnswers(options.answers, quiet ? null : savedFrom);
     for (const l of listeners) l();
     for (const l of queueListeners) l();
   };
