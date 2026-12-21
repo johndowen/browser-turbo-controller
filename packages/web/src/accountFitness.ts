@@ -51,6 +51,16 @@ export function useAccountFitness(
 }
 
 export const fullNext = new WeakSet<QueryClient>();
+const refreshes = new WeakMap<QueryClient, number>();
+
+export function refreshFitness(client: QueryClient): Promise<void> {
+  if (client.isFetching({ queryKey: ["fitness"] }) > 0) fullNext.add(client);
+  refreshes.set(client, (refreshes.get(client) ?? 0) + 1);
+  return client.invalidateQueries({
+    queryKey: ["fitness"],
+    refetchType: "all",
+  });
+}
 
 export function fitnessQuery(
   client: QueryClient,
@@ -60,6 +70,7 @@ export function fitnessQuery(
   return {
     queryKey: ["fitness"],
     queryFn: async (): Promise<FitnessDay[]> => {
+      const started = refreshes.get(client) ?? 0;
       const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
       const since =
         fullNext.has(client) || !held?.length
@@ -67,6 +78,8 @@ export function fitnessQuery(
           : held[held.length - 1]?.date;
       fullNext.delete(client);
       const t = await token();
+      if ((refreshes.get(client) ?? 0) !== started)
+        throw new Error("Superseded by a newer Fitness refresh.");
       if (!t) throw new Error("Sign in required.");
       const days = await fetchAccountFitness(fetcher, t, since);
       if (!since || !held) return days;

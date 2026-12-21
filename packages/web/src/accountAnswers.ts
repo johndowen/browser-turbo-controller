@@ -1,6 +1,6 @@
 import { focusManager, QueryClient } from "@tanstack/react-query";
 import { ANSWER_MAX_AGE } from "./accountCache.js";
-import { fitnessQuery, fullNext } from "./accountFitness.js";
+import { fitnessQuery, fullNext, refreshFitness } from "./accountFitness.js";
 
 const ANSWER_STALE_MS = 60_000;
 
@@ -25,7 +25,7 @@ export function createAnswerClient(
 export function refreshAnswers(client: QueryClient): void {
   fullNext.add(client);
   void client.invalidateQueries({ queryKey: ["calendar"] });
-  void client.invalidateQueries({ queryKey: ["fitness"], refetchType: "all" });
+  void refreshFitness(client);
 }
 
 export function markAnswersStale(client: QueryClient): void {
