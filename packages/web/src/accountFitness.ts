@@ -85,12 +85,10 @@ export function fitnessQuery(
       const newest = held?.length ? held[held.length - 1]?.date : undefined;
       const from = fromDayNext.get(client);
       const back = from ? dayBefore(from) : undefined;
-      const since =
-        fullNext.has(client) || !newest
-          ? undefined
-          : back && back < newest
-            ? back
-            : newest;
+      let since: string | undefined;
+      if (!fullNext.has(client) && newest) {
+        since = back && back < newest ? back : newest;
+      }
       fullNext.delete(client);
       const t = await token();
       if ((refreshes.get(client) ?? 0) !== started)
