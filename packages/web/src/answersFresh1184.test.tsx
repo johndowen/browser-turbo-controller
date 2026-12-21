@@ -6,10 +6,18 @@ import {
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
-import { memoryRideFileStore, type RideUpload } from "@turbo/core";
+import {
+  type FitnessDay,
+  memoryRideFileStore,
+  type RideUpload,
+} from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAnswerClient, refetchOnFocus } from "./accountAnswers.js";
+import {
+  createAnswerClient,
+  refetchOnFocus,
+  refreshAnswers,
+} from "./accountAnswers.js";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
@@ -215,3 +223,61 @@ it("1184-S7 the tests near the account cache and sync runner pass", () => {
   );
   expect(run.status, run.stdout + run.stderr).toBe(0);
 }, 55_000);
+
+const heldDays = Array.from({ length: 20 }, (_, i) => ({
+  date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+  load: 0,
+  fitness: 40,
+  fatigue: 30,
+  form: 10,
+}));
+const sinceWorld = () => {
+  const urls: string[] = [];
+  const fetcher: typeof fetch = async (url) => {
+    urls.push(String(url));
+    return new Response(
+      JSON.stringify({
+        days: [
+          {
+            date: "2026-12-21",
+            load: 0,
+            fitness: 40.5,
+            fatigue: 30,
+            form: 10.5,
+          },
+        ],
+      }),
+    );
+  };
+  const client = createAnswerClient(async () => "tok", fetcher);
+  client.setQueryData(["fitness"], heldDays);
+  return { urls, client };
+};
+
+it("1646-S1 the held Fitness days stay and only the days after the newest are asked for", async () => {
+  const { urls, client } = sinceWorld();
+  const answer = await client.fetchQuery<FitnessDay[]>({
+    queryKey: ["fitness"],
+    staleTime: 0,
+  });
+  expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+  expect(answer).toHaveLength(21);
+  expect(answer[0]).toEqual(heldDays[0]);
+  expect(answer[19]).toEqual(heldDays[19]);
+  expect(answer[20]).toEqual({
+    date: "2026-12-21",
+    load: 0,
+    fitness: 40.5,
+    fatigue: 30,
+    form: 10.5,
+  });
+});
+
+it("1646-S2 a saved or removed Ride makes the next Fitness fetch ask for every day", async () => {
+  const { urls, client } = sinceWorld();
+  await client.fetchQuery({ queryKey: ["fitness"], staleTime: 0 });
+  refreshAnswers(client);
+  await client.fetchQuery({ queryKey: ["fitness"] });
+  expect(urls).toEqual(["/api/fitness?since=2026-12-20", "/api/fitness"]);
+  expect(client.getQueryData(["fitness"])).toHaveLength(1);
+});
