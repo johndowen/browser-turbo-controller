@@ -472,3 +472,17 @@ test("1592-S2 a week with no stored day reads one row before it", async () => {
   near(result?.fatigue, 40 * Math.exp(-8 / 7));
   assert.equal(rowsRead, 1);
 });
+
+test("1643-S1 days after a named day include stored days not newly worked out", async () => {
+  const { reply, rowsRead } = await sinceFixture("2026-12-19", "2026-12-17");
+  assert.equal(reply.status, 200);
+  const days: { date: string; load: number }[] = JSON.parse(
+    JSON.stringify(reply.body),
+  ).days;
+  assert.deepEqual(
+    days.map((d) => d.date),
+    ["2026-12-18", "2026-12-19", "2026-12-20"],
+  );
+  assert.equal(days.find((d) => d.date === "2026-12-20")?.load, 50);
+  assert.equal(rowsRead, 3);
+});

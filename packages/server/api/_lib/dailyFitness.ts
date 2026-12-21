@@ -240,10 +240,18 @@ export async function handleFitness(
         form,
         since !== undefined,
       );
-  const rows =
-    since !== undefined && written
-      ? written.filter((r) => r.day >= from && r.day <= to)
-      : await deps.daily.range(identity.userId, from, to);
+  let rows: readonly DailyFitnessRow[];
+  if (since !== undefined && written) {
+    const fresh = written.filter((r) => r.day >= from && r.day <= to);
+    const firstFresh = written[0]?.day;
+    let olderEnd = firstFresh !== undefined ? addDay(firstFresh, -1) : to;
+    if (olderEnd > to) olderEnd = to;
+    const older =
+      firstFresh !== undefined && from < firstFresh
+        ? await deps.daily.range(identity.userId, from, olderEnd)
+        : [];
+    rows = [...older, ...fresh];
+  } else rows = await deps.daily.range(identity.userId, from, to);
   const projected = deps.plans
     ? await projectThisWeek(
         deps.daily,
