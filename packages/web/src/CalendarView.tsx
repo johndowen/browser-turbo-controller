@@ -292,6 +292,7 @@ export function CalendarView({
           {error ? <p role="alert">{error}</p> : null}
           <PlanningCalendar
             key={planKey}
+            today={today}
             initialPickDate={planKey > 0 ? (planDate ?? today) : null}
             library={library}
             {...(accountWorkouts ? { accountWorkouts } : {})}

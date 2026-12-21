@@ -197,6 +197,8 @@ export async function fillOnFirstUse(
 
 const refused = { status: 401, body: { error: "Sign in required." } };
 
+const min = (a: string, b: string) => (a < b ? a : b);
+
 export async function handleFitness(
   request: {
     method: string;
@@ -240,10 +242,20 @@ export async function handleFitness(
         form,
         since !== undefined,
       );
-  const rows =
-    since !== undefined && written
-      ? written.filter((r) => r.day >= from && r.day <= to)
-      : await deps.daily.range(identity.userId, from, to);
+  let rows: readonly DailyFitnessRow[];
+  if (since !== undefined && written) {
+    const fresh = written.filter((r) => r.day >= from && r.day <= to);
+    const firstFresh = written[0]?.day;
+    const older =
+      firstFresh !== undefined && from < firstFresh
+        ? await deps.daily.range(
+            identity.userId,
+            from,
+            min(addDay(firstFresh, -1), to),
+          )
+        : [];
+    rows = [...older, ...fresh];
+  } else rows = await deps.daily.range(identity.userId, from, to);
   const projected = deps.plans
     ? await projectThisWeek(
         deps.daily,
