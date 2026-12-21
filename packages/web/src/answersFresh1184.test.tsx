@@ -9,7 +9,9 @@ import {
 import {
   type FitnessDay,
   memoryRideFileStore,
+  Ride,
   type RideUpload,
+  simulatedTurbo,
 } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -383,5 +385,90 @@ describe("1650 the Fitness full-ask mark while a fetch waits", () => {
     expect(client.getQueryData(["fitness"])).toEqual([
       { date: "2026-12-21", load: 50, fitness: 41, fatigue: 35, form: 6 },
     ]);
+  });
+});
+
+describe("1656 a saved Ride's day starts the Fitness ask", () => {
+  const setup = (offline: () => boolean) => {
+    const calls: string[] = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      const u = String(url);
+      calls.push(`${init?.method ?? "GET"} ${u}`);
+      if (u.startsWith("/api/fitness"))
+        return new Response(
+          JSON.stringify({
+            days: [
+              {
+                date: "2026-12-10",
+                load: 30,
+                fitness: 41,
+                fatigue: 35,
+                form: 6,
+              },
+            ],
+          }),
+        );
+      if (u.startsWith("/api/records-rides") && offline())
+        return new Response("no", { status: 503 });
+      if (init?.method === "PUT")
+        return new Response(JSON.stringify({ ok: true, version: 1 }));
+      return new Response(
+        JSON.stringify({ rides: [], deleted: [], cursor: 1 }),
+      );
+    };
+    return { calls, fetcher };
+  };
+  const ride = (sync: Awaited<ReturnType<typeof world>>["sync"]) => {
+    let now = Date.parse("2026-12-10T08:00:00Z");
+    const turbo = simulatedTurbo();
+    const r = Ride.start({
+      name: "r1",
+      text: "Warmup\n-2m 50%",
+      ftp: 200,
+      turbo,
+      heartRateStrap: null,
+      clock: { now: () => now },
+      file: sync.rides.file("r1"),
+    });
+    if (!r.ok) throw new Error(r.message);
+    turbo.setPedalling(true);
+    for (let i = 0; i < 30; i++) {
+      now += 1000;
+      r.ride.tick();
+    }
+    r.ride.finish();
+  };
+  const SINCE = "GET /api/fitness?since=2026-12-09";
+
+  it("1656-S4 a saved Ride's upload and refresh ask only from the day before its day", async () => {
+    const api = setup(() => false);
+    const { client, sync } = await world(api.fetcher);
+    await settle();
+    client.setQueryData(["fitness"], heldDays);
+    api.calls.length = 0;
+    ride(sync);
+    await settle();
+    expect(api.calls).not.toContain("GET /api/fitness");
+    expect(api.calls.find((c) => c.startsWith("GET /api/fitness"))).toBe(SINCE);
+    const put = api.calls.indexOf("PUT /api/records-rides");
+    expect(put).toBeGreaterThanOrEqual(0);
+    expect(api.calls.indexOf(SINCE, put)).toBeGreaterThan(put);
+  });
+
+  it("1656-S5 a Ride uploaded after being offline asks from its day", async () => {
+    let offline = true;
+    const api = setup(() => offline);
+    const { client, sync } = await world(api.fetcher);
+    await settle();
+    client.setQueryData(["fitness"], heldDays);
+    api.calls.length = 0;
+    ride(sync);
+    await settle();
+    offline = false;
+    sync.trigger(true);
+    await settle();
+    const put = api.calls.indexOf("PUT /api/records-rides");
+    expect(put).toBeGreaterThanOrEqual(0);
+    expect(api.calls.indexOf(SINCE, put)).toBeGreaterThan(put);
   });
 });

@@ -11,6 +11,8 @@ import {
   importedServerId,
   importFitFilesOnce,
   isOutdoorRideId,
+  listRides,
+  localDay,
   outdoorRideId,
   type RecordsRideClient,
   RIDE_UPLOAD_TIMES_KEY,
@@ -241,10 +243,11 @@ export function startRidesSync(
   });
   const listeners = new Set<() => void>();
   let lastHeld = "";
+  let savedFrom: string | null | undefined;
   const notify = (held: string) => {
     if (held === lastHeld) return;
     lastHeld = held;
-    if (options.answers) refreshAnswers(options.answers);
+    if (options.answers) refreshAnswers(options.answers, savedFrom);
     for (const l of listeners) l();
     for (const l of queueListeners) l();
   };
@@ -277,8 +280,27 @@ export function startRidesSync(
           if (!isFinishLine(line) && !readOutdoorRide([line])) return;
           toLocal.set(wireId(id), id);
           if (options.answers) markAnswersStale(options.answers);
-          void rides
-            .finish(wireId(id))
+          const dayKnown = files
+            .read(id)
+            .then(async (lines) => {
+              const one: RideFileStore = {
+                ...files,
+                read: async () => lines,
+                ids: async () => [id],
+              };
+              const summary = (await listRides(one))[0];
+              if (!summary) return;
+              const day = localDay(summary.startedAt);
+              if (
+                savedFrom === undefined ||
+                savedFrom === null ||
+                day < savedFrom
+              )
+                savedFrom = day;
+            })
+            .catch(() => {});
+          void dayKnown
+            .then(() => rides.finish(wireId(id)))
             .then(() => notifyHeld())
             .then(() => trigger())
             .catch(() => {});

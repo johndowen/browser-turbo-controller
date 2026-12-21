@@ -54,6 +54,13 @@ export function useAccountFitness(
 }
 
 export const fullNext = new WeakSet<QueryClient>();
+export const fromDayNext = new WeakMap<QueryClient, string>();
+
+const dayBefore = (day: string): string => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
 const refreshes = new WeakMap<QueryClient, number>();
 
 export function refreshFitness(client: QueryClient): Promise<void> {
@@ -75,10 +82,13 @@ export function fitnessQuery(
     queryFn: async (): Promise<FitnessDay[]> => {
       const started = refreshes.get(client) ?? 0;
       const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
-      const since =
-        fullNext.has(client) || !held?.length
-          ? undefined
-          : held[held.length - 1]?.date;
+      const newest = held?.length ? held[held.length - 1]?.date : undefined;
+      const from = fromDayNext.get(client);
+      const back = from ? dayBefore(from) : undefined;
+      let since: string | undefined;
+      if (!fullNext.has(client) && newest) {
+        since = back && back < newest ? back : newest;
+      }
       fullNext.delete(client);
       const t = await token();
       if ((refreshes.get(client) ?? 0) !== started)

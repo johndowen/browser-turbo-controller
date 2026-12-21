@@ -69,3 +69,36 @@ describe("1652 refreshing the Fitness chart", () => {
     expect(data?.[20]?.date).toBe("2026-12-21");
   });
 });
+
+describe("1656 refreshing from a Ride's day", () => {
+  const run = async (from: string | null) => {
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify({ days: [newDay] }));
+    };
+    const client = createAnswerClient(async () => "tok", fetcher);
+    client.setQueryData(["fitness"], held20());
+    refreshAnswers(client, from);
+    await client.fetchQuery({ queryKey: ["fitness"] });
+    return { urls, data: client.getQueryData<FitnessDay[]>(["fitness"]) };
+  };
+
+  it("1656-S1 a refresh from a day asks from the day before it and keeps the earlier days", async () => {
+    const { urls, data } = await run("2026-12-10");
+    expect(urls).toEqual(["/api/fitness?since=2026-12-09"]);
+    expect(data).toEqual([...held20().slice(0, 9), newDay]);
+  });
+
+  it("1656-S2 a refresh from no day asks for the days after the newest", async () => {
+    const { urls, data } = await run(null);
+    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+    expect(data).toHaveLength(21);
+    expect(data?.[20]?.date).toBe("2026-12-21");
+  });
+
+  it("1656-S3 a refresh from a day after the newest asks after the newest", async () => {
+    const { urls } = await run("2026-12-25");
+    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+  });
+});
