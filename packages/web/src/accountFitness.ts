@@ -41,7 +41,10 @@ export function useAccountFitness(
   const client = useQueryClient();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
   useEffect(() => {
-    void client.invalidateQueries({ queryKey: ["fitness"] });
+    void client.invalidateQueries(
+      { queryKey: ["fitness"] },
+      { cancelRefetch: false },
+    );
   }, [client, refreshKey]);
   const query = useQuery({
     ...fitnessQuery(client, async () => (await token?.()) ?? null, fetch),
