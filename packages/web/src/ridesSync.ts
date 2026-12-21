@@ -205,6 +205,8 @@ export function startRidesSync(
     return current;
   };
   let accountChanged = false;
+  let changedWhole = false;
+  let changedFrom: string | null = null;
   const client: RecordsRideClient = {
     list: () => {
       accountChanged = true;
@@ -216,6 +218,11 @@ export function startRidesSync(
       return c.changes(since).then((got) => {
         if (got.rides.length > 0 || got.deleted.length > 0)
           accountChanged = true;
+        if (got.deleted.length > 0) changedWhole = true;
+        for (const r of got.rides) {
+          const day = localDay(r.startedAt);
+          if (changedFrom === null || day < changedFrom) changedFrom = day;
+        }
         return got;
       });
     },
@@ -255,9 +262,12 @@ export function startRidesSync(
     if (held === lastHeld) return;
     const first = lastHeld === "";
     lastHeld = held;
-    const quiet = first && savedFrom === undefined && !accountChanged;
-    if (options.answers)
-      refreshAnswers(options.answers, quiet ? null : savedFrom);
+    const firstUnsaved = first && savedFrom === undefined;
+    const quiet = firstUnsaved && !accountChanged;
+    let from = savedFrom;
+    if (firstUnsaved && accountChanged && !changedWhole)
+      from = changedFrom ?? undefined;
+    if (options.answers) refreshAnswers(options.answers, quiet ? null : from);
     for (const l of listeners) l();
     for (const l of queueListeners) l();
   };
