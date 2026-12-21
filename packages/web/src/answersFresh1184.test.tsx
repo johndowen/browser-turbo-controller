@@ -340,7 +340,9 @@ describe("1648 the Fitness query every screen runs", () => {
     expect(urls).toEqual(["/api/fitness"]);
     expect(answer).toHaveLength(1);
   });
+});
 
+describe("1650 the Fitness full-ask mark while a fetch waits", () => {
   it("1650-S1 a second ask while the first fetch waits for the token still asks for every day", async () => {
     let open: () => void = () => {};
     const gate = new Promise<void>((r) => {
