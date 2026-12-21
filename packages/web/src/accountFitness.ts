@@ -10,8 +10,10 @@ const asRecord = (v: unknown): Record<string, unknown> =>
 export async function fetchAccountFitness(
   fetcher: typeof fetch,
   token: string,
+  since?: string,
 ): Promise<FitnessDay[]> {
-  const response = await fetcher("/api/fitness", {
+  const url = since ? `/api/fitness?since=${since}` : "/api/fitness";
+  const response = await fetcher(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`/api/fitness ${response.status}`);
