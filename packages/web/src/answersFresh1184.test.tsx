@@ -534,7 +534,66 @@ describe("1658 opening the app with nothing changed asks after the newest day", 
     });
     const c = await open({ rides: [], deleted: ["r9"], cursor: 2 });
     expect(a).toEqual(["GET /api/fitness?since=2026-12-20"]);
-    expect(b).toEqual(["GET /api/fitness"]);
+    expect(b).toEqual(["GET /api/fitness?since=2026-12-04"]);
     expect(c).toEqual(["GET /api/fitness"]);
+  });
+});
+
+describe("1661 opening the app after another device saved a Ride", () => {
+  const held: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+    date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+    load: 0,
+    fitness: 40,
+    fatigue: 30,
+    form: 10,
+  }));
+  const mk = (id: string, day: string) => ({
+    id,
+    startedAt: Date.parse(`${day}T08:00:00Z`),
+    durationSeconds: 3600,
+    load: 50,
+    source: "recorded",
+    name: id,
+    version: 1,
+  });
+  const open = async (rides: object[]) => {
+    const calls: string[] = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      const u = String(url);
+      calls.push(`${init?.method ?? "GET"} ${u}`);
+      if (u.startsWith("/api/fitness"))
+        return new Response(JSON.stringify({ days: [] }));
+      if (init?.method === "PUT")
+        return new Response(JSON.stringify({ ok: true, version: 1 }));
+      return new Response(JSON.stringify({ rides, deleted: [], cursor: 2 }));
+    };
+    const client = createAnswerClient(async () => "tok", fetcher);
+    client.setQueryData(["fitness"], held);
+    globalThis.indexedDB = new IDBFactory();
+    startRidesSync({
+      store: memoryRideFileStore(),
+      device: await indexedDbDeviceStore<RideUpload>(),
+      load: async () => ({ ...auth, token: async () => "tok" }),
+      fetcher,
+      onApplied: () => {},
+      enabled: () => true,
+      signInWaitMs: () => 1000,
+      timeoutMs: 10_000,
+      answers: client,
+    });
+    await settle();
+    return calls.filter((c) => c.startsWith("GET /api/fitness"));
+  };
+
+  it("1661-S1 a Ride another device saved makes the first sync ask from its day", async () => {
+    expect(await open([mk("r9", "2026-12-05")])).toEqual([
+      "GET /api/fitness?since=2026-12-04",
+    ]);
+  });
+
+  it("1661-S2 two Rides from another device ask from the earliest day", async () => {
+    expect(
+      await open([mk("r7", "2026-12-12"), mk("r8", "2026-12-07")]),
+    ).toEqual(["GET /api/fitness?since=2026-12-06"]);
   });
 });
