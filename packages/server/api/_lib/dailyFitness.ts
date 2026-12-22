@@ -259,7 +259,7 @@ export async function handleFitness(
     ? null
     : await fillOnFirstUse(deps, identity.userId, request.now, form);
   let rows: readonly DailyFitnessRow[];
-  if (since !== undefined && written) {
+  if (written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);
     const firstFresh = written[0]?.day;
     const older =
