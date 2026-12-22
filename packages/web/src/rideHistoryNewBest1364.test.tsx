@@ -702,3 +702,40 @@ it("1405-S3 a signed-out weakest area uses the waiting Rides' 20-minute best", a
   expect(last?.profile.percentiles[twenty]).not.toBeNull();
   expect(last?.profile.percentiles[twenty]).toBeDefined();
 });
+
+function OnceProbe(props: {
+  files: ReturnType<typeof memoryRideFileStore>;
+  loadRideBests: () => Promise<readonly never[]>;
+}) {
+  const waiting = useMemo(() => waitingRidesFrom(props.files), [props.files]);
+  useWeaknessForWorkouts({
+    library,
+    waiting,
+    account: {},
+    accountDays: [],
+    signedIn: true,
+    accountWorkouts: [],
+    startingForm: { fitness: 67, fatigue: 57, asOf: "2026-12-20" },
+    loadRideBests: props.loadRideBests,
+  });
+  return null;
+}
+
+it("1691-S1 a starting Fitness set asks for Ride bests once, not after every render", async () => {
+  const files = memoryRideFileStore();
+  let calls = 0;
+  const loadRideBests = () => {
+    calls += 1;
+    return calls <= 3 ? Promise.resolve([]) : new Promise<never>(() => {});
+  };
+  const el = document.createElement("div");
+  await act(async () => {
+    createRoot(el).render(
+      <OnceProbe files={files} loadRideBests={loadRideBests} />,
+    );
+  });
+  await act(async () => {
+    for (let i = 0; i < 200; i++) await Promise.resolve();
+  });
+  expect(calls).toBe(1);
+});

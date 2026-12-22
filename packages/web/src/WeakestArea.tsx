@@ -175,7 +175,10 @@ export function useWeaknessForWorkouts(input: {
     rides: readonly RideSummary[];
     series: readonly FitnessDay[];
   } | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a changed refreshKey reloads the Rides
+  const startingFitness = input.startingForm?.fitness;
+  const startingFatigue = input.startingForm?.fatigue;
+  const startingAsOf = input.startingForm?.asOf;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a changed refreshKey reloads the Rides; the starting form is keyed by its values
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -204,7 +207,9 @@ export function useWeaknessForWorkouts(input: {
   }, [
     waiting,
     library,
-    input.startingForm,
+    startingFitness,
+    startingFatigue,
+    startingAsOf,
     input.refreshKey,
     signedIn,
     input.loadRideBests,
