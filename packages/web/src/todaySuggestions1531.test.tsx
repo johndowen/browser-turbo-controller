@@ -153,6 +153,15 @@ describe("1565 season plan phase", () => {
       "top-end work waits for the build",
     );
   });
+
+  it("1682-S3 the hold phase names the Fitness to hold", async () => {
+    expect(await render({ holdFitness: 50, goals: [] })).toContain(
+      "Hold: about 50 a day keeps your Fitness near 50",
+    );
+    expect(await render({ holdFitness: null, goals: [] })).not.toContain(
+      "Hold: about",
+    );
+  });
 });
 
 describe("1571 peak phase", () => {

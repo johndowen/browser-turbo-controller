@@ -31,6 +31,7 @@ export interface SuggestionInput {
   readonly outline: readonly PlanWeek[] | null;
   readonly phase?: SeasonPhase;
   readonly peakGoal?: string;
+  readonly holdFitness?: number | null;
 }
 
 export interface RideSuggestion {
@@ -175,12 +176,22 @@ function planSuggestions(input: SuggestionInput): {
     .sort((a, b) => Math.abs(a.load - usual) - Math.abs(b.load - usual));
   const inBand = (c: Candidate) =>
     Math.abs(c.load - usual) <= BAND * usual + 1e-9;
-  const libraryOrdered = recoveryOnly
-    ? libraryCandidates
-    : [
-        ...libraryCandidates.filter(inBand),
-        ...libraryCandidates.filter((c) => !inBand(c)),
-      ];
+  const holdTarget =
+    input.phase === "hold" && typeof input.holdFitness === "number"
+      ? input.holdFitness
+      : null;
+  const libraryOrdered =
+    holdTarget !== null
+      ? [...libraryCandidates].sort(
+          (a, b) =>
+            Math.abs(a.load - holdTarget) - Math.abs(b.load - holdTarget),
+        )
+      : recoveryOnly
+        ? libraryCandidates
+        : [
+            ...libraryCandidates.filter(inBand),
+            ...libraryCandidates.filter((c) => !inBand(c)),
+          ];
 
   const recentNames = new Set(
     rides
@@ -226,6 +237,12 @@ function planSuggestions(input: SuggestionInput): {
     }
     if (input.phase === "peak" && !(isLow(c.mainZone) && c.load < usual))
       return hold(`too much load before ${input.peakGoal ?? "your goal"}`);
+    if (
+      holdTarget !== null &&
+      c.reason === "" &&
+      picked.some((p) => p.mainZone.id === c.mainZone.id)
+    )
+      return;
     if (recentNames.has(c.name))
       return hold(`you rode ${c.name} in the last 3 days`);
     if (recentHardZones.has(c.mainZone.id))
@@ -255,6 +272,8 @@ function planSuggestions(input: SuggestionInput): {
       fullReason = `Easy or lighter, after yesterday's ${lastHardZoneName ?? "hard"} ride. ${reason}`;
     else if (lastHard && lastHardZoneName)
       fullReason = `${lastHardDaysAgo} days after your last ${lastHardZoneName} ride. ${reason}`;
+    if (holdTarget !== null && c.reason === "")
+      fullReason = `Hold: about ${Math.round(holdTarget)} a day keeps your Fitness near ${Math.round(holdTarget)}`;
     if (input.phase === "peak")
       fullReason = `Peak: keeping fresh for ${input.peakGoal ?? "your goal"}`;
     picked.push({ ...c, reason: fullReason });

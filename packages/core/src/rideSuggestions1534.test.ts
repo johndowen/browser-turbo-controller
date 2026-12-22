@@ -170,3 +170,30 @@ describe("1679", () => {
     for (const z of zones) expect(["Z1", "Z2"]).toContain(z);
   });
 });
+
+describe("1682", () => {
+  const withE50 = {
+    ...base,
+    library: [...library, { name: "E50", text: "-50m 72%" }],
+  };
+  const hold = "Hold: about 50 a day keeps your Fitness near 50";
+  it("1682-S1 in Hold, rides sit near the Fitness to hold", () => {
+    expect(pairs({ ...withE50, phase: "hold", holdFitness: 50 })).toEqual([
+      ["E60", hold],
+      ["Thr", hold],
+      ["Sprints", hold],
+    ]);
+  });
+  it("1682-S2 Hold needs a Fitness to hold and covers different zones", () => {
+    const names = (i: SuggestionInput) => suggestRides(i).map((s) => s.name);
+    const usual = ["Sprints", "Thr", "Tempo"];
+    expect(names({ ...withE50, phase: "hold" })).toEqual(usual);
+    expect(names({ ...withE50, phase: "build", holdFitness: 50 })).toEqual(
+      usual,
+    );
+    const held = suggestRides({ ...withE50, phase: "hold", holdFitness: 50 });
+    expect(held.map((s) => s.name)).toContain("E60");
+    expect(held.map((s) => s.name)).not.toContain("E50");
+    expect(new Set(held.map((s) => s.mainZone.id)).size).toBe(3);
+  });
+});
