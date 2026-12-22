@@ -53,6 +53,7 @@ import { clearCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
+import { useCopyDeviceRecords } from "./deviceRecordsCopy.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
 import { localStorageMemory } from "./knownDevices.js";
@@ -228,6 +229,17 @@ export function App() {
       () => undefined,
     );
   }, [library, rideFiles, planToken, accountPlans, saveAccountPlan]);
+  const copyDevice = useCopyDeviceRecords(planToken);
+  const copyStarted = useRef(false);
+  useEffect(() => {
+    if (!storedLibrary) {
+      copyStarted.current = false;
+      return;
+    }
+    if (!planToken || copyStarted.current) return;
+    copyStarted.current = true;
+    copyDevice.mutate(storedLibrary);
+  }, [storedLibrary, planToken, copyDevice.mutate]);
   const showWorkouts = () => setScreen("workouts");
   const [openedWorkout, setOpenedWorkout] = useState<View | null>(null);
   useEffect(() => {

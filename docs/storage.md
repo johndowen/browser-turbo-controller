@@ -61,6 +61,7 @@ Database `browser-turbo-controller-device-store`: the device store, holding save
 | `turbo.crashReports`        | Whether crash reports are off                                                  | Reports go back on                      | No                                            |
 | `turbo.storageWarningShown` | That the storage warning was shown                                             | Warning shows again                     | No                                            |
 | `turbo.fillRideIds`         | The Ride ids the account held when the last fill of stored results finished    | The fill runs once more                 | No                                            |
+| `turbo.deviceRecordsCopied` | That this device's Workouts and plans were copied to the account               | The copy runs once more                 | No                                            |
 | `bluetooth-log`             | Bluetooth trail, development builds only                                       | Nothing                                 | No                                            |
 | `fake-auth`                 | Fake sign-in, tests and development only                                       | Nothing                                 | No                                            |
 | `account-id`                | Id of the last signed-in account                                               | Nothing                                 | No                                            |
