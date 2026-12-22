@@ -16,6 +16,7 @@ import {
   type RideRecord,
   type RideRecordsDb,
 } from "./rideRecords.js";
+import type { RideResult } from "./rideResults.js";
 import type { RideBlobs } from "./rides.js";
 
 const auth: Auth = {
@@ -102,12 +103,38 @@ const world = () => {
         lines,
       },
     );
-  const open = async () => {
+  const open = async (ride = "r1") => {
     returned.length = 0;
-    const r = await call("GET", { ride: "r1" });
+    const r = await call("GET", { ride });
     return { body: JSON.parse(JSON.stringify(r.body)), rows: returned.flat() };
   };
-  return { save, open };
+  const putNoPower = async () => {
+    rows.set("u1/hr", {
+      id: "hr",
+      name: "HR",
+      startedAt: 1_700_000_000_000,
+      durationSeconds: 2,
+      load: 0,
+      source: "recorded",
+      deleted: false,
+      version: 1,
+      pointer: "p",
+    } satisfies RideRecord);
+    await results.putResult("u1", {
+      id: "hr",
+      startedAt: 1_700_000_000_000,
+      outdoor: false,
+      hasPower: false,
+      bests: [],
+      samples: [
+        { second: 0, power: null, heartRate: 120, cadence: null, speed: null },
+        { second: 1, power: null, heartRate: 125, cadence: null, speed: null },
+      ],
+      powerBands: {},
+      heartRateBands: {},
+    } satisfies RideResult);
+  };
+  return { save, open, putNoPower, results };
 };
 const has = (rows: Record<string, unknown>[], key: string) =>
   rows.filter((r) => key in r).length;
@@ -141,4 +168,29 @@ test("1619-S2 saving a Ride again replaces its stored analysis", async () => {
     ),
   );
   assert.equal(has(o.rows, "lines"), 0);
+});
+
+const noPowerWorld = async () => {
+  const w = world();
+  await w.putNoPower();
+  return w;
+};
+
+test("1665-S1 a Ride without power keeps its analysis from the first open", async () => {
+  const w = await noPowerWorld();
+  const a = await w.open("hr");
+  const b = await w.open("hr");
+  assert.deepEqual(a.body, b.body);
+  assert.equal(a.body.hasPower, false);
+  assert.deepEqual(a.body.analysis.chart.heartRate, [120, 125]);
+  for (const k of ["samples", "lines", "drift"])
+    assert.equal(has(b.rows, k), 0, k);
+});
+
+test("1665-S2 the stored analysis of a Ride without power is the first open's", async () => {
+  const w = await noPowerWorld();
+  const a = await w.open("hr");
+  const got = await w.results.getAnalysis?.("u1", "hr");
+  assert.equal(got?.hasPower, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(got?.analysis)), a.body.analysis);
 });
