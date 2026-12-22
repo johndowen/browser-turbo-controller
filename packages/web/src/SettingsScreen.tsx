@@ -29,6 +29,7 @@ import {
   accountBackupRides,
 } from "./accountBackupRides.js";
 import type { AccountPlan } from "./accountPlans.js";
+import { accountSeasonPlan } from "./accountSettings.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
@@ -48,6 +49,7 @@ import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { SeasonPlanSettings, seasonPlanSave } from "./SeasonPlanSettings.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import {
@@ -213,6 +215,12 @@ function skippedSentence(skipped: number): string {
   if (skipped === 0) return "";
   if (skipped === 1) return "1 deleted Ride was skipped. ";
   return `${skipped} deleted Rides were skipped. `;
+}
+
+function localToday(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function SettingsScreen({
@@ -498,6 +506,13 @@ export function SettingsScreen({
               <div className="form-actions">
                 <Button onClick={onRunSetup}>Run setup again</Button>
               </div>
+            </Section>
+            <Section title="Season plan">
+              <SeasonPlanSettings
+                plan={accountSeasonPlan(accountRider?.values ?? {})}
+                today={localToday()}
+                onSave={seasonPlanSave(accountRider)}
+              />
             </Section>
             <Section title="Appearance">
               <fieldset className="settings__choices">

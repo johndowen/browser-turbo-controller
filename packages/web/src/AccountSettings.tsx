@@ -63,6 +63,9 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
         values,
         saveNote: values !== undefined && !online ? NEEDS_CONNECTION : null,
         onSave: (key, value) => save.mutate({ key, value }),
+        onSaveAsync: async (key, value) => {
+          await save.mutateAsync({ key, value });
+        },
       }}
     />
   );
