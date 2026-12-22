@@ -230,6 +230,8 @@ function planSuggestions(input: SuggestionInput): {
       return hold(`you rode ${c.name} in the last 3 days`);
     if (recentHardZones.has(c.mainZone.id))
       return hold("it repeats the zone of a hard ride in the last 3 days");
+    if (input.phase === "race season" && afterHard && !isLow(c.mainZone))
+      return hold("in race season, the day after a hard ride is easy");
     if (!allowed(c))
       return hold(
         recoveryOnly

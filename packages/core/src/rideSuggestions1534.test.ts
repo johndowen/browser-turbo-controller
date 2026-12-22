@@ -112,3 +112,61 @@ describe("1571 peak phase", () => {
     );
   });
 });
+
+describe("1679", () => {
+  const hardYesterday: SuggestionInput = {
+    ...base,
+    rides: rides.map((r) =>
+      r.date === "2030-01-15" ? { ...r, load: 160 } : r,
+    ),
+  };
+  const easy =
+    "Easy or lighter, after yesterday's hard ride. Close to your usual load of 80 for a ride like this";
+  it("1679-S1 race season after a hard day suggests only easy rides", () => {
+    expect(pairs({ ...hardYesterday, phase: "race season" })).toEqual([
+      ["E60", easy],
+      ["Spin", easy],
+    ]);
+    expect(
+      suggestRides({ ...hardYesterday, phase: "build" }).map((s) => s.name),
+    ).toEqual(["Thr", "E60", "Spin"]);
+  });
+  it("1679-S2 a planned Thr is held back the day after a hard ride in race season", () => {
+    const i: SuggestionInput = {
+      ...hardYesterday,
+      phase: "race season",
+      outline: [
+        {
+          week: 1,
+          start: "2030-01-14",
+          targetLoad: 500,
+          emphasis: "build",
+          retest: false,
+          z4plusShare: 0.05,
+        },
+      ],
+      plans: [
+        {
+          date: "2030-01-16",
+          name: "Thr",
+          text: library[4]?.text ?? "",
+          load: null,
+        },
+      ],
+    };
+    expect(heldPlanReason(i)).toBe(
+      "Not suggested: in race season, the day after a hard ride is easy",
+    );
+  });
+  it("1679-S3 without a hard day race season is open, and a hard day keeps zones low", () => {
+    expect(
+      suggestRides({ ...base, phase: "race season" }).map((s) => s.name),
+    ).toEqual(["Sprints", "Thr", "Tempo"]);
+    const zones = suggestRides({
+      ...hardYesterday,
+      phase: "race season",
+    }).map((s) => s.mainZone.id);
+    expect(zones.length).toBeGreaterThan(0);
+    for (const z of zones) expect(["Z1", "Z2"]).toContain(z);
+  });
+});
