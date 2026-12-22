@@ -39,6 +39,9 @@ class FakeNode {
   ) {
     this.nodeType = nodeName === "#text" ? 3 : nodeName === "#comment" ? 8 : 1;
   }
+  get options(): FakeNode[] {
+    return this.childNodes.filter((c) => c.nodeName === "option");
+  }
   get tagName() {
     return this.nodeName.toUpperCase();
   }
