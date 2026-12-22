@@ -219,7 +219,6 @@ const routes: Record<
           query: {
             from: param(request, "from"),
             to: param(request, "to"),
-            since: param(request, "since"),
           },
           now: Date.now(),
         },

@@ -311,100 +311,6 @@ test("1556-S2 a second read works nothing out again", async () => {
   assert.equal(w.calls.replace, replace);
 });
 
-const sinceFixture = async (storedEnd: string, since: string) => {
-  const NOW = Date.parse("2026-12-20T12:00:00Z");
-  const { handleFitness } = await import("./dailyFitness.js");
-  const end = Date.parse(`${storedEnd}T00:00:00Z`);
-  const stored: DailyFitnessRow[] = Array.from({ length: 60 }, (_, i) => ({
-    day: new Date(end - (59 - i) * 86_400_000).toISOString().slice(0, 10),
-    load: 0,
-    rideCount: 0,
-    durationSeconds: 0,
-    distanceMeters: 0,
-    fitness: 50,
-    fatigue: 40,
-    form: 10,
-  }));
-  let rowsRead = 0;
-  const daily: DailyFitnessDb = {
-    range: async (_u, from, to) => {
-      const r = stored.filter((x) => x.day >= from && x.day <= to);
-      rowsRead += r.length;
-      return r;
-    },
-    before: async (_u, day) => {
-      const r = stored.filter((x) => x.day < day).pop() ?? null;
-      rowsRead += r ? 1 : 0;
-      return r;
-    },
-    count: async () => stored.length,
-    replaceFrom: async () => {},
-  };
-  const ride = {
-    id: "r1",
-    startedAt: NOW - 3_600_000,
-    durationSeconds: 3600,
-    load: 50,
-    source: "app",
-    name: "r",
-    version: 1,
-    deleted: false,
-    pointer: "p",
-  };
-  const rides: Rides = {
-    listRecords: async () => [ride],
-    getRecord: async () => null,
-    putRecord: async () => {},
-  };
-  const reply = await handleFitness(
-    {
-      method: "GET",
-      authorization: "Bearer a",
-      query: { since },
-      now: NOW,
-    },
-    { auth, rides, daily },
-  );
-  return { reply, rowsRead };
-};
-
-test("1589-S1 a Rider already told about today gets no days and reads no rows", async () => {
-  const { reply, rowsRead } = await sinceFixture("2026-12-20", "2026-12-20");
-  assert.deepEqual(JSON.parse(JSON.stringify(reply.body)).days, []);
-  assert.equal(rowsRead, 0);
-});
-
-test("1589-S2 only the day after the one named is sent, from one row read", async () => {
-  const { reply, rowsRead } = await sinceFixture("2026-12-19", "2026-12-19");
-  const days: { date: string; load: number }[] = JSON.parse(
-    JSON.stringify(reply.body),
-  ).days;
-  assert.equal(days.length, 1);
-  assert.equal(days[0]?.date, "2026-12-20");
-  assert.equal(days[0]?.load, 50);
-  assert.equal(rowsRead, 1);
-});
-
-test("1589-S4 a since that is not a date answers 400", async () => {
-  const { reply } = await sinceFixture("2026-12-20", "yesterday");
-  assert.equal(reply.status, 400);
-  assert.deepEqual(reply.body, { error: "Bad date range." });
-});
-
-test("1589-S3 the Vercel function and the worker pass since to handleFitness", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const vercel = await readFile(
-    new URL("../fitness.ts", import.meta.url),
-    "utf8",
-  );
-  const worker = await readFile(
-    new URL("../../cloud/cloudflare/worker.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(vercel, /since: one\(req\.query\.since\)/);
-  assert.match(worker, /since: param\(request, "since"\)/);
-});
-
 const week1592 = async (lastDay: string, now: number) => {
   const { projectThisWeek } = await import("./dailyFitness.js");
   const stored: DailyFitnessRow[] = [];
@@ -473,20 +379,6 @@ test("1592-S2 a week with no stored day reads one row before it", async () => {
   assert.equal(rowsRead, 1);
 });
 
-test("1643-S1 days after a named day include stored days not newly worked out", async () => {
-  const { reply, rowsRead } = await sinceFixture("2026-12-19", "2026-12-17");
-  assert.equal(reply.status, 200);
-  const days: { date: string; load: number }[] = JSON.parse(
-    JSON.stringify(reply.body),
-  ).days;
-  assert.deepEqual(
-    days.map((d) => d.date),
-    ["2026-12-18", "2026-12-19", "2026-12-20"],
-  );
-  assert.equal(days.find((d) => d.date === "2026-12-20")?.load, 50);
-  assert.equal(rowsRead, 3);
-});
-
 interface Day {
   date: string;
   fitness: number;
@@ -547,7 +439,7 @@ const formWorld = async () => {
     ],
     put: async () => {},
   };
-  const ask = async (since: string | undefined, now: string) => {
+  const ask = async (now: string) => {
     calls.listRecords = 0;
     calls.replaceFrom = 0;
     calls.listRange = [];
@@ -555,7 +447,7 @@ const formWorld = async () => {
       {
         method: "GET",
         authorization: "Bearer a",
-        query: since === undefined ? {} : { since },
+        query: {},
         now: Date.parse(now),
       },
       { auth, rides: rideDb, daily, settings },
@@ -588,60 +480,13 @@ const close = (a: number | undefined, b: number | undefined) =>
     `${a} vs ${b}`,
   );
 
-test("1667-S1 a Rider told about today with a starting Fitness gets no days and reads no Rides", async () => {
-  const w = await formWorld();
-  await w.ask(undefined, NOON10);
-  const r = await w.ask("2026-09-10", NOON10);
-  assert.equal(r.status, 200);
-  assert.deepEqual(r.days, []);
-  assert.equal(r.calls.listRecords, 0);
-  assert.equal(r.calls.replaceFrom, 0);
-});
-
-test("1667-S2 the one day after the named day comes from the stored days with a starting Fitness", async () => {
-  const w = await formWorld();
-  const first = await w.ask(undefined, NOON10);
-  const r = await w.ask("2026-09-09", NOON10);
-  assert.equal(r.days.length, 1);
-  assert.equal(r.days[0]?.date, "2026-09-10");
-  const f = first.days.find((d) => d.date === "2026-09-10");
-  close(r.days[0]?.fitness, f?.fitness);
-  close(r.days[0]?.fatigue, f?.fatigue);
-  close(r.days[0]?.form, f?.form);
-  assert.equal(r.calls.listRecords, 0);
-  assert.equal(r.calls.replaceFrom, 0);
-});
-
-test("1667-S3 a newer Ride is worked out from the newest stored day with a starting Fitness", async () => {
-  const w = await formWorld();
-  await w.ask(undefined, NOON10);
-  w.held.push(w.mk("b", "2026-09-11", 40));
-  const r = await w.ask("2026-09-10", "2026-09-11T12:00:00Z");
-  assert.equal(r.calls.listRecords, 0);
-  assert.equal(r.calls.replaceFrom, 1);
-  assert.deepEqual(r.calls.listRange, [Date.parse("2026-09-11T00:00:00Z")]);
-  assert.equal(r.days.length, 1);
-  assert.equal(r.days[0]?.date, "2026-09-11");
-  const want = w
-    .fitnessSeries({
-      loads: new Map([
-        ["2026-09-05", 80],
-        ["2026-09-11", 40],
-      ]),
-      start: { date: "2026-09-01", fitness: 60, fatigue: 50 },
-      finalDay: "2026-09-11",
-    })
-    .pop();
-  close(r.days[0]?.fitness, want?.fitness);
-  close(r.days[0]?.fatigue, want?.fatigue);
-});
-
 test("1667-S4 days rewritten without the starting Fitness are worked out again once", async () => {
   const w = await formWorld();
-  await w.ask(undefined, NOON10);
+  await w.ask(NOON10);
   w.held.push(w.mk("c", "2026-09-01", 30));
   await w.rewrite();
-  const r = await w.ask("2026-09-09", NOON10);
+  const whole = await w.ask(NOON10);
+  const r = { ...whole, days: whole.days.slice(-1) };
   assert.equal(r.calls.listRecords, 1);
   assert.equal(r.days.length, 1);
   assert.equal(r.days[0]?.date, "2026-09-10");
@@ -657,7 +502,109 @@ test("1667-S4 days rewritten without the starting Fitness are worked out again o
     .pop();
   close(r.days[0]?.fitness, want?.fitness);
   close(r.days[0]?.fatigue, want?.fatigue);
-  const again = await w.ask("2026-09-09", NOON10);
+  const again = await w.ask(NOON10);
   assert.equal(again.calls.listRecords, 0);
   assert.equal(again.calls.replaceFrom, 0);
+});
+
+const world1720 = async () => {
+  const { handleFitness } = await import("./dailyFitness.js");
+  const store = new Map<string, DailyFitnessRow>();
+  const daily: DailyFitnessDb = {
+    range: async (_u, from, to) =>
+      [...store.values()]
+        .filter((r) => r.day >= from && r.day <= to)
+        .sort((a, b) => (a.day < b.day ? -1 : 1)),
+    before: async (_u, day) =>
+      [...store.values()]
+        .filter((r) => r.day < day)
+        .sort((a, b) => (a.day < b.day ? -1 : 1))
+        .pop() ?? null,
+    count: async () => store.size,
+    replaceFrom: async (_u, from, rows) => {
+      for (const k of [...store.keys()]) if (k >= from) store.delete(k);
+      for (const r of rows) store.set(r.day, r);
+    },
+  };
+  const mk = (id: string, at: string, load: number) => ({
+    id,
+    startedAt: Date.parse(at),
+    durationSeconds: 3600,
+    load,
+    source: "app",
+    name: id,
+    version: 1,
+    deleted: false,
+    pointer: id,
+  });
+  const held = [
+    mk("a", "2026-07-01T23:30:00Z", 50),
+    mk("b", "2026-07-03T10:00:00Z", 30),
+  ];
+  const rides: Rides = {
+    listRecords: async () => held,
+    getRecord: async () => null,
+    putRecord: async () => {},
+  };
+  const ask = async (query: Record<string, string>) => {
+    const reply = await handleFitness(
+      {
+        method: "GET",
+        authorization: "Bearer a",
+        query,
+        now: Date.parse("2026-07-04T12:00:00Z"),
+      },
+      { auth, rides, daily },
+    );
+    const parsed: { days: Record<string, unknown>[] } = JSON.parse(
+      JSON.stringify(reply.body),
+    );
+    return { status: reply.status, days: parsed.days };
+  };
+  return { ask };
+};
+
+test("1720-S1 a since in the query is ignored and the whole stored series is sent", async () => {
+  const w = await world1720();
+  await w.ask({});
+  const r = await w.ask({ since: "2026-07-03" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    r.days.map((d) => d.date),
+    ["2026-07-01", "2026-07-02", "2026-07-03", "2026-07-04"],
+  );
+  assert.deepEqual(
+    r.days.map((d) => d.load),
+    [50, 0, 30, 0],
+  );
+  for (const d of r.days)
+    assert.deepEqual(Object.keys(d), [
+      "date",
+      "load",
+      "fitness",
+      "fatigue",
+      "form",
+    ]);
+});
+
+test("1720-S2 a since that is not a date is ignored too", async () => {
+  const w = await world1720();
+  const first = await w.ask({});
+  const r = await w.ask({ since: "yesterday" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.days, first.days);
+});
+
+test("1720-S3 the Vercel function and the worker no longer pass since to handleFitness", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const vercel = await readFile(
+    new URL("../fitness.ts", import.meta.url),
+    "utf8",
+  );
+  const worker = await readFile(
+    new URL("../../cloud/cloudflare/worker.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(vercel.includes("since"), false);
+  assert.equal(worker.includes('since: param(request, "since")'), false);
 });

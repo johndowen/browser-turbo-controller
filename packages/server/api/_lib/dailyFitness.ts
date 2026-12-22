@@ -219,7 +219,7 @@ export async function handleFitness(
   request: {
     method: string;
     authorization: string | undefined;
-    query: { from?: string; to?: string; since?: string };
+    query: { from?: string; to?: string };
     now: number;
   },
   deps: {
@@ -237,13 +237,7 @@ export async function handleFitness(
   if (!identity) return refused;
   if (request.method !== "GET")
     return { status: 405, body: { error: "Not allowed." } };
-  const since = request.query.since;
-  if (since !== undefined && !DATE.test(since))
-    return { status: 400, body: { error: "Bad date range." } };
-  const from =
-    since !== undefined
-      ? addDay(since, 1)
-      : (request.query.from ?? "0000-01-01");
+  const from = request.query.from ?? "0000-01-01";
   const to = request.query.to ?? "9999-12-31";
   if (!DATE.test(from) || !DATE.test(to))
     return { status: 400, body: { error: "Bad date range." } };
@@ -254,10 +248,12 @@ export async function handleFitness(
     (await storedFromForm(deps.daily, identity.userId, savedForm))
   )
     form = null;
-  const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
-  const written = caughtUp
-    ? null
-    : await fillOnFirstUse(deps, identity.userId, request.now, form);
+  const written = await fillOnFirstUse(
+    deps,
+    identity.userId,
+    request.now,
+    form,
+  );
   let rows: readonly DailyFitnessRow[];
   if (written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);
