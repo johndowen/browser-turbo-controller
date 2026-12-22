@@ -1,23 +1,21 @@
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay, type RideSummary, type SeasonPlan } from "@turbo/core";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { RideSummary, SeasonPlan } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
   useMemo,
-  useState,
   useSyncExternalStore,
 } from "react";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFill } from "./accountFill.js";
-import { useAccountFitness } from "./accountFitness.js";
+import { fitnessRidesQuery, useAccountFitness } from "./accountFitness.js";
 import { useAccountPlans } from "./accountPlans.js";
 import {
   SETTINGS_KEY,
   useCachedSettings,
   useSaveSetting,
 } from "./accountSettings.js";
-import { fetchCalendarRange } from "./calendarRange.js";
 import { FitnessView } from "./FitnessView.js";
 import {
   fetchAccountBands,
@@ -51,19 +49,18 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     onlineManager.isOnline(),
   );
   const updatedAt = client.getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
-  const [accountRides, setAccountRides] = useState<readonly RideSummary[]>([]);
+  const ridesQuery = useQuery({
+    ...fitnessRidesQuery(client, async () => (await token?.()) ?? null, fetch),
+    enabled: !!token && auth !== "out",
+  });
+  const accountRides: readonly RideSummary[] = ridesQuery.data ?? [];
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey re-fetches the account Rides
   useEffect(() => {
-    if (!token || auth === "out") return;
-    const to = Date.now();
-    const from = to - 3650 * 86_400_000;
-    token()
-      .then((t) =>
-        t ? fetchCalendarRange(fetch, t, localDay(from), localDay(to)) : null,
-      )
-      .then((r) => r && setAccountRides(r.rides))
-      .catch(() => undefined);
-  }, [token, auth, props.refreshKey]);
+    void client.invalidateQueries(
+      { queryKey: ["fitnessRides"] },
+      { cancelRefetch: false },
+    );
+  }, [client, props.refreshKey]);
   const loadRide = useMemo(
     () => (token ? fetchAccountRide(token) : undefined),
     [token],
