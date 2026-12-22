@@ -50,6 +50,7 @@ import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SeasonPlanSettings, seasonPlanSave } from "./SeasonPlanSettings.js";
+import { todayText } from "./SetupFlow.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import {
@@ -215,12 +216,6 @@ function skippedSentence(skipped: number): string {
   if (skipped === 0) return "";
   if (skipped === 1) return "1 deleted Ride was skipped. ";
   return `${skipped} deleted Rides were skipped. `;
-}
-
-function localToday(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function SettingsScreen({
@@ -510,7 +505,7 @@ export function SettingsScreen({
             <Section title="Season plan">
               <SeasonPlanSettings
                 plan={accountSeasonPlan(accountRider?.values ?? {})}
-                today={localToday()}
+                today={todayText()}
                 onSave={seasonPlanSave(accountRider)}
               />
             </Section>
