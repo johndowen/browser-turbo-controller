@@ -439,7 +439,7 @@ const formWorld = async () => {
     ],
     put: async () => {},
   };
-  const ask = async (_since: undefined, now: string) => {
+  const ask = async (now: string) => {
     calls.listRecords = 0;
     calls.replaceFrom = 0;
     calls.listRange = [];
@@ -482,10 +482,10 @@ const close = (a: number | undefined, b: number | undefined) =>
 
 test("1667-S4 days rewritten without the starting Fitness are worked out again once", async () => {
   const w = await formWorld();
-  await w.ask(undefined, NOON10);
+  await w.ask(NOON10);
   w.held.push(w.mk("c", "2026-09-01", 30));
   await w.rewrite();
-  const whole = await w.ask(undefined, NOON10);
+  const whole = await w.ask(NOON10);
   const r = { ...whole, days: whole.days.slice(-1) };
   assert.equal(r.calls.listRecords, 1);
   assert.equal(r.days.length, 1);
@@ -502,7 +502,7 @@ test("1667-S4 days rewritten without the starting Fitness are worked out again o
     .pop();
   close(r.days[0]?.fitness, want?.fitness);
   close(r.days[0]?.fatigue, want?.fatigue);
-  const again = await w.ask(undefined, NOON10);
+  const again = await w.ask(NOON10);
   assert.equal(again.calls.listRecords, 0);
   assert.equal(again.calls.replaceFrom, 0);
 });
