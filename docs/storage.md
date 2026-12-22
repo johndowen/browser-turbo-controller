@@ -68,6 +68,7 @@ Database `browser-turbo-controller-device-store`: the device store, holding save
 | `session-expiry`            | When the signed-in session ends, to sign in offline                            | Nothing                                 | No                                            |
 | `turbo.takeover`            | Which account took over the data from before accounts, and whether it finished | The next sign-in may take over again    | No                                            |
 | `turbo.ftpGoal`             | The FTP goal and its weekly outline                                            | Goal is gone; Rider sets it again       | No                                            |
+| `turbo.profileCopied`       | That this device's profile was copied to the account                           | The copy runs once more                 | No                                            |
 
 ## sessionStorage
 

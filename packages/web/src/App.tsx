@@ -72,6 +72,7 @@ import {
 import { OnboardingDialog } from "./OnboardingDialog.js";
 import { hasRememberedSession, OFFLINE_LABEL } from "./offlineSession.js";
 import { generateDueWeeks } from "./planWorkouts.js";
+import { useCopyDeviceProfile } from "./profileCopy.js";
 import { ResumeBanner } from "./ResumeBanner.js";
 import {
   createSimulation,
@@ -184,6 +185,17 @@ export function App() {
         : null,
     [storedLibrary, cachedAccountSettings],
   );
+  const copyProfile = useCopyDeviceProfile(planToken);
+  const profileCopyStarted = useRef(false);
+  useEffect(() => {
+    if (!storedLibrary) {
+      profileCopyStarted.current = false;
+      return;
+    }
+    if (!planToken || profileCopyStarted.current) return;
+    profileCopyStarted.current = true;
+    copyProfile.mutate(storedLibrary.profileData);
+  }, [storedLibrary, planToken, copyProfile.mutate]);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);
   const [interrupted, setInterrupted] = useState<InterruptedRide | null>(null);
