@@ -85,10 +85,6 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
   let fitness = 0;
   let fatigue = 0;
-  if (given && given.date <= first) {
-    fitness = given.fitness;
-    fatigue = given.fatigue;
-  }
   const series: FitnessDay[] = [];
   const last = parseDate(input.finalDay);
   for (let day = parseDate(first); day <= last; day = addDays(day, 1)) {
