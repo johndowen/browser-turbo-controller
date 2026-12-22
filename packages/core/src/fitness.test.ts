@@ -430,6 +430,8 @@ describe("1713 days before the starting Fitness come from Rides only", () => {
   });
   it("1713-S2 the start day holds the given values", () => {
     const s = fitnessSeries({ loads, start, finalDay: "2026-12-21" });
+    const plain = fitnessSeries({ loads, finalDay: "2026-12-19" });
+    expect(s.find((x) => x.date === "2026-12-19")).toEqual(plain.at(-1));
     const d = s.find((x) => x.date === "2026-12-20");
     expect(d?.form).toBeCloseTo(10, 8);
     expect(d?.fitness).toBeCloseTo(67 * Math.exp(-1 / 42), 8);
