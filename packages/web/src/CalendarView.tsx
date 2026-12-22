@@ -112,14 +112,15 @@ export function CalendarView({
   const isWaiting = (id: string) =>
     (waitingIds?.has(id) === true || waitingIds?.has(wire(id)) === true) &&
     !accountIds.has(wire(id));
+  const syncStateOf = (id: string): RideSyncState | null => {
+    const known = syncStates?.get(id);
+    if (known) return known;
+    if (isWaiting(id)) return { kind: "waiting" };
+    if (accountIds.has(wire(id))) return { kind: "saved" };
+    return null;
+  };
   const syncDot = (id: string) => {
-    const state: RideSyncState | null =
-      syncStates?.get(id) ??
-      (isWaiting(id)
-        ? { kind: "waiting" }
-        : accountIds.has(wire(id))
-          ? { kind: "saved" }
-          : null);
+    const state = syncStateOf(id);
     return state ? <SyncDot state={state} /> : null;
   };
   const keptLocal = (id: string) => {

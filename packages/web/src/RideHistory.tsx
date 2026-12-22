@@ -39,7 +39,7 @@ import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
-import { SyncDot } from "./SyncDot.js";
+import { SyncDot, syncChipText } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -66,13 +66,6 @@ export function DuplicateNote({
     </p>
   );
 }
-
-export const syncChipText = (s: RideSyncState | undefined): string => {
-  if (s?.kind === "saved") return "saved to your account";
-  if (s?.kind === "notSignedIn") return "Not signed in on this device";
-  if (s?.kind === "refused") return `Refused: ${s.reason}`;
-  return "Waiting to upload";
-};
 
 export function RideHistory({
   waiting,
