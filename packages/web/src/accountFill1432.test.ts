@@ -1,4 +1,5 @@
 import { gzipSync } from "node:zlib";
+import { QueryClient } from "@tanstack/react-query";
 import { handleRideRecords } from "server/api/_lib/rideRecords.js";
 import {
   noPowerResult,
@@ -144,5 +145,23 @@ describe("1700 a finished fill marks the shared answers out of date", () => {
     await new Promise((r) => setImmediate(r));
     for (const k of keys)
       expect(client.getQueryState([k])?.isInvalidated).toBe(true);
+  });
+});
+
+describe("1702 the fill check reads the cached incomplete answer", () => {
+  it("1702-S3 a cached 0 makes no network call", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["incomplete"], 0);
+    vi.stubGlobal("localStorage", {
+      getItem: () => JSON.stringify(["a"]),
+      setItem: () => {},
+    });
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ incomplete: 0 })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    useAccountFill(async () => "t", ["a"], client);
+    for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r));
+    expect(fetchMock).toHaveBeenCalledTimes(0);
   });
 });

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { staleRideAnswers } from "./accountAnswers.js";
+import { incompleteLoader, staleRideAnswers } from "./accountAnswers.js";
 import { fetchIncompleteCount, fillPass } from "./ridesSync.js";
 
 const RETRY_MS = 30_000;
@@ -35,7 +35,7 @@ export function useAccountFill(
     const again = () => {
       timer = setTimeout(() => setRetry((r) => r + 1), RETRY_MS);
     };
-    fetchIncompleteCount(token)
+    (client ? incompleteLoader(client, token)() : fetchIncompleteCount(token))
       .then((count) => {
         if (gone) {
           running.current = false;

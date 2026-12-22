@@ -6,6 +6,7 @@ import {
   accountBestsLoader,
   createAnswerClient,
   durabilityLoader,
+  incompleteLoader,
   refreshAnswers,
   rideBestsLoader,
   staleRideAnswers,
@@ -259,5 +260,37 @@ describe("1697 shared answers", () => {
     const load = accountBestsLoader(f.client, token, f.fetcher);
     expect([await load(), await load()]).toEqual([null, null]);
     expect(f.counts[urls[0]]).toBe(2);
+  });
+});
+
+describe("1702 the incomplete-Ride check is one cached answer", () => {
+  const tok = async () => "tok";
+  const setup = (status = 200) => {
+    const state = { calls: 0 };
+    const fetcher: typeof fetch = async () => {
+      state.calls += 1;
+      return new Response(JSON.stringify({ incomplete: 3 }), { status });
+    };
+    return { state, fetcher, client: createAnswerClient(tok, fetcher) };
+  };
+
+  it("1702-S1 three calls fetch once and a failed answer is never kept", async () => {
+    const a = setup();
+    const load = incompleteLoader(a.client, tok, a.fetcher);
+    expect([await load(), await load(), await load()]).toEqual([3, 3, 3]);
+    expect(a.state.calls).toBe(1);
+    const f = setup(500);
+    const bad = incompleteLoader(f.client, tok, f.fetcher);
+    expect([await bad(), await bad()]).toEqual([null, null]);
+    expect(f.state.calls).toBe(2);
+  });
+
+  it("1702-S2 a finished fill asks again", async () => {
+    const a = setup();
+    const load = incompleteLoader(a.client, tok, a.fetcher);
+    await load();
+    staleRideAnswers(a.client);
+    await load();
+    expect(a.state.calls).toBe(2);
   });
 });
