@@ -142,3 +142,51 @@ it("1549-S2 a later week names its last day", async () => {
     "Projected by Sun 20 Dec · Fitness 67.7 · Fatigue 63.2 · Form +4.5",
   );
 });
+
+const askProps = () => ({
+  waiting: waitingRidesFrom(memoryRideFileStore()),
+  commands: rideCommandsFrom(memoryRideFileStore()),
+  library,
+  refreshKey: 0,
+  startingForm: null,
+  onOpenSettings: () => undefined,
+  onStartRide: () => undefined,
+  narrow: false,
+  today: "2030-01-16",
+  initialRides: [],
+});
+
+it("1681-S1 a Rider with no season plan is asked above the suggested rides", () => {
+  const html = renderToStaticMarkup(
+    <CalendarView
+      {...askProps()}
+      seasonPlan={null}
+      saveSeasonPlan={async () => undefined}
+    />,
+  );
+  const q = "What&#x27;s your plan this season?";
+  expect(html.split(`<h3>${q}</h3>`).length).toBe(2);
+  expect(html).toContain('<button type="button">Not now</button>');
+  expect(html.indexOf(q)).toBeGreaterThan(html.indexOf("</h2>"));
+  expect(html.indexOf(q)).toBeLessThan(
+    html.indexOf('class="today-suggestions"'),
+  );
+});
+
+it("1681-S2 the ask shows only with no plan and a way to save", () => {
+  const save = async () => undefined;
+  const render = (extra: object) =>
+    renderToStaticMarkup(<CalendarView {...askProps()} {...extra} />);
+  expect(render({ seasonPlan: null, saveSeasonPlan: save })).toContain(
+    "plan this season",
+  );
+  for (const extra of [
+    { seasonPlan: { holdFitness: 70, goals: [] }, saveSeasonPlan: save },
+    { seasonPlan: null },
+    { saveSeasonPlan: save },
+  ]) {
+    const html = render(extra);
+    expect(html).not.toContain("plan this season");
+    expect(html).not.toContain("Not now");
+  }
+});
