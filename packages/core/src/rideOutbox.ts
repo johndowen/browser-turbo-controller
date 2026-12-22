@@ -15,10 +15,12 @@ export interface RideOutboxOptions {
   readonly queue: OutboxStore;
   readonly client: Pick<RecordsRideClient, "upload">;
   readonly now?: () => number;
+  readonly lock?: (run: () => Promise<number>) => Promise<number>;
 }
 
 export interface RideOutbox {
   send(id: string): Promise<SendResult>;
+  drain(): Promise<number>;
 }
 
 export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
@@ -103,13 +105,34 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
     await fail(id);
     return "queued";
   };
-  return {
-    send: async (id) => {
+  const send = async (id: string): Promise<SendResult> => {
+    try {
+      return await attempt(id);
+    } catch {
+      return "queued";
+    }
+  };
+  const lock = options.lock ?? ((run) => run());
+  let running: Promise<number> | null = null;
+  const pass = async (): Promise<number> => {
+    const ids = (await options.queue.load(RIDE_SEND_QUEUE_KEY))
+      .map((e) => e.id)
+      .reverse();
+    for (const id of ids) {
       try {
-        return await attempt(id);
-      } catch {
-        return "queued";
-      }
+        await send(id);
+      } catch {}
+    }
+    return (await options.queue.load(RIDE_SEND_QUEUE_KEY)).length;
+  };
+  return {
+    send,
+    drain: () => {
+      if (!running)
+        running = lock(pass).finally(() => {
+          running = null;
+        });
+      return running;
     },
   };
 };

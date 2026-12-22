@@ -234,6 +234,10 @@ export function startRidesSync(
     files: view,
     queue: options.device.outbox,
     client,
+    lock: (run) =>
+      typeof navigator !== "undefined" && navigator.locks
+        ? navigator.locks.request("btc-rides", run)
+        : run(),
   });
   const held = new Map<string, Promise<readonly RideUpload[]>>();
   const device: DeviceStore<RideUpload> = {
@@ -350,6 +354,7 @@ export function startRidesSync(
   let failures = 0;
   const run = async (): Promise<boolean> => {
     try {
+      const waiting = await outbox.drain();
       const wires = await view.ids();
       const held = new Set((await rides.list()).map((r) => r.id));
       const confirmed = new Set<string>();
@@ -368,9 +373,9 @@ export function startRidesSync(
         const file = files.file(id);
         for (const line of ride.lines) file.append(line);
       }
-      failures = 0;
+      failures = waiting > 0 ? failures + 1 : 0;
       await notifyHeld();
-      return true;
+      return waiting === 0;
     } catch {
       failures++;
       return false;
