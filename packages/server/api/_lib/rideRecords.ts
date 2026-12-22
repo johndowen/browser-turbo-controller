@@ -354,10 +354,10 @@ export async function handleRideRecords(
       const head = deps.results?.getAnalysis
         ? await deps.results.getAnalysis(userId, row.id)
         : null;
-      if (head?.analysis && head.hasPower)
+      if (head?.analysis)
         return {
           status: 200,
-          body: { analysis: head.analysis, hasPower: true },
+          body: { analysis: head.analysis, hasPower: head.hasPower },
         };
       const stored =
         deps.results && !head
@@ -407,6 +407,8 @@ export async function handleRideRecords(
         },
         outdoorLoad: null,
       };
+      if (withSamples && deps.results?.putAnalysis)
+        await deps.results.putAnalysis(userId, row.id, bare);
       return { status: 200, body: { analysis: bare, hasPower: false } };
     }
     if (request.method === "GET" && request.query.rideBests !== undefined) {
