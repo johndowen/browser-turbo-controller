@@ -17,6 +17,7 @@ import {
   fetchAccountBests,
   fetchAccountDurability,
   fetchAccountRideBests,
+  fetchIncompleteCount,
 } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
@@ -101,7 +102,17 @@ export const durabilityLoader = (
     fetchAccountDurability(token, fetcher),
   );
 
+export const incompleteLoader = (
+  client: QueryClient,
+  token: AnswerToken,
+  fetcher: typeof fetch = fetch,
+) =>
+  sharedLoader<number>(client, "incomplete", () =>
+    fetchIncompleteCount(token, fetcher),
+  );
+
 const RIDE_ANSWER_KEYS = [
+  "incomplete",
   "rideBests",
   "accountBests",
   "accountBands",
