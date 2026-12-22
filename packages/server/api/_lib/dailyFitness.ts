@@ -291,10 +291,14 @@ export async function handleFitness(
     request.now,
     form,
   );
-  if (form && target > 0 && daily.throughSeq && daily.setThroughSeq) {
-    if ((await daily.throughSeq(identity.userId)) < target)
-      await daily.setThroughSeq(identity.userId, target);
-  }
+  if (
+    form &&
+    target > 0 &&
+    daily.throughSeq &&
+    daily.setThroughSeq &&
+    (await daily.throughSeq(identity.userId)) < target
+  )
+    await daily.setThroughSeq(identity.userId, target);
   let rows: readonly DailyFitnessRow[];
   if (written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);
