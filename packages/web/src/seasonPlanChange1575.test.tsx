@@ -35,3 +35,47 @@ it("1575-S2 the card opens on a saved plan with its values and a Cancel", () => 
     expect(html).toContain(s);
   expect(html).not.toContain("plan this season");
 });
+
+it("1745-S4 the card opens on a plan with several goals, each removable", () => {
+  const html = renderToStaticMarkup(
+    <SeasonPlanCard
+      plan={{
+        holdFitness: 70,
+        goals: [
+          {
+            kind: "peak",
+            name: "Summer peak",
+            date: "2030-07-01",
+            targetFitness: 90,
+          },
+          {
+            kind: "base",
+            name: "Winter base",
+            start: "2029-11-01",
+            end: "2030-02-28",
+          },
+          {
+            kind: "raceSeason",
+            name: "Cross",
+            start: "2030-09-01",
+            end: "2031-01-15",
+          },
+        ],
+      }}
+      onSave={save}
+      onDone={() => undefined}
+    />,
+  );
+  for (const s of [
+    'value="Summer peak"',
+    'value="Winter base"',
+    'value="Cross"',
+    "<legend>Goal 3</legend>",
+    "Remove goal 1",
+    "Remove goal 2",
+    "Remove goal 3",
+    '<button type="button">Add another goal</button>',
+  ])
+    expect(html).toContain(s);
+  expect(html.match(/name="goalKind"/g)).toHaveLength(3);
+});

@@ -176,3 +176,35 @@ export function seasonPlanFormFrom(plan: SeasonPlan): SeasonPlanForm {
     },
   };
 }
+
+export type SeasonGoalForm = SeasonPlanForm["goal"];
+
+export function seasonPlanFromGoalForms(
+  holdFitness: string,
+  forms: readonly SeasonGoalForm[],
+): SeasonPlan | null {
+  const hold = optionalFitness(holdFitness);
+  if (hold === undefined) return null;
+  const goals: SeasonGoal[] = [];
+  for (const f of forms) {
+    const goal = goalFromForm(f);
+    if (goal === undefined) return null;
+    if (goal) goals.push(goal);
+  }
+  if (hold === null && goals.length === 0) return null;
+  return { holdFitness: hold, goals };
+}
+
+export function seasonPlanGoalForms(plan: SeasonPlan): SeasonGoalForm[] {
+  return plan.goals.map((g) => {
+    const text = (n: number | null | undefined) => (n == null ? "" : String(n));
+    return {
+      kind: g.kind,
+      name: g.name,
+      date: g.kind === "peak" ? g.date : "",
+      start: g.kind !== "peak" ? g.start : "",
+      end: g.kind !== "peak" ? g.end : "",
+      targetFitness: g.kind === "peak" ? text(g.targetFitness) : "",
+    };
+  });
+}

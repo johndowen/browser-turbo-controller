@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { SeasonPlanForm } from "./seasonPlan.js";
+import type { SeasonPlan, SeasonPlanForm } from "./seasonPlan.js";
 
 const mod = await import("./seasonPlan.js");
 const run = (form: SeasonPlanForm) =>
@@ -129,4 +129,91 @@ it("1573-S2 a bad form gives no plan", () => {
     },
   ];
   for (const f of forms) expect(run(f)).toBeNull();
+});
+
+const fromForms = (hold: string, forms: readonly SeasonPlanForm["goal"][]) =>
+  "seasonPlanFromGoalForms" in mod
+    ? mod.seasonPlanFromGoalForms(hold, forms)
+    : "missing";
+const toForms = (plan: SeasonPlan) =>
+  "seasonPlanGoalForms" in mod ? mod.seasonPlanGoalForms(plan) : [];
+
+const peakForm = {
+  kind: "peak" as const,
+  name: "Summer peak",
+  date: "2030-07-01",
+  start: "",
+  end: "",
+  targetFitness: "90",
+};
+const baseForm = {
+  kind: "base" as const,
+  name: "Winter base",
+  date: "",
+  start: "2029-11-01",
+  end: "2030-02-28",
+  targetFitness: "",
+};
+
+it("1745-S1 several goal forms become a plan with every goal", () => {
+  expect(fromForms("70", [peakForm, baseForm])).toEqual({
+    holdFitness: 70,
+    goals: [
+      {
+        kind: "peak",
+        name: "Summer peak",
+        date: "2030-07-01",
+        targetFitness: 90,
+      },
+      {
+        kind: "base",
+        name: "Winter base",
+        start: "2029-11-01",
+        end: "2030-02-28",
+      },
+    ],
+  });
+});
+
+it("1745-S2 one bad goal form gives no plan and no goals still holds", () => {
+  expect(fromForms("70", [peakForm, { ...baseForm, name: "" }])).toBeNull();
+  expect(fromForms("", [])).toBeNull();
+  expect(fromForms("70", [])).toEqual({
+    holdFitness: 70,
+    goals: [],
+  });
+});
+
+it("1745-S3 a plan becomes goal forms that give the same plan back", () => {
+  const plan = {
+    holdFitness: 70,
+    goals: [
+      {
+        kind: "peak" as const,
+        name: "Summer peak",
+        date: "2030-07-01",
+        targetFitness: 90,
+      },
+      {
+        kind: "base" as const,
+        name: "Winter base",
+        start: "2029-11-01",
+        end: "2030-02-28",
+      },
+      {
+        kind: "raceSeason" as const,
+        name: "Cross",
+        start: "2030-09-01",
+        end: "2031-01-15",
+      },
+    ],
+  };
+  const forms = toForms(plan);
+  expect(forms).toHaveLength(3);
+  expect(forms.map((f) => f.name)).toEqual([
+    "Summer peak",
+    "Winter base",
+    "Cross",
+  ]);
+  expect(fromForms("70", forms)).toEqual(plan);
 });
