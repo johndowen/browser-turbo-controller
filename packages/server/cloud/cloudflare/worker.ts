@@ -312,7 +312,8 @@ const limitFor = (url: URL): number | undefined => {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (pathname === "/api/handshake") {
       if (!env.DATABASE_URL)
@@ -327,7 +328,6 @@ export default {
     const databaseUrl = env.DATABASE_URL;
     if (!secretKey || !databaseUrl)
       return json(503, { error: "Accounts are not set up." });
-    const url = new URL(request.url);
     const limit = limitFor(url);
     const rider = authorization(request);
     if (limit !== undefined && rider !== undefined) {
