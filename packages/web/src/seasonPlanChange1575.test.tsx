@@ -1,9 +1,6 @@
-import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { FitnessView } from "./FitnessView.js";
 import { SeasonPlanCard } from "./SeasonPlanCard.js";
-import { waitingRidesFrom } from "./waitingRides.js";
 
 const save = async () => undefined;
 
@@ -37,29 +34,4 @@ it("1575-S2 the card opens on a saved plan with its values and a Cancel", () => 
   ])
     expect(html).toContain(s);
   expect(html).not.toContain("plan this season");
-});
-
-const library = await Library.open(memoryLibraryStore(), () => "id");
-const render = (accountSettings: object, withSave = true) =>
-  renderToStaticMarkup(
-    <FitnessView
-      library={library}
-      waiting={waitingRidesFrom(memoryRideFileStore())}
-      refreshKey={0}
-      startingForm={null}
-      onStartRide={() => undefined}
-      accountSettings={accountSettings}
-      saveSeasonPlan={withSave ? save : undefined}
-    />,
-  );
-const saved = { seasonPlan: { holdFitness: 70, goals: [] } };
-
-it("1575-S3 Fitness offers Change plan only with a saved plan and a way to save", () => {
-  const html = render(saved);
-  expect(html.slice(html.indexOf("</h2>"))).toContain(
-    '<button type="button">Change plan</button>',
-  );
-  expect(html).not.toContain("Change your season plan");
-  expect(render({})).not.toContain("Change plan");
-  expect(render(saved, false)).not.toContain("Change plan");
 });

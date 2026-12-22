@@ -4,7 +4,6 @@ import {
   RIDE_UPLOAD_TIMES_KEY,
   RIDE_UPLOADS_KEY,
   type RideSyncState,
-  type SeasonPlan,
 } from "@turbo/core";
 import {
   type ComponentProps,
@@ -22,12 +21,7 @@ import {
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
-import {
-  accountSeasonPlan,
-  SETTINGS_KEY,
-  useCachedSettings,
-  useSaveSetting,
-} from "./accountSettings.js";
+import { accountSeasonPlan, useCachedSettings } from "./accountSettings.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
@@ -125,14 +119,6 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   const seasonPlan = accountSeasonPlan(useCachedSettings());
-  const save = useSaveSetting(token);
-  const saveSeasonPlan = async (plan: SeasonPlan) => {
-    await save.mutateAsync({ key: "seasonPlan", value: plan });
-    client.setQueryData(SETTINGS_KEY, (old: object | undefined) => ({
-      ...old,
-      seasonPlan: plan,
-    }));
-  };
   return (
     <CalendarView
       {...props}
@@ -141,7 +127,6 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
       seasonPlan={seasonPlan}
-      saveSeasonPlan={saveSeasonPlan}
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}

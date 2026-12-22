@@ -23,7 +23,6 @@ import {
   powerBests,
   type RideBests,
   type RideSummary,
-  type SeasonPlan,
   type SettingValues,
   type StartingForm,
   stepDay,
@@ -33,7 +32,7 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AccountBestsAnswer } from "./accountBests.js";
-import { accountSeasonPlan, riderSettings } from "./accountSettings.js";
+import { riderSettings } from "./accountSettings.js";
 import { Button, Card, EmptyState, FilterBar } from "./components.js";
 import { DurabilityCard } from "./DurabilityCard.js";
 import { FtpGoalCard } from "./FtpGoalCard.js";
@@ -56,9 +55,6 @@ import { type OpenedRide, openRide as openAnyRide } from "./openAccountRide.js";
 import { AnalysisView } from "./RideHistory.js";
 import type { AccountDurabilityRide, AccountRideAnswer } from "./ridesSync.js";
 import { ScreenHeader } from "./ScreenHeader.js";
-import { SeasonPhaseLine } from "./SeasonPhaseLine.js";
-import { type PlanAsk, SeasonPlanAsk } from "./SeasonPlanAsk.js";
-import { SeasonPlanCard } from "./SeasonPlanCard.js";
 import { STEP_DAY_EVENT } from "./stepDayEvent.js";
 import { shownError } from "./storage.js";
 import {
@@ -136,10 +132,8 @@ export function FitnessView({
   accountPlans,
   initialRange,
   saveFtp,
-  saveSeasonPlan,
 }: {
   saveFtp?: ((ftp: number) => Promise<void>) | undefined;
-  saveSeasonPlan?: ((plan: SeasonPlan) => Promise<void>) | undefined;
   initialRange?: FitnessRange | undefined;
   accountPlans?: readonly { date: string; load: number | null }[] | undefined;
   accountRides?: readonly RideSummary[] | undefined;
@@ -164,8 +158,6 @@ export function FitnessView({
   startingForm: StartingForm | null;
   onStartRide: () => void;
 }) {
-  const [changingPlan, setChangingPlan] = useState(false);
-  const [planAsk, setPlanAsk] = useState<PlanAsk>("open");
   const [series, setSeries] = useState<readonly FitnessDay[] | null>(null);
   const [forecast, setForecast] = useState<readonly FitnessDay[]>([]);
   const [bests, setBests] = useState<readonly RideBests[]>([]);
@@ -345,30 +337,9 @@ export function FitnessView({
         onBack={() => setOpen(null)}
       />
     );
-  const seasonPlan = accountSeasonPlan(accountSettings ?? {});
   return (
     <section className="fitness">
       <ScreenHeader title="Fitness" />
-      <SeasonPhaseLine plan={seasonPlan} today={localDay(Date.now())} />
-      {seasonPlan && saveSeasonPlan && !changingPlan ? (
-        <button type="button" onClick={() => setChangingPlan(true)}>
-          Change plan
-        </button>
-      ) : null}
-      {seasonPlan || !saveSeasonPlan ? (
-        <SeasonPlanCard
-          plan={seasonPlan}
-          onSave={saveSeasonPlan}
-          onDone={changingPlan ? () => setChangingPlan(false) : undefined}
-        />
-      ) : (
-        <SeasonPlanAsk
-          ask={planAsk}
-          onAsk={() => setPlanAsk("reopened")}
-          onDismiss={() => setPlanAsk("dismissed")}
-          onSave={saveSeasonPlan}
-        />
-      )}
       <FitnessBody
         series={signedIn ? (accountDays ?? null) : series}
         forecast={signedIn ? accountForecast : forecast}

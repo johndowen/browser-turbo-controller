@@ -1,7 +1,7 @@
 import type { SeasonPlan } from "@turbo/core";
 import { SeasonPlanCard } from "./SeasonPlanCard.js";
 
-export type PlanAsk = "open" | "dismissed" | "reopened";
+type PlanAsk = "open" | "dismissed" | "reopened";
 
 export function SeasonPlanAsk({
   ask,
