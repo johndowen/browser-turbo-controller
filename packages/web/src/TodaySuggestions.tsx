@@ -40,6 +40,7 @@ function seasonInput(seasonPlan: SeasonPlan, today: string) {
   const goal = phaseGoal(seasonPlan, today);
   return {
     phase: seasonPhase(seasonPlan, today).phase,
+    holdFitness: seasonPlan.holdFitness,
     ...(goal ? { peakGoal: goal.name } : {}),
   };
 }
