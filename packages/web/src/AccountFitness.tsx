@@ -74,17 +74,20 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     () => (token ? rideBestsLoader(client, token) : undefined),
     [client, token],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the bests again
   const loadAccountBests = useMemo(
     () => (token ? accountBestsLoader(client, token) : undefined),
-    [client, token],
+    [client, token, fill.version],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the bands again
   const loadAccountBands = useMemo(
     () => (token ? accountBandsLoader(client, token) : undefined),
-    [client, token],
+    [client, token, fill.version],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the figures again
   const loadDurability = useMemo(
     () => (token ? durabilityLoader(client, token) : undefined),
-    [client, token],
+    [client, token, fill.version],
   );
   return (
     <FitnessView
