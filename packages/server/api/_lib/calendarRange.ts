@@ -84,8 +84,6 @@ export async function handleCalendarRange(
       { daily: deps.daily, rides: deps.rides },
       identity.userId,
       now,
-      null,
-      true,
     );
   const stored = deps.daily
     ? await deps.daily.range(identity.userId, mondayOf(from), to)

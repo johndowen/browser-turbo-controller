@@ -174,14 +174,11 @@ export async function fillOnFirstUse(
   userId: string,
   now: number,
   form: StartingValues | null = null,
-  newestByOneRow = false,
 ): Promise<DailyFitnessRow[] | null> {
   if (form) return recomputeFrom(deps, userId, "0000-01-01", now, form);
   if ((await deps.daily.count(userId)) > 0) {
     const today = utcDay(now);
-    const newest = newestByOneRow
-      ? await deps.daily.before(userId, "9999-12-31")
-      : (await deps.daily.range(userId, "0000-01-01", "9999-12-31")).pop();
+    const newest = await deps.daily.before(userId, "9999-12-31");
     if (!newest || newest.day >= today) return null;
     return recomputeFrom(
       deps,
@@ -254,20 +251,13 @@ export async function handleFitness(
   let form = savedForm;
   if (
     savedForm &&
-    since !== undefined &&
     (await storedFromForm(deps.daily, identity.userId, savedForm))
   )
     form = null;
   const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
   const written = caughtUp
     ? null
-    : await fillOnFirstUse(
-        deps,
-        identity.userId,
-        request.now,
-        form,
-        since !== undefined,
-      );
+    : await fillOnFirstUse(deps, identity.userId, request.now, form);
   let rows: readonly DailyFitnessRow[];
   if (since !== undefined && written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);
