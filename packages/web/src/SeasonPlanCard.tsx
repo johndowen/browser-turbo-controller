@@ -9,6 +9,15 @@ import { useEffect, useRef, useState } from "react";
 const goalKind = (value: string): SeasonGoalForm["kind"] =>
   value === "peak" || value === "raceSeason" || value === "base" ? value : "";
 
+const emptyGoal: SeasonGoalForm = {
+  kind: "",
+  name: "",
+  date: "",
+  start: "",
+  end: "",
+  targetFitness: "",
+};
+
 export function SeasonPlanCard({
   plan,
   onSave,
@@ -24,14 +33,6 @@ export function SeasonPlanCard({
     plan && onDone && plan.holdFitness != null ? String(plan.holdFitness) : "",
   );
   const [error, setError] = useState<string | null>(null);
-  const emptyGoal: SeasonGoalForm = {
-    kind: "",
-    name: "",
-    date: "",
-    start: "",
-    end: "",
-    targetFitness: "",
-  };
   const nextId = useRef(0);
   const [rows, setRows] = useState<{ id: number; form: SeasonGoalForm }[]>(() =>
     (plan && onDone && plan.goals.length > 0
