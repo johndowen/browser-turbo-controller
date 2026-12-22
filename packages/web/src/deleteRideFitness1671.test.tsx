@@ -119,13 +119,6 @@ const open = async () => {
 };
 
 describe("1671 taking a Ride off this device asks from that Ride's day", () => {
-  it("1671-S1 the next Fitness ask starts the day before the deleted Ride's day", async () => {
-    const { calls } = await open();
-    expect(calls.find((c) => c.startsWith("GET /api/fitness"))).toBe(
-      "GET /api/fitness?since=2026-12-04",
-    );
-  });
-
   it("1671-S2 the next Rides ask starts at the deleted Ride's day", async () => {
     const { client } = await open();
     expect(ridesFromDayNext.get(client)).toBe("2026-12-05");

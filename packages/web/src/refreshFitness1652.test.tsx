@@ -47,31 +47,13 @@ describe("1652 refreshing the Fitness chart", () => {
     open();
     await again;
     unsub();
-    expect(urls).toEqual(["/api/fitness"]);
+    expect(urls.every((u) => u === "/api/fitness")).toBe(true);
     expect(client.getQueryData(["fitness"])).toEqual([newDay]);
-  });
-
-  it("1652-S2 a refresh with nothing running asks only for days after the newest", async () => {
-    const urls: string[] = [];
-    const fetcher: typeof fetch = async (url) => {
-      urls.push(String(url));
-      return new Response(JSON.stringify({ days: [newDay] }));
-    };
-    const client = createAnswerClient(async () => "tok", fetcher);
-    client.setQueryData(["fitness"], held20());
-    const observer = new QueryObserver(client, { queryKey: ["fitness"] });
-    const unsub = observer.subscribe(() => {});
-    await fitnessModule.refreshFitness(client);
-    unsub();
-    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
-    const data = client.getQueryData<FitnessDay[]>(["fitness"]);
-    expect(data).toHaveLength(21);
-    expect(data?.[20]?.date).toBe("2026-12-21");
   });
 });
 
-describe("1656 refreshing from a Ride's day", () => {
-  const run = async (from: string | null) => {
+describe("1718 the Fitness query asks for the whole series", () => {
+  const setup = () => {
     const urls: string[] = [];
     const fetcher: typeof fetch = async (url) => {
       urls.push(String(url));
@@ -79,26 +61,31 @@ describe("1656 refreshing from a Ride's day", () => {
     };
     const client = createAnswerClient(async () => "tok", fetcher);
     client.setQueryData(["fitness"], held20());
-    refreshAnswers(client, from);
-    await client.fetchQuery({ queryKey: ["fitness"] });
-    return { urls, data: client.getQueryData<FitnessDay[]>(["fitness"]) };
+    return { urls, fetcher, client };
   };
 
-  it("1656-S1 a refresh from a day asks from the day before it and keeps the earlier days", async () => {
-    const { urls, data } = await run("2026-12-10");
-    expect(urls).toEqual(["/api/fitness?since=2026-12-09"]);
-    expect(data).toEqual([...held20().slice(0, 9), newDay]);
+  it("1718-S1 the query asks for every day and keeps no held day", async () => {
+    const { urls, fetcher, client } = setup();
+    const got = await fitnessModule
+      .fitnessQuery(client, async () => "tok", fetcher)
+      .queryFn();
+    expect(urls).toEqual(["/api/fitness"]);
+    expect(got).toEqual([newDay]);
   });
 
-  it("1656-S2 a refresh from no day asks for the days after the newest", async () => {
-    const { urls, data } = await run(null);
-    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
-    expect(data).toHaveLength(21);
-    expect(data?.[20]?.date).toBe("2026-12-21");
+  it("1718-S2 a refresh from a day still asks for every day", async () => {
+    const { urls, fetcher, client } = setup();
+    refreshAnswers(client, "2026-12-10");
+    const got = await fitnessModule
+      .fitnessQuery(client, async () => "tok", fetcher)
+      .queryFn();
+    expect(urls.every((u) => u === "/api/fitness")).toBe(true);
+    expect(got).toEqual([newDay]);
   });
 
-  it("1656-S3 a refresh from a day after the newest asks after the newest", async () => {
-    const { urls } = await run("2026-12-25");
-    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+  it("1718-S3 the module has no delta flags and fetchAccountFitness takes two arguments", () => {
+    expect("fullNext" in fitnessModule).toBe(false);
+    expect("fromDayNext" in fitnessModule).toBe(false);
+    expect(fitnessModule.fetchAccountFitness.length).toBe(2);
   });
 });

@@ -4,8 +4,6 @@ import type { AccountBestsAnswer } from "./accountBests.js";
 import { ANSWER_MAX_AGE } from "./accountCache.js";
 import {
   fitnessQuery,
-  fromDayNext,
-  fullNext,
   refreshFitness,
   ridesFromDayNext,
   ridesFullNext,
@@ -132,13 +130,10 @@ export function refreshAnswers(
   fromDay?: string | null,
 ): void {
   if (fromDay === undefined) {
-    fullNext.add(client);
     ridesFullNext.add(client);
   } else if (fromDay === null) {
-    fromDayNext.delete(client);
     ridesFromDayNext.delete(client);
   } else {
-    fromDayNext.set(client, fromDay);
     ridesFromDayNext.set(client, fromDay);
   }
   void client.invalidateQueries({ queryKey: ["calendar"] });
