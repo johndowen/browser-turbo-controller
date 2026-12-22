@@ -1,4 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { staleRideAnswers } from "./accountAnswers.js";
 import { fetchIncompleteCount, fillPass } from "./ridesSync.js";
 
 const RETRY_MS = 30_000;
@@ -17,6 +19,7 @@ const known = (): Set<string> | null => {
 export function useAccountFill(
   token: (() => Promise<string | null>) | null | undefined,
   rideIds: readonly string[],
+  client?: QueryClient,
 ) {
   const [pending, setPending] = useState(false);
   const [version, setVersion] = useState(0);
@@ -55,6 +58,7 @@ export function useAccountFill(
             try {
               localStorage.setItem(KEY, JSON.stringify(rideIds));
             } catch {}
+            if (client) staleRideAnswers(client);
             setPending(false);
             setVersion((v) => v + 1);
           } else again();

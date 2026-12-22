@@ -6,6 +6,12 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import {
+  accountBandsLoader,
+  accountBestsLoader,
+  durabilityLoader,
+  rideBestsLoader,
+} from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFill } from "./accountFill.js";
@@ -17,13 +23,7 @@ import {
   useSaveSetting,
 } from "./accountSettings.js";
 import { FitnessView } from "./FitnessView.js";
-import {
-  fetchAccountBands,
-  fetchAccountBests,
-  fetchAccountDurability,
-  fetchAccountRide,
-  fetchAccountRideBests,
-} from "./ridesSync.js";
+import { fetchAccountRide } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -68,25 +68,26 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const fill = useAccountFill(
     token,
     useMemo(() => accountRides.map((r) => r.id), [accountRides]),
+    client,
   );
   const loadRideBests = useMemo(
-    () => (token ? fetchAccountRideBests(token) : undefined),
-    [token],
+    () => (token ? rideBestsLoader(client, token) : undefined),
+    [client, token],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the bests again
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the bests again
   const loadAccountBests = useMemo(
-    () => (token ? fetchAccountBests(token) : undefined),
-    [token, fill.version],
+    () => (token ? accountBestsLoader(client, token) : undefined),
+    [client, token, fill.version],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the bands again
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the bands again
   const loadAccountBands = useMemo(
-    () => (token ? fetchAccountBands(token) : undefined),
-    [token, fill.version],
+    () => (token ? accountBandsLoader(client, token) : undefined),
+    [client, token, fill.version],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill fetches the figures again
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a finished fill reads the figures again
   const loadDurability = useMemo(
-    () => (token ? fetchAccountDurability(token) : undefined),
-    [token, fill.version],
+    () => (token ? durabilityLoader(client, token) : undefined),
+    [client, token, fill.version],
   );
   return (
     <FitnessView
