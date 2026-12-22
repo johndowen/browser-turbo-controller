@@ -1,0 +1,167 @@
+import "fake-indexeddb/auto";
+import {
+  memoryDeviceStore,
+  memoryRideFileStore,
+  Ride,
+  type RideUpload,
+  simulatedTurbo,
+} from "@turbo/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { AuthClient } from "./auth.js";
+import { startRidesSync } from "./ridesSync.js";
+
+const authOf = (user: AuthClient["user"]): AuthClient => ({
+  user,
+  token: async () => "tok",
+  signInWithGoogle: async () => {},
+  sendEmailCode: async () => {},
+  verifyEmailCode: async () => {},
+  signOut: async () => {},
+});
+const auth = authOf(() => ({ id: "u1", name: null, email: null }));
+
+beforeEach(() => {
+  const none = () => {};
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: none,
+    removeEventListener: none,
+  });
+  vi.stubGlobal("window", {
+    addEventListener: none,
+    removeEventListener: none,
+  });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const settle = async () => {
+  for (let i = 0; i < 40; i++) {
+    await vi.advanceTimersByTimeAsync(50);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+};
+
+const record = (
+  store: ReturnType<typeof memoryRideFileStore>,
+  id: string,
+  finish: boolean,
+) => {
+  let now = Date.parse("2026-12-05T08:00:00Z");
+  const turbo = simulatedTurbo();
+  const r = Ride.start({
+    name: id,
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file: store.file(id),
+  });
+  if (!r.ok) throw new Error(r.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    r.ride.tick();
+  }
+  if (finish) r.ride.finish();
+};
+
+const world = (
+  store: ReturnType<typeof memoryRideFileStore>,
+  device: ReturnType<typeof memoryDeviceStore<RideUpload>>,
+  a: AuthClient,
+) => {
+  const puts: { id: string; lines: string[] }[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if ((init?.method ?? "GET") === "PUT") {
+      puts.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ ok: true, version: 1 }));
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const sync = startRidesSync({
+    store,
+    device,
+    load: async () => a,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  return { sync, puts };
+};
+
+const finishedUpload = async (id: string): Promise<RideUpload> => {
+  const s = memoryRideFileStore();
+  record(s, "src", true);
+  return {
+    id,
+    startedAt: 1_700_000_000_000,
+    durationSeconds: 30,
+    load: null,
+    source: "recorded",
+    name: id,
+    lines: await s.read("src"),
+  };
+};
+
+it("1489-S1 an interrupted Ride never joins the upload queue and nothing is sent", async () => {
+  const store = memoryRideFileStore();
+  record(store, "int", false);
+  const device = memoryDeviceStore<RideUpload>();
+  const { sync, puts } = world(store, device, auth);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(await device.outbox.load("rides.uploads")).toEqual([]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
+  expect(puts.length).toBe(0);
+});
+
+it("1489-S2 Discard leaves the interrupted Ride nowhere", async () => {
+  const store = memoryRideFileStore();
+  record(store, "int", false);
+  const device = memoryDeviceStore<RideUpload>();
+  const { sync, puts } = world(store, device, auth);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  store.file("int").clear();
+  sync.trigger(true);
+  await settle();
+  expect(await store.ids()).toEqual([]);
+  expect(await device.outbox.load("rides.uploads")).toEqual([]);
+  expect(puts.length).toBe(0);
+});
+
+it("1489-S3 reading a held Ride writes no Ride File", async () => {
+  const old = await finishedUpload("old");
+  const store = memoryRideFileStore();
+  const device = memoryDeviceStore<RideUpload>({ rides: [old] });
+  const { sync } = world(
+    store,
+    device,
+    authOf(() => null),
+  );
+  expect(await sync.rides.read("old")).toEqual([]);
+  expect(await store.ids()).toEqual([]);
+});
+
+it("1489-S4 a held Ride is sent once and no Ride File is written", async () => {
+  const fresh = await finishedUpload("new");
+  const store = memoryRideFileStore();
+  const device = memoryDeviceStore<RideUpload>({ rides: [fresh] });
+  const { puts } = world(store, device, auth);
+  await settle();
+  expect(puts.length).toBe(1);
+  expect(puts[0]?.id).toBe("new");
+  expect(puts[0]?.lines).toEqual([...fresh.lines]);
+  expect(await store.ids()).toEqual([]);
+});
