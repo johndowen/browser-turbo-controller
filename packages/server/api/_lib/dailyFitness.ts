@@ -251,12 +251,13 @@ export async function handleFitness(
   if (!DATE.test(from) || !DATE.test(to))
     return { status: 400, body: { error: "Bad date range." } };
   const savedForm = await readStartingForm(identity.userId, deps);
-  const form =
+  let form = savedForm;
+  if (
     savedForm &&
     since !== undefined &&
     (await storedFromForm(deps.daily, identity.userId, savedForm))
-      ? null
-      : savedForm;
+  )
+    form = null;
   const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
   const written = caughtUp
     ? null
