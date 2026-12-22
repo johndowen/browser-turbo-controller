@@ -6,7 +6,7 @@ import {
   PLANS_KEY,
   savePlanOptions,
 } from "./accountPlans.js";
-import { fetchSavedWorkouts, WORKOUTS_KEY } from "./accountWorkouts.js";
+import { WORKOUTS_KEY, workoutsQuery } from "./accountWorkouts.js";
 
 export interface AccountData {
   readonly workouts: readonly StoredWorkout[];
@@ -21,8 +21,11 @@ export async function readAccountData(
   if (onlineManager.isOnline()) {
     try {
       const [workouts, plans] = await Promise.all([
-        fetchSavedWorkouts(fetcher, token),
-        fetchAccountPlans(fetcher, token),
+        client.fetchQuery(workoutsQuery(fetcher, token)),
+        client.fetchQuery({
+          queryKey: PLANS_KEY,
+          queryFn: () => fetchAccountPlans(fetcher, token),
+        }),
       ]);
       return { workouts, plans };
     } catch {
