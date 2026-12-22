@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { hydrate, type QueryClient } from "@tanstack/react-query";
 import type { RideSummary } from "@turbo/core";
 import { describe, expect, it } from "vitest";
+import * as answers from "./accountAnswers.js";
 import {
   accountBandsLoader,
   accountBestsLoader,
@@ -292,5 +294,72 @@ describe("1702 the incomplete-Ride check is one cached answer", () => {
     staleRideAnswers(a.client);
     await load();
     expect(a.state.calls).toBe(2);
+  });
+});
+
+describe("1711 one cache for opened Rides", () => {
+  const reply = (status: number, body: unknown) => {
+    const state = { calls: 0 };
+    const fetcher = async () => {
+      state.calls += 1;
+      return new Response(JSON.stringify(body), { status });
+    };
+    return { state, fetcher };
+  };
+  const run = async (
+    makeLoader:
+      | typeof answers.storedRideLoader
+      | typeof answers.accountRideLoader,
+    id: string,
+    status: number,
+    body: unknown,
+  ) => {
+    const { state, fetcher } = reply(status, body);
+    const client = createAnswerClient(async () => "t", fetcher);
+    const load = makeLoader(client, async () => "t", fetcher);
+    const out = [await load(id), await load(id)];
+    return { out, calls: state.calls, client };
+  };
+
+  it("1711-S1 a stored Ride is fetched once and a failure is not kept", async () => {
+    const ok = await run(answers.storedRideLoader, "s", 200, {
+      lines: ["a", "b"],
+    });
+    expect(ok.out).toEqual([
+      ["a", "b"],
+      ["a", "b"],
+    ]);
+    expect(ok.calls).toBe(1);
+    expect(ok.client.getQueryData(["storedRide", "s"])).toEqual(["a", "b"]);
+    const bad = await run(answers.storedRideLoader, "s", 500, {});
+    expect(bad.out).toEqual([null, null]);
+    expect(bad.calls).toBe(2);
+  });
+
+  it("1711-S2 an account Ride is fetched once and a miss is not kept", async () => {
+    const found = { kind: "found", analysis: { id: "r" }, hasPower: true };
+    const ok = await run(answers.accountRideLoader, "r", 200, {
+      analysis: { id: "r" },
+      hasPower: true,
+    });
+    expect(ok.out).toEqual([found, found]);
+    expect(ok.calls).toBe(1);
+    const bad = await run(answers.accountRideLoader, "r", 404, {});
+    expect(bad.out).toEqual([{ kind: "missing" }, { kind: "missing" }]);
+    expect(bad.calls).toBe(2);
+  });
+
+  it("1711-S3 the Calendar and Fitness screens use the cache loaders", () => {
+    const read = (f: string) =>
+      readFileSync(new URL(f, import.meta.url), "utf8");
+    const cal = read("./AccountCalendar.tsx");
+    const fit = read("./AccountFitness.tsx");
+    for (const src of [cal, fit]) {
+      expect(src).not.toContain("fetchStoredRide(");
+      expect(src).not.toContain("fetchAccountRide(");
+    }
+    expect(cal).toContain("storedRideLoader(");
+    expect(cal).toContain("accountRideLoader(");
+    expect(fit).toContain("accountRideLoader(");
   });
 });
