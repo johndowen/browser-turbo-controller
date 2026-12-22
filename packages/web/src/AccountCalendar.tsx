@@ -13,6 +13,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
@@ -34,7 +35,6 @@ import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
   fetchAccountRide,
-  fetchAccountRideBests,
   fetchStoredRide,
   rideSyncStatesThroughRides,
   subscribeUploadQueue,
@@ -104,9 +104,10 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
         : props.library,
     [token, accountPlans, props.library, savePlan.mutateAsync],
   );
-  const rideBestsLoader = useMemo(
-    () => (token ? fetchAccountRideBests(token) : undefined),
-    [token],
+  const client = useQueryClient();
+  const bestsLoader = useMemo(
+    () => (token ? rideBestsLoader(client, token) : undefined),
+    [token, client],
   );
   const syncStates = useMemo(() => {
     if (!accountEnabled()) return undefined;
@@ -125,7 +126,6 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   const seasonPlan = accountSeasonPlan(useCachedSettings());
   const save = useSaveSetting(token);
-  const client = useQueryClient();
   const saveSeasonPlan = async (plan: SeasonPlan) => {
     await save.mutateAsync({ key: "seasonPlan", value: plan });
     client.setQueryData(SETTINGS_KEY, (old: object | undefined) => ({
@@ -150,7 +150,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       uploadTimes={uploadTimes}
       downloadRide={token ? fetchStoredRide(token) : undefined}
       loadRide={token ? fetchAccountRide(token) : undefined}
-      loadRideBests={rideBestsLoader}
+      loadRideBests={bestsLoader}
     />
   );
 }
