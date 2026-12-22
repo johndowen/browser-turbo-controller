@@ -25,7 +25,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       query: {
         from: one(req.query.from),
         to: one(req.query.to),
-        since: one(req.query.since),
       },
       now: Date.now(),
     },
