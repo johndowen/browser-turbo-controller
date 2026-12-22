@@ -16,6 +16,7 @@ import {
 } from "@turbo/core";
 import { refreshAnswers } from "./accountAnswers.js";
 import { readAnswer } from "./accountCache.js";
+import { ridesFullNext } from "./accountFitness.js";
 
 const ENDPOINT = "/api/records-settings";
 export const SETTINGS_KEY = ["settings"] as const;
@@ -80,6 +81,11 @@ export interface SettingSave {
   readonly value: unknown;
 }
 
+function refreshStartingForm(client: QueryClient): void {
+  refreshAnswers(client);
+  ridesFullNext.delete(client);
+}
+
 export function saveSettingOptions(
   client: QueryClient,
   fetcher: typeof fetch,
@@ -101,7 +107,7 @@ export function saveSettingOptions(
       if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
-      if (change.key === "startingForm") refreshAnswers(client);
+      if (change.key === "startingForm") refreshStartingForm(client);
       return client.invalidateQueries({ queryKey: SETTINGS_KEY });
     },
   };
@@ -143,7 +149,7 @@ export function useSaveSetting(token: (() => Promise<string | null>) | null) {
       await saveSettingOptions(client, fetch, t).mutationFn(change);
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
-      if (change.key === "startingForm") refreshAnswers(client);
+      if (change.key === "startingForm") refreshStartingForm(client);
       return client.invalidateQueries({ queryKey: SETTINGS_KEY });
     },
   });
