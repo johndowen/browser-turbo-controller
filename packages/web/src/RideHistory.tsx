@@ -24,7 +24,7 @@ import {
   type CoachDelivery,
   readCoachLog,
 } from "./coachLog.js";
-import { Button, Chip, EmptyState, StatPill } from "./components.js";
+import { Button, EmptyState, StatPill } from "./components.js";
 import { useBack } from "./confirm.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import {
@@ -39,6 +39,7 @@ import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
+import { SyncDot } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 
 const num = (v: number | null, digits = 0) =>
@@ -232,11 +233,10 @@ export function RideHistory({
                   <td>{when(r.startedAt)}</td>
                   <td>
                     {r.name}
-                    {syncStates?.has(r.id) ? (
-                      <>
-                        {" "}
-                        <Chip>{syncChipText(syncStates.get(r.id))}</Chip>
-                      </>
+                    {syncStates?.has(r.id) || accountIds.has(r.id) ? (
+                      <SyncDot
+                        state={syncStates?.get(r.id) ?? { kind: "saved" }}
+                      />
                     ) : null}
                     <DuplicateNote ride={r} rides={rides} />
                     {(bestLines.get(r.id) ?? []).map((b) => (

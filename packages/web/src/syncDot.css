@@ -1,0 +1,31 @@
+.sync-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+}
+.sync-dot[data-sync-dot="green"] {
+  background: var(--color-success);
+}
+.sync-dot[data-sync-dot="amber"] {
+  background: var(--color-chart-wbal);
+}
+.sync-dot[data-sync-dot="red"] {
+  background: var(--color-danger);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+td .sync-dot {
+  margin-left: var(--space-1);
+}
