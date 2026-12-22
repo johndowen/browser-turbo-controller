@@ -126,6 +126,6 @@ describe("1654 screens refreshing and opening together", () => {
       ),
     );
     await settle();
-    expect(urls).toEqual(["/api/fitness?since=2026-12-20"]);
+    expect(urls).toEqual(["/api/fitness"]);
   });
 });

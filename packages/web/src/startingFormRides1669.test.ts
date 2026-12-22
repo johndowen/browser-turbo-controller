@@ -36,7 +36,9 @@ describe("1669 starting Fitness change", () => {
       key: "startingForm",
       value: { fitness: 60, fatigue: 50, asOf: "2026-12-01" },
     });
-    expect(fitness.fullNext.has(client)).toBe(true);
+    urls.length = 0;
+    await fitness.fitnessQuery(client, async () => "tok", fetcher).queryFn();
+    expect(urls).toEqual(["/api/fitness"]);
     urls.length = 0;
     await fitness
       .fitnessRidesQuery(client, async () => "tok", fetcher, now)

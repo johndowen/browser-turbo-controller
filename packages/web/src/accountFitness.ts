@@ -15,10 +15,8 @@ const asRecord = (v: unknown): Record<string, unknown> =>
 export async function fetchAccountFitness(
   fetcher: typeof fetch,
   token: string,
-  since?: string,
 ): Promise<FitnessDay[]> {
-  const url = since ? `/api/fitness?since=${since}` : "/api/fitness";
-  const response = await fetcher(url, {
+  const response = await fetcher("/api/fitness", {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`/api/fitness ${response.status}`);
@@ -54,19 +52,7 @@ export function useAccountFitness(
   return query.data;
 }
 
-export const fullNext = new WeakSet<QueryClient>();
-export const fromDayNext = new WeakMap<QueryClient, string>();
-
-const dayBefore = (day: string): string => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-};
-const refreshes = new WeakMap<QueryClient, number>();
-
 export function refreshFitness(client: QueryClient): Promise<void> {
-  if (client.isFetching({ queryKey: ["fitness"] }) > 0) fullNext.add(client);
-  refreshes.set(client, (refreshes.get(client) ?? 0) + 1);
   return client.invalidateQueries({
     queryKey: ["fitness"],
     refetchType: "all",
@@ -74,30 +60,16 @@ export function refreshFitness(client: QueryClient): Promise<void> {
 }
 
 export function fitnessQuery(
-  client: QueryClient,
+  _client: QueryClient,
   token: () => Promise<string | null>,
   fetcher: typeof fetch,
 ) {
   return {
     queryKey: ["fitness"],
     queryFn: async (): Promise<FitnessDay[]> => {
-      const started = refreshes.get(client) ?? 0;
-      const held = client.getQueryData<readonly FitnessDay[]>(["fitness"]);
-      const newest = held?.length ? held[held.length - 1]?.date : undefined;
-      const from = fromDayNext.get(client);
-      const back = from ? dayBefore(from) : undefined;
-      let since: string | undefined;
-      if (!fullNext.has(client) && newest) {
-        since = back && back < newest ? back : newest;
-      }
-      fullNext.delete(client);
       const t = await token();
-      if ((refreshes.get(client) ?? 0) !== started)
-        throw new Error("Superseded by a newer Fitness refresh.");
       if (!t) throw new Error("Sign in required.");
-      const days = await fetchAccountFitness(fetcher, t, since);
-      if (!since || !held) return days;
-      return [...held.filter((d) => d.date <= since), ...days];
+      return fetchAccountFitness(fetcher, t);
     },
   };
 }
