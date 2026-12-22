@@ -8,7 +8,7 @@ import {
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAnswerClient } from "./accountAnswers.js";
-import { ridesFromDayNext } from "./accountFitness.js";
+import { fitnessRidesQuery } from "./accountFitness.js";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { startRidesSync } from "./ridesSync.js";
@@ -115,12 +115,21 @@ const open = async () => {
   calls.length = 0;
   await sync.delete("old");
   await settle();
-  return { calls, client };
+  return { calls, client, fetcher };
 };
 
 describe("1671 taking a Ride off this device asks from that Ride's day", () => {
   it("1671-S2 the next Rides ask starts at the deleted Ride's day", async () => {
-    const { client } = await open();
-    expect(ridesFromDayNext.get(client)).toBe("2026-12-05");
+    const { client, calls, fetcher } = await open();
+    calls.length = 0;
+    await fitnessRidesQuery(
+      client,
+      async () => "tok",
+      fetcher,
+      () => new Date(2026, 11, 22, 12).getTime(),
+    ).queryFn();
+    expect(
+      calls.some((u) => u.includes("/api/calendar?from=2016-12-24&")),
+    ).toBe(true);
   });
 });

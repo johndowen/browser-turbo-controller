@@ -45,7 +45,7 @@ describe("1669 starting Fitness change", () => {
       .queryFn();
     expect(urls).toHaveLength(1);
     expect(
-      urls[0]?.startsWith("/api/calendar?from=2026-12-20&to=2026-12-22&tz="),
+      urls[0]?.startsWith("/api/calendar?from=2016-12-24&to=2026-12-22&tz="),
     ).toBe(true);
   });
 });

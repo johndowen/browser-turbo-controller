@@ -16,7 +16,6 @@ import {
 } from "@turbo/core";
 import { refreshAnswers } from "./accountAnswers.js";
 import { readAnswer } from "./accountCache.js";
-import { ridesFullNext } from "./accountFitness.js";
 
 const ENDPOINT = "/api/records-settings";
 export const SETTINGS_KEY = ["settings"] as const;
@@ -107,7 +106,6 @@ export interface SettingSave {
 
 function refreshStartingForm(client: QueryClient): void {
   refreshAnswers(client);
-  ridesFullNext.delete(client);
 }
 
 export function saveSettingOptions(

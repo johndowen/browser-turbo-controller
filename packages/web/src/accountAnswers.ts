@@ -2,12 +2,7 @@ import { focusManager, QueryClient } from "@tanstack/react-query";
 import type { RideBests } from "@turbo/core";
 import type { AccountBestsAnswer } from "./accountBests.js";
 import { ANSWER_MAX_AGE } from "./accountCache.js";
-import {
-  fitnessQuery,
-  refreshFitness,
-  ridesFromDayNext,
-  ridesFullNext,
-} from "./accountFitness.js";
+import { fitnessQuery, refreshFitness } from "./accountFitness.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import {
   type AccountDurabilityRide,
@@ -129,13 +124,6 @@ export function refreshAnswers(
   client: QueryClient,
   fromDay?: string | null,
 ): void {
-  if (fromDay === undefined) {
-    ridesFullNext.add(client);
-  } else if (fromDay === null) {
-    ridesFromDayNext.delete(client);
-  } else {
-    ridesFromDayNext.set(client, fromDay);
-  }
   void client.invalidateQueries({ queryKey: ["calendar"] });
   void client.invalidateQueries({ queryKey: ["fitnessRides"] });
   if (fromDay !== null) staleRideAnswers(client);
