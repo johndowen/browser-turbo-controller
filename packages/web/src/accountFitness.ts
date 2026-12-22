@@ -74,11 +74,8 @@ export function fitnessQuery(
   };
 }
 
-export const ridesFullNext = new WeakSet<QueryClient>();
-export const ridesFromDayNext = new WeakMap<QueryClient, string>();
-
 export function fitnessRidesQuery(
-  client: QueryClient,
+  _client: QueryClient,
   token: () => Promise<string | null>,
   fetcher: typeof fetch,
   now: () => number = Date.now,
@@ -86,28 +83,11 @@ export function fitnessRidesQuery(
   return {
     queryKey: ["fitnessRides"],
     queryFn: async (): Promise<readonly RideSummary[]> => {
-      const held = client.getQueryData<readonly RideSummary[]>([
-        "fitnessRides",
-      ]);
       const to = localDay(now());
-      const whole = localDay(now() - 3650 * 86_400_000);
-      let from = whole;
-      if (!ridesFullNext.has(client) && held?.length) {
-        const newest =
-          held
-            .map((r) => localDay(r.startedAt))
-            .sort()
-            .at(-1) ?? whole;
-        const back = ridesFromDayNext.get(client);
-        from = back && back < newest ? back : newest;
-      }
-      ridesFullNext.delete(client);
-      ridesFromDayNext.delete(client);
+      const from = localDay(now() - 3650 * 86_400_000);
       const t = await token();
       if (!t) throw new Error("Sign in required.");
-      const got = (await fetchCalendarRange(fetcher, t, from, to)).rides;
-      if (from === whole || !held) return got;
-      return [...held.filter((r) => localDay(r.startedAt) < from), ...got];
+      return (await fetchCalendarRange(fetcher, t, from, to)).rides;
     },
   };
 }

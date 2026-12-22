@@ -86,16 +86,16 @@ describe("1663 fitnessRidesQuery", () => {
     ).toBe(true);
     expect(r.ids).toEqual(["A"]);
   });
-  it("1663-S2 asks from the newest held Ride's day", async () => {
+  it("1721-S1 holding Rides still asks the whole history", async () => {
     const r = await run(true, () => {}, [
       ride("B", "2026-12-20"),
       ride("C", "2026-12-21"),
     ]);
     expect(r.urls).toHaveLength(1);
     expect(
-      r.urls[0]?.startsWith("/api/calendar?from=2026-12-20&to=2026-12-22&tz="),
+      r.urls[0]?.startsWith("/api/calendar?from=2016-12-24&to=2026-12-22&tz="),
     ).toBe(true);
-    expect(r.ids).toEqual(["A", "B", "C"]);
+    expect(r.ids).toEqual(["B", "C"]);
   });
   it("1663-S3 asks the whole history after a full refresh", async () => {
     const r = await run(true, (c) => refreshAnswers(c), [
@@ -107,15 +107,23 @@ describe("1663 fitnessRidesQuery", () => {
     ).toBe(true);
     expect(r.ids).toEqual(["B"]);
   });
-  it("1663-S4 asks from the refreshed day", async () => {
+  it("1721-S2 a refresh from a day still asks the whole history", async () => {
     const r = await run(true, (c) => refreshAnswers(c, "2026-12-05"), [
       ride("B", "2026-12-20"),
+      ride("C", "2026-12-21"),
     ]);
-    expect(r.urls).toHaveLength(1);
+    const cal = r.urls.filter((u) => u.startsWith("/api/calendar"));
+    expect(cal.length).toBeGreaterThan(0);
     expect(
-      r.urls[0]?.startsWith("/api/calendar?from=2026-12-05&to=2026-12-22&tz="),
+      cal.every((u) =>
+        u.startsWith("/api/calendar?from=2016-12-24&to=2026-12-22&tz="),
+      ),
     ).toBe(true);
-    expect(r.ids).toEqual(["B"]);
+    expect(r.ids).toEqual(["B", "C"]);
+  });
+  it("1721-S3 the module has no ride delta flags", () => {
+    expect("ridesFullNext" in fitness).toBe(false);
+    expect("ridesFromDayNext" in fitness).toBe(false);
   });
 });
 
