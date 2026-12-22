@@ -316,6 +316,10 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
     form double precision not null,
     primary key (user_id, day)
   )`;
+  const markReady = sql`create table if not exists rider_daily_fitness_mark (
+    user_id text primary key,
+    through_seq bigint not null
+  )`;
   const toRow = (r: Record<string, unknown>) => ({
     day: String(r.day),
     load: Number(r.load),
@@ -342,6 +346,20 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
         where user_id = ${userId} and day < ${day}
         order by day desc limit 1`;
       return rows[0] ? toRow(rows[0]) : null;
+    },
+    async throughSeq(userId) {
+      await markReady;
+      const rows = await sql`
+        select through_seq from rider_daily_fitness_mark
+        where user_id = ${userId}`;
+      return Number(rows[0]?.through_seq ?? 0);
+    },
+    async setThroughSeq(userId, seq) {
+      await markReady;
+      await sql`
+        insert into rider_daily_fitness_mark (user_id, through_seq)
+        values (${userId}, ${seq})
+        on conflict (user_id) do update set through_seq = ${seq}`;
     },
     async count(userId) {
       await ready;
