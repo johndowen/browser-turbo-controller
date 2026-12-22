@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { accountPlanLibrary } from "./accountPlans.js";
@@ -137,5 +138,52 @@ describe("1565 season plan setting", () => {
       },
     ])
       expect(f(bad)).toBeNull();
+  });
+});
+
+describe("1703 accountHoldsSettings", () => {
+  const json = (b: unknown, status = 200) =>
+    new Response(JSON.stringify(b), { status });
+  const counting = (status = 200) => {
+    const calls: string[] = [];
+    const fetcher: typeof fetch = async (u) => {
+      calls.push(String(u));
+      return json({ settings: [] }, status);
+    };
+    return { calls, fetcher };
+  };
+  it("1703-S1 cached settings answer without calling the server", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["settings"], { ftp: 250 });
+    const { calls, fetcher } = counting();
+    expect(
+      await accountSettings.accountHoldsSettings?.(
+        client,
+        async () => "tok",
+        fetcher,
+      ),
+    ).toBe(true);
+    expect(calls.length).toBe(0);
+  });
+  it("1703-S2 an empty client asks once, errors and no token give false", async () => {
+    const client = new QueryClient();
+    const { calls, fetcher } = counting();
+    const run = (c: QueryClient, f: typeof fetch, t: string | null) =>
+      accountSettings.accountHoldsSettings?.(c, async () => t, f);
+    expect(await run(client, fetcher, "tok")).toBe(false);
+    expect(await run(client, fetcher, "tok")).toBe(false);
+    expect(calls.length).toBe(1);
+    expect(await run(new QueryClient(), counting(500).fetcher, "tok")).toBe(
+      false,
+    );
+    const none = counting();
+    expect(await run(new QueryClient(), none.fetcher, null)).toBe(false);
+    expect(none.calls.length).toBe(0);
+  });
+  it("1703-S3 App.tsx uses accountHoldsSettings", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    expect(src).not.toContain("fetchAccountSettings");
+    expect(src).toContain("accountHoldsSettings(");
   });
 });

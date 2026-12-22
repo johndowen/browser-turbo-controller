@@ -33,8 +33,7 @@ import { ANSWER_DB, answerDbName, openAnswerDb } from "./accountCache.js";
 import { onAccountChange } from "./accountIdentity.js";
 import { useAccountPlans, useSavePlan } from "./accountPlans.js";
 import {
-  ACCOUNT_SETTINGS,
-  fetchAccountSettings,
+  accountHoldsSettings,
   libraryWithAccount,
   riderSettings,
   rideSettings,
@@ -484,10 +483,11 @@ export function App() {
     const accountHolds = async (): Promise<boolean> => {
       try {
         const auth = await loadAuth();
-        const t = await auth.token();
-        if (!t) return false;
-        const values = await fetchAccountSettings(fetch, t);
-        return ACCOUNT_SETTINGS.some((k) => values[k] !== undefined);
+        return await accountHoldsSettings(
+          queryClient,
+          () => auth.token(),
+          fetch,
+        );
       } catch {
         return false;
       }
@@ -504,7 +504,7 @@ export function App() {
     return () => {
       live = false;
     };
-  }, [setupOffer, settingsSyncedAt]);
+  }, [setupOffer, settingsSyncedAt, queryClient]);
 
   const startSignIn = async (lib: Library) => {
     await chooseWelcome(lib, "sign-in");
