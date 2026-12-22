@@ -254,20 +254,13 @@ export async function handleFitness(
   let form = savedForm;
   if (
     savedForm &&
-    since !== undefined &&
     (await storedFromForm(deps.daily, identity.userId, savedForm))
   )
     form = null;
   const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
   const written = caughtUp
     ? null
-    : await fillOnFirstUse(
-        deps,
-        identity.userId,
-        request.now,
-        form,
-        since !== undefined,
-      );
+    : await fillOnFirstUse(deps, identity.userId, request.now, form, true);
   let rows: readonly DailyFitnessRow[];
   if (since !== undefined && written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);
