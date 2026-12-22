@@ -88,25 +88,16 @@ export function fitnessSeries(input: FitnessInput): FitnessDay[] {
   if (given && given.date <= first) {
     fitness = given.fitness;
     fatigue = given.fatigue;
-  } else if (given) {
-    let gainFitness = 0;
-    let gainFatigue = 0;
-    let days = 0;
-    const until = parseDate(given.date);
-    for (let day = parseDate(first); day < until; day = addDays(day, 1)) {
-      const load = loads.get(dateKey(day)) ?? 0;
-      gainFitness = gainFitness * keepFitness + load * (1 - keepFitness);
-      gainFatigue = gainFatigue * keepFatigue + load * (1 - keepFatigue);
-      days += 1;
-    }
-    fitness = Math.max(0, (given.fitness - gainFitness) / keepFitness ** days);
-    fatigue = Math.max(0, (given.fatigue - gainFatigue) / keepFatigue ** days);
   }
   const series: FitnessDay[] = [];
   const last = parseDate(input.finalDay);
   for (let day = parseDate(first); day <= last; day = addDays(day, 1)) {
     const date = dateKey(day);
     const load = loads.get(date) ?? 0;
+    if (given && date === given.date) {
+      fitness = given.fitness;
+      fatigue = given.fatigue;
+    }
     const form = fitness - fatigue;
     fitness = fitness * keepFitness + load * (1 - keepFitness);
     fatigue = fatigue * keepFatigue + load * (1 - keepFatigue);
