@@ -271,6 +271,21 @@ export function startRidesSync(
     for (const l of listeners) l();
     for (const l of queueListeners) l();
   };
+  const noteEarliestDay = async (
+    id: string,
+    lines: string[],
+  ): Promise<void> => {
+    const one: RideFileStore = {
+      ...files,
+      read: async () => lines,
+      ids: async () => [id],
+    };
+    const summary = (await listRides(one))[0];
+    if (!summary) return;
+    const day = localDay(summary.startedAt);
+    if (savedFrom === undefined || savedFrom === null || day < savedFrom)
+      savedFrom = day;
+  };
   const localId = (ride: RideUpload): string => {
     const outdoor = readOutdoorRide([...ride.lines]);
     return outdoor ? outdoorRideId(outdoor) : ride.id;
@@ -302,22 +317,7 @@ export function startRidesSync(
           if (options.answers) markAnswersStale(options.answers);
           const dayKnown = files
             .read(id)
-            .then(async (lines) => {
-              const one: RideFileStore = {
-                ...files,
-                read: async () => lines,
-                ids: async () => [id],
-              };
-              const summary = (await listRides(one))[0];
-              if (!summary) return;
-              const day = localDay(summary.startedAt);
-              if (
-                savedFrom === undefined ||
-                savedFrom === null ||
-                day < savedFrom
-              )
-                savedFrom = day;
-            })
+            .then((lines) => noteEarliestDay(id, lines))
             .catch(() => {});
           void dayKnown
             .then(() => rides.finish(wireId(id)))
@@ -392,6 +392,8 @@ export function startRidesSync(
   const remove = async (id: string): Promise<void> => {
     const wire = wireId(id);
     toLocal.set(wire, id);
+    const lines = await files.read(id);
+    if (lines.length > 0) await noteEarliestDay(id, lines).catch(() => {});
     files.file(id).clear();
     await rides.delete(wire);
     await notifyHeld();
