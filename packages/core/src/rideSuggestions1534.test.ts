@@ -197,3 +197,53 @@ describe("1682", () => {
     expect(new Set(held.map((s) => s.mainZone.id)).size).toBe(3);
   });
 });
+
+describe("1685", () => {
+  const openers = {
+    name: "Openers",
+    text: "-15m 55%\n-1m 120%\n-2m 50%\n-1m 120%\n-2m 50%\n-1m 120%\n-8m 50%",
+  };
+  const withOpeners: SuggestionInput = {
+    ...base,
+    library: [...library, openers],
+  };
+  const peak = "Peak: keeping fresh for Summer peak";
+  it("1685-S1 in Peak, a short sharp ride comes first, ahead of the easy rides", () => {
+    expect(
+      suggestRides({
+        ...withOpeners,
+        phase: "peak",
+        peakGoal: "Summer peak",
+      }).map((s) => [s.name, s.mainZone.id, s.reason]),
+    ).toEqual([
+      ["Openers", "Z5", peak],
+      ["E60", "Z2", peak],
+      ["Spin", "Z1", peak],
+    ]);
+    expect(
+      suggestRides({ ...withOpeners, phase: "build" }).map((s) => s.name),
+    ).toEqual(["Sprints", "Thr", "Tempo"]);
+  });
+  it("1685-S2 a planned short sharp ride is not held back in Peak", () => {
+    const i: SuggestionInput = {
+      ...withOpeners,
+      phase: "peak",
+      peakGoal: "Summer peak",
+      outline: [
+        {
+          week: 1,
+          start: "2030-01-14",
+          targetLoad: 500,
+          emphasis: "build",
+          retest: false,
+          z4plusShare: 0.05,
+        },
+      ],
+      plans: [{ date: "2030-01-16", ...openers, load: null }],
+    };
+    expect(heldPlanReason(i)).toBeNull();
+    const out = suggestRides(i);
+    expect(out.map((s) => s.name)).toEqual(["Openers", "E60", "Spin"]);
+    expect(out[0]?.reason).toBe(peak);
+  });
+});

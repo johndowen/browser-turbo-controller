@@ -192,6 +192,14 @@ function planSuggestions(input: SuggestionInput): {
     ];
   }
 
+  const sharp = (c: Candidate) =>
+    zoneIndex(c.mainZone) >= 4 && c.load < 0.5 * usual;
+  if (input.phase === "peak")
+    libraryOrdered = [
+      ...libraryOrdered.filter(sharp).slice(0, 1),
+      ...libraryOrdered.filter((c) => !sharp(c)),
+    ];
+
   const recentNames = new Set(
     rides
       .filter((r) => r.date >= addDays(today, -RECENT_DAYS) && r.date < today)
@@ -234,7 +242,11 @@ function planSuggestions(input: SuggestionInput): {
       topEndSkipped = true;
       return hold("top-end work waits for the build");
     }
-    if (input.phase === "peak" && !(isLow(c.mainZone) && c.load < usual))
+    if (
+      input.phase === "peak" &&
+      !(isLow(c.mainZone) && c.load < usual) &&
+      !(sharp(c) && picked.length === 0)
+    )
       return hold(`too much load before ${input.peakGoal ?? "your goal"}`);
     if (
       holdTarget !== null &&
