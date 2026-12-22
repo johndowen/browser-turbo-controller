@@ -33,7 +33,9 @@ it("1740-S1 shows today's phase and a Change plan button, no form", () => {
   expect(html).toContain(
     '<p class="season-phase">Build: 12 weeks to Summer peak</p>',
   );
-  expect(html).toContain('<button type="button">Change plan</button>');
+  expect(html).toContain(
+    '<button type="button" class="btn">Change plan</button>',
+  );
   expect(html).not.toContain("<form");
   expect(
     readFileSync(new URL("./SeasonPlanSettings.tsx", import.meta.url), "utf8"),
@@ -55,7 +57,9 @@ it("1740-S2 no plan shows the empty line, and the button only with onSave", () =
     : "";
   expect(a).toContain('<p class="season-phase">No season plan yet.</p>');
   expect(b).toContain('<p class="season-phase">No season plan yet.</p>');
-  expect(a).toContain('<button type="button">Plan your season</button>');
+  expect(a).toContain(
+    '<button type="button" class="btn">Plan your season</button>',
+  );
   expect(b).not.toContain("<button");
 });
 
@@ -103,8 +107,41 @@ it("1740-S4 Settings has a Season plan section between Profile and Appearance", 
   expect(html).toContain(
     '<p class="season-phase">Hold: keeping Fitness near 70</p>',
   );
-  expect(html).toContain('<button type="button">Change plan</button>');
+  expect(html).toContain(
+    '<button type="button" class="btn">Change plan</button>',
+  );
   const at = html.indexOf("<h3>Season plan</h3>");
   expect(at).toBeGreaterThan(html.indexOf("<h3>Profile</h3>"));
   expect(at).toBeLessThan(html.indexOf("<h3>Appearance</h3>"));
+});
+
+it("1742-S1 SeasonPlanSettings uses the shared Button, not a bare button", () => {
+  const src = readFileSync(
+    new URL("./SeasonPlanSettings.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toContain('import { Button } from "./components.js";');
+  expect(src).not.toContain("<button");
+});
+
+it("1742-S2 the Change plan and Plan your season buttons are shared btn buttons", () => {
+  const onSave = async () => undefined;
+  const a = SeasonPlanSettings
+    ? render(
+        <SeasonPlanSettings
+          plan={{ holdFitness: 70, goals: [] }}
+          today="2030-04-08"
+          onSave={onSave}
+        />,
+      )
+    : "";
+  const b = SeasonPlanSettings
+    ? render(
+        <SeasonPlanSettings plan={null} today="2030-04-08" onSave={onSave} />,
+      )
+    : "";
+  expect(a).toContain('<button type="button" class="btn">Change plan</button>');
+  expect(b).toContain(
+    '<button type="button" class="btn">Plan your season</button>',
+  );
 });
