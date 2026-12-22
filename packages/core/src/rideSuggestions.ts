@@ -180,18 +180,17 @@ function planSuggestions(input: SuggestionInput): {
     input.phase === "hold" && typeof input.holdFitness === "number"
       ? input.holdFitness
       : null;
-  const libraryOrdered =
-    holdTarget !== null
-      ? [...libraryCandidates].sort(
-          (a, b) =>
-            Math.abs(a.load - holdTarget) - Math.abs(b.load - holdTarget),
-        )
-      : recoveryOnly
-        ? libraryCandidates
-        : [
-            ...libraryCandidates.filter(inBand),
-            ...libraryCandidates.filter((c) => !inBand(c)),
-          ];
+  let libraryOrdered: Candidate[] = libraryCandidates;
+  if (holdTarget !== null) {
+    libraryOrdered = [...libraryCandidates].sort(
+      (a, b) => Math.abs(a.load - holdTarget) - Math.abs(b.load - holdTarget),
+    );
+  } else if (!recoveryOnly) {
+    libraryOrdered = [
+      ...libraryCandidates.filter(inBand),
+      ...libraryCandidates.filter((c) => !inBand(c)),
+    ];
+  }
 
   const recentNames = new Set(
     rides
