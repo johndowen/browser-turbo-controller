@@ -39,27 +39,8 @@ export function createAnswerClient(
   return client;
 }
 
-export const rideBestsLoader =
-  (client: QueryClient, token: AnswerToken, fetcher: typeof fetch = fetch) =>
-  async (): Promise<readonly RideBests[] | null> => {
-    try {
-      return await client.fetchQuery({
-        queryKey: ["rideBests"],
-        staleTime: Infinity,
-        queryFn: async () => {
-          const rides = await fetchAccountRideBests(token, fetcher)();
-          if (rides === null) throw new Error("no ride bests");
-          return rides;
-        },
-      });
-    } catch {
-      return null;
-    }
-  };
-
 const sharedLoader =
-  <T>(key: string, fetchOnce: () => Promise<T | null>) =>
-  (client: QueryClient) =>
+  <T>(client: QueryClient, key: string, fetchOnce: () => Promise<T | null>) =>
   async (): Promise<T | null> => {
     try {
       return await client.fetchQuery({
@@ -76,15 +57,27 @@ const sharedLoader =
     }
   };
 
+export const rideBestsLoader = (
+  client: QueryClient,
+  token: AnswerToken,
+  fetcher: typeof fetch = fetch,
+) =>
+  sharedLoader<readonly RideBests[]>(
+    client,
+    "rideBests",
+    fetchAccountRideBests(token, fetcher),
+  );
+
 export const accountBestsLoader = (
   client: QueryClient,
   token: AnswerToken,
   fetcher: typeof fetch = fetch,
 ) =>
   sharedLoader<AccountBestsAnswer>(
+    client,
     "accountBests",
     fetchAccountBests(token, fetcher),
-  )(client);
+  );
 
 export const accountBandsLoader = (
   client: QueryClient,
@@ -92,9 +85,10 @@ export const accountBandsLoader = (
   fetcher: typeof fetch = fetch,
 ) =>
   sharedLoader<readonly AccountBandRide[]>(
+    client,
     "accountBands",
     fetchAccountBands(token, fetcher),
-  )(client);
+  );
 
 export const durabilityLoader = (
   client: QueryClient,
@@ -102,9 +96,10 @@ export const durabilityLoader = (
   fetcher: typeof fetch = fetch,
 ) =>
   sharedLoader<readonly AccountDurabilityRide[]>(
+    client,
     "durability",
     fetchAccountDurability(token, fetcher),
-  )(client);
+  );
 
 const RIDE_ANSWER_KEYS = [
   "rideBests",
