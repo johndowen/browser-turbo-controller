@@ -24,6 +24,7 @@ import { handleRideRecords } from "../../api/_lib/rideRecords.js";
 import { handleSettingRecords } from "../../api/_lib/settingRecords.js";
 import { tokenCrypto } from "../../api/_lib/tokenCrypto.js";
 import { handleWorkoutRecords } from "../../api/_lib/workoutRecords.js";
+import { callLimiter } from "./callLimiter.js";
 import { neonMessageStore } from "./handshakeStore.js";
 
 type Env = {
@@ -297,9 +298,22 @@ const handshake = async (request: Request, databaseUrl: string) => {
   });
 };
 
+const limiter = callLimiter();
+
+const limitFor = (url: URL): number | undefined => {
+  if (
+    url.pathname === "/api/records-rides" &&
+    url.searchParams.has("rideBests")
+  )
+    return 4;
+  if (url.pathname === "/api/calendar") return 10;
+  return undefined;
+};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (pathname === "/api/handshake") {
       if (!env.DATABASE_URL)
@@ -314,6 +328,15 @@ export default {
     const databaseUrl = env.DATABASE_URL;
     if (!secretKey || !databaseUrl)
       return json(503, { error: "Accounts are not set up." });
+    const limit = limitFor(url);
+    const rider = authorization(request);
+    if (limit !== undefined && rider !== undefined) {
+      const answer = `${url.pathname}${url.search}`;
+      const verdict = limiter.check(rider, answer, limit, Date.now());
+      if (verdict.log)
+        console.log(JSON.stringify({ tooManyRequests: url.pathname }));
+      if (!verdict.allowed) return json(429, { error: "Too many requests" });
+    }
     return route(request, env, secretKey, databaseUrl);
   },
 };
