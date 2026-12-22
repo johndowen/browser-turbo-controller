@@ -25,6 +25,8 @@ export interface DailyFitnessDb {
     day: string,
     rows: readonly DailyFitnessRow[],
   ): Promise<void>;
+  throughSeq?(userId: string): Promise<number>;
+  setThroughSeq?(userId: string, seq: number): Promise<void>;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -211,6 +213,14 @@ async function storedFromForm(
   );
 }
 
+const newestSeqOf = async (rides: RideRecordsDb, userId: string) =>
+  rides.lastSeq
+    ? rides.lastSeq(userId)
+    : (await rides.listRecords(userId)).reduce(
+        (m, r) => Math.max(m, r.seq ?? 0),
+        0,
+      );
+
 const refused = { status: 401, body: { error: "Sign in required." } };
 
 const min = (a: string, b: string) => (a < b ? a : b);
@@ -248,12 +258,47 @@ export async function handleFitness(
     (await storedFromForm(deps.daily, identity.userId, savedForm))
   )
     form = null;
+  const { daily } = deps;
+  const target =
+    daily.throughSeq && daily.setThroughSeq
+      ? await newestSeqOf(deps.rides, identity.userId)
+      : 0;
+  if (daily.throughSeq && !form && target > 0) {
+    const mark = await daily.throughSeq(identity.userId);
+    if (mark < target) {
+      const changed = deps.rides.listChanged
+        ? await deps.rides.listChanged(identity.userId, mark, [])
+        : (await deps.rides.listRecords(identity.userId)).filter(
+            (r) => (r.seq ?? 0) > mark,
+          );
+      const earliest = changed.reduce(
+        (m, r) => Math.min(m, r.startedAt),
+        Number.MAX_SAFE_INTEGER,
+      );
+      if (changed.length > 0)
+        await recomputeFrom(
+          deps,
+          identity.userId,
+          utcDay(earliest),
+          request.now,
+        );
+      await daily.setThroughSeq?.(identity.userId, target);
+    }
+  }
   const written = await fillOnFirstUse(
     deps,
     identity.userId,
     request.now,
     form,
   );
+  if (
+    form &&
+    target > 0 &&
+    daily.throughSeq &&
+    daily.setThroughSeq &&
+    (await daily.throughSeq(identity.userId)) < target
+  )
+    await daily.setThroughSeq(identity.userId, target);
   let rows: readonly DailyFitnessRow[];
   if (written) {
     const fresh = written.filter((r) => r.day >= from && r.day <= to);

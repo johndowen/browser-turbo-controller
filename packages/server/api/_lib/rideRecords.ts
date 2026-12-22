@@ -293,15 +293,20 @@ export async function handleRideRecords(
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
   const { userId } = identity;
-  const refreshDays = async (...times: number[]) => {
+  const refreshDays = async (seq: number, ...times: number[]) => {
     if (!deps.daily) return;
     try {
+      const { daily } = deps;
+      const worked = daily.throughSeq
+        ? (await daily.throughSeq(userId)) === seq - 1
+        : false;
       await recomputeFrom(
-        { daily: deps.daily, rides: deps.db },
+        { daily, rides: deps.db },
         userId,
         utcDay(Math.min(...times)),
         request.now,
       );
+      if (worked) await daily.setThroughSeq?.(userId, seq);
     } catch (e) {
       console.error(`daily fitness not updated: ${String(e)}`);
     }
@@ -671,7 +676,7 @@ export async function handleRideRecords(
       });
       if (row) await deps.blobs.remove([row.pointer]);
       await deps.results?.removeResult(userId, target).catch(() => undefined);
-      if (row) await refreshDays(row.startedAt);
+      if (row) await refreshDays(seq, row.startedAt);
       return { status: 200, body: { ok: true } };
     }
     if (request.method !== "PUT")
@@ -743,7 +748,7 @@ export async function handleRideRecords(
       deleted: false,
       pointer,
     });
-    await refreshDays(startedAt, held?.startedAt ?? startedAt);
+    await refreshDays(seq, startedAt, held?.startedAt ?? startedAt);
     const stored = resultOfLinesOrNone(id, startedAt, lines);
     await deps.results?.putResult(userId, stored).catch(() => undefined);
     const results = deps.results;
