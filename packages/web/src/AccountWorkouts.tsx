@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import {
   type ComponentProps,
   useEffect,
@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountFitness } from "./accountFitness.js";
 import {
   accountPlanLibrary,
@@ -21,7 +22,6 @@ import {
 } from "./accountWorkouts.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { hasRememberedSession, offlineTokenSource } from "./offlineSession.js";
-import { fetchAccountRideBests } from "./ridesSync.js";
 import { useWeaknessForWorkouts } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import type { WaitingRides } from "./waitingRides.js";
@@ -65,9 +65,10 @@ export function AccountWorkouts(
   );
   const account = useCachedSettings();
   const accountDays = useAccountFitness(token);
+  const client = useQueryClient();
   const loadRideBests = useMemo(
-    () => (token ? fetchAccountRideBests(token) : undefined),
-    [token],
+    () => (token ? rideBestsLoader(client, token) : undefined),
+    [client, token],
   );
   const weakest = useWeaknessForWorkouts({
     library: props.library,

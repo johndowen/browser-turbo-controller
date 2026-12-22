@@ -97,3 +97,52 @@ describe("1432 a Ride without a recording FTP", () => {
     ).toBe(true);
   });
 });
+
+describe("1700 a finished fill marks the shared answers out of date", () => {
+  it("1700-S1 the Fitness and Workouts screens read the shared loaders", async () => {
+    const { readFileSync } = await import("node:fs");
+    const fitness = readFileSync(
+      new URL("./AccountFitness.tsx", import.meta.url),
+      "utf8",
+    );
+    const workouts = readFileSync(
+      new URL("./AccountWorkouts.tsx", import.meta.url),
+      "utf8",
+    );
+    for (const src of [fitness, workouts])
+      for (const n of [
+        "fetchAccountRideBests",
+        "fetchAccountBests",
+        "fetchAccountBands",
+        "fetchAccountDurability",
+      ])
+        expect(src).not.toContain(n);
+    for (const n of [
+      "rideBestsLoader(",
+      "accountBestsLoader(",
+      "accountBandsLoader(",
+      "durabilityLoader(",
+    ])
+      expect(fitness).toContain(n);
+    expect(workouts).toContain("rideBestsLoader(");
+  });
+
+  it("1700-S2 marks the four answers out of date", async () => {
+    const { QueryClient } = await import("@tanstack/react-query");
+    const client = new QueryClient();
+    const keys = ["rideBests", "accountBests", "accountBands", "durability"];
+    for (const k of keys) client.setQueryData([k], []);
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal("fetch", async (url: unknown, init?: RequestInit) => {
+      const u = String(url);
+      const body = init?.method === "POST" ? { filled: 0 } : { incomplete: 1 };
+      expect(u).toContain("records-rides");
+      return new Response(JSON.stringify(body), { status: 200 });
+    });
+    useAccountFill(async () => "t", ["a"], client);
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    for (const k of keys)
+      expect(client.getQueryState([k])?.isInvalidated).toBe(true);
+  });
+});
