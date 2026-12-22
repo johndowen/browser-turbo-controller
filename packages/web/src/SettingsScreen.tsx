@@ -29,6 +29,7 @@ import {
   accountBackupRides,
 } from "./accountBackupRides.js";
 import type { AccountPlan } from "./accountPlans.js";
+import { accountSeasonPlan } from "./accountSettings.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
@@ -48,6 +49,8 @@ import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { SeasonPlanSettings, seasonPlanSave } from "./SeasonPlanSettings.js";
+import { todayText } from "./SetupFlow.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
 import {
@@ -498,6 +501,13 @@ export function SettingsScreen({
               <div className="form-actions">
                 <Button onClick={onRunSetup}>Run setup again</Button>
               </div>
+            </Section>
+            <Section title="Season plan">
+              <SeasonPlanSettings
+                plan={accountSeasonPlan(accountRider?.values ?? {})}
+                today={todayText()}
+                onSave={seasonPlanSave(accountRider)}
+              />
             </Section>
             <Section title="Appearance">
               <fieldset className="settings__choices">

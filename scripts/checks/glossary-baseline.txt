@@ -28,3 +28,6 @@ packages/web/src/SeasonPlanCard.tsx | plan | Check the plan: a Fitness from 1 to
 packages/web/src/SeasonPlanCard.tsx | goal | Check the plan: a Fitness from 1 to 200, and a goal needs its name and dates.
 packages/web/src/SeasonPlanCard.tsx | goal | A goal (optional)
 packages/web/src/SeasonPlanCard.tsx | goal | No goal
+packages/web/src/SeasonPlanSettings.tsx | plan | No season plan yet.
+packages/web/src/SeasonPlanSettings.tsx | plan | Change plan
+packages/web/src/SettingsScreen.tsx | plan | Season plan

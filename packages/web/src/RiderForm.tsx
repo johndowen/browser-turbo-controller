@@ -24,6 +24,9 @@ export interface AccountRider {
   readonly values: Partial<Record<string, unknown>> | undefined;
   readonly saveNote: string | null;
   readonly onSave: (key: SettingKey, value: unknown) => void;
+  readonly onSaveAsync?:
+    | ((key: SettingKey, value: unknown) => Promise<void>)
+    | undefined;
 }
 
 const isSettingKey = (k: string): k is SettingKey =>
