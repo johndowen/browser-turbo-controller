@@ -486,3 +486,178 @@ test("1643-S1 days after a named day include stored days not newly worked out", 
   assert.equal(days.find((d) => d.date === "2026-12-20")?.load, 50);
   assert.equal(rowsRead, 3);
 });
+
+interface Day {
+  date: string;
+  fitness: number;
+  fatigue: number;
+  form: number;
+}
+const formWorld = async () => {
+  const { handleFitness, recomputeFrom } = await import("./dailyFitness.js");
+  const { fitnessSeries } = await import("@turbo/core");
+  const mk = (id: string, day: string, load: number) => ({
+    id,
+    startedAt: Date.parse(`${day}T10:00:00Z`),
+    durationSeconds: 3600,
+    load,
+    source: "app",
+    name: id,
+    version: 1,
+    deleted: false,
+    pointer: id,
+  });
+  const held = [mk("a", "2026-09-05", 80)];
+  let stored: DailyFitnessRow[] = [];
+  const noRanges: number[] = [];
+  const calls = { listRecords: 0, replaceFrom: 0, listRange: noRanges };
+  const daily: DailyFitnessDb = {
+    range: async (_u, from, to) =>
+      stored.filter((x) => x.day >= from && x.day <= to),
+    before: async (_u, day) => stored.filter((x) => x.day < day).pop() ?? null,
+    count: async () => stored.length,
+    replaceFrom: async (_u, from, rows) => {
+      calls.replaceFrom++;
+      stored = [...stored.filter((x) => x.day < from), ...rows];
+    },
+  };
+  const rideDb: Rides = {
+    listRecords: async () => {
+      calls.listRecords++;
+      return held;
+    },
+    listRange: async (_u: string, from: number) => {
+      calls.listRange.push(from);
+      return held.filter((r) => r.startedAt >= from);
+    },
+    getRecord: async () => null,
+    putRecord: async () => {},
+  };
+  const settings: import("./settingRecords.js").SettingRecordsDb = {
+    list: async () => [
+      {
+        key: "startingForm",
+        value: JSON.stringify({
+          fitness: 60,
+          fatigue: 50,
+          asOf: "2026-09-01",
+        }),
+        at: 0,
+      },
+    ],
+    put: async () => {},
+  };
+  const ask = async (since: string | undefined, now: string) => {
+    calls.listRecords = 0;
+    calls.replaceFrom = 0;
+    calls.listRange = [];
+    const reply = await handleFitness(
+      {
+        method: "GET",
+        authorization: "Bearer a",
+        query: since === undefined ? {} : { since },
+        now: Date.parse(now),
+      },
+      { auth, rides: rideDb, daily, settings },
+    );
+    const parsed: { days: Day[] } = JSON.parse(JSON.stringify(reply.body));
+    return {
+      status: reply.status,
+      days: parsed.days,
+      calls: { ...calls, listRange: [...calls.listRange] },
+    };
+  };
+  return {
+    ask,
+    held,
+    mk,
+    fitnessSeries,
+    rewrite: () =>
+      recomputeFrom(
+        { daily, rides: rideDb },
+        "u1",
+        "2026-09-01",
+        Date.parse("2026-09-10T12:00:00Z"),
+      ),
+  };
+};
+const NOON10 = "2026-09-10T12:00:00Z";
+const close = (a: number | undefined, b: number | undefined) =>
+  assert.ok(
+    a !== undefined && b !== undefined && Math.abs(a - b) < 1e-9,
+    `${a} vs ${b}`,
+  );
+
+test("1667-S1 a Rider told about today with a starting Fitness gets no days and reads no Rides", async () => {
+  const w = await formWorld();
+  await w.ask(undefined, NOON10);
+  const r = await w.ask("2026-09-10", NOON10);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.days, []);
+  assert.equal(r.calls.listRecords, 0);
+  assert.equal(r.calls.replaceFrom, 0);
+});
+
+test("1667-S2 the one day after the named day comes from the stored days with a starting Fitness", async () => {
+  const w = await formWorld();
+  const first = await w.ask(undefined, NOON10);
+  const r = await w.ask("2026-09-09", NOON10);
+  assert.equal(r.days.length, 1);
+  assert.equal(r.days[0]?.date, "2026-09-10");
+  const f = first.days.find((d) => d.date === "2026-09-10");
+  close(r.days[0]?.fitness, f?.fitness);
+  close(r.days[0]?.fatigue, f?.fatigue);
+  close(r.days[0]?.form, f?.form);
+  assert.equal(r.calls.listRecords, 0);
+  assert.equal(r.calls.replaceFrom, 0);
+});
+
+test("1667-S3 a newer Ride is worked out from the newest stored day with a starting Fitness", async () => {
+  const w = await formWorld();
+  await w.ask(undefined, NOON10);
+  w.held.push(w.mk("b", "2026-09-11", 40));
+  const r = await w.ask("2026-09-10", "2026-09-11T12:00:00Z");
+  assert.equal(r.calls.listRecords, 0);
+  assert.equal(r.calls.replaceFrom, 1);
+  assert.deepEqual(r.calls.listRange, [Date.parse("2026-09-11T00:00:00Z")]);
+  assert.equal(r.days.length, 1);
+  assert.equal(r.days[0]?.date, "2026-09-11");
+  const want = w
+    .fitnessSeries({
+      loads: new Map([
+        ["2026-09-05", 80],
+        ["2026-09-11", 40],
+      ]),
+      start: { date: "2026-09-01", fitness: 60, fatigue: 50 },
+      finalDay: "2026-09-11",
+    })
+    .pop();
+  close(r.days[0]?.fitness, want?.fitness);
+  close(r.days[0]?.fatigue, want?.fatigue);
+});
+
+test("1667-S4 days rewritten without the starting Fitness are worked out again once", async () => {
+  const w = await formWorld();
+  await w.ask(undefined, NOON10);
+  w.held.push(w.mk("c", "2026-09-01", 30));
+  await w.rewrite();
+  const r = await w.ask("2026-09-09", NOON10);
+  assert.equal(r.calls.listRecords, 1);
+  assert.equal(r.days.length, 1);
+  assert.equal(r.days[0]?.date, "2026-09-10");
+  const want = w
+    .fitnessSeries({
+      loads: new Map([
+        ["2026-09-01", 30],
+        ["2026-09-05", 80],
+      ]),
+      start: { date: "2026-09-01", fitness: 60, fatigue: 50 },
+      finalDay: "2026-09-10",
+    })
+    .pop();
+  close(r.days[0]?.fitness, want?.fitness);
+  close(r.days[0]?.fatigue, want?.fatigue);
+  const again = await w.ask("2026-09-09", NOON10);
+  assert.equal(again.calls.listRecords, 0);
+  assert.equal(again.calls.replaceFrom, 0);
+});
