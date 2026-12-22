@@ -2,6 +2,7 @@ import type { RideSummary } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { createAnswerClient, refreshAnswers } from "./accountAnswers.js";
 import * as fitness from "./accountFitness.js";
+import { saveSettingOptions } from "./accountSettings.js";
 
 const now = () => new Date(2026, 11, 22, 12).getTime();
 const ride = (id: string, day: string) => ({
@@ -103,5 +104,27 @@ describe("1663 fitnessRidesQuery", () => {
       r.urls[0]?.startsWith("/api/calendar?from=2026-12-05&to=2026-12-22&tz="),
     ).toBe(true);
     expect(r.ids).toEqual(["B"]);
+  });
+  it("1669-S1 changing the starting Fitness asks the Fitness days again but keeps the Rides list", async () => {
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async (u) => {
+      urls.push(String(u));
+      return new Response(JSON.stringify({ rides: [] }));
+    };
+    const client = createAnswerClient(async () => "tok", fetcher);
+    client.setQueryData(["fitnessRides"], summaries());
+    await saveSettingOptions(client, fetcher, "tok").onSuccess(undefined, {
+      key: "startingForm",
+      value: { fitness: 60, fatigue: 50, asOf: "2026-12-01" },
+    });
+    expect(fitness.fullNext.has(client)).toBe(true);
+    urls.length = 0;
+    await fitness
+      .fitnessRidesQuery(client, async () => "tok", fetcher, now)
+      .queryFn();
+    expect(urls).toHaveLength(1);
+    expect(
+      urls[0]?.startsWith("/api/calendar?from=2026-12-20&to=2026-12-22&tz="),
+    ).toBe(true);
   });
 });
