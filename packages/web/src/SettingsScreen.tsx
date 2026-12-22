@@ -22,6 +22,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
+import { storedIndexLoader, storedRideLoader } from "./accountAnswers.js";
 import { readAccountData, restoreAccountPlans } from "./accountBackup.js";
 import {
   type AccountBackupRides,
@@ -46,7 +47,6 @@ import { ImportFit } from "./ImportFit.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
-import { fetchStoredIndex, fetchStoredRide } from "./ridesSync.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -323,7 +323,7 @@ export function SettingsScreen({
         preparing: [],
       };
       if (token) {
-        const index = await fetchStoredIndex(token)().catch(() => null);
+        const index = await storedIndexLoader(queryClient, async () => token)();
         if (!index) {
           setBackup({
             text: "The account's Rides could not be read, so no backup was saved.",
@@ -333,7 +333,12 @@ export function SettingsScreen({
         }
         rides = await accountBackupRides({
           index,
-          read: fetchStoredRide(async () => token),
+          read: storedRideLoader(
+            queryClient,
+            async () => token,
+            undefined,
+            false,
+          ),
         });
       }
       const { unnamed, preparing } = rides;
@@ -407,7 +412,7 @@ export function SettingsScreen({
     try {
       let accountIds: readonly string[] = [];
       if (token) {
-        const index = await fetchStoredIndex(token)().catch(() => null);
+        const index = await storedIndexLoader(queryClient, async () => token)();
         if (!index) {
           setBackup({
             text: "The account's Rides could not be read, so nothing was restored.",

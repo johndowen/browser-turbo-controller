@@ -13,7 +13,9 @@ import {
   fetchAccountRide,
   fetchAccountRideBests,
   fetchIncompleteCount,
+  fetchStoredIndex,
   fetchStoredRide,
+  type StoredIndex,
 } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
@@ -156,8 +158,10 @@ export const storedRideLoader =
     client: QueryClient,
     token: AnswerToken,
     fetcher: typeof fetch = (...args) => fetch(...args),
+    keep = true,
   ) =>
   async (id: string): Promise<string[] | null> => {
+    const held = client.getQueryData(["storedRide", id]) !== undefined;
     try {
       return await client.fetchQuery({
         queryKey: ["storedRide", id],
@@ -166,6 +170,34 @@ export const storedRideLoader =
           const lines = await fetchStoredRide(token, fetcher)(id);
           if (lines === null) throw new Error("no stored ride");
           return lines;
+        },
+      });
+    } catch {
+      return null;
+    } finally {
+      if (!keep && !held) {
+        client.removeQueries({ queryKey: ["storedRide", id], exact: true });
+      }
+    }
+  };
+
+export const storedIndexLoader =
+  (
+    client: QueryClient,
+    token: AnswerToken,
+    fetcher: typeof fetch = (...args) => fetch(...args),
+  ) =>
+  async (): Promise<StoredIndex | null> => {
+    try {
+      return await client.fetchQuery({
+        queryKey: ["storedIndex"],
+        staleTime: 0,
+        queryFn: async () => {
+          const t = await token();
+          if (!t) throw new Error("no token");
+          const index = await fetchStoredIndex(t, fetcher)();
+          if (index === null) throw new Error("no stored index");
+          return index;
         },
       });
     } catch {
