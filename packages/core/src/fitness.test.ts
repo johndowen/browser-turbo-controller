@@ -314,8 +314,6 @@ describe("Fitness and Fatigue match the Starting form on its date", () => {
         load,
       ]),
     );
-  const dayBefore = (s: ReturnType<typeof fitnessSeries>, date: string) =>
-    s[s.findIndex((d) => d.date === date) - 1];
 
   it("reads Fitness 73 and Fatigue 70 on the Starting form's date after 42 days of Rides, and later Rides continue from there", () => {
     const loads = { ...steady(42), "2026-10-13": 100 };
@@ -326,8 +324,8 @@ describe("Fitness and Fatigue match the Starting form on its date", () => {
     });
     const day = s.find((d) => d.date === "2026-10-12");
     expect(day?.form).toBeCloseTo(3, 8);
-    expect(dayBefore(s, "2026-10-12")?.fitness).toBeCloseTo(73, 8);
-    expect(dayBefore(s, "2026-10-12")?.fatigue).toBeCloseTo(70, 8);
+    expect(day?.fitness).toBeCloseTo(73 * kf + 60 * (1 - kf), 8);
+    expect(day?.fatigue).toBeCloseTo(70 * kt + 60 * (1 - kt), 8);
     const next = s.find((d) => d.date === "2026-10-13");
     expect(next?.fitness).toBeCloseTo(
       (day?.fitness ?? 0) * kf + 100 * (1 - kf),
@@ -364,9 +362,11 @@ describe("Fitness and Fatigue match the Starting form on its date", () => {
       start: { date: "2026-09-25", fitness: 60, fatigue: 65 },
       finalDay: "2026-09-30",
     });
-    expect(dayBefore(a, "2026-09-20")?.fitness).toBeCloseTo(50, 8);
-    expect(dayBefore(b, "2026-09-25")?.fitness).toBeCloseTo(60, 8);
-    expect(dayBefore(b, "2026-09-25")?.fatigue).toBeCloseTo(65, 8);
+    const onA = a.find((d) => d.date === "2026-09-20");
+    const onB = b.find((d) => d.date === "2026-09-25");
+    expect(onA?.form).toBeCloseTo(-5, 8);
+    expect(onB?.form).toBeCloseTo(-5, 8);
+    expect(onB?.fitness).toBeCloseTo(60 * kf + 60 * (1 - kf), 8);
     expect(a.at(-1)?.fitness).not.toBeCloseTo(b.at(-1)?.fitness ?? 0, 3);
   });
 
@@ -412,5 +412,33 @@ describe("forecastWindow", () => {
   });
   it("leaves the ridden-only ranges alone for next month", () => {
     expect(fitnessWindow(ridden, "next month")).toHaveLength(ridden.length);
+  });
+});
+
+describe("1713 days before the starting Fitness come from Rides only", () => {
+  const loads = { "2026-11-08": 100 };
+  const start = { date: "2026-12-20", fitness: 67, fatigue: 57 };
+  it("1713-S1 days before the start equal the series without a start", () => {
+    const withStart = fitnessSeries({ loads, start, finalDay: "2026-12-21" });
+    const plain = fitnessSeries({ loads, finalDay: "2026-12-19" });
+    expect(plain).toHaveLength(42);
+    const before = withStart.filter((d) => d.date < "2026-12-20");
+    expect(before).toEqual(plain);
+    expect(
+      withStart.find((d) => d.date === "2026-12-08")?.fatigue ?? Infinity,
+    ).toBeLessThan(300);
+  });
+  it("1713-S2 the start day holds the given values", () => {
+    const s = fitnessSeries({ loads, start, finalDay: "2026-12-21" });
+    const plain = fitnessSeries({ loads, finalDay: "2026-12-19" });
+    expect(s.find((x) => x.date === "2026-12-19")).toEqual(plain.at(-1));
+    const d = s.find((x) => x.date === "2026-12-20");
+    expect(d?.form).toBeCloseTo(10, 8);
+    expect(d?.fitness).toBeCloseTo(67 * Math.exp(-1 / 42), 8);
+    expect(d?.fatigue).toBeCloseTo(57 * Math.exp(-1 / 7), 8);
+    expect(s.find((x) => x.date === "2026-12-21")?.fitness).toBeCloseTo(
+      67 * Math.exp(-2 / 42),
+      8,
+    );
   });
 });
