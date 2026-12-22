@@ -119,9 +119,7 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       .map((e) => e.id)
       .reverse();
     for (const id of ids) {
-      try {
-        await send(id);
-      } catch {}
+      await send(id);
     }
     return (await options.queue.load(RIDE_SEND_QUEUE_KEY)).length;
   };
