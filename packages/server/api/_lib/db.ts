@@ -447,6 +447,9 @@ export const neonRideResultsDb = (
     const samplesKey = "samples";
     const withEfforts = parts?.drift === "efforts";
     const withDrift = parts?.drift !== false && !withEfforts;
+    const keepBests = parts?.only === undefined || parts.only === "bests";
+    const keepPower = parts?.only === undefined || parts.only === "bands";
+    const keepHeart = parts?.only === undefined;
     const rows = only
       ? await sql`
         select ride_id, started_at, outdoor, has_power, bests,
@@ -465,7 +468,8 @@ export const neonRideResultsDb = (
           lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`
         : await sql`
-        select ride_id, started_at, outdoor, has_power, bests,
+        select ride_id, started_at, outdoor, has_power,
+          case when ${keepBests} then bests end as bests,
           case when ${withEfforts} then jsonb_build_object(
             'ftp', drift->'ftp',
             'efforts', drift->'efforts',
@@ -477,7 +481,8 @@ export const neonRideResultsDb = (
                 then '[]'::jsonb
               else coalesce(drift->${samplesKey}::text, '[]'::jsonb) end)
           end as drift,
-          power_bands, heart_rate_bands,
+          case when ${keepPower} then power_bands end as power_bands,
+          case when ${keepHeart} then heart_rate_bands end as heart_rate_bands,
           lines is not null as complete,
           lines = '[]'::jsonb as no_recording
         from rider_ride_results where user_id = ${userId}`;
