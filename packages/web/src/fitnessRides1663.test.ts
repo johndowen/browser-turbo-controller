@@ -306,46 +306,45 @@ describe("1711 one cache for opened Rides", () => {
     };
     return { state, fetcher };
   };
-  const loaders = {
-    storedRideLoader: answers.storedRideLoader,
-    accountRideLoader: answers.accountRideLoader,
-  };
-  const loaderOf = (name: keyof typeof loaders) => loaders[name];
   const run = async (
-    name: keyof typeof loaders,
+    makeLoader:
+      | typeof answers.storedRideLoader
+      | typeof answers.accountRideLoader,
     id: string,
     status: number,
     body: unknown,
   ) => {
     const { state, fetcher } = reply(status, body);
     const client = createAnswerClient(async () => "t", fetcher);
-    const load = loaderOf(name)?.(client, async () => "t", fetcher);
-    const out = [await load?.(id), await load?.(id)];
+    const load = makeLoader(client, async () => "t", fetcher);
+    const out = [await load(id), await load(id)];
     return { out, calls: state.calls, client };
   };
 
   it("1711-S1 a stored Ride is fetched once and a failure is not kept", async () => {
-    const ok = await run("storedRideLoader", "s", 200, { lines: ["a", "b"] });
+    const ok = await run(answers.storedRideLoader, "s", 200, {
+      lines: ["a", "b"],
+    });
     expect(ok.out).toEqual([
       ["a", "b"],
       ["a", "b"],
     ]);
     expect(ok.calls).toBe(1);
     expect(ok.client.getQueryData(["storedRide", "s"])).toEqual(["a", "b"]);
-    const bad = await run("storedRideLoader", "s", 500, {});
+    const bad = await run(answers.storedRideLoader, "s", 500, {});
     expect(bad.out).toEqual([null, null]);
     expect(bad.calls).toBe(2);
   });
 
   it("1711-S2 an account Ride is fetched once and a miss is not kept", async () => {
     const found = { kind: "found", analysis: { id: "r" }, hasPower: true };
-    const ok = await run("accountRideLoader", "r", 200, {
+    const ok = await run(answers.accountRideLoader, "r", 200, {
       analysis: { id: "r" },
       hasPower: true,
     });
     expect(ok.out).toEqual([found, found]);
     expect(ok.calls).toBe(1);
-    const bad = await run("accountRideLoader", "r", 404, {});
+    const bad = await run(answers.accountRideLoader, "r", 404, {});
     expect(bad.out).toEqual([{ kind: "missing" }, { kind: "missing" }]);
     expect(bad.calls).toBe(2);
   });
