@@ -58,6 +58,7 @@ export interface RideResultStatus {
 export interface RideResultParts {
   readonly samples?: boolean;
   readonly drift?: boolean | "efforts";
+  readonly only?: "bests" | "bands" | "durability";
 }
 export interface RideResultsDb {
   listResults(userId: string, parts?: RideResultParts): Promise<RideResult[]>;
@@ -75,6 +76,8 @@ export interface RideResultsDb {
 }
 
 const LIGHT: RideResultParts = { samples: false, drift: false };
+const BESTS_ONLY: RideResultParts = { ...LIGHT, only: "bests" };
+const BANDS_ONLY: RideResultParts = { ...LIGHT, only: "bands" };
 const BAND_WATTS = 5;
 const BAND_BPM = 5;
 
@@ -182,7 +185,7 @@ export async function accountBests(
   userId: string,
   range: { from?: number; to?: number },
 ): Promise<AccountBests> {
-  const inRange = (await db.listResults(userId, LIGHT)).filter(
+  const inRange = (await db.listResults(userId, BESTS_ONLY)).filter(
     (r) =>
       (range.from === undefined || r.startedAt >= range.from) &&
       (range.to === undefined || r.startedAt <= range.to),
@@ -206,7 +209,7 @@ export async function accountRideBests(
   userId: string,
 ): Promise<{ rides: RideBests[] }> {
   return {
-    rides: (await db.listResults(userId, LIGHT)).map((r) => ({
+    rides: (await db.listResults(userId, BESTS_ONLY)).map((r) => ({
       id: r.id,
       startedAt: r.startedAt,
       bests: r.hasPower ? r.bests : r.bests.map(() => null),
@@ -227,7 +230,7 @@ export async function accountBands(
   userId: string,
 ): Promise<{ rides: AccountBandRide[] }> {
   return {
-    rides: (await db.listResults(userId, LIGHT)).map((r) => ({
+    rides: (await db.listResults(userId, BANDS_ONLY)).map((r) => ({
       id: r.id,
       startedAt: r.startedAt,
       hasPower: r.hasPower,
@@ -319,6 +322,7 @@ export async function accountDurability(
   const all = await db.listResults(userId, {
     samples: false,
     drift: "efforts",
+    only: "durability",
   });
   return {
     rides: all
