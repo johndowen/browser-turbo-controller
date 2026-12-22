@@ -2,6 +2,7 @@
   "steps": [
     { "click": "Settings" },
     { "click": { "css": "summary:has(h3:text-is('Season plan'))" } },
+    { "click": "Plan your season" },
     { "shot": "season-plan-one-goal" },
     { "click": "Add another goal" },
     { "shot": "season-plan-two-goals" }
