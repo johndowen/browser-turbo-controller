@@ -14,7 +14,6 @@ import {
   isOutdoorRideId,
   listRides,
   localDay,
-  outdoorRideId,
   type RecordsRideClient,
   RIDE_UPLOAD_TIMES_KEY,
   RIDE_UPLOADS_KEY,
@@ -296,26 +295,9 @@ export function startRidesSync(
     if (savedFrom === undefined || savedFrom === null || day < savedFrom)
       savedFrom = day;
   };
-  const localId = (ride: RideUpload): string => {
-    const outdoor = readOutdoorRide([...ride.lines]);
-    return outdoor ? outdoorRideId(outdoor) : ride.id;
-  };
   const screens: RideFileStore = {
     ids: () => files.ids(),
-    async read(id) {
-      const lines = await files.read(toLocal.get(id) ?? id);
-      if (lines.length > 0) return lines;
-      const held = (await rides.list()).find((r) => localId(r) === id);
-      if (!held) return lines;
-      const full = held.lines.length > 0 ? held : await rides.open(held.id);
-      if (!full) return lines;
-      const outdoor = readOutdoorRide([...full.lines]);
-      const local = outdoor ? outdoorRideId(outdoor) : full.id;
-      const file = files.file(local);
-      for (const line of full.lines) file.append(line);
-      toLocal.set(full.id, local);
-      return [...full.lines];
-    },
+    read: (id) => files.read(toLocal.get(id) ?? id),
     file(id, lines) {
       const file = files.file(id, lines);
       return {
@@ -365,14 +347,6 @@ export function startRidesSync(
       const after = new Set((await rides.list()).map((r) => r.id));
       for (const wire of confirmed)
         if (!after.has(wire)) files.file(toLocal.get(wire) ?? wire).clear();
-      for (const ride of await rides.list()) {
-        if (wires.includes(ride.id) || ride.lines.length === 0) continue;
-        const outdoor = readOutdoorRide([...ride.lines]);
-        const id = outdoor ? outdoorRideId(outdoor) : ride.id;
-        if ((await files.ids()).includes(id)) continue;
-        const file = files.file(id);
-        for (const line of ride.lines) file.append(line);
-      }
       failures = waiting > 0 ? failures + 1 : 0;
       await notifyHeld();
       return waiting === 0;

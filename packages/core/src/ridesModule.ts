@@ -12,6 +12,7 @@ import {
   type FileImport,
   type FitFile,
   isOutdoorRideId,
+  readOutdoorRide,
 } from "./outdoorStore.js";
 import {
   type RecordsRideClient,
@@ -21,6 +22,23 @@ import {
 import { importedServerId, type RideFileStore } from "./ridefile.js";
 import { rideServerAdapter } from "./rideServerAdapter.js";
 import type { RideServer, RideUpload } from "./rideSync.js";
+
+const hasFinishLine = (lines: readonly string[]): boolean => {
+  if (readOutdoorRide([...lines]) !== null) return true;
+  return lines.some((line) => {
+    try {
+      const parsed: unknown = JSON.parse(line);
+      return (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "type" in parsed &&
+        parsed.type === "finish"
+      );
+    } catch {
+      return false;
+    }
+  });
+};
 
 export interface RidesModuleOptions {
   readonly files: RideFileStore;
@@ -327,6 +345,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       for (const id of await options.files.ids()) {
         const lines = await options.files.read(id);
         if (lines.length === 0 || uploaded.get(id) === lines.length) continue;
+        if (!hasFinishLine(lines)) continue;
         if (refusals.has(id)) {
           waiting.delete(id);
           continue;
