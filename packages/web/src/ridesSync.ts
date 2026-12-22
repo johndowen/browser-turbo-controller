@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   type ActivitySource,
   type Analysis,
+  createRideOutbox,
   createRidesModule,
   type DateRange,
   type DeviceStore,
@@ -229,6 +230,11 @@ export function startRidesSync(
     upload: (ride) => active().upload(ride),
     remove: (id) => active().remove(id),
   };
+  const outbox = createRideOutbox({
+    files: view,
+    queue: options.device.outbox,
+    client,
+  });
   const held = new Map<string, Promise<readonly RideUpload[]>>();
   const device: DeviceStore<RideUpload> = {
     ...options.device,
@@ -320,6 +326,7 @@ export function startRidesSync(
             .then((lines) => noteEarliestDay(id, lines))
             .catch(() => {});
           void dayKnown
+            .then(() => outbox.send(wireId(id)))
             .then(() => rides.finish(wireId(id)))
             .then(() => notifyHeld())
             .then(() => trigger())

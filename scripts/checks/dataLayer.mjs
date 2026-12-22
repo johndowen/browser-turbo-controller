@@ -2,6 +2,7 @@ import { stripComments } from "@johndowen/software-factory/checks/comments";
 
 export const DATA_LAYER = [
   "packages/core/src/ridesModule.ts",
+  "packages/core/src/rideOutbox.ts",
   "packages/core/src/recordsRideAdapter.ts",
   "packages/core/src/rideServerAdapter.ts",
   "packages/core/src/index.ts",
