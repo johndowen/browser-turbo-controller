@@ -1,4 +1,5 @@
 import { focusManager, QueryClient } from "@tanstack/react-query";
+import type { RideBests } from "@turbo/core";
 import { ANSWER_MAX_AGE } from "./accountCache.js";
 import {
   fitnessQuery,
@@ -8,6 +9,7 @@ import {
   ridesFromDayNext,
   ridesFullNext,
 } from "./accountFitness.js";
+import { fetchAccountRideBests } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
 
@@ -29,6 +31,24 @@ export function createAnswerClient(
   return client;
 }
 
+export const rideBestsLoader =
+  (client: QueryClient, token: AnswerToken, fetcher: typeof fetch = fetch) =>
+  async (): Promise<readonly RideBests[] | null> => {
+    try {
+      return await client.fetchQuery({
+        queryKey: ["rideBests"],
+        staleTime: Infinity,
+        queryFn: async () => {
+          const rides = await fetchAccountRideBests(token, fetcher)();
+          if (rides === null) throw new Error("no ride bests");
+          return rides;
+        },
+      });
+    } catch {
+      return null;
+    }
+  };
+
 export function refreshAnswers(
   client: QueryClient,
   fromDay?: string | null,
@@ -45,6 +65,11 @@ export function refreshAnswers(
   }
   void client.invalidateQueries({ queryKey: ["calendar"] });
   void client.invalidateQueries({ queryKey: ["fitnessRides"] });
+  if (fromDay !== null)
+    void client.invalidateQueries({
+      queryKey: ["rideBests"],
+      refetchType: "none",
+    });
   void refreshFitness(client);
 }
 

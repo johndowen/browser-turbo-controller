@@ -1,6 +1,12 @@
+import { hydrate, type QueryClient } from "@tanstack/react-query";
 import type { RideSummary } from "@turbo/core";
 import { describe, expect, it } from "vitest";
-import { createAnswerClient, refreshAnswers } from "./accountAnswers.js";
+import {
+  createAnswerClient,
+  refreshAnswers,
+  rideBestsLoader,
+} from "./accountAnswers.js";
+import { persistedAnswers } from "./accountCache.js";
 import * as fitness from "./accountFitness.js";
 
 const now = () => new Date(2026, 11, 22, 12).getTime();
@@ -103,5 +109,61 @@ describe("1663 fitnessRidesQuery", () => {
       r.urls[0]?.startsWith("/api/calendar?from=2026-12-05&to=2026-12-22&tz="),
     ).toBe(true);
     expect(r.ids).toEqual(["B"]);
+  });
+});
+
+describe("1693 Ride bests are one cached answer", () => {
+  const token = async () => "t";
+  const R1 = { id: "R1" };
+  const R2 = { id: "R2" };
+  const setup = (status = 200) => {
+    const state = { calls: 0, rides: [R1] as unknown[] };
+    const fetcher: typeof fetch = async () => {
+      state.calls += 1;
+      return new Response(JSON.stringify({ rides: state.rides }), { status });
+    };
+    const client = createAnswerClient(token, fetcher);
+    return { state, fetcher, client };
+  };
+  const call = (client: QueryClient, fetcher: typeof fetch) =>
+    rideBestsLoader(client, token, fetcher)();
+
+  it("1693-S1 three loader calls fetch once", async () => {
+    const { state, fetcher, client } = setup();
+    const out = [];
+    for (let i = 0; i < 3; i++) out.push(await call(client, fetcher));
+    expect(out).toEqual([[R1], [R1], [R1]]);
+    expect(state.calls).toBe(1);
+  });
+
+  it("1693-S2 refreshing asks again, a quiet first sync does not", async () => {
+    const a = setup();
+    await call(a.client, a.fetcher);
+    refreshAnswers(a.client, "2026-12-20");
+    a.state.rides = [R2];
+    expect(await call(a.client, a.fetcher)).toEqual([R2]);
+    expect(a.state.calls).toBe(2);
+    const b = setup();
+    await call(b.client, b.fetcher);
+    refreshAnswers(b.client, null);
+    expect(await call(b.client, b.fetcher)).toEqual([R1]);
+    expect(b.state.calls).toBe(1);
+  });
+
+  it("1693-S3 a hydrated client does not ask again", async () => {
+    const a = setup();
+    await call(a.client, a.fetcher);
+    const second = createAnswerClient(token, a.fetcher);
+    hydrate(second, persistedAnswers(a.client).clientState);
+    expect(await call(second, a.fetcher)).toEqual([R1]);
+    expect(a.state.calls).toBe(1);
+  });
+
+  it("1693-S4 a failed answer is never kept", async () => {
+    const a = setup(500);
+    const first = await call(a.client, a.fetcher);
+    const second = await call(a.client, a.fetcher);
+    expect([first, second]).toEqual([null, null]);
+    expect(a.state.calls).toBe(2);
   });
 });
