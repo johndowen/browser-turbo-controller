@@ -195,6 +195,25 @@ export async function fillOnFirstUse(
   return recomputeFrom(deps, userId, "0000-01-01", now);
 }
 
+async function storedFromForm(
+  daily: DailyFitnessDb,
+  userId: string,
+  form: StartingValues,
+): Promise<boolean> {
+  const [row] = await daily.range(userId, form.asOf, form.asOf);
+  if (!row) return false;
+  const expected = fitnessSeries({
+    loads: new Map([[form.asOf, row.load]]),
+    start: { date: form.asOf, fitness: form.fitness, fatigue: form.fatigue },
+    finalDay: form.asOf,
+  }).pop();
+  return (
+    !!expected &&
+    Math.abs(expected.fitness - row.fitness) < 1e-9 &&
+    Math.abs(expected.fatigue - row.fatigue) < 1e-9
+  );
+}
+
 const refused = { status: 401, body: { error: "Sign in required." } };
 
 const min = (a: string, b: string) => (a < b ? a : b);
@@ -231,7 +250,13 @@ export async function handleFitness(
   const to = request.query.to ?? "9999-12-31";
   if (!DATE.test(from) || !DATE.test(to))
     return { status: 400, body: { error: "Bad date range." } };
-  const form = await readStartingForm(identity.userId, deps);
+  const savedForm = await readStartingForm(identity.userId, deps);
+  const form =
+    savedForm &&
+    since !== undefined &&
+    (await storedFromForm(deps.daily, identity.userId, savedForm))
+      ? null
+      : savedForm;
   const caughtUp = since !== undefined && !form && since >= utcDay(request.now);
   const written = caughtUp
     ? null
