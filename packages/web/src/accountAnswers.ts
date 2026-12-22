@@ -5,6 +5,8 @@ import {
   fromDayNext,
   fullNext,
   refreshFitness,
+  ridesFromDayNext,
+  ridesFullNext,
 } from "./accountFitness.js";
 
 const ANSWER_STALE_MS = 60_000;
@@ -31,10 +33,18 @@ export function refreshAnswers(
   client: QueryClient,
   fromDay?: string | null,
 ): void {
-  if (fromDay === undefined) fullNext.add(client);
-  else if (fromDay === null) fromDayNext.delete(client);
-  else fromDayNext.set(client, fromDay);
+  if (fromDay === undefined) {
+    fullNext.add(client);
+    ridesFullNext.add(client);
+  } else if (fromDay === null) {
+    fromDayNext.delete(client);
+    ridesFromDayNext.delete(client);
+  } else {
+    fromDayNext.set(client, fromDay);
+    ridesFromDayNext.set(client, fromDay);
+  }
   void client.invalidateQueries({ queryKey: ["calendar"] });
+  void client.invalidateQueries({ queryKey: ["fitnessRides"] });
   void refreshFitness(client);
 }
 
