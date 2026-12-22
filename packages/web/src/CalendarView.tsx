@@ -44,7 +44,6 @@ import "./calendar.css";
 import type { RideSyncState, SeasonPlan } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
-import { type PlanAsk, SeasonPlanAsk } from "./SeasonPlanAsk.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
@@ -76,10 +75,8 @@ export function CalendarView({
   accountWorkouts,
   accountFitness,
   seasonPlan,
-  saveSeasonPlan,
 }: {
   seasonPlan?: SeasonPlan | null | undefined;
-  saveSeasonPlan?: ((plan: SeasonPlan) => Promise<void>) | undefined;
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
   waiting: WaitingRides;
@@ -105,7 +102,6 @@ export function CalendarView({
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   offlineNote?: string | null | undefined;
 }) {
-  const [planAsk, setPlanAsk] = useState<PlanAsk>("open");
   const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
   );
@@ -314,14 +310,6 @@ export function CalendarView({
                 setPlanDate(null);
                 setPlanKey((k) => k + 1);
               }}
-            />
-          ) : null}
-          {seasonPlan === null && saveSeasonPlan ? (
-            <SeasonPlanAsk
-              ask={planAsk}
-              onAsk={() => setPlanAsk("reopened")}
-              onDismiss={() => setPlanAsk("dismissed")}
-              onSave={saveSeasonPlan}
             />
           ) : null}
           {rides ? (
