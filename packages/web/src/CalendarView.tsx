@@ -31,10 +31,11 @@ import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
-import { AnalysisView, RideHistory, syncChipText } from "./RideHistory.js";
+import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
+import { SyncDot } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -111,6 +112,17 @@ export function CalendarView({
   const isWaiting = (id: string) =>
     (waitingIds?.has(id) === true || waitingIds?.has(wire(id)) === true) &&
     !accountIds.has(wire(id));
+  const syncStateOf = (id: string): RideSyncState | null => {
+    const known = syncStates?.get(id);
+    if (known) return known;
+    if (isWaiting(id)) return { kind: "waiting" };
+    if (accountIds.has(wire(id))) return { kind: "saved" };
+    return null;
+  };
+  const syncDot = (id: string) => {
+    const state = syncStateOf(id);
+    return state ? <SyncDot state={state} /> : null;
+  };
   const keptLocal = (id: string) => {
     if (accountIds.has(wire(id))) return false;
     if (isWaiting(id)) return true;
@@ -491,18 +503,12 @@ export function CalendarView({
                                         </span>
                                       ) : null}
                                       {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                                      {syncStates?.has(r.id) ? (
-                                        <Chip>
-                                          {syncChipText(syncStates.get(r.id))}
-                                        </Chip>
-                                      ) : isWaiting(r.id) ? (
-                                        <Chip>Waiting to upload</Chip>
-                                      ) : null}
                                       {r.id === justFinishedId ? (
                                         <span data-just-finished>
                                           <Chip>Just finished</Chip>
                                         </span>
                                       ) : null}
+                                      {syncDot(r.id)}
                                     </span>
                                     <PowerGraph ride={r} />
                                     <dl className="card__facts">
