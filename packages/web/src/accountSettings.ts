@@ -69,6 +69,30 @@ export async function fetchAccountSettings(
   return values;
 }
 
+export async function accountHoldsSettings(
+  client: QueryClient,
+  token: () => Promise<string | null>,
+  fetcher: typeof fetch,
+): Promise<boolean> {
+  try {
+    const held = (values: SettingValues) =>
+      ACCOUNT_SETTINGS.some((k) => values[k] !== undefined);
+    const cached = client.getQueryData<SettingValues>(SETTINGS_KEY);
+    if (cached) return held(cached);
+    const t = await token();
+    if (!t) return false;
+    return held(
+      await client.fetchQuery({
+        queryKey: SETTINGS_KEY,
+        staleTime: Infinity,
+        queryFn: () => fetchAccountSettings(fetcher, t),
+      }),
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function cachedSettings(dbName: string): Promise<SettingValues> {
   const found = await readAnswer(dbName, SETTINGS_KEY);
   return typeof found === "object" && found !== null && !Array.isArray(found)
