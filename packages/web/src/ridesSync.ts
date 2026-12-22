@@ -392,6 +392,20 @@ export function startRidesSync(
   const remove = async (id: string): Promise<void> => {
     const wire = wireId(id);
     toLocal.set(wire, id);
+    const lines = await files.read(id);
+    if (lines.length > 0) {
+      const one: RideFileStore = {
+        ...files,
+        read: async () => lines,
+        ids: async () => [id],
+      };
+      const summary = (await listRides(one).catch(() => []))[0];
+      if (summary) {
+        const day = localDay(summary.startedAt);
+        if (savedFrom === undefined || savedFrom === null || day < savedFrom)
+          savedFrom = day;
+      }
+    }
     files.file(id).clear();
     await rides.delete(wire);
     await notifyHeld();
