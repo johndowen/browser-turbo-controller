@@ -2,9 +2,13 @@ import { hydrate, type QueryClient } from "@tanstack/react-query";
 import type { RideSummary } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import {
+  accountBandsLoader,
+  accountBestsLoader,
   createAnswerClient,
+  durabilityLoader,
   refreshAnswers,
   rideBestsLoader,
+  staleRideAnswers,
 } from "./accountAnswers.js";
 import { persistedAnswers } from "./accountCache.js";
 import * as fitness from "./accountFitness.js";
@@ -165,5 +169,95 @@ describe("1693 Ride bests are one cached answer", () => {
     const second = await call(a.client, a.fetcher);
     expect([first, second]).toEqual([null, null]);
     expect(a.state.calls).toBe(2);
+  });
+});
+
+describe("1697 shared answers", () => {
+  const token = async () => "t";
+  const B1 = { id: "B1" };
+  const setup = (bestsStatus = 200) => {
+    const counts: Record<string, number> = {};
+    const fetcher: typeof fetch = async (input) => {
+      const url = String(input);
+      counts[url] = (counts[url] ?? 0) + 1;
+      if (url.includes("?bests=1"))
+        return new Response(JSON.stringify({ bests: [B1], uncounted: 2 }), {
+          status: bestsStatus,
+        });
+      return new Response(JSON.stringify({ rides: [{ id: url }] }));
+    };
+    const client = createAnswerClient(token, fetcher);
+    const loaders = (
+      c: QueryClient,
+    ): [
+      () => Promise<unknown>,
+      () => Promise<unknown>,
+      () => Promise<unknown>,
+      () => Promise<unknown>,
+    ] => [
+      accountBestsLoader(c, token, fetcher),
+      accountBandsLoader(c, token, fetcher),
+      durabilityLoader(c, token, fetcher),
+      rideBestsLoader(c, token, fetcher),
+    ];
+    return { counts, fetcher, client, loaders };
+  };
+  const urls = [
+    "/api/records-rides?bests=1",
+    "/api/records-rides?bands=1",
+    "/api/records-rides?durability=1",
+    "/api/records-rides?rideBests=1",
+  ] as const;
+
+  it("1697-S1 three bests calls fetch once, also from a hydrated client", async () => {
+    const a = setup();
+    const out = [];
+    const load = accountBestsLoader(a.client, token, a.fetcher);
+    for (let i = 0; i < 3; i++) out.push(await load());
+    expect(out).toEqual(Array(3).fill({ bests: [B1], uncounted: 2 }));
+    expect(a.counts[urls[0]]).toBe(1);
+    const second = createAnswerClient(token, a.fetcher);
+    hydrate(second, persistedAnswers(a.client).clientState);
+    expect(await accountBestsLoader(second, token, a.fetcher)()).toEqual({
+      bests: [B1],
+      uncounted: 2,
+    });
+    expect(a.counts[urls[0]]).toBe(1);
+  });
+
+  it("1697-S2 bands and durability are fetched once each", async () => {
+    const a = setup();
+    const [, bands, dur] = a.loaders(a.client);
+    for (let i = 0; i < 3; i++) {
+      expect(await bands()).toEqual([{ id: urls[1] }]);
+      expect(await dur()).toEqual([{ id: urls[2] }]);
+    }
+    expect(a.counts[urls[1]]).toBe(1);
+    expect(a.counts[urls[2]]).toBe(1);
+  });
+
+  it("1697-S3 refreshing asks again, a quiet first sync does not", async () => {
+    const a = setup();
+    for (const l of a.loaders(a.client)) await l();
+    refreshAnswers(a.client, "2026-12-20");
+    for (const l of a.loaders(a.client)) await l();
+    expect(urls.map((u) => a.counts[u])).toEqual([2, 2, 2, 2]);
+    const b = setup();
+    for (const l of b.loaders(b.client)) await l();
+    refreshAnswers(b.client, null);
+    for (const l of b.loaders(b.client)) await l();
+    expect(urls.map((u) => b.counts[u])).toEqual([1, 1, 1, 1]);
+  });
+
+  it("1697-S4 a finished fill asks again and a failed answer is never kept", async () => {
+    const a = setup();
+    for (const l of a.loaders(a.client)) await l();
+    staleRideAnswers(a.client);
+    for (const l of a.loaders(a.client)) await l();
+    expect(urls.map((u) => a.counts[u])).toEqual([2, 2, 2, 2]);
+    const f = setup(500);
+    const load = accountBestsLoader(f.client, token, f.fetcher);
+    expect([await load(), await load()]).toEqual([null, null]);
+    expect(f.counts[urls[0]]).toBe(2);
   });
 });
