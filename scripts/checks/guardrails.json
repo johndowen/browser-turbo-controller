@@ -172,6 +172,12 @@
     "incident": "#1595 (tested in scripts/checks/pollingRule1614.test.mjs)"
   },
   {
+    "name": "A new server call inside a React effect fails the build; read through TanStack instead",
+    "kind": "mechanical",
+    "check": "effect-server-calls",
+    "incident": "#1688, #1705 (tested in scripts/checks/effectServerRule1705.test.mjs)"
+  },
+  {
     "name": "A new e2e page.reload() is blocked unless the test title says 'after a reload'",
     "kind": "mechanical",
     "check": "page-reload",
