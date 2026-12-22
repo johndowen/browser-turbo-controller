@@ -12,7 +12,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { rideBestsLoader } from "./accountAnswers.js";
+import {
+  accountRideLoader,
+  rideBestsLoader,
+  storedRideLoader,
+} from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
@@ -28,8 +32,6 @@ import { CalendarView } from "./CalendarView.js";
 import { useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
-  fetchAccountRide,
-  fetchStoredRide,
   rideSyncStatesThroughRides,
   subscribeUploadQueue,
 } from "./ridesSync.js";
@@ -133,8 +135,8 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       syncStates={syncStates}
       canRetry={auth === "in"}
       uploadTimes={uploadTimes}
-      downloadRide={token ? fetchStoredRide(token) : undefined}
-      loadRide={token ? fetchAccountRide(token) : undefined}
+      downloadRide={token ? storedRideLoader(client, token) : undefined}
+      loadRide={token ? accountRideLoader(client, token) : undefined}
       loadRideBests={bestsLoader}
     />
   );

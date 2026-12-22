@@ -9,6 +9,7 @@ import {
 import {
   accountBandsLoader,
   accountBestsLoader,
+  accountRideLoader,
   durabilityLoader,
   rideBestsLoader,
 } from "./accountAnswers.js";
@@ -23,7 +24,6 @@ import {
   useSaveSetting,
 } from "./accountSettings.js";
 import { FitnessView } from "./FitnessView.js";
-import { fetchAccountRide } from "./ridesSync.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
@@ -55,8 +55,8 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
     );
   }, [client, props.refreshKey]);
   const loadRide = useMemo(
-    () => (token ? fetchAccountRide(token) : undefined),
-    [token],
+    () => (token ? accountRideLoader(client, token) : undefined),
+    [client, token],
   );
   const fill = useAccountFill(
     token,

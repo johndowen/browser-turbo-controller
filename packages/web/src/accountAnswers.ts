@@ -13,11 +13,14 @@ import {
 import type { AccountBandRide } from "./loadBaseline.js";
 import {
   type AccountDurabilityRide,
+  type AccountRideAnswer,
   fetchAccountBands,
   fetchAccountBests,
   fetchAccountDurability,
+  fetchAccountRide,
   fetchAccountRideBests,
   fetchIncompleteCount,
+  fetchStoredRide,
 } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
@@ -164,3 +167,48 @@ export function refetchOnFocus(): void {
     };
   });
 }
+
+export const storedRideLoader =
+  (
+    client: QueryClient,
+    token: AnswerToken,
+    fetcher: typeof fetch = (...args) => fetch(...args),
+  ) =>
+  async (id: string): Promise<string[] | null> => {
+    try {
+      return await client.fetchQuery({
+        queryKey: ["storedRide", id],
+        staleTime: Infinity,
+        queryFn: async () => {
+          const lines = await fetchStoredRide(token, fetcher)(id);
+          if (lines === null) throw new Error("no stored ride");
+          return lines;
+        },
+      });
+    } catch {
+      return null;
+    }
+  };
+
+export const accountRideLoader =
+  (
+    client: QueryClient,
+    token: AnswerToken,
+    fetcher: typeof fetch = (...args) => fetch(...args),
+  ) =>
+  async (id: string): Promise<AccountRideAnswer> => {
+    let answer: AccountRideAnswer = { kind: "failed" };
+    try {
+      return await client.fetchQuery({
+        queryKey: ["accountRide", id],
+        staleTime: Infinity,
+        queryFn: async () => {
+          answer = await fetchAccountRide(token, fetcher)(id);
+          if (answer.kind !== "found") throw new Error("no account ride");
+          return answer;
+        },
+      });
+    } catch {
+      return answer;
+    }
+  };
