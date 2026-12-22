@@ -18,6 +18,11 @@ import { deployInstallProblems } from "./deployInstall.mjs";
 import { deployOnlyProductionProblems } from "./deployOnlyProduction.mjs";
 import { devToolsInDependenciesProblems } from "./devToolsInDependencies.mjs";
 import {
+  effectServerBaselineText,
+  effectServerFindings,
+  effectServerProblems,
+} from "./effectServerRule.mjs";
+import {
   avoidTerms,
   glossaryProblems,
   newProblems,
@@ -42,6 +47,7 @@ const webSrc = "packages/web/src";
 const BASELINE = "scripts/checks/glossary-baseline.txt";
 const UNSAFE_BASELINE = "scripts/checks/unsafe-baseline.txt";
 const RELOAD_BASELINE = "scripts/checks/reload-baseline.txt";
+const EFFECT_BASELINE = "scripts/checks/effect-server-baseline.txt";
 const LEDGER = "scripts/checks/guardrails.json";
 
 export function glossaryFound(ctx) {
@@ -57,6 +63,12 @@ export function unsafeFound(ctx) {
     .filter((f) => /\.(?:ts|tsx)$/.test(f))
     .flatMap((path) => unsafeFindings(path, ctx.read(path)));
 }
+
+const effectFiles = (ctx) =>
+  ctx
+    .list("packages")
+    .filter((f) => /\/src\/.*\.tsx$/.test(f) && !/\.(test|spec)\.tsx$/.test(f))
+    .map((f) => [f, ctx.read(f)]);
 
 export const projectChecks = [
   {
@@ -224,6 +236,11 @@ export const projectChecks = [
       ),
   },
   {
+    name: "effect-server-calls",
+    run: (ctx) =>
+      effectServerProblems(effectFiles(ctx), ctx.read(EFFECT_BASELINE)),
+  },
+  {
     name: "platforms",
     run: (ctx) =>
       platformProblems(
@@ -241,6 +258,10 @@ export const ledgerCheckNames = [
 ];
 
 export const writers = {
+  "--write-effect-server-baseline": (ctx) =>
+    effectServerBaselineText(
+      effectFiles(ctx).flatMap(([f, s]) => effectServerFindings(f, s)),
+    ),
   "--write-reload-baseline": (ctx) =>
     reloadBaselineText(
       ctx
