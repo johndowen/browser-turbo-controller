@@ -7,10 +7,7 @@ import { useBack } from "./confirm.js";
 import { SetupFlow, setupBaseline, todayText } from "./SetupFlow.js";
 import { setupChanges, useSetupAccountSaveIfProvided } from "./setupAccount.js";
 import { WelcomeScreen } from "./WelcomeScreen.js";
-import { type OnboardingStep, trapTab } from "./welcomeFlow.js";
-
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+import { FOCUSABLE, type OnboardingStep, trapTab } from "./welcomeFlow.js";
 
 export function OnboardingDialog({
   library,

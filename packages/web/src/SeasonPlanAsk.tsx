@@ -4,10 +4,7 @@ import { seasonPlanAskDue } from "./accountSettings.js";
 import { Button, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
 import { SeasonPlanSteps } from "./SeasonPlanSteps.js";
-import { trapTab } from "./welcomeFlow.js";
-
-const FOCUSABLE =
-  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+import { FOCUSABLE, trapTab } from "./welcomeFlow.js";
 
 export function seasonPlanAskOpen(s: {
   account: SettingValues | undefined;
