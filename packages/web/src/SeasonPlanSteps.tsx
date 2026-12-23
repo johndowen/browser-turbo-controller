@@ -1,8 +1,10 @@
 import {
   type SeasonAim,
   type SeasonGoalForm,
+  type SeasonGoalMistakes,
   type SeasonPlan,
   seasonGoalFormsFor,
+  seasonGoalMistakes,
   seasonPlanFromGoalForms,
   seasonPlanGoalForms,
   seasonPlanSummary,
@@ -104,6 +106,28 @@ export function SeasonPlanSteps({
   );
   const [error, setError] = useState(false);
   const alertRef = useRef<HTMLParagraphElement>(null);
+  const [mistakes, setMistakes] = useState<Record<number, SeasonGoalMistakes>>(
+    {},
+  );
+  const [focusTick, setFocusTick] = useState(0);
+  const goalsForm = useRef<HTMLFormElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focus only when a save is refused
+  useEffect(() => {
+    if (focusTick === 0) return;
+    const order = ["name", "date", "start", "end", "targetFitness"] as const;
+    for (const r of rows) {
+      const m = mistakes[r.id];
+      const key = m && order.find((k) => m[k]);
+      if (key) {
+        goalsForm.current
+          ?.querySelector<HTMLElement>(
+            `[data-row="${r.id}"][data-key="${key}"]`,
+          )
+          ?.focus();
+        return;
+      }
+    }
+  }, [focusTick]);
   useEffect(() => {
     if (error) alertRef.current?.focus();
   }, [error]);
@@ -331,8 +355,27 @@ export function SeasonPlanSteps({
       return [...all.slice(0, at + 1), ...rows, ...all.slice(at + 1)];
     });
   const present = kinds.filter((k) => rows.some((r) => kindOf(r.form) === k));
+  const attrs = (id: number, key: keyof SeasonGoalMistakes) =>
+    mistakes[id]?.[key]
+      ? {
+          "data-row": id,
+          "data-key": key,
+          "aria-invalid": true as const,
+          "aria-describedby": `season-mistake-${id}-${key}`,
+        }
+      : { "data-row": id, "data-key": key };
+  const note = (id: number, key: keyof SeasonGoalMistakes) =>
+    mistakes[id]?.[key] ? (
+      <span
+        id={`season-mistake-${id}-${key}`}
+        className="msg--error field__message"
+      >
+        {mistakes[id]?.[key]}
+      </span>
+    ) : null;
   return (
     <form
+      ref={goalsForm}
       className="season-plan form-stack"
       onSubmit={(e) => e.preventDefault()}
     >
@@ -346,12 +389,14 @@ export function SeasonPlanSteps({
               Goal name
               <input
                 name="goalName"
+                {...attrs(id, "name")}
                 className="field__control"
                 autoComplete="off"
                 value={g.name}
                 onChange={(e) => setGoal(id, { name: e.target.value })}
               />
             </label>
+            {note(id, "name")}
             {kind === "peak" ? (
               <>
                 <label className="field__label">
@@ -359,15 +404,18 @@ export function SeasonPlanSteps({
                   <input
                     type="date"
                     name="goalDate"
+                    {...attrs(id, "date")}
                     className="field__control"
                     value={g.date}
                     onChange={(e) => setGoal(id, { date: e.target.value })}
                   />
                 </label>
+                {note(id, "date")}
                 <label className="field__label">
                   Fitness for the day (optional)
                   <input
                     name="goalTarget"
+                    {...attrs(id, "targetFitness")}
                     className="field__control"
                     inputMode="numeric"
                     autoComplete="off"
@@ -377,6 +425,7 @@ export function SeasonPlanSteps({
                     }
                   />
                 </label>
+                {note(id, "targetFitness")}
               </>
             ) : (
               <>
@@ -385,21 +434,25 @@ export function SeasonPlanSteps({
                   <input
                     type="date"
                     name="goalStart"
+                    {...attrs(id, "start")}
                     className="field__control"
                     value={g.start}
                     onChange={(e) => setGoal(id, { start: e.target.value })}
                   />
                 </label>
+                {note(id, "start")}
                 <label className="field__label">
                   Ends
                   <input
                     type="date"
                     name="goalEnd"
+                    {...attrs(id, "end")}
                     className="field__control"
                     value={g.end}
                     onChange={(e) => setGoal(id, { end: e.target.value })}
                   />
                 </label>
+                {note(id, "end")}
               </>
             )}
           </fieldset>
@@ -417,6 +470,16 @@ export function SeasonPlanSteps({
           variant="primary"
           onClick={() => {
             setError(false);
+            const found: Record<number, SeasonGoalMistakes> = {};
+            for (const r of rows) {
+              const m = seasonGoalMistakes(r.form);
+              if (Object.keys(m).length > 0) found[r.id] = m;
+            }
+            setMistakes(found);
+            if (Object.keys(found).length > 0) {
+              setFocusTick((n) => n + 1);
+              return;
+            }
             setStep("fitness");
           }}
         >

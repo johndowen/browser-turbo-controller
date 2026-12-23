@@ -179,6 +179,29 @@ export function seasonPlanFormFrom(plan: SeasonPlan): SeasonPlanForm {
 
 export type SeasonGoalForm = SeasonPlanForm["goal"];
 
+export type SeasonGoalMistakes = Partial<
+  Record<"kind" | "name" | "date" | "start" | "end" | "targetFitness", string>
+>;
+
+export function seasonGoalMistakes(g: SeasonGoalForm): SeasonGoalMistakes {
+  if (g.kind === "") return { kind: "Choose a kind." };
+  const m: SeasonGoalMistakes = {};
+  if (g.name.trim() === "") m.name = "Enter a name.";
+  if (g.kind === "peak") {
+    if (!DATE.test(g.date)) m.date = "Enter the date.";
+    if (optionalFitness(g.targetFitness) === undefined) {
+      m.targetFitness = "A Fitness from 1 to 200, or leave it empty.";
+    }
+    return m;
+  }
+  if (!DATE.test(g.start)) m.start = "Enter the start date.";
+  if (!DATE.test(g.end)) m.end = "Enter the end date.";
+  if (!m.start && !m.end && g.start > g.end) {
+    m.end = "The end comes before the start.";
+  }
+  return m;
+}
+
 export function seasonPlanFromGoalForms(
   holdFitness: string,
   forms: readonly SeasonGoalForm[],

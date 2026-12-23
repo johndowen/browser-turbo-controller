@@ -217,3 +217,72 @@ it("1745-S3 a plan becomes goal forms that give the same plan back", () => {
   ]);
   expect(fromForms("70", forms)).toEqual(plan);
 });
+
+const goal = (
+  patch: Partial<SeasonPlanForm["goal"]>,
+): SeasonPlanForm["goal"] => ({
+  ...none,
+  ...patch,
+});
+const mistakes = (g: SeasonPlanForm["goal"]) =>
+  "seasonGoalMistakes" in mod ? mod.seasonGoalMistakes(g) : "missing";
+
+it("1801-S1 a goal form's mistakes are said by field", () => {
+  expect(
+    mistakes(
+      goal({ kind: "peak", name: "  ", date: "", targetFitness: "300" }),
+    ),
+  ).toEqual({
+    name: "Enter a name.",
+    date: "Enter the date.",
+    targetFitness: "A Fitness from 1 to 200, or leave it empty.",
+  });
+  expect(
+    mistakes(
+      goal({
+        kind: "base",
+        name: "Winter",
+        start: "2030-03-01",
+        end: "2030-02-01",
+      }),
+    ),
+  ).toEqual({ end: "The end comes before the start." });
+  expect(mistakes(goal({ kind: "raceSeason", name: "Cross" }))).toEqual({
+    start: "Enter the start date.",
+    end: "Enter the end date.",
+  });
+  expect(mistakes(goal({ kind: "", name: "C" }))).toEqual({
+    kind: "Choose a kind.",
+  });
+  expect(
+    mistakes(goal({ kind: "peak", name: "Summer peak", date: "2030-07-01" })),
+  ).toEqual({});
+});
+
+it("1801-S2 no mistakes exactly when the form becomes a plan", () => {
+  const peak = { kind: "peak" as const, name: "A", date: "2030-07-01" };
+  const forms = [
+    goal(peak),
+    goal({ ...peak, targetFitness: "90" }),
+    goal({ ...peak, targetFitness: "0" }),
+    goal({ ...peak, date: "2030-7-1" }),
+    goal({ kind: "base", name: "B", start: "2030-01-01", end: "2030-01-01" }),
+    goal({ kind: "base", name: "B", start: "2030-01-02", end: "2030-01-01" }),
+    goal({
+      kind: "raceSeason",
+      name: "",
+      start: "2030-01-01",
+      end: "2030-02-01",
+    }),
+    goal({ kind: "", name: "C" }),
+  ];
+  const clean = forms.map((f) => JSON.stringify(mistakes(f)) === "{}");
+  expect(clean).toEqual([true, true, false, false, true, false, false, false]);
+  expect(
+    forms.map(
+      (f) =>
+        "seasonPlanFromGoalForms" in mod &&
+        mod.seasonPlanFromGoalForms("", [f]) !== null,
+    ),
+  ).toEqual(clean);
+});

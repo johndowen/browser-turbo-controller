@@ -1,9 +1,11 @@
 import {
   type SeasonGoal,
   type SeasonGoalForm,
+  type SeasonGoalMistakes,
+  seasonGoalMistakes,
   seasonPlanFromGoalForms,
 } from "@turbo/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./components.js";
 
 const goalKind = (value: string): SeasonGoalForm["kind"] =>
@@ -21,6 +23,41 @@ export function SeasonGoalEditor({
   const [form, setForm] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mistakes, setMistakes] = useState<SeasonGoalMistakes>({});
+  const [focusTick, setFocusTick] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const uid = useId();
+  const fields = [
+    ["kind", "goalKind"],
+    ["name", "goalName"],
+    ["date", "goalDate"],
+    ["start", "goalStart"],
+    ["end", "goalEnd"],
+    ["targetFitness", "goalTarget"],
+  ] as const;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focus only when a save is refused
+  useEffect(() => {
+    if (focusTick === 0) return;
+    for (const [key, field] of fields) {
+      if (mistakes[key]) {
+        formRef.current
+          ?.querySelector<HTMLElement>(`[name="${field}"]`)
+          ?.focus();
+        return;
+      }
+    }
+  }, [focusTick]);
+  const msgId = (k: string) => `${uid}-${k}`;
+  const bad = (k: keyof SeasonGoalMistakes) =>
+    mistakes[k]
+      ? { "aria-describedby": msgId(k), "aria-invalid": true as const }
+      : {};
+  const note = (k: keyof SeasonGoalMistakes) =>
+    mistakes[k] ? (
+      <span id={msgId(k)} className="msg--error field__message">
+        {mistakes[k]}
+      </span>
+    ) : null;
   const name = useRef<HTMLInputElement>(null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -33,14 +70,20 @@ export function SeasonGoalEditor({
     setForm((f) => ({ ...f, ...patch }));
   return (
     <form
+      ref={formRef}
       className="season-goal-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        const goal = seasonPlanFromGoalForms("70", [form])?.goals[0];
-        if (!goal) {
-          setError("Check the entry: it needs a name and its dates.");
+        const found = seasonGoalMistakes(form);
+        if (Object.keys(found).length > 0) {
+          setMistakes(found);
+          setError(null);
+          setFocusTick((n) => n + 1);
           return;
         }
+        const goal = seasonPlanFromGoalForms("70", [form])?.goals[0];
+        if (!goal) return;
+        setMistakes({});
         setError(null);
         setBusy(true);
         try {
@@ -57,6 +100,7 @@ export function SeasonGoalEditor({
         <select
           className="field__control"
           name="goalKind"
+          {...bad("kind")}
           value={form.kind}
           onChange={(e) => set({ kind: goalKind(e.target.value) })}
         >
@@ -66,28 +110,35 @@ export function SeasonGoalEditor({
           <option value="base">Base miles</option>
         </select>
       </label>
+      {note("kind")}
       <label className="field__label">
         Goal name
         <input
           ref={name}
           name="goalName"
+          {...bad("name")}
           className="field__control"
           autoComplete="off"
           value={form.name}
           onChange={(e) => set({ name: e.target.value })}
         />
       </label>
+      {note("name")}
       {form.kind === "peak" ? (
-        <label className="field__label">
-          Date
-          <input
-            type="date"
-            name="goalDate"
-            className="field__control"
-            value={form.date}
-            onChange={(e) => set({ date: e.target.value })}
-          />
-        </label>
+        <>
+          <label className="field__label">
+            Date
+            <input
+              type="date"
+              name="goalDate"
+              {...bad("date")}
+              className="field__control"
+              value={form.date}
+              onChange={(e) => set({ date: e.target.value })}
+            />
+          </label>
+          {note("date")}
+        </>
       ) : null}
       {form.kind === "raceSeason" || form.kind === "base" ? (
         <>
@@ -96,35 +147,43 @@ export function SeasonGoalEditor({
             <input
               type="date"
               name="goalStart"
+              {...bad("start")}
               className="field__control"
               value={form.start}
               onChange={(e) => set({ start: e.target.value })}
             />
           </label>
+          {note("start")}
           <label className="field__label">
             Ends
             <input
               type="date"
               name="goalEnd"
+              {...bad("end")}
               className="field__control"
               value={form.end}
               onChange={(e) => set({ end: e.target.value })}
             />
           </label>
+          {note("end")}
         </>
       ) : null}
       {form.kind === "peak" ? (
-        <label className="field__label">
-          Target Fitness (optional)
-          <input
-            name="goalTarget"
-            className="field__control"
-            inputMode="numeric"
-            autoComplete="off"
-            value={form.targetFitness}
-            onChange={(e) => set({ targetFitness: e.target.value })}
-          />
-        </label>
+        <>
+          <label className="field__label">
+            Target Fitness (optional)
+            <input
+              name="goalTarget"
+              {...bad("targetFitness")}
+              className="field__control"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.targetFitness}
+              onChange={(e) => set({ targetFitness: e.target.value })}
+            />
+          </label>
+          {note("targetFitness")}
+        </>
       ) : null}
       {error ? (
         <p
