@@ -58,7 +58,7 @@ function write(
   });
 }
 export const STORAGE_UNAVAILABLE_MESSAGE =
-  "This browser could not open its storage. Close other tabs of this app, then reload the page. If it keeps happening, restart the browser or try another one. Rides already synced to your account are still shown.";
+  "Storage on this device could not open. Close other tabs of this app, then reload the page.";
 
 export class BrowserStorageError extends Error {
   constructor(cause: unknown) {
@@ -75,6 +75,19 @@ export function onStorageFailure(listener: () => void): () => void {
 export function shownError(e: unknown): string {
   if (e instanceof BrowserStorageError) return "";
   return e instanceof Error ? e.message : String(e);
+}
+
+export async function openWithRetry<T>(open: () => Promise<T>): Promise<T> {
+  try {
+    return await open();
+  } catch {
+    try {
+      return await open();
+    } catch (e) {
+      for (const listener of failureListeners) listener();
+      throw new BrowserStorageError(e);
+    }
+  }
 }
 
 const databases = new Map<string, Promise<IDBDatabase>>();

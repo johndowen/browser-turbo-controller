@@ -1,4 +1,5 @@
 import type { DeviceStore } from "@turbo/core";
+import { openWithRetry } from "./storage.js";
 
 const STORE = "entries";
 const DB_NAME = "browser-turbo-controller-device-store";
@@ -21,7 +22,8 @@ export async function indexedDbDeviceStore<T>(
   dbName: string = DB_NAME,
   area?: string,
 ): Promise<DeviceStore<T>> {
-  const db = await openDb(area ? `${dbName}@${area}` : dbName);
+  const name = area ? `${dbName}@${area}` : dbName;
+  const db = await openWithRetry(() => openDb(name));
   const read = async <V>(key: string, empty: V): Promise<V> => {
     const found: V | undefined = await request(
       db.transaction(STORE).objectStore(STORE).get(key),

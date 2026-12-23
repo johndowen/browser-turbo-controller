@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
   BrowserStorageError,
   indexedDbLibraryStore,
@@ -72,5 +73,30 @@ describe("Sync from intervals.icu when storage fails", () => {
     expect(text).toContain("Could not store the Rides");
     expect(text).not.toContain("Unable to open cursor");
     expect(syncFailureMessage(new Error("boom"))).toBe("boom");
+  });
+});
+
+const PLAIN =
+  "Storage on this device could not open. Close other tabs of this app, then reload the page.";
+
+describe("1814 plain storage message", () => {
+  it("1814-S1 the device store open is tried twice, fails plainly and tells the listener once", async () => {
+    const { open } = failingOpen();
+    const seen = vi.fn();
+    const stop = onStorageFailure(seen);
+    const error = await indexedDbDeviceStore().catch((e: unknown) => e);
+    stop();
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(error).toHaveProperty("message", PLAIN);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it("1814-S3 the Workout Library's storage fails with a message free of browser text", async () => {
+    failingOpen();
+    const error = await indexedDbLibraryStore().catch((e: unknown) => e);
+    expect(error).toHaveProperty("message", PLAIN);
+    expect(String(error instanceof Error ? error.message : "")).not.toContain(
+      "Unable to open cursor",
+    );
   });
 });

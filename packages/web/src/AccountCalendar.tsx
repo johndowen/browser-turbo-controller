@@ -47,13 +47,16 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     if (!accountEnabled()) return;
     let live = true;
     const read = () =>
-      void indexedDbDeviceStore<unknown>().then(async (d) => {
-        const uploads = await d.outbox.load(RIDE_SEND_QUEUE_KEY);
-        if (!live) return;
-        setWaiting(new Set(uploads.map((e) => e.id)));
-        const states = await rideSyncStatesThroughRides();
-        if (live) setHeldStates(states);
-      });
+      void indexedDbDeviceStore<unknown>().then(
+        async (d) => {
+          const uploads = await d.outbox.load(RIDE_SEND_QUEUE_KEY);
+          if (!live) return;
+          setWaiting(new Set(uploads.map((e) => e.id)));
+          const states = await rideSyncStatesThroughRides();
+          if (live) setHeldStates(states);
+        },
+        () => undefined,
+      );
     read();
     const off = subscribeUploadQueue(() => {
       setQueueTick((t) => t + 1);
