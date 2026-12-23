@@ -193,10 +193,10 @@ it("978-S1 an intervals.icu activity the device does not have is held by the Rid
   const i = instance(api);
   await syncWith(i, [1]);
   await vi.advanceTimersByTimeAsync(10);
-  expect(await held(i)).toBe(1);
+  expect(api.puts).toHaveLength(1);
   i.sync.trigger();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(api.puts.length).toBeGreaterThan(0);
+  expect(api.puts).toHaveLength(1);
 });
 
 it("978-S2 an intervals.icu Ride the Rider deleted is not brought back by the next sync", async () => {
@@ -212,10 +212,11 @@ it("978-S2 an intervals.icu Ride the Rider deleted is not brought back by the ne
 });
 
 it("978-S3 a Ride already brought in from intervals.icu appears once after syncing again", async () => {
-  const i = instance(recordsApi());
+  const api = recordsApi();
+  const i = instance(api);
   await syncWith(i, [3]);
   await syncWith(i, [3]);
   await vi.advanceTimersByTimeAsync(10);
   expect(await i.sync.rides.ids()).toHaveLength(1);
-  expect(await held(i)).toBe(1);
+  expect(api.puts).toHaveLength(1);
 });

@@ -315,7 +315,6 @@ export function startRidesSync(
             .catch(() => {});
           void dayKnown
             .then(() => outbox.send(wireId(id)))
-            .then(() => rides.finish(wireId(id)))
             .then(() => notifyHeld())
             .then(() => trigger())
             .catch(() => {});
@@ -336,17 +335,14 @@ export function startRidesSync(
     );
   };
   let failures = 0;
-  let queueIsRecord = false;
   const run = async (): Promise<boolean> => {
     try {
       const viewIds = await view.ids();
       if (!queuedOnce) {
         const onAccount = new Set((await active().list()).map((r) => r.id));
-        const heldNow = new Set((await rides.list()).map((r) => r.id));
         for (const wire of viewIds) {
           if (
             onAccount.has(wire) ||
-            heldNow.has(wire) ||
             sentByHook.has(wire) ||
             (await outbox.state(wire)).kind !== "none" ||
             (await rides.isDeleted(wire))
@@ -356,23 +352,18 @@ export function startRidesSync(
           if (!lines.some(isFinishLine) && !readOutdoorRide(lines)) continue;
           await outbox.queue(wire);
         }
+        const queuedIds = new Set(
+          (await device.outbox.load(RIDE_SEND_QUEUE_KEY)).map((q) => q.id),
+        );
+        const stored = await device.load("rides");
+        const kept = stored.filter(
+          (r) => !onAccount.has(r.id) && !queuedIds.has(r.id),
+        );
+        if (kept.length !== stored.length) await device.save("rides", kept);
         queuedOnce = true;
       }
-      const queuedBefore = (await device.outbox.load(RIDE_SEND_QUEUE_KEY))
-        .length;
       const waiting = await outbox.drain();
-      const held = new Set((await rides.list()).map((r) => r.id));
-      if (queuedBefore > 0) queueIsRecord = true;
-      if (!queueIsRecord)
-        for (const wire of await view.ids())
-          if (!held.has(wire)) await rides.finish(wire);
-      const confirmed = new Set<string>();
-      for (const wire of held)
-        if (await rides.reachedAccount(wire)) confirmed.add(wire);
       await rides.sync();
-      const after = new Set((await rides.list()).map((r) => r.id));
-      for (const wire of confirmed)
-        if (!after.has(wire)) files.file(toLocal.get(wire) ?? wire).clear();
       failures = waiting > 0 ? failures + 1 : 0;
       await notifyHeld();
       return waiting === 0;

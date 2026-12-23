@@ -126,7 +126,7 @@ it("964-S2 a Ride deleted while offline is deleted on the account later and not 
   const api = recordsApi();
   const a = instance(api);
   await vi.advanceTimersByTimeAsync(2000);
-  finish(a.store, "ride-b", 1_700_000_000_000);
+  finish(a.sync.rides, "ride-b", 1_700_000_000_000);
   a.sync.trigger();
   await vi.advanceTimersByTimeAsync(2000);
   expect([...api.rows.keys()]).toEqual(["ride-b"]);

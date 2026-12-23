@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
+import { importedServerId } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,7 +73,7 @@ const areaOf = async (account?: string) => {
     profile: await lib.getProfile(),
     rides,
     records: await dev.load("rides"),
-    uploads: await dev.outbox.load("rides.uploads"),
+    uploads: await dev.outbox.load("rides.sendQueue"),
     position: await dev.outbox.load("rides.position"),
     uploaded: await dev.outbox.load("rides.uploaded"),
     uploadedAt: await dev.outbox.load("rides.uploadedAt"),
@@ -100,7 +101,7 @@ describe("1304 takeover", () => {
     expect(a.plans).toEqual([plan]);
     expect(a.profile).toEqual(profile);
     expect(a.rides).toEqual({ r1, r2 });
-    expect(a.records).toEqual([{ id: "r1" }, { id: "r2" }]);
+    expect(a.records).toEqual([]);
     expect(a.uploads.map((u) => u.id).sort()).toEqual(["r1", "r2"]);
     expect(a.uploads.every((u) => u.failures === 0)).toBe(true);
     expect([a.position, a.uploaded, a.uploadedAt]).toEqual([[], [], []]);
@@ -196,4 +197,18 @@ describe("1304 takeover", () => {
     await run(acc);
     expect(await areaOf(acc)).toEqual(a);
   });
+});
+
+it("1787-S7 a takeover queues every copied Ride File under its account id and copies no records", async () => {
+  await seed();
+  const files = await indexedDbRideFileStore(() => undefined);
+  files.file("outdoor:x").append("l1");
+  await files.read("outdoor:x");
+  await run(acc);
+  const a = await areaOf(acc);
+  expect(a.uploads.map((u) => u.id).sort()).toEqual(
+    ["r1", "r2", importedServerId("outdoor:x")].sort(),
+  );
+  expect(a.uploads.every((u) => u.failures === 0)).toBe(true);
+  expect(a.records).toEqual([]);
 });

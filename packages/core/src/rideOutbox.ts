@@ -126,11 +126,16 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
     await fail(id);
     return "queued";
   };
+  const open = new Set<string>();
   const send = async (id: string): Promise<SendResult> => {
+    if (open.has(id)) return "queued";
+    open.add(id);
     try {
       return await attempt(id);
     } catch {
       return "queued";
+    } finally {
+      open.delete(id);
     }
   };
   const lock = options.lock ?? ((run) => run());

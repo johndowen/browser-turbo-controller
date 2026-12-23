@@ -80,7 +80,7 @@ const start = (store: RideFileStore, id: string) => {
 };
 
 const held = async (d: ReturnType<typeof setup>) =>
-  (await d.device.load("rides")).map((r) => r.id);
+  (await d.device.outbox.load("rides.sendQueue")).map((e) => e.id);
 
 it("976-S1 finishing a Ride on the Ride screen's store makes the Rides module hold it", async () => {
   const i = setup();

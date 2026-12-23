@@ -185,3 +185,83 @@ it("1790-S2 a finished Ride the account lacks is queued once and saved once with
   expect([...api.puts].sort()).toEqual(["old", "waiting"]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
 });
+
+it("1787-S1 a Ride finished online is saved once and the Rides store keeps no copy", async () => {
+  const api = recordsApi();
+  const { device, sync } = instance(api, memoryRideFileStore());
+  await settle();
+  finish(sync.rides, "live", 1_700_000_000_000);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["live"]);
+  expect(await device.load("rides")).toEqual([]);
+});
+
+it("1787-S2 a Ride finished offline waits in the queue and is saved once later", async () => {
+  const api = recordsApi();
+  api.setOffline(true);
+  const { device, sync } = instance(api, memoryRideFileStore());
+  await settle();
+  finish(sync.rides, "live", 1_700_000_000_000);
+  await settle();
+  expect(
+    (await device.outbox.load("rides.sendQueue")).map((e) => e.id),
+  ).toEqual(["live"]);
+  api.setOffline(false);
+  sync.trigger(true);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["live"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
+  expect(await device.load("rides")).toEqual([]);
+});
+
+it("1787-S4 a second page with an empty queue does not send a Ride the account holds again", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "known", 1_700_000_000_000);
+  const device = memoryDeviceStore<RideUpload>();
+  const first = instance(api, store, device);
+  await settle();
+  first.sync.trigger(true);
+  await settle();
+  const second = instance(api, store, device);
+  await settle();
+  second.sync.trigger(true);
+  await settle();
+  second.sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["known"]);
+});
+
+it("1787-S5 an unconfirmed copy in the Rides store is saved once and then dropped", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "legacy", 1_700_000_000_000);
+  const device = memoryDeviceStore<RideUpload>();
+  const copy: RideUpload = JSON.parse(
+    JSON.stringify({
+      id: "legacy",
+      startedAt: 1_700_000_000_000,
+      durationSeconds: 30,
+      load: 1,
+      source: "recorded",
+      name: "legacy",
+      summary: {},
+      lines: await store.read("legacy"),
+    }),
+  );
+  await device.save("rides", [copy]);
+  const { sync } = instance(api, store, device);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["legacy"]);
+  expect(await device.load("rides")).toEqual([]);
+});

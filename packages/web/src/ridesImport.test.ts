@@ -171,10 +171,10 @@ it("977-S1 an imported FIT file is held by the Rides module and pushed at the ne
   );
   expect(results.map((r) => r.status)).toEqual(["imported"]);
   await vi.advanceTimersByTimeAsync(10);
-  expect(await held(i)).toBe(1);
+  expect(api.puts).toHaveLength(1);
   i.sync.trigger();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(api.puts.length).toBeGreaterThan(0);
+  expect(api.puts).toHaveLength(1);
 });
 
 it("977-S2 an outdoor Ride saved on the Rides screens' store is held by the Rides module and pushed at the next sync", async () => {
@@ -191,10 +191,10 @@ it("977-S2 an outdoor Ride saved on the Rides screens' store is held by the Ride
   const file = i.sync.rides.file(String(id));
   for (const line of lines) file.append(line);
   await vi.advanceTimersByTimeAsync(10);
-  expect(await held(i)).toBe(1);
+  expect(api.puts).toHaveLength(1);
   i.sync.trigger();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(api.puts.length).toBeGreaterThan(0);
+  expect(api.puts).toHaveLength(1);
 });
 
 it("977-S3 a deleted Ride imported again is reported as deleted and not brought back", async () => {
