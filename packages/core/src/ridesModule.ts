@@ -32,7 +32,6 @@ export interface RidesModuleOptions {
 export type RideSyncState =
   | { readonly kind: "saved" }
   | { readonly kind: "waiting" }
-  | { readonly kind: "notSignedIn" }
   | { readonly kind: "refused"; readonly reason: string };
 
 export interface RidesModule {
@@ -49,7 +48,6 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
-export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
 const REFUSED_KEY = "rides.refused";
 const TOMBSTONES_KEY = "rides.tombstones";
 const FEED_KEY = "rides.feedPosition";

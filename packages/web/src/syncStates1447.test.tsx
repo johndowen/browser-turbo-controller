@@ -313,7 +313,7 @@ it("1447-S3 a Ride refused by a 422 stays on the Calendar when the account range
   expect(app.text()).toContain("Refused: That time is in the future.");
 });
 
-it("1447-S4 with no user on this device the held Ride shows Not signed in on this device", async () => {
+it("1808-S2 with no user on this device the held Ride shows Waiting to upload, not Not signed in", async () => {
   await hold("Evening");
   await queue("r1");
   upload = { status: 503, body: {} };
@@ -347,8 +347,8 @@ it("1447-S4 with no user on this device the held Ride shows Not signed in on thi
   });
   await settle();
   expect(host.textContent).toContain("Evening");
-  expect(host.textContent).toContain("Not signed in on this device");
-  expect(host.textContent).not.toContain("Waiting to upload");
+  expect(host.textContent).toContain("Waiting to upload");
+  expect(host.textContent).not.toContain("Not signed in on this device");
 });
 
 const keepNothing = () =>
