@@ -3,8 +3,10 @@
     { "click": "Settings" },
     { "click": { "css": "summary:has(h3:text-is('Season plan'))" } },
     { "click": "Plan your season" },
+    { "click": { "css": "label:has-text('A race or event on a date')" } },
+    { "click": "Next" },
     { "shot": "season-plan-one-goal" },
-    { "click": "Add another goal" },
+    { "click": "Add another event" },
     { "shot": "season-plan-two-goals" }
   ]
 }

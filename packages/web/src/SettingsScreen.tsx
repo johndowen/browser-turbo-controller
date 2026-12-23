@@ -233,7 +233,9 @@ export function SettingsScreen({
   appleMusicSources,
   loadAccount = loadAuth,
   account: accountRider,
+  fitnessToday = null,
 }: {
+  fitnessToday?: number | null;
   library: Library;
   commands: RideCommands | null;
   onChange: () => void;
@@ -507,6 +509,7 @@ export function SettingsScreen({
                 plan={accountSeasonPlan(accountRider?.values ?? {})}
                 today={todayText()}
                 onSave={seasonPlanSave(accountRider)}
+                fitnessToday={fitnessToday}
               />
             </Section>
             <Section title="Appearance">
