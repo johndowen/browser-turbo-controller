@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { fakeAccount } from "./helpers";
 
-function watchPuts(page: import("@playwright/test").Page) {
+function watchPuts(page: Page) {
   const puts: string[] = [];
   page.on("request", (r) => {
     if (r.method() === "PUT" && r.url().includes("/api/records-settings"))
@@ -10,7 +10,7 @@ function watchPuts(page: import("@playwright/test").Page) {
   return puts;
 }
 
-async function openSection(page: import("@playwright/test").Page) {
+async function openSection(page: Page) {
   const settings = page.waitForResponse("**/api/records-settings");
   await page.goto("/settings");
   await settings;
