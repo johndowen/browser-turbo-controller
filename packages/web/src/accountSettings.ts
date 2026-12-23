@@ -30,6 +30,7 @@ export const ACCOUNT_SETTINGS = [
   "compareWith",
   "startingForm",
   "seasonPlan",
+  "seasonPlanAsked",
 ] as const satisfies readonly SettingKey[];
 
 const isKey = (k: unknown): k is SettingKey =>
@@ -76,7 +77,10 @@ export async function accountHoldsSettings(
   try {
     const held = (values: SettingValues) =>
       ACCOUNT_SETTINGS.some(
-        (k) => k !== "seasonPlan" && values[k] !== undefined,
+        (k) =>
+          k !== "seasonPlan" &&
+          k !== "seasonPlanAsked" &&
+          values[k] !== undefined,
       );
     const cached = client.getQueryData<SettingValues>(SETTINGS_KEY);
     if (cached) return held(cached);
@@ -211,6 +215,12 @@ function seasonGoal(g: unknown): SeasonGoal | null {
     return { kind: o.kind, name: o.name, start: o.start, end: o.end };
   }
   return null;
+}
+
+export function seasonPlanAskDue(account: SettingValues): boolean {
+  return (
+    account.seasonPlanAsked !== true && accountSeasonPlan(account) === null
+  );
 }
 
 export function accountSeasonPlan(account: SettingValues): SeasonPlan | null {

@@ -13,3 +13,7 @@ test("1243-S43 the server keeps existing keys and rejects an unknown one", () =>
   const unknown: string = "turbo-theme";
   assert.ok(!SETTING_KEYS.some((s) => s === unknown));
 });
+
+test("1757-S1 the server accepts seasonPlanAsked", () => {
+  assert.ok(SETTING_KEYS.some((s) => s === "seasonPlanAsked"));
+});
