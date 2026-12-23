@@ -17,16 +17,23 @@ const parse = (k: string) => {
 const key = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+const MS_PER_DAY = 86400000;
+const SAFE_FITNESS_PER_WEEK = 5;
+const RECOVERY_WEEK_CYCLE = 4;
+
+const isRecoveryWeek = (dayIndex: number) =>
+  Math.floor(dayIndex / 7) % RECOVERY_WEEK_CYCLE === RECOVERY_WEEK_CYCLE - 1;
+
 export function safePeakFitness(
   from: { date: string; fitness: number },
   date: string,
 ): number {
   const days = Math.round(
-    (parse(date).getTime() - parse(from.date).getTime()) / 86400000,
+    (parse(date).getTime() - parse(from.date).getTime()) / MS_PER_DAY,
   );
   let fitness = from.fitness;
   for (let i = 0; i < days; i++)
-    if (Math.floor(i / 7) % 4 !== 3) fitness += 5 / 7;
+    if (!isRecoveryWeek(i)) fitness += SAFE_FITNESS_PER_WEEK / 7;
   return fitness;
 }
 
