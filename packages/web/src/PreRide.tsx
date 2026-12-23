@@ -19,6 +19,7 @@ import { heartRateWarnings } from "./preRideHeartRate.js";
 import type { Simulation } from "./RideScreen.js";
 import { rideStrap } from "./rideStrap.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
+import { bluetoothSupported, bluetoothUnsupported } from "./webBluetooth.js";
 import "./preRide.css";
 
 const KINDS: readonly DeviceKind[] = ["turbo", "strap", "meter"];
@@ -158,7 +159,10 @@ export function PreRide(p: PreRideProps) {
           ) : null}
         </div>
         {p.onPair && p.deviceState(kind) !== "connected" ? (
-          <Button disabled={pairing !== null} onClick={() => void pair(kind)}>
+          <Button
+            disabled={pairing !== null || !bluetoothSupported()}
+            onClick={() => void pair(kind)}
+          >
             {pairing === kind ? "Pairing…" : pairLabel(kind)}
           </Button>
         ) : null}
@@ -222,6 +226,9 @@ export function PreRide(p: PreRideProps) {
         {anyDeviceMissing || p.adapterUnavailable ? (
           <Button onClick={p.onOpenDevices}>Open Devices</Button>
         ) : null}
+        {p.realTurbo || p.useSimulated || bluetoothSupported() ? null : (
+          <p className="preride-hint">{bluetoothUnsupported}</p>
+        )}
         {p.realTurbo ? null : (
           <Button aria-pressed={p.useSimulated} onClick={p.onUseSimulated}>
             Use simulated Turbo

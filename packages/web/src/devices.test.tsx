@@ -164,3 +164,23 @@ describe("1505-S1 Devices opened from a Workout", () => {
     expect(without).not.toContain("Back to Workout");
   });
 });
+
+describe("1817 plain Bluetooth wording", () => {
+  it("1817-S1 a browser without Web Bluetooth says plainly that riding needs a Chromium browser", () => {
+    const restore = installFakeBluetooth(null);
+    try {
+      const html = renderToStaticMarkup(
+        <DevicesScreen devices={fresh()} known={none} trail={null} />,
+      );
+      const text = html.replace(/<[^>]*>/g, "");
+      expect(
+        text.split(
+          "Riding needs a Chromium browser, such as Chrome or Edge, on a computer or Android. This browser cannot connect to a Turbo.",
+        ).length - 1,
+      ).toBe(1);
+      expect(text.split("Web Bluetooth").length - 1).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+});
