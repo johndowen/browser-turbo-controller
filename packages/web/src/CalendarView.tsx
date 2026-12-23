@@ -42,7 +42,7 @@ import { TodaySuggestions } from "./TodaySuggestions.js";
 import { WeeksScroller } from "./WeeksScroller.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
-import type { RideSyncState, SeasonPlan } from "@turbo/core";
+import { peakReach, type RideSyncState, type SeasonPlan } from "@turbo/core";
 import { Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
@@ -243,6 +243,23 @@ export function CalendarView({
     start,
   });
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
+  const accountLatest = accountFitness?.days
+    ? latestOnOrBefore(accountFitness.days, today)
+    : undefined;
+  const reach = accountLatest
+    ? peakReach({
+        from: accountLatest,
+        plan: seasonPlan ?? null,
+        planned: accountRange ? accountRange.plans : library.plans,
+      })
+    : null;
+  const peakLine =
+    reach && reach.fitness < reach.target ? (
+      <p className="calendar-peak-reach">
+        Behind for {reach.name}: your Planned Workouts reach Fitness{" "}
+        {reach.fitness.toFixed(1)} of {reach.target} by {dayLabel(reach.date)}.
+      </p>
+    ) : null;
   return (
     <section className="calendar">
       {listOpen ? null : (
@@ -336,6 +353,7 @@ export function CalendarView({
               onRide={onRidePlan}
             />
           ) : null}
+          {peakLine}
           {rides === null && !error ? (
             <p role="status" className="calendar-loading">
               Loading your Rides…
