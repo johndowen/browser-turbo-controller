@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useAccountFitness } from "./accountFitness.js";
 import {
   NEEDS_CONNECTION,
   SETTINGS_KEY,
@@ -37,6 +38,7 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
     };
   }, [loadAccount]);
   const values = useAccountSettings(token);
+  const days = useAccountFitness(token);
   const client = useQueryClient();
   const syncedAt = useSyncExternalStore(
     subscribeSyncStatus,
@@ -59,6 +61,7 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   return (
     <SettingsScreen
       {...props}
+      fitnessToday={days?.at(-1)?.fitness ?? null}
       account={{
         values,
         saveNote: values !== undefined && !online ? NEEDS_CONNECTION : null,
