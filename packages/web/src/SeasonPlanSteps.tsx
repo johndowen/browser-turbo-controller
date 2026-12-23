@@ -17,12 +17,16 @@ type Start =
   | { step: "saved" };
 type Step = Start["step"];
 
-const startGoals = (start: Start): SeasonGoalForm[] =>
-  start.step === "goals" || start.step === "fitness"
-    ? start.goals
-    : start.step === "summary"
-      ? seasonPlanGoalForms(start.plan)
-      : [];
+const startGoals = (start: Start): SeasonGoalForm[] => {
+  if (start.step === "goals" || start.step === "fitness") return start.goals;
+  if (start.step === "summary") return seasonPlanGoalForms(start.plan);
+  return [];
+};
+
+const startHold = (start: Start, todayText: string): string => {
+  if (start.step !== "summary") return todayText;
+  return start.plan.holdFitness === null ? "" : String(start.plan.holdFitness);
+};
 type Kind = "peak" | "raceSeason" | "base";
 
 const aimOf = (value: string): SeasonAim | null =>
@@ -78,13 +82,7 @@ export function SeasonPlanSteps({
       : "";
   const nextId = useRef(0);
   const [step, setStep] = useState<Step>(start.step);
-  const [hold, setHold] = useState(
-    start.step === "summary"
-      ? start.plan.holdFitness === null
-        ? ""
-        : String(start.plan.holdFitness)
-      : todayText,
-  );
+  const [hold, setHold] = useState(startHold(start, todayText));
   const [plan, setPlan] = useState<SeasonPlan | null>(
     start.step === "summary" ? start.plan : null,
   );
