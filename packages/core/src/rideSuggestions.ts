@@ -91,7 +91,7 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
   return planSuggestions(input).picked;
 }
 
-const PHASE_LABEL: Record<string, string> = {
+const PHASE_LABEL: Record<SeasonPhase, string> = {
   "race season": "Race season: ",
   base: "Base: ",
   build: "Build: ",
@@ -313,7 +313,7 @@ function planSuggestions(input: SuggestionInput): {
       fullReason = `Hold: about ${Math.round(holdTarget)} a day keeps your Fitness near ${Math.round(holdTarget)}`;
     if (input.phase === "peak")
       fullReason = `Peak: keeping fresh for ${input.peakGoal ?? "your goal"}`;
-    const label = PHASE_LABEL[input.phase ?? ""];
+    const label = input.phase ? PHASE_LABEL[input.phase] : undefined;
     if (label && !fullReason.startsWith(label))
       fullReason = `${label}${fullReason}`;
     picked.push({ ...c, reason: fullReason });
