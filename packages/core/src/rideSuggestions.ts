@@ -206,6 +206,10 @@ function planSuggestions(input: SuggestionInput): {
       ...libraryOrdered.filter((c) => c !== weakFirst),
     ];
   const buildPrefix = weakZoneInfo ? "Build: " : "";
+  const libraryReason = (c: Candidate) =>
+    c === weakFirst && weakZoneInfo
+      ? `${buildPrefix}Your weakest area, ${weakZoneInfo.id} ${weakZoneInfo.name}`
+      : `${buildPrefix}Close to your usual load of ${Math.round(usual)} for a ride like this`;
 
   const sharp = (c: Candidate) =>
     zoneIndex(c.mainZone) >= 4 && c.load < 0.5 * usual;
@@ -314,13 +318,7 @@ function planSuggestions(input: SuggestionInput): {
     ? [...planCandidates.filter((c) => isLow(c.mainZone)), ...planCandidates]
     : planCandidates;
   for (const c of preferred) take(c, c.reason);
-  for (const c of libraryOrdered)
-    take(
-      c,
-      c === weakFirst && weakZoneInfo
-        ? `Build: Your weakest area, ${weakZoneInfo.id} ${weakZoneInfo.name}`
-        : `${buildPrefix}Close to your usual load of ${Math.round(usual)} for a ride like this`,
-    );
+  for (const c of libraryOrdered) take(c, libraryReason(c));
   return { picked: picked.map(({ hard: _hard, ...s }) => s), held };
 }
 
