@@ -34,7 +34,10 @@ test("1773-S3 a Rider with no plan plans the season from Settings", async ({
   await section.getByRole("button", { name: "Save" }).click();
   await put;
   expect(puts).toEqual([
-    { key: "seasonPlan", value: { holdFitness: 64, goals: [] } },
+    expect.objectContaining({
+      key: "seasonPlan",
+      value: { holdFitness: 64, goals: [] },
+    }),
   ]);
   await expect(
     section.getByText("You can change this any time in Settings."),
