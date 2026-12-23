@@ -151,3 +151,32 @@ it("1790-S1 a finished Ride is in the upload queue while its first request is op
     { id: "A", failures: 0, lastTriedAt: 0 },
   ]);
 });
+
+it("1787-S6 a drain skips a Ride whose send is still open", async () => {
+  expect(typeof mod?.createRideOutbox).toBe("function");
+  const files = memoryRideFileStore();
+  record(files, "A");
+  const asked: string[] = [];
+  const gate: { open: () => void } = { open: () => {} };
+  const begun = new Promise<void>((r) => {
+    gate.open = r;
+  });
+  const outbox = mod?.createRideOutbox({
+    files,
+    queue: memoryDeviceStore<RideUpload>().outbox,
+    client: {
+      upload: async (ride: RideUpload) => {
+        asked.push(ride.id);
+        if (asked.length === 1) {
+          gate.open();
+          return new Promise<never>(() => {});
+        }
+        return 1;
+      },
+    },
+  });
+  void outbox?.send("A");
+  await begun;
+  await outbox?.drain();
+  expect(asked).toEqual(["A"]);
+});

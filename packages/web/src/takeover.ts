@@ -1,8 +1,12 @@
+import {
+  importedServerId,
+  isOutdoorRideId,
+  RIDE_SEND_QUEUE_KEY,
+} from "@turbo/core";
 import { indexedDbDeviceStore } from "./deviceStore";
 import { indexedDbLibraryStore, indexedDbRideFileStore } from "./storage";
 
 export const TAKEOVER_KEY = "turbo.takeover";
-const UPLOADS = "rides.uploads";
 
 interface Marker {
   readonly account: string;
@@ -58,26 +62,18 @@ export async function takeOver(account: string): Promise<void> {
       throw new Error(`Ride ${id} was not copied completely`);
   }
 
-  const fromDevice = await indexedDbDeviceStore<Ride>();
   const toDevice = await indexedDbDeviceStore<Ride>(undefined, account);
-  const haveRides = await toDevice.load("rides");
-  const known = new Set(haveRides.map((r) => r.id));
-  const extra = (await fromDevice.load("rides")).filter(
-    (r) => !known.has(r.id),
-  );
-  if (extra.length > 0) await toDevice.save("rides", [...haveRides, ...extra]);
-  const queued = await toDevice.outbox.load(UPLOADS);
+  const queued = await toDevice.outbox.load(RIDE_SEND_QUEUE_KEY);
   const queuedIds = new Set(queued.map((e) => e.id));
-  const all = [
-    ...new Set([
-      ...rideIds,
-      ...(await fromDevice.load("rides")).map((r) => r.id),
-    ]),
-  ];
-  const add = all
+  const add = [
+    ...new Set(
+      rideIds.map((id) => (isOutdoorRideId(id) ? importedServerId(id) : id)),
+    ),
+  ]
     .filter((id) => !queuedIds.has(id))
     .map((id) => ({ id, failures: 0, lastTriedAt: 0 }));
-  if (add.length > 0) await toDevice.outbox.save(UPLOADS, [...queued, ...add]);
+  if (add.length > 0)
+    await toDevice.outbox.save(RIDE_SEND_QUEUE_KEY, [...queued, ...add]);
 
   writeMarker({ account, done: true });
 }

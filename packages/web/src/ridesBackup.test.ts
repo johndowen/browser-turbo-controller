@@ -197,10 +197,10 @@ it("979-S2 restoring a backup with a Ride the device lacks makes the Rides modul
   const i = instance(api);
   await mod?.restoreThroughRides(parsed.backup, i.sync, await library());
   await vi.advanceTimersByTimeAsync(10);
-  expect(await held(i)).toBe(1);
+  expect(api.puts).toHaveLength(1);
   i.sync.trigger();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(api.puts.length).toBeGreaterThan(0);
+  expect(api.puts).toHaveLength(1);
 });
 
 it("979-S3 restoring a backup with a Ride the Rider deleted does not bring it back", async () => {
