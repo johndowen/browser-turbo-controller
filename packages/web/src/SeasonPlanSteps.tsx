@@ -144,18 +144,11 @@ export function SeasonPlanSteps({
   const add = (kind: Kind) =>
     setRows((all) => {
       const at = all.map((r) => kindOf(r.form)).lastIndexOf(kind);
-      const row = {
+      const rows = seasonGoalFormsFor([kindAim[kind]]).map((form) => ({
         id: nextId.current++,
-        form: {
-          kind,
-          name: "",
-          date: "",
-          start: "",
-          end: "",
-          targetFitness: "",
-        },
-      };
-      return [...all.slice(0, at + 1), row, ...all.slice(at + 1)];
+        form,
+      }));
+      return [...all.slice(0, at + 1), ...rows, ...all.slice(at + 1)];
     });
   const present = kinds.filter((k) => rows.some((r) => kindOf(r.form) === k));
   return (
