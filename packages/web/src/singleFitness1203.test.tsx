@@ -453,4 +453,10 @@ describe("1824-S3 the Calendar says when the Planned Workouts fall short of the 
     ])
       expect(other).not.toContain("calendar-peak-reach");
   });
+  it("1829-S2 a target above the safe reach says the most that can be reached safely", () => {
+    expect(html(peak({ targetFitness: 80 }))).toContain(
+      '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 80 by Sun, Jan 3; at most 71.2 can be reached safely.</p>',
+    );
+    expect(html(peak({ targetFitness: 60 }))).toContain("by Sun, Jan 3.</p>");
+  });
 });

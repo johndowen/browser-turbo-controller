@@ -7,6 +7,7 @@ export interface PeakReach {
   readonly date: string;
   readonly target: number;
   readonly fitness: number;
+  readonly safe: number;
 }
 
 const parse = (k: string) => {
@@ -15,6 +16,19 @@ const parse = (k: string) => {
 };
 const key = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export function safePeakFitness(
+  from: { date: string; fitness: number },
+  date: string,
+): number {
+  const days = Math.round(
+    (parse(date).getTime() - parse(from.date).getTime()) / 86400000,
+  );
+  let fitness = from.fitness;
+  for (let i = 0; i < days; i++)
+    if (Math.floor(i / 7) % 4 !== 3) fitness += 5 / 7;
+  return fitness;
+}
 
 export function peakReach(input: {
   readonly from: { date: string; fitness: number; fatigue: number };
@@ -43,5 +57,5 @@ export function peakReach(input: {
     if (k > next.date) break;
     fitness = fitness * decay + (loads.get(k) ?? 0) * (1 - decay);
   }
-  return { ...next, fitness };
+  return { ...next, fitness, safe: safePeakFitness(from, next.date) };
 }

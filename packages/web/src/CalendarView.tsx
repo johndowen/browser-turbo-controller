@@ -257,7 +257,10 @@ export function CalendarView({
     reach && reach.fitness < reach.target ? (
       <p className="calendar-peak-reach">
         Behind for {reach.name}: your Planned Workouts reach Fitness{" "}
-        {reach.fitness.toFixed(1)} of {reach.target} by {dayLabel(reach.date)}.
+        {reach.fitness.toFixed(1)} of {reach.target} by {dayLabel(reach.date)}
+        {reach.target > reach.safe
+          ? `; at most ${reach.safe.toFixed(1)} can be reached safely.`
+          : "."}
       </p>
     ) : null;
   return (
