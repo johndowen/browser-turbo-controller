@@ -1,3 +1,4 @@
+import { FITNESS_DAYS } from "./fitness.js";
 import type { PlannedWorkout } from "./plannedWorkouts.js";
 import type { SeasonPlan } from "./seasonPlan.js";
 
@@ -30,7 +31,7 @@ export function peakReach(input: {
       next = { name: g.name, date: g.date, target: g.targetFitness };
   }
   if (!next) return null;
-  const decay = Math.exp(-1 / 42);
+  const decay = Math.exp(-1 / FITNESS_DAYS);
   const loads = new Map<string, number>();
   for (const p of planned)
     loads.set(p.date, (loads.get(p.date) ?? 0) + (p.load ?? 0));
