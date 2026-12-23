@@ -91,6 +91,14 @@ export function suggestRides(input: SuggestionInput): RideSuggestion[] {
   return planSuggestions(input).picked;
 }
 
+const PHASE_LABEL: Record<string, string> = {
+  "race season": "Race season: ",
+  base: "Base: ",
+  build: "Build: ",
+  hold: "Hold: ",
+  peak: "Peak: ",
+};
+
 export function heldPlanReason(input: SuggestionInput): string | null {
   return planSuggestions(input).held;
 }
@@ -205,11 +213,10 @@ function planSuggestions(input: SuggestionInput): {
       weakFirst,
       ...libraryOrdered.filter((c) => c !== weakFirst),
     ];
-  const buildPrefix = weakZoneInfo ? "Build: " : "";
   const libraryReason = (c: Candidate) =>
     c === weakFirst && weakZoneInfo
-      ? `${buildPrefix}Your weakest area, ${weakZoneInfo.id} ${weakZoneInfo.name}`
-      : `${buildPrefix}Close to your usual load of ${Math.round(usual)} for a ride like this`;
+      ? `Your weakest area, ${weakZoneInfo.id} ${weakZoneInfo.name}`
+      : `Close to your usual load of ${Math.round(usual)} for a ride like this`;
 
   const sharp = (c: Candidate) =>
     zoneIndex(c.mainZone) >= 4 && c.load < 0.5 * usual;
@@ -306,6 +313,9 @@ function planSuggestions(input: SuggestionInput): {
       fullReason = `Hold: about ${Math.round(holdTarget)} a day keeps your Fitness near ${Math.round(holdTarget)}`;
     if (input.phase === "peak")
       fullReason = `Peak: keeping fresh for ${input.peakGoal ?? "your goal"}`;
+    const label = PHASE_LABEL[input.phase ?? ""];
+    if (label && !fullReason.startsWith(label))
+      fullReason = `${label}${fullReason}`;
     picked.push({ ...c, reason: fullReason });
   };
 
