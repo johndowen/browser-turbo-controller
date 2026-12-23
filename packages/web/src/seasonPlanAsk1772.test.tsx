@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import * as ask from "./SeasonPlanAsk.js";
@@ -38,4 +39,10 @@ it("1772-S2 the ask is a dialog named Your season with Not now and the steps", (
   expect(html).toContain(">What are you training for this season?</legend>");
   expect(html).toContain(">Skip</button>");
   expect(html).not.toContain("What&#x27;s your plan this season?");
+});
+
+it("1781-S1 App.tsx names neither fitnessQuery nor ./accountFitness.js", () => {
+  const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+  expect(app.includes("fitnessQuery")).toBe(false);
+  expect(app.includes("./accountFitness.js")).toBe(false);
 });

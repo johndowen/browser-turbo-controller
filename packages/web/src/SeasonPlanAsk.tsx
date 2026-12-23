@@ -1,5 +1,7 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SeasonPlan, SettingValues } from "@turbo/core";
 import { useEffect, useRef } from "react";
+import { fitnessQuery } from "./accountFitness.js";
 import { seasonPlanAskDue } from "./accountSettings.js";
 import { Button, Dialog } from "./components.js";
 import { useBack } from "./confirm.js";
@@ -18,6 +20,33 @@ export function seasonPlanAskOpen(s: {
     !s.answered &&
     s.account !== undefined &&
     seasonPlanAskDue(s.account)
+  );
+}
+
+export function SeasonPlanAskHost({
+  planToken,
+  ...rest
+}: {
+  planToken: (() => Promise<string | null>) | null;
+  onSave: (plan: SeasonPlan) => Promise<void>;
+  onAsked: () => void;
+  onDone: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const fitness = useQuery({
+    ...fitnessQuery(
+      queryClient,
+      async () => (await planToken?.()) ?? null,
+      fetch,
+    ),
+    enabled: planToken !== null,
+  });
+  if (fitness.isPending && planToken !== null) return null;
+  return (
+    <SeasonPlanAsk
+      fitnessToday={fitness.data?.at(-1)?.fitness ?? null}
+      {...rest}
+    />
   );
 }
 

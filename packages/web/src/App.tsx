@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AppleMusicAccount,
   devices as buildDevices,
@@ -30,7 +30,6 @@ import { AccountScreen } from "./AccountScreen.js";
 import { AccountSettings } from "./AccountSettings.js";
 import { AccountWorkouts } from "./AccountWorkouts.js";
 import { ANSWER_DB, answerDbName, openAnswerDb } from "./accountCache.js";
-import { fitnessQuery } from "./accountFitness.js";
 import { onAccountChange } from "./accountIdentity.js";
 import { useAccountPlans, useSavePlan } from "./accountPlans.js";
 import {
@@ -86,7 +85,7 @@ import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRidesSync, subscribeUploadQueue } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
-import { SeasonPlanAsk, seasonPlanAskOpen } from "./SeasonPlanAsk.js";
+import { SeasonPlanAskHost, seasonPlanAskOpen } from "./SeasonPlanAsk.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { setRideActive } from "./sessionGate.js";
@@ -179,14 +178,6 @@ export function App() {
     [who],
   );
   const saveSetting = useSaveSetting(planToken);
-  const seasonFitness = useQuery({
-    ...fitnessQuery(
-      queryClient,
-      async () => (await planToken?.()) ?? null,
-      fetch,
-    ),
-    enabled: planToken !== null,
-  });
   const [seasonAsk, setSeasonAsk] = useState<"no" | "open" | "done">("no");
   const accountPlans = useAccountPlans(planToken);
   const savePlan = useSavePlan(planToken);
@@ -544,11 +535,7 @@ export function App() {
   }, [setupOffer, settingsSyncedAt, queryClient]);
 
   const seasonAskBusy =
-    !library ||
-    riding !== null ||
-    onboarding !== null ||
-    setupOffer ||
-    seasonFitness.isPending;
+    !library || riding !== null || onboarding !== null || setupOffer;
   const seasonAskDue = seasonPlanAskOpen({
     account: accountValues,
     signedIn: who !== null && who !== OFFLINE_LABEL,
@@ -855,9 +842,9 @@ export function App() {
             }}
           />
         ) : null}
-        {library && seasonAsk === "open" ? (
-          <SeasonPlanAsk
-            fitnessToday={seasonFitness.data?.at(-1)?.fitness ?? null}
+        {library && seasonAsk === "open" && riding === null ? (
+          <SeasonPlanAskHost
+            planToken={planToken}
             onSave={async (plan) => {
               await saveSetting.mutateAsync({ key: "seasonPlan", value: plan });
             }}
