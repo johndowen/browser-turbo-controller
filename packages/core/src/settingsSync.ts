@@ -14,6 +14,7 @@ export const SYNCED_SETTINGS = [
   "spotifySources",
   "appleMusicSources",
   "seasonPlan",
+  "seasonPlanAsked",
 ] as const;
 
 export const SECRET_SETTINGS = [

@@ -12,3 +12,9 @@ it("1563-S2 seasonPlan is an account Setting and not a secret", async () => {
   expect(m.isSettingKey("seasonPlan")).toBe(true);
   expect(m.SECRET_SETTINGS.map(String).includes("seasonPlan")).toBe(false);
 });
+
+it("1757-S1 seasonPlanAsked is an account Setting and not a secret", async () => {
+  const m = await import("./settingsSync.js");
+  expect(m.isSettingKey("seasonPlanAsked")).toBe(true);
+  expect(m.SECRET_SETTINGS.map(String).includes("seasonPlanAsked")).toBe(false);
+});

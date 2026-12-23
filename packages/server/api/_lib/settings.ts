@@ -17,6 +17,7 @@ export const SETTING_KEYS = [
   "spotifySources",
   "appleMusicSources",
   "seasonPlan",
+  "seasonPlanAsked",
 ] as const;
 export const SECRET_KEYS: readonly string[] = [
   "intervals",
