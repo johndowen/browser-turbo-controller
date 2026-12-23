@@ -262,7 +262,6 @@ export function startRidesSync(
     files: view,
     device,
     records: client,
-    localId: (wire) => toLocal.get(wire) ?? wire,
   });
   const listeners = new Set<() => void>();
   let lastHeld = "";

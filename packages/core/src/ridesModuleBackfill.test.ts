@@ -80,6 +80,7 @@ const setup = async () => {
 
 it("1035-S1 a device holding the file saves the missing summary once", async () => {
   const { account, device } = await setup();
+  await device.finish("r1");
   await device.sync();
   const saved = () => account.uploads.filter((u) => u.summary);
   expect(saved().length).toBe(1);

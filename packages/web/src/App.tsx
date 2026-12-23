@@ -9,7 +9,7 @@ import {
   type KnownDevice,
   Library,
   localDay,
-  RIDE_UPLOADS_KEY,
+  RIDE_SEND_QUEUE_KEY,
   Ride,
   type RideFileStore,
   type RideUpload,
@@ -401,7 +401,7 @@ export function App() {
     let live = true;
     const check = () =>
       void indexedDbDeviceStore<unknown>(undefined, area)
-        .then((d) => d.outbox.load(RIDE_UPLOADS_KEY))
+        .then((d) => d.outbox.load(RIDE_SEND_QUEUE_KEY))
         .then(async (queued) => {
           const waiting = queued.map((q) => q.id);
           if (!live) return;
