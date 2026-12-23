@@ -136,15 +136,13 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
   };
   const state = async (id: string): Promise<QueueState> => {
     const refusals = await options.queue.load(REFUSED_KEY);
-    const mine = refusals.find((e) => {
-      const r = refusalOf(e);
-      return r?.[0] === id && typeof r[1] === "string";
-    });
-    if (mine) {
-      const reason = refusalOf(mine)?.[1];
+    for (const e of refusals) {
+      const refusal = refusalOf(e);
+      if (refusal?.[0] !== id) continue;
+      const reason = refusal[1];
       if (
         typeof reason === "string" &&
-        mine.failures === (await options.files.read(id)).length
+        e.failures === (await options.files.read(id)).length
       )
         return { kind: "refused", reason };
     }
