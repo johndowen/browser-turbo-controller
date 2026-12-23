@@ -207,6 +207,7 @@ export {
   resolvePatternValues,
 } from "./patterns.js";
 export * from "./peakReach.js";
+export * from "./peakRides.js";
 export * from "./plannedWorkouts.js";
 export * from "./plansModule.js";
 export * from "./planWorkouts.js";
