@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -33,13 +33,9 @@ it("1740-S1 shows today's phase and a Change plan button, no form", () => {
   expect(html).toContain(
     '<p class="season-phase">Build: 12 weeks to Summer peak</p>',
   );
-  expect(html).toContain(
-    '<button type="button" class="btn">Change plan</button>',
-  );
+  expect(html).toContain('<p class="season-hold">Fitness to keep: 70');
+  expect(html).not.toContain("Change plan");
   expect(html).not.toContain("<form");
-  expect(
-    readFileSync(new URL("./SeasonPlanSettings.tsx", import.meta.url), "utf8"),
-  ).toContain("onDone={() => setEditing(false)}");
 });
 
 it("1740-S2 no plan shows the empty line, and the button only with onSave", () => {
@@ -107,9 +103,7 @@ it("1740-S4 Settings has a Season plan section between Profile and Appearance", 
   expect(html).toContain(
     '<p class="season-phase">Hold: keeping Fitness near 70</p>',
   );
-  expect(html).toContain(
-    '<button type="button" class="btn">Change plan</button>',
-  );
+  expect(html).toContain("Clear season");
   const at = html.indexOf("<h3>Season plan</h3>");
   expect(at).toBeGreaterThan(html.indexOf("<h3>Profile</h3>"));
   expect(at).toBeLessThan(html.indexOf("<h3>Appearance</h3>"));
@@ -124,7 +118,7 @@ it("1742-S1 SeasonPlanSettings uses the shared Button, not a bare button", () =>
   expect(src).not.toContain("<button");
 });
 
-it("1742-S2 the Change plan and Plan your season buttons are shared btn buttons", () => {
+it("1742-S2 the Clear season and Plan your season buttons are shared btn buttons", () => {
   const onSave = async () => undefined;
   const a = SeasonPlanSettings
     ? render(
@@ -140,8 +134,56 @@ it("1742-S2 the Change plan and Plan your season buttons are shared btn buttons"
         <SeasonPlanSettings plan={null} today="2030-04-08" onSave={onSave} />,
       )
     : "";
-  expect(a).toContain('<button type="button" class="btn">Change plan</button>');
+  expect(a).toContain(
+    '<button type="button" class="btn">Clear season</button>',
+  );
   expect(b).toContain(
     '<button type="button" class="btn">Plan your season</button>',
   );
+});
+
+const summerPlan = {
+  goals: [
+    {
+      kind: "peak" as const,
+      name: "Summer peak",
+      date: "2030-07-01",
+      targetFitness: 90,
+    },
+  ],
+};
+const renderPlan = (holdFitness: number | null) =>
+  SeasonPlanSettings
+    ? render(
+        <SeasonPlanSettings
+          plan={{ goals: summerPlan.goals, holdFitness }}
+          today="2030-04-08"
+          onSave={async () => undefined}
+        />,
+      )
+    : "";
+
+it("1797-S1 the plan shows its phase, the Fitness to keep with Change, and Clear season", () => {
+  const html = renderPlan(70);
+  expect(html).toContain(
+    '<p class="season-phase">Build: 12 weeks to Summer peak</p>',
+  );
+  expect(html).toContain('<p class="season-hold">Fitness to keep: 70');
+  expect(html).toContain(
+    '<button aria-label="Change the Fitness to keep" type="button" class="btn btn--compact">Change</button>',
+  );
+  expect(html).toContain(
+    '<button type="button" class="btn">Clear season</button>',
+  );
+  expect(html).not.toContain("Change plan");
+  expect(html).not.toContain("<form");
+});
+
+it("1797-S2 no Fitness to keep reads none and the old one-page form is gone", () => {
+  expect(renderPlan(null)).toContain("Fitness to keep: none");
+  const dir = new URL("./", import.meta.url);
+  expect(
+    readFileSync(new URL("SeasonPlanSettings.tsx", dir), "utf8"),
+  ).not.toContain("SeasonPlanCard");
+  expect(existsSync(new URL("SeasonPlanCard.tsx", dir))).toBe(false);
 });
