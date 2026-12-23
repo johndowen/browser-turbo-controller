@@ -65,13 +65,6 @@ it("1751-S2 a Ride listed from the account shows one green dot", () => {
   expect(html).not.toContain('class="chip"');
 });
 
-it("1751-S3 a Ride not signed in shows one amber dot", () => {
-  const html = calendar({ kind: "notSignedIn" }, false);
-  expect(count(html, 'data-sync-dot="amber"')).toBe(1);
-  expect(html).toContain("Not signed in on this device");
-  expect(html).not.toContain("Waiting to upload");
-});
-
 it("1751-S4 a waiting Ride in Ride History shows one amber dot", () => {
   const html = renderToStaticMarkup(
     <RideHistory

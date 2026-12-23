@@ -24,7 +24,6 @@ export interface CalendarRange {
   readonly weeks?: readonly AccountWeek[] | undefined;
   readonly rides: readonly RideSummary[];
   readonly plans: readonly PlannedWorkout[];
-  readonly requestedAt?: number;
 }
 
 const asRecord = (v: unknown): Record<string, unknown> =>
@@ -145,8 +144,7 @@ export function useCalendarRange(
     queryFn: async () => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      const requestedAt = Date.now();
-      return { ...(await fetchCalendarRange(fetch, t, from, to)), requestedAt };
+      return fetchCalendarRange(fetch, t, from, to);
     },
   });
   return query.data;

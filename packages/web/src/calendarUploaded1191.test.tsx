@@ -24,11 +24,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AccountCalendar } from "./AccountCalendar.js";
-import {
-  answerPersister,
-  persistedAnswers,
-  restoreAnswers,
-} from "./accountCache.js";
 import type { AuthClient } from "./auth.js";
 import * as authModule from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
@@ -358,21 +353,10 @@ it("1191-S1 a Ride just saved and waiting is listed once with Waiting to upload"
   expect(view.text()).toContain(WAITING);
 });
 
-it("1191-S2 an uploaded Ride the answer requested before the upload lacks is listed once, not waiting", async () => {
-  globalThis.fetch = answering();
-  const store = memoryRideFileStore();
-  recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
-  const view = await mount(store, { justFinishedId: "r1" });
-  expect(count(view.text(), "Evening")).toBe(1);
-  expect(view.text()).not.toContain(WAITING);
-});
-
 it("1191-S3 coming back to the Calendar with no justFinishedId still lists it", async () => {
-  globalThis.fetch = answering();
+  globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
   const store = memoryRideFileStore();
   recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
   const view = await mount(store);
   expect(count(view.text(), "Evening")).toBe(1);
   expect(view.text()).not.toContain(WAITING);
@@ -385,7 +369,9 @@ it("1191-S4 a confirmation refetches the range and the late answer without the R
   globalThis.fetch = async () => {
     ran.push(Date.now());
     await new Promise<void>((resolve) => releases.push(resolve));
-    return new Response(JSON.stringify({ rides: [], plans: [] }));
+    return new Response(
+      JSON.stringify({ rides: [accountRide("r1", "Evening")], plans: [] }),
+    );
   };
   clock = 994;
   const store = memoryRideFileStore();
@@ -393,7 +379,6 @@ it("1191-S4 a confirmation refetches the range and the late answer without the R
   await setUploads(["r1"]);
   const view = await mount(store);
   await setUploads([]);
-  await setUploadTime("r1", 1000);
   clock = 1000;
   await view.refresh(1);
   expect(ran.some((t) => t >= 1000)).toBe(true);
@@ -480,22 +465,11 @@ it("1191-S5 the upload time is the device clock, not the finish line's, and the 
   expect([...(await store.read("r1"))]).toEqual(before);
 });
 
-it("1191-S6 an outdoor Ride uploaded at 1000 stays listed once against an older answer", async () => {
-  globalThis.fetch = answering();
-  const store = memoryRideFileStore();
-  outdoor(store, "x");
-  await setUploadTime("outdoor:x", 1000);
-  const view = await mount(store);
-  expect(count(view.text(), "Outdoor spin")).toBe(1);
-});
-
 it("1191-S7 a later answer that lists the account's entry replaces the local one", async () => {
   globalThis.fetch = answering();
   const store = memoryRideFileStore();
   outdoor(store, "x");
-  await setUploadTime("outdoor:x", 1000);
   const view = await mount(store);
-  expect(count(view.text(), "Outdoor spin")).toBe(1);
   globalThis.fetch = answering({
     rides: [accountRide(importedServerId("outdoor:x"), "Outdoor spin")],
   });
@@ -505,10 +479,12 @@ it("1191-S7 a later answer that lists the account's entry replaces the local one
 });
 
 it("1191-S8 a different Workout ridden on a planned day shows the Ride and not the Plan", async () => {
-  globalThis.fetch = answering({ plans: [planFor("Tempo")] });
+  globalThis.fetch = answering({
+    rides: [accountRide("r1", "Evening")],
+    plans: [planFor("Tempo")],
+  });
   const store = memoryRideFileStore();
   recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
   const view = await mount(store);
   const day = trainingCalendar({
     rides: await listRides(store),
@@ -523,10 +499,12 @@ it("1191-S8 a different Workout ridden on a planned day shows the Ride and not t
 });
 
 it("1191-S9 the Just finished chip shows on the Ride's card", async () => {
-  globalThis.fetch = answering({ plans: [planFor("Tempo")] });
+  globalThis.fetch = answering({
+    rides: [accountRide("r1", "Evening")],
+    plans: [planFor("Tempo")],
+  });
   const store = memoryRideFileStore();
   recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
   const view = await mount(store, { justFinishedId: "r1" });
   expect(count(view.text(), "Just finished")).toBe(1);
   expect(count(view.text(), "Evening")).toBe(1);
@@ -594,61 +572,10 @@ it("1191-S13 a confirmation while the Calendar is mounted drops the chip and kee
   const view = await mount(store);
   expect(view.text()).toContain(WAITING);
   await setUploads([]);
-  await setUploadTime("r1", 1000);
+  globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
   await view.refresh(1);
   expect(count(view.text(), "Evening")).toBe(1);
   expect(view.text()).not.toContain(WAITING);
-});
-
-it("1191-S14 an answer requested at the upload time still lists the Ride", async () => {
-  globalThis.fetch = answering();
-  clock = 1000;
-  const store = memoryRideFileStore();
-  recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
-  const view = await mount(store);
-  expect(count(view.text(), "Evening")).toBe(1);
-  expect(view.text()).not.toContain(WAITING);
-});
-
-it("1191-S15 the request time survives the answer persister", async () => {
-  globalThis.fetch = answering();
-  const store = memoryRideFileStore();
-  recorded(store, "r1", "Evening");
-  const first = await mount(store);
-  await persistedAnswersTo("answers1191", first.client);
-  await first.unmount();
-  await setUploadTime("r1", 1000);
-  const restored = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  await restoreAnswers(restored, "answers1191");
-  onlineManager.setOnline(false);
-  globalThis.fetch = async () => {
-    throw new Error("offline");
-  };
-  clock = 1200;
-  const view = await mount(store, { client: restored });
-  expect(count(view.text(), "Evening")).toBe(1);
-});
-
-const persistedAnswersTo = (db: string, client: QueryClient) =>
-  answerPersister(db).persistClient(persistedAnswers(client));
-
-it("1191-S16 an answer cached with no request time counts as requested before every upload", async () => {
-  globalThis.fetch = () => new Promise<Response>(() => {});
-  const store = memoryRideFileStore();
-  recorded(store, "r1", "Evening");
-  await setUploadTime("r1", 1000);
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  client.setQueryData(
-    ["calendar", localDay(clock - 36_500 * DAY), localDay(clock + 35 * DAY)],
-    { rides: [], plans: [] },
-  );
-  const view = await mount(store, { client });
-  expect(count(view.text(), "Evening")).toBe(1);
 });
 
 it("1191-S18 an answer requested after the upload that lacks the Ride drops it", async () => {
@@ -802,4 +729,14 @@ it("1769-S3 the waiting chip follows the upload queue, not the old Rides module'
   expect(count(view.text(), "Evening")).toBe(1);
   expect(count(view.text(), "Night")).toBe(0);
   expect(count(view.text(), WAITING)).toBe(1);
+});
+
+it("1808-S1 a device upload time does not keep a Ride the account's answer lacks", async () => {
+  globalThis.fetch = answering();
+  clock = 900;
+  const store = memoryRideFileStore();
+  recorded(store, "r1", "Evening");
+  await setUploadTime("r1", 5000);
+  const view = await mount(store);
+  expect(count(view.text(), "Evening")).toBe(0);
 });

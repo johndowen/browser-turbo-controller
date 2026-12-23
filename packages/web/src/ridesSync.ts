@@ -16,7 +16,6 @@ import {
   localDay,
   type RecordsRideClient,
   RIDE_SEND_QUEUE_KEY,
-  RIDE_UPLOAD_TIMES_KEY,
   type RideBests,
   type RideFileStore,
   type RideRecordInfo,
@@ -324,12 +323,10 @@ export function startRidesSync(
   };
   const notifyHeld = async () => {
     const list = await rides.list();
-    const times = await device.outbox.load(RIDE_UPLOAD_TIMES_KEY);
     const queued = await device.outbox.load(RIDE_SEND_QUEUE_KEY);
     notify(
       JSON.stringify([
         list.map((r) => r.id).sort(),
-        times.map((t) => [t.id, t.failures]).sort(),
         queued.map((q) => q.id).sort(),
       ]),
     );
