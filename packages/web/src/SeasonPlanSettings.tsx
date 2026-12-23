@@ -49,7 +49,7 @@ export function SeasonPlanSettings({
       />
     );
   return (
-    <>
+    <div className="season-settings form-stack">
       {plan ? (
         <SeasonPhaseLine plan={plan} today={today} />
       ) : (
@@ -71,10 +71,12 @@ export function SeasonPlanSettings({
       ) : null}
       {plan ? <SeasonGoalList plan={plan} onSave={onSave} /> : null}
       {onSave && !plan ? (
-        <Button onClick={() => setEditing("steps")}>Plan your season</Button>
+        <div className="form-actions">
+          <Button onClick={() => setEditing("steps")}>Plan your season</Button>
+        </div>
       ) : null}
       {onSave && plan ? <ClearSeason onSave={onSave} /> : null}
-    </>
+    </div>
   );
 }
 
@@ -91,32 +93,38 @@ function ClearSeason({
     if (asking) yes.current?.focus();
   }, [asking]);
   if (!asking)
-    return <Button onClick={() => setAsking(true)}>Clear season</Button>;
+    return (
+      <div className="form-actions">
+        <Button onClick={() => setAsking(true)}>Clear season</Button>
+      </div>
+    );
   return (
     <>
       <p>Clear every race, season and base and the Fitness to keep?</p>
-      <Button
-        variant="danger"
-        ref={yes}
-        disabled={busy}
-        aria-busy={busy}
-        onClick={async () => {
-          setBusy(true);
-          setFailed(false);
-          try {
-            await onSave(null);
-          } catch {
-            setFailed(true);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        Yes, clear
-      </Button>
-      <Button disabled={busy} onClick={() => setAsking(false)}>
-        Cancel
-      </Button>
+      <div className="form-actions">
+        <Button
+          variant="danger"
+          ref={yes}
+          disabled={busy}
+          aria-busy={busy}
+          onClick={async () => {
+            setBusy(true);
+            setFailed(false);
+            try {
+              await onSave(null);
+            } catch {
+              setFailed(true);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Yes, clear
+        </Button>
+        <Button disabled={busy} onClick={() => setAsking(false)}>
+          Cancel
+        </Button>
+      </div>
       {failed ? (
         <p role="alert">Your answer did not reach the account. Try again.</p>
       ) : null}
@@ -178,9 +186,10 @@ function HoldEditor({
         }
       }}
     >
-      <label>
+      <label className="field__label">
         Fitness to keep all year
         <input
+          className="field__control"
           ref={input}
           name="holdFitness"
           inputMode="numeric"
@@ -190,16 +199,23 @@ function HoldEditor({
         />
       </label>
       {error ? (
-        <p role="alert" ref={alertRef} tabIndex={-1}>
+        <p
+          role="alert"
+          className="msg--error field__message"
+          ref={alertRef}
+          tabIndex={-1}
+        >
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="primary" disabled={busy}>
-        Save
-      </Button>
-      <Button disabled={busy} onClick={onDone}>
-        Cancel
-      </Button>
+      <div className="form-actions">
+        <Button type="submit" variant="primary" disabled={busy}>
+          Save
+        </Button>
+        <Button disabled={busy} onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }
