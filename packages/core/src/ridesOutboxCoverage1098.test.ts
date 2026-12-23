@@ -52,39 +52,17 @@ it("1098 the Rides module uploads a finished Ride file once and again only after
       remove: async () => {},
     },
   });
+  await rides.finish("a");
   await rides.sync();
   await rides.sync();
   expect(uploads).toEqual(["a"]);
-  expect(await device.outbox.load("rides.uploads")).toEqual([]);
-  await device.outbox.save("rides.uploaded", []);
+  await rides.finish("a");
   await rides.sync();
   expect(uploads).toEqual(["a"]);
   files.file("a").append((await files.read("a")).at(-1) ?? "");
+  await rides.finish("a");
   await rides.sync();
   expect(uploads).toEqual(["a", "a"]);
-});
-
-it("1098 a Ride whose upload failed stays in the outbox and uploads on the next sync", async () => {
-  const files = memoryRideFileStore();
-  files.file("b").append('{"type":"x"}');
-  const device = memoryDeviceStore<RideUpload>();
-  await device.outbox.save("rides.uploads", [
-    { id: "b", failures: 0, lastTriedAt: 0 },
-  ]);
-  const rides = createRidesModule({
-    files,
-    device,
-    records: {
-      list: async () => [],
-      download: async () => null,
-      upload: async () => 1,
-      remove: async () => {},
-    },
-  });
-  await rides.sync();
-  expect(await device.outbox.load("rides.uploads")).toEqual([
-    { id: "b", failures: 0, lastTriedAt: 0 },
-  ]);
 });
 
 const recordRide = (
@@ -145,18 +123,19 @@ const refusalWorld = async () => {
 it("787-S1 a refused Ride is not counted as reached the account and does not stop another Ride", async () => {
   const w = await refusalWorld();
   const rides = w.open();
+  await rides.finish("A");
+  await rides.finish("B");
   await rides.sync();
   expect(await rides.reachedAccount("A")).toBe(false);
   expect(await rides.reachedAccount("B")).toBe(true);
-  const ledger = await w.device.outbox.load("rides.uploaded");
-  expect(ledger.map((e) => e.id)).toEqual(["B"]);
-  const times = await w.device.outbox.load("rides.uploadedAt");
-  expect(times.map((e) => e.id)).not.toContain("A");
 });
 
 it("787-S2 a refusal survives a reload, is not retried and leaves the Ride lines alone", async () => {
   const w = await refusalWorld();
-  await w.open().sync();
+  const first = w.open();
+  await first.finish("A");
+  await first.finish("B");
+  await first.sync();
   const before = [...(await w.files.read("A"))];
   const putsBefore = w.puts.filter((id) => id === "A").length;
   const again = w.open();
@@ -231,4 +210,10 @@ it("1624-S1 a second sync reads the Ride list once, from changes only", async ()
   const { rides, reads } = await resendWorld("marked");
   await rides.sync();
   expect(reads).toEqual(["changes"]);
+});
+
+it("1783-S2 sync does not sweep Ride Files for something to send", async () => {
+  const w = await refusalWorld();
+  await w.open().sync();
+  expect(w.puts).toEqual([]);
 });

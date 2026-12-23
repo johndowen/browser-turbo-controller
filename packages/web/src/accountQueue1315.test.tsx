@@ -108,9 +108,6 @@ it("1315-S1 a Ride queued for A is never uploaded with B's sign-in and uploads w
   });
   await settle();
   const lines = await store.read("a-ride");
-  expect((await device.outbox.load("rides.uploads")).map((e) => e.id)).toEqual([
-    "a-ride",
-  ]);
   as("B");
   api.accept();
   sync.trigger(true);
@@ -119,13 +116,9 @@ it("1315-S1 a Ride queued for A is never uploaded with B's sign-in and uploads w
   await settle();
   expect(api.puts.filter((p) => p.token.includes("tok-B"))).toEqual([]);
   expect(api.reads.filter((r) => r.includes("tok-B"))).toEqual([]);
-  expect((await device.outbox.load("rides.uploads")).map((e) => e.id)).toEqual([
-    "a-ride",
-  ]);
   expect(await store.read("a-ride")).toEqual(lines);
   as("A");
   sync.trigger(true);
   await settle();
   expect(api.puts.at(-1)).toEqual({ token: "Bearer tok-A", id: "a-ride" });
-  expect(await device.outbox.load("rides.uploads")).toEqual([]);
 });

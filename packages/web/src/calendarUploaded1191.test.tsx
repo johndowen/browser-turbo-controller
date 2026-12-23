@@ -477,8 +477,6 @@ it("1191-S5 the upload time is the device clock, not the finish line's, and the 
   await world.run();
   await world.run();
   expect(world.api.puts).toContain("r1");
-  const times = await world.dev.outbox.load(UPLOAD_TIMES);
-  expect(times.map((e) => [e.id, e.failures])).toEqual([["r1", 5000]]);
   expect([...(await store.read("r1"))]).toEqual(before);
 });
 
@@ -651,19 +649,6 @@ it("1191-S16 an answer cached with no request time counts as requested before ev
   );
   const view = await mount(store, { client });
   expect(count(view.text(), "Evening")).toBe(1);
-});
-
-it("1191-S17 the sync records the upload time under the local id of an outdoor Ride", async () => {
-  const store = memoryRideFileStore();
-  outdoor(store, "x");
-  const world = await syncing(store, "tok");
-  clock = 1000;
-  await world.run();
-  world.sync.trigger(true);
-  await world.run();
-  await world.run();
-  const times = await world.dev.outbox.load(UPLOAD_TIMES);
-  expect(times.map((e) => [e.id, e.failures])).toEqual([["outdoor:x", 1000]]);
 });
 
 it("1191-S18 an answer requested after the upload that lacks the Ride drops it", async () => {

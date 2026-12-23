@@ -122,22 +122,17 @@ it("1098-S1 a finished Ride the account has not confirmed is in the outbox when 
   const store = memoryRideFileStore();
   finish(store, "unconfirmed", 1_700_000_000_000);
   api.setOffline(true);
-  const { device, sync } = instance(api, store);
+  const { sync } = instance(api, store);
   await settle();
   sync.trigger(true);
   await settle();
   expect(api.puts).toEqual([]);
-  expect((await device.outbox.load("rides.uploads")).map((e) => e.id)).toEqual([
-    "unconfirmed",
-  ]);
   api.setOffline(false);
   sync.trigger(true);
   await settle();
   sync.trigger(true);
   await settle();
   expect(api.puts).toEqual(["unconfirmed"]);
-  const outbox = await device.outbox.load("rides.uploads");
-  expect(outbox).toEqual([]);
 });
 
 it("1098-S2 a Ride the account has confirmed is not uploaded again on later syncs unless its file changed", async () => {
@@ -154,9 +149,20 @@ it("1098-S2 a Ride the account has confirmed is not uploaded again on later sync
   sync.trigger(true);
   await settle();
   expect(api.puts).toEqual(["confirmed"]);
-  const last = (await store.read("confirmed")).at(-1) ?? "";
-  store.file("confirmed").append(last);
+});
+
+it("1783-S1 a sent Ride leaves no upload list or upload time on the device", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "r", 1_700_000_000_000);
+  const { device, sync } = instance(api, store);
+  await settle();
   sync.trigger(true);
   await settle();
-  expect(api.puts).toEqual(["confirmed", "confirmed"]);
+  sync.trigger(true);
+  await settle();
+  expect(api.puts).toEqual(["r"]);
+  expect(await device.outbox.load("rides.uploads")).toEqual([]);
+  expect(await device.outbox.load("rides.uploaded")).toEqual([]);
+  expect(await device.outbox.load("rides.uploadedAt")).toEqual([]);
 });

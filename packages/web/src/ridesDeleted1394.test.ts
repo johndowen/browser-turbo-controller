@@ -116,6 +116,7 @@ it("1394-S3 a restore skips deleted Rides and returns how many", async () => {
 it("1394-S4 the first sync reads the feed from 0 once, keeps tombstones and survives a failing feed", async () => {
   const w = world({ deleted: ["a", importedServerId("b")], cursor: 9 });
   record(w.files, "mine");
+  await w.rides.finish("mine");
   await w.rides.sync();
   expect(w.asked).toEqual([0]);
   expect(await w.rides.isDeleted("a")).toBe(true);
@@ -131,6 +132,7 @@ it("1394-S4 the first sync reads the feed from 0 once, keeps tombstones and surv
   expect(nullCursor.asked).toEqual([0, 0]);
   const failing = world("fails");
   record(failing.files, "mine");
+  await failing.rides.finish("mine");
   await failing.rides.sync();
   expect(failing.uploads).toEqual(["mine"]);
 
