@@ -309,3 +309,54 @@ describe("1802 weakest area in Build", () => {
     expect(cal).toContain("weakZone={weakZone}");
   });
 });
+
+describe("1815 phase named in the markup", () => {
+  const render = async (seasonPlan: SeasonPlan | null) => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const library = await Library.open(memoryLibraryStore(), () =>
+      Math.random().toString(),
+    );
+    await library.setFtp(250);
+    await library.create("Steady 90", "-90m 70%");
+    await library.create("Spin", "-40m 55%");
+    return renderToStaticMarkup(
+      <TodaySuggestions
+        today={today}
+        rides={heldRides}
+        library={library}
+        startingForm={steadyForm}
+        seasonPlan={seasonPlan}
+        onRide={undefined}
+      />,
+    );
+  };
+  const close = "Close to your usual load of 80 for a ride like this";
+  it("1815-S4 the Race season reason shows on Today's suggestions", async () => {
+    const html = await render({
+      holdFitness: null,
+      goals: [
+        {
+          kind: "raceSeason",
+          name: "Cross season",
+          start: "2030-01-01",
+          end: "2030-02-28",
+        },
+      ],
+    });
+    expect(html).toContain(
+      `<b>Steady 90</b> <span>Load 73</span><span>Race season: ${close}</span>`,
+    );
+    expect(html).toContain(
+      `<b>Spin</b> <span>Load 20</span><span>Race season: ${close}</span>`,
+    );
+    const none = await render(null);
+    expect(none).toContain(
+      `<b>Steady 90</b> <span>Load 73</span><span>${close}</span>`,
+    );
+    expect(none).not.toContain("Race season");
+  });
+});
