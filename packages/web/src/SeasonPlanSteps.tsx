@@ -1,11 +1,32 @@
 import {
   type SeasonAim,
   type SeasonGoalForm,
+  type SeasonPlan,
   seasonGoalFormsFor,
+  seasonPlanFromGoalForms,
+  seasonPlanGoalForms,
+  seasonPlanSummary,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 
-type Start = { step: "aims" } | { step: "goals"; goals: SeasonGoalForm[] };
+type Start =
+  | { step: "aims" }
+  | { step: "goals"; goals: SeasonGoalForm[] }
+  | { step: "fitness"; goals: SeasonGoalForm[] }
+  | { step: "summary"; plan: SeasonPlan }
+  | { step: "saved" };
+type Step = Start["step"];
+
+const startGoals = (start: Start): SeasonGoalForm[] => {
+  if (start.step === "goals" || start.step === "fitness") return start.goals;
+  if (start.step === "summary") return seasonPlanGoalForms(start.plan);
+  return [];
+};
+
+const startHold = (start: Start, todayText: string): string => {
+  if (start.step !== "summary") return todayText;
+  return start.plan.holdFitness === null ? "" : String(start.plan.holdFitness);
+};
 type Kind = "peak" | "raceSeason" | "base";
 
 const aimOf = (value: string): SeasonAim | null =>
@@ -43,20 +64,37 @@ const kindOf = (f: SeasonGoalForm): Kind | null =>
 export function SeasonPlanSteps({
   start = { step: "aims" },
   onSkip,
+  fitnessToday = null,
+  onSave,
+  onDone,
 }: {
   start?: Start;
   onSkip: () => void;
+  fitnessToday?: number | null;
+  onSave?: (plan: SeasonPlan) => Promise<void>;
+  onDone?: () => void;
 }) {
+  const todayText =
+    fitnessToday !== null &&
+    Math.round(fitnessToday) >= 1 &&
+    Math.round(fitnessToday) <= 200
+      ? String(Math.round(fitnessToday))
+      : "";
   const nextId = useRef(0);
-  const [step, setStep] = useState<"aims" | "goals">(start.step);
+  const [step, setStep] = useState<Step>(start.step);
+  const [hold, setHold] = useState(startHold(start, todayText));
+  const [plan, setPlan] = useState<SeasonPlan | null>(
+    start.step === "summary" ? start.plan : null,
+  );
+  const [saving, setSaving] = useState(false);
   const [rows, setRows] = useState<{ id: number; form: SeasonGoalForm }[]>(() =>
-    (start.step === "goals" ? start.goals : []).map((form) => ({
+    startGoals(start).map((form) => ({
       id: nextId.current++,
       form,
     })),
   );
   const [aims, setAims] = useState<SeasonAim[]>(() =>
-    start.step === "goals"
+    start.step === "goals" || start.step === "fitness"
       ? start.goals.flatMap((f) => {
           const k = kindOf(f);
           return k ? [kindAim[k]] : [];
@@ -123,13 +161,121 @@ export function SeasonPlanSteps({
             setRows(
               kinds.flatMap((k) => all.filter((r) => kindOf(r.form) === k)),
             );
-            setStep("goals");
+            setStep(
+              aims.length === 1 && aims[0] === "fit" ? "fitness" : "goals",
+            );
           }}
         >
           Next
         </button>
         <button type="button" onClick={onSkip}>
           Skip
+        </button>
+      </form>
+    );
+  }
+
+  if (step === "fitness") {
+    return (
+      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+        <label>
+          Fitness to keep all year
+          <input
+            name="holdFitness"
+            inputMode="numeric"
+            autoComplete="off"
+            value={hold}
+            onChange={(e) => setHold(e.target.value)}
+          />
+        </label>
+        {todayText !== "" && hold === todayText ? (
+          <p>
+            This is your Fitness today. Leave it empty if you don't want one.
+          </p>
+        ) : null}
+        {error ? (
+          <p role="alert" ref={alertRef} tabIndex={-1}>
+            Check your answers: a Fitness from 1 to 200, and each race, season
+            or base needs its name and dates.
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            setError(false);
+            setStep(rows.length > 0 ? "goals" : "aims");
+          }}
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const forms = rows.map((r) => r.form);
+            const made =
+              hold.trim() === "" && forms.length === 0
+                ? { holdFitness: null, goals: [] }
+                : seasonPlanFromGoalForms(hold, forms);
+            if (!made) {
+              setError(true);
+              return;
+            }
+            setError(false);
+            setPlan(made);
+            setStep("summary");
+          }}
+        >
+          Next
+        </button>
+      </form>
+    );
+  }
+
+  if (step === "summary" && plan) {
+    return (
+      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+        <p>{seasonPlanSummary(plan)}</p>
+        {error ? (
+          <p role="alert" ref={alertRef} tabIndex={-1}>
+            Your answer did not reach the account. Try again.
+          </p>
+        ) : null}
+        <button type="button" onClick={() => setStep("fitness")}>
+          Back
+        </button>
+        {onSave ? (
+          <button
+            type="button"
+            disabled={saving}
+            aria-busy={saving}
+            onClick={() => {
+              setSaving(true);
+              setError(false);
+              onSave(plan).then(
+                () => {
+                  setSaving(false);
+                  setStep("saved");
+                },
+                () => {
+                  setSaving(false);
+                  setError(true);
+                },
+              );
+            }}
+          >
+            Save
+          </button>
+        ) : null}
+      </form>
+    );
+  }
+
+  if (step === "saved") {
+    return (
+      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+        <p>You can change this any time in Settings.</p>
+        <button type="button" onClick={onDone}>
+          Done
         </button>
       </form>
     );
@@ -230,6 +376,15 @@ export function SeasonPlanSteps({
         }}
       >
         Back
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setError(false);
+          setStep("fitness");
+        }}
+      >
+        Next
       </button>
     </form>
   );

@@ -230,3 +230,40 @@ export function seasonGoalFormsFor(
       targetFitness: "",
     }));
 }
+
+const monthNames = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const dayText = (iso: string): string => {
+  const [, month, day] = iso.split("-");
+  return `${Number(day)} ${monthNames[Number(month) - 1] ?? ""}`;
+};
+
+export function seasonPlanSummary(plan: SeasonPlan): string {
+  const first = (g: SeasonGoal) => (g.kind === "peak" ? g.date : g.start);
+  const parts = [...plan.goals]
+    .sort((a, b) => first(a).localeCompare(first(b)))
+    .map((g) =>
+      g.kind === "peak"
+        ? `${g.name} on ${dayText(g.date)}`
+        : `${g.name} until ${dayText(g.end)}`,
+    );
+  const goals = parts.join(", then ");
+  if (plan.holdFitness === null) return goals || "Just staying fit";
+  const keep = `keeping Fitness near ${plan.holdFitness}`;
+  return goals
+    ? `${goals}, ${keep}`
+    : `Keeping Fitness near ${plan.holdFitness}`;
+}
