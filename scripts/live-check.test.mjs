@@ -117,3 +117,15 @@ it("1794-S1 the live test answers the season dialog Your season with Not now", (
   assert.match(source, /Your season/);
   assert.match(source, /Not now/);
 });
+
+it("1800-S1 the live test registers its season handler before the first goto and holds no isVisible", () => {
+  const source = readFileSync(
+    new URL("../e2e/live/fitness-settings.live.ts", import.meta.url),
+    "utf8",
+  );
+  const handler = source.indexOf("page.addLocatorHandler");
+  const goto = source.indexOf("page.goto");
+  assert.ok(handler >= 0, "addLocatorHandler is called");
+  assert.ok(goto >= 0 && handler < goto, "handler comes before goto");
+  assert.ok(!source.includes("isVisible("));
+});
