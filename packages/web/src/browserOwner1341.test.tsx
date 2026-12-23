@@ -185,7 +185,7 @@ const signAs = (id: string | null) =>
     await new Promise((r) => setTimeout(r, 50));
   });
 
-const mount = async () => {
+const mount = async (path = "/workouts") => {
   authModule.resetAuthForTests?.(async () => auth);
   const host = new FakeNode("div");
   if (!isElement(host)) throw new Error("no host");
@@ -201,7 +201,7 @@ const mount = async () => {
           })
         }
       >
-        <MemoryRouter initialEntries={["/workouts"]}>
+        <MemoryRouter initialEntries={[path]}>
           <App />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -278,4 +278,22 @@ it("1341-S2 offline, A opens the existing stores and B opens their own", async (
   await flush();
   expect(app.text()).not.toContain("Alpha ride");
   expect(await names()).toContain("browser-turbo-controller-answers@B");
+});
+
+it("1814-S2 a device store the browser refuses to open shows one plain message on the Calendar", async () => {
+  localStorage.setItem("browser-owner", "A");
+  current = "A";
+  const real = indexedDB.open.bind(indexedDB);
+  vi.spyOn(indexedDB, "open").mockImplementation((name, version) => {
+    if (name.startsWith("browser-turbo-controller-device-store"))
+      throw new DOMException("Unable to open cursor", "UnknownError");
+    return real(name, version);
+  });
+  const app = await mount("/calendar");
+  await flush();
+  const text = app.text();
+  const message =
+    "Storage on this device could not open. Close other tabs of this app, then reload the page.";
+  expect(text.split(message).length - 1).toBe(1);
+  expect(text).not.toContain("Unable to open cursor");
 });

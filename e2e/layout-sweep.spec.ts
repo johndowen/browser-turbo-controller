@@ -1094,7 +1094,7 @@ test("the failed browser storage message fits the width, shows once and names a 
   });
   await page.goto("/");
   const message = page.getByRole("alert").filter({
-    hasText: "This browser could not open its storage",
+    hasText: "Storage on this device could not open",
   });
   await expect(message).toHaveCount(1);
   await expect(message).toContainText("reload the page");
