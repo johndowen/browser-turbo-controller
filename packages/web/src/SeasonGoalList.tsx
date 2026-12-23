@@ -82,7 +82,7 @@ export function SeasonGoalList({
     if (!onSave) return null;
     if (asking !== index) {
       return (
-        <>
+        <div className="form-actions">
           <Button
             compact
             aria-label={`Edit ${goal.name}`}
@@ -104,11 +104,11 @@ export function SeasonGoalList({
           >
             Remove
           </Button>
-        </>
+        </div>
       );
     }
     return (
-      <>
+      <div className="form-actions">
         <span>Remove {goal.name}?</span>
         <Button
           compact
@@ -123,7 +123,7 @@ export function SeasonGoalList({
         <Button compact disabled={busy} onClick={() => setAsking(null)}>
           Cancel
         </Button>
-      </>
+      </div>
     );
   };
   return (
@@ -152,15 +152,17 @@ export function SeasonGoalList({
       ) : null}
       {editing === "new" ? editor(blankGoal) : null}
       {onSave && editing !== "new" ? (
-        <Button
-          onClick={() => {
-            setFailed(false);
-            setAsking(null);
-            setEditing("new");
-          }}
-        >
-          Add a race, season or base
-        </Button>
+        <div className="form-actions">
+          <Button
+            onClick={() => {
+              setFailed(false);
+              setAsking(null);
+              setEditing("new");
+            }}
+          >
+            Add a race, season or base
+          </Button>
+        </div>
       ) : null}
       {failed ? (
         <p role="alert">Your answer did not reach the account. Try again.</p>

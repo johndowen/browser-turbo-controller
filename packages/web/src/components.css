@@ -383,6 +383,15 @@
   gap: var(--space-2);
 }
 
+.season-goals .form-actions {
+  flex-basis: 100%;
+  align-items: center;
+}
+
+.season-settings p {
+  margin: 0;
+}
+
 .season-goal-form {
   display: grid;
   gap: var(--space-2);
