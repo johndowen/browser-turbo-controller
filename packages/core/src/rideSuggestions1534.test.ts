@@ -43,14 +43,14 @@ const pairs = (i: SuggestionInput) =>
 describe("1534", () => {
   it("1534-S1 in Base, sprint and anaerobic work gives way to endurance or tempo", () => {
     expect(pairs({ ...base, phase: "base" })).toEqual([
-      ["Thr", "Close to your usual load of 80 for a ride like this"],
+      ["Thr", "Base: Close to your usual load of 80 for a ride like this"],
       ["Tempo", "Base: top-end work waits for the build"],
-      ["E60", "Close to your usual load of 80 for a ride like this"],
+      ["E60", "Base: Close to your usual load of 80 for a ride like this"],
     ]);
     expect(pairs({ ...base, phase: "build" })).toEqual([
-      ["Sprints", "Close to your usual load of 80 for a ride like this"],
-      ["Thr", "Close to your usual load of 80 for a ride like this"],
-      ["Tempo", "Close to your usual load of 80 for a ride like this"],
+      ["Sprints", "Build: Close to your usual load of 80 for a ride like this"],
+      ["Thr", "Build: Close to your usual load of 80 for a ride like this"],
+      ["Tempo", "Build: Close to your usual load of 80 for a ride like this"],
     ]);
   });
   it("1534-S2 in Base, a planned sprint session is held back and named", () => {
@@ -124,8 +124,8 @@ describe("1679", () => {
     "Easy or lighter, after yesterday's hard ride. Close to your usual load of 80 for a ride like this";
   it("1679-S1 race season after a hard day suggests only easy rides", () => {
     expect(pairs({ ...hardYesterday, phase: "race season" })).toEqual([
-      ["E60", easy],
-      ["Spin", easy],
+      ["E60", `Race season: ${easy}`],
+      ["Spin", `Race season: ${easy}`],
     ]);
     expect(
       suggestRides({ ...hardYesterday, phase: "build" }).map((s) => s.name),
@@ -280,5 +280,92 @@ describe("1685", () => {
         (s) => s.name,
       ),
     ).not.toContain("Sprints");
+  });
+});
+
+describe("1815 every reason names its phase", () => {
+  const close = "Close to your usual load of 80 for a ride like this";
+  const hard = {
+    ...base,
+    rides: rides.map((r) =>
+      r.date === "2030-01-15" ? { ...r, load: 160 } : r,
+    ),
+  };
+  const easyAfter = `Easy or lighter, after yesterday's hard ride. ${close}`;
+  const week = [
+    {
+      week: 1,
+      start: "2030-01-14",
+      targetLoad: 500,
+      emphasis: "build" as const,
+      retest: false,
+      z4plusShare: 0.05,
+    },
+  ];
+  it("1815-S1 Race season leads each reason", () => {
+    expect(pairs({ ...hard, phase: "race season" })).toEqual([
+      ["E60", `Race season: ${easyAfter}`],
+      ["Spin", `Race season: ${easyAfter}`],
+    ]);
+    expect(pairs({ ...base, phase: "race season" })).toEqual([
+      ["Sprints", `Race season: ${close}`],
+      ["Thr", `Race season: ${close}`],
+      ["Tempo", `Race season: ${close}`],
+    ]);
+    expect(pairs(hard)).toEqual([
+      ["Thr", easyAfter],
+      ["E60", easyAfter],
+      ["Spin", easyAfter],
+    ]);
+  });
+  it("1815-S2 Build leads each reason once", () => {
+    expect(pairs({ ...base, phase: "build" })).toEqual([
+      ["Sprints", `Build: ${close}`],
+      ["Thr", `Build: ${close}`],
+      ["Tempo", `Build: ${close}`],
+    ]);
+    const planned = suggestRides({
+      ...base,
+      phase: "build",
+      weakZone: "Z4",
+      outline: week,
+      plans: [
+        { date: "2030-01-16", name: "E60", text: "-60m 70%", load: null },
+      ],
+    });
+    expect([planned[0]?.name, planned[0]?.reason]).toEqual([
+      "E60",
+      "Build: Planned for today",
+    ]);
+    expect(pairs({ ...hard, phase: "build", weakZone: "Z2" })).toEqual([
+      [
+        "E60",
+        "Build: Easy or lighter, after yesterday's hard ride. Your weakest area, Z2 Endurance",
+      ],
+      ["Thr", `Build: ${easyAfter}`],
+      ["Spin", `Build: ${easyAfter}`],
+    ]);
+  });
+  it("1815-S3 Base and Hold lead each reason", () => {
+    expect(pairs({ ...base, phase: "base" })).toEqual([
+      ["Thr", `Base: ${close}`],
+      ["Tempo", "Base: top-end work waits for the build"],
+      ["E60", `Base: ${close}`],
+    ]);
+    const plannedTempo = {
+      ...base,
+      library: [...library, { name: "E50", text: "-50m 72%" }],
+      outline: week,
+      plans: [
+        { date: "2030-01-16", name: "Tempo", text: "-75m 85%", load: null },
+      ],
+    };
+    const hold = "Hold: about 50 a day keeps your Fitness near 50";
+    expect(pairs({ ...plannedTempo, phase: "hold", holdFitness: 50 })).toEqual([
+      ["Tempo", "Hold: Planned for today"],
+      ["E60", hold],
+      ["Thr", hold],
+    ]);
+    expect(pairs(plannedTempo)[0]).toEqual(["Tempo", "Planned for today"]);
   });
 });
