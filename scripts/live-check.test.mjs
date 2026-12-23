@@ -108,3 +108,12 @@ describe("1581", () => {
     assert.ok(!r.stdout.includes("fitness-settings.live"));
   });
 });
+
+it("1794-S1 the live test answers the season dialog Your season with Not now", () => {
+  const source = readFileSync(
+    new URL("../e2e/live/fitness-settings.live.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /Your season/);
+  assert.match(source, /Not now/);
+});
