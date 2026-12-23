@@ -1,11 +1,14 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
+import "fake-indexeddb/auto";
 import {
+  importedServerId,
   memoryDeviceStore,
   memoryRideFileStore,
   type RideUpload,
 } from "@turbo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
+import { indexedDbDeviceStore } from "./deviceStore.js";
 import { importFitThroughRides, startRidesSync } from "./ridesSync.js";
 
 beforeEach(() => {
@@ -210,4 +213,45 @@ it("977-S3 a deleted Ride imported again is reported as deleted and not brought 
   });
   expect(await i.sync.rides.ids()).toEqual([]);
   expect(await held(i)).toBe(0);
+});
+
+it("1785-S2 an outdoor Ride waiting under its account id is the only Ride sent, from the IndexedDB device store", async () => {
+  vi.useRealTimers();
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
+  const api = recordsApi();
+  const source = instance(recordsApi());
+  await importFitThroughRides(
+    [{ name: "a.fit", bytes: fit(5, 600) }],
+    THRESHOLDS,
+    source.sync.rides,
+  );
+  const [made] = await source.sync.rides.ids();
+  const lines = await source.sync.rides.read(String(made));
+  const store = memoryRideFileStore();
+  for (const id of ["outdoor:x", "old"]) {
+    const file = store.file(id);
+    for (const line of lines) file.append(line);
+  }
+  const device = await indexedDbDeviceStore<RideUpload>("s2-1785");
+  await device.outbox.save("rides.sendQueue", [
+    { id: importedServerId("outdoor:x"), failures: 1, lastTriedAt: 0 },
+  ]);
+  const sync = startRidesSync({
+    store,
+    device,
+    load: async () => auth,
+    fetcher: api.fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  sync.trigger(true);
+  for (let i = 0; i < 20; i++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await vi.advanceTimersByTimeAsync(500);
+  }
+  expect(api.puts).toEqual([importedServerId("outdoor:x")]);
 });
