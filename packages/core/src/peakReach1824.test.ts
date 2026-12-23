@@ -82,3 +82,16 @@ describe("1824-S2 which peak counts", () => {
     });
   });
 });
+
+describe("1829-S1 safePeakFitness", () => {
+  it("1829-S1 adds 5 a week, none in every fourth week", async () => {
+    const { safePeakFitness } = await import("./peakReach.js");
+    const from = { date: "2026-12-08", fitness: 56.2 };
+    const at = (d: string) => safePeakFitness(from, d);
+    expect(at("2026-12-15")).toBeCloseTo(61.2, 6);
+    expect(at("2026-12-29")).toBeCloseTo(71.2, 6);
+    expect(at("2027-01-03")).toBeCloseTo(71.2, 6);
+    expect(at("2027-01-12")).toBeCloseTo(76.2, 6);
+    expect(at("2026-12-11")).toBeCloseTo(56.2 + (5 * 3) / 7, 6);
+  });
+});
