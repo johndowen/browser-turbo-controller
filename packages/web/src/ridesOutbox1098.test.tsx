@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
+import { getSyncStatuses } from "./syncStatus.js";
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -264,4 +265,44 @@ it("1787-S5 an unconfirmed copy in the Rides store is saved once and then droppe
   await settle();
   expect(api.puts).toEqual(["legacy"]);
   expect(await device.load("rides")).toEqual([]);
+});
+
+it("1807-S3 a Ride waits while no one is signed in, then is saved after sign-in and a return", async () => {
+  const api = recordsApi();
+  const store = memoryRideFileStore();
+  finish(store, "waiting", 1_700_000_000_000);
+  const device = memoryDeviceStore<RideUpload>();
+  await device.outbox.save("rides.sendQueue", [
+    { id: "waiting", failures: 1, lastTriedAt: 0 },
+  ]);
+  const handlers = new Map<string, Array<() => void>>();
+  const on = (n: string, h: () => void) =>
+    handlers.set(n, [...(handlers.get(n) ?? []), h]);
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: on,
+  });
+  vi.stubGlobal("window", { addEventListener: on });
+  let user: ReturnType<AuthClient["user"]> = null;
+  const late: AuthClient = { ...auth, user: () => user };
+  startRidesSync({
+    store,
+    device,
+    load: async () => late,
+    fetcher: api.fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  await vi.advanceTimersByTimeAsync(3_500);
+  expect(getSyncStatuses().rides?.error).toBe(
+    "You are not signed in on this device.",
+  );
+  expect(api.puts).toEqual([]);
+  user = { id: "u1", name: null, email: null };
+  for (const h of handlers.get("visibilitychange") ?? []) h();
+  await settle();
+  await settle();
+  expect(api.puts).toEqual(["waiting"]);
 });
