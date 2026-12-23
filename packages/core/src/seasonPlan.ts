@@ -208,3 +208,25 @@ export function seasonPlanGoalForms(plan: SeasonPlan): SeasonGoalForm[] {
     };
   });
 }
+
+export type SeasonAim = "event" | "season" | "base" | "fit";
+
+export function seasonGoalFormsFor(
+  aims: readonly SeasonAim[],
+): SeasonGoalForm[] {
+  const kinds = [
+    ["event", "peak"],
+    ["season", "raceSeason"],
+    ["base", "base"],
+  ] as const;
+  return kinds
+    .filter(([aim]) => aims.includes(aim))
+    .map(([, kind]) => ({
+      kind,
+      name: "",
+      date: "",
+      start: "",
+      end: "",
+      targetFitness: "",
+    }));
+}

@@ -25,8 +25,8 @@ importers:
         specifier: 2.6.6
         version: 2.6.6
       '@johndowen/software-factory':
-        specifier: 0.6.234
-        version: 0.6.234
+        specifier: 0.6.235
+        version: 0.6.235
       '@playwright/test':
         specifier: 1.65.0
         version: 1.65.0
@@ -862,8 +862,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@johndowen/software-factory@0.6.234':
-    resolution: {integrity: sha512-s+DqKKvQstgDDx8GpbXI9d6SDkJbeiTl3okgH1ScRpPH2gIqR4WIAhL/WEItBgDL+YK4mqcmC20PSTNm03urEg==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.6.234/eda3641ea5361660424713e4146396a1211080ab}
+  '@johndowen/software-factory@0.6.235':
+    resolution: {integrity: sha512-W1Sjx/Iu66Q91AxxgTzKlp/8OvMT2+4BYIdRYRhYGV7PIVtFv7fjlc04m+Nsud9SdjxqN4iXwVTAjGgsK80uPA==, tarball: https://npm.pkg.github.com/download/@johndowen/software-factory/0.6.235/1aa581d3307c1d4855383875988cb75cea51f20b}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3474,7 +3474,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@johndowen/software-factory@0.6.234':
+  '@johndowen/software-factory@0.6.235':
     dependencies:
       '@ai-hero/sandcastle': 0.14.0(patch_hash=a6f985d111bca609e0e4d842627ffc6289026a4e0684411bf1c16b115ff2187a)
       zod: 4.6.7
