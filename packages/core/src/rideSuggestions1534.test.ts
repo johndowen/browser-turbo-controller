@@ -246,4 +246,39 @@ describe("1685", () => {
     expect(out.map((s) => s.name)).toEqual(["Openers", "E60", "Spin"]);
     expect(out[0]?.reason).toBe(peak);
   });
+
+  const usual = "Close to your usual load of 80 for a ride like this";
+  it("1802-S1 in Build the weakest area comes first and Build leads each reason", () => {
+    expect(pairs({ ...base, phase: "build", weakZone: "Z4" })).toEqual([
+      ["Thr", "Build: Your weakest area, Z4 Threshold"],
+      ["Sprints", `Build: ${usual}`],
+      ["Tempo", `Build: ${usual}`],
+    ]);
+    expect(pairs({ ...base, weakZone: "Z4" })).toEqual([
+      ["Sprints", usual],
+      ["Thr", usual],
+      ["Tempo", usual],
+    ]);
+  });
+  it("1802-S2 top-end work can be the weakest area in Build and not in Base", () => {
+    const slow = {
+      ...base,
+      library: library.map((w) =>
+        w.name === "Sprints" ? { ...w, text: `-30m 55%\n${w.text}` } : w,
+      ),
+    };
+    expect(
+      suggestRides({ ...slow, phase: "build" }).map((s) => s.name),
+    ).toEqual(["Thr", "Tempo", "Sprints"]);
+    expect(pairs({ ...slow, phase: "build", weakZone: "Z6" })).toEqual([
+      ["Sprints", "Build: Your weakest area, Z6 Anaerobic"],
+      ["Thr", `Build: ${usual}`],
+      ["Tempo", `Build: ${usual}`],
+    ]);
+    expect(
+      suggestRides({ ...slow, phase: "base", weakZone: "Z6" }).map(
+        (s) => s.name,
+      ),
+    ).not.toContain("Sprints");
+  });
 });

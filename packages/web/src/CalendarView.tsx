@@ -75,8 +75,10 @@ export function CalendarView({
   accountWorkouts,
   accountFitness,
   seasonPlan,
+  weakZone,
 }: {
   seasonPlan?: SeasonPlan | null | undefined;
+  weakZone?: string | undefined;
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
   waiting: WaitingRides;
@@ -330,6 +332,7 @@ export function CalendarView({
                   : undefined
               }
               seasonPlan={seasonPlan}
+              weakZone={weakZone}
               onRide={onRidePlan}
             />
           ) : null}

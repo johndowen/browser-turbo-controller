@@ -52,6 +52,7 @@ export function TodaySuggestions({
   startingForm,
   accountForm,
   seasonPlan,
+  weakZone,
   onRide,
 }: {
   today: string;
@@ -60,6 +61,7 @@ export function TodaySuggestions({
   startingForm: StartingForm | null;
   accountForm?: number | undefined;
   seasonPlan?: SeasonPlan | null | undefined;
+  weakZone?: string | undefined;
   onRide: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   if (rides.some((r) => localDay(r.startedAt) === today)) return null;
@@ -85,6 +87,7 @@ export function TodaySuggestions({
     library: library.workouts,
     outline: readGoal()?.outline ?? null,
     ...(seasonPlan ? seasonInput(seasonPlan, today) : {}),
+    ...(weakZone ? { weakZone } : {}),
   };
   const suggestions = suggestRides(input);
   const held = heldPlanReason(input);

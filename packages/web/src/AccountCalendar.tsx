@@ -20,7 +20,11 @@ import {
   useAccountPlans,
   useSavePlan,
 } from "./accountPlans.js";
-import { accountSeasonPlan, useCachedSettings } from "./accountSettings.js";
+import {
+  accountSeasonPlan,
+  riderSettings,
+  useCachedSettings,
+} from "./accountSettings.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
@@ -30,6 +34,7 @@ import {
   rideSyncStatesThroughRides,
   subscribeUploadQueue,
 } from "./ridesSync.js";
+import { useWeaknessForWorkouts } from "./WeakestArea.js";
 
 const DAY = 86_400_000;
 const WHOLE_HISTORY_DAYS = 36_500;
@@ -106,7 +111,29 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   }, [heldStates, waiting]);
   const updatedAt =
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
-  const seasonPlan = accountSeasonPlan(useCachedSettings());
+  const account = useCachedSettings();
+  const seasonPlan = accountSeasonPlan(account);
+  const weakBests = useMemo(
+    () =>
+      bestsLoader
+        ? async () => {
+            const all = await bestsLoader();
+            return Array.isArray(all) ? all.filter((b) => b?.bests) : null;
+          }
+        : undefined,
+    [bestsLoader],
+  );
+  const weakest = useWeaknessForWorkouts({
+    library: props.library,
+    waiting: props.waiting,
+    account,
+    accountDays: fitnessDays,
+    signedIn: token !== null,
+    loadRideBests: weakBests,
+    accountWorkouts: accountWorkouts ?? [],
+    startingForm: riderSettings(props.library, account).startingForm,
+    refreshKey,
+  });
   return (
     <CalendarView
       {...props}
@@ -115,6 +142,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
       seasonPlan={seasonPlan}
+      weakZone={weakest?.profile.weakest?.zoneId}
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
