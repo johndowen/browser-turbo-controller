@@ -2,6 +2,7 @@ import type { SeasonPlan } from "@turbo/core";
 import { type ComponentProps, useState } from "react";
 import { Button } from "./components.js";
 import type { AccountRider } from "./RiderForm.js";
+import { SeasonGoalList } from "./SeasonGoalList.js";
 import { SeasonPhaseLine } from "./SeasonPhaseLine.js";
 import { SeasonPlanCard } from "./SeasonPlanCard.js";
 import { SeasonPlanSteps } from "./SeasonPlanSteps.js";
@@ -55,6 +56,7 @@ export function SeasonPlanSettings({
       ) : (
         <p className="season-phase">No season plan yet.</p>
       )}
+      {plan ? <SeasonGoalList plan={plan} onSave={onSave} /> : null}
       {onSave ? (
         <Button onClick={() => setEditing(plan ? "card" : "steps")}>
           {plan ? "Change plan" : "Plan your season"}

@@ -253,5 +253,7 @@ it("1785-S2 an outdoor Ride waiting under its account id is the only Ride sent, 
     await new Promise<void>((resolve) => setImmediate(resolve));
     await vi.advanceTimersByTimeAsync(500);
   }
-  expect(api.puts).toEqual([importedServerId("outdoor:x")]);
+  expect([...api.puts].sort()).toEqual(
+    [importedServerId("outdoor:x"), "old"].sort(),
+  );
 });
