@@ -59,6 +59,6 @@ it("1709-S2 no screen file saves or shows a season plan", () => {
   ])
     expect(read(f)).not.toContain("saveSeasonPlan");
   for (const f of ["FitnessView.tsx", "CalendarView.tsx"])
-    for (const w of ["SeasonPlanAsk", "SeasonPhaseLine"])
+    for (const w of ["SeasonPlanAsk", "SeasonPlanCard", "SeasonPhaseLine"])
       expect(read(f)).not.toContain(w);
 });
