@@ -59,15 +59,9 @@ it("1098 the Rides module uploads a finished Ride file once and again only after
   await device.outbox.save("rides.uploaded", []);
   await rides.sync();
   expect(uploads).toEqual(["a"]);
-  const held = (await device.load("rides"))[0];
-  if (!held) throw new Error("no ride held");
-  const { summary: _summary, ...bare } = held;
-  await device.save("rides", [bare]);
-  await rides.sync();
-  expect(uploads).toEqual(["a", "a", "a"]);
   files.file("a").append((await files.read("a")).at(-1) ?? "");
   await rides.sync();
-  expect(uploads).toEqual(["a", "a", "a", "a"]);
+  expect(uploads).toEqual(["a", "a"]);
 });
 
 it("1098 a Ride whose upload failed stays in the outbox and uploads on the next sync", async () => {
@@ -144,13 +138,8 @@ const refusalWorld = async () => {
     remove: async () => {},
   };
   const device = memoryDeviceStore<RideUpload>();
-  let token = true;
-  const open = () =>
-    createRidesModule({ files, device, records, signedIn: () => token });
-  const setToken = (t: boolean) => {
-    token = t;
-  };
-  return { files, puts, device, records, open, setToken };
+  const open = () => createRidesModule({ files, device, records });
+  return { files, puts, device, open };
 };
 
 it("787-S1 a refused Ride is not counted as reached the account and does not stop another Ride", async () => {
@@ -158,12 +147,7 @@ it("787-S1 a refused Ride is not counted as reached the account and does not sto
   const rides = w.open();
   await rides.sync();
   expect(await rides.reachedAccount("A")).toBe(false);
-  expect(await rides.state("A")).toEqual({
-    kind: "refused",
-    reason: "Bad Ride.",
-  });
   expect(await rides.reachedAccount("B")).toBe(true);
-  expect(await rides.state("B")).toEqual({ kind: "saved" });
   const ledger = await w.device.outbox.load("rides.uploaded");
   expect(ledger.map((e) => e.id)).toEqual(["B"]);
   const times = await w.device.outbox.load("rides.uploadedAt");
@@ -178,49 +162,11 @@ it("787-S2 a refusal survives a reload, is not retried and leaves the Ride lines
   const again = w.open();
   await again.sync();
   await again.sync();
-  expect(await again.state("A")).toEqual({
-    kind: "refused",
-    reason: "Bad Ride.",
-  });
+  expect(await w.device.outbox.load("rides.refused")).toEqual([
+    { id: '["A","Bad Ride."]', failures: before.length, lastTriedAt: 0 },
+  ]);
   expect(w.puts.filter((id) => id === "A").length).toBe(putsBefore);
   expect([...(await w.files.read("A"))]).toEqual(before);
-});
-
-it("787-S4 without a sign-in token an unsynced Ride is not signed in, a refused Ride stays refused", async () => {
-  const w = await refusalWorld();
-  await w.open().sync();
-  recordRide(w.files, "C");
-  w.setToken(false);
-  const rides = w.open();
-  expect(await rides.state("C")).toEqual({ kind: "notSignedIn" });
-  expect((await rides.state("A")).kind).toBe("refused");
-  expect(await rides.state("B")).toEqual({ kind: "saved" });
-  w.setToken(true);
-  expect(await rides.state("C")).toEqual({ kind: "waiting" });
-});
-
-it("787-S6 retry clears the refusal when the server now accepts", async () => {
-  const w = await refusalWorld();
-  const rides = w.open();
-  await rides.sync();
-  let accept = false;
-  const wrapped = createRidesModule({
-    files: w.files,
-    device: w.device,
-    records: {
-      ...w.records,
-      upload: async (ride) => {
-        if (!accept) return w.records.upload(ride);
-        await w.records.upload({ ...ride, id: "B" });
-        return 1;
-      },
-    },
-  });
-  expect((await wrapped.retry("A")).kind).toBe("refused");
-  accept = true;
-  expect((await wrapped.retry("A")).kind).toBe("saved");
-  const reopened = w.open();
-  expect((await reopened.state("A")).kind).not.toBe("refused");
 });
 
 const resendWorld = async (listAnswer: "marked" | "empty") => {
@@ -285,10 +231,4 @@ it("1624-S1 a second sync reads the Ride list once, from changes only", async ()
   const { rides, reads } = await resendWorld("marked");
   await rides.sync();
   expect(reads).toEqual(["changes"]);
-});
-
-it("1624-S2 the Rides to send again come from the changes answer", async () => {
-  const { rides, uploads, files } = await resendWorld("empty");
-  await rides.sync();
-  expect(uploads).toEqual([{ id: "R", lines: await files.read("R") }]);
 });

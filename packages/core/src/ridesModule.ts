@@ -16,7 +16,6 @@ import {
 } from "./outdoorStore.js";
 import {
   type RecordsRideClient,
-  type RideRecordInfo,
   recordsRideAdapter,
 } from "./recordsRideAdapter.js";
 import { importedServerId, type RideFileStore } from "./ridefile.js";
@@ -48,7 +47,6 @@ export interface RidesModuleOptions {
   readonly engine?: EngineOptions;
   readonly localId?: (id: string) => string;
   readonly now?: () => number;
-  readonly signedIn?: () => boolean;
 }
 
 export type RideSyncState =
@@ -69,8 +67,6 @@ export interface RidesModule {
   isDeleted(id: string): Promise<boolean>;
   sync(): Promise<void>;
   reachedAccount(id: string): Promise<boolean>;
-  state(id: string): Promise<RideSyncState>;
-  retry(id: string): Promise<RideSyncState>;
 }
 
 export const RIDE_UPLOADS_KEY = "rides.uploads";
@@ -195,20 +191,6 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       { id, failures: 0, lastTriedAt: 0 },
     ]);
   };
-  const state = async (id: string): Promise<RideSyncState> => {
-    const refused = (await loadRefusals()).get(id);
-    if (refused && refused.lineCount === (await options.files.read(id)).length)
-      return { kind: "refused", reason: refused.reason };
-    const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
-      (e) => e.id === id,
-    );
-    if (uploaded) {
-      if (uploaded.failures === (await options.files.read(id)).length)
-        return { kind: "saved" };
-    } else if (await engine.isConfirmed(id)) return { kind: "saved" };
-    if (options.signedIn && !options.signedIn()) return { kind: "notSignedIn" };
-    return { kind: "waiting" };
-  };
   const tombstone = async (ids: readonly string[]): Promise<void> => {
     const held = await options.device.outbox.load(TOMBSTONES_KEY);
     const known = new Set(held.map((e) => e.id));
@@ -229,11 +211,9 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     );
     return known.has(id) || known.has(importedServerId(id));
   };
-  const learnDeletions = async (): Promise<
-    readonly RideRecordInfo[] | null
-  > => {
+  const learnDeletions = async (): Promise<void> => {
     const records = options.records;
-    if (!records?.changes) return null;
+    if (!records?.changes) return;
     try {
       const position = (await options.device.outbox.load(FEED_KEY))[0];
       const since = position ? position.failures : 0;
@@ -243,10 +223,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         await options.device.outbox.save(FEED_KEY, [
           { id: "position", failures: feed.cursor, lastTriedAt: 0 },
         ]);
-      return feed.rides;
-    } catch {
-      return null;
-    }
+    } catch {}
   };
   const module: RidesModule = {
     list: () => engine.list(),
@@ -270,53 +247,12 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       await engine.delete(id);
     },
     async sync() {
-      const fed = await learnDeletions();
+      await learnDeletions();
       refusals = await loadRefusals();
       for (const id of await options.files.ids())
         lineCounts.set(id, (await options.files.read(id)).length);
       for (const [id, r] of refusals)
         if (lineCounts.get(id) !== r.lineCount) refusals.delete(id);
-      const confirmedBefore = new Set(
-        (await options.device.outbox.load(UPLOADED_KEY)).map((e) => e.id),
-      );
-      const resend = async () => {
-        if (!options.records || confirmedBefore.size === 0) return;
-        let marked: string[];
-        try {
-          marked = (fed ?? (await options.records.list()))
-            .filter((r) => r.fileMissing === true && confirmedBefore.has(r.id))
-            .map((r) => r.id);
-        } catch {
-          return;
-        }
-        const stillWaiting = new Set(
-          (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => e.id),
-        );
-        for (const id of marked) {
-          if (stillWaiting.has(id)) continue;
-          try {
-            const lines = await options.files.read(id);
-            if (lines.length === 0) continue;
-            const one: RideFileStore = {
-              ...options.files,
-              read: async () => lines,
-              ids: async () => [id],
-            };
-            const summary = (await listRides(one))[0];
-            if (!summary) continue;
-            await options.records.upload({
-              id,
-              startedAt: summary.startedAt,
-              durationSeconds: summary.durationSeconds,
-              load: summary.load,
-              source: isOutdoorRideId(id) ? "fit" : "recorded",
-              name: summary.name,
-              summary: (({ id: _id, ...rest }) => rest)(summary),
-              lines,
-            });
-          } catch {}
-        }
-      };
       const waiting = new Map(
         (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => [
           e.id,
@@ -372,14 +308,6 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         await remember();
         throw failure.error;
       }
-      const held = new Set(await options.files.ids());
-      const missing = (await engine.list()).filter(
-        (r) => !r.summary && held.has(r.id),
-      );
-      if (missing.length > 0) {
-        for (const r of missing) await finish(r.id);
-        await engine.sync();
-      }
       const times = new Map(
         (await options.device.outbox.load(RIDE_UPLOAD_TIMES_KEY)).map((e) => [
           e.id,
@@ -402,20 +330,8 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
           RIDE_UPLOAD_TIMES_KEY,
           [...times].map(([id, at]) => ({ id, failures: at, lastTriedAt: 0 })),
         );
-      await resend();
     },
     reachedAccount: (id) => engine.isConfirmed(id),
-    state,
-    async retry(id) {
-      const held = await loadRefusals();
-      held.delete(id);
-      await saveRefusals(held);
-      refusals = held;
-      if (options.signedIn && !options.signedIn()) return state(id);
-      await finish(id);
-      await module.sync();
-      return state(id);
-    },
   };
   return module;
 };
