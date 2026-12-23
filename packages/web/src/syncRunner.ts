@@ -16,7 +16,7 @@ export interface RunnerOptions {
   signInWaitMs?: (attempt: number) => number;
   timeoutMs?: number;
 }
-const MAX_SIGN_IN_WAITS = 20;
+const SIGN_IN_CHECKS = 3;
 const defaultSignInWait = (attempt: number) =>
   Math.min(1000 * 2 ** attempt, 15_000);
 
@@ -147,7 +147,7 @@ export function runner<S>(
       const token = userId ? await client?.token() : null;
       if (!userId || !token) {
         if (!client) auth = null;
-        if (waits < MAX_SIGN_IN_WAITS) retry(signInWait(waits++));
+        if (waits < SIGN_IN_CHECKS - 1) retry(signInWait(waits++));
         else
           setSyncStatus(parts.kind, {
             phase: "never",

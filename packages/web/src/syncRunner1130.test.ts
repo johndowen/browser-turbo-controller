@@ -344,3 +344,46 @@ it("1130-S8 the Rides sync suites stay in place, unchanged, and no longer touch 
     "ridesRecord.test.ts",
   ]);
 });
+
+const noUser = () => {
+  let checks = 0;
+  const c: AuthClient = {
+    ...client(async () => "t"),
+    user: () => {
+      checks++;
+      return null;
+    },
+  };
+  return { c, checks: () => checks };
+};
+
+it("1807-S1 a runner with no user checks 3 times, leaves no timer and says not signed in", async () => {
+  vi.useFakeTimers();
+  try {
+    const n = noUser();
+    start(n.c, async () => ok());
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(n.checks()).toBe(3);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(getSyncStatuses().plans?.error).toBe(
+      "You are not signed in on this device.",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("1807-S2 coming back online restarts the 3 checks", async () => {
+  vi.useFakeTimers();
+  try {
+    const n = noUser();
+    start(n.c, async () => ok());
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(n.checks()).toBe(3);
+    fire("online");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(n.checks()).toBe(6);
+  } finally {
+    vi.useRealTimers();
+  }
+});
