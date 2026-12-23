@@ -58,8 +58,7 @@ function bluetooth(): BluetoothApi | null {
 }
 
 export const bluetoothUnsupported =
-  "This browser cannot talk to a Turbo: Web Bluetooth is only available in Chrome or Edge on Mac, Windows, Linux and Android " +
-  "(not Safari, Firefox or any iPhone or iPad browser). Use the simulated Turbo, or open the app in a Chromium browser.";
+  "Riding needs a Chromium browser, such as Chrome or Edge, on a computer or Android. This browser cannot connect to a Turbo.";
 
 export const bluetoothSupported = (): boolean => bluetooth() !== null;
 

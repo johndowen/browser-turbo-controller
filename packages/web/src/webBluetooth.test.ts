@@ -590,3 +590,15 @@ describe("the Web Bluetooth port", () => {
     });
   });
 });
+
+describe("1817 plain Bluetooth wording", () => {
+  it("1817-S4 pairing a Turbo without Web Bluetooth answers with the plain message", async () => {
+    restore();
+    restore = installFakeBluetooth(null);
+    expect(await pairTurbo(() => {})).toEqual({
+      ok: false,
+      message:
+        "Riding needs a Chromium browser, such as Chrome or Edge, on a computer or Android. This browser cannot connect to a Turbo.",
+    });
+  });
+});

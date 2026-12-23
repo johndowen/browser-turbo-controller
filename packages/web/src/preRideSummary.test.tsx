@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import { PreRide, type PreRideProps } from "./PreRide.js";
 import { createSimulation } from "./RideScreen.js";
 import { backFromDevices, openDevices } from "./rideDetour.js";
+import {
+  createFakeBluetooth,
+  installFakeBluetooth,
+} from "./testing/fakeWebBluetooth.js";
 
 const props = (over: Partial<PreRideProps> = {}): PreRideProps => ({
   name: "Sweet spot",
@@ -108,5 +112,48 @@ describe("1504 pair from the Pre-Ride screen", () => {
     expect(texts(rows[2] ?? "")).toEqual(["Pair"]);
     expect(out).toContain("Open Devices");
     expect(out).toContain("Use simulated Turbo");
+  });
+});
+
+describe("1817 plain Bluetooth wording", () => {
+  const MSG =
+    "Riding needs a Chromium browser, such as Chrome or Edge, on a computer or Android. This browser cannot connect to a Turbo.";
+  const count = (out: string) => out.split(MSG).length - 1;
+  const withBluetooth = <T,>(on: boolean, run: () => T): T => {
+    const restore = installFakeBluetooth(on ? createFakeBluetooth() : null);
+    try {
+      return run();
+    } finally {
+      restore();
+    }
+  };
+
+  it("1817-S2 the message shows only without Web Bluetooth, no Turbo and no simulated Turbo, and not as an alert", () => {
+    const first = withBluetooth(false, () => html());
+    expect(count(first)).toBe(1);
+    expect(first).not.toMatch(
+      /role="alert"[^>]*>[^<]*Riding needs a Chromium browser/,
+    );
+    expect(
+      count(withBluetooth(false, () => html({ useSimulated: true }))),
+    ).toBe(0);
+    expect(
+      count(withBluetooth(false, () => html({ realTurbo: simulatedTurbo() }))),
+    ).toBe(0);
+    expect(count(withBluetooth(true, () => html()))).toBe(0);
+  });
+
+  it("1817-S3 the three Pair buttons are disabled without Web Bluetooth and enabled with it", () => {
+    const pairing = { onPair: async () => ({ ok: true }) };
+    const buttons = (out: string) =>
+      [...out.matchAll(/<button([^>]*)>(?:<svg.*?<\/svg>)?Pair</g)].map(
+        (m) => m[1] ?? "",
+      );
+    const off = buttons(withBluetooth(false, () => html(pairing)));
+    const on = buttons(withBluetooth(true, () => html(pairing)));
+    expect(off).toHaveLength(3);
+    expect(off.filter((a) => a.includes("disabled"))).toHaveLength(3);
+    expect(on).toHaveLength(3);
+    expect(on.filter((a) => a.includes("disabled"))).toHaveLength(0);
   });
 });
