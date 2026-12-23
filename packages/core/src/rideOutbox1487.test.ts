@@ -125,3 +125,29 @@ it("1487-S2 the default clock stamps a failed send", async () => {
     (await device.outbox.load("rides.sendQueue"))[0]?.lastTriedAt,
   ).toBeGreaterThan(0);
 });
+
+it("1790-S1 a finished Ride is in the upload queue while its first request is open", async () => {
+  expect(typeof mod?.createRideOutbox).toBe("function");
+  const files = memoryRideFileStore();
+  record(files, "A");
+  const device = memoryDeviceStore<RideUpload>();
+  let opened: () => void = () => {};
+  const open = new Promise<void>((resolve) => {
+    opened = resolve;
+  });
+  const outbox = mod?.createRideOutbox({
+    files,
+    queue: device.outbox,
+    client: {
+      upload: () => {
+        opened();
+        return new Promise(() => {});
+      },
+    },
+  });
+  void outbox?.send("A");
+  await open;
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([
+    { id: "A", failures: 0, lastTriedAt: 0 },
+  ]);
+});

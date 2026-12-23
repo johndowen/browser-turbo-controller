@@ -167,7 +167,7 @@ it("1783-S1 a sent Ride leaves no upload list or upload time on the device", asy
   expect(await device.outbox.load("rides.uploadedAt")).toEqual([]);
 });
 
-it("1785-S1 the sync sends only the upload queue's Rides and does not sweep every Ride File", async () => {
+it("1790-S2 a finished Ride the account lacks is queued once and saved once with the waiting one", async () => {
   const api = recordsApi();
   const store = memoryRideFileStore();
   finish(store, "old", 1_700_000_000_000);
@@ -182,5 +182,6 @@ it("1785-S1 the sync sends only the upload queue's Rides and does not sweep ever
   await settle();
   sync.trigger(true);
   await settle();
-  expect(api.puts).toEqual(["waiting"]);
+  expect([...api.puts].sort()).toEqual(["old", "waiting"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
 });

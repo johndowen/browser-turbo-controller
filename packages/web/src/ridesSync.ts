@@ -185,6 +185,8 @@ export function startRidesSync(
   subscribe(listener: () => void): () => void;
 } {
   const files = options.store;
+  const sentByHook = new Set<string>();
+  let queuedOnce = false;
   const toLocal = new Map<string, string>();
   const view: RideFileStore = {
     async ids() {
@@ -305,6 +307,7 @@ export function startRidesSync(
           file.append(line);
           if (!isFinishLine(line) && !readOutdoorRide([line])) return;
           toLocal.set(wireId(id), id);
+          sentByHook.add(wireId(id));
           if (options.answers) markAnswersStale(options.answers);
           const dayKnown = files
             .read(id)
@@ -336,7 +339,25 @@ export function startRidesSync(
   let queueIsRecord = false;
   const run = async (): Promise<boolean> => {
     try {
-      await view.ids();
+      const viewIds = await view.ids();
+      if (!queuedOnce) {
+        const onAccount = new Set((await active().list()).map((r) => r.id));
+        const heldNow = new Set((await rides.list()).map((r) => r.id));
+        for (const wire of viewIds) {
+          if (
+            onAccount.has(wire) ||
+            heldNow.has(wire) ||
+            sentByHook.has(wire) ||
+            (await outbox.state(wire)).kind !== "none" ||
+            (await rides.isDeleted(wire))
+          )
+            continue;
+          const lines = await view.read(wire);
+          if (!lines.some(isFinishLine) && !readOutdoorRide(lines)) continue;
+          await outbox.queue(wire);
+        }
+        queuedOnce = true;
+      }
       const queuedBefore = (await device.outbox.load(RIDE_SEND_QUEUE_KEY))
         .length;
       const waiting = await outbox.drain();

@@ -118,14 +118,10 @@ it("963-S1 old finished Ride Files are listed by the Rides module and pushed onc
   const store = memoryRideFileStore();
   finish(store, "old1", 1_700_000_000_000);
   finish(store, "old2", 1_700_001_000_000);
-  const { device, sync } = instance(api, () => true, store);
+  const { sync } = instance(api, () => true, store);
   await vi.advanceTimersByTimeAsync(2000);
   sync.trigger();
   await vi.advanceTimersByTimeAsync(2000);
-  expect((await device.load("rides")).map((r) => r.id).sort()).toEqual([
-    "old1",
-    "old2",
-  ]);
   expect([...api.puts].sort()).toEqual(["old1", "old2"]);
 });
 

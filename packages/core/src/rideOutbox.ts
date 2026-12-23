@@ -28,6 +28,7 @@ export interface RideOutbox {
   state(id: string): Promise<QueueState>;
   retry(id: string): Promise<SendResult>;
   drain(): Promise<number>;
+  queue(id: string): Promise<void>;
 }
 
 export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
@@ -72,6 +73,14 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       { id: JSON.stringify([id, reason]), failures: count, lastTriedAt: 0 },
     ]);
   };
+  const queue = async (id: string) => {
+    const all = await options.queue.load(RIDE_SEND_QUEUE_KEY);
+    if (all.some((e) => e.id === id)) return;
+    await options.queue.save(RIDE_SEND_QUEUE_KEY, [
+      ...all,
+      { id, failures: 0, lastTriedAt: 0 },
+    ]);
+  };
   const attempt = async (id: string): Promise<SendResult> => {
     const lines = await options.files.read(id);
     const one: RideFileStore = {
@@ -97,6 +106,7 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       summary: (({ id: _id, ...rest }) => rest)(summary),
       lines,
     };
+    await queue(id);
     let answer: Awaited<ReturnType<RecordsRideClient["upload"]>>;
     try {
       answer = await options.client.upload(ride);
@@ -159,6 +169,7 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
   };
   return {
     send,
+    queue,
     state,
     retry,
     drain: () => {
