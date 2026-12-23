@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App.js";
 import type { AuthClient } from "./auth.js";
 import * as authModule from "./auth.js";
+import { indexedDbDeviceStore } from "./deviceStore.js";
 import { SignInGate } from "./SignInGate.js";
 import { indexedDbRideFileStore } from "./storage.js";
 
@@ -212,6 +213,11 @@ const settle = async () => {
     });
 };
 
+const queue = async (id: string) =>
+  (await indexedDbDeviceStore<unknown>()).outbox.save("rides.sendQueue", [
+    { id, failures: 0, lastTriedAt: 0 },
+  ]);
+
 const hold = async (name: string) => {
   const store = await indexedDbRideFileStore(() => {});
   let now = new Date().setHours(10, 0, 0, 0);
@@ -267,6 +273,7 @@ const mount = async (client: AuthClient) => {
 
 it("1447-S1 a Ride waiting on a 503 shows Waiting to upload and then saved to your account after the retry", async () => {
   await hold("Evening");
+  await queue("r1");
   upload = { status: 503, body: {} };
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const app = await mount(signedIn);
@@ -307,6 +314,7 @@ it("1447-S3 a Ride refused by a 422 stays on the Calendar when the account range
 
 it("1447-S4 with no user on this device the held Ride shows Not signed in on this device", async () => {
   await hold("Evening");
+  await queue("r1");
   upload = { status: 503, body: {} };
   const first = await mount(signedIn);
   expect(first.text()).toContain("Waiting to upload");

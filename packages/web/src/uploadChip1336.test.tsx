@@ -405,6 +405,7 @@ it("1336-S1 an uploaded Ride's chip clears with no refreshKey change, and a newl
   expect(count(w.view.text(), "Evening")).toBe(1);
   expect(w.view.text()).not.toContain(WAITING);
   w.signOut();
+  w.failPuts(true);
   recorded(w.sync.rides, "r2", "Night");
   await w.run();
   await settle();

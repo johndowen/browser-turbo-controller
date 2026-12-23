@@ -15,8 +15,8 @@ import {
   listRides,
   localDay,
   type RecordsRideClient,
+  RIDE_SEND_QUEUE_KEY,
   RIDE_UPLOAD_TIMES_KEY,
-  RIDE_UPLOADS_KEY,
   type RideBests,
   type RideFileStore,
   type RideRecordInfo,
@@ -324,7 +324,7 @@ export function startRidesSync(
   const notifyHeld = async () => {
     const list = await rides.list();
     const times = await device.outbox.load(RIDE_UPLOAD_TIMES_KEY);
-    const queued = await device.outbox.load(RIDE_UPLOADS_KEY);
+    const queued = await device.outbox.load(RIDE_SEND_QUEUE_KEY);
     notify(
       JSON.stringify([
         list.map((r) => r.id).sort(),
@@ -386,15 +386,17 @@ export function startRidesSync(
   };
   deleter = remove;
   retrier = async (id) => {
-    await rides.retry(wireId(id));
+    await outbox.retry(wireId(id));
     for (const l of queueListeners) l();
   };
   deletedCheck = (id) => rides.isDeleted(id);
   stateReader = async () => {
     const found = new Map<string, RideSyncState>();
     for (const id of await files.ids())
-      if ((await files.read(id)).length > 0)
-        found.set(id, await rides.state(wireId(id)));
+      if ((await files.read(id)).length > 0) {
+        const s = await outbox.state(wireId(id));
+        if (s.kind !== "none") found.set(id, s);
+      }
     return found;
   };
   intervals = (range, credentials, source, thresholds, _store, sync) =>
