@@ -16,6 +16,7 @@ import * as authModule from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { SignInGate } from "./SignInGate.js";
 import { indexedDbRideFileStore } from "./storage.js";
+import { STORAGE_WARNING_MESSAGE } from "./storageWarning.js";
 
 class FakeNode {
   childNodes: FakeNode[] = [];
@@ -348,4 +349,27 @@ it("1447-S4 with no user on this device the held Ride shows Not signed in on thi
   expect(host.textContent).toContain("Evening");
   expect(host.textContent).toContain("Not signed in on this device");
   expect(host.textContent).not.toContain("Waiting to upload");
+});
+
+const keepNothing = () =>
+  vi.stubGlobal("navigator", {
+    storage: { persisted: async () => false, persist: async () => false },
+  });
+
+const occurrences = (text: string, part: string) => text.split(part).length - 1;
+
+it("1775-S1 a Ride in the upload queue shows the storage warning once", async () => {
+  keepNothing();
+  await queue("r1");
+  const app = await mount({ ...signedIn, token: async () => null });
+  expect(occurrences(app.text(), STORAGE_WARNING_MESSAGE)).toBe(1);
+});
+
+it("1775-S2 a Ride only in the old Rides module's list shows no storage warning", async () => {
+  keepNothing();
+  await (await indexedDbDeviceStore<unknown>()).outbox.save("rides.uploads", [
+    { id: "r2", failures: 0, lastTriedAt: 0 },
+  ]);
+  const app = await mount({ ...signedIn, token: async () => null });
+  expect(occurrences(app.text(), STORAGE_WARNING_MESSAGE)).toBe(0);
 });

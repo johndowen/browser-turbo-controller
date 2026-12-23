@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import {
   createRidesModule,
-  listRides,
   memoryDeviceStore,
   memoryRideFileStore,
   Ride,
@@ -69,51 +68,6 @@ const world = async (missing: () => boolean, failUpload = () => false) => {
   return { files, lines, uploads, rides };
 };
 
-it("1289-S1 a Ride whose account Ride File is missing is sent again with its lines and summary", async () => {
-  const w = await world(() => true);
-  await w.rides.sync();
-  expect(w.uploads).toHaveLength(1);
-  expect(w.uploads[0]?.lines).toEqual(w.lines);
-  const [expected] = await listRides({
-    ids: async () => ["R"],
-    read: async () => w.lines,
-    file: w.files.file,
-  });
-  if (!expected) throw new Error("no summary");
-  const { id: _id, ...summary } = expected;
-  expect(w.uploads[0]?.summary).toEqual(summary);
-  expect(w.uploads[0]?.summary?.powerGraph.length).toBeGreaterThan(0);
-  expect(await w.files.read("R")).toEqual(w.lines);
-});
-
-it("1289-S5 a Ride the account no longer reports missing is not sent again", async () => {
-  let missing = true;
-  const w = await world(() => missing);
-  await w.rides.sync();
-  expect(w.uploads).toHaveLength(1);
-  missing = false;
-  w.uploads.length = 0;
-  await w.rides.sync();
-  await w.rides.sync();
-  expect(w.uploads).toHaveLength(0);
-  expect(await w.files.read("R")).toEqual(w.lines);
-});
-
-it("1289-S6 a failed resend leaves the lines and the next sync sends again", async () => {
-  let fail = false;
-  const w = await world(
-    () => true,
-    () => fail,
-  );
-  fail = true;
-  await w.rides.sync();
-  expect(await w.files.read("R")).toEqual(w.lines);
-  fail = false;
-  await w.rides.sync();
-  expect(w.uploads).toHaveLength(1);
-  expect(w.uploads[0]?.lines).toEqual(w.lines);
-});
-
 it("1289-S7 a missing mark for a Ride the device has no lines for sends nothing", async () => {
   const uploads: RideUpload[] = [];
   const files = memoryRideFileStore();
@@ -172,4 +126,12 @@ it("1289-S13 with every records call failing the device keeps its lines and fini
   await rides.finish("R");
   await rides.sync().catch(() => undefined);
   expect(await files.read("R")).toEqual(lines);
+});
+
+it("1775-S3 a Ride whose account Ride File is missing is not sent again by the Rides module", async () => {
+  const w = await world(() => true);
+  await w.rides.sync();
+  await w.rides.sync();
+  expect(w.uploads).toEqual([]);
+  expect(await w.files.read("R")).toEqual(w.lines);
 });

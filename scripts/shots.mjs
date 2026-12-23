@@ -251,21 +251,35 @@ async function run(name, scenario, width, base, problems) {
       await page.evaluate(
         () =>
           new Promise((resolve, reject) => {
-            const open = indexedDB.open(
-              "browser-turbo-controller-device-store",
-              1,
-            );
-            open.onupgradeneeded = () =>
-              open.result.createObjectStore("entries");
-            open.onerror = () => reject(open.error);
-            open.onsuccess = () => {
-              const tx = open.result.transaction("entries", "readwrite");
-              tx.objectStore("entries").put(
-                [{ id: "shots-waiting-ride" }],
-                "outbox:rides.uploads",
-              );
-              tx.oncomplete = () => resolve(undefined);
-              tx.onerror = () => reject(tx.error);
+            const rides = indexedDB.open("browser-turbo-controller");
+            rides.onerror = () => reject(rides.error);
+            rides.onsuccess = () => {
+              const cursor = rides.result
+                .transaction("rideLines")
+                .objectStore("rideLines")
+                .openKeyCursor();
+              cursor.onerror = () => reject(cursor.error);
+              cursor.onsuccess = () => {
+                const rideId = cursor.result?.key?.[0];
+                if (typeof rideId !== "string")
+                  return reject(new Error("no restored Ride to wait"));
+                const open = indexedDB.open(
+                  "browser-turbo-controller-device-store",
+                  1,
+                );
+                open.onupgradeneeded = () =>
+                  open.result.createObjectStore("entries");
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                  const tx = open.result.transaction("entries", "readwrite");
+                  tx.objectStore("entries").put(
+                    [{ id: rideId }],
+                    "outbox:rides.sendQueue",
+                  );
+                  tx.oncomplete = () => resolve(undefined);
+                  tx.onerror = () => reject(tx.error);
+                };
+              };
             };
           }),
       );

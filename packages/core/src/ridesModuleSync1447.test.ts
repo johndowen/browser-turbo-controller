@@ -30,31 +30,6 @@ const ridden = (files: ReturnType<typeof memoryRideFileStore>, id: string) => {
   result.ride.finish();
 };
 
-it("1447-S5 a Ride uploaded with fewer lines than its file holds reports waiting until it is uploaded again", async () => {
-  const files = memoryRideFileStore();
-  const device = memoryDeviceStore<RideUpload>();
-  const rides = createRidesModule({
-    files,
-    device,
-    records: {
-      list: async () => [],
-      download: async () => null,
-      upload: async () => 1,
-      remove: async () => {},
-    },
-  });
-  ridden(files, "r1");
-  await rides.finish("r1");
-  await rides.sync();
-  expect(await rides.state("r1")).toEqual({ kind: "saved" });
-  files.file("r1").append(JSON.stringify({ t: 1, extra: true }));
-  const first = await rides.state("r1");
-  await rides.finish("r1");
-  await rides.sync();
-  expect(first).toEqual({ kind: "waiting" });
-  expect(await rides.state("r1")).toEqual({ kind: "saved" });
-});
-
 it("1447-S6 a refusal stored in a sync survives a later Ride's push throwing", async () => {
   const files = memoryRideFileStore();
   const device = memoryDeviceStore<RideUpload>();
@@ -94,8 +69,7 @@ it("1447-S6 a refusal stored in a sync survives a later Ride's push throwing", a
   await second.sync().catch(() => undefined);
   expect(lines).toBeGreaterThan(0);
   expect(sent).not.toContain("A");
-  expect(await second.state("A")).toEqual({
-    kind: "refused",
-    reason: "reason",
-  });
+  expect(await device.outbox.load("rides.refused")).toEqual([
+    { id: '["A","reason"]', failures: lines, lastTriedAt: 0 },
+  ]);
 });
