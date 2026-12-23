@@ -4,6 +4,7 @@ import {
   memoryLibraryStore,
   memoryRideFileStore,
   type RideSummary,
+  type SeasonPlan,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -403,5 +404,53 @@ describe("1557 the forecast counts today's unridden plan once", () => {
       base * k42,
       9,
     );
+  });
+});
+
+describe("1824-S3 the Calendar says when the Planned Workouts fall short of the peak", () => {
+  const html = (seasonPlan: SeasonPlan | null) =>
+    renderToStaticMarkup(
+      <CalendarView
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
+        library={library}
+        refreshKey={0}
+        startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
+        onOpenSettings={() => undefined}
+        onStartRide={() => undefined}
+        narrow={false}
+        today={TODAY}
+        accountRange={{
+          rides: [ride("a", 8)],
+          plans: [
+            { date: "2026-12-16", name: "Later Plan", text: "", load: 80 },
+          ],
+        }}
+        accountFitness={{ days: answer }}
+        seasonPlan={seasonPlan}
+      />,
+    );
+  const peak = (extra: { targetFitness?: number }): SeasonPlan => ({
+    holdFitness: null,
+    goals: [
+      { kind: "peak", name: "Summer peak", date: "2027-01-03", ...extra },
+    ],
+  });
+  it("1824-S3 behind shows one line after Plan ahead, and on course shows none", () => {
+    const h = html(peak({ targetFitness: 60 }));
+    const line =
+      '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3.</p>';
+    expect(h.split(line).length).toBe(2);
+    expect(h.indexOf("Plan ahead")).toBeLessThan(h.indexOf(line));
+    expect(h.indexOf(line)).toBeLessThan(
+      h.indexOf('class="calendar-week-total"'),
+    );
+    expect(h).not.toContain('id="plan-ahead-body"');
+    for (const other of [
+      html(peak({ targetFitness: 30 })),
+      html(peak({})),
+      html(null),
+    ])
+      expect(other).not.toContain("calendar-peak-reach");
   });
 });
