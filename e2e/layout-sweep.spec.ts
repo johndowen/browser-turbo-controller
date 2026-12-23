@@ -987,7 +987,10 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, false);
-    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
+    await route(page, {
+      ftp: { value: 287, at: 4_000_000_000_000 },
+      seasonPlanAsked: { value: true, at: 1 },
+    });
     await page.goto("/");
     await signInByEmail(page);
     await expect(mainMenu(page)).toBeVisible();
@@ -1013,7 +1016,10 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, true);
-    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
+    await route(page, {
+      ftp: { value: 287, at: 4_000_000_000_000 },
+      seasonPlanAsked: { value: true, at: 1 },
+    });
     await page.goto("/");
     await expect(mainMenu(page)).toBeVisible();
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();
