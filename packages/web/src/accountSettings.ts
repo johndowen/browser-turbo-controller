@@ -75,7 +75,9 @@ export async function accountHoldsSettings(
 ): Promise<boolean> {
   try {
     const held = (values: SettingValues) =>
-      ACCOUNT_SETTINGS.some((k) => values[k] !== undefined);
+      ACCOUNT_SETTINGS.some(
+        (k) => k !== "seasonPlan" && values[k] !== undefined,
+      );
     const cached = client.getQueryData<SettingValues>(SETTINGS_KEY);
     if (cached) return held(cached);
     const t = await token();

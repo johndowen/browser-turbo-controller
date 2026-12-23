@@ -180,6 +180,40 @@ describe("1703 accountHoldsSettings", () => {
     expect(await run(new QueryClient(), none.fetcher, null)).toBe(false);
     expect(none.calls.length).toBe(0);
   });
+  it("1756-S1 a cached season plan alone is not held settings", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["settings"], {
+      seasonPlan: { holdFitness: 70, goals: [] },
+    });
+    const { calls, fetcher } = counting();
+    expect(
+      await accountSettings.accountHoldsSettings?.(
+        client,
+        async () => "tok",
+        fetcher,
+      ),
+    ).toBe(false);
+    expect(calls.length).toBe(0);
+  });
+  it("1756-S2 a fetched season plan alone is not held settings", async () => {
+    const fetcher: typeof fetch = async () =>
+      json({
+        settings: [
+          {
+            key: "seasonPlan",
+            value: { holdFitness: 70, goals: [] },
+            at: 1,
+          },
+        ],
+      });
+    expect(
+      await accountSettings.accountHoldsSettings?.(
+        new QueryClient(),
+        async () => "tok",
+        fetcher,
+      ),
+    ).toBe(false);
+  });
   it("1703-S3 App.tsx uses accountHoldsSettings", async () => {
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
