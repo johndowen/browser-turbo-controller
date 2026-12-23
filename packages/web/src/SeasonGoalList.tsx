@@ -45,6 +45,41 @@ export function SeasonGoalList({
       setBusy(false);
     }
   };
+  const rowActions = (goal: SeasonGoal, index: number) => {
+    if (!onSave) return null;
+    if (asking !== index) {
+      return (
+        <Button
+          compact
+          aria-label={`Remove ${goal.name}`}
+          onClick={() => {
+            setFailed(false);
+            setAsking(index);
+          }}
+        >
+          Remove
+        </Button>
+      );
+    }
+    return (
+      <>
+        <span>Remove {goal.name}?</span>
+        <Button
+          compact
+          variant="danger"
+          ref={yes}
+          disabled={busy}
+          aria-busy={busy}
+          onClick={() => remove(index)}
+        >
+          Yes, remove
+        </Button>
+        <Button compact disabled={busy} onClick={() => setAsking(null)}>
+          Cancel
+        </Button>
+      </>
+    );
+  };
   return (
     <>
       <ul className="season-goals">
@@ -57,41 +92,7 @@ export function SeasonGoalList({
                 ? dateLabel(goal.date)
                 : weekRangeLabel(goal.start, goal.end)}
             </span>
-            {onSave ? (
-              asking === index ? (
-                <>
-                  <span>Remove {goal.name}?</span>
-                  <Button
-                    compact
-                    variant="danger"
-                    ref={yes}
-                    disabled={busy}
-                    aria-busy={busy}
-                    onClick={() => remove(index)}
-                  >
-                    Yes, remove
-                  </Button>
-                  <Button
-                    compact
-                    disabled={busy}
-                    onClick={() => setAsking(null)}
-                  >
-                    Cancel
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  compact
-                  aria-label={`Remove ${goal.name}`}
-                  onClick={() => {
-                    setFailed(false);
-                    setAsking(index);
-                  }}
-                >
-                  Remove
-                </Button>
-              )
-            ) : null}
+            {rowActions(goal, index)}
           </li>
         ))}
       </ul>
