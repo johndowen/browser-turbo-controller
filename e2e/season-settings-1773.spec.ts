@@ -47,6 +47,6 @@ test("1773-S3 a Rider with no plan plans the season from Settings", async ({
     section.getByText("Hold: keeping Fitness near 64"),
   ).toBeVisible();
   await expect(
-    section.getByRole("button", { name: "Change plan" }),
+    section.getByRole("button", { name: "Clear season" }),
   ).toBeVisible();
 });
