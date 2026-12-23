@@ -127,6 +127,22 @@ test("paused time and a dropped Turbo do not consume Workout time", async ({
   await expect(rideTile(page, "To go").locator("b")).toHaveText("30:00");
 });
 
+test("1781-S2 a Workout Ride with no season plan keeps its clock and shows no Your season dialog", async ({
+  page,
+}) => {
+  await prepareRide(page);
+  await startPedalling(page);
+  await page.clock.fastForward("20:00");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.fastForward("10:00");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.fastForward("05:00");
+  await expect(rideTile(page, "To go").locator("b")).toHaveText("35:00");
+  await expect(page.getByRole("dialog", { name: "Your season" })).toHaveCount(
+    0,
+  );
+});
+
 test("ride Intensity buttons enforce the 75–125% limits and update the target", async ({
   page,
 }) => {

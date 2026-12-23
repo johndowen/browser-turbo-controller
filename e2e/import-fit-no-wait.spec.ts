@@ -118,7 +118,14 @@ test("1002-S2 importing a FIT file starts no sync of Rides first and the sync af
     (url) =>
       url.pathname.startsWith("/api/records-") &&
       url.pathname !== "/api/records-rides",
-    (route) => route.fulfill({ json: { records: [], rides: [] } }),
+    (route) =>
+      route.fulfill({
+        json: {
+          records: [],
+          rides: [],
+          settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
+        },
+      }),
   );
   await importFit(page);
   await expect(

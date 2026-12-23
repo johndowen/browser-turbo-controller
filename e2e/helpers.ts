@@ -233,6 +233,7 @@ export async function openMusicPanel(page: Page) {
 }
 
 export interface FakeAccountOptions {
+  seasonAsked?: boolean;
   settings?: Record<string, unknown>;
   days?: {
     date: string;
@@ -259,7 +260,12 @@ export async function fakeAccount(
   await page.route("**/api/fitness", (route) =>
     route.fulfill({ json: { days: options.days ?? [] } }),
   );
-  const saved = new Map(Object.entries(options.settings ?? {}));
+  const saved = new Map(
+    Object.entries({
+      ...(options.seasonAsked === false ? {} : { seasonPlanAsked: true }),
+      ...options.settings,
+    }),
+  );
   await page.route("**/api/records-settings", (route) => {
     const request = route.request();
     if (request.method() === "PUT") {

@@ -22,6 +22,9 @@ export async function closeOnboarding(
   if (library.needsWelcome) await library.markWelcomed();
 }
 
+export const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
 export function trapTab<T>(
   focusable: readonly T[],
   active: T | null,

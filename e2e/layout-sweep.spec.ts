@@ -650,7 +650,12 @@ test("Account sync panel fits the width while syncing, failed and synced", async
         });
       if (mode === "ok")
         return route.fulfill({
-          json: { settings: [], workouts: [], plans: [], rides: [] },
+          json: {
+            settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
+            workouts: [],
+            plans: [],
+            rides: [],
+          },
         });
       return route.fulfill({ status: 500, body: "no" });
     },
@@ -687,7 +692,10 @@ test("Settings shows who is signed in and the account's values as they arrive, i
       if (mode === "ok")
         return route.fulfill({
           json: {
-            settings: [{ key: "ftp", value: 287, at: 4_000_000_000_000 }],
+            settings: [
+              { key: "ftp", value: 287, at: 4_000_000_000_000 },
+              { key: "seasonPlanAsked", value: true, at: 1 },
+            ],
             workouts: [],
             plans: [],
             rides: [],
@@ -737,7 +745,10 @@ test("whole path with a fake account: sign in, land on Settings, see the email, 
       });
       return route.fulfill({
         json: {
-          settings: [{ key: "ftp", value: 287, at: 4_000_000_000_000 }],
+          settings: [
+            { key: "ftp", value: 287, at: 4_000_000_000_000 },
+            { key: "seasonPlanAsked", value: true, at: 1 },
+          ],
           workouts: [],
           plans: [],
           rides: [],
@@ -976,7 +987,10 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, false);
-    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
+    await route(page, {
+      ftp: { value: 287, at: 4_000_000_000_000 },
+      seasonPlanAsked: { value: true, at: 1 },
+    });
     await page.goto("/");
     await signInByEmail(page);
     await expect(mainMenu(page)).toBeVisible();
@@ -1002,7 +1016,10 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, true);
-    await route(page, { ftp: { value: 287, at: 4_000_000_000_000 } });
+    await route(page, {
+      ftp: { value: 287, at: 4_000_000_000_000 },
+      seasonPlanAsked: { value: true, at: 1 },
+    });
     await page.goto("/");
     await expect(mainMenu(page)).toBeVisible();
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();

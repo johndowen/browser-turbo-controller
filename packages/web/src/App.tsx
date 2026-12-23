@@ -39,6 +39,7 @@ import {
   rideSettings,
   useAccountSettings,
   useCachedSettings,
+  useSaveSetting,
 } from "./accountSettings.js";
 import {
   browserAppleMusicLink,
@@ -84,6 +85,7 @@ import { handshakeKey } from "./remotePairing.js";
 import { backFromDevices, openDevices, type RideDetour } from "./rideDetour.js";
 import { startRidesSync, subscribeUploadQueue } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
+import { SeasonPlanAskHost, seasonPlanAskOpen } from "./SeasonPlanAsk.js";
 import { Sidebar } from "./Sidebar.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { setRideActive } from "./sessionGate.js";
@@ -157,7 +159,7 @@ export function App() {
   const [storedLibrary, setLibrary] = useState<Library | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const cachedAccountSettings = useCachedSettings();
-  useAccountSettings(
+  const accountValues = useAccountSettings(
     who === null
       ? null
       : async () => {
@@ -175,6 +177,8 @@ export function App() {
           },
     [who],
   );
+  const saveSetting = useSaveSetting(planToken);
+  const [seasonAsk, setSeasonAsk] = useState<"no" | "open" | "done">("no");
   const accountPlans = useAccountPlans(planToken);
   const savePlan = useSavePlan(planToken);
   const saveAccountPlan = savePlan.mutateAsync;
@@ -530,6 +534,18 @@ export function App() {
     };
   }, [setupOffer, settingsSyncedAt, queryClient]);
 
+  const seasonAskBusy =
+    !library || riding !== null || onboarding !== null || setupOffer;
+  const seasonAskDue = seasonPlanAskOpen({
+    account: accountValues,
+    signedIn: who !== null && who !== OFFLINE_LABEL,
+    busy: seasonAskBusy,
+    answered: seasonAsk !== "no",
+  });
+  useEffect(() => {
+    if (seasonAskDue) setSeasonAsk("open");
+  }, [seasonAskDue]);
+
   const startSignIn = async (lib: Library) => {
     await chooseWelcome(lib, "sign-in");
     setOnboarding("signin");
@@ -824,6 +840,21 @@ export function App() {
               setOnboarding(null);
               refresh();
             }}
+          />
+        ) : null}
+        {library && seasonAsk === "open" && riding === null ? (
+          <SeasonPlanAskHost
+            planToken={planToken}
+            onSave={async (plan) => {
+              await saveSetting.mutateAsync({ key: "seasonPlan", value: plan });
+            }}
+            onAsked={() => {
+              setSeasonAsk("done");
+              saveSetting
+                .mutateAsync({ key: "seasonPlanAsked", value: true })
+                .catch(() => undefined);
+            }}
+            onDone={() => setSeasonAsk("done")}
           />
         ) : null}
         <Sidebar

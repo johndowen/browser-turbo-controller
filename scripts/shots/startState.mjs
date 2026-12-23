@@ -13,7 +13,9 @@ export function startState(scenario) {
           me: { userId: "fake-user" },
           fitness: { days: [] },
           records: {
-            settings: { settings: [] },
+            settings: {
+              settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
+            },
             workouts: { workouts: [] },
             plans: { plans: [] },
             rides: {

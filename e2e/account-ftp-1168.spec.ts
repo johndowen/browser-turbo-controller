@@ -20,7 +20,12 @@ test("1168-S8 signed in, Workouts, the editor and the Ride use the account's FTP
   );
   await page.route("**/api/records-settings", (route) =>
     route.fulfill({
-      json: { settings: [{ key: "ftp", value: 276, at: 1 }] },
+      json: {
+        settings: [
+          { key: "ftp", value: 276, at: 1 },
+          { key: "seasonPlanAsked", value: true, at: 1 },
+        ],
+      },
     }),
   );
   await page.route("**/api/records-**", (route) =>

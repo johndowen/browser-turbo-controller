@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { SeasonPlanAsk } from "./SeasonPlanAsk.js";
 import { SeasonPlanCard } from "./SeasonPlanCard.js";
 
 const save = async () => undefined;
@@ -42,20 +41,4 @@ it("1577-S1 the card offers Not now only when asking with a way to dismiss", () 
       />,
     ),
   ).toContain('<button type="button">Cancel</button>');
-});
-
-const askHtml = (ask: "open" | "dismissed" | "reopened") =>
-  renderToStaticMarkup(
-    <SeasonPlanAsk ask={ask} onAsk={() => undefined} onSave={save} />,
-  );
-
-it("1577-S2 the ask is one button once put away and the question otherwise", () => {
-  expect(askHtml("dismissed")).toBe(
-    '<button type="button">Plan your season</button>',
-  );
-  for (const a of ["open", "reopened"] as const) {
-    expect(askHtml(a)).toContain("<h3>What&#x27;s your plan this season?</h3>");
-    expect(askHtml(a)).toContain('<button type="button">Not now</button>');
-    expect(askHtml(a)).not.toContain("Plan your season");
-  }
 });
