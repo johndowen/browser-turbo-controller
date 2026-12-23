@@ -1,5 +1,4 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
-
 import {
   calculate,
   type Device,
