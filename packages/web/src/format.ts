@@ -45,3 +45,12 @@ export function weekRangeLabel(monday: string, sunday: string): string {
   };
   return `${at(monday).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${at(sunday).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
+
+export function dateLabel(key: string): string {
+  const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
