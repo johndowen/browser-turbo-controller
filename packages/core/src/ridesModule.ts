@@ -12,7 +12,6 @@ import {
   type FileImport,
   type FitFile,
   isOutdoorRideId,
-  readOutdoorRide,
 } from "./outdoorStore.js";
 import {
   type RecordsRideClient,
@@ -22,31 +21,12 @@ import { importedServerId, type RideFileStore } from "./ridefile.js";
 import { rideServerAdapter } from "./rideServerAdapter.js";
 import type { RideServer, RideUpload } from "./rideSync.js";
 
-const hasFinishLine = (lines: readonly string[]): boolean => {
-  if (readOutdoorRide([...lines]) !== null) return true;
-  return lines.some((line) => {
-    try {
-      const parsed: unknown = JSON.parse(line);
-      return (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        "type" in parsed &&
-        parsed.type === "finish"
-      );
-    } catch {
-      return false;
-    }
-  });
-};
-
 export interface RidesModuleOptions {
   readonly files: RideFileStore;
   readonly device: DeviceStore<RideUpload>;
   readonly server?: RideServer;
   readonly records?: RecordsRideClient;
   readonly engine?: EngineOptions;
-  readonly localId?: (id: string) => string;
-  readonly now?: () => number;
 }
 
 export type RideSyncState =
@@ -69,9 +49,7 @@ export interface RidesModule {
   reachedAccount(id: string): Promise<boolean>;
 }
 
-export const RIDE_UPLOADS_KEY = "rides.uploads";
 export const RIDE_UPLOAD_TIMES_KEY = "rides.uploadedAt";
-const UPLOADED_KEY = "rides.uploaded";
 const REFUSED_KEY = "rides.refused";
 const TOMBSTONES_KEY = "rides.tombstones";
 const FEED_KEY = "rides.feedPosition";
@@ -175,21 +153,6 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       summary: (({ id: _id, ...rest }) => rest)(summary),
       lines,
     });
-    const waiting = await options.device.outbox.load(RIDE_UPLOADS_KEY);
-    if (waiting.some((e) => e.id === id)) return;
-    const uploaded = (await options.device.outbox.load(UPLOADED_KEY)).find(
-      (e) => e.id === id,
-    );
-    if (
-      uploaded
-        ? uploaded.failures === lines.length
-        : await engine.isConfirmed(id)
-    )
-      return;
-    await options.device.outbox.save(RIDE_UPLOADS_KEY, [
-      ...waiting,
-      { id, failures: 0, lastTriedAt: 0 },
-    ]);
   };
   const tombstone = async (ids: readonly string[]): Promise<void> => {
     const held = await options.device.outbox.load(TOMBSTONES_KEY);
@@ -253,83 +216,14 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
         lineCounts.set(id, (await options.files.read(id)).length);
       for (const [id, r] of refusals)
         if (lineCounts.get(id) !== r.lineCount) refusals.delete(id);
-      const waiting = new Map(
-        (await options.device.outbox.load(RIDE_UPLOADS_KEY)).map((e) => [
-          e.id,
-          e,
-        ]),
-      );
-      const uploaded = new Map(
-        (await options.device.outbox.load(UPLOADED_KEY)).map((e) => [
-          e.id,
-          e.failures,
-        ]),
-      );
-      const remember = async () => {
-        await options.device.outbox.save(RIDE_UPLOADS_KEY, [
-          ...waiting.values(),
-        ]);
-        await options.device.outbox.save(
-          UPLOADED_KEY,
-          [...uploaded].map(([id, lineCount]) => ({
-            id,
-            failures: lineCount,
-            lastTriedAt: 0,
-          })),
-        );
-      };
-      for (const id of await options.files.ids()) {
-        const lines = await options.files.read(id);
-        if (lines.length === 0 || uploaded.get(id) === lines.length) continue;
-        if (!hasFinishLine(lines)) continue;
-        if (refusals.has(id)) {
-          waiting.delete(id);
-          continue;
-        }
-        if (!uploaded.has(id) && (await engine.isConfirmed(id))) {
-          uploaded.set(id, lines.length);
-          waiting.delete(id);
-          continue;
-        }
-        if (!waiting.has(id))
-          waiting.set(id, { id, failures: 0, lastTriedAt: 0 });
-        await finish(id);
-      }
-      await remember();
       let failure: { readonly error: unknown } | undefined;
       try {
         await engine.sync();
       } catch (error) {
         failure = { error };
       }
-      for (const id of refusals.keys()) waiting.delete(id);
       await saveRefusals(refusals);
-      if (failure) {
-        await remember();
-        throw failure.error;
-      }
-      const times = new Map(
-        (await options.device.outbox.load(RIDE_UPLOAD_TIMES_KEY)).map((e) => [
-          e.id,
-          e.failures,
-        ]),
-      );
-      const confirmedNow: string[] = [];
-      for (const id of [...waiting.keys()]) {
-        if (!(await engine.isConfirmed(id))) continue;
-        waiting.delete(id);
-        uploaded.set(id, (await options.files.read(id)).length);
-        confirmedNow.push(id);
-      }
-      const localId = options.localId ?? ((id: string) => id);
-      const now = options.now ?? Date.now;
-      for (const id of confirmedNow) times.set(localId(id), now());
-      await remember();
-      if (confirmedNow.length > 0)
-        await options.device.outbox.save(
-          RIDE_UPLOAD_TIMES_KEY,
-          [...times].map(([id, at]) => ({ id, failures: at, lastTriedAt: 0 })),
-        );
+      if (failure) throw failure.error;
     },
     reachedAccount: (id) => engine.isConfirmed(id),
   };

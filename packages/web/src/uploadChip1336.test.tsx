@@ -164,8 +164,7 @@ const installDom = () => {
   });
 };
 
-const UPLOADS = "rides.uploads";
-const UPLOAD_TIMES = "rides.uploadedAt";
+const UPLOADS = "rides.sendQueue";
 const TODAY = "2026-12-10";
 const at = new Date(2026, 11, 10, 12).getTime();
 
@@ -396,6 +395,7 @@ it("1336-S1 an uploaded Ride's chip clears with no refreshKey change, and a newl
   const w = await world(store, (r) => recorded(r, "r1", "Evening"));
   expect(count(w.view.text(), "Evening")).toBe(1);
   expect(w.view.text()).toContain(WAITING);
+  globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
   w.signIn();
   w.sync.trigger(true);
   await w.run();
@@ -417,12 +417,12 @@ it("1336-S1 an uploaded Ride's chip clears with no refreshKey change, and a newl
 it("1336-S1 a Ride the account already confirmed leaves the queue and its chip goes", async () => {
   const store = memoryRideFileStore();
   const w = await world(store, (r) => recorded(r, "r1", "Evening"));
+  globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
   w.signIn();
   w.sync.trigger(true);
   await w.run();
   expect(w.api.puts).toContain("r1");
   await w.dev.outbox.save(UPLOADS, [entry("r1")]);
-  await w.dev.outbox.save(UPLOAD_TIMES, []);
   w.sync.trigger(true);
   await w.run();
   await settle();
@@ -443,6 +443,7 @@ it("1336-S2 a failed upload keeps the chip and a successful retry clears it", as
   expect((await w.dev.outbox.load(UPLOADS)).map((e) => e.id)).toEqual(["r1"]);
   expect(w.view.text()).toContain(WAITING);
   w.failPuts(false);
+  globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
   await w.run();
   await w.run();
   await settle();
