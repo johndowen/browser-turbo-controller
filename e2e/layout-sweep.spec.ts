@@ -1713,3 +1713,42 @@ test("the screen follows the UX standard: the Ride screen fits the width while t
   await expect(page.getByLabel("Lap and Workout profile")).toBeVisible();
   expect(await layoutFaults(page), "Ride, Step countdown").toEqual([]);
 });
+
+test("1805-S3 the season dialog fits and follows the UX standard on every step, with the choices in one column", async ({
+  page,
+}) => {
+  await fakeAccount(page, { seasonAsked: false });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "Your season" });
+  await dialog.getByLabel("Building base miles").check();
+  expect(await layoutFaults(page), "choices").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']"), "choices").toEqual([]);
+  const boxes = await dialog.getByRole("checkbox").evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y };
+    }),
+  );
+  expect(boxes).toHaveLength(4);
+  expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
+  expect(new Set(boxes.map((b) => b.y)).size).toBe(4);
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add another base period" }).click();
+  const names = dialog.getByLabel("Goal name");
+  const starts = dialog.getByLabel("Starts");
+  const ends = dialog.getByLabel("Ends");
+  for (const i of [0, 1]) {
+    await names.nth(i).fill(`Base ${i + 1}`);
+    await starts.nth(i).fill("2030-01-01");
+    await ends.nth(i).fill("2030-02-28");
+  }
+  expect(await layoutFaults(page), "goals").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']"), "goals").toEqual([]);
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  await dialog.getByLabel("Fitness to keep all year").fill("42");
+  expect(await layoutFaults(page), "Fitness").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']"), "Fitness").toEqual([]);
+  await dialog.getByRole("button", { name: "Next", exact: true }).click();
+  expect(await layoutFaults(page), "summary").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']"), "summary").toEqual([]);
+});
