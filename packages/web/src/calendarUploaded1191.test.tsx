@@ -174,7 +174,7 @@ const installDom = () => {
   });
 };
 
-const UPLOADS = "rides.uploads";
+const UPLOADS = "rides.sendQueue";
 const UPLOAD_TIMES = "rides.uploadedAt";
 const DAY = 86_400_000;
 const TODAY = "2026-12-10";
@@ -803,4 +803,18 @@ it("1363-S2 the account's whole history is requested so the Ride list holds ever
   await mount(memoryRideFileStore());
   const got = requested(urls.filter((u) => u.includes("/api/calendar")));
   expect(got.from <= localDay(at - 4015 * DAY)).toBe(true);
+});
+
+it("1769-S3 the waiting chip follows the upload queue, not the old Rides module's list", async () => {
+  globalThis.fetch = answering();
+  const store = memoryRideFileStore();
+  recorded(store, "r1", "Evening");
+  recorded(store, "r2", "Night");
+  const dev = await device();
+  await dev.outbox.save("rides.sendQueue", [entry("r1")]);
+  await dev.outbox.save("rides.uploads", [entry("r2")]);
+  const view = await mount(store);
+  expect(count(view.text(), "Evening")).toBe(1);
+  expect(count(view.text(), "Night")).toBe(0);
+  expect(count(view.text(), WAITING)).toBe(1);
 });

@@ -213,6 +213,11 @@ const settle = async () => {
     });
 };
 
+const queue = async (id: string) =>
+  (await indexedDbDeviceStore<unknown>()).outbox.save("rides.sendQueue", [
+    { id, failures: 0, lastTriedAt: 0 },
+  ]);
+
 const hold = async (
   name: string,
   id = "r1",
@@ -322,6 +327,7 @@ const retryItem = () =>
 
 it("1451-S1 a waiting Ride shows Waiting to upload and its menu has no retry item", async () => {
   await hold("Evening");
+  await queue("r1");
   upload = { status: 503, body: { error: "down" } };
   const app = await mount(signedIn);
   expect(app.text()).toContain("Waiting to upload");
@@ -345,4 +351,25 @@ it("1451-S2 a refused Ride shows no retry item while the sign-in is out", async 
   expect(app.text()).toContain("Refused:");
   await openMenu(app.host, "Evening");
   expect(retryItem()).toBeNull();
+});
+
+it("1769-S4 retrying a refused Ride whose send fails puts it back in the upload queue", async () => {
+  await hold("Evening");
+  upload = {
+    status: 422,
+    body: { error: "That time is in the future." },
+  };
+  const app = await mount(signedIn);
+  expect(app.text()).toContain("Refused:");
+  upload = { status: 503, body: {} };
+  await openMenu(app.host, "Evening");
+  const item = retryItem();
+  if (!item) throw new Error("no retry item");
+  await press(item);
+  expect(app.text()).toContain("Waiting to upload");
+  expect(app.text()).not.toContain("Refused:");
+  const queued = await (await indexedDbDeviceStore<unknown>()).outbox.load(
+    "rides.sendQueue",
+  );
+  expect(queued.map((e) => [e.id, e.failures])).toEqual([["r1", 1]]);
 });

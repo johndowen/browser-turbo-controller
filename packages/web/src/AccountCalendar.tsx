@@ -1,8 +1,8 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import {
   localDay,
+  RIDE_SEND_QUEUE_KEY,
   RIDE_UPLOAD_TIMES_KEY,
-  RIDE_UPLOADS_KEY,
   type RideSyncState,
 } from "@turbo/core";
 import {
@@ -57,7 +57,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     const read = () =>
       void indexedDbDeviceStore<unknown>().then(async (d) => {
         const [uploads, times] = await Promise.all([
-          d.outbox.load(RIDE_UPLOADS_KEY),
+          d.outbox.load(RIDE_SEND_QUEUE_KEY),
           d.outbox.load(RIDE_UPLOAD_TIMES_KEY),
         ]);
         if (!live) return;

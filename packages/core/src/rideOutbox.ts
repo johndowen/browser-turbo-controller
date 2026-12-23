@@ -18,8 +18,15 @@ export interface RideOutboxOptions {
   readonly lock?: (run: () => Promise<number>) => Promise<number>;
 }
 
+export type QueueState =
+  | { readonly kind: "waiting" }
+  | { readonly kind: "refused"; readonly reason: string }
+  | { readonly kind: "none" };
+
 export interface RideOutbox {
   send(id: string): Promise<SendResult>;
+  state(id: string): Promise<QueueState>;
+  retry(id: string): Promise<SendResult>;
   drain(): Promise<number>;
 }
 
@@ -46,16 +53,20 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       previous ? all.map((e) => (e.id === id ? entry : e)) : [...all, entry],
     );
   };
-  const refuse = async (id: string, reason: string, count: number) => {
+  const refusalOf = (e: OutboxDelete): [string, unknown] | undefined => {
+    try {
+      const parsed: unknown = JSON.parse(e.id);
+      return Array.isArray(parsed) ? [parsed[0], parsed[1]] : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const withoutRefusal = async (id: string) => {
     const all = await options.queue.load(REFUSED_KEY);
-    const kept = all.filter((e) => {
-      try {
-        const parsed: unknown = JSON.parse(e.id);
-        return !(Array.isArray(parsed) && parsed[0] === id);
-      } catch {
-        return true;
-      }
-    });
+    return all.filter((e) => refusalOf(e)?.[0] !== id);
+  };
+  const refuse = async (id: string, reason: string, count: number) => {
+    const kept = await withoutRefusal(id);
     await options.queue.save(REFUSED_KEY, [
       ...kept,
       { id: JSON.stringify([id, reason]), failures: count, lastTriedAt: 0 },
@@ -123,8 +134,33 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
     }
     return (await options.queue.load(RIDE_SEND_QUEUE_KEY)).length;
   };
+  const state = async (id: string): Promise<QueueState> => {
+    const refusals = await options.queue.load(REFUSED_KEY);
+    for (const e of refusals) {
+      const refusal = refusalOf(e);
+      if (refusal?.[0] !== id) continue;
+      const reason = refusal[1];
+      if (
+        typeof reason === "string" &&
+        e.failures === (await options.files.read(id)).length
+      )
+        return { kind: "refused", reason };
+    }
+    const queued = await options.queue.load(RIDE_SEND_QUEUE_KEY);
+    return queued.some((e) => e.id === id)
+      ? { kind: "waiting" }
+      : { kind: "none" };
+  };
+  const retry = async (id: string): Promise<SendResult> => {
+    const all = await options.queue.load(REFUSED_KEY);
+    const kept = await withoutRefusal(id);
+    if (kept.length !== all.length) await options.queue.save(REFUSED_KEY, kept);
+    return send(id);
+  };
   return {
     send,
+    state,
+    retry,
     drain: () => {
       if (!running)
         running = lock(pass).finally(() => {
