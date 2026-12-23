@@ -262,7 +262,7 @@ async function run(name, scenario, width, base, problems) {
               const tx = open.result.transaction("entries", "readwrite");
               tx.objectStore("entries").put(
                 [{ id: "shots-waiting-ride" }],
-                "outbox:rides.uploads",
+                "outbox:rides.sendQueue",
               );
               tx.oncomplete = () => resolve(undefined);
               tx.onerror = () => reject(tx.error);
