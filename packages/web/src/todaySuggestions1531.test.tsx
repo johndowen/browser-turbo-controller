@@ -258,3 +258,54 @@ describe("1682 hold phase", () => {
     );
   });
 });
+
+describe("1802 weakest area in Build", () => {
+  it("1802-S3 the Build phase puts the weakest area's Workout first", async () => {
+    const library = await Library.open(memoryLibraryStore(), () =>
+      Math.random().toString(),
+    );
+    await library.setFtp(250);
+    await library.create("Steady 90", "-90m 70%");
+    await library.create(
+      "Threshold 4x8",
+      "-10m 55%\n-8m 98%\n-4m 50%\n-8m 98%\n-4m 50%\n-8m 98%\n-4m 50%\n-8m 98%\n-5m 50%",
+    );
+    const html = renderToStaticMarkup(
+      <TodaySuggestions
+        today={today}
+        rides={heldRides}
+        library={library}
+        startingForm={steadyForm}
+        seasonPlan={{
+          holdFitness: null,
+          goals: [{ kind: "peak", name: "Summer peak", date: "2030-03-13" }],
+        }}
+        weakZone="Z4"
+        onRide={undefined}
+      />,
+    );
+    expect(html).toContain(
+      "<b>Threshold 4x8</b> <span>Load 72</span><span>Build: Your weakest area, Z4 Threshold</span>",
+    );
+    expect(html.indexOf("Threshold 4x8")).toBeLessThan(
+      html.indexOf("Steady 90"),
+    );
+    expect(html).toContain(
+      "<span>Build: Close to your usual load of 80 for a ride like this</span>",
+    );
+  });
+  it("1802-S4 the Calendar passes the weakest zone to the suggestions", async () => {
+    const { readFileSync } = await import("node:fs");
+    const acc = readFileSync(
+      new URL("./AccountCalendar.tsx", import.meta.url),
+      "utf8",
+    );
+    const cal = readFileSync(
+      new URL("./CalendarView.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(acc).toContain("useWeaknessForWorkouts({");
+    expect(acc).toContain("weakZone={weakest?.profile.weakest?.zoneId}");
+    expect(cal).toContain("weakZone={weakZone}");
+  });
+});
