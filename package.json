@@ -38,7 +38,7 @@
     "sandcastle": "factory sandcastle",
     "factory": "factory",
     "supervise": "factory supervise",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/e2e.mjs",
     "typecheck:api": "pnpm --filter server typecheck",
     "typecheck:e2e": "pnpm --filter web exec tsc -p ../../e2e/tsconfig.json"
   }

@@ -129,3 +129,67 @@ it("1800-S1 the live test registers its season handler before the first goto and
   assert.ok(goto >= 0 && handler < goto, "handler comes before goto");
   assert.ok(!source.includes("isVisible("));
 });
+
+describe("1825", () => {
+  it("1825-S1 the webkit-phone project and the platforms ledger", () => {
+    const config = readFileSync("playwright.config.ts", "utf8");
+    assert.match(config, /name: "webkit-phone"/);
+    assert.match(config, /browserName: "webkit"/);
+    assert.match(config, /width: 390/);
+    assert.match(config, /e2e\/\.state\/setup-done-webkit\.json/);
+    for (const f of ["workouts", "remaining-screens", "sync-intervals"]) {
+      assert.match(config, new RegExp(`\\*\\*/${f}-layout\\.spec\\.ts`));
+    }
+    const ledger = JSON.parse(
+      readFileSync("scripts/checks/guardrails.json", "utf8"),
+    );
+    const rule = (ledger.guardrails ?? ledger).find(
+      (r) => r.check === "platforms",
+    );
+    assert.ok(
+      rule.supported.some(
+        (s) => /iPhone Safari/.test(s.platform) && s.project === "webkit-phone",
+      ),
+    );
+    assert.ok(!rule.unsupported.some((s) => s.platform === "iPhone Safari"));
+  });
+  it("1825-S2 e2ePlan installs WebKit only for a list holding webkit-phone", async () => {
+    const { e2ePlan } = await import("./e2e.mjs");
+    const saved = process.env.CI;
+    try {
+      process.env.CI = "1";
+      assert.deepEqual(e2ePlan("[webkit-phone] › a.spec.ts"), {
+        install: "pnpm exec playwright install --with-deps webkit",
+        webkit: true,
+      });
+      delete process.env.CI;
+      assert.deepEqual(e2ePlan("[webkit-phone] › a.spec.ts"), {
+        install: "pnpm exec playwright install webkit",
+        webkit: true,
+      });
+      assert.deepEqual(e2ePlan("[phone] › a\n[desktop] › b"), {
+        install: null,
+        webkit: false,
+      });
+    } finally {
+      if (saved === undefined) delete process.env.CI;
+      else process.env.CI = saved;
+    }
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    assert.equal(pkg.scripts["test:e2e"], "node scripts/e2e.mjs");
+  });
+  it("1825-S3 helpers name the webkit state and global set-up saves it", () => {
+    const helpers = readFileSync("e2e/helpers.ts", "utf8");
+    assert.match(
+      helpers,
+      /export const SETUP_DONE_WEBKIT_STATE\s*=\s*"e2e\/\.state\/setup-done-webkit/,
+    );
+    const setup = readFileSync("e2e/global-setup.ts", "utf8");
+    assert.match(
+      setup,
+      /import \{[^}]*\bwebkit\b[^}]*\} from "@playwright\/test"/,
+    );
+    assert.match(setup, /process\.env\.E2E_WEBKIT === "1"/);
+    assert.match(setup, /SETUP_DONE_WEBKIT_STATE/);
+  });
+});

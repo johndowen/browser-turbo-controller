@@ -126,14 +126,13 @@
       {
         "platform": "Chrome on a desktop (1280 px wide)",
         "project": "desktop"
-      }
-    ],
-    "unsupported": [
+      },
       {
         "platform": "iPhone Safari",
-        "reason": "No WebKit end-to-end project exists yet, so support cannot be claimed (the #434 incident)."
+        "project": "webkit-phone"
       }
-    ]
+    ],
+    "unsupported": []
   },
   {
     "name": "Only a lookup-only Spotify app's values may be passed to factory sandboxes",

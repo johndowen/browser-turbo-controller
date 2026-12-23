@@ -36,6 +36,19 @@ export default defineConfig({
       testMatch: ["**/layout-sweep.spec.ts", "**/*-layout.spec.ts"],
       use: { viewport: { width: 390, height: 800 } },
     },
+    {
+      name: "webkit-phone",
+      testMatch: [
+        "**/workouts-layout.spec.ts",
+        "**/remaining-screens-layout.spec.ts",
+        "**/sync-intervals-layout.spec.ts",
+      ],
+      use: {
+        browserName: "webkit",
+        viewport: { width: 390, height: 800 },
+        storageState: "e2e/.state/setup-done-webkit.json",
+      },
+    },
     { name: "desktop", use: { viewport: { width: 1280, height: 720 } } },
   ],
   webServer: {
