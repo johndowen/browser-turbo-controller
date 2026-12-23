@@ -122,6 +122,25 @@ input[type="checkbox"] {
   padding: 0;
 }
 
+.season-plan {
+  margin-top: var(--space-2);
+}
+.season-plan .field__control,
+.season-goal-form .field__control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.season-goal-form select {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
 .onboarding {
   width: min(100% - var(--space-4) * 2, 480px);
   max-height: calc(100dvh - var(--space-4) * 2);

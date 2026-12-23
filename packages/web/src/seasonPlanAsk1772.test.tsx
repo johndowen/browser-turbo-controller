@@ -37,7 +37,6 @@ it("1772-S2 the ask is a dialog named Your season with Not now and the steps", (
   expect(html).toContain('aria-label="Your season"');
   expect(html).toContain('<button type="button" class="btn">Not now</button>');
   expect(html).toContain(">What are you training for this season?</legend>");
-  expect(html).toContain(">Skip</button>");
   expect(html).not.toContain("What&#x27;s your plan this season?");
 });
 

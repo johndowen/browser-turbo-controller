@@ -8,6 +8,7 @@ import {
   seasonPlanSummary,
 } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "./components.js";
 
 type Start =
   | { step: "aims" }
@@ -69,7 +70,7 @@ export function SeasonPlanSteps({
   onDone,
 }: {
   start?: Start;
-  onSkip: () => void;
+  onSkip?: () => void;
   fitnessToday?: number | null;
   onSave?: (plan: SeasonPlan) => Promise<void>;
   onDone?: () => void;
@@ -109,11 +110,16 @@ export function SeasonPlanSteps({
 
   if (step === "aims") {
     return (
-      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
-        <fieldset>
-          <legend>What are you training for this season?</legend>
+      <form
+        className="season-plan form-stack"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <fieldset className="settings__choices">
+          <legend className="field__label">
+            What are you training for this season?
+          </legend>
           {aimChoices.map(({ aim, label }) => (
-            <label key={aim}>
+            <label key={aim} className="radio-option">
               <input
                 type="checkbox"
                 name="seasonAim"
@@ -133,55 +139,64 @@ export function SeasonPlanSteps({
             </label>
           ))}
           {error ? (
-            <p role="alert" ref={alertRef} tabIndex={-1}>
+            <p
+              role="alert"
+              className="msg--error field__message"
+              ref={alertRef}
+              tabIndex={-1}
+            >
               Choose at least one.
             </p>
           ) : null}
         </fieldset>
-        <button
-          type="button"
-          onClick={() => {
-            if (aims.length === 0) {
-              setError(true);
-              return;
-            }
-            setError(false);
-            const kept = rows.filter((r) => {
-              const k = kindOf(r.form);
-              return k !== null && aims.includes(kindAim[k]);
-            });
-            const fresh = seasonGoalFormsFor(aims).filter((f) => {
-              const k = kindOf(f);
-              return !kept.some((r) => kindOf(r.form) === k);
-            });
-            const all = [
-              ...kept,
-              ...fresh.map((form) => ({ id: nextId.current++, form })),
-            ];
-            setRows(
-              kinds.flatMap((k) => all.filter((r) => kindOf(r.form) === k)),
-            );
-            setStep(
-              aims.length === 1 && aims[0] === "fit" ? "fitness" : "goals",
-            );
-          }}
-        >
-          Next
-        </button>
-        <button type="button" onClick={onSkip}>
-          Skip
-        </button>
+        <div className="form-actions">
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (aims.length === 0) {
+                setError(true);
+                return;
+              }
+              setError(false);
+              const kept = rows.filter((r) => {
+                const k = kindOf(r.form);
+                return k !== null && aims.includes(kindAim[k]);
+              });
+              const fresh = seasonGoalFormsFor(aims).filter((f) => {
+                const k = kindOf(f);
+                return !kept.some((r) => kindOf(r.form) === k);
+              });
+              const all = [
+                ...kept,
+                ...fresh.map((form) => ({ id: nextId.current++, form })),
+              ];
+              setRows(
+                kinds.flatMap((k) => all.filter((r) => kindOf(r.form) === k)),
+              );
+              setStep(
+                aims.length === 1 && aims[0] === "fit" ? "fitness" : "goals",
+              );
+            }}
+          >
+            Next
+          </Button>
+          {onSkip ? <Button onClick={onSkip}>Skip</Button> : null}
+        </div>
       </form>
     );
   }
 
   if (step === "fitness") {
     return (
-      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
-        <label>
+      <form
+        className="season-plan form-stack"
+        onSubmit={(e) => e.preventDefault()}
+      >
+        <label className="field__label">
           Fitness to keep all year
           <input
             name="holdFitness"
+            className="field__control"
             inputMode="numeric"
             autoComplete="off"
             value={hold}
@@ -189,94 +204,113 @@ export function SeasonPlanSteps({
           />
         </label>
         {todayText !== "" && hold === todayText ? (
-          <p>
+          <p className="note">
             This is your Fitness today. Leave it empty if you don't want one.
           </p>
         ) : null}
         {error ? (
-          <p role="alert" ref={alertRef} tabIndex={-1}>
+          <p
+            role="alert"
+            className="msg--error field__message"
+            ref={alertRef}
+            tabIndex={-1}
+          >
             Check your answers: a Fitness from 1 to 200, and each race, season
             or base needs its name and dates.
           </p>
         ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            setError(false);
-            setStep(rows.length > 0 ? "goals" : "aims");
-          }}
-        >
-          Back
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            const forms = rows.map((r) => r.form);
-            const made =
-              hold.trim() === "" && forms.length === 0
-                ? { holdFitness: null, goals: [] }
-                : seasonPlanFromGoalForms(hold, forms);
-            if (!made) {
-              setError(true);
-              return;
-            }
-            setError(false);
-            setPlan(made);
-            setStep("summary");
-          }}
-        >
-          Next
-        </button>
+        <div className="form-actions">
+          <Button
+            variant="primary"
+            onClick={() => {
+              const forms = rows.map((r) => r.form);
+              const made =
+                hold.trim() === "" && forms.length === 0
+                  ? { holdFitness: null, goals: [] }
+                  : seasonPlanFromGoalForms(hold, forms);
+              if (!made) {
+                setError(true);
+                return;
+              }
+              setError(false);
+              setPlan(made);
+              setStep("summary");
+            }}
+          >
+            Next
+          </Button>
+          <Button
+            onClick={() => {
+              setError(false);
+              setStep(rows.length > 0 ? "goals" : "aims");
+            }}
+          >
+            Back
+          </Button>
+        </div>
       </form>
     );
   }
 
   if (step === "summary" && plan) {
     return (
-      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="season-plan form-stack"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <p>{seasonPlanSummary(plan)}</p>
         {error ? (
-          <p role="alert" ref={alertRef} tabIndex={-1}>
+          <p
+            role="alert"
+            className="msg--error field__message"
+            ref={alertRef}
+            tabIndex={-1}
+          >
             Your answer did not reach the account. Try again.
           </p>
         ) : null}
-        <button type="button" onClick={() => setStep("fitness")}>
-          Back
-        </button>
-        {onSave ? (
-          <button
-            type="button"
-            disabled={saving}
-            aria-busy={saving}
-            onClick={() => {
-              setSaving(true);
-              setError(false);
-              onSave(plan).then(
-                () => {
-                  setSaving(false);
-                  setStep("saved");
-                },
-                () => {
-                  setSaving(false);
-                  setError(true);
-                },
-              );
-            }}
-          >
-            Save
-          </button>
-        ) : null}
+        <div className="form-actions">
+          {onSave ? (
+            <Button
+              variant="primary"
+              disabled={saving}
+              aria-busy={saving}
+              onClick={() => {
+                setSaving(true);
+                setError(false);
+                onSave(plan).then(
+                  () => {
+                    setSaving(false);
+                    setStep("saved");
+                  },
+                  () => {
+                    setSaving(false);
+                    setError(true);
+                  },
+                );
+              }}
+            >
+              Save
+            </Button>
+          ) : null}
+          <Button onClick={() => setStep("fitness")}>Back</Button>
+        </div>
       </form>
     );
   }
 
   if (step === "saved") {
     return (
-      <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="season-plan form-stack"
+        onSubmit={(e) => e.preventDefault()}
+      >
         <p>You can change this any time in Settings.</p>
-        <button type="button" onClick={onDone}>
-          Done
-        </button>
+        <div className="form-actions">
+          <Button variant="primary" onClick={onDone}>
+            Done
+          </Button>
+        </div>
       </form>
     );
   }
@@ -298,17 +332,21 @@ export function SeasonPlanSteps({
     });
   const present = kinds.filter((k) => rows.some((r) => kindOf(r.form) === k));
   return (
-    <form className="card season-plan" onSubmit={(e) => e.preventDefault()}>
+    <form
+      className="season-plan form-stack"
+      onSubmit={(e) => e.preventDefault()}
+    >
       {rows.map(({ id, form: g }) => {
         const kind = kindOf(g);
         if (!kind) return null;
         return (
-          <fieldset key={id}>
-            <legend>{legends[kind]}</legend>
-            <label>
+          <fieldset key={id} className="field-group form-stack">
+            <legend className="field__label">{legends[kind]}</legend>
+            <label className="field__label">
               Goal name
               <input
                 name="goalName"
+                className="field__control"
                 autoComplete="off"
                 value={g.name}
                 onChange={(e) => setGoal(id, { name: e.target.value })}
@@ -316,19 +354,21 @@ export function SeasonPlanSteps({
             </label>
             {kind === "peak" ? (
               <>
-                <label>
+                <label className="field__label">
                   Date
                   <input
                     type="date"
                     name="goalDate"
+                    className="field__control"
                     value={g.date}
                     onChange={(e) => setGoal(id, { date: e.target.value })}
                   />
                 </label>
-                <label>
+                <label className="field__label">
                   Fitness for the day (optional)
                   <input
                     name="goalTarget"
+                    className="field__control"
                     inputMode="numeric"
                     autoComplete="off"
                     value={g.targetFitness}
@@ -340,20 +380,22 @@ export function SeasonPlanSteps({
               </>
             ) : (
               <>
-                <label>
+                <label className="field__label">
                   Starts
                   <input
                     type="date"
                     name="goalStart"
+                    className="field__control"
                     value={g.start}
                     onChange={(e) => setGoal(id, { start: e.target.value })}
                   />
                 </label>
-                <label>
+                <label className="field__label">
                   Ends
                   <input
                     type="date"
                     name="goalEnd"
+                    className="field__control"
                     value={g.end}
                     onChange={(e) => setGoal(id, { end: e.target.value })}
                   />
@@ -363,29 +405,32 @@ export function SeasonPlanSteps({
           </fieldset>
         );
       })}
-      {present.map((k) => (
-        <button key={k} type="button" onClick={() => add(k)}>
-          {addLabels[k]}
-        </button>
-      ))}
-      <button
-        type="button"
-        onClick={() => {
-          setAims(present.map((k) => kindAim[k]));
-          setStep("aims");
-        }}
-      >
-        Back
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setError(false);
-          setStep("fitness");
-        }}
-      >
-        Next
-      </button>
+      <div className="form-actions">
+        {present.map((k) => (
+          <Button key={k} onClick={() => add(k)}>
+            {addLabels[k]}
+          </Button>
+        ))}
+      </div>
+      <div className="form-actions">
+        <Button
+          variant="primary"
+          onClick={() => {
+            setError(false);
+            setStep("fitness");
+          }}
+        >
+          Next
+        </Button>
+        <Button
+          onClick={() => {
+            setAims(present.map((k) => kindAim[k]));
+            setStep("aims");
+          }}
+        >
+          Back
+        </Button>
+      </div>
     </form>
   );
 }

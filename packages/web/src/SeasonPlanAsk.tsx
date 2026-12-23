@@ -99,7 +99,6 @@ export function SeasonPlanAsk({
         <Button onClick={onAsked}>Not now</Button>
       </div>
       <SeasonPlanSteps
-        onSkip={onAsked}
         fitnessToday={fitnessToday}
         onSave={onSave}
         onDone={onDone}

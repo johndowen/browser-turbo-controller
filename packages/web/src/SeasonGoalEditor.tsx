@@ -52,9 +52,10 @@ export function SeasonGoalEditor({
         }
       }}
     >
-      <label>
+      <label className="field__label">
         Kind
         <select
+          className="field__control"
           name="goalKind"
           value={form.kind}
           onChange={(e) => set({ kind: goalKind(e.target.value) })}
@@ -65,22 +66,24 @@ export function SeasonGoalEditor({
           <option value="base">Base miles</option>
         </select>
       </label>
-      <label>
+      <label className="field__label">
         Goal name
         <input
           ref={name}
           name="goalName"
+          className="field__control"
           autoComplete="off"
           value={form.name}
           onChange={(e) => set({ name: e.target.value })}
         />
       </label>
       {form.kind === "peak" ? (
-        <label>
+        <label className="field__label">
           Date
           <input
             type="date"
             name="goalDate"
+            className="field__control"
             value={form.date}
             onChange={(e) => set({ date: e.target.value })}
           />
@@ -88,20 +91,22 @@ export function SeasonGoalEditor({
       ) : null}
       {form.kind === "raceSeason" || form.kind === "base" ? (
         <>
-          <label>
+          <label className="field__label">
             Starts
             <input
               type="date"
               name="goalStart"
+              className="field__control"
               value={form.start}
               onChange={(e) => set({ start: e.target.value })}
             />
           </label>
-          <label>
+          <label className="field__label">
             Ends
             <input
               type="date"
               name="goalEnd"
+              className="field__control"
               value={form.end}
               onChange={(e) => set({ end: e.target.value })}
             />
@@ -109,10 +114,11 @@ export function SeasonGoalEditor({
         </>
       ) : null}
       {form.kind === "peak" ? (
-        <label>
+        <label className="field__label">
           Target Fitness (optional)
           <input
             name="goalTarget"
+            className="field__control"
             inputMode="numeric"
             autoComplete="off"
             value={form.targetFitness}
@@ -121,16 +127,23 @@ export function SeasonGoalEditor({
         </label>
       ) : null}
       {error ? (
-        <p role="alert" ref={alertRef} tabIndex={-1}>
+        <p
+          role="alert"
+          className="msg--error field__message"
+          ref={alertRef}
+          tabIndex={-1}
+        >
           {error}
         </p>
       ) : null}
-      <Button type="submit" variant="primary" disabled={busy}>
-        Save
-      </Button>
-      <Button disabled={busy} onClick={onCancel}>
-        Cancel
-      </Button>
+      <div className="form-actions">
+        <Button type="submit" variant="primary" disabled={busy}>
+          Save
+        </Button>
+        <Button disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }
