@@ -333,15 +333,21 @@ export function startRidesSync(
     );
   };
   let failures = 0;
+  let queueIsRecord = false;
   const run = async (): Promise<boolean> => {
     try {
+      await view.ids();
+      const queuedBefore = (await device.outbox.load(RIDE_SEND_QUEUE_KEY))
+        .length;
       const waiting = await outbox.drain();
-      const wires = await view.ids();
       const held = new Set((await rides.list()).map((r) => r.id));
+      if (queuedBefore > 0) queueIsRecord = true;
+      if (!queueIsRecord)
+        for (const wire of await view.ids())
+          if (!held.has(wire)) await rides.finish(wire);
       const confirmed = new Set<string>();
       for (const wire of held)
         if (await rides.reachedAccount(wire)) confirmed.add(wire);
-      for (const wire of wires) if (!held.has(wire)) await rides.finish(wire);
       await rides.sync();
       const after = new Set((await rides.list()).map((r) => r.id));
       for (const wire of confirmed)
