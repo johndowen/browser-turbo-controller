@@ -124,6 +124,14 @@ function ClearSeason({
   );
 }
 
+function parseHold(text: string): number | null | undefined {
+  const t = text.trim();
+  if (t === "") return null;
+  const n = Number(t);
+  if (/^\d+$/.test(t) && n >= 1 && n <= 200) return n;
+  return undefined;
+}
+
 function HoldEditor({
   plan,
   onSave,
@@ -151,14 +159,7 @@ function HoldEditor({
       className="season-goal-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        const t = text.trim();
-        const n = Number(t);
-        const hold =
-          t === ""
-            ? null
-            : /^\d+$/.test(t) && n >= 1 && n <= 200
-              ? n
-              : undefined;
+        const hold = parseHold(text);
         if (hold === undefined || (hold === null && plan.goals.length === 0)) {
           setError(
             "Check the Fitness: a number from 1 to 200, or leave empty.",
