@@ -19,10 +19,15 @@ import {
 } from "@turbo/core";
 import { useRef, useState } from "react";
 import { riderSettings } from "./accountSettings.js";
+import { Button } from "./components.js";
 
 export interface AccountRider {
   readonly values: Partial<Record<string, unknown>> | undefined;
   readonly saveNote: string | null;
+  readonly saveFailure?:
+    | { readonly message: string; readonly retry: () => void }
+    | null
+    | undefined;
   readonly onSave: (key: SettingKey, value: unknown) => void;
   readonly onSaveAsync?:
     | ((key: SettingKey, value: unknown) => Promise<void>)
@@ -208,6 +213,14 @@ export function RiderForm({
         <p role="status" className="note">
           {account.saveNote}
         </p>
+      ) : null}
+      {account?.saveFailure ? (
+        <>
+          <p role="alert" className="msg--error">
+            {account.saveFailure.message}
+          </p>
+          <Button onClick={account.saveFailure.retry}>Try again</Button>
+        </>
       ) : null}
       <div className="field">
         <label className="field__label">

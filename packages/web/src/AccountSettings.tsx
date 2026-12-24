@@ -1,4 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import type { SettingKey } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -8,6 +9,7 @@ import {
 import { useAccountFitness } from "./accountFitness.js";
 import {
   NEEDS_CONNECTION,
+  SETTING_NOT_SAVED,
   SETTINGS_KEY,
   useAccountSettings,
   useSaveSetting,
@@ -15,6 +17,8 @@ import {
 import { accountEnabled, loadAuth } from "./auth.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
+
+const pauseFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
@@ -52,7 +56,20 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
     )
       void client.resetQueries({ queryKey: SETTINGS_KEY });
   }, [syncedAt, client]);
-  const save = useSaveSetting(token);
+  const save = useSaveSetting(token, pauseFor);
+  const [saveFailure, setSaveFailure] = useState<{
+    message: string;
+    retry: () => void;
+  } | null>(null);
+  const saveKey = (key: SettingKey, value: unknown): void => {
+    setSaveFailure(null);
+    save.mutateAsync({ key, value }).catch((e: unknown) =>
+      setSaveFailure({
+        message: e instanceof Error ? e.message : SETTING_NOT_SAVED,
+        retry: () => saveKey(key, value),
+      }),
+    );
+  };
   const online = useSyncExternalStore(
     onlineManager.subscribe,
     () => onlineManager.isOnline(),
@@ -66,7 +83,8 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
       account={{
         values,
         saveNote: values !== undefined && !online ? NEEDS_CONNECTION : null,
-        onSave: (key, value) => save.mutate({ key, value }),
+        saveFailure,
+        onSave: saveKey,
         onSaveAsync: async (key, value) => {
           await save.mutateAsync({ key, value });
         },
