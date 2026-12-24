@@ -61,7 +61,7 @@ test("1832-S3 Plan the rides puts a ride on each free day and the line goes", as
             kind: "peak",
             name: "Summer peak",
             date: day(10),
-            targetFitness: 40,
+            targetFitness: 36,
           },
         ],
       },
