@@ -4,6 +4,7 @@ import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
+import { isDebrief, type RideDebriefDb } from "./rideDebrief.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type {
   RideDrift,
@@ -644,6 +645,39 @@ export const neonRideSettingsDb = (
     },
     async putSetting() {
       throw new Error("Ride answers only read settings.");
+    },
+  };
+};
+
+export const neonRideDebriefDb = (
+  url: string,
+  sql: Sql = neon(url),
+): RideDebriefDb => {
+  const ready = sql`create table if not exists rider_ride_debriefs (
+    user_id text not null,
+    ride_id text not null,
+    debrief jsonb,
+    attempts integer not null,
+    primary key (user_id, ride_id)
+  )`;
+  return {
+    async get(userId, rideId) {
+      await ready;
+      const rows = await sql`select debrief, attempts from rider_ride_debriefs
+        where user_id = ${userId} and ride_id = ${rideId}`;
+      const row = rows[0];
+      if (!row) return null;
+      return {
+        debrief: isDebrief(row.debrief) ? row.debrief : null,
+        attempts: Number(row.attempts),
+      };
+    },
+    async put(userId, rideId, row) {
+      await ready;
+      await sql`insert into rider_ride_debriefs (user_id, ride_id, debrief, attempts)
+        values (${userId}, ${rideId}, ${row.debrief === null ? null : JSON.stringify(row.debrief)}::jsonb, ${row.attempts})
+        on conflict (user_id, ride_id)
+        do update set debrief = excluded.debrief, attempts = excluded.attempts`;
     },
   };
 };
