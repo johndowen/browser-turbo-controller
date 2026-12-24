@@ -75,15 +75,21 @@ function toActivity(raw: unknown): RemoteActivity | undefined {
   };
 }
 
+function newestBound(to: string, now: Date): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const localToday = `${now.getFullYear()}-${month}-${day}`;
+  const utcToday = now.toISOString().slice(0, 10);
+  if (to >= localToday || to >= utcToday) {
+    return `${to}T23:59:59`;
+  }
+  return to;
+}
+
 export function intervalsIcuActivitySource(get: IntervalsGet): ActivitySource {
   return {
     async list(range, { athleteId, apiKey }) {
-      const now = new Date();
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      const newest =
-        range.to >= today || range.to >= now.toISOString().slice(0, 10)
-          ? `${range.to}T23:59:59`
-          : range.to;
+      const newest = newestBound(range.to, new Date());
       const query = `oldest=${encodeURIComponent(range.from)}&newest=${encodeURIComponent(newest)}`;
       try {
         const response = await get({
