@@ -1,4 +1,4 @@
-import type { RideFacts } from "@turbo/core";
+import { parseWorkout, type RideFacts, STARTER_WORKOUTS } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { SettingsDb } from "./settings.js";
@@ -105,6 +105,42 @@ export const isRideFacts = (value: unknown): value is RideFacts => {
   );
 };
 
+const MAX_SUMMARY = 600;
+const MAX_TAKEAWAY = 300;
+export const keepValidDebrief = (
+  answer: unknown,
+  knownIds: ReadonlySet<string>,
+): Debrief | null => {
+  if (!isDebrief(answer)) return null;
+  const summary = answer.summary.trim();
+  const takeaway = answer.takeaway.trim();
+  if (
+    !summary ||
+    !takeaway ||
+    summary.length > MAX_SUMMARY ||
+    takeaway.length > MAX_TAKEAWAY
+  )
+    return null;
+  const starter = new Set(STARTER_WORKOUTS.map((w) => w.id));
+  const ids = Array.isArray(answer.suggestedWorkoutIds)
+    ? answer.suggestedWorkoutIds.filter(
+        (id): id is string =>
+          typeof id === "string" && (starter.has(id) || knownIds.has(id)),
+      )
+    : [];
+  const text = answer.newWorkoutText;
+  const rideable =
+    typeof text === "string" && text.trim() !== "" && parseWorkout(text).ok;
+  return {
+    summary,
+    takeaway,
+    ...(Array.isArray(answer.suggestedWorkoutIds)
+      ? { suggestedWorkoutIds: ids }
+      : {}),
+    ...(rideable ? { newWorkoutText: text } : {}),
+  };
+};
+
 interface Reply {
   readonly status: number;
   readonly body: unknown;
@@ -117,7 +153,8 @@ export async function handleRideDebrief(
     rides: Pick<RideRecordsDb, "getRecord">;
     settings: Pick<SettingsDb, "allSettings">;
     db: RideDebriefDb;
-    write?: (facts: RideFacts) => Promise<Debrief>;
+    workouts?: { list(userId: string): Promise<readonly { id: string }[]> };
+    write?: (facts: RideFacts) => Promise<unknown>;
   },
 ): Promise<Reply> {
   if (req.method !== "POST")
@@ -151,7 +188,10 @@ export async function handleRideDebrief(
       return { status: 503, body: { error: "The debrief is unavailable." } };
     let debrief: Debrief | null = null;
     try {
-      debrief = await deps.write(facts);
+      const known = new Set(
+        ((await deps.workouts?.list(userId)) ?? []).map((w) => w.id),
+      );
+      debrief = keepValidDebrief(await deps.write(facts), known);
     } catch {
       debrief = null;
     }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Analysis, rideFacts } from "@turbo/core";
+import { type Analysis, rideFacts, STARTER_WORKOUTS } from "@turbo/core";
 import type { Auth } from "./auth.js";
 
 const mod = await import("./rideDebrief.js").catch(() => undefined);
@@ -123,4 +123,98 @@ test("1858-S3 refusals ask the model nothing", async () => {
   assert.equal((await gone.post()).status, 404);
   for (const s of [off, other, extra, anon, gone])
     assert.equal(s.calls.length, 0);
+});
+
+const keep = (answer: unknown) =>
+  mod?.keepValidDebrief?.(answer, new Set(["mine"]));
+const S0 = STARTER_WORKOUTS[0]?.id ?? "";
+
+test("1860-S1 a sound answer keeps known ids and rideable text", () => {
+  assert.deepEqual(
+    keep({
+      summary: " Steady ride. ",
+      takeaway: "Rest tomorrow.",
+      suggestedWorkoutIds: [S0, "mine", "nope"],
+      newWorkoutText: "-10m 60%",
+    }),
+    {
+      summary: "Steady ride.",
+      takeaway: "Rest tomorrow.",
+      suggestedWorkoutIds: [S0, "mine"],
+      newWorkoutText: "-10m 60%",
+    },
+  );
+});
+
+test("1860-S2 unsound parts are dropped or the answer is refused", () => {
+  const base = {
+    summary: " Steady ride. ",
+    takeaway: "Rest tomorrow.",
+    suggestedWorkoutIds: [S0, "mine", "nope"],
+  };
+  assert.deepEqual(keep({ ...base, newWorkoutText: "not a workout" }), {
+    summary: "Steady ride.",
+    takeaway: "Rest tomorrow.",
+    suggestedWorkoutIds: [S0, "mine"],
+  });
+  assert.equal(
+    mod ? keep({ summary: "  ", takeaway: "Rest." }) : undefined,
+    null,
+  );
+  assert.equal(
+    mod ? keep({ summary: "a".repeat(601), takeaway: "Rest." }) : undefined,
+    null,
+  );
+  assert.equal(
+    mod ? keep({ summary: "Ok.", takeaway: "a".repeat(301) }) : undefined,
+    null,
+  );
+  assert.equal(mod ? keep("Steady.") : undefined, null);
+  assert.ok(
+    !("newWorkoutText" in (keep({ ...base, newWorkoutText: "x" }) ?? {})),
+  );
+});
+
+test("1860-S3 the handler stores only the sound debrief", async () => {
+  const run = async (answer: Record<string, unknown>) => {
+    const { post } = setup();
+    const db = mod?.memoryRideDebriefDb();
+    if (!mod || !db) return { r: undefined, stored: undefined };
+    const r = await mod.handleRideDebrief(
+      {
+        method: "POST",
+        authorization: "Bearer t",
+        body: { rideId: "r1", facts },
+      },
+      {
+        auth,
+        rides: { getRecord: async () => record(false) },
+        settings: {
+          allSettings: async () => ({ rideDebrief: { value: true, at: 1 } }),
+        },
+        db,
+        workouts: {
+          list: async () => [{ id: "w1", name: "W", text: "-10m 60%", at: 1 }],
+        },
+        write: async () => answer,
+      },
+    );
+    void post;
+    return { r, stored: await db.get("user_1", "r1") };
+  };
+  const bad = await run({ summary: "", takeaway: "x" });
+  assert.deepEqual(bad.r, { status: 200, body: { debrief: null } });
+  assert.deepEqual(bad.stored, { debrief: null, attempts: 1 });
+  const good = await run({
+    summary: "Good.",
+    takeaway: "Easy day.",
+    suggestedWorkoutIds: ["w1", "zz"],
+  });
+  assert.deepEqual(good.r?.body, {
+    debrief: {
+      summary: "Good.",
+      takeaway: "Easy day.",
+      suggestedWorkoutIds: ["w1"],
+    },
+  });
 });
