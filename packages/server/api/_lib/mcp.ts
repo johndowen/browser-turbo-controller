@@ -24,10 +24,15 @@ const unauthorized = (origin: string) =>
 
 const parseMessage = async (
   request: Request,
-): Promise<{ id?: unknown; method?: unknown } | null> => {
+): Promise<{ id?: unknown; method?: unknown } | "invalid" | null> => {
   try {
     const parsed: unknown = JSON.parse(await request.text());
-    return typeof parsed === "object" && parsed !== null ? parsed : null;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+      return "invalid";
+    if (!("jsonrpc" in parsed) || parsed.jsonrpc !== "2.0") return "invalid";
+    if (!("method" in parsed) || typeof parsed.method !== "string")
+      return "invalid";
+    return parsed;
   } catch {
     return null;
   }
@@ -51,6 +56,12 @@ export const handleMcp = async (
       jsonrpc: "2.0",
       id: null,
       error: { code: -32700, message: "Parse error" },
+    });
+  if (message === "invalid")
+    return reply(400, {
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32600, message: "Invalid Request" },
     });
   if (message.id === undefined) return new Response(null, { status: 202 });
   const answer = (result: unknown) =>

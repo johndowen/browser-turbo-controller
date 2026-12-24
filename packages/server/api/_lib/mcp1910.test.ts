@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const mcp = await import("./mcp.js").catch(() => undefined);
+const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
 );
@@ -149,4 +150,76 @@ test("1910-S4 the owner rule is written down and ledgered", () => {
         e.incident.includes("mcp1910.test.ts"),
     ),
   );
+});
+
+const oauth = (r: { subject: string; revoked: boolean; expired: boolean }) =>
+  auth?.clerkOAuthAuth?.("sk", async () => r);
+
+test("1920-S1 the OAuth check accepts a live grant and refuses revoked, expired or rejected ones", async () => {
+  const live = { subject: "u1", revoked: false, expired: false };
+  assert.deepEqual(await oauth(live)?.verify("t"), { userId: "u1" });
+  assert.equal(await oauth({ ...live, revoked: true })?.verify("t"), null);
+  assert.equal(await oauth({ ...live, expired: true })?.verify("t"), null);
+  const failing = auth?.clerkOAuthAuth?.("sk", async () => {
+    throw new Error("no");
+  });
+  assert.equal(await failing?.verify("t"), null);
+});
+
+test("1920-S2 /api/mcp is a shared route answering 503 when accounts are not set up", async () => {
+  const r = await worker?.default.fetch(
+    new Request(url, { method: "POST", body: "{}" }),
+    {
+      CLERK_SECRET_KEY: "sk",
+      ASSETS: { fetch: async () => new Response("", { status: 404 }) },
+    },
+  );
+  assert.equal(r?.status, 503);
+  assert.deepEqual(await r?.json(), { error: "Accounts are not set up." });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  );
+  assert.ok(src.includes('"/api/mcp":'));
+  assert.ok(src.includes("clerkOAuthAuth("));
+  assert.ok(!src.includes("clerkAuth(env.CLERK_SECRET_KEY)"));
+});
+
+test("1920-S3 the metadata answers GET only and 503 without the Clerk Frontend API", async () => {
+  const path = "https://btc.example/.well-known/oauth-protected-resource";
+  const assets = { fetch: async () => new Response("", { status: 404 }) };
+  const a = await worker?.default.fetch(new Request(path), { ASSETS: assets });
+  assert.equal(a?.status, 503);
+  assert.deepEqual(await a?.json(), { error: "Accounts are not set up." });
+  const b = await worker?.default.fetch(
+    new Request(path, { method: "POST", body: "{}" }),
+    { ASSETS: assets, CLERK_FRONTEND_API: "https://clerk.example" },
+  );
+  assert.equal(b?.status, 405);
+});
+
+test("1920-S4 a body that is not a JSON-RPC 2.0 request gets Invalid Request", async () => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const bad = async (body: string) => {
+    const r = await mcp?.handleMcp(post(body, "good"), { verify });
+    return { status: r?.status, body: await r?.json() };
+  };
+  const invalid = {
+    status: 400,
+    body: {
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32600, message: "Invalid Request" },
+    },
+  };
+  assert.deepEqual(await bad("{}"), invalid);
+  assert.deepEqual(await bad("[]"), invalid);
+  assert.deepEqual(await bad("not json"), {
+    status: 400,
+    body: {
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32700, message: "Parse error" },
+    },
+  });
 });
