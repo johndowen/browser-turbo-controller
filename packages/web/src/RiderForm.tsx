@@ -116,12 +116,9 @@ export function RiderForm({
     if (!together) setEntry(fresh);
     else {
       const before = savedEntry(library, { ...account, values: seen });
-      const merge = (
-        from: Required<RiderEntry>,
-        keep: Required<RiderEntry>,
-      ) => {
+      const merge = (current: Required<RiderEntry>) => {
         const pick = (f: RiderField) =>
-          from[f] === before[f] ? fresh[f] : keep[f];
+          current[f] === before[f] ? fresh[f] : current[f];
         return {
           ftp: pick("ftp"),
           wPrime: pick("wPrime"),
@@ -134,8 +131,8 @@ export function RiderForm({
           startingAsOf: pick("startingAsOf"),
         };
       };
-      setEntry(merge(entry, entry));
-      setCommitted(merge(committed, committed));
+      setEntry(merge(entry));
+      setCommitted(merge(committed));
     }
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
