@@ -48,24 +48,40 @@ export function registerSyncTrigger(
   triggers.set(kind, trigger);
 }
 
-export function syncRidesNow(timeoutMs = 30_000): Promise<boolean> {
-  const ride: SyncKind[] = ["rides", "imported"];
-  const kinds = ride.filter((k) => triggers.has(k));
-  const before = new Map(kinds.map((k) => [k, settledCount(k)]));
+export type SyncOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+const runs = new Map<SyncKind, () => Promise<SyncOutcome>>();
+export function registerSyncRun(
+  kind: SyncKind,
+  run: () => Promise<SyncOutcome>,
+): void {
+  runs.set(kind, run);
+}
+
+export function syncRidesNow(timeoutMs = 30_000): Promise<SyncOutcome> {
+  const run = runs.get("rides");
+  if (!run)
+    return Promise.resolve({
+      ok: false,
+      reason: "Ride sync has not started on this device.",
+    });
   return new Promise((resolve) => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const check = () => {
-      if (kinds.some((k) => settledCount(k) === before.get(k))) return;
-      done(kinds.every((k) => statuses[k].phase === "synced"));
-    };
-    const done = (ok: boolean) => {
-      clearTimeout(timer);
-      listeners.delete(check);
-      resolve(ok);
-    };
-    listeners.add(check);
-    timer = setTimeout(() => done(false), timeoutMs);
-    for (const k of kinds) triggers.get(k)?.(true);
+    const timer = setTimeout(
+      () =>
+        resolve({ ok: false, reason: "The server took too long to answer." }),
+      timeoutMs,
+    );
+    run().then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e: unknown) => {
+        clearTimeout(timer);
+        resolve({ ok: false, reason: plainError(e) });
+      },
+    );
   });
 }
 
