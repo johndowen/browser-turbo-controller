@@ -262,11 +262,12 @@ export function CalendarView({
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
+  const plannedDays = accountRange ? accountRange.plans : library.plans;
   const reach = accountLatest
     ? peakReach({
         from: accountLatest,
         plan: seasonPlan ?? null,
-        planned: accountRange ? accountRange.plans : library.plans,
+        planned: plannedDays,
       })
     : null;
   let peakOfferAction: ReactNode = null;
@@ -288,7 +289,7 @@ export function CalendarView({
                   library,
                   peakRides({
                     from: accountLatest,
-                    planned: accountRange ? accountRange.plans : library.plans,
+                    planned: plannedDays,
                     peak: { date: reach.date, target: reach.target },
                     ftp,
                   }),
