@@ -25,7 +25,7 @@ export interface DateRange {
 
 export type SourceFailure = "rate-limit" | "authentication" | "network";
 export type SourceResult<T> =
-  | { readonly ok: true; readonly value: T }
+  | { readonly ok: true; readonly value: T; readonly unreadable?: number }
   | {
       readonly ok: false;
       readonly reason: SourceFailure | "no-file";
@@ -70,6 +70,7 @@ export type SyncResult =
         readonly message: string;
       };
       readonly activities: readonly ActivityOutcome[];
+      readonly unreadable?: number;
     };
 
 export const DEFAULT_CONCURRENCY = 3;
@@ -275,7 +276,8 @@ export async function syncIntervalsIcu(
 
   const activities = listed.value.flatMap((a) => outcomes.get(a.id) ?? []);
   const end = stopped ? "stopped" : cancel.cancelled ? "cancelled" : "complete";
+  const unreadable = listed.unreadable ? { unreadable: listed.unreadable } : {};
   return stopped
-    ? { ok: true, end, stopped, activities }
-    : { ok: true, end, activities };
+    ? { ok: true, end, stopped, activities, ...unreadable }
+    : { ok: true, end, activities, ...unreadable };
 }
