@@ -9,6 +9,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { dayLabel } from "./format.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -60,4 +61,16 @@ it("1033-S2 the ⋯ button is in the same row as the date, after it", () => {
   expect(nameAt).toBeGreaterThanOrEqual(0);
   expect(menuAt).toBeGreaterThan(nameAt);
   expect(css).toMatch(/\.calendar-day-head\s*\{[^}]*display:\s*flex/);
+});
+
+it("1923-S1 only a day up to today offers Sync this day beside Import a FIT file", () => {
+  const parts = markup.split('<details class="day-menu"').slice(1);
+  const of = (iso: string) =>
+    parts.find((p) => p.includes(`aria-label="Menu for ${dayLabel(iso)}"`));
+  const today = of("2026-11-09");
+  expect(today).toMatch(/<button[^>]*>Sync this day<\/button>/);
+  expect(today).toMatch(/<button[^>]*>Import a FIT file<\/button>/);
+  const future = of("2026-11-10");
+  expect(future).toBeDefined();
+  expect(future).not.toContain("Sync this day");
 });

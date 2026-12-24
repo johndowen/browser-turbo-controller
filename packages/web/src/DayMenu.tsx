@@ -1,27 +1,93 @@
 import type { FileImport, Library } from "@turbo/core";
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { importResultText } from "./dayImportFit.js";
+import { askFtpFirst, type DaySyncLine, syncDay } from "./daySync.js";
+import { NoFtpDialog } from "./SyncIntervals.js";
 import type { RideCommands } from "./waitingRides.js";
+
+export type DaySyncState =
+  | { phase: "idle" }
+  | { phase: "running" }
+  | { phase: "busy" }
+  | { phase: "done"; connected: number; lines: readonly DaySyncLine[] };
+
+export function DaySyncView({
+  label,
+  state,
+  onSync,
+  onOpenConnections,
+}: {
+  label: string;
+  state: DaySyncState;
+  onSync: () => void;
+  onOpenConnections: () => void;
+}) {
+  const running = state.phase === "running";
+  return (
+    <>
+      <Button
+        compact
+        disabled={running}
+        aria-busy={running ? true : undefined}
+        onClick={onSync}
+      >
+        Sync this day
+      </Button>
+      {running ? <p role="status">Syncing this day…</p> : null}
+      {state.phase === "busy" ? (
+        <p role="status">Another day is syncing. Try again when it ends.</p>
+      ) : null}
+      {state.phase === "done" ? (
+        <>
+          <ul aria-label={`Sync results for ${label}`}>
+            {state.lines.map((l) => (
+              <li key={l.source} role={l.failed ? "alert" : undefined}>
+                <b>{l.source}</b>: {l.text}
+              </li>
+            ))}
+          </ul>
+          {state.connected === 0 ? (
+            <>
+              <p>No service is connected, so only your devices were synced.</p>
+              <Button compact onClick={onOpenConnections}>
+                Open Connections
+              </Button>
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+}
 
 export function DayMenu({
   label,
+  date,
   canPlan,
   onPlan,
   commands,
   library,
   onImported,
   onError,
+  canSync = false,
+  onOpenConnections,
 }: {
   label: string;
+  date: string;
   canPlan: boolean;
   onPlan: () => void;
   commands: RideCommands;
   library: Library;
   onImported: () => void;
   onError: (message: string) => void;
+  canSync?: boolean;
+  onOpenConnections?: (() => void) | undefined;
 }) {
+  const [sync, setSync] = useState<DaySyncState>({ phase: "idle" });
+  const [asking, setAsking] = useState(false);
   const rider = useRiderSettings(library);
   const [result, setResult] = useState<FileImport[] | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -49,6 +115,27 @@ export function DayMenu({
     }
   };
 
+  const thresholds = {
+    ftp: rider.ftp,
+    thresholdHeartRate: rider.thresholdHeartRate,
+  };
+  const runSync = async () => {
+    setAsking(false);
+    setSync({ phase: "running" });
+    try {
+      const r = await syncDay(date, { commands, library, thresholds });
+      if (r.kind === "busy") {
+        setSync({ phase: "busy" });
+        return;
+      }
+      setSync({ phase: "done", connected: r.connected, lines: r.lines });
+      onImported();
+    } catch (e) {
+      setSync({ phase: "idle" });
+      onError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   return (
     <details className="day-menu">
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
@@ -66,6 +153,31 @@ export function DayMenu({
         <Button compact onClick={() => input.current?.click()}>
           Import a FIT file
         </Button>
+        {canSync ? (
+          <DaySyncView
+            label={label}
+            state={sync}
+            onSync={() =>
+              askFtpFirst({ commands, library, thresholds })
+                ? setAsking(true)
+                : void runSync()
+            }
+            onOpenConnections={() => onOpenConnections?.()}
+          />
+        ) : null}
+        {asking
+          ? createPortal(
+              <NoFtpDialog
+                onConfirm={() => void runSync()}
+                onSetFtp={() => {
+                  setAsking(false);
+                  onOpenConnections?.();
+                }}
+                onCancel={() => setAsking(false)}
+              />,
+              document.body,
+            )
+          : null}
         <input
           ref={input}
           type="file"
