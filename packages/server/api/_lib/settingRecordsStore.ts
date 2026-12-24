@@ -41,5 +41,28 @@ export const settingRecordsStore = (query: QueryFn): SettingRecordsDb => {
         [userId, row.key, row.value, row.at],
       );
     },
+    async putAll(userId, rows) {
+      if (rows.length === 0) return;
+      await setup();
+      const newestByKey = new Map<string, (typeof rows)[number]>();
+      for (const row of rows) {
+        const seen = newestByKey.get(row.key);
+        if (!seen || row.at >= seen.at) newestByKey.set(row.key, row);
+      }
+      const params: unknown[] = [userId];
+      const values = [...newestByKey.values()].map((row) => {
+        params.push(row.key, row.value, row.at);
+        const n = params.length;
+        return `($1, $${n - 2}, $${n - 1}, $${n})`;
+      });
+      await query(
+        `insert into rider_setting_records (user_id, key, body, at)
+        values ${values.join(", ")}
+        on conflict (user_id, key) do update
+          set body = excluded.body, at = excluded.at
+          where excluded.at >= rider_setting_records.at`,
+        params,
+      );
+    },
   };
 };

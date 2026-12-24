@@ -147,3 +147,89 @@ test("1563-S1 a seasonPlan put is stored and returned", async () => {
     settings: [{ key: "seasonPlan", value: plan, at: 999_000 }],
   });
 });
+
+const sortedSettings = (r: { body: unknown }) => {
+  const list = Reflect.get(Object(r.body), "settings");
+  return Array.isArray(list)
+    ? [...list].sort((a, b) => a.key.localeCompare(b.key))
+    : [];
+};
+const twoSettings = [
+  { key: "ftp", value: 250, at: 1000 },
+  { key: "riderWeight", value: 70, at: 1000 },
+];
+
+test("1926-S1 a batch put saves both settings and answers them", async () => {
+  const { call } = await world();
+  const r = await call("PUT", { settings: twoSettings });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { settings: twoSettings });
+  assert.deepEqual(sortedSettings(await call("GET", null)), twoSettings);
+});
+
+test("1926-S2 a refused batch saves nothing", async () => {
+  const { call } = await world();
+  await call("PUT", { key: "ftp", value: 250, at: 1000 });
+  const only = [{ key: "ftp", value: 250, at: 1000 }];
+  const f = await call("PUT", {
+    settings: [
+      { key: "ftp", value: 260, at: 2000 },
+      { key: "riderWeight", value: 70, at: 70001 },
+    ],
+  });
+  assert.equal(f.status, 422);
+  assert.deepEqual(f.body, { error: "That time is in the future." });
+  assert.deepEqual(sortedSettings(await call("GET", null)), only);
+  const c = await call("PUT", {
+    settings: [
+      { key: "ftp", value: 260, at: 2000 },
+      { key: "intervals", value: { athleteId: "i1", apiKey: "k" }, at: 2000 },
+    ],
+  });
+  assert.equal(c.status, 503);
+  assert.deepEqual(c.body, { error: "Connections are not set up." });
+  assert.deepEqual(sortedSettings(await call("GET", null)), only);
+});
+
+test("1926-S3 an older value in a batch does not win", async () => {
+  const { call } = await world();
+  await call("PUT", { key: "ftp", value: 276, at: 1000 });
+  const r = await call("PUT", {
+    settings: [
+      { key: "ftp", value: 200, at: 500 },
+      { key: "riderWeight", value: 70, at: 900 },
+    ],
+  });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, {
+    settings: [
+      { key: "ftp", value: 276, at: 1000 },
+      { key: "riderWeight", value: 70, at: 900 },
+    ],
+  });
+});
+
+test("1926-S4 putAll sends one insert and no update or delete", async () => {
+  const seen: string[] = [];
+  const make = storeMod.settingRecordsStore;
+  assert.equal(typeof make, "function");
+  const db =
+    typeof make === "function"
+      ? make(async (t: string) => {
+          seen.push(t.trim().toLowerCase());
+          return [];
+        })
+      : {};
+  const putAll = Reflect.get(db, "putAll");
+  assert.equal(typeof putAll, "function");
+  if (typeof putAll === "function")
+    await putAll.call(db, "u1", [
+      { key: "ftp", value: "250", at: 1000 },
+      { key: "riderWeight", value: "70", at: 1000 },
+    ]);
+  assert.equal(seen.filter((t) => t.startsWith("insert")).length, 1);
+  assert.equal(
+    seen.filter((t) => t.startsWith("update") || t.startsWith("delete")).length,
+    0,
+  );
+});

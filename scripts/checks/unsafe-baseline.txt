@@ -395,7 +395,6 @@ packages/server/api/_lib/rideRecordsSameSummary.test.ts | cast | list: async () 
 packages/server/api/_lib/rideRecordsSameSummary.test.ts | cast | return r.status === 404 ? null : (r.body.lines as string[]);
 packages/server/api/_lib/rideRecordsSameSummary.test.ts | cast | return res.status >= 400 ? null : (res.body.version as number);
 packages/server/api/_lib/rideSummary.test.ts | cast | (await call(f, "GET")).body as {
-packages/server/api/_lib/settingRecords.ts | cast | const { key, value, at } = c as Record<string, unknown>;
 packages/server/api/_lib/settingRecords.ts | cast | !(SETTING_KEYS as readonly string[]).includes(key) ||
 packages/server/api/_lib/settingRecordsPglite1182.test.ts | cast | const query: Query = async (t, p) => (await pg.query(t, p)).rows as never;
 packages/server/api/_lib/settingRecordsPglite1182.test.ts | cast | })) as never;
