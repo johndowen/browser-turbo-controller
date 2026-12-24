@@ -13,6 +13,7 @@ import {
   setSyncStatus,
   subscribeSyncStatus,
   syncNow,
+  syncRidesNow,
 } from "./syncStatus.js";
 
 const mod = await import("./syncRunner.js").catch(() => undefined);
@@ -505,4 +506,59 @@ it("1895-S4 a server error is named before the waiting message", async () => {
   expect(getSyncStatuses().plans.error).toBe(
     "The server had a problem (error 500). Some changes are waiting to be sent. Use Sync now to try again.",
   );
+});
+
+const ridesRunner = (c: AuthClient, sync: (u: string) => Promise<boolean>) => {
+  if (!runner) throw new Error("syncRunner.ts has no runner");
+  return runner(
+    {
+      load: async () => c,
+      fetcher: fetch,
+      enabled: () => true,
+      onApplied: () => {},
+      signInWaitMs: () => 0,
+      wait: async () => {},
+    },
+    { kind: "rides", sync: { sync }, server: () => undefined },
+  );
+};
+
+it("1928-S2 a runner with no signed-in user answers that the Rider is not signed in", async () => {
+  ridesRunner(
+    {
+      ...client(async () => "t"),
+      user: () => null,
+      token: async () => null,
+    },
+    async () => true,
+  );
+  expect(await syncRidesNow()).toEqual({
+    ok: false,
+    reason: "You are not signed in on this device.",
+  });
+});
+
+it("1928-S3 syncRidesNow during a run waits for the next whole run", async () => {
+  const gates: ((v: boolean) => void)[] = [];
+  ridesRunner(
+    client(async () => "t"),
+    () => new Promise<boolean>((r) => void gates.push(r)),
+  );
+  const flush = async () => {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  };
+  await flush();
+  expect(gates).toHaveLength(1);
+  let answer: unknown;
+  void syncRidesNow().then((v) => {
+    answer = v;
+  });
+  await flush();
+  gates[0]?.(true);
+  await flush();
+  expect(gates).toHaveLength(2);
+  expect(answer).toBeUndefined();
+  gates[1]?.(true);
+  await flush();
+  expect(answer).toEqual({ ok: true });
 });

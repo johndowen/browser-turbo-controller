@@ -296,6 +296,7 @@ export function startRidesSync(
     if (savedFrom === undefined || savedFrom === null || day < savedFrom)
       savedFrom = day;
   };
+  const inflight = new Set<Promise<void>>();
   const screens: RideFileStore = {
     ids: () => files.ids(),
     read: (id) => files.read(toLocal.get(id) ?? id),
@@ -313,11 +314,13 @@ export function startRidesSync(
             .read(id)
             .then((lines) => noteEarliestDay(id, lines))
             .catch(() => {});
-          void dayKnown
+          const sending = dayKnown
             .then(() => outbox.send(wireId(id)))
             .then(() => notifyHeld())
             .then(() => trigger())
             .catch(() => {});
+          inflight.add(sending);
+          void sending.then(() => inflight.delete(sending));
         },
       };
     },
@@ -368,6 +371,7 @@ export function startRidesSync(
     }
   };
   const trigger = runner<RecordsRideClient>(options, {
+    busy: () => Promise.all([...inflight]).then(() => undefined),
     kind: "rides",
     sync: {
       sync: async (userId, server) => {

@@ -8,7 +8,7 @@ import {
 import { oneImportAtATime } from "./importGuard.js";
 import { syncFailureMessage } from "./SyncIntervals.js";
 import { getFromIntervals } from "./storage.js";
-import { getSyncStatuses, syncRidesNow } from "./syncStatus.js";
+import { syncRidesNow } from "./syncStatus.js";
 import type { RideCommands } from "./waitingRides.js";
 
 export interface DayContext {
@@ -57,15 +57,7 @@ export type DevicesAnswer =
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: string };
 
-const ownDevices = async (): Promise<DevicesAnswer> =>
-  (await syncRidesNow())
-    ? { ok: true }
-    : {
-        ok: false,
-        reason:
-          getSyncStatuses().rides.error ??
-          "Something went wrong while syncing.",
-      };
+const ownDevices = (): Promise<DevicesAnswer> => syncRidesNow();
 
 const serviceLine = (name: string, r: SyncResult): DaySyncLine => {
   if (!r.ok) return { source: name, text: r.message, failed: true };
@@ -88,28 +80,31 @@ export async function syncDay(
     const services = options.services ?? DAY_SERVICES;
     const devices = options.devices ?? ownDevices;
     const lines: DaySyncLine[] = [];
-    try {
-      const a = await devices();
-      lines.push(
-        a.ok
+    const devicesLine = async (): Promise<DaySyncLine> => {
+      try {
+        const a = await devices();
+        return a.ok
           ? { source: "Your devices", text: "Synced.", failed: false }
-          : { source: "Your devices", text: a.reason, failed: true },
-      );
-    } catch (e) {
-      lines.push({
-        source: "Your devices",
-        text: syncFailureMessage(e),
-        failed: true,
-      });
-    }
+          : { source: "Your devices", text: a.reason, failed: true };
+      } catch (e) {
+        return {
+          source: "Your devices",
+          text: syncFailureMessage(e),
+          failed: true,
+        };
+      }
+    };
+    lines.push(await devicesLine());
     let connected = 0;
+    let brought = false;
     for (const s of services) {
       if (!s.connected(context.library)) continue;
       connected += 1;
       try {
-        lines.push(
-          serviceLine(s.name, await s.bring({ from: day, to: day }, context)),
-        );
+        const result = await s.bring({ from: day, to: day }, context);
+        if (result.ok && result.activities.some((x) => x.status === "imported"))
+          brought = true;
+        lines.push(serviceLine(s.name, result));
       } catch (e) {
         lines.push({
           source: s.name,
@@ -118,6 +113,7 @@ export async function syncDay(
         });
       }
     }
+    if (brought) lines[0] = await devicesLine();
     return { kind: "done", lines, connected };
   });
   return guarded.kind === "busy" ? { kind: "busy" } : guarded.value;

@@ -66,7 +66,7 @@ describe("1002 importing a FIT file never waits on a sync of Rides", () => {
     const calls: string[] = [];
     vi.spyOn(status, "syncRidesNow").mockImplementation(async () => {
       calls.push("rides-first");
-      return true;
+      return { ok: true };
     });
     status.registerSyncTrigger("rides", () => void calls.push("sync-after"));
     const out = await runImport();
