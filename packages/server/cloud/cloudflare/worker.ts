@@ -9,6 +9,7 @@ import {
   neonDailyFitnessDb,
   neonDb,
   neonPlanRecordsDb,
+  neonRideDebriefDb,
   neonRideRecordsDb,
   neonRideResultsDb,
   neonRideSettingsDb,
@@ -19,6 +20,7 @@ import {
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
+import { handleRideDebrief } from "../../api/_lib/rideDebrief.js";
 import { chooseRideFileStore } from "../../api/_lib/rideFileStore.js";
 import { handleRideRecords } from "../../api/_lib/rideRecords.js";
 import { handleSettingRecords } from "../../api/_lib/settingRecords.js";
@@ -229,6 +231,23 @@ const routes: Record<
           plans: neonPlanRecordsDb(databaseUrl),
           settings: neonSettingRecordsDb(databaseUrl),
           legacySettings: neonSettingsDb(databaseUrl),
+        },
+      );
+      return json(status, body);
+    }),
+  "/api/coach-debrief": (request, _env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleRideDebrief(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          body: await readBody(request),
+        },
+        {
+          auth: clerkAuth(secretKey),
+          rides: neonRideRecordsDb(databaseUrl),
+          settings: neonRideSettingsDb(databaseUrl),
+          db: neonRideDebriefDb(databaseUrl),
         },
       );
       return json(status, body);
