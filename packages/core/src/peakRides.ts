@@ -39,15 +39,20 @@ export function peakRides(input: {
     own.set(p.date, (own.get(p.date) ?? 0) + (p.load ?? 0));
   const all = nextDays(from.date, peak.date);
   const free = all.filter((d) => !busy.has(d));
+  const cache = new Map<number, PeakRide>();
   const make = (minutes: number): PeakRide => {
+    const hit = cache.get(minutes);
+    if (hit) return hit;
     const text = `-${minutes}m 70%`;
     const load = estimatePlanLoad(text, ftp) ?? 0;
-    return {
+    const ride = {
       date: "",
       name: `Endurance ${minutes} min`,
       text,
       load: Math.round(load * LOAD_DECIMALS) / LOAD_DECIMALS,
     };
+    cache.set(minutes, ride);
+    return ride;
   };
   const decay = Math.exp(-1 / FITNESS_DAYS);
   const replay = (minutes: readonly number[]) => {
