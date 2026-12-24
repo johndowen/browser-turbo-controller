@@ -137,18 +137,52 @@ export function useSaveWorkout(token: (() => Promise<string | null>) | null) {
 
 export const NEEDS_CONNECTION_TO_DELETE = "Needs a connection to delete";
 
+export const WORKOUT_NOT_DELETED = "Could not delete the Workout.";
+
+export async function deleteAccountWorkout(
+  client: QueryClient,
+  fetcher: typeof fetch,
+  token: string,
+  id: string,
+  wait: (ms: number) => Promise<void> = pause,
+): Promise<void> {
+  const result = await saveWithTries<void>(
+    async (): Promise<SaveAnswer<void>> => {
+      const response = await fetcher(
+        `${ENDPOINT}?id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      if (response.ok) return { kind: "saved", value: undefined };
+      if (response.status < 500 && response.status !== 429) {
+        const body: unknown = await response.json().catch(() => null);
+        const reason =
+          typeof body === "object" &&
+          body !== null &&
+          "error" in body &&
+          typeof body.error === "string"
+            ? body.error
+            : WORKOUT_NOT_DELETED;
+        return { kind: "refused", reason };
+      }
+      return { kind: "failed" };
+    },
+    { wait },
+  );
+  if (!result.ok)
+    throw new Error(result.refused ? result.reason : WORKOUT_NOT_DELETED);
+  await client.invalidateQueries({ queryKey: WORKOUTS_KEY });
+}
+
 export function useDeleteWorkout(token: (() => Promise<string | null>) | null) {
   const client = useQueryClient();
   return async (id: string): Promise<void> => {
     if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION_TO_DELETE);
     const t = await token?.();
     if (!t) throw new Error("Sign in required.");
-    const response = await fetch(`${ENDPOINT}?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${t}` },
-    });
-    if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
-    await client.invalidateQueries({ queryKey: WORKOUTS_KEY });
+    await deleteAccountWorkout(client, fetch, t, id);
   };
 }
 
