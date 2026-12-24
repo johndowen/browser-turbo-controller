@@ -203,6 +203,11 @@ const jobBlock = (text, id) => {
   const m = text.match(new RegExp(`^  ${id}:\\n(?:(?:    .*|)\\n)*`, "m"));
   return m ? m[0] : null;
 };
+const withoutSteps1892 = (block) =>
+  block.replace(
+    / {6}- name: (?:Upload source maps to Sentry, then remove them from the deploy|Check that no source maps are deployed)\n(?: {8}.*\n| {10}.*\n| {12}.*\n)+/g,
+    "",
+  );
 const baseCi = spawnSync("git", ["show", `${BASE}:${WF}/ci.yml`], {
   encoding: "utf8",
 }).stdout;
@@ -211,7 +216,10 @@ describe("1239-S15 production jobs unchanged", () => {
   it("1239-S15 cloudflare-build and cloudflare blocks are identical", () => {
     for (const id of ["cloudflare-build", "cloudflare"]) {
       assert.ok(jobBlock(ciText, id));
-      assert.equal(jobBlock(ciText, id), jobBlock(baseCi, id));
+      assert.equal(
+        withoutSteps1892(jobBlock(ciText, id)),
+        jobBlock(baseCi, id),
+      );
     }
     const prod = jobBlock(ciText, "cloudflare");
     assert.match(prod, /needs: \[checks, cloudflare-build\]/);

@@ -219,6 +219,19 @@ jobs:
           VITE_SPOTIFY_CLIENT_ID: ${{ vars.VITE_SPOTIFY_CLIENT_ID }}
           VITE_APPLE_MUSIC_TOKEN: ${{ vars.VITE_APPLE_MUSIC_TOKEN }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      - name: Upload source maps to Sentry, then remove them from the deploy
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ] || [ -z "$SENTRY_ORG" ] || [ -z "$SENTRY_PROJECT" ]; then
+            echo "Sentry source map upload skipped: SENTRY_AUTH_TOKEN (production secret), SENTRY_ORG or SENTRY_PROJECT (production variables) is not set."
+          else
+            pnpm dlx @sentry/cli@2 sourcemaps inject packages/web/dist
+            pnpm dlx @sentry/cli@2 sourcemaps upload --release "$GITHUB_SHA" packages/web/dist
+          fi
+          find packages/web/dist -name '*.map' -type f -delete
       - name: Bundle the Worker without deploying it
         run: pnpm exec wrangler deploy --dry-run --outdir "$GITHUB_WORKSPACE/worker-bundle" --config packages/server/cloud/cloudflare/wrangler.toml
       - uses: actions/upload-artifact@v7
@@ -255,6 +268,12 @@ jobs:
           path: .
       - name: Check the downloaded files
         run: test -d packages/web/dist && test -f packages/server/cloud/cloudflare/wrangler.toml && test -f worker-bundle/worker.js
+      - name: Check that no source maps are deployed
+        run: |
+          if [ -n "$(find packages/web/dist -name '*.map' -type f 2>/dev/null)" ]; then
+            echo "source maps remain in packages/web/dist"
+            exit 1
+          fi
       - name: Install wrangler only
         run: npm install --prefix "$RUNNER_TEMP/wrangler" wrangler@4.171.1
       - name: Deploy the Worker
