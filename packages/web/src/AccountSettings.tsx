@@ -61,6 +61,7 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   return (
     <SettingsScreen
       {...props}
+      signedIn={token !== null}
       fitnessToday={days?.at(-1)?.fitness ?? null}
       account={{
         values,

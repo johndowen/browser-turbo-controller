@@ -18,3 +18,10 @@ it("1757-S1 seasonPlanAsked is an account Setting and not a secret", async () =>
   expect(m.isSettingKey("seasonPlanAsked")).toBe(true);
   expect(m.SECRET_SETTINGS.map(String).includes("seasonPlanAsked")).toBe(false);
 });
+
+it("1855-S1 rideDebrief is a setting and not a secret", async () => {
+  const debriefKey: string = "rideDebrief";
+  const m = await import("./settingsSync.js");
+  expect(m.isSettingKey("rideDebrief")).toBe(true);
+  expect(m.SECRET_SETTINGS.some((k) => k === debriefKey)).toBe(false);
+});
