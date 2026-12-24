@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
-import { getSyncStatuses } from "./syncStatus.js";
+import { getSyncStatuses, syncRidesNow } from "./syncStatus.js";
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -305,4 +305,46 @@ it("1807-S3 a Ride waits while no one is signed in, then is saved after sign-in 
   await settle();
   await settle();
   expect(api.puts).toEqual(["waiting"]);
+});
+
+it("1928-S5 a Ride finished just before syncRidesNow is sent by the run it waits for", async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((r) => {
+    release = r;
+  });
+  const puts: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    const u = new URL(String(url), "http://x");
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)).id);
+      await gate;
+      return json({ ok: true, version: 1 });
+    }
+    return u.searchParams.get("id") === null
+      ? json({ rides: [] })
+      : json({}, 404);
+  };
+  const sync = startRidesSync({
+    store: memoryRideFileStore(),
+    device: memoryDeviceStore<RideUpload>(),
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 0,
+    wait: async () => {},
+  });
+  await settle();
+  expect(puts).toEqual([]);
+  finish(sync.rides, "new", 1_700_000_000_000);
+  let answer: unknown;
+  void syncRidesNow().then((v) => {
+    answer = v;
+  });
+  await settle();
+  expect(answer).toBeUndefined();
+  expect(puts).toHaveLength(1);
+  release?.();
+  await settle();
+  expect(answer).toEqual({ ok: true });
 });

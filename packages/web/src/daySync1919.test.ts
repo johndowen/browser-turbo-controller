@@ -8,11 +8,7 @@ import {
 } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 
-import {
-  registerSyncTrigger,
-  setSyncStatus,
-  syncRidesNow,
-} from "./syncStatus.js";
+import { registerSyncRun, syncRidesNow } from "./syncStatus.js";
 import { rideCommandsFrom } from "./waitingRides.js";
 
 const guard = await import("./importGuard.js").catch(() => undefined);
@@ -282,15 +278,53 @@ describe("1919", () => {
   });
 
   it("1919-S4 syncRidesNow answers when the registered Ride sync ends", async () => {
-    registerSyncTrigger("rides", () => {
-      setSyncStatus("rides", { phase: "syncing" });
-      setSyncStatus("rides", { phase: "synced", lastSyncedAt: 7, error: null });
-    });
-    let answer: boolean | undefined;
+    registerSyncRun("rides", async () => ({ ok: true }));
+    let answer: unknown;
     void syncRidesNow().then((v) => {
       answer = v;
     });
     await Promise.resolve();
-    expect(answer).toBe(true);
+    await Promise.resolve();
+    expect(answer).toEqual({ ok: true });
+  });
+
+  it("1928-S4 the day sync asks the devices again after a service brought a Ride, and says Synced only when true", async () => {
+    const context = {
+      commands: rideCommandsFrom(memoryRideFileStore()),
+      library: await open(false),
+      thresholds,
+    };
+    const run = async (
+      answers: Array<{ ok: true } | { ok: false; reason: string }>,
+      alphaAnswer: SyncResult,
+    ) => {
+      let calls = 0;
+      const alpha = pretend("alpha", true, async () => alphaAnswer);
+      const result = await daySync?.syncDay("2026-12-23", context, {
+        services: [alpha],
+        devices: async () => answers[calls++] ?? { ok: true },
+      });
+      return { calls, result };
+    };
+    const one = complete([{ id: "a1", name: "A", status: "imported" }]);
+    const good = await run([{ ok: true }, { ok: true }], one);
+    expect(good.calls).toBe(2);
+    expect(good.result).toMatchObject({
+      lines: [
+        { source: "Your devices", text: "Synced.", failed: false },
+        { source: "alpha" },
+      ],
+    });
+    const down = "No connection to the server.";
+    const bad = await run([{ ok: true }, { ok: false, reason: down }], one);
+    expect(bad.calls).toBe(2);
+    expect(bad.result).toMatchObject({
+      lines: [
+        { source: "Your devices", text: down, failed: true },
+        { source: "alpha" },
+      ],
+    });
+    const none = await run([{ ok: true }], complete([]));
+    expect(none.calls).toBe(1);
   });
 });
