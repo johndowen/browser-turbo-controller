@@ -49,7 +49,11 @@ import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
-import { SeasonPlanSettings, seasonPlanSave } from "./SeasonPlanSettings.js";
+import {
+  peakOfferAgain,
+  SeasonPlanSettings,
+  seasonPlanSave,
+} from "./SeasonPlanSettings.js";
 import { todayText } from "./SetupFlow.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
@@ -510,6 +514,8 @@ export function SettingsScreen({
                 today={todayText()}
                 onSave={seasonPlanSave(accountRider)}
                 fitnessToday={fitnessToday}
+                offerDeclined={accountRider?.values?.peakOfferDeclined === true}
+                onOfferAgain={peakOfferAgain(accountRider)}
               />
             </Section>
             <Section title="Appearance">

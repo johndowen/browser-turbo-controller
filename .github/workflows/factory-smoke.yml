@@ -89,6 +89,7 @@ jobs:
           VERIFY_USER: ${{ secrets.VERIFY_USER }}
           VERIFY_PASSWORD: ${{ secrets.VERIFY_PASSWORD }}
           FACTORY_CONFIG: ${{ inputs.config }}
+          SMOKE_OUTCOME: ${{ steps.smoke.outcome }}
           LIVE_RESULT: ${{ runner.temp }}/live-result.json
       - if: always()
         run: node "$FACTORY_DIR/scripts/ci/live-report.mjs"

@@ -14,19 +14,34 @@ export function seasonPlanSave(
   return (plan) => save("seasonPlan", plan);
 }
 
+export function peakOfferAgain(
+  account: AccountRider | undefined,
+): (() => Promise<void>) | undefined {
+  const save = account?.onSaveAsync;
+  if (!save) return undefined;
+  return () => save("peakOfferDeclined", false);
+}
+
 export function SeasonPlanSettings({
   plan,
   today,
   onSave,
   fitnessToday = null,
   start,
+  offerDeclined = false,
+  onOfferAgain,
 }: {
   plan: SeasonPlan | null;
   today: string;
   onSave?: ((plan: SeasonPlan | null) => Promise<void>) | undefined;
   fitnessToday?: number | null;
   start?: ComponentProps<typeof SeasonPlanSteps>["start"];
+  offerDeclined?: boolean;
+  onOfferAgain?: (() => Promise<void>) | undefined;
 }) {
+  const peakName = plan?.goals.find(
+    (g) => g.kind === "peak" && g.targetFitness !== undefined,
+  )?.name;
   const [editing, setEditing] = useState<false | "steps" | "hold" | "clear">(
     start && plan === null ? "steps" : false,
   );
@@ -67,6 +82,17 @@ export function SeasonPlanSettings({
               Change
             </Button>
           ) : null}
+        </p>
+      ) : null}
+      {offerDeclined && peakName !== undefined ? (
+        <p className="season-offer">
+          The Calendar no longer offers the rides for {peakName}.{" "}
+          <Button
+            compact
+            onClick={() => void onOfferAgain?.().catch(() => undefined)}
+          >
+            Offer them again
+          </Button>
         </p>
       ) : null}
       {plan ? <SeasonGoalList plan={plan} onSave={onSave} /> : null}
