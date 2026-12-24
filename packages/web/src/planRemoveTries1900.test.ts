@@ -14,15 +14,7 @@ const run = async (answer: Response) => {
     if (init?.method === "DELETE") deletes += 1;
     return answer.clone();
   };
-  const save = mod?.savePlanOptions(
-    new QueryClient(),
-    fetcher,
-    "tok",
-    () => 7,
-    async (ms: number) => {
-      waits.push(ms);
-    },
-  );
+  const save = mod?.savePlanOptions(new QueryClient(), fetcher, "tok", () => 7);
   const result = await save
     ?.mutationFn({ kind: "remove", date: "2030-01-10" })
     .then(
@@ -65,15 +57,42 @@ it("1900-S4 the planning screen has one Try again and no plain onFailed", () => 
   expect(count(s, ">Try again</Button>")).toBe(1);
 });
 
-it("1900-S5 a remove is tried 3 times on 503 and once on 400", async () => {
+it("1900-S5 (changed by 1939-S2) a remove is tried once on 503 and once on 400", async () => {
   expect(await run(new Response(null, { status: 503 }))).toEqual({
     result: "Could not save the Planned Workout.",
-    deletes: 3,
-    waits: [5000, 10000],
+    deletes: 1,
+    waits: [],
   });
   expect(
     await run(
       new Response(JSON.stringify({ error: "Bad Plan." }), { status: 400 }),
     ),
   ).toEqual({ result: "Bad Plan.", deletes: 1, waits: [] });
+});
+
+it("1939-S2 a failed DELETE is sent once, at once", async () => {
+  let deletes = 0;
+  const fetcher: typeof fetch = async (_u, init) => {
+    if (init?.method === "DELETE") deletes += 1;
+    return new Response(null, { status: 503 });
+  };
+  let message: string | null = null;
+  void mod
+    ?.savePlanOptions(new QueryClient(), fetcher, "tok", () => 7)
+    .mutationFn({ kind: "remove", date: "2030-01-10" })
+    .catch((e: Error) => {
+      message = e.message;
+    });
+  for (let i = 0; i < 50; i += 1) await Promise.resolve();
+  expect(message).toBe("Could not save the Planned Workout.");
+  expect(deletes).toBe(1);
+});
+
+it("1939-S3 the Calendar clears its not-saved message when that day's change is saved", () => {
+  const s = src("CalendarView.tsx");
+  expect(s).toContain("const failedPlanDate = useRef<string | null>(null);");
+  expect(s).toContain("if (failedPlanDate.current !== date) return;");
+  expect(s).toContain("failedPlanDate.current = d.date;");
+  expect(s).toContain("onMoved={() => clearPlanFailure(d.date)}");
+  expect(s).toContain("onRemoved={() => clearPlanFailure(d.date)}");
 });
