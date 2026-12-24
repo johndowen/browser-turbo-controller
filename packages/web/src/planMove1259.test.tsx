@@ -47,7 +47,9 @@ function world(failing: "none" | "put" | "delete") {
     if (method === "PUT") {
       const p = planOf(init);
       if (failing === "put" && p.date === NEW)
-        return new Response("{}", { status: 500 });
+        return new Response(JSON.stringify({ error: "Refused." }), {
+          status: 400,
+        });
       rows.set(p.date, p);
       return new Response("{}");
     }
@@ -177,7 +179,7 @@ it("1259-S2 a refused DELETE leaves the plan on the new day only and says so", a
 it("1259-S3 a refused PUT sends no DELETE and keeps the old day", async () => {
   const s = await setup("put");
   const result = await act(() => s.lib().movePlan(OLD, NEW));
-  expect(!result.ok && result.message).toBe("/api/records-plans 500");
+  expect(!result.ok && result.message).toBe("Refused.");
   expect(s.log.some((l) => l.startsWith("DELETE"))).toBe(false);
   expect(
     s.client.getQueryData<AccountPlan[]>(PLANS_KEY)?.map((p) => p.date),
@@ -188,7 +190,7 @@ it("1259-S3 a refused PUT sends no DELETE and keeps the old day", async () => {
 it("1259-S4 a refused PUT leaves the old day and sends no DELETE", async () => {
   const s = await setup("put");
   const result = await act(() => s.lib().movePlan(OLD, NEW));
-  expect(!result.ok && result.message).toBe("/api/records-plans 500");
+  expect(!result.ok && result.message).toBe("Refused.");
   expect(s.log.some((l) => l.startsWith("DELETE"))).toBe(false);
   expect(
     s.client.getQueryData<AccountPlan[]>(PLANS_KEY)?.map((p) => p.date),
