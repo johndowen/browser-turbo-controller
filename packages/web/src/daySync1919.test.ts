@@ -15,6 +15,7 @@ import {
 } from "./syncStatus.js";
 import { rideCommandsFrom } from "./waitingRides.js";
 
+const guard = await import("./importGuard.js").catch(() => undefined);
 const daySync = await import("./daySync.js").catch(() => undefined);
 
 const open = async (withCredentials: boolean) => {
@@ -197,6 +198,87 @@ describe("1919", () => {
     answer(complete([]));
     expect((await first)?.kind).toBe("done");
     expect(count).toBe(1);
+  });
+
+  it("1927-S1 an import started while a day sync runs answers busy and runs nothing", async () => {
+    const context = {
+      commands: rideCommandsFrom(memoryRideFileStore()),
+      library: await open(false),
+      thresholds,
+    };
+    let asked: () => void = () => {};
+    const askedP = new Promise<void>((r) => {
+      asked = r;
+    });
+    let answer: (r: SyncResult) => void = () => {};
+    const answerP = new Promise<SyncResult>((r) => {
+      answer = r;
+    });
+    const slow = {
+      name: "slow",
+      connected: () => true,
+      bring: () => {
+        asked();
+        return answerP;
+      },
+    };
+    const first = daySync?.syncDay("2026-12-23", context, {
+      services: [slow],
+      devices,
+    });
+    await askedP;
+    let worked = 0;
+    expect(
+      await guard?.oneImportAtATime(async () => {
+        worked += 1;
+      }),
+    ).toEqual({ kind: "busy" });
+    expect(worked).toBe(0);
+    answer(complete([]));
+    expect((await first)?.kind).toBe("done");
+    expect(await guard?.oneImportAtATime(async () => 7)).toEqual({
+      kind: "ran",
+      value: 7,
+    });
+  });
+
+  it("1927-S2 a day sync while an import holds the guard answers busy and starts nothing", async () => {
+    const context = {
+      commands: rideCommandsFrom(memoryRideFileStore()),
+      library: await open(false),
+      thresholds,
+    };
+    let brought = 0;
+    let deviceCalls = 0;
+    const service = {
+      name: "svc",
+      connected: () => true,
+      bring: async () => {
+        brought += 1;
+        return complete([]);
+      },
+    };
+    const counted = async () => {
+      deviceCalls += 1;
+      return { ok: true as const };
+    };
+    let release: () => void = () => {};
+    const heldP = new Promise<void>((r) => {
+      release = r;
+    });
+    const holding = guard?.oneImportAtATime(() => heldP);
+    const options = { services: [service], devices: counted };
+    expect(await daySync?.syncDay("2026-12-22", context, options)).toEqual({
+      kind: "busy",
+    });
+    expect(brought).toBe(0);
+    expect(deviceCalls).toBe(0);
+    release();
+    await holding;
+    expect((await daySync?.syncDay("2026-12-22", context, options))?.kind).toBe(
+      "done",
+    );
+    expect(deviceCalls).toBe(1);
   });
 
   it("1919-S4 syncRidesNow answers when the registered Ride sync ends", async () => {
