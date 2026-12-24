@@ -1,4 +1,5 @@
 import {
+  isOutdoorRideId,
   parseWorkout,
   type RideFacts,
   STARTER_WORKOUTS,
@@ -180,6 +181,14 @@ export async function handleRideDebrief(
     const record = await deps.rides.getRecord(userId, rideId);
     if (!record || record.deleted)
       return { status: 404, body: { error: "No such Ride." } };
+    if (
+      isOutdoorRideId(rideId) ||
+      record.startedAt + record.durationSeconds * 1000 < settings.rideDebrief.at
+    )
+      return {
+        status: 403,
+        body: { error: "Only new indoor Rides get a debrief." },
+      };
     const stored = await deps.db.get(userId, rideId);
     if (stored?.debrief)
       return { status: 200, body: { debrief: stored.debrief } };

@@ -36,6 +36,7 @@ import {
 import { Icon } from "./icons.js";
 import { loadAllBests } from "./keptBests.js";
 import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
+import { RideDebriefPanel } from "./RideDebrief.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
@@ -416,6 +417,7 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {summary()}
+      {rideId ? <RideDebriefPanel rideId={rideId} analysis={a} /> : null}
       {a.gaps.length > 0 ? (
         <p>
           Gaps, not counted in the averages:{" "}
