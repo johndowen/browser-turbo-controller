@@ -1,9 +1,12 @@
 import { Clerk } from "@clerk/clerk-js";
 import { accountAnnouncer } from "./accountIdentity.js";
 import type { AuthClient, AuthUser } from "./auth.js";
+import {
+  GOOGLE_RETURN_PATH,
+  SETTINGS_URL,
+  takeGoogleReturn,
+} from "./googleReturn.js";
 
-const SETTINGS_URL = "/settings";
-const RETURN_PARAM = "sso";
 const FAILED = "Google sign-in did not finish. Try again.";
 
 const isNotFound = (error: unknown): boolean => {
@@ -52,9 +55,7 @@ export async function loadClerkAuth(
   const clerk = make(key);
   await clerk.load();
   let notice: string | null = null;
-  const here = new URL(window.location.href);
-  if (here.searchParams.get(RETURN_PARAM) === "return") {
-    window.history.replaceState(null, "", SETTINGS_URL);
+  if (takeGoogleReturn()) {
     try {
       await clerk.handleRedirectCallback(
         {
@@ -107,7 +108,7 @@ export async function loadClerkAuth(
       const origin = window.location.origin;
       await clerk.client?.signUp.authenticateWithRedirect({
         strategy: "oauth_google",
-        redirectUrl: `${origin}${SETTINGS_URL}?${RETURN_PARAM}=return`,
+        redirectUrl: `${origin}${GOOGLE_RETURN_PATH}`,
         redirectUrlComplete: `${origin}${SETTINGS_URL}`,
       });
     },

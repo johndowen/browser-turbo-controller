@@ -1,5 +1,6 @@
 import { accountAnnouncer } from "./accountIdentity.js";
 import type { AuthClient, AuthUser } from "./auth.js";
+import { GOOGLE_RETURN_PATH, takeGoogleReturn } from "./googleReturn.js";
 
 const FAKE_AUTH_KEY = "fake-auth";
 
@@ -24,6 +25,15 @@ const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_TTL_MS = 60_000;
 
 export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
+  const writeSignIn = () =>
+    localStorage.setItem(
+      FAKE_AUTH_KEY,
+      JSON.stringify({
+        email: "you@example.com",
+        expires: clock() + SESSION_MS,
+      }),
+    );
+  if (takeGoogleReturn()) writeSignIn();
   const announce = accountAnnouncer(read()?.id ?? null);
   let issued = 0;
   let current: { value: string; expires: number } | null = null;
@@ -43,16 +53,12 @@ export const fakeAuth = (clock: () => number = Date.now): AuthClient => {
         return null;
       }
     },
-    async signInWithGoogle() {},
+    async signInWithGoogle() {
+      window.location.assign(GOOGLE_RETURN_PATH);
+    },
     async sendEmailCode() {},
     async verifyEmailCode() {
-      localStorage.setItem(
-        FAKE_AUTH_KEY,
-        JSON.stringify({
-          email: "you@example.com",
-          expires: clock() + SESSION_MS,
-        }),
-      );
+      writeSignIn();
       announce(read()?.id ?? null);
     },
     async signOut() {

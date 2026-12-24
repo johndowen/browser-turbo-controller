@@ -1030,6 +1030,33 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
   });
 });
 
+test("1835-S3 the return from Google sign-in lands signed in on Settings and fits the width", {
+  tag: "@webkit",
+}, async ({ page }) => {
+  await withFakeAuth(page, false);
+  await page.route(/\/api\/records-(settings|workouts|plans|rides)/, (route) =>
+    route.fulfill({
+      json: {
+        settings: [
+          { key: "ftp", value: 287, at: 4_000_000_000_000 },
+          { key: "seasonPlanAsked", value: true, at: 1 },
+        ],
+        workouts: [],
+        plans: [],
+        rides: [],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in with Google" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(mainMenu(page)).toBeVisible();
+  const settings = page.getByRole("region", { name: "Settings" });
+  await expect(settings.getByText("you@example.com")).toBeVisible();
+  await expect(page.getByLabel(/FTP/i).first()).toHaveValue("287");
+  expect(await layoutFaults(page), "Settings, after Google return").toEqual([]);
+});
+
 test("the bottom bar keeps labels apart and clear of content with larger text sizes and the browser toolbar showing", async ({
   page,
 }) => {
