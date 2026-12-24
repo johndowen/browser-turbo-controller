@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   AppleMusicAccount,
   fakeAppleMusicLink,
@@ -14,7 +15,11 @@ import {
 import type { AuthClient } from "./auth.js";
 import { areaFor } from "./browserOwner.js";
 import { localStorageMemory } from "./knownDevices.js";
-import { pullConnections, startConnectionSync } from "./settingsSync.js";
+import {
+  getConnectionSaveFailure,
+  pullConnections,
+  startConnectionSync,
+} from "./settingsSync.js";
 import {
   localStorageMusicSourceStore,
   localStorageTokenStore,
@@ -229,5 +234,109 @@ describe("1247-S5 account connections land in the signed-in area", () => {
       value: newTokens,
     });
     expect(w.aValues()).toEqual(before);
+  });
+});
+
+const settle = async () => {
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+};
+
+const intervalsWorld = async (answers: Response[] | (() => Response)) => {
+  const puts: { key: string }[] = [];
+  const waits: number[] = [];
+  let answer: Response[] | (() => Response) = answers;
+  const fetcher: typeof fetch = async (_u, init) => {
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)));
+      return typeof answer === "function"
+        ? answer()
+        : (answer.shift()?.clone() ?? new Response("{}", { status: 200 }));
+    }
+    return new Response(JSON.stringify({ settings: [] }), { status: 200 });
+  };
+  const auth: AuthClient = {
+    user: () => ({ id: "B", name: null, email: null }),
+    token: async () => "tok",
+    signInWithGoogle: async () => {},
+    sendEmailCode: async () => {},
+    verifyEmailCode: async () => {},
+    signOut: async () => {},
+  };
+  const lib = memoryLibraryStore();
+  await lib.putProfile({ ftp: 200 });
+  const sync = startConnectionSync({
+    store: lib,
+    onApplied: () => {},
+    load: async () => auth,
+    fetcher,
+    enabled: () => true,
+    wait: async (ms) => void waits.push(ms),
+  });
+  await settle();
+  await sync.store.putProfile({
+    ftp: 200,
+    intervals: { athleteId: "i1", apiKey: "k1" },
+  });
+  await settle();
+  return {
+    puts,
+    waits,
+    setAnswer: (a: () => Response) => {
+      answer = a;
+    },
+  };
+};
+const status = (code: number, body = "{}") =>
+  new Response(body, { status: code });
+
+describe("1903 connection saves", () => {
+  it("1903-S1 an intervals save is tried 3 times with waits 5000 and 10000", async () => {
+    const w = await intervalsWorld([status(503), status(500), status(200)]);
+    expect(w.puts.map((p) => p.key)).toEqual([
+      "intervals",
+      "intervals",
+      "intervals",
+    ]);
+    expect(w.waits).toEqual([5000, 10000]);
+    expect(getConnectionSaveFailure()).toBeNull();
+  });
+
+  it("1903-S2 after 3 failures Try again sends one more PUT", async () => {
+    const w = await intervalsWorld(() => status(503));
+    expect(w.puts).toHaveLength(3);
+    expect(getConnectionSaveFailure()?.message).toBe(
+      "Could not save the connection.",
+    );
+    w.setAnswer(() => status(200));
+    getConnectionSaveFailure()?.retry();
+    await settle();
+    expect(w.puts).toHaveLength(4);
+    expect(w.puts[3]?.key).toBe("intervals");
+    expect(getConnectionSaveFailure()).toBeNull();
+  });
+
+  it("1903-S3 a refused save is sent once with the server's reason", async () => {
+    const w = await intervalsWorld(() =>
+      status(400, JSON.stringify({ error: "Bad Setting." })),
+    );
+    expect(w.puts).toHaveLength(1);
+    expect(w.waits).toEqual([]);
+    expect(getConnectionSaveFailure()?.message).toBe("Bad Setting.");
+  });
+
+  it("1903-S4 AccountSettings shows the connection failure and the switch failures", () => {
+    const src = readFileSync(
+      new URL("./AccountSettings.tsx", import.meta.url),
+      "utf8",
+    );
+    for (const t of [
+      "getConnectionSaveFailure",
+      "subscribeConnectionSaveFailure",
+      'key === "rideDebrief"',
+      'key === "peakOfferDeclined"',
+    ])
+      expect(src).toContain(t);
   });
 });

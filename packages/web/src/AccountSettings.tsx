@@ -16,6 +16,10 @@ import {
 } from "./accountSettings.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { SettingsScreen } from "./SettingsScreen.js";
+import {
+  getConnectionSaveFailure,
+  subscribeConnectionSaveFailure,
+} from "./settingsSync.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 
 const pauseFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -70,6 +74,11 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
       }),
     );
   };
+  const connectionFailure = useSyncExternalStore(
+    subscribeConnectionSaveFailure,
+    getConnectionSaveFailure,
+    () => null,
+  );
   const online = useSyncExternalStore(
     onlineManager.subscribe,
     () => onlineManager.isOnline(),
@@ -83,10 +92,19 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
       account={{
         values,
         saveNote: values !== undefined && !online ? NEEDS_CONNECTION : null,
-        saveFailure,
+        saveFailure: saveFailure ?? connectionFailure,
         onSave: saveKey,
         onSaveAsync: async (key, value) => {
-          await save.mutateAsync({ key, value });
+          try {
+            await save.mutateAsync({ key, value });
+          } catch (e) {
+            if (key === "rideDebrief" || key === "peakOfferDeclined")
+              setSaveFailure({
+                message: e instanceof Error ? e.message : SETTING_NOT_SAVED,
+                retry: () => saveKey(key, value),
+              });
+            throw e;
+          }
         },
       }}
     />
