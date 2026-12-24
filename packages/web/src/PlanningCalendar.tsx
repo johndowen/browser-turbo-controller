@@ -111,6 +111,7 @@ export function PlanningCalendar({
     setMessage("Saving…");
     const outcome = await planOnDate(library, date, source, askConfirm);
     setPickDate(null);
+    if (!outcome.ok && outcome.cancelled) setMessage(null);
     if (!outcome.ok && !outcome.cancelled && outcome.message === PLAN_NOT_SAVED)
       setRetry(() => () => void plan(date, source));
     finish(outcome, `Planned for ${dayLabel(date)}`);
