@@ -8,6 +8,7 @@ import {
   isOutdoorRideId,
   type Library,
   localDay,
+  peakRides,
   type RideBests,
   type RideSummary,
   type StartingForm,
@@ -23,6 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
@@ -36,6 +38,7 @@ import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { type OpenedRide, openRide } from "./openAccountRide.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
+import { placePeakRides } from "./placePeakRides.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
@@ -161,6 +164,8 @@ export function CalendarView({
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  const [placing, setPlacing] = useState(false);
+  const ftp = riderSettings(library, {}).ftp;
   const [mode, setMode] = useState<"weeks" | "list">(
     startInList ? "list" : "weeks",
   );
@@ -257,11 +262,12 @@ export function CalendarView({
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
+  const plannedDays = accountRange ? accountRange.plans : library.plans;
   const reach = accountLatest
     ? peakReach({
         from: accountLatest,
         plan: seasonPlan ?? null,
-        planned: accountRange ? accountRange.plans : library.plans,
+        planned: plannedDays,
       })
     : null;
   let peakOfferAction: ReactNode = null;
@@ -270,7 +276,35 @@ export function CalendarView({
   } else if (onPeakOfferDecline) {
     peakOfferAction = (
       <>
-        {" "}
+        {ftp !== null && accountLatest && reach ? (
+          <>
+            {" "}
+            <Button
+              compact
+              disabled={placing}
+              aria-busy={placing}
+              onClick={() => {
+                setPlacing(true);
+                void placePeakRides(
+                  library,
+                  peakRides({
+                    from: accountLatest,
+                    planned: plannedDays,
+                    peak: { date: reach.date, target: reach.target },
+                    ftp,
+                  }),
+                )
+                  .catch(() => 0)
+                  .then(() => {
+                    setPlacing(false);
+                    setVersion((v) => v + 1);
+                  });
+              }}
+            >
+              Plan the rides
+            </Button>
+          </>
+        ) : null}{" "}
         <Button
           compact
           onClick={() => void onPeakOfferDecline().catch(() => undefined)}
