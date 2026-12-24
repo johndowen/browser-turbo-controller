@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { indexedDbDeviceStore } from "./deviceStore";
 import { indexedDbLibraryStore, indexedDbRideFileStore } from "./storage";
 
@@ -77,4 +77,30 @@ describe("1301 areas", () => {
     ).toEqual(["w9"]);
     expect(await (await indexedDbDeviceStore<number>()).load("k")).toEqual([9]);
   });
+});
+
+it("1834-S1 the Ride File ids are listed without a storage cursor", async () => {
+  const errors: unknown[] = [];
+  const store = await indexedDbRideFileStore((e) => errors.push(e), "nocursor");
+  for (const id of ["r2", "r1"]) {
+    const f = store.file(id);
+    f.append(`${id}-a`);
+    f.append(`${id}-b`);
+  }
+  expect(await store.read("r2")).toEqual(["r2-a", "r2-b"]);
+  const refuse = () => {
+    throw new DOMException("Unable to open cursor", "UnknownError");
+  };
+  const spies = [
+    vi.spyOn(IDBIndex.prototype, "openCursor").mockImplementation(refuse),
+    vi.spyOn(IDBIndex.prototype, "openKeyCursor").mockImplementation(refuse),
+    vi.spyOn(IDBObjectStore.prototype, "openCursor").mockImplementation(refuse),
+    vi
+      .spyOn(IDBObjectStore.prototype, "openKeyCursor")
+      .mockImplementation(refuse),
+  ];
+  const answer = await store.ids().catch((e: unknown) => e);
+  for (const spy of spies) spy.mockRestore();
+  expect(answer).toEqual(["r1", "r2"]);
+  expect(errors).toEqual([]);
 });

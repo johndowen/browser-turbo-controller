@@ -88,3 +88,5 @@ The existing PWA check runs separately on port 4173. CI's Browser check runs bot
 suites. The screenshot/scenario runner (`pnpm shots`) remains available for
 visual inspection and richer manual Bluetooth scenarios; these E2E tests add
 assertions and a standard test runner rather than replacing it.
+
+The layout sweep tests tagged `@webkit` also run in WebKit at phone width (the `webkit-phone` project).

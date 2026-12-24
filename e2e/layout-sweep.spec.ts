@@ -42,9 +42,9 @@ test.beforeEach(async ({ page }) => {
   await fakeAccount(page);
 });
 
-test("every main screen fits the width, with every control inside it", async ({
-  page,
-}) => {
+test("every main screen fits the width, with every control inside it", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await completeSetup(page);
   for (const screen of SCREENS) {
     const button = mainMenu(page).getByRole("button", {
@@ -65,9 +65,9 @@ test("the Workout builder fits the width, with every control inside it", async (
   expect(await layoutFaults(page), "Workout builder").toEqual([]);
 });
 
-test("the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width", async ({
-  page,
-}) => {
+test("the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await completeSetup(page);
   await openWorkouts(page);
   await page.getByRole("button", { name: "New Workout", exact: true }).click();
@@ -565,9 +565,9 @@ const openAccountScreen = async (page: Page) => {
   await page.getByRole("button", { name: /^(Account|Sign in)$/ }).click();
 };
 
-test("1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app", async ({
-  page,
-}) => {
+test("1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await withFakeAuth(page, false);
   await page.goto("/");
   await expect(
@@ -581,9 +581,9 @@ test("1354-S2 the sign-in screen offers one primary action, fits the width and c
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again", async ({
-  page,
-}) => {
+test("1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.removeItem("fake-auth");
     localStorage.removeItem("session-expiry");
@@ -599,9 +599,9 @@ test("1354-S2 the sign-in screen says the sign-in service is unreachable and off
   await expect(mainMenu(page)).toHaveCount(0);
 });
 
-test("Account, signed in, and its delete dialog open, deleting and failed, fit the width", async ({
-  page,
-}) => {
+test("Account, signed in, and its delete dialog open, deleting and failed, fit the width", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await withFakeAuth(page, true);
   let release: () => void = () => {};
   await page.route("**/api/account", async (route) => {
@@ -635,9 +635,9 @@ test("Account, signed in, and its delete dialog open, deleting and failed, fit t
   await expect(dialog).toHaveCount(0);
 });
 
-test("Account sync panel fits the width while syncing, failed and synced", async ({
-  page,
-}) => {
+test("Account sync panel fits the width while syncing, failed and synced", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await withFakeAuth(page, true);
   const releases: (() => void)[] = [];
   let mode: "hang" | "fail" | "ok" = "hang";
@@ -952,9 +952,9 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
   };
 
-  test("the sign-in screen shows its explanation and fits the width", async ({
-    page,
-  }) => {
+  test("the sign-in screen shows its explanation and fits the width", {
+    tag: "@webkit",
+  }, async ({ page }) => {
     await withFakeAuth(page, false);
     await page.goto("/");
     await expect(page.getByLabel("Email address")).toBeVisible();
@@ -967,9 +967,9 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     );
   });
 
-  test("the sign-in screen shows a sign-in failure with a way out and fits the width", async ({
-    page,
-  }) => {
+  test("the sign-in screen shows a sign-in failure with a way out and fits the width", {
+    tag: "@webkit",
+  }, async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.removeItem("fake-auth");
       localStorage.removeItem("session-expiry");
@@ -1255,9 +1255,9 @@ async function openFitnessWithRides(page: Page) {
   await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
 }
 
-test("the Fitness charts show a scale and dates that do not overlap or clip on every range", async ({
-  page,
-}) => {
+test("the Fitness charts show a scale and dates that do not overlap or clip on every range", {
+  tag: "@webkit",
+}, async ({ page }) => {
   await openFitnessWithRides(page);
   for (const range of ["6 weeks", "6 months", "1 year", "all", "next month"]) {
     await page.getByRole("button", { name: range, exact: true }).click();
