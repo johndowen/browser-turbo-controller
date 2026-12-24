@@ -109,13 +109,15 @@ export function RiderForm({
   const [committed, setCommitted] = useState(() =>
     savedEntry(library, account),
   );
+  const [baseline, setBaseline] = useState(() => savedEntry(library, account));
   const together = account?.onSaveAll !== undefined;
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
+    const before = baseline;
+    setBaseline(fresh);
     if (!together) setEntry(fresh);
     else {
-      const before = savedEntry(library, { ...account, values: seen });
       const merge = (current: Required<RiderEntry>) => {
         const pick = (f: RiderField) =>
           current[f] === before[f] ? fresh[f] : current[f];
