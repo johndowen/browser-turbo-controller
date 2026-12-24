@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card, Dialog, FilterBar } from "./components.js";
 import { useBack } from "./confirm.js";
+import { oneImportAtATime } from "./importGuard.js";
 import { BrowserStorageError, getFromIntervals } from "./storage.js";
 import { syncNow } from "./syncStatus.js";
 import type { RideCommands } from "./waitingRides.js";
@@ -111,6 +112,7 @@ export function SyncIntervals({
   const [running, setRunning] = useState(false);
   const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const cancel = useRef<{ cancelled: boolean }>({ cancelled: false });
 
   if (!credentials) {
@@ -127,24 +129,30 @@ export function SyncIntervals({
 
   const sync = async () => {
     setAsking(false);
+    setBusy(false);
     const range = syncRangeFor(option, Date.now());
     const token: CancelToken & { cancelled: boolean } = { cancelled: false };
     cancel.current = token;
-    setRunning(true);
     setResult(null);
     setProgress(null);
     try {
-      setResult(
-        await commands.syncIntervals(
+      const guarded = await oneImportAtATime(async () => {
+        setRunning(true);
+        return commands.syncIntervals(
           range,
           credentials,
           source,
           { ftp: rider.ftp, thresholdHeartRate: rider.thresholdHeartRate },
           { cancel: token, onProgress: setProgress },
-        ),
-      );
-      onSynced();
-      syncNow();
+        );
+      });
+      if (guarded.kind === "busy") {
+        setBusy(true);
+      } else {
+        setResult(guarded.value);
+        onSynced();
+        syncNow();
+      }
     } catch (e) {
       setResult({
         ok: false,
@@ -208,6 +216,9 @@ export function SyncIntervals({
             ? `Dealt with ${progress.done} of ${progress.total} activities…`
             : "Listing activities…"}
         </p>
+      ) : null}
+      {busy ? (
+        <p role="status">Another sync is running. Try again when it ends.</p>
       ) : null}
       {result && !result.ok ? <p role="alert">{result.message}</p> : null}
       {result?.ok ? (

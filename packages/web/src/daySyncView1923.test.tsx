@@ -15,7 +15,7 @@ const view = (state: DaySyncState) =>
   );
 const src = (f: string) => readFileSync(join(import.meta.dirname, f), "utf8");
 
-it("1923-S2 running disables the button and says so; idle does not; busy says another day", () => {
+it("1923-S2 running disables the button and says so; idle does not; busy says another sync", () => {
   const running = view({ phase: "running" });
   expect(running).toMatch(/<button[^>]*disabled=""[^>]*>Sync this day</);
   expect(running).toContain('aria-busy="true"');
@@ -24,7 +24,7 @@ it("1923-S2 running disables the button and says so; idle does not; busy says an
   expect(idle).toMatch(/<button(?![^>]*disabled)[^>]*>Sync this day</);
   expect(idle).not.toContain('role="status"');
   expect(view({ phase: "busy" })).toContain(
-    '<p role="status">Another day is syncing. Try again when it ends.</p>',
+    '<p role="status">Another sync is running. Try again when it ends.</p>',
   );
 });
 
@@ -69,4 +69,12 @@ it("1923-S5 a done day sync refreshes the Calendar as an import does", () => {
   expect(
     src("DayMenu.tsx").split("onImported()").length - 1,
   ).toBeGreaterThanOrEqual(2);
+});
+
+it("1927-S4 busy says another sync is running, not another day", () => {
+  const busy = view({ phase: "busy" });
+  expect(busy).toContain(
+    '<p role="status">Another sync is running. Try again when it ends.</p>',
+  );
+  expect(busy).not.toContain("Another day is syncing");
 });

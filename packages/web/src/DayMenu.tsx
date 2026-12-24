@@ -38,7 +38,7 @@ export function DaySyncView({
       </Button>
       {running ? <p role="status">Syncing this day…</p> : null}
       {state.phase === "busy" ? (
-        <p role="status">Another day is syncing. Try again when it ends.</p>
+        <p role="status">Another sync is running. Try again when it ends.</p>
       ) : null}
       {state.phase === "done" ? (
         <>

@@ -5,6 +5,7 @@ import {
   type SyncResult,
   type Thresholds,
 } from "@turbo/core";
+import { oneImportAtATime } from "./importGuard.js";
 import { syncFailureMessage } from "./SyncIntervals.js";
 import { getFromIntervals } from "./storage.js";
 import { getSyncStatuses, syncRidesNow } from "./syncStatus.js";
@@ -75,8 +76,6 @@ const serviceLine = (name: string, r: SyncResult): DaySyncLine => {
   return { source: name, text: `${n} new Rides.`, failed: false };
 };
 
-let running = false;
-
 export async function syncDay(
   day: string,
   context: DayContext,
@@ -85,9 +84,7 @@ export async function syncDay(
     readonly devices?: () => Promise<DevicesAnswer>;
   } = {},
 ): Promise<DaySyncResult> {
-  if (running) return { kind: "busy" };
-  running = true;
-  try {
+  const guarded = await oneImportAtATime(async (): Promise<DaySyncResult> => {
     const services = options.services ?? DAY_SERVICES;
     const devices = options.devices ?? ownDevices;
     const lines: DaySyncLine[] = [];
@@ -122,9 +119,8 @@ export async function syncDay(
       }
     }
     return { kind: "done", lines, connected };
-  } finally {
-    running = false;
-  }
+  });
+  return guarded.kind === "busy" ? { kind: "busy" } : guarded.value;
 }
 
 export function askFtpFirst(

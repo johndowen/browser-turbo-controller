@@ -389,3 +389,88 @@ describe("1484 Settings takes no Ride File store", () => {
     }
   });
 });
+
+type Sync = Awaited<ReturnType<NonNullable<RideCommands["syncIntervals"]>>>;
+
+describe("1927 one import at a time", () => {
+  const propsOf = (n: FakeNode | null): Record<string, unknown> => {
+    const k = Object.keys(n ?? {}).find((x) => x.startsWith("__reactProps"));
+    return Reflect.get(n ?? {}, k ?? "") ?? {};
+  };
+  it("1927-S3 Sync from intervals.icu answers busy while a day sync runs and syncs after it ends", async () => {
+    const daySync = await import("./daySync.js");
+    const { SyncIntervals } = await import("./SyncIntervals.js");
+    const calls: unknown[][] = [];
+    const commands: RideCommands = {
+      ...rideCommandsFrom(memoryRideFileStore()),
+      syncIntervals: async (...a) => {
+        calls.push(a);
+        return { ok: true, end: "complete", activities: [] };
+      },
+    };
+    const library = await Library.open(memoryLibraryStore(), () => "id");
+    await library.setFtp(250);
+    await library.setIntervalsCredentials("i123", "key");
+    installDom();
+    const host = new FakeNode("div");
+    if (!isElement(host)) throw new Error("host is not an element");
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <SyncIntervals
+          commands={commands}
+          library={library}
+          onSynced={() => undefined}
+          onOpenSettings={() => undefined}
+        />,
+      );
+    });
+    let asked: () => void = () => {};
+    const askedP = new Promise<void>((r) => {
+      asked = r;
+    });
+    let answer: (r: Sync) => void = () => {};
+    const answerP = new Promise<Sync>((r) => {
+      answer = r;
+    });
+    const slow = {
+      name: "slow",
+      connected: () => true,
+      bring: () => {
+        asked();
+        return answerP;
+      },
+    };
+    const day = daySync.syncDay(
+      "2026-12-23",
+      { commands, library, thresholds: { ftp: 250, thresholdHeartRate: null } },
+      { services: [slow], devices: async () => ({ ok: true as const }) },
+    );
+    await askedP;
+    const press = async () => {
+      const button = host.find(
+        (n) =>
+          n.nodeName === "button" &&
+          n.textContent === "Sync from intervals.icu",
+      );
+      const onClick = propsOf(button).onClick;
+      if (typeof onClick !== "function") throw new Error("no sync button");
+      await act(async () => {
+        onClick();
+      });
+    };
+    await press();
+    expect(host.textContent).toContain(
+      "Another sync is running. Try again when it ends.",
+    );
+    expect(calls).toHaveLength(0);
+    answer({ ok: true, end: "complete", activities: [] });
+    await day;
+    await press();
+    expect(calls).toHaveLength(1);
+    expect(host.textContent).toContain(
+      "Sync complete. No activities in that range.",
+    );
+    expect(host.textContent).not.toContain("Another sync is running.");
+  });
+});
