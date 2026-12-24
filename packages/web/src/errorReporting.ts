@@ -6,6 +6,7 @@ const BEARER_PATTERN = /\bBearer\s+\S+/gi;
 const SECRET_PAIR_PATTERN =
   /\b(token|code|secret|key|password|authorization|access_token|refresh_token)(["']?\s*[=:]\s*["']?)[^\s"'&,;}]+/gi;
 const TOKEN_PATTERN = /[A-Za-z0-9_\-.~+/=]{24,}/g;
+const EMAIL_PATTERN = /[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g;
 const MAC_PATTERN = /\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/gi;
 
 export function urlToPath(url: string): string {
@@ -19,6 +20,7 @@ export function urlToPath(url: string): string {
 export function scrubText(text: string): string {
   return text
     .replace(URL_PATTERN, (u) => urlToPath(u))
+    .replace(EMAIL_PATTERN, "[redacted]")
     .replace(BEARER_PATTERN, "[redacted]")
     .replace(SECRET_PAIR_PATTERN, "$1$2[redacted]")
     .replace(MAC_PATTERN, "[redacted]")

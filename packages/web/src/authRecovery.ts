@@ -1,4 +1,5 @@
 import { reportCrash } from "./errorReporting.js";
+import { signInError } from "./signInReport.js";
 
 const AUTH_RELOAD_KEY = "turbo.authReload";
 
@@ -27,7 +28,7 @@ const defaultRecoveryFacts = (): RecoveryFacts => ({
   online: () => navigator.onLine,
   riding: () => ridingNow,
   store: localStorage,
-  report: reportCrash,
+  report: (error) => reportCrash(signInError("download", error)),
   reload: () => {
     location.reload();
     return never();

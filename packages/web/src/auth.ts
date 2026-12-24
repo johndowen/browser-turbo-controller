@@ -1,5 +1,6 @@
 import { rememberAccountId } from "./accountIdentity.js";
 import { recoverAuthLoad } from "./authRecovery.js";
+import { startSignIn } from "./signInReport.js";
 
 export interface AuthUser {
   readonly id: string;
@@ -39,7 +40,7 @@ const buildAuth = async (): Promise<AuthClient> => {
   const { loadClerkAuth } = await recoverAuthLoad(
     () => import("./clerkAuth.js"),
   );
-  return loadClerkAuth(publishableKey());
+  return startSignIn(() => loadClerkAuth(publishableKey()));
 };
 
 let build: () => Promise<AuthClient> = buildAuth;
