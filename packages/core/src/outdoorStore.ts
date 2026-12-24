@@ -5,6 +5,7 @@ import { calculate } from "./calc.js";
 import { importFit, type OutdoorRide } from "./fitImport.js";
 import { manualOutdoorLoad, type Thresholds } from "./outdoorLoad.js";
 import type { RideFileStore } from "./ridefile.js";
+import { isSameRide, type RideFingerprint } from "./rideMatch.js";
 
 const OUTDOOR_TYPE = "outdoor-ride";
 const LOAD_TYPE = "outdoor-load";
@@ -216,49 +217,6 @@ export type FileImport =
       readonly status: "failed";
       readonly message: string;
     };
-
-export const SAME_RIDE_WINDOW_MS = 2 * 60 * 1000;
-
-export const startsSameRide = (a: number, b: number): boolean =>
-  Math.abs(a - b) <= SAME_RIDE_WINDOW_MS;
-
-const SAME_RIDE_ROUNDING_SECONDS = 2;
-
-export interface RideFingerprint {
-  readonly startedAt: number;
-  readonly durationSeconds: number;
-  readonly load: number | null;
-  readonly loadSource?: string;
-  readonly laps?: readonly number[] | null;
-}
-
-const dayOf = (ms: number): string => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-};
-
-const closeEnough = (a: number, b: number): boolean =>
-  Math.abs(a - b) <= SAME_RIDE_ROUNDING_SECONDS;
-
-export const isSameRide = (a: RideFingerprint, b: RideFingerprint): boolean => {
-  if (startsSameRide(a.startedAt, b.startedAt)) return true;
-  if (dayOf(a.startedAt) !== dayOf(b.startedAt)) return false;
-  if (!closeEnough(a.durationSeconds, b.durationSeconds)) return false;
-  if (
-    a.load !== null &&
-    b.load !== null &&
-    a.loadSource !== undefined &&
-    a.loadSource === b.loadSource &&
-    Math.abs(a.load - b.load) > 1
-  )
-    return false;
-  if (a.laps && b.laps) {
-    if (a.laps.length !== b.laps.length) return false;
-    if (!a.laps.every((l, i) => closeEnough(l, b.laps?.[i] ?? Number.NaN)))
-      return false;
-  }
-  return true;
-};
 
 const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
   startedAt: ride.startedAt,

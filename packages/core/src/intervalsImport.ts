@@ -6,9 +6,9 @@ import {
   classifySyncedRide,
   isOutdoorRideId,
   readOutdoorRide,
-  startsSameRide,
 } from "./outdoorStore.js";
 import type { RideFileStore } from "./ridefile.js";
+import { startsSameRide } from "./rideMatch.js";
 import type { IntervalsCredentials } from "./upload.js";
 
 export interface RemoteActivity {

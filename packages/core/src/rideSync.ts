@@ -1,5 +1,5 @@
 import type { RideSummary } from "./analysis.js";
-import type { RideFingerprint } from "./outdoorStore.js";
+import type { RideFingerprint } from "./rideMatch.js";
 
 export type RideSummaryData = Omit<RideSummary, "id">;
 export interface RideInfo {

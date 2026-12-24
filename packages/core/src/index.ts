@@ -186,14 +186,11 @@ export {
   type FitFile,
   importFitFiles,
   isOutdoorRideId,
-  isSameRide,
   type LoadSource,
   MAX_ENTERED_LOAD,
   type OutdoorAction,
   outdoorRideId,
   readOutdoorRide,
-  SAME_RIDE_WINDOW_MS,
-  startsSameRide,
 } from "./outdoorStore.js";
 export * from "./patternSession.js";
 export {
@@ -304,6 +301,13 @@ export {
   memoryRideFileStore,
   type RideFileStore,
 } from "./ridefile.js";
+export {
+  isSameRide,
+  matchRides,
+  type RideMatch,
+  SAME_RIDE_WINDOW_MS,
+  startsSameRide,
+} from "./rideMatch.js";
 export * from "./rideOutbox.js";
 export * from "./rideServerAdapter.js";
 export * from "./rideSuggestions.js";
