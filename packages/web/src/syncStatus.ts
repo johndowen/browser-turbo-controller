@@ -49,7 +49,8 @@ export function registerSyncTrigger(
 }
 
 export function syncRidesNow(timeoutMs = 30_000): Promise<boolean> {
-  const kinds: SyncKind[] = ["rides", "imported"];
+  const ride: SyncKind[] = ["rides", "imported"];
+  const kinds = ride.filter((k) => triggers.has(k));
   const before = new Map(kinds.map((k) => [k, settledCount(k)]));
   return new Promise((resolve) => {
     let timer: ReturnType<typeof setTimeout> | undefined;

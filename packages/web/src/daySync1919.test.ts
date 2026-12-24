@@ -1,0 +1,214 @@
+import {
+  type DateRange,
+  Library,
+  memoryLibraryStore,
+  memoryRideFileStore,
+  type SyncResult,
+  type Thresholds,
+} from "@turbo/core";
+import { describe, expect, it } from "vitest";
+
+import {
+  registerSyncTrigger,
+  setSyncStatus,
+  syncRidesNow,
+} from "./syncStatus.js";
+import { rideCommandsFrom } from "./waitingRides.js";
+
+const daySync = await import("./daySync.js").catch(() => undefined);
+
+const open = async (withCredentials: boolean) => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  if (withCredentials) await library.setIntervalsCredentials("i123", "key");
+  return library;
+};
+const thresholds: Thresholds = { ftp: 250, thresholdHeartRate: 170 };
+const devices = async () => ({ ok: true as const });
+const complete = (
+  activities: Extract<SyncResult, { ok: true }>["activities"],
+): SyncResult => ({ ok: true, end: "complete", activities });
+
+const pretend = (
+  name: string,
+  connected: boolean,
+  answer: () => Promise<SyncResult>,
+) => {
+  const ranges: DateRange[] = [];
+  return {
+    ranges,
+    name,
+    connected: () => connected,
+    bring: async (range: DateRange) => {
+      ranges.push(range);
+      return answer();
+    },
+  };
+};
+
+describe("1919", () => {
+  it("1919-S1 one day goes to intervals.icu with the Rider's credentials", async () => {
+    const calls: unknown[][] = [];
+    const commands = {
+      ...rideCommandsFrom(memoryRideFileStore()),
+      syncIntervals: async (...args: unknown[]) => {
+        calls.push(args.slice(0, 4));
+        return complete([
+          { id: "a1", name: "Morning", status: "imported" },
+          {
+            id: "a2",
+            name: "Evening",
+            status: "recorded",
+            message: "Already in the app",
+          },
+        ]);
+      },
+    };
+    const library = await open(true);
+    const context = { commands, library, thresholds };
+    expect(await daySync?.syncDay("2026-12-23", context, { devices })).toEqual({
+      kind: "done",
+      connected: 1,
+      lines: [
+        { source: "Your devices", text: "Synced.", failed: false },
+        { source: "intervals.icu", text: "1 new Ride.", failed: false },
+      ],
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[0]).toEqual({ from: "2026-12-23", to: "2026-12-23" });
+    expect(calls[0]?.[1]).toEqual({ athleteId: "i123", apiKey: "key" });
+    expect(calls[0]?.[3]).toEqual(thresholds);
+
+    const bare = { commands, library: await open(false), thresholds };
+    expect(await daySync?.syncDay("2026-12-23", bare, { devices })).toEqual({
+      kind: "done",
+      connected: 0,
+      lines: [{ source: "Your devices", text: "Synced.", failed: false }],
+    });
+    expect(calls).toHaveLength(1);
+
+    const noFtp = {
+      ...context,
+      thresholds: { ftp: null, thresholdHeartRate: 170 },
+    };
+    expect(daySync?.askFtpFirst(noFtp)).toBe(true);
+    expect(daySync?.askFtpFirst(context)).toBe(false);
+    expect(
+      daySync?.askFtpFirst({ ...bare, thresholds: noFtp.thresholds }),
+    ).toBe(false);
+  });
+
+  it("1919-S2 each connected service is asked once and one failing does not stop the others", async () => {
+    const context = {
+      commands: rideCommandsFrom(memoryRideFileStore()),
+      library: await open(false),
+      thresholds,
+    };
+    const down = async () => ({
+      ok: false as const,
+      reason: "No connection to the server.",
+    });
+    const run = async (alpha: SyncResult, gamma: () => Promise<SyncResult>) => {
+      const a = pretend("Alpha", true, async () => alpha);
+      const b = pretend("Beta", false, async () => alpha);
+      const g = pretend("Gamma", true, gamma);
+      const result = await daySync?.syncDay("2026-12-23", context, {
+        services: [a, b, g],
+        devices: down,
+      });
+      const day = { from: "2026-12-23", to: "2026-12-23" };
+      expect(a.ranges).toEqual(daySync ? [day] : []);
+      expect(g.ranges).toEqual(daySync ? [day] : []);
+      expect(b.ranges).toEqual([]);
+      return result;
+    };
+    expect(
+      await run(
+        complete([
+          { id: "x1", name: "A", status: "imported" },
+          { id: "x2", name: "B", status: "imported" },
+        ]),
+        async () => {
+          throw new Error("Gamma is down.");
+        },
+      ),
+    ).toEqual({
+      kind: "done",
+      connected: 2,
+      lines: [
+        {
+          source: "Your devices",
+          text: "No connection to the server.",
+          failed: true,
+        },
+        { source: "Alpha", text: "2 new Rides.", failed: false },
+        { source: "Gamma", text: "Gamma is down.", failed: true },
+      ],
+    });
+    const second = await run(complete([]), async () => ({
+      ok: false,
+      reason: "authentication",
+      message: "Gamma did not accept your key.",
+    }));
+    expect(second?.kind === "done" ? second.lines.slice(1) : undefined).toEqual(
+      [
+        { source: "Alpha", text: "Nothing new.", failed: false },
+        {
+          source: "Gamma",
+          text: "Gamma did not accept your key.",
+          failed: true,
+        },
+      ],
+    );
+  });
+
+  it("1919-S3 a second day sync while one runs answers busy and starts nothing", async () => {
+    const context = {
+      commands: rideCommandsFrom(memoryRideFileStore()),
+      library: await open(false),
+      thresholds,
+    };
+    let count = 0;
+    let asked: () => void = () => {};
+    const askedP = new Promise<void>((r) => {
+      asked = r;
+    });
+    let answer: (r: SyncResult) => void = () => {};
+    const answerP = new Promise<SyncResult>((r) => {
+      answer = r;
+    });
+    const service = {
+      name: "Slow",
+      connected: () => true,
+      bring: () => {
+        count += 1;
+        asked();
+        return answerP;
+      },
+    };
+    const options = { services: [service], devices };
+    expect(daySync).toBeDefined();
+    const first = daySync?.syncDay("2026-12-23", context, options);
+    await askedP;
+    expect(count).toBe(1);
+    expect(await daySync?.syncDay("2026-12-22", context, options)).toEqual({
+      kind: "busy",
+    });
+    expect(count).toBe(1);
+    answer(complete([]));
+    expect((await first)?.kind).toBe("done");
+    expect(count).toBe(1);
+  });
+
+  it("1919-S4 syncRidesNow answers when the registered Ride sync ends", async () => {
+    registerSyncTrigger("rides", () => {
+      setSyncStatus("rides", { phase: "syncing" });
+      setSyncStatus("rides", { phase: "synced", lastSyncedAt: 7, error: null });
+    });
+    let answer: boolean | undefined;
+    void syncRidesNow().then((v) => {
+      answer = v;
+    });
+    await Promise.resolve();
+    expect(answer).toBe(true);
+  });
+});
