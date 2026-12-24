@@ -136,6 +136,14 @@ export function DayMenu({
     }
   };
 
+  const startSync = () => {
+    if (askFtpFirst({ commands, library, thresholds })) {
+      setAsking(true);
+    } else {
+      void runSync();
+    }
+  };
+
   return (
     <details className="day-menu">
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
@@ -157,11 +165,7 @@ export function DayMenu({
           <DaySyncView
             label={label}
             state={sync}
-            onSync={() =>
-              askFtpFirst({ commands, library, thresholds })
-                ? setAsking(true)
-                : void runSync()
-            }
+            onSync={startSync}
             onOpenConnections={() => onOpenConnections?.()}
           />
         ) : null}
