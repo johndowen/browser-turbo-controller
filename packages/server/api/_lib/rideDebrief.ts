@@ -122,21 +122,19 @@ export const keepValidDebrief = (
   )
     return null;
   const starter = new Set(STARTER_WORKOUTS.map((w) => w.id));
-  const ids = Array.isArray(answer.suggestedWorkoutIds)
+  const suggested = Array.isArray(answer.suggestedWorkoutIds)
     ? answer.suggestedWorkoutIds.filter(
         (id): id is string =>
           typeof id === "string" && (starter.has(id) || knownIds.has(id)),
       )
-    : [];
+    : null;
   const text = answer.newWorkoutText;
   const rideable =
     typeof text === "string" && text.trim() !== "" && parseWorkout(text).ok;
   return {
     summary,
     takeaway,
-    ...(Array.isArray(answer.suggestedWorkoutIds)
-      ? { suggestedWorkoutIds: ids }
-      : {}),
+    ...(suggested ? { suggestedWorkoutIds: suggested } : {}),
     ...(rideable ? { newWorkoutText: text } : {}),
   };
 };

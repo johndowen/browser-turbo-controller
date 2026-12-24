@@ -177,7 +177,6 @@ test("1860-S2 unsound parts are dropped or the answer is refused", () => {
 
 test("1860-S3 the handler stores only the sound debrief", async () => {
   const run = async (answer: Record<string, unknown>) => {
-    const { post } = setup();
     const db = mod?.memoryRideDebriefDb();
     if (!mod || !db) return { r: undefined, stored: undefined };
     const r = await mod.handleRideDebrief(
@@ -199,7 +198,6 @@ test("1860-S3 the handler stores only the sound debrief", async () => {
         write: async () => answer,
       },
     );
-    void post;
     return { r, stored: await db.get("user_1", "r1") };
   };
   const bad = await run({ summary: "", takeaway: "x" });
