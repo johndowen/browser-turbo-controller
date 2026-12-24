@@ -1,4 +1,5 @@
 import { rememberAccountId } from "./accountIdentity.js";
+import { recoverAuthLoad } from "./authRecovery.js";
 
 export interface AuthUser {
   readonly id: string;
@@ -21,6 +22,7 @@ const publishableKey = (): string => {
   return typeof key === "string" ? key : "";
 };
 export const accountEnabled = (): boolean => publishableKey() !== "";
+
 const TEST_KEYS = ["pk_test_e2e", "pk_test_shots"];
 const fakeAuthRequested = (): boolean => {
   try {
@@ -34,7 +36,9 @@ const buildAuth = async (): Promise<AuthClient> => {
     const { fakeAuth } = await import("./fakeAuth.js");
     return fakeAuth();
   }
-  const { loadClerkAuth } = await import("./clerkAuth.js");
+  const { loadClerkAuth } = await recoverAuthLoad(
+    () => import("./clerkAuth.js"),
+  );
   return loadClerkAuth(publishableKey());
 };
 

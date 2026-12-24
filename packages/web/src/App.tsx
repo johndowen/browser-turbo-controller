@@ -47,6 +47,7 @@ import {
   localStorageAppleMusicTokenStore,
 } from "./appleMusicLink.js";
 import { accountEnabled, loadAuth } from "./auth.js";
+import { setRidingForRecovery } from "./authRecovery.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { areaFor, browserOwner, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
@@ -619,6 +620,10 @@ export function App() {
   useEffect(() => {
     if (screen !== "settings") setAccount(false);
   }, [screen]);
+
+  useEffect(() => {
+    setRidingForRecovery(riding !== null);
+  }, [riding]);
 
   useScrollToTop(`${screen}:${riding ? "ride" : ""}`);
 
