@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type IntervalsGet, intervalsIcuActivitySource } from "./index.js";
 
 const CREDS = { athleteId: "i42", apiKey: "secret" };
@@ -67,6 +67,21 @@ describe("intervals.icu list", () => {
         CREDS,
       ),
     ).toMatchObject({ ok: false, reason: "network" });
+  });
+});
+
+describe("1934-S1 sync ending today", () => {
+  afterEach(() => vi.useRealTimers());
+  it("1934-S1 asks up to the end of today", async () => {
+    const { get, requests } = fakeGet(200, []);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-24T12:00:00Z"));
+    const day = "2026-12-24";
+    await intervalsIcuActivitySource(get).list({ from: day, to: day }, CREDS);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url).toBe(
+      `https://intervals.icu/api/v1/athlete/i42/activities?oldest=${day}&newest=${day}T23%3A59%3A59`,
+    );
   });
 });
 
