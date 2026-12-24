@@ -1,7 +1,7 @@
 import { createClerkClient } from "@clerk/backend";
 import { handleHandshake } from "@turbo/core";
 import { handleDeleteAccount } from "../../api/_lib/account.js";
-import { clerkAuth } from "../../api/_lib/auth.js";
+import { clerkAuth, clerkOAuthAuth } from "../../api/_lib/auth.js";
 import { handleCalendarRange } from "../../api/_lib/calendarRange.js";
 import { handleFitness } from "../../api/_lib/dailyFitness.js";
 import {
@@ -189,6 +189,8 @@ const routes: Record<
     databaseUrl: string,
   ) => Promise<Response>
 > = {
+  "/api/mcp": (request, _env, secretKey) =>
+    handleMcp(request, { verify: clerkOAuthAuth(secretKey).verify }),
   "/api/me": (request, _env, secretKey, databaseUrl) =>
     withReadBytes(request, () => me(request, secretKey, databaseUrl)),
   "/api/records-rides": (request, env, secretKey, databaseUrl) =>
@@ -344,20 +346,18 @@ export default {
     if (
       pathname === "/.well-known/oauth-protected-resource" ||
       pathname === "/.well-known/oauth-protected-resource/api/mcp"
-    )
+    ) {
+      if (request.method !== "GET")
+        return json(405, { error: "Method not allowed." });
+      if (!env.CLERK_FRONTEND_API)
+        return json(503, { error: "Accounts are not set up." });
       return json(200, {
         resource: `${url.origin}/api/mcp`,
         authorization_servers: [env.CLERK_FRONTEND_API],
         bearer_methods_supported: ["header"],
       });
-    if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    if (pathname === "/api/mcp") {
-      if (!env.CLERK_SECRET_KEY)
-        return json(503, { error: "Accounts are not set up." });
-      return handleMcp(request, {
-        verify: clerkAuth(env.CLERK_SECRET_KEY).verify,
-      });
     }
+    if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (pathname === "/api/handshake") {
       if (!env.DATABASE_URL)
         return json(503, { error: "Accounts are not set up." });
