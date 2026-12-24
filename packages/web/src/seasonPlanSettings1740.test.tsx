@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { QueryClient } from "@tanstack/react-query";
 import {
   isSettingKey,
   Library,
@@ -7,7 +8,7 @@ import {
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { ACCOUNT_SETTINGS } from "./accountSettings.js";
+import { ACCOUNT_SETTINGS, saveSettingOptions } from "./accountSettings.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 
 const mod = await import("./SeasonPlanSettings.js").catch(() => undefined);
@@ -308,4 +309,92 @@ it("1855-S4 rideDebriefSave saves through onSaveAsync", async () => {
   expect(
     save?.({ values: {}, saveNote: null, onSave: () => undefined }),
   ).toBeUndefined();
+});
+
+function tryingSave(answers: (() => Response)[]) {
+  const puts: string[] = [];
+  const waits: number[] = [];
+  let i = 0;
+  const fetcher = (async (_url: string, init?: RequestInit) => {
+    puts.push(init?.method ?? "GET");
+    return answers[Math.min(i++, answers.length - 1)]?.() as Response;
+  }) as unknown as typeof fetch;
+  const options = saveSettingOptions(
+    new QueryClient(),
+    fetcher,
+    "tok",
+    () => 7,
+    async (ms) => {
+      waits.push(ms);
+    },
+  );
+  return {
+    puts,
+    waits,
+    run: () => options.mutationFn({ key: "ftp", value: 250 }),
+  };
+}
+const status = (s: number, body?: unknown) => () =>
+  new Response(body === undefined ? null : JSON.stringify(body), { status: s });
+
+it("1896-S1 a setting is tried 3 times and waits 5000 then 10000", async () => {
+  const t = tryingSave([status(503), status(500), status(200)]);
+  await expect(t.run()).resolves.toBeUndefined();
+  expect(t.puts).toHaveLength(3);
+  expect(t.waits).toEqual([5000, 10000]);
+});
+
+it("1896-S2 a setting that keeps failing says so after 3 tries; refusals stop at 1", async () => {
+  const a = tryingSave([status(503)]);
+  await expect(a.run()).rejects.toThrow("Could not save the setting.");
+  expect(a.puts).toHaveLength(3);
+  expect(a.waits).toEqual([5000, 10000]);
+  const b = tryingSave([status(400, { error: "Bad setting." })]);
+  await expect(b.run()).rejects.toThrow("Bad setting.");
+  expect(b.puts).toHaveLength(1);
+  expect(b.waits).toEqual([]);
+  const c = tryingSave([status(422, {})]);
+  await expect(c.run()).rejects.toThrow(
+    "The server would not accept this setting.",
+  );
+  expect(c.puts).toHaveLength(1);
+  expect(c.waits).toEqual([]);
+});
+
+it("1896-S3 a failed save shows an alert and Try again", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const html = (saveFailure: unknown) =>
+    render(
+      <SettingsScreen
+        library={library}
+        commands={null}
+        onChange={() => undefined}
+        onBack={() => undefined}
+        onRunSetup={() => undefined}
+        onDataChanged={() => undefined}
+        signedIn
+        account={{
+          values: {},
+          saveNote: null,
+          saveFailure: saveFailure as never,
+          onSave: () => undefined,
+          onSaveAsync: async () => undefined,
+        }}
+      />,
+    );
+  expect(
+    html({ message: "Could not save the setting.", retry: () => {} }),
+  ).toMatch(
+    /role="alert"[^>]*>Could not save the setting\.<\/p>\s*<button[^>]*>Try again<\/button>/,
+  );
+  expect(html(null)).not.toContain('role="alert"');
+});
+
+it("1896-S4 AccountSettings reports saveFailure and no longer fires save.mutate", () => {
+  const src = readFileSync(
+    new URL("./AccountSettings.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toContain("saveFailure");
+  expect(src).not.toContain("save.mutate(");
 });

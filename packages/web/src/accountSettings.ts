@@ -7,12 +7,14 @@ import {
 } from "@tanstack/react-query";
 import {
   type Library,
+  type SaveAnswer,
   type SeasonGoal,
   type SeasonPlan,
   type SettingKey,
   type SettingValues,
   type StartingForm,
   SYNCED_SETTINGS,
+  saveWithTries,
 } from "@turbo/core";
 import { refreshAnswers } from "./accountAnswers.js";
 import { readAnswer } from "./accountCache.js";
@@ -20,6 +22,8 @@ import { readAnswer } from "./accountCache.js";
 const ENDPOINT = "/api/records-settings";
 export const SETTINGS_KEY = ["settings"] as const;
 export const NEEDS_CONNECTION = "Needs a connection to save";
+export const SETTING_NOT_SAVED = "Could not save the setting.";
+const SETTING_REFUSED = "The server would not accept this setting.";
 
 export const ACCOUNT_SETTINGS = [
   "ftp",
@@ -121,20 +125,52 @@ export function saveSettingOptions(
   fetcher: typeof fetch,
   token: string,
   now: () => number = Date.now,
+  wait?: (ms: number) => Promise<void>,
 ) {
   return {
     networkMode: "always" as const,
     mutationFn: async (change: SettingSave): Promise<void> => {
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
-      const response = await fetcher(ENDPOINT, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
+      if (!wait) {
+        const response = await fetcher(ENDPOINT, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ...change, at: now() }),
+        });
+        if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+        return;
+      }
+      const result = await saveWithTries<void>(
+        async (): Promise<SaveAnswer<void>> => {
+          const response = await fetcher(ENDPOINT, {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ ...change, at: now() }),
+          });
+          if (response.ok) return { kind: "saved", value: undefined };
+          if (response.status < 500 && response.status !== 429) {
+            const body: unknown = await response.json().catch(() => null);
+            const reason =
+              typeof body === "object" &&
+              body !== null &&
+              "error" in body &&
+              typeof body.error === "string"
+                ? body.error
+                : SETTING_REFUSED;
+            return { kind: "refused", reason };
+          }
+          return { kind: "failed" };
         },
-        body: JSON.stringify({ ...change, at: now() }),
-      });
-      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+        { wait },
+      );
+      if (!result.ok)
+        throw new Error(result.refused ? result.reason : SETTING_NOT_SAVED);
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
       if (change.key === "startingForm") refreshStartingForm(client);
@@ -169,14 +205,19 @@ export function useAccountSettings(
   }).data;
 }
 
-export function useSaveSetting(token: (() => Promise<string | null>) | null) {
+export function useSaveSetting(
+  token: (() => Promise<string | null>) | null,
+  wait?: (ms: number) => Promise<void>,
+) {
   const client = useQueryClient();
   return useMutation({
     networkMode: "always",
     mutationFn: async (change: SettingSave): Promise<void> => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      await saveSettingOptions(client, fetch, t).mutationFn(change);
+      await saveSettingOptions(client, fetch, t, Date.now, wait).mutationFn(
+        change,
+      );
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
       if (change.key === "startingForm") refreshStartingForm(client);
