@@ -215,6 +215,7 @@ describe("1834", () => {
         "1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app",
         "1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again",
         "Account, signed in, and its delete dialog open, deleting and failed, fit the width",
+        "1835-S3 the return from Google sign-in lands signed in on Settings and fits the width",
         "Account sync panel fits the width while syncing, failed and synced",
         "the sign-in screen shows its explanation and fits the width",
         "the sign-in screen shows a sign-in failure with a way out and fits the width",
