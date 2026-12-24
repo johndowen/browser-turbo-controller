@@ -1,4 +1,9 @@
-import { parseWorkout, type RideFacts, STARTER_WORKOUTS } from "@turbo/core";
+import {
+  parseWorkout,
+  type RideFacts,
+  STARTER_WORKOUTS,
+  triesLeft,
+} from "@turbo/core";
 import type { Auth } from "./auth.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { SettingsDb } from "./settings.js";
@@ -37,7 +42,6 @@ export const memoryRideDebriefDb = (): RideDebriefDb => {
   };
 };
 
-const MAX_ATTEMPTS = 3;
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const sameKeys = (o: Record<string, unknown>, keys: readonly string[]) => {
@@ -180,8 +184,7 @@ export async function handleRideDebrief(
     if (stored?.debrief)
       return { status: 200, body: { debrief: stored.debrief } };
     const attempts = stored?.attempts ?? 0;
-    if (attempts >= MAX_ATTEMPTS)
-      return { status: 200, body: { debrief: null } };
+    if (!triesLeft(attempts)) return { status: 200, body: { debrief: null } };
     if (!deps.write)
       return { status: 503, body: { error: "The debrief is unavailable." } };
     let debrief: Debrief | null = null;
