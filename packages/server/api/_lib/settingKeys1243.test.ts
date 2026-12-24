@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SETTING_KEYS } from "./settings.js";
+import { SECRET_KEYS, SETTING_KEYS } from "./settings.js";
 
 test("1243-S38 the server accepts Birth year and Compare me with", () => {
   for (const k of ["birthYear", "compareWith"])
@@ -20,4 +20,9 @@ test("1757-S1 the server accepts seasonPlanAsked", () => {
 
 test("1831-S3 the server accepts peakOfferDeclined", () => {
   assert.ok(SETTING_KEYS.some((s) => s === "peakOfferDeclined"));
+});
+
+test("1855-S2 the server accepts rideDebrief and does not treat it as secret", () => {
+  assert.ok(SETTING_KEYS.some((s) => s === "rideDebrief"));
+  assert.ok(!SECRET_KEYS.some((s) => s === "rideDebrief"));
 });

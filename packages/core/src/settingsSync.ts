@@ -16,6 +16,7 @@ export const SYNCED_SETTINGS = [
   "seasonPlan",
   "seasonPlanAsked",
   "peakOfferDeclined",
+  "rideDebrief",
 ] as const;
 
 export const SECRET_SETTINGS = [

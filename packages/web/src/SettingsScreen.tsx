@@ -39,6 +39,7 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { askConfirm, useBack } from "./confirm.js";
+import { DebriefSwitch, rideDebriefSave } from "./DebriefSwitch.js";
 import {
   crashReportsEnabled,
   reportSpotifyRefusal,
@@ -238,7 +239,9 @@ export function SettingsScreen({
   loadAccount = loadAuth,
   account: accountRider,
   fitnessToday = null,
+  signedIn = false,
 }: {
+  signedIn?: boolean;
   fitnessToday?: number | null;
   library: Library;
   commands: RideCommands | null;
@@ -633,6 +636,12 @@ export function SettingsScreen({
           ) : null}
         </Section>
         <Section title="Privacy">
+          {signedIn ? (
+            <DebriefSwitch
+              on={accountRider?.values?.rideDebrief === true}
+              onSave={rideDebriefSave(accountRider)}
+            />
+          ) : null}
           <label className="settings__choice">
             <input
               type="checkbox"

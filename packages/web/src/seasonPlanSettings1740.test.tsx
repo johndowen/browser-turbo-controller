@@ -1,13 +1,20 @@
 import { existsSync, readFileSync } from "node:fs";
-import { Library, memoryLibraryStore } from "@turbo/core";
+import {
+  isSettingKey,
+  Library,
+  memoryLibraryStore,
+  SECRET_SETTINGS,
+} from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { ACCOUNT_SETTINGS } from "./accountSettings.js";
 import { SettingsScreen } from "./SettingsScreen.js";
 
 const mod = await import("./SeasonPlanSettings.js").catch(() => undefined);
 const SeasonPlanSettings = mod?.SeasonPlanSettings;
 const seasonPlanSave = mod?.seasonPlanSave;
 const render = renderToStaticMarkup;
+const debriefMod = await import("./DebriefSwitch.js").catch(() => undefined);
 
 it("1740-S1 shows today's phase and a Change plan button, no form", () => {
   const plan = {
@@ -230,4 +237,75 @@ it("1833-S2 peakOfferAgain saves peakOfferDeclined false", async () => {
   });
   await fn?.();
   expect(calls).toEqual([["peakOfferDeclined", false]]);
+});
+
+it("1855-S1 rideDebrief is a setting, not a secret, and an account setting", () => {
+  const debriefKey: string = "rideDebrief";
+  expect(isSettingKey("rideDebrief")).toBe(true);
+  expect(SECRET_SETTINGS.some((k) => k === debriefKey)).toBe(false);
+  expect(ACCOUNT_SETTINGS.some((k) => k === "rideDebrief")).toBe(true);
+});
+
+it("1855-S3 Privacy holds the After-Ride debrief switch for a signed-in Rider", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const html = (values: Record<string, unknown>, signedIn?: boolean) =>
+    renderToStaticMarkup(
+      <SettingsScreen
+        library={library}
+        commands={null}
+        onChange={() => undefined}
+        onBack={() => undefined}
+        onRunSetup={() => undefined}
+        onDataChanged={() => undefined}
+        {...(signedIn ? { signedIn } : {})}
+        account={{
+          values,
+          saveNote: null,
+          onSave: () => undefined,
+          onSaveAsync: async () => undefined,
+        }}
+      />,
+    );
+  const off = html({}, true);
+  expect(off).toContain("<h3>Privacy</h3>");
+  expect(off.slice(off.indexOf("<h3>Privacy</h3>"))).toContain(
+    '<input type="checkbox" role="switch" aria-checked="false"/> After-Ride debrief',
+  );
+  expect(off).toContain(
+    '<p class="muted">Ride numbers only: no location, name or email.</p>',
+  );
+  expect(html({ rideDebrief: true }, true)).toContain(
+    '<input type="checkbox" role="switch" aria-checked="true" checked=""/> After-Ride debrief',
+  );
+  expect(html({ rideDebrief: true })).not.toContain("After-Ride debrief");
+});
+
+it("1855-S5 AccountSettings passes signedIn to SettingsScreen", () => {
+  const src = readFileSync(
+    new URL("./AccountSettings.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toContain("signedIn={token !== null}");
+});
+
+it("1855-S4 rideDebriefSave saves through onSaveAsync", async () => {
+  const save = debriefMod?.rideDebriefSave;
+  const calls: unknown[] = [];
+  const fn = save?.({
+    values: {},
+    saveNote: null,
+    onSave: () => undefined,
+    onSaveAsync: async (k, v) => {
+      calls.push([k, v]);
+    },
+  });
+  await fn?.(true);
+  await fn?.(false);
+  expect(calls).toEqual([
+    ["rideDebrief", true],
+    ["rideDebrief", false],
+  ]);
+  expect(
+    save?.({ values: {}, saveNote: null, onSave: () => undefined }),
+  ).toBeUndefined();
 });
