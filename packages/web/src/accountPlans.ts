@@ -224,11 +224,30 @@ export function savePlanOptions(
           throw new Error(result.refused ? result.reason : PLAN_NOT_SAVED);
         return;
       }
-      const response = await fetcher(`${ENDPOINT}?id=${change.date}`, {
-        method: "DELETE",
-        headers: auth,
-      });
-      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      const removed = await saveWithTries<void>(
+        async (): Promise<SaveAnswer<void>> => {
+          const response = await fetcher(`${ENDPOINT}?id=${change.date}`, {
+            method: "DELETE",
+            headers: auth,
+          });
+          if (response.ok) return { kind: "saved", value: undefined };
+          if (response.status < 500 && response.status !== 429) {
+            const body: unknown = await response.json().catch(() => null);
+            const reason =
+              typeof body === "object" &&
+              body !== null &&
+              "error" in body &&
+              typeof body.error === "string"
+                ? body.error
+                : PLAN_NOT_SAVED;
+            return { kind: "refused", reason };
+          }
+          return { kind: "failed" };
+        },
+        { wait },
+      );
+      if (!removed.ok)
+        throw new Error(removed.refused ? removed.reason : PLAN_NOT_SAVED);
     },
     onSuccess: invalidate,
   };

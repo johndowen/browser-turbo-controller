@@ -16,6 +16,7 @@ import {
   workoutType,
 } from "@turbo/core";
 import { useState } from "react";
+import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { riderSettings, useRiderSettings } from "./accountSettings.js";
 import { mergeWorkouts } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
@@ -292,6 +293,7 @@ export function WorkoutsScreen({
   const [bandId, setBandId] = useSessionFilter("band", initialBand);
   const [view, setView] = useState<View>(initialView);
   const [notice, setNotice] = useState<string | null>(null);
+  const [retryPlan, setRetryPlan] = useState(false);
   const [planning, setPlanning] = useState(initialPlanning);
   const [planDate, setPlanDate] = useState(today);
   const thresholdHeartRate = library
@@ -369,7 +371,10 @@ export function WorkoutsScreen({
         setPlanning(false);
         setNotice(`Planned "${item.name}" for ${planDate}`);
         onChange();
-      } else if (!outcome.cancelled) setNotice(outcome.message);
+      } else if (!outcome.cancelled) {
+        setNotice(outcome.message);
+        setRetryPlan(outcome.message === PLAN_NOT_SAVED);
+      }
     };
     const remove = async () => {
       if (
@@ -453,6 +458,9 @@ export function WorkoutsScreen({
           </p>
         ) : null}
         {notice ? <small className="wk-muted">{notice}</small> : null}
+        {retryPlan && notice === PLAN_NOT_SAVED ? (
+          <Button onClick={() => void plan()}>Try again</Button>
+        ) : null}
       </Card>
     );
   }

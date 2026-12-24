@@ -53,6 +53,7 @@ import { WeeksScroller } from "./WeeksScroller.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
 import { peakReach, type RideSyncState, type SeasonPlan } from "@turbo/core";
+import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
@@ -163,6 +164,7 @@ export function CalendarView({
   const narrow = narrowProp ?? narrowMedia;
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retryPlan, setRetryPlan] = useState<(() => void) | null>(null);
   const [version, setVersion] = useState(0);
   const [placing, setPlacing] = useState(false);
   const ftp = riderSettings(library, {}).ftp;
@@ -379,6 +381,9 @@ export function CalendarView({
       ) : (
         <>
           {error ? <p role="alert">{error}</p> : null}
+          {retryPlan && error === PLAN_NOT_SAVED ? (
+            <Button onClick={retryPlan}>Try again</Button>
+          ) : null}
           <PlanningCalendar
             key={planKey}
             today={today}
@@ -544,7 +549,10 @@ export function CalendarView({
                               date={d.date}
                               today={today}
                               onRide={onRidePlan}
-                              onFailed={setError}
+                              onFailed={(m, again) => {
+                                setError(m);
+                                setRetryPlan(again ? () => again : null);
+                              }}
                               onChange={() => setVersion((v) => v + 1)}
                             />
                           ) : null}

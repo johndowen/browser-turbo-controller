@@ -219,7 +219,10 @@ export function PlanningCalendar({
                         onRide={onRide}
                         onMoved={setMessage}
                         onRemoved={setMessage}
-                        onFailed={setMessage}
+                        onFailed={(m, again) => {
+                          setMessage(m);
+                          setRetry(again ? () => again : null);
+                        }}
                         onChange={onChange}
                       />
                     ) : canPlanDay(link, today) ? (
