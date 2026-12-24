@@ -89,7 +89,7 @@ export function AccountWorkouts(
       saveNote={token ? saveLabel(online) : null}
       onDeleteAccount={token ? deleteAccount : undefined}
       offline={token !== null && !online}
-      onSaved={token ? (w) => save.mutate(w) : () => undefined}
+      onSaved={token ? (w) => save.mutateAsync(w) : () => Promise.resolve()}
     />
   );
 }

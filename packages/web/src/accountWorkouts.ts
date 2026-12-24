@@ -6,7 +6,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { StoredWorkout } from "@turbo/core";
+import { type SaveAnswer, saveWithTries } from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
+
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export const WORKOUT_NOT_SAVED = "Could not save the Workout.";
 
 const ENDPOINT = "/api/records-workouts";
 export const WORKOUTS_KEY = ["workouts"] as const;
@@ -62,20 +66,40 @@ export function saveWorkoutOptions(
   fetcher: typeof fetch,
   token: string,
   now: () => number = Date.now,
+  wait: (ms: number) => Promise<void> = pause,
 ) {
   return {
     networkMode: "always" as const,
     mutationFn: async (workout: StoredWorkout): Promise<void> => {
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
-      const response = await fetcher(ENDPOINT, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
+      const result = await saveWithTries<void>(
+        async (): Promise<SaveAnswer<void>> => {
+          const response = await fetcher(ENDPOINT, {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ ...workout, at: now() }),
+          });
+          if (response.ok) return { kind: "saved", value: undefined };
+          if (response.status < 500 && response.status !== 429) {
+            const body: unknown = await response.json().catch(() => null);
+            const reason =
+              typeof body === "object" &&
+              body !== null &&
+              "error" in body &&
+              typeof body.error === "string"
+                ? body.error
+                : WORKOUT_NOT_SAVED;
+            return { kind: "refused", reason };
+          }
+          return { kind: "failed" };
         },
-        body: JSON.stringify({ ...workout, at: now() }),
-      });
-      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+        { wait },
+      );
+      if (!result.ok)
+        throw new Error(result.refused ? result.reason : WORKOUT_NOT_SAVED);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: WORKOUTS_KEY }),
   };
