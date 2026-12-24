@@ -24,6 +24,7 @@ import {
   accountSeasonPlan,
   riderSettings,
   useCachedSettings,
+  useSaveSetting,
 } from "./accountSettings.js";
 import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled } from "./auth.js";
@@ -113,6 +114,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     useQueryClient().getQueryState(["calendar", from, to])?.dataUpdatedAt ?? 0;
   const account = useCachedSettings();
   const seasonPlan = accountSeasonPlan(account);
+  const saveSetting = useSaveSetting(token);
   const weakBests = useMemo(
     () =>
       bestsLoader
@@ -142,6 +144,13 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
       seasonPlan={seasonPlan}
+      peakOfferDeclined={account.peakOfferDeclined === true}
+      onPeakOfferDecline={async () => {
+        await saveSetting.mutateAsync({
+          key: "peakOfferDeclined",
+          value: true,
+        });
+      }}
       weakZone={weakest?.profile.weakest?.zoneId}
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}

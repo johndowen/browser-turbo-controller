@@ -18,6 +18,7 @@ export const SETTING_KEYS = [
   "appleMusicSources",
   "seasonPlan",
   "seasonPlanAsked",
+  "peakOfferDeclined",
 ] as const;
 export const SECRET_KEYS: readonly string[] = [
   "intervals",
