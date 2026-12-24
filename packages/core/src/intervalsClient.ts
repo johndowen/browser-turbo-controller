@@ -78,7 +78,13 @@ function toActivity(raw: unknown): RemoteActivity | undefined {
 export function intervalsIcuActivitySource(get: IntervalsGet): ActivitySource {
   return {
     async list(range, { athleteId, apiKey }) {
-      const query = `oldest=${encodeURIComponent(range.from)}&newest=${encodeURIComponent(range.to)}`;
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const newest =
+        range.to >= today || range.to >= now.toISOString().slice(0, 10)
+          ? `${range.to}T23:59:59`
+          : range.to;
+      const query = `oldest=${encodeURIComponent(range.from)}&newest=${encodeURIComponent(newest)}`;
       try {
         const response = await get({
           url: `${API}/athlete/${encodeURIComponent(athleteId)}/activities?${query}`,
