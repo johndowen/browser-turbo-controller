@@ -70,9 +70,9 @@ const serviceLine = (name: string, r: SyncResult): DaySyncLine => {
   if (!r.ok) return { source: name, text: r.message, failed: true };
   if (r.stopped) return { source: name, text: r.stopped.message, failed: true };
   const n = r.activities.filter((a) => a.status === "imported").length;
-  const text =
-    n === 0 ? "Nothing new." : n === 1 ? "1 new Ride." : `${n} new Rides.`;
-  return { source: name, text, failed: false };
+  if (n === 0) return { source: name, text: "Nothing new.", failed: false };
+  if (n === 1) return { source: name, text: "1 new Ride.", failed: false };
+  return { source: name, text: `${n} new Rides.`, failed: false };
 };
 
 let running = false;
