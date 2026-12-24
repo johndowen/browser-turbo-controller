@@ -21,6 +21,7 @@ import {
 } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
+import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { WorkoutPicker } from "./WorkoutsScreen.js";
@@ -104,9 +105,15 @@ export function PlanningCalendar({
       onChange();
     } else if (!outcome.cancelled) setMessage(outcome.message);
   };
+  const [retry, setRetry] = useState<(() => void) | null>(null);
   const plan = async (date: string, source: PlanSource) => {
+    setRetry(null);
+    setMessage("Saving…");
     const outcome = await planOnDate(library, date, source, askConfirm);
     setPickDate(null);
+    if (!outcome.ok && outcome.cancelled) setMessage(null);
+    if (!outcome.ok && !outcome.cancelled && outcome.message === PLAN_NOT_SAVED)
+      setRetry(() => () => void plan(date, source));
     finish(outcome, `Planned for ${dayLabel(date)}`);
   };
 
@@ -125,6 +132,9 @@ export function PlanningCalendar({
   const body = (
     <>
       {message ? <p role="status">{message}</p> : null}
+      {retry && message === PLAN_NOT_SAVED ? (
+        <Button onClick={retry}>Try again</Button>
+      ) : null}
       {library.plans.some((p) => p.load === null) ? (
         <p className="plan-muted" role="note">
           Your FTP is not set, so Planned Workouts have no Load and no percent

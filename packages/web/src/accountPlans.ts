@@ -13,6 +13,8 @@ import {
   OCCUPIED_PLAN_DATE,
   type PlanResult,
   planRefused,
+  type SaveAnswer,
+  saveWithTries,
 } from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
 import { riderSettings } from "./accountSettings.js";
@@ -20,6 +22,8 @@ import { NEEDS_CONNECTION } from "./accountWorkouts.js";
 import { dayLabel } from "./format.js";
 
 const ENDPOINT = "/api/records-plans";
+export const PLAN_NOT_SAVED = "Could not save the Planned Workout.";
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const PLANS_KEY = ["plans"] as const;
 
 export interface AccountPlan {
@@ -180,6 +184,7 @@ export function savePlanOptions(
   fetcher: typeof fetch,
   token: string,
   now: () => number = Date.now,
+  wait: (ms: number) => Promise<void> = pause,
 ) {
   const invalidate = () => {
     void client.invalidateQueries({ queryKey: PLANS_KEY });
@@ -190,17 +195,39 @@ export function savePlanOptions(
     mutationFn: async (change: PlanChange): Promise<void> => {
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
       const auth = { Authorization: `Bearer ${token}` };
-      const response =
-        change.kind === "put"
-          ? await fetcher(ENDPOINT, {
+      if (change.kind === "put") {
+        const { plan } = change;
+        const result = await saveWithTries<void>(
+          async (): Promise<SaveAnswer<void>> => {
+            const response = await fetcher(ENDPOINT, {
               method: "PUT",
               headers: { ...auth, "Content-Type": "application/json" },
-              body: JSON.stringify({ ...change.plan, at: now() }),
-            })
-          : await fetcher(`${ENDPOINT}?id=${change.date}`, {
-              method: "DELETE",
-              headers: auth,
+              body: JSON.stringify({ ...plan, at: now() }),
             });
+            if (response.ok) return { kind: "saved", value: undefined };
+            if (response.status < 500 && response.status !== 429) {
+              const body: unknown = await response.json().catch(() => null);
+              const reason =
+                typeof body === "object" &&
+                body !== null &&
+                "error" in body &&
+                typeof body.error === "string"
+                  ? body.error
+                  : PLAN_NOT_SAVED;
+              return { kind: "refused", reason };
+            }
+            return { kind: "failed" };
+          },
+          { wait },
+        );
+        if (!result.ok)
+          throw new Error(result.refused ? result.reason : PLAN_NOT_SAVED);
+        return;
+      }
+      const response = await fetcher(`${ENDPOINT}?id=${change.date}`, {
+        method: "DELETE",
+        headers: auth,
+      });
       if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
     },
     onSuccess: invalidate,
