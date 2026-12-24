@@ -7,6 +7,7 @@ const chrome = "/usr/bin/google-chrome";
 
 describe("chromiumPath", () => {
   it("1889-S1 returns undefined when Playwright's Chromium exists", () => {
+    assert.equal(typeof chromiumPath, "function");
     assert.equal(
       chromiumPath?.("/pw/chrome", (p) => p === "/pw/chrome"),
       undefined,
