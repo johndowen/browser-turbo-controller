@@ -183,3 +183,33 @@ describe("1266 account identity", () => {
     expect(remembered()).toBeNull();
   });
 });
+
+it("1835-S1 Sign in with Google sends the test account's page to the return address once", async () => {
+  store.set("fake-auth", "null");
+  const assign = vi.fn();
+  vi.stubGlobal("window", {
+    location: {
+      href: "https://app.test/",
+      origin: "https://app.test",
+      assign,
+    },
+    history: { replaceState: () => {} },
+  });
+  await fakeAuth().signInWithGoogle();
+  expect(assign.mock.calls).toEqual([["/settings?sso=return"]]);
+});
+
+it("1835-S2 loading the return address signs the test account in and cleans the address once", async () => {
+  store.set("fake-auth", "null");
+  const replaceState = vi.fn();
+  vi.stubGlobal("window", {
+    location: {
+      href: "https://app.test/settings?sso=return",
+      origin: "https://app.test",
+    },
+    history: { replaceState },
+  });
+  const auth = fakeAuth();
+  expect(auth.user()?.email).toBe("you@example.com");
+  expect(replaceState.mock.calls).toEqual([[null, "", "/settings"]]);
+});
