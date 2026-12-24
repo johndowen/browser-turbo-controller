@@ -4,7 +4,11 @@ import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
-import { isDebrief, type RideDebriefDb } from "./rideDebrief.js";
+import {
+  DEBRIEF_LEASE_MS,
+  isDebrief,
+  type RideDebriefDb,
+} from "./rideDebrief.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type {
   RideDrift,
@@ -653,13 +657,16 @@ export const neonRideDebriefDb = (
   url: string,
   sql: Sql = neon(url),
 ): RideDebriefDb => {
-  const ready = sql`create table if not exists rider_ride_debriefs (
-    user_id text not null,
-    ride_id text not null,
-    debrief jsonb,
-    attempts integer not null,
-    primary key (user_id, ride_id)
-  )`;
+  const ready = (async () => {
+    await sql`create table if not exists rider_ride_debriefs (
+      user_id text not null,
+      ride_id text not null,
+      debrief jsonb,
+      attempts integer not null,
+      primary key (user_id, ride_id)
+    )`;
+    await sql`alter table rider_ride_debriefs add column if not exists claimed_at bigint`;
+  })();
   return {
     async get(userId, rideId) {
       await ready;
@@ -672,12 +679,24 @@ export const neonRideDebriefDb = (
         attempts: Number(row.attempts),
       };
     },
-    async put(userId, rideId, row) {
+    async claim(userId, rideId, attempts, now) {
       await ready;
-      await sql`insert into rider_ride_debriefs (user_id, ride_id, debrief, attempts)
-        values (${userId}, ${rideId}, ${row.debrief === null ? null : JSON.stringify(row.debrief)}::jsonb, ${row.attempts})
+      const rows =
+        await sql`insert into rider_ride_debriefs (user_id, ride_id, debrief, attempts, claimed_at)
+        values (${userId}, ${rideId}, null, ${attempts + 1}, ${now})
         on conflict (user_id, ride_id)
-        do update set debrief = excluded.debrief, attempts = excluded.attempts`;
+        do update set attempts = rider_ride_debriefs.attempts + 1, claimed_at = excluded.claimed_at
+        where rider_ride_debriefs.debrief is null
+          and (rider_ride_debriefs.claimed_at is null
+            or rider_ride_debriefs.claimed_at <= ${now - DEBRIEF_LEASE_MS})
+        returning user_id`;
+      return rows.length > 0;
+    },
+    async finish(userId, rideId, claimedAt, debrief) {
+      await ready;
+      await sql`update rider_ride_debriefs
+        set debrief = ${debrief === null ? null : JSON.stringify(debrief)}::jsonb, claimed_at = null
+        where user_id = ${userId} and ride_id = ${rideId} and claimed_at = ${claimedAt}`;
     },
   };
 };

@@ -211,5 +211,11 @@
     "kind": "mechanical",
     "check": "no-kept-wrappers",
     "incident": "#1376"
+  },
+  {
+    "name": "Only allow-listed ride numbers from Riders who opted in go to a model on Cloudflare",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#1872 (parent #1176)"
   }
 ]
