@@ -61,6 +61,9 @@ export function runner<S>(
   let auth: Promise<AuthClient | null> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
+  let running = false;
+  let pending = false;
+  let lastReason: string | null = null;
   let lastFailure: unknown = null;
   let current: AuthClient | null = null;
   let runUser: string | null = null;
@@ -118,6 +121,11 @@ export function runner<S>(
       (a) => a,
       () => null,
     );
+    if (running) {
+      pending = true;
+      endWait?.();
+      return;
+    }
     clearTimeout(timer);
     void run();
   };
@@ -129,11 +137,18 @@ export function runner<S>(
   const retry = (ms: number) => {
     timer = setTimeout(attempt, ms);
   };
+  let endWait: (() => void) | null = null;
   const wait =
     options.wait ??
     ((ms: number) =>
       new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, ms);
+        const done = () => {
+          clearTimeout(timer);
+          endWait = null;
+          resolve();
+        };
+        endWait = done;
+        timer = setTimeout(done, ms);
       }));
   const once = async (
     client: AuthClient,
@@ -143,6 +158,7 @@ export function runner<S>(
       const token = await client.token();
       if (!token) return { kind: "failed" };
       lastFailure = null;
+      lastReason = null;
       current = client;
       runUser = userId;
       setSyncStatus(parts.kind, { phase: "syncing" });
@@ -160,27 +176,36 @@ export function runner<S>(
         });
         return { kind: "saved", value: true };
       }
+      lastReason = lastFailure ? plainError(lastFailure) : null;
       setSyncStatus(parts.kind, {
         phase: "failed",
-        error: lastFailure
-          ? plainError(lastFailure)
-          : "Some changes could not be sent yet. Trying again.",
+        error:
+          lastReason ?? "Some changes could not be sent yet. Trying again.",
       });
       return { kind: "failed" };
     } catch (e) {
-      setSyncStatus(parts.kind, {
-        phase: "failed",
-        error: plainError(
-          lastFailure instanceof Error &&
-            lastFailure.name === "StorageUnavailable"
-            ? lastFailure
-            : e,
-        ),
-      });
+      lastReason = plainError(
+        lastFailure instanceof Error &&
+          lastFailure.name === "StorageUnavailable"
+          ? lastFailure
+          : e,
+      );
+      setSyncStatus(parts.kind, { phase: "failed", error: lastReason });
       return { kind: "failed" };
     }
   };
   const run = async () => {
+    running = true;
+    try {
+      do {
+        pending = false;
+        await go();
+      } while (pending);
+    } finally {
+      running = false;
+    }
+  };
+  const go = async () => {
     let client: AuthClient | null | undefined;
     let userId: string | undefined;
     try {
@@ -204,7 +229,12 @@ export function runner<S>(
     waits = 0;
     const signedIn = client;
     const id = userId;
-    await saveWithTries(() => once(signedIn, id), { wait });
+    const result = await saveWithTries(() => once(signedIn, id), { wait });
+    if (!result.ok && !result.refused)
+      setSyncStatus(parts.kind, {
+        phase: "failed",
+        error: `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. Use Sync now to try again.`,
+      });
   };
   const regain = () => {
     if (document.visibilityState === "visible") trigger();
