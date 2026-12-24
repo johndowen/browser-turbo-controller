@@ -171,6 +171,12 @@
     "incident": "#1595 (tested in scripts/checks/pollingRule1614.test.mjs)"
   },
   {
+    "name": "A save that counts its own tries or waits between them fails the build; send it through saveWithTries",
+    "kind": "mechanical",
+    "check": "save-retry-rule",
+    "incident": "#1861, #1871 (tested in scripts/checks/saveRetryRule1907.test.mjs)"
+  },
+  {
     "name": "A new server call inside a React effect fails the build; read through TanStack instead",
     "kind": "mechanical",
     "check": "effect-server-calls",

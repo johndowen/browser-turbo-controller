@@ -40,6 +40,7 @@ import {
   reloadProblems,
 } from "./reloadRule.mjs";
 import { riderSettingsProblems } from "./riderSettingsRule.mjs";
+import { saveRetryProblems } from "./saveRetryRule.mjs";
 import { storageDocProblems } from "./storageRules.mjs";
 import { ellipsisProblems, motionProblems } from "./uiRules.mjs";
 
@@ -221,6 +222,16 @@ export const projectChecks = [
             (f) =>
               /\/src\/.*\.tsx?$/.test(f) && !/\.(test|spec)\.tsx?$/.test(f),
           )
+          .map((f) => [f, ctx.read(f)]),
+      ),
+  },
+  {
+    name: "save-retry-rule",
+    run: (ctx) =>
+      saveRetryProblems(
+        ["packages/web/src", "packages/core/src"]
+          .flatMap((d) => ctx.list(d))
+          .filter((f) => /\.tsx?$/.test(f) && !/\.(test|spec)\.tsx?$/.test(f))
           .map((f) => [f, ctx.read(f)]),
       ),
   },
