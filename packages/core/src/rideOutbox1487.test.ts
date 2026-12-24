@@ -70,7 +70,6 @@ it("1487-S2 a null answer and a throw both queue the Ride with its failure count
   const outbox = mod?.createRideOutbox({
     files,
     queue: device.outbox,
-    now: () => 5,
     client: {
       upload: async () => {
         if (mode === "throw") throw new TypeError("offline");
@@ -82,7 +81,7 @@ it("1487-S2 a null answer and a throw both queue the Ride with its failure count
   mode = "throw";
   expect(await outbox?.send("r1")).toBe("queued");
   expect(await device.outbox.load("rides.sendQueue")).toEqual([
-    { id: "r1", failures: 2, lastTriedAt: 5 },
+    { id: "r1", failures: 0, lastTriedAt: 0 },
   ]);
 });
 
@@ -108,22 +107,6 @@ it("1487-S1 a Ride refused again replaces its refusal and an unknown Ride is emp
   ]);
   reason = "";
   expect(await outbox?.send("nothing")).toBe("empty");
-});
-
-it("1487-S2 the default clock stamps a failed send", async () => {
-  expect(typeof mod?.createRideOutbox).toBe("function");
-  const files = memoryRideFileStore();
-  record(files, "r1");
-  const device = memoryDeviceStore<RideUpload>();
-  const outbox = mod?.createRideOutbox({
-    files,
-    queue: device.outbox,
-    client: { upload: async () => null },
-  });
-  await outbox?.send("r1");
-  expect(
-    (await device.outbox.load("rides.sendQueue"))[0]?.lastTriedAt,
-  ).toBeGreaterThan(0);
 });
 
 it("1790-S1 a finished Ride is in the upload queue while its first request is open", async () => {
@@ -179,4 +162,70 @@ it("1787-S6 a drain skips a Ride whose send is still open", async () => {
   await begun;
   await outbox?.drain();
   expect(asked).toEqual(["A"]);
+});
+
+const queueOf = async (
+  device: ReturnType<typeof memoryDeviceStore<RideUpload>>,
+) => device.outbox.load("rides.sendQueue");
+
+it("1870-S1 a Ride sent while the client is not ready stays queued and calls no upload", async () => {
+  const files = memoryRideFileStore();
+  record(files, "r1");
+  const device = memoryDeviceStore<RideUpload>();
+  let calls = 0;
+  const outbox = mod?.createRideOutbox({
+    files,
+    queue: device.outbox,
+    ready: () => false,
+    client: {
+      upload: async () => {
+        calls += 1;
+        throw new Error("Rides sync has no records client");
+      },
+    },
+  });
+  expect(await outbox?.send("r1")).toBe("queued");
+  expect(calls).toBe(0);
+  expect(await queueOf(device)).toEqual([
+    { id: "r1", failures: 0, lastTriedAt: 0 },
+  ]);
+});
+
+it("1870-S2 a failing upload leaves the queue entry unchanged", async () => {
+  const files = memoryRideFileStore();
+  record(files, "r1");
+  const device = memoryDeviceStore<RideUpload>();
+  let calls = 0;
+  const outbox = mod?.createRideOutbox({
+    files,
+    queue: device.outbox,
+    client: {
+      upload: async () => {
+        calls += 1;
+        throw new TypeError("offline");
+      },
+    },
+  });
+  expect(await outbox?.send("r1")).toBe("queued");
+  expect(calls).toBe(1);
+  expect(await queueOf(device)).toEqual([
+    { id: "r1", failures: 0, lastTriedAt: 0 },
+  ]);
+});
+
+it("1870-S4 the outbox keeps no failure count and sync passes ready", async () => {
+  const { readFileSync } = await import("node:fs");
+  const core = readFileSync(
+    new URL("./rideOutbox.ts", import.meta.url),
+    "utf8",
+  );
+  const web = readFileSync(
+    new URL("../../web/src/ridesSync.ts", import.meta.url),
+    "utf8",
+  );
+  const from = web.indexOf("createRideOutbox({");
+  const block = web.slice(from, web.indexOf("lock:", from));
+  expect(block).toContain("ready: () => current !== null");
+  expect(core).not.toContain("previous?.failures");
+  expect(core).not.toContain("lastTriedAt: now()");
 });

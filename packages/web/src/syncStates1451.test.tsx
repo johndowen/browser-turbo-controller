@@ -371,5 +371,5 @@ it("1769-S4 retrying a refused Ride whose send fails puts it back in the upload 
   const queued = await (await indexedDbDeviceStore<unknown>()).outbox.load(
     "rides.sendQueue",
   );
-  expect(queued.map((e) => [e.id, e.failures])).toEqual([["r1", 1]]);
+  expect(queued.map((e) => [e.id, e.failures])).toEqual([["r1", 0]]);
 });

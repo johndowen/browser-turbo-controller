@@ -234,6 +234,7 @@ export function startRidesSync(
     files: view,
     queue: options.device.outbox,
     client,
+    ready: () => current !== null,
     lock: (run) =>
       typeof navigator !== "undefined" && navigator.locks
         ? navigator.locks.request("btc-rides", run)

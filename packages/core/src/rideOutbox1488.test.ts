@@ -42,7 +42,6 @@ it("1488-S1 each sync sends the newest waiting Ride first and one failing Ride d
   const outbox = mod?.createRideOutbox({
     files,
     queue: device.outbox,
-    now: () => 9,
     client: {
       upload: async (ride) => {
         asked.push(ride.id);
@@ -55,7 +54,7 @@ it("1488-S1 each sync sends the newest waiting Ride first and one failing Ride d
   expect(asked).toEqual(["r3", "r2", "r1"]);
   expect(answer).toBe(1);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([
-    { id: "r2", failures: 1, lastTriedAt: 9 },
+    { id: "r2", failures: 0, lastTriedAt: 0 },
   ]);
 });
 

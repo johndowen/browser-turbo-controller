@@ -81,7 +81,6 @@ it("1769-S2 retry clears the refusal and sends through the upload queue", async 
   const outbox = mod?.createRideOutbox({
     files,
     queue: device.outbox,
-    now: () => 5,
     client: {
       upload: async (ride) => {
         sent.push(ride.id);
@@ -94,6 +93,6 @@ it("1769-S2 retry clears the refusal and sends through the upload queue", async 
   expect(sent).toEqual(["A", "B"]);
   expect(await device.outbox.load("rides.refused")).toEqual([]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([
-    { id: "B", failures: 1, lastTriedAt: 5 },
+    { id: "B", failures: 0, lastTriedAt: 0 },
   ]);
 });
