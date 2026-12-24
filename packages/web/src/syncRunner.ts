@@ -123,6 +123,7 @@ export function runner<S>(
     );
     if (running) {
       pending = true;
+      endWait?.();
       return;
     }
     clearTimeout(timer);
@@ -136,11 +137,18 @@ export function runner<S>(
   const retry = (ms: number) => {
     timer = setTimeout(attempt, ms);
   };
+  let endWait: (() => void) | null = null;
   const wait =
     options.wait ??
     ((ms: number) =>
       new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, ms);
+        const done = () => {
+          clearTimeout(timer);
+          endWait = null;
+          resolve();
+        };
+        endWait = done;
+        timer = setTimeout(done, ms);
       }));
   const once = async (
     client: AuthClient,
