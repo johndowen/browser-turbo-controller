@@ -17,3 +17,7 @@ test("1243-S43 the server keeps existing keys and rejects an unknown one", () =>
 test("1757-S1 the server accepts seasonPlanAsked", () => {
   assert.ok(SETTING_KEYS.some((s) => s === "seasonPlanAsked"));
 });
+
+test("1831-S3 the server accepts peakOfferDeclined", () => {
+  assert.ok(SETTING_KEYS.some((s) => s === "peakOfferDeclined"));
+});

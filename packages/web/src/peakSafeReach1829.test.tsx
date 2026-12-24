@@ -7,7 +7,7 @@ import {
   type SeasonPlan,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
@@ -38,7 +38,13 @@ const answer = [
   row("2026-12-07", 55, 64),
   row("2026-12-08", 56.2, 65),
 ];
-const html = (seasonPlan: SeasonPlan) =>
+const html = (
+  seasonPlan: SeasonPlan,
+  extra: {
+    onPeakOfferDecline?: () => Promise<void>;
+    peakOfferDeclined?: boolean;
+  } = {},
+) =>
   renderToStaticMarkup(
     <CalendarView
       waiting={waitingRidesFrom(memoryRideFileStore())}
@@ -56,6 +62,7 @@ const html = (seasonPlan: SeasonPlan) =>
       }}
       accountFitness={{ days: answer }}
       seasonPlan={seasonPlan}
+      {...extra}
     />,
   );
 const peak = (targetFitness: number): SeasonPlan => ({
@@ -70,4 +77,36 @@ it("1829-S2 a target above the safe reach says the most that can be reached safe
     '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 80 by Sun, Jan 3; at most 71.2 can be reached safely.</p>',
   );
   expect(html(peak(60))).toContain("by Sun, Jan 3.</p>");
+});
+
+const decline = { onPeakOfferDecline: async () => undefined };
+const notNow =
+  '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3. <button type="button" class="btn btn--compact">Not now</button></p>';
+const store = new Map<string, string>();
+Object.assign(globalThis, {
+  localStorage: {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  },
+});
+afterEach(() => store.clear());
+
+it("1831-S1 the shortfall line offers Not now, and a declined offer hides it", () => {
+  expect(html(peak(60), decline)).toContain(notNow);
+  expect(html(peak(60), { ...decline, peakOfferDeclined: true })).not.toContain(
+    "calendar-peak-reach",
+  );
+});
+
+it("1831-S2 with an FTP target active the line says it fills the days", () => {
+  localStorage.setItem(
+    "turbo.ftpGoal",
+    JSON.stringify({ targetFtp: 300, weeks: 8, outline: [] }),
+  );
+  const h = html(peak(60), decline);
+  expect(h).toContain(
+    '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3. Your FTP target fills the coming days.</p>',
+  );
+  expect(h).not.toContain("Not now");
 });

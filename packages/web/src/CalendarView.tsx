@@ -16,7 +16,13 @@ import {
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
-import { useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
@@ -24,6 +30,7 @@ import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
+import { readGoal } from "./ftpGoal.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { type OpenedRide, openRide } from "./openAccountRide.js";
@@ -43,7 +50,7 @@ import { WeeksScroller } from "./WeeksScroller.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
 import { peakReach, type RideSyncState, type SeasonPlan } from "@turbo/core";
-import { Card, Chip, FilterBar } from "./components.js";
+import { Button, Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
@@ -75,8 +82,12 @@ export function CalendarView({
   accountWorkouts,
   accountFitness,
   seasonPlan,
+  peakOfferDeclined,
+  onPeakOfferDecline,
   weakZone,
 }: {
+  peakOfferDeclined?: boolean | undefined;
+  onPeakOfferDecline?: (() => Promise<void>) | undefined;
   seasonPlan?: SeasonPlan | null | undefined;
   weakZone?: string | undefined;
   accountFitness?: { days: readonly FitnessDay[] | undefined } | undefined;
@@ -253,14 +264,31 @@ export function CalendarView({
         planned: accountRange ? accountRange.plans : library.plans,
       })
     : null;
+  let peakOfferAction: ReactNode = null;
+  if (readGoal() !== null) {
+    peakOfferAction = " Your FTP target fills the coming days.";
+  } else if (onPeakOfferDecline) {
+    peakOfferAction = (
+      <>
+        {" "}
+        <Button
+          compact
+          onClick={() => void onPeakOfferDecline().catch(() => undefined)}
+        >
+          Not now
+        </Button>
+      </>
+    );
+  }
   const peakLine =
-    reach && reach.fitness < reach.target ? (
+    reach && reach.fitness < reach.target && peakOfferDeclined !== true ? (
       <p className="calendar-peak-reach">
         Behind for {reach.name}: your Planned Workouts reach Fitness{" "}
         {reach.fitness.toFixed(1)} of {reach.target} by {dayLabel(reach.date)}
         {reach.target > reach.safe
           ? `; at most ${reach.safe.toFixed(1)} can be reached safely.`
           : "."}
+        {peakOfferAction}
       </p>
     ) : null;
   return (
