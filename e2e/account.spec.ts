@@ -57,6 +57,11 @@ for (const condition of [
       await page.route(/\/api\//, (route) =>
         route.fulfill({ status: 500, body: "down" }),
       );
+      await page.route("**/api/records-workouts**", (route) =>
+        route.request().method() === "GET"
+          ? route.fulfill({ json: { workouts: [] } })
+          : route.fulfill({ json: { ok: true } }),
+      );
       await page.addInitScript(() => {
         localStorage.setItem(
           "spotify-sign-in",

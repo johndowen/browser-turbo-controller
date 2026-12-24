@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
-import { saveWorkout } from "./helpers";
+import { acceptWorkoutSaves, saveWorkout } from "./helpers";
 
 const open = async (page: import("@playwright/test").Page) => {
   await page.addInitScript(installFakeBluetooth, [
     { kind: "turbo", name: "E2E Turbo", watts: 180 },
   ]);
+  await acceptWorkoutSaves(page);
   await page.goto("/");
   await saveWorkout(page, "Pre-Ride pair", "-10m 60%");
   await page.getByRole("button", { name: "Start ride", exact: true }).click();
