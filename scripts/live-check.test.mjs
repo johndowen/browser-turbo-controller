@@ -193,3 +193,45 @@ describe("1825", () => {
     assert.match(setup, /SETUP_DONE_WEBKIT_STATE/);
   });
 });
+
+describe("1834", () => {
+  it("1834-S2 the webkit-phone project lists the tagged layout sweep tests", () => {
+    const run = spawnSync(
+      "pnpm",
+      ["exec", "playwright", "test", "--list", "--project=webkit-phone"],
+      { encoding: "utf8" },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    const lines = run.stdout.split("\n");
+    const sweep = lines
+      .filter((l) => l.includes("[webkit-phone] › layout-sweep.spec.ts:"))
+      .map((l) => l.split(" › ").pop().trim())
+      .sort();
+    assert.deepEqual(
+      sweep,
+      [
+        "every main screen fits the width, with every control inside it",
+        "the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width",
+        "1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app",
+        "1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again",
+        "Account, signed in, and its delete dialog open, deleting and failed, fit the width",
+        "Account sync panel fits the width while syncing, failed and synced",
+        "the sign-in screen shows its explanation and fits the width",
+        "the sign-in screen shows a sign-in failure with a way out and fits the width",
+        "the Fitness charts show a scale and dates that do not overlap or clip on every range",
+      ].sort(),
+    );
+    for (const bad of [
+      "bluetooth.spec",
+      "devices-layout.spec",
+      "preride-pair-1504.spec",
+      "Ride screen",
+      "Remote",
+    ]) {
+      assert.ok(
+        !lines.some((l) => l.includes("[webkit-phone]") && l.includes(bad)),
+        bad,
+      );
+    }
+  });
+});

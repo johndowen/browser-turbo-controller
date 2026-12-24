@@ -463,7 +463,6 @@ packages/web/src/rideTiming.ts | non-null | const current = lock.current!;
 packages/web/src/storage.ts | cast | db.transaction(WORKOUTS).objectStore(WORKOUTS).getAll() as IDBRequest<
 packages/web/src/storage.ts | cast | )) as Profile | undefined) ?? null,
 packages/web/src/storage.ts | cast | db.transaction(PLANS).objectStore(PLANS).getAll() as IDBRequest<
-packages/web/src/storage.ts | cast | ids.push(cursor.key as string);
 packages/web/src/storage.ts | cast | )) as RideLine[];
 packages/web/src/tokenSweep.test.ts | non-null | const selector = m[1]!.trim();
 packages/web/src/tokenSweep.test.ts | non-null | for (const d of m[2]!.split(";")) {

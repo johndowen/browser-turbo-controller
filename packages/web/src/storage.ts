@@ -175,22 +175,14 @@ export async function indexedDbRideFileStore(
   return {
     ids: () =>
       run(async (db) => {
-        const ids: string[] = [];
-        const cursors = db
-          .transaction(RIDE_LINES)
-          .objectStore(RIDE_LINES)
-          .index(BY_RIDE)
-          .openKeyCursor(null, "nextunique");
-        await new Promise<void>((resolve, reject) => {
-          cursors.onerror = () => reject(cursors.error);
-          cursors.onsuccess = () => {
-            const cursor = cursors.result;
-            if (!cursor) return resolve();
-            ids.push(cursor.key as string);
-            cursor.continue();
-          };
-        });
-        return ids;
+        const keys = await request(
+          db.transaction(RIDE_LINES).objectStore(RIDE_LINES).getAllKeys(),
+        );
+        const ids = new Set<string>();
+        for (const key of keys) {
+          if (Array.isArray(key) && typeof key[0] === "string") ids.add(key[0]);
+        }
+        return [...ids];
       }),
     read: (id) =>
       run(async (db) => {

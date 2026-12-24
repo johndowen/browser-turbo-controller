@@ -42,6 +42,11 @@ export default defineConfig({
         "**/workouts-layout.spec.ts",
         "**/remaining-screens-layout.spec.ts",
         "**/sync-intervals-layout.spec.ts",
+        "**/layout-sweep.spec.ts",
+      ],
+      grep: [
+        /@webkit/,
+        /(workouts|remaining-screens|sync-intervals)-layout\.spec\.ts/,
       ],
       use: {
         browserName: "webkit",
