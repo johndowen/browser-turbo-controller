@@ -152,6 +152,12 @@ export const subscribeConnectionSaveFailure = (l: () => void): (() => void) => {
   return () => void failureListeners.delete(l);
 };
 const pauseFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const refusalReason = (body: unknown): string => {
+  if (typeof body === "object" && body !== null && "error" in body) {
+    if (typeof body.error === "string") return body.error;
+  }
+  return CONNECTION_REFUSED;
+};
 
 export interface SettingsSyncController {
   readonly store: LibraryStore;
@@ -183,16 +189,7 @@ export function startConnectionSync(
         if (response.ok) return { kind: "saved", value: undefined };
         if (response.status < 500 && response.status !== 429) {
           const body: unknown = await response.json().catch(() => null);
-          return {
-            kind: "refused",
-            reason:
-              typeof body === "object" &&
-              body !== null &&
-              "error" in body &&
-              typeof body.error === "string"
-                ? body.error
-                : CONNECTION_REFUSED,
-          };
+          return { kind: "refused", reason: refusalReason(body) };
         }
         return { kind: "failed" };
       },
