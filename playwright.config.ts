@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { defineConfig } from "@playwright/test";
+import { chromium, defineConfig } from "@playwright/test";
+import { chromiumPath } from "./scripts/shots/chromium.mjs";
 
 const reuseBuild =
   Boolean(process.env.E2E_REUSE_BUILD) &&
@@ -23,6 +24,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: "chromium",
+    launchOptions: { executablePath: chromiumPath(chromium.executablePath()) },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     serviceWorkers: "block",

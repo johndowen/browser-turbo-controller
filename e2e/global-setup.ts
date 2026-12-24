@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium, type FullConfig, webkit } from "@playwright/test";
+import { chromiumPath } from "../scripts/shots/chromium.mjs";
 import {
   completeSetup,
   fakeAccount,
@@ -13,7 +14,9 @@ async function saveSetup(
   baseURL: string | undefined,
   statePath: string,
 ) {
-  const browser = await launcher.launch();
+  const executablePath =
+    launcher === chromium ? chromiumPath(chromium.executablePath()) : undefined;
+  const browser = await launcher.launch({ executablePath });
   const context = await browser.newContext({
     baseURL,
     serviceWorkers: "block",
