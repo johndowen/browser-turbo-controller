@@ -686,3 +686,25 @@ describe("a deleted Ride stays deleted from outside", () => {
     expect(await store.ids()).toEqual([]);
   });
 });
+
+describe("1935-S2 unreadable activities", () => {
+  it("1935-S2 sync passes the unreadable count on", async () => {
+    const source: ActivitySource = {
+      list: async () => ({ ok: true, value: [], unreadable: 1 }),
+      download: async () => ({ ok: false, reason: "no-file", message: "x" }),
+    };
+    const r = await syncIntervalsIcu(
+      RANGE,
+      { athleteId: "i1", apiKey: "k" },
+      source,
+      THRESHOLDS,
+      memoryRideFileStore(),
+    );
+    expect(r).toEqual({
+      ok: true,
+      end: "complete",
+      activities: [],
+      unreadable: 1,
+    });
+  });
+});

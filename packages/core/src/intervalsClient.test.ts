@@ -37,6 +37,7 @@ describe("intervals.icu list", () => {
         { id: "i1", name: "Morning", startedAt: Date.UTC(2026, 10, 1, 8) },
         { id: "2", name: "2", startedAt: Date.UTC(2026, 10, 2, 9) },
       ],
+      unreadable: 1,
     });
   });
 
@@ -122,6 +123,26 @@ describe("intervals.icu download", () => {
     expect(await down.download(activity, CREDS)).toMatchObject({
       ok: false,
       reason: "network",
+    });
+  });
+});
+
+describe("1935-S1 unreadable activities", () => {
+  it("1935-S1 list counts the activities it could not read", async () => {
+    const { get } = fakeGet(200, [
+      { id: "i1", name: "Morning", start_date: "2026-12-24T08:00:00Z" },
+      {},
+    ]);
+    const result = await intervalsIcuActivitySource(get).list(
+      { from: "2026-12-24", to: "2026-12-24" },
+      CREDS,
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        { id: "i1", name: "Morning", startedAt: Date.UTC(2026, 11, 24, 8) },
+      ],
+      unreadable: 1,
     });
   });
 });

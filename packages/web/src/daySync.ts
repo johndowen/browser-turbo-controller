@@ -63,9 +63,25 @@ const serviceLine = (name: string, r: SyncResult): DaySyncLine => {
   if (!r.ok) return { source: name, text: r.message, failed: true };
   if (r.stopped) return { source: name, text: r.stopped.message, failed: true };
   const n = r.activities.filter((a) => a.status === "imported").length;
+  const missed = r.activities.flatMap((a) => {
+    if (a.status === "no-file" || a.status === "failed")
+      return [`${a.name} (${a.message})`];
+    if (a.status === "recorded" && a.message !== "Already in the app")
+      return [`${a.name} (${a.message})`];
+    return [];
+  });
+  if (r.unreadable) missed.push(`${r.unreadable} with no details from ${name}`);
+  const brought = n === 0 ? "" : n === 1 ? "1 new Ride." : `${n} new Rides.`;
+  if (missed.length > 0)
+    return {
+      source: name,
+      text: [brought, `Not brought in: ${missed.join(", ")}.`]
+        .filter(Boolean)
+        .join(" "),
+      failed: true,
+    };
   if (n === 0) return { source: name, text: "Nothing new.", failed: false };
-  if (n === 1) return { source: name, text: "1 new Ride.", failed: false };
-  return { source: name, text: `${n} new Rides.`, failed: false };
+  return { source: name, text: brought, failed: false };
 };
 
 export async function syncDay(

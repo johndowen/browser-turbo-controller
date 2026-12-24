@@ -328,3 +328,86 @@ describe("1919", () => {
     expect(none.calls).toBe(1);
   });
 });
+
+describe("1935", () => {
+  const lineFor = async (answer: SyncResult) => {
+    const library = await open(true);
+    const r = await daySync?.syncDay(
+      "2026-12-24",
+      {
+        commands: rideCommandsFrom(memoryRideFileStore()),
+        library,
+        thresholds,
+      },
+      {
+        services: [pretend("Alpha", true, async () => answer)],
+        devices,
+      },
+    );
+    return r?.kind === "done" ? r.lines.find((l) => l.source === "Alpha") : r;
+  };
+  const act = (
+    name: string,
+    status: "no-file" | "failed" | "recorded" | "duplicate",
+    message: string,
+  ) => ({ id: name, name, status, message }) as const;
+  it("1935-S3 names each Ride not brought in and why", async () => {
+    expect(
+      await lineFor(complete([act("Morning", "no-file", "No file available")])),
+    ).toEqual({
+      source: "Alpha",
+      text: "Not brought in: Morning (No file available).",
+      failed: true,
+    });
+    expect(
+      await lineFor(
+        complete([
+          { id: "l", name: "Lunch", status: "imported" },
+          act("Evening", "failed", "Bad file"),
+        ]),
+      ),
+    ).toEqual({
+      source: "Alpha",
+      text: "1 new Ride. Not brought in: Evening (Bad file).",
+      failed: true,
+    });
+    expect(
+      await lineFor(
+        complete([
+          act("Old", "recorded", "Deleted earlier, so it was not brought back"),
+        ]),
+      ),
+    ).toEqual({
+      source: "Alpha",
+      text: "Not brought in: Old (Deleted earlier, so it was not brought back).",
+      failed: true,
+    });
+    expect(
+      await lineFor({
+        ok: true,
+        end: "complete",
+        activities: [],
+        unreadable: 1,
+      }),
+    ).toEqual({
+      source: "Alpha",
+      text: "Not brought in: 1 with no details from Alpha.",
+      failed: true,
+    });
+  });
+  it("1935-S4 Rides btc already has are not named", async () => {
+    expect(
+      await lineFor(
+        complete([
+          act("A", "recorded", "Already in the app"),
+          act("B", "duplicate", "Already imported"),
+          act("C", "no-file", "No file available"),
+        ]),
+      ),
+    ).toEqual({
+      source: "Alpha",
+      text: "Not brought in: C (No file available).",
+      failed: true,
+    });
+  });
+});

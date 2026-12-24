@@ -107,7 +107,10 @@ export function intervalsIcuActivitySource(get: IntervalsGet): ActivitySource {
         const activities = body
           .map(toActivity)
           .filter((a): a is RemoteActivity => a !== undefined);
-        return { ok: true, value: activities };
+        const unreadable = body.length - activities.length;
+        return unreadable > 0
+          ? { ok: true, value: activities, unreadable }
+          : { ok: true, value: activities };
       } catch {
         return fail("network");
       }
