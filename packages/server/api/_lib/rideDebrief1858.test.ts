@@ -216,3 +216,38 @@ test("1860-S3 the handler stores only the sound debrief", async () => {
     },
   });
 });
+
+for (const [name, at, id] of [
+  ["finished before the switch was turned on", 120_000, "r1"],
+  ["outdoor Ride", 1, "outdoor:x"],
+] as const) {
+  test(`1865-S4 ${name} gets 403 and write is never called`, async () => {
+    const written: unknown[] = [];
+    const reply = mod
+      ? await mod.handleRideDebrief(
+          {
+            method: "POST",
+            authorization: "Bearer t",
+            body: { rideId: id, facts },
+          },
+          {
+            auth,
+            rides: { getRecord: async () => ({ ...record(false), id }) },
+            settings: {
+              allSettings: async () => ({ rideDebrief: { value: true, at } }),
+            },
+            db: mod.memoryRideDebriefDb(),
+            write: async (f: unknown) => {
+              written.push(f);
+              return { summary: "S.", takeaway: "T." };
+            },
+          },
+        )
+      : { status: 0, body: undefined };
+    assert.equal(reply.status, 403);
+    assert.deepEqual(reply.body, {
+      error: "Only new indoor Rides get a debrief.",
+    });
+    assert.equal(written.length, 0);
+  });
+}
