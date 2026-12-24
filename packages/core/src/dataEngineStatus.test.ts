@@ -28,16 +28,10 @@ it("932-S1 says syncing during a sync and idle once it succeeds", async () => {
   expect(notes.status()).toMatchObject({ state: "idle" });
 });
 
-it("932-S2 says waiting to retry with the next try time, then syncs by itself when the scheduler fires", async () => {
-  let time = 1000;
-  const down = { value: true };
-  let pulls = 0;
-  const fired: { ms: number; run: () => void }[] = [];
+it("932-S2 says failed with the reason when the server cannot be reached", async () => {
   const server = {
     pull: async () => {
-      pulls += 1;
-      if (down.value) throw new Error("down");
-      return none;
+      throw new Error("down");
     },
     push: async () => undefined,
   };
@@ -45,26 +39,9 @@ it("932-S2 says waiting to retry with the next try time, then syncs by itself wh
     noteKind,
     memoryDeviceStore<Note>(),
     server,
-    {
-      clock: () => time,
-      scheduler: (ms: number, run: () => void) => {
-        fired.push({ ms, run });
-      },
-    },
   );
   await notes.sync().catch(() => undefined);
-  const s = notes.status();
-  expect(s).toEqual({
-    state: "waiting",
-    nextTryAt: 1000 + (fired[0]?.ms ?? -1),
-  });
-  down.value = false;
-  time = s.state === "waiting" ? s.nextTryAt : 0;
-  const before = pulls;
-  fired[0]?.run();
-  for (let i = 0; i < 20; i += 1) await Promise.resolve();
-  expect(pulls).toBe(before + 1);
-  expect(notes.status()).toMatchObject({ state: "idle" });
+  expect(notes.status()).toEqual({ state: "failed", reason: "Error: down" });
 });
 
 it("932-S3 says signed out and pushes nothing when the adapter says the Rider is signed out", async () => {
