@@ -14,7 +14,7 @@ export interface RideOutboxOptions {
   readonly files: RideFileStore;
   readonly queue: OutboxStore;
   readonly client: Pick<RecordsRideClient, "upload">;
-  readonly now?: () => number;
+  readonly ready?: () => boolean;
   readonly lock?: (run: () => Promise<number>) => Promise<number>;
 }
 
@@ -32,7 +32,6 @@ export interface RideOutbox {
 }
 
 export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
-  const now = options.now ?? (() => Date.now());
   const drop = async (id: string) => {
     const all = await options.queue.load(RIDE_SEND_QUEUE_KEY);
     if (all.some((e) => e.id === id))
@@ -40,19 +39,6 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
         RIDE_SEND_QUEUE_KEY,
         all.filter((e) => e.id !== id),
       );
-  };
-  const fail = async (id: string) => {
-    const all = await options.queue.load(RIDE_SEND_QUEUE_KEY);
-    const previous = all.find((e) => e.id === id);
-    const entry: OutboxDelete = {
-      id,
-      failures: (previous?.failures ?? 0) + 1,
-      lastTriedAt: now(),
-    };
-    await options.queue.save(
-      RIDE_SEND_QUEUE_KEY,
-      previous ? all.map((e) => (e.id === id ? entry : e)) : [...all, entry],
-    );
   };
   const refusalOf = (e: OutboxDelete): [string, unknown] | undefined => {
     try {
@@ -107,11 +93,11 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       lines,
     };
     await queue(id);
+    if (options.ready && !options.ready()) return "queued";
     let answer: Awaited<ReturnType<RecordsRideClient["upload"]>>;
     try {
       answer = await options.client.upload(ride);
     } catch {
-      await fail(id);
       return "queued";
     }
     if (typeof answer === "number") {
@@ -123,7 +109,6 @@ export const createRideOutbox = (options: RideOutboxOptions): RideOutbox => {
       await refuse(id, answer.refused, lines.length);
       return "refused";
     }
-    await fail(id);
     return "queued";
   };
   const open = new Set<string>();
