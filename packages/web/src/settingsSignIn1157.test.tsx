@@ -278,8 +278,11 @@ it("1932-S4 two quick FTP changes send one PUT while the first is open", async (
   const change = (v: string) => {
     const onChange = reactProps(first ?? host)?.onChange;
     if (typeof onChange !== "function") throw new Error("no onChange");
+    const onBlur = reactProps(first ?? host)?.onBlur;
+    if (typeof onBlur !== "function") throw new Error("no onBlur");
     return act(async () => {
       onChange({ target: { value: v } });
+      onBlur({});
     });
   };
   await change("290");

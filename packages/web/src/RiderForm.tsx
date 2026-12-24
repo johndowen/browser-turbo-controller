@@ -106,9 +106,37 @@ export function RiderForm({
   const [entry, setEntry] = useState(() => savedEntry(library, account));
   const heldValues = account?.values;
   const [seen, setSeen] = useState(heldValues);
+  const [committed, setCommitted] = useState(() =>
+    savedEntry(library, account),
+  );
+  const together = account?.onSaveAll !== undefined;
   if (seen !== heldValues) {
     setSeen(heldValues);
-    setEntry(savedEntry(library, account));
+    const fresh = savedEntry(library, account);
+    if (!together) setEntry(fresh);
+    else {
+      const before = savedEntry(library, { ...account, values: seen });
+      const merge = (
+        from: Required<RiderEntry>,
+        keep: Required<RiderEntry>,
+      ) => {
+        const pick = (f: RiderField) =>
+          from[f] === before[f] ? fresh[f] : keep[f];
+        return {
+          ftp: pick("ftp"),
+          wPrime: pick("wPrime"),
+          weight: pick("weight"),
+          birthYear: pick("birthYear"),
+          compareWith: pick("compareWith"),
+          thresholdHeartRate: pick("thresholdHeartRate"),
+          startingFitness: pick("startingFitness"),
+          startingFatigue: pick("startingFatigue"),
+          startingAsOf: pick("startingAsOf"),
+        };
+      };
+      setEntry(merge(entry, entry));
+      setCommitted(merge(committed, committed));
+    }
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
@@ -179,11 +207,46 @@ export function RiderForm({
           Number.isFinite(fatigue)
             ? { fitness, fatigue, asOf: send.startingAsOf }
             : null;
-        if (form && JSON.stringify(form) !== JSON.stringify(held.startingForm))
-          account.onSave("startingForm", form);
-        for (const [key, value] of Object.entries(sent))
-          if ((value ?? null) !== (held[key] ?? null) && isSettingKey(key))
-            account.onSave(key, value);
+        if (together && account.onSaveAll) {
+          const retry = account.saveFailure ? (account.unsaved ?? []) : [];
+          const differs = (fields: readonly RiderField[], key: SettingKey) =>
+            fields.some((f) => send[f] !== committed[f]) || retry.includes(key);
+          const changes: SettingSave[] = [];
+          if (differs(["ftp"], "ftp") && sent.ftp !== null)
+            changes.push({ key: "ftp", value: sent.ftp });
+          if (differs(["wPrime"], "wPrime"))
+            changes.push({ key: "wPrime", value: sent.wPrime });
+          if (differs(["weight"], "riderWeight") && weight !== null)
+            changes.push({ key: "riderWeight", value: weight });
+          if (differs(["thresholdHeartRate"], "thresholdHeartRate"))
+            changes.push({
+              key: "thresholdHeartRate",
+              value: sent.thresholdHeartRate,
+            });
+          if (differs(["birthYear"], "birthYear"))
+            changes.push({ key: "birthYear", value: sent.birthYear });
+          if (differs(["compareWith"], "compareWith"))
+            changes.push({ key: "compareWith", value: rider.compareWith });
+          if (
+            form &&
+            differs(
+              ["startingFitness", "startingFatigue", "startingAsOf"],
+              "startingForm",
+            )
+          )
+            changes.push({ key: "startingForm", value: form });
+          setCommitted(send);
+          if (changes.length > 0) account.onSaveAll(changes);
+        } else {
+          if (
+            form &&
+            JSON.stringify(form) !== JSON.stringify(held.startingForm)
+          )
+            account.onSave("startingForm", form);
+          for (const [key, value] of Object.entries(sent))
+            if ((value ?? null) !== (held[key] ?? null) && isSettingKey(key))
+              account.onSave(key, value);
+        }
       }
     }
     setErrors(notApplied);
@@ -194,8 +257,25 @@ export function RiderForm({
     const next = { ...entry, [field]: e.target.value };
     setEntry(next);
     setSaved(false);
-    void apply(next);
+    if (!together || field === "compareWith") void apply(next);
   };
+  const commit = () => void apply(entry);
+  const on = (field: RiderField) =>
+    together
+      ? {
+          onChange: set(field),
+          onBlur: commit,
+          onKeyDown: (e: { key: string }) => {
+            if (e.key === "Enter") commit();
+          },
+        }
+      : { onChange: set(field) };
+  const notSaved = (key: SettingKey) =>
+    account?.saveFailure && account.unsaved?.includes(key) ? (
+      <p role="alert" className="msg--error field__message">
+        Not saved
+      </p>
+    ) : null;
   const messages = (field: RiderField) =>
     errors
       .filter((e) => e.field === field)
@@ -234,13 +314,14 @@ export function RiderForm({
               max={MAX_FTP}
               step={1}
               value={entry.ftp}
-              onChange={set("ftp")}
+              {...on("ftp")}
               className="input--short"
             />{" "}
             W
           </span>
         </label>
         {messages("ftp")}
+        {notSaved("ftp")}
         <p className="note">
           Changing FTP affects future Loads only; Loads already calculated stay
           as they were.
@@ -256,13 +337,14 @@ export function RiderForm({
               max={MAX_W_PRIME}
               step={0.1}
               value={entry.wPrime}
-              onChange={set("wPrime")}
+              {...on("wPrime")}
               className="input--short"
             />{" "}
             kJ
           </span>
         </label>
         {messages("wPrime")}
+        {notSaved("wPrime")}
         <p className="note">
           Your anaerobic reserve above FTP. The live chart plots its balance.
         </p>
@@ -277,13 +359,14 @@ export function RiderForm({
               max={MAX_RIDER_WEIGHT}
               step={0.1}
               value={entry.weight}
-              onChange={set("weight")}
+              {...on("weight")}
               className="input--short"
             />{" "}
             kg
           </span>
         </label>
         {messages("weight")}
+        {notSaved("riderWeight")}
         <p className="note">Used for Virtual Speed.</p>
       </div>
       <div className="field">
@@ -296,13 +379,14 @@ export function RiderForm({
               max={MAX_THRESHOLD_HEART_RATE}
               step={1}
               value={entry.thresholdHeartRate}
-              onChange={set("thresholdHeartRate")}
+              {...on("thresholdHeartRate")}
               className="input--short"
             />{" "}
             bpm
           </span>
         </label>
         {messages("thresholdHeartRate")}
+        {notSaved("thresholdHeartRate")}
         <p className="note">
           Used to estimate the Load of Outdoor Rides without power. Changing it
           affects future Loads only; Loads already calculated stay as they were.
@@ -318,12 +402,13 @@ export function RiderForm({
               max={new Date().getFullYear()}
               step={1}
               value={entry.birthYear}
-              onChange={set("birthYear")}
+              {...on("birthYear")}
               className="input--short"
             />
           </span>
         </label>
         {messages("birthYear")}
+        {notSaved("birthYear")}
         <p className="note">
           Optional. Used to compare your power with riders your age.
         </p>
@@ -351,6 +436,7 @@ export function RiderForm({
           ))}
         </fieldset>
         {messages("compareWith")}
+        {notSaved("compareWith")}
       </div>
       <fieldset className="field-group">
         <legend>Starting Fitness and Fatigue</legend>
@@ -371,7 +457,7 @@ export function RiderForm({
                 max={MAX_STARTING_LOAD}
                 step={0.1}
                 value={entry.startingFitness}
-                onChange={set("startingFitness")}
+                {...on("startingFitness")}
                 className="input--narrow"
               />
             </span>
@@ -388,7 +474,7 @@ export function RiderForm({
                 max={MAX_STARTING_LOAD}
                 step={0.1}
                 value={entry.startingFatigue}
-                onChange={set("startingFatigue")}
+                {...on("startingFatigue")}
                 className="input--narrow"
               />
             </span>
@@ -403,7 +489,7 @@ export function RiderForm({
                 type="date"
                 max={todayText()}
                 value={entry.startingAsOf}
-                onChange={set("startingAsOf")}
+                {...on("startingAsOf")}
               />
             </span>
           </label>

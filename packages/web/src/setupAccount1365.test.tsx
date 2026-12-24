@@ -10,6 +10,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import type { AuthClient } from "./auth.js";
+import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { SetupFlow } from "./SetupFlow.js";
 
 class FakeNode {
@@ -288,4 +289,106 @@ it("1365-S3 a Settings FTP change is still one PUT with key ftp, and offline say
   onlineManager.setOnline(false);
   expect(await save(310)).toBe("Needs a connection to save");
   expect(sent).toHaveLength(1);
+});
+
+const propValue = (n: FakeNode): unknown => {
+  const props: object = propsOf(n);
+  return Reflect.get(props, "value");
+};
+
+const openRiderForm = async () => {
+  installDom();
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  const calls: { kind: string; changes: unknown }[] = [];
+  const account = (extra: Partial<AccountRider> = {}): AccountRider => ({
+    values: { ftp: 250 },
+    saveNote: null,
+    onSave: (key, value) =>
+      void calls.push({ kind: "onSave", changes: [{ key, value }] }),
+    onSaveAll: (changes) => void calls.push({ kind: "onSaveAll", changes }),
+    ...extra,
+  });
+  const render = async (a: AccountRider) => {
+    await act(async () => {
+      root.render(
+        <RiderForm library={library} onChange={() => {}} account={a} />,
+      );
+    });
+  };
+  const input = (label: string) => {
+    const field = all(host).find(
+      (n) => n.nodeName === "label" && n.textContent.startsWith(label),
+    );
+    const found = field && all(field).find((n) => n.nodeName === "input");
+    if (!found) throw new Error(`no ${label} input`);
+    return found;
+  };
+  const fire = async (n: FakeNode, name: string, e: unknown) => {
+    await act(async () => {
+      propsOf(n)[name]?.(e);
+    });
+  };
+  return { calls, account, render, input, fire, host };
+};
+
+it("1933-S1 FTP typed in two steps is saved once, when the box is left", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "26" } });
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  expect(f.calls).toEqual([]);
+  await f.fire(f.input("FTP"), "onBlur", {});
+  expect(f.calls).toEqual([
+    { kind: "onSaveAll", changes: [{ key: "ftp", value: 260 }] },
+  ]);
+  await f.fire(f.input("FTP"), "onBlur", {});
+  expect(f.calls).toHaveLength(1);
+});
+
+it("1933-S2 Enter saves Weight and a radio saves at once", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("Weight"), "onChange", { target: { value: "71" } });
+  await f.fire(f.input("Weight"), "onKeyDown", { key: "Enter" });
+  const women = all(f.host).find(
+    (n) => n.nodeName === "input" && propValue(n) === "women",
+  );
+  if (!women) throw new Error("no women radio");
+  await f.fire(women, "onChange", { target: { value: "women" } });
+  expect(f.calls).toEqual([
+    { kind: "onSaveAll", changes: [{ key: "riderWeight", value: 71 }] },
+    { kind: "onSaveAll", changes: [{ key: "compareWith", value: "women" }] },
+  ]);
+});
+
+it("1933-S3 an unsaved FTP survives a refresh, says Not saved and is sent again on leaving", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.render(f.account({ values: { ftp: 250, riderWeight: 70 } }));
+  expect(propValue(f.input("FTP"))).toBe("260");
+  expect(propValue(f.input("Weight"))).toBe("70");
+  await f.render(
+    f.account({
+      values: { ftp: 250, riderWeight: 70 },
+      saveFailure: { message: "Could not save the setting.", retry: () => {} },
+      unsaved: ["ftp"],
+    }),
+  );
+  const marks = all(f.host).filter(
+    (n) => n.nodeName === "p" && n.textContent === "Not saved",
+  );
+  expect(marks).toHaveLength(1);
+  const ftp = f.input("FTP");
+  let up: FakeNode | null = marks[0]?.parentNode ?? null;
+  while (up && !(up.attrs.class ?? "").split(" ").includes("field"))
+    up = up.parentNode;
+  expect(up?.contains(ftp)).toBe(true);
+  await f.fire(ftp, "onBlur", {});
+  expect(f.calls).toEqual([
+    { kind: "onSaveAll", changes: [{ key: "ftp", value: 260 }] },
+  ]);
 });
