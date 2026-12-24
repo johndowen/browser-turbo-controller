@@ -21,6 +21,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -167,6 +168,13 @@ export function CalendarView({
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryPlan, setRetryPlan] = useState<(() => void) | null>(null);
+  const failedPlanDate = useRef<string | null>(null);
+  const clearPlanFailure = (date: string) => {
+    if (failedPlanDate.current !== date) return;
+    failedPlanDate.current = null;
+    setError((e) => (e === PLAN_NOT_SAVED ? null : e));
+    setRetryPlan(null);
+  };
   const [version, setVersion] = useState(0);
   const [placing, setPlacing] = useState(false);
   const ftp = riderSettings(library, {}).ftp;
@@ -554,7 +562,10 @@ export function CalendarView({
                               date={d.date}
                               today={today}
                               onRide={onRidePlan}
+                              onMoved={() => clearPlanFailure(d.date)}
+                              onRemoved={() => clearPlanFailure(d.date)}
                               onFailed={(m, again) => {
+                                failedPlanDate.current = d.date;
                                 setError(m);
                                 setRetryPlan(again ? () => again : null);
                               }}
