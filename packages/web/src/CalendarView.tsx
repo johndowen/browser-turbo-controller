@@ -1,7 +1,6 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-
 import {
   type FitnessDay,
   fitnessStart,
@@ -17,7 +16,13 @@ import {
   trainingCalendar,
   ZONES,
 } from "@turbo/core";
-import { useContext, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarRange } from "./calendarRange.js";
@@ -259,7 +264,22 @@ export function CalendarView({
         planned: accountRange ? accountRange.plans : library.plans,
       })
     : null;
-  const ftpTargetActive = readGoal() !== null;
+  let peakOfferAction: ReactNode = null;
+  if (readGoal() !== null) {
+    peakOfferAction = " Your FTP target fills the coming days.";
+  } else if (onPeakOfferDecline) {
+    peakOfferAction = (
+      <>
+        {" "}
+        <Button
+          compact
+          onClick={() => void onPeakOfferDecline().catch(() => undefined)}
+        >
+          Not now
+        </Button>
+      </>
+    );
+  }
   const peakLine =
     reach && reach.fitness < reach.target && peakOfferDeclined !== true ? (
       <p className="calendar-peak-reach">
@@ -268,19 +288,7 @@ export function CalendarView({
         {reach.target > reach.safe
           ? `; at most ${reach.safe.toFixed(1)} can be reached safely.`
           : "."}
-        {ftpTargetActive ? (
-          " Your FTP target fills the coming days."
-        ) : onPeakOfferDecline ? (
-          <>
-            {" "}
-            <Button
-              compact
-              onClick={() => void onPeakOfferDecline().catch(() => undefined)}
-            >
-              Not now
-            </Button>
-          </>
-        ) : null}
+        {peakOfferAction}
       </p>
     ) : null;
   return (
