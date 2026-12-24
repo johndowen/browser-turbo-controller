@@ -3,9 +3,9 @@ import { registerSyncRun, setSyncStatus, syncRidesNow } from "./syncStatus.js";
 
 it("1928-S1 no Ride sync registered answers it has not started, whatever the status says", async () => {
   const reason = "Ride sync has not started on this device.";
-  expect(await syncRidesNow()).toEqual({ ok: false, reason });
+  expect(await syncRidesNow(20)).toEqual({ ok: false, reason });
   setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1, error: null });
-  expect(await syncRidesNow()).toEqual({ ok: false, reason });
+  expect(await syncRidesNow(20)).toEqual({ ok: false, reason });
 });
 
 describe("waiting for the Rider's synced Rides before an import", () => {
