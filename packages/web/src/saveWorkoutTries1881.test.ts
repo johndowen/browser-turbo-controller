@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient } from "@tanstack/react-query";
 import { expect, it } from "vitest";
-import { saveWorkoutOptions } from "./accountWorkouts.js";
+import { deleteAccountWorkout, saveWorkoutOptions } from "./accountWorkouts.js";
 
 const run = async (answers: Response[]) => {
   const puts: string[] = [];
@@ -67,4 +67,62 @@ it("1881-S4 core has no workoutSync", () => {
   expect(readFileSync(join(core, "index.ts"), "utf8")).not.toContain(
     "./workoutSync.js",
   );
+});
+
+const runDelete = async (answers: Response[]) => {
+  const calls: { method: string; url: string; auth: string }[] = [];
+  const waits: number[] = [];
+  const fetcher: typeof fetch = async (u, init) => {
+    calls.push({
+      method: init?.method ?? "GET",
+      url: String(u),
+      auth: new Headers(init?.headers).get("Authorization") ?? "",
+    });
+    return answers[Math.min(calls.length, answers.length) - 1] ?? r(500);
+  };
+  const result = await deleteAccountWorkout(
+    new QueryClient(),
+    fetcher,
+    "tok",
+    "a1",
+    async (ms) => {
+      waits.push(ms);
+    },
+  ).then(
+    () => "ok",
+    (e: Error) => e.message,
+  );
+  return { result, calls, waits };
+};
+const one = {
+  method: "DELETE",
+  url: "/api/records-workouts?id=a1",
+  auth: "Bearer tok",
+};
+
+it("1899-S1 503, 500, 200 deletes on the third try after waits of 5000 and 10000", async () => {
+  expect(await runDelete([r(503), r(500), r(200)])).toEqual({
+    result: "ok",
+    calls: [one, one, one],
+    waits: [5000, 10000],
+  });
+});
+
+it("1899-S2 three 503s reject with the plain message; a 400 stops at once", async () => {
+  expect(await runDelete([r(503)])).toEqual({
+    result: "Could not delete the Workout.",
+    calls: [one, one, one],
+    waits: [5000, 10000],
+  });
+  expect(await runDelete([r(400, { error: "Not yours." })])).toEqual({
+    result: "Not yours.",
+    calls: [one],
+    waits: [],
+  });
+});
+
+it("1899-S3 the library names WORKOUT_NOT_DELETED and deleteRetry", () => {
+  const lib = src("WorkoutLibrary.tsx");
+  expect(lib).toContain("WORKOUT_NOT_DELETED");
+  expect(lib).toContain("deleteRetry");
 });

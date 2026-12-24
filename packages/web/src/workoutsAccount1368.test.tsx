@@ -192,7 +192,10 @@ beforeEach(async () => {
     urls.push(`${init?.method ?? "GET"} ${url}`);
     if (init?.method === "DELETE") {
       deletes.push({ url: String(url), auth: headers(init).Authorization });
-      if (refuse) return new Response("{}", { status: 500 });
+      if (refuse)
+        return new Response(JSON.stringify({ error: "Not yours." }), {
+          status: 400,
+        });
       account = account.filter((w) => !String(url).endsWith(`id=${w.id}`));
       return new Response("{}");
     }
@@ -369,6 +372,17 @@ it("1368-S1 a refused delete keeps the Workout and shows an error", async () => 
   await m.click("Delete");
   expect(m.nameValue()).toBe("Hill Repeats");
   expect(m.text()).toContain("Could not delete");
+});
+
+it("1899-S4 a refused delete shows the name and the reason", async () => {
+  account = [HILL];
+  refuse = true;
+  const m = await openEdit(editorLib, "Hill Repeats");
+  confirmWith(true);
+  await m.click("Delete");
+  expect(m.nameValue()).toBe("Hill Repeats");
+  expect(m.text()).toContain('Could not delete "Hill Repeats"');
+  expect(m.text()).toContain("Not yours.");
 });
 
 it("1368-S1 offline the delete control needs a connection and removes nothing", async () => {

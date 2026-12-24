@@ -16,6 +16,7 @@ import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import {
   mergeWorkouts,
   NEEDS_CONNECTION_TO_DELETE,
+  WORKOUT_NOT_DELETED,
   WORKOUT_NOT_SAVED,
 } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
@@ -197,18 +198,31 @@ export function WorkoutLibrary({
     if (copy && !onDevice) void send(copy, done);
   };
 
+  const [deleteRetry, setDeleteRetry] = useState<(() => void) | null>(null);
   const remove = async () => {
     if (
       !saved ||
       !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))
     )
       return;
+    await removeConfirmed(saved);
+  };
+  const removeConfirmed = async (saved: StoredWorkout) => {
+    setDeleteRetry(null);
     if (onDeleteAccount) {
       try {
         await onDeleteAccount(saved.id);
-      } catch {
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : WORKOUT_NOT_DELETED;
+        const plain = reason === WORKOUT_NOT_DELETED;
         setNotice(null);
-        setErrors([{ line: 0, message: `Could not delete "${saved.name}"` }]);
+        setErrors([
+          {
+            line: 0,
+            message: `Could not delete "${saved.name}"${plain ? "" : ` ${reason}`}`,
+          },
+        ]);
+        if (plain) setDeleteRetry(() => () => void removeConfirmed(saved));
         return;
       }
       setRemovedIds((s) => new Set(s).add(saved.id));
@@ -373,6 +387,9 @@ export function WorkoutLibrary({
           </small>
           {retry && notice === WORKOUT_NOT_SAVED ? (
             <Button onClick={retry}>Try again</Button>
+          ) : null}
+          {deleteRetry && errors.length > 0 ? (
+            <Button onClick={deleteRetry}>Try again</Button>
           ) : null}
         </Card>
         {errors.length > 0 ? (
