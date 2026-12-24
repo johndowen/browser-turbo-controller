@@ -1,5 +1,3 @@
-import { backoffMs } from "./backoff.js";
-
 export interface Kind<T> {
   readonly name: string;
   readonly keyOf: (record: T) => string;
@@ -30,11 +28,9 @@ export class ServerRefusedError extends Error {
 export class ServerNotFoundError extends Error {}
 export type SyncStatus =
   | { readonly state: "idle" | "syncing" | "signedOut" }
-  | { readonly state: "waiting"; readonly nextTryAt: number }
   | { readonly state: "failed"; readonly reason: string };
 export interface EngineOptions {
   readonly clock?: () => number;
-  readonly scheduler?: (ms: number, run: () => void) => void;
 }
 export interface OutboxDelete {
   readonly id: string;
@@ -107,7 +103,6 @@ export const createDataEngine = <T>(
   const outboxKey = `${kind.name}.outbox`;
   const outbox = () => store.outbox.load(outboxKey);
   const now = () => options.clock?.() ?? 0;
-  let outboxWait: number | undefined;
   const flush = async (): Promise<void> => {
     if (!server?.delete) return;
     const waiting = [...(await outbox())];
@@ -118,13 +113,8 @@ export const createDataEngine = <T>(
         await server.delete(kind.name, entry.id);
       } catch (e) {
         if (e instanceof ServerNotFoundError) continue;
-        const failures = entry.failures + 1;
-        rest.push({ id: entry.id, failures, lastTriedAt: now() });
+        rest.push(entry);
         failure = { error: e };
-        outboxWait = backoffMs(failures);
-        options.scheduler?.(outboxWait, () => {
-          flush().catch(() => undefined);
-        });
       }
     }
     await store.outbox.save(outboxKey, rest);
@@ -160,7 +150,6 @@ export const createDataEngine = <T>(
   };
   let deletedDuringSync = new Set<string>();
   let current: SyncStatus = { state: "idle" };
-  let syncFailures = 0;
   const attempt = async (): Promise<void> => {
     if (!server) return;
     timing = [];
@@ -225,27 +214,18 @@ export const createDataEngine = <T>(
   const run = async (): Promise<void> => {
     if (!server) return;
     current = { state: "syncing" };
-    outboxWait = undefined;
     try {
       if (server.signedIn && !(await server.signedIn())) {
         current = { state: "signedOut" };
         return;
       }
       await attempt();
-      syncFailures = 0;
       current = { state: "idle" };
     } catch (e) {
-      if (e instanceof ServerRefusedError) {
-        current = { state: "failed", reason: e.reason };
-      } else {
-        syncFailures += 1;
-        const wait = outboxWait ?? backoffMs(syncFailures);
-        current = { state: "waiting", nextTryAt: now() + wait };
-        if (outboxWait === undefined)
-          options.scheduler?.(wait, () => {
-            run().catch(() => undefined);
-          });
-      }
+      current = {
+        state: "failed",
+        reason: e instanceof ServerRefusedError ? e.reason : String(e),
+      };
       throw e;
     }
   };

@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { backoffMs } from "./settingsSync.js";
 
 const engine = await import("./dataEngine.js").catch(() => undefined);
 
@@ -38,16 +37,12 @@ const setup = async (down: { value: boolean }) => {
   const e = need();
   const server = fakeServer([], down);
   const store = e.memoryDeviceStore<Note>();
-  const waits: number[] = [];
   const notes = e.createDataEngine<Note>(noteKind, store, server, {
     clock: () => 1000,
-    scheduler: (ms: number) => {
-      waits.push(ms);
-    },
   });
   await notes.save({ id: "a", text: "hi" });
   await notes.sync();
-  return { notes, server, store, waits };
+  return { notes, server, store };
 };
 
 it("931-S1 removes an unreachable-server delete from the list and queues it in the outbox", async () => {
@@ -72,32 +67,44 @@ it("931-S2 sends the waiting delete on sync, empties the outbox and keeps the no
   expect(await notes.list()).toEqual([]);
 });
 
-it("931-S3 waits backoffMs of the failure count before the next try", async () => {
-  const down = { value: false };
-  const { notes, waits } = await setup(down);
-  down.value = true;
-  await notes.delete("a");
-  await notes.sync().catch(() => undefined);
-  expect(waits).toEqual([backoffMs(1), backoffMs(2)]);
-});
-
-it("931-S2 retries the waiting delete when the scheduler runs the retry", async () => {
+it("1877-S1 a delete is asked once per call and the entry keeps its count", async () => {
   const e = need();
-  const down = { value: true };
-  const server = fakeServer([], down);
-  const runs: (() => void)[] = [];
+  const asked: string[] = [];
+  const deleted: string[] = [];
+  const server = {
+    pull: async (): Promise<Note[]> => [],
+    push: async () => undefined,
+    delete: async (_k: string, id: string) => {
+      asked.push(id);
+      if (id === "a") throw new Error("down");
+      deleted.push(id);
+    },
+  };
   const store = e.memoryDeviceStore<Note>();
   const notes = e.createDataEngine<Note>(noteKind, store, server, {
-    scheduler: (_ms: number, run: () => void) => {
-      runs.push(run);
-    },
+    clock: () => 1000,
   });
-  await notes.save({ id: "a", text: "hi" });
   await notes.delete("a");
-  runs[0]?.();
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-  down.value = false;
-  runs[1]?.();
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-  expect(server.deleted).toEqual(["a"]);
+  await notes.delete("b");
+  await notes.sync().then(
+    () => {
+      throw new Error("sync should reject");
+    },
+    () => undefined,
+  );
+  expect(deleted).toEqual(["b"]);
+  expect(asked.filter((id) => id === "a")).toHaveLength(3);
+  expect(await store.outbox.load("note.outbox")).toEqual([
+    { id: "a", failures: 0, lastTriedAt: 1000 },
+  ]);
+});
+
+it("1877-S3 the data engine holds no try count or wait of its own", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("./dataEngine.ts", import.meta.url), "utf8");
+  for (const word of ["backoffMs", "scheduler", "syncFailures", "failures + 1"])
+    expect(src).not.toContain(word);
+  expect(() =>
+    readFileSync(new URL("./backoff.ts", import.meta.url), "utf8"),
+  ).toThrow();
 });

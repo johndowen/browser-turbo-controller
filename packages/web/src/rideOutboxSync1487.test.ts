@@ -150,3 +150,43 @@ it("1870-S3 a Ride the account keeps refusing is tried 3 times with backoff, the
   expect(waits).toEqual([5000, 10000]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([entry("bad")]);
 });
+
+it("1877-S2 a deletion the account refuses is tried once per call and 3 times per sync go, with backoff", async () => {
+  const deletes: string[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if (init?.method === "DELETE") {
+      const id = String(_url).split("id=").pop() ?? "";
+      deletes.push(decodeURIComponent(id));
+      return new Response("{}", { status: id === "bad" ? 500 : 200 });
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const device = memoryDeviceStore<RideUpload>();
+  const waits: number[] = [];
+  const sync = startRidesSync({
+    store: memoryRideFileStore(),
+    device,
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+    wait: async (ms) => {
+      waits.push(ms);
+    },
+  });
+  await settle();
+  await sync.delete("bad");
+  await sync.delete("ok");
+  expect(deletes).toEqual(["bad", "bad", "ok"]);
+  deletes.length = 0;
+  waits.length = 0;
+  sync.trigger();
+  await settle();
+  expect(deletes).toEqual(["bad", "bad", "bad"]);
+  expect(waits).toEqual([5000, 10000]);
+  expect(await device.outbox.load("rides.outbox")).toEqual([
+    { id: "bad", failures: 0, lastTriedAt: 0 },
+  ]);
+});
