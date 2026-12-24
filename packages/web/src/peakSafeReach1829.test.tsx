@@ -43,6 +43,7 @@ const html = (
   extra: {
     onPeakOfferDecline?: () => Promise<void>;
     peakOfferDeclined?: boolean;
+    library?: Library;
   } = {},
 ) =>
   renderToStaticMarkup(
@@ -109,4 +110,13 @@ it("1831-S2 with an FTP target active the line says it fills the days", () => {
     '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3. Your FTP target fills the coming days.</p>',
   );
   expect(h).not.toContain("Not now");
+});
+
+it("1832-S2 the shortfall line offers Plan the rides before Not now only with an FTP", async () => {
+  const ftpLibrary = await Library.open(memoryLibraryStore(), () => "id");
+  await ftpLibrary.setFtp(250);
+  expect(html(peak(60), { ...decline, library: ftpLibrary })).toContain(
+    '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3. <button aria-busy="false" type="button" class="btn btn--compact">Plan the rides</button> <button type="button" class="btn btn--compact">Not now</button></p>',
+  );
+  expect(html(peak(60), decline)).not.toContain("Plan the rides");
 });

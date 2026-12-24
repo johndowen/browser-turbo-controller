@@ -408,23 +408,18 @@ describe("1557 the forecast counts today's unridden plan once", () => {
 });
 
 describe("1824-S3 the Calendar says when the Planned Workouts fall short of the peak", () => {
-  const html = (
-    seasonPlan: SeasonPlan | null,
-    lib: Library = library,
-    extra: object = {},
-  ) =>
+  const html = (seasonPlan: SeasonPlan | null) =>
     renderToStaticMarkup(
       <CalendarView
         waiting={waitingRidesFrom(memoryRideFileStore())}
         commands={rideCommandsFrom(memoryRideFileStore())}
-        library={lib}
+        library={library}
         refreshKey={0}
         startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
         onOpenSettings={() => undefined}
         onStartRide={() => undefined}
         narrow={false}
         today={TODAY}
-        {...extra}
         accountRange={{
           rides: [ride("a", 8)],
           plans: [
@@ -457,17 +452,5 @@ describe("1824-S3 the Calendar says when the Planned Workouts fall short of the 
       html(null),
     ])
       expect(other).not.toContain("calendar-peak-reach");
-  });
-  it("1832-S2 the shortfall line offers Plan the rides before Not now only with an FTP", async () => {
-    const ftpLibrary = await Library.open(memoryLibraryStore(), () => "id");
-    await ftpLibrary.setFtp(250);
-    expect(
-      html(peak({ targetFitness: 60 }), ftpLibrary, {
-        onPeakOfferDecline: async () => undefined,
-      }),
-    ).toContain(
-      '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3. <button aria-busy="false" type="button" class="btn btn--compact">Plan the rides</button> <button type="button" class="btn btn--compact">Not now</button></p>',
-    );
-    expect(html(peak({ targetFitness: 60 }))).not.toContain("Plan the rides");
   });
 });
