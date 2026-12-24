@@ -70,6 +70,7 @@ export function CalendarView({
   startInList,
   justFinishedId,
   onOpenSettings,
+  onOpenConnections,
   onStartRide,
   onRidePlan,
   narrow: narrowProp,
@@ -104,6 +105,7 @@ export function CalendarView({
   startInList?: boolean | undefined;
   justFinishedId?: string | undefined;
   onOpenSettings: () => void;
+  onOpenConnections?: (() => void) | undefined;
   onStartRide: () => void;
   onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
   narrow?: boolean | undefined;
@@ -527,7 +529,10 @@ export function CalendarView({
                             </div>
                             <DayMenu
                               label={dayLabel(d.date)}
+                              date={d.date}
                               canPlan={canPlanDay(d, today)}
+                              canSync={d.date <= today}
+                              onOpenConnections={onOpenConnections}
                               onPlan={() => {
                                 setPlanDate(d.date);
                                 setPlanKey((k) => k + 1);

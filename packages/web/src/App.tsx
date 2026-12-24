@@ -801,6 +801,10 @@ export function App() {
                     startInList={opensCalendarInList(location.state)}
                     justFinishedId={justFinishedId(location.state)}
                     onOpenSettings={() => setScreen("settings")}
+                    onOpenConnections={() => {
+                      setOpenConnections(true);
+                      setScreen("settings");
+                    }}
                     onStartRide={showWorkouts}
                     onRidePlan={(plan) =>
                       setRiding({

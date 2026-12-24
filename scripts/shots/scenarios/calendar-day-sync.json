@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "click": "Calendar" },
+    { "click": { "css": ".day-menu summary" } },
+    { "shot": "calendar-day-sync" }
+  ]
+}

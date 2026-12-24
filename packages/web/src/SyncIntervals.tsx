@@ -56,7 +56,7 @@ const endText = (r: Extract<SyncResult, { ok: true }>) => {
     : "Sync complete.";
 };
 
-function NoFtpDialog({
+export function NoFtpDialog({
   onConfirm,
   onSetFtp,
   onCancel,
