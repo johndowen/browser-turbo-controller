@@ -204,3 +204,89 @@ it("1157-S1 signing in on the Settings screen shows the account's FTP at once", 
   });
   expect(inputValues(host)).not.toContain("200");
 });
+
+const reactProps = (n: FakeNode): Record<string, unknown> | undefined => {
+  const k = Object.keys(n).find((x) => x.startsWith("__reactProps"));
+  const v: unknown = k ? Reflect.get(n, k) : undefined;
+  return typeof v === "object" && v !== null
+    ? Object.fromEntries(Object.entries(v))
+    : undefined;
+};
+
+it("1932-S4 two quick FTP changes send one PUT while the first is open", async () => {
+  installDom();
+  const auth: AuthClient = {
+    user: () => ({ id: "u", name: null, email: "a@b.c" }),
+    signInWithGoogle: async () => {},
+    sendEmailCode: async () => {},
+    verifyEmailCode: async () => {},
+    signOut: async () => {},
+    token: async () => "tok",
+  };
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  await library.setFtp(200);
+  const client = new QueryClient();
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
+  const puts: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)));
+      return new Promise<Response>(() => {});
+    }
+    return new Response(
+      JSON.stringify({
+        settings: [
+          { key: "ftp", value: 287, at: 1 },
+          { key: "wPrime", value: 20, at: 1 },
+          { key: "thresholdHeartRate", value: 170, at: 1 },
+          { key: "riderWeight", value: 70, at: 1 },
+          { key: "birthYear", value: 1980, at: 1 },
+        ],
+      }),
+    );
+  };
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <AccountSettings
+          library={library}
+          commands={null}
+          onChange={() => {}}
+          onBack={() => {}}
+          onRunSetup={() => {}}
+          onDataChanged={() => {}}
+          loadAccount={async () => auth}
+        />
+      </QueryClientProvider>,
+    );
+  });
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(inputValues(host)).toContain("287");
+  });
+  const box = () =>
+    host.find(
+      (n) =>
+        n.nodeName === "input" &&
+        String(Reflect.get(n, "value") ?? n.attrs.value) ===
+          (puts.length ? "290" : "287"),
+    );
+  const first = box();
+  const change = (v: string) => {
+    const onChange = reactProps(first ?? host)?.onChange;
+    if (typeof onChange !== "function") throw new Error("no onChange");
+    return act(async () => {
+      onChange({ target: { value: v } });
+    });
+  };
+  await change("290");
+  await act(async () => {});
+  await change("295");
+  await act(async () => {});
+  expect(puts).toEqual([
+    { settings: [{ key: "ftp", value: 290, at: expect.any(Number) }] },
+  ]);
+});

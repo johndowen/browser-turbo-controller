@@ -1,21 +1,26 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import type { SettingKey } from "@turbo/core";
+import type { SettingKey, SettingValues } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
+  useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { refreshAnswers } from "./accountAnswers.js";
 import { useAccountFitness } from "./accountFitness.js";
 import {
   NEEDS_CONNECTION,
   SETTING_NOT_SAVED,
   SETTINGS_KEY,
+  saveSettingsTogether,
   useAccountSettings,
   useSaveSetting,
 } from "./accountSettings.js";
 import { accountEnabled, loadAuth } from "./auth.js";
 import { SettingsScreen } from "./SettingsScreen.js";
+import { type SettingsSaverView, settingsSaver } from "./settingsSaver.js";
 import {
   getConnectionSaveFailure,
   subscribeConnectionSaveFailure,
@@ -45,7 +50,7 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
       window.removeEventListener("focus", check);
     };
   }, [loadAccount]);
-  const values = useAccountSettings(token);
+  const accountValues = useAccountSettings(token);
   const days = useAccountFitness(token);
   const client = useQueryClient();
   const syncedAt = useSyncExternalStore(
@@ -60,6 +65,38 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
     )
       void client.resetQueries({ queryKey: SETTINGS_KEY });
   }, [syncedAt, client]);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  const [view, setView] = useState<SettingsSaverView>({
+    saving: false,
+    failure: null,
+    unsaved: [],
+  });
+  const saverRef = useRef<ReturnType<typeof settingsSaver> | null>(null);
+  if (saverRef.current === null)
+    saverRef.current = settingsSaver(
+      async (changes) => {
+        const t = await tokenRef.current?.();
+        if (!t) throw new Error("Sign in required.");
+        return saveSettingsTogether(fetch, t, changes);
+      },
+      (next, saved) => {
+        setView(next);
+        if (saved === null) return;
+        client.setQueryData<SettingValues>(SETTINGS_KEY, (old) => ({
+          ...old,
+          ...saved,
+        }));
+        if ("startingForm" in saved) refreshAnswers(client);
+      },
+    );
+  const saver = saverRef.current;
+  const values = useMemo(() => {
+    if (accountValues === undefined) return undefined;
+    const laid: SettingValues = { ...accountValues };
+    for (const c of view.unsaved) laid[c.key] = c.value;
+    return laid;
+  }, [accountValues, view.unsaved]);
   const save = useSaveSetting(token, pauseFor);
   const [saveFailure, setSaveFailure] = useState<{
     message: string;
@@ -92,8 +129,13 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
       account={{
         values,
         saveNote: values !== undefined && !online ? NEEDS_CONNECTION : null,
-        saveFailure: saveFailure ?? connectionFailure,
-        onSave: saveKey,
+        unsaved: view.unsaved.map((c) => c.key),
+        saveFailure:
+          view.failure === null
+            ? (saveFailure ?? connectionFailure)
+            : { message: view.failure, retry: saver.retry },
+        onSave: (key, value) => saver.save([{ key, value }], Date.now()),
+        onSaveAll: (changes) => saver.save(changes, Date.now()),
         onSaveAsync: async (key, value) => {
           try {
             await save.mutateAsync({ key, value });
