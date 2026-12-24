@@ -162,7 +162,7 @@ jobs:
         with:
           node-version: ${{ steps.config.outputs.nodeVersion }}
           cache: ${{ steps.config.outputs.cache }}
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: vercel-output
           path: packages/server/.vercel/output
@@ -249,7 +249,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: cloudflare-output
           path: .
