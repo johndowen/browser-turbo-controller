@@ -331,7 +331,6 @@ export function startRidesSync(
       ]),
     );
   };
-  let failures = 0;
   const run = async (): Promise<boolean> => {
     try {
       const viewIds = await view.ids();
@@ -361,11 +360,9 @@ export function startRidesSync(
       }
       const waiting = await outbox.drain();
       await rides.sync();
-      failures = waiting > 0 ? failures + 1 : 0;
       await notifyHeld();
       return waiting === 0;
     } catch {
-      failures++;
       return false;
     }
   };
@@ -377,9 +374,6 @@ export function startRidesSync(
         if (owner !== null && owner !== userId) return false;
         current = server;
         return run();
-      },
-      get retryInMs() {
-        return Math.min(2 ** failures * 1000, 60_000);
       },
     },
     server: (token, fetcher) => httpRecordsClient(token, fetcher),

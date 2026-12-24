@@ -67,7 +67,6 @@ const start = (
     {
       kind: "plans",
       sync: {
-        retryInMs: 1000,
         async sync(_user: string, server: () => Promise<Response>) {
           const r = await server();
           return r.ok;
@@ -127,7 +126,7 @@ it("1130-S3 each request carries the current token and a 401 on a fresh token as
   );
 });
 
-const LONG = 5000;
+const LONG = 4000;
 const backoffWorld = (answers: Response[]) => {
   const queue = [...answers];
   let requests = 0;
@@ -157,38 +156,30 @@ const busy = () =>
     status: 503,
   });
 
-it("1130-S4 503 and 429 double the wait from 30 seconds to 30 minutes, storage-unavailable is said plainly, and Sync tries at once", async () => {
+it("1130-S4 a failing sync is tried 3 times in one go, 5 s then 10 s apart, storage-unavailable is said plainly, and Sync starts a new go at once", async () => {
   const w = backoffWorld([
-    ...Array.from({ length: 8 }, busy),
+    busy(),
+    busy(),
+    busy(),
     new Response("{}", { status: 429 }),
   ]);
-  const seen: number[] = [];
-  for (let i = 0; i < 9; i++) {
-    await until(() => w.waits.length > i);
-    seen.push(w.waits[i]?.ms ?? -1);
-    if (i === 0)
-      expect(getSyncStatuses().plans.error).toBe(
-        "Your account storage is unavailable. New Rides stay on this device and will upload later.",
-      );
-    w.waits[i]?.run();
-  }
-  expect(seen).toEqual([
-    30_000, 60_000, 120_000, 240_000, 480_000, 960_000, 1_800_000, 1_800_000,
-    1_800_000,
-  ]);
-  await until(() => getSyncStatuses().plans.phase === "synced");
-  expect(getSyncStatuses().plans.phase).toBe("synced");
+  await until(() => w.waits.length >= 1);
+  expect(getSyncStatuses().plans.error).toBe(
+    "Your account storage is unavailable. New Rides stay on this device and will upload later.",
+  );
+  w.waits[0]?.run();
+  await until(() => w.waits.length >= 2);
+  w.waits[1]?.run();
+  await until(() => getSyncStatuses().plans.phase === "failed");
+  await flush();
+  expect(w.waits.map((x) => x.ms)).toEqual([5_000, 10_000]);
+  expect(w.requests()).toBe(3);
+  expect(getSyncStatuses().plans.phase).toBe("failed");
 
-  vi.restoreAllMocks();
-  const p = backoffWorld([busy(), busy(), busy()]);
-  await until(() => p.waits.length >= 1);
-  p.waits[0]?.run();
-  await until(() => p.waits.length >= 2);
-  const before = p.requests();
   syncNow();
-  await until(() => p.waits.length >= 3);
-  expect(p.requests()).toBe(before + 1);
-  expect(p.waits[2]?.ms).toBe(120_000);
+  await until(() => w.waits.length >= 3);
+  expect(w.requests()).toBe(4);
+  expect(w.waits[2]?.ms).toBe(5_000);
 });
 
 it("1130-S5 focus and visibility within 5 minutes are skipped, and load, a change, Sync and online sync at once", async () => {
