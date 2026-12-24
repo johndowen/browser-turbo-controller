@@ -284,6 +284,10 @@ export async function fakeAccount(
     const request = route.request();
     if (request.method() === "PUT") {
       const change = JSON.parse(request.postData() ?? "{}");
+      if (Array.isArray(change.settings)) {
+        for (const c of change.settings) saved.set(c.key, c.value);
+        return route.fulfill({ json: { settings: change.settings } });
+      }
       saved.set(change.key, change.value);
       return route.fulfill({ json: {} });
     }

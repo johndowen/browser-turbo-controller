@@ -53,7 +53,10 @@ export async function fetchAccountSettings(
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
-  const body: unknown = await response.json();
+  return readSettings(await response.json());
+}
+
+function readSettings(body: unknown): SettingValues {
   const list =
     typeof body === "object" && body !== null && "settings" in body
       ? body.settings
@@ -114,6 +117,50 @@ export async function cachedSettings(dbName: string): Promise<SettingValues> {
 export interface SettingSave {
   readonly key: SettingKey;
   readonly value: unknown;
+}
+
+export interface SettingChange extends SettingSave {
+  readonly at: number;
+}
+
+export async function saveSettingsTogether(
+  fetcher: typeof fetch,
+  token: string,
+  changes: readonly SettingChange[],
+): Promise<SettingValues> {
+  if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
+  let response: Response;
+  try {
+    response = await fetcher(ENDPOINT, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ settings: changes }),
+    });
+  } catch {
+    throw new Error(SETTING_NOT_SAVED);
+  }
+  if (response.ok) {
+    try {
+      return readSettings(await response.json());
+    } catch {
+      throw new Error(SETTING_NOT_SAVED);
+    }
+  }
+  if (response.status < 500 && response.status !== 429) {
+    const body: unknown = await response.json().catch(() => null);
+    throw new Error(
+      typeof body === "object" &&
+        body !== null &&
+        "error" in body &&
+        typeof body.error === "string"
+        ? body.error
+        : SETTING_REFUSED,
+    );
+  }
+  throw new Error(SETTING_NOT_SAVED);
 }
 
 function refreshStartingForm(client: QueryClient): void {

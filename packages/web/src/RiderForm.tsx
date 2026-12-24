@@ -18,7 +18,7 @@ import {
   validateRider,
 } from "@turbo/core";
 import { useRef, useState } from "react";
-import { riderSettings } from "./accountSettings.js";
+import { riderSettings, type SettingSave } from "./accountSettings.js";
 import { Button } from "./components.js";
 
 export interface AccountRider {
@@ -32,6 +32,8 @@ export interface AccountRider {
   readonly onSaveAsync?:
     | ((key: SettingKey, value: unknown) => Promise<void>)
     | undefined;
+  readonly onSaveAll?: ((changes: readonly SettingSave[]) => void) | undefined;
+  readonly unsaved?: readonly SettingKey[] | undefined;
 }
 
 const isSettingKey = (k: string): k is SettingKey =>
