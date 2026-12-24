@@ -22,6 +22,17 @@ const unauthorized = (origin: string) =>
     },
   });
 
+const parseMessage = async (
+  request: Request,
+): Promise<{ id?: unknown; method?: unknown } | null> => {
+  try {
+    const parsed: unknown = JSON.parse(await request.text());
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 export const handleMcp = async (
   request: Request,
   deps: McpDeps,
@@ -34,16 +45,13 @@ export const handleMcp = async (
   if (!identity) return unauthorized(origin);
   if (request.method !== "POST")
     return new Response(null, { status: 405, headers: { allow: "POST" } });
-  let message: { id?: unknown; method?: unknown };
-  try {
-    message = JSON.parse(await request.text());
-  } catch {
+  const message = await parseMessage(request);
+  if (!message)
     return reply(400, {
       jsonrpc: "2.0",
       id: null,
       error: { code: -32700, message: "Parse error" },
     });
-  }
   if (message.id === undefined) return new Response(null, { status: 202 });
   const answer = (result: unknown) =>
     reply(200, { jsonrpc: "2.0", id: message.id, result });
