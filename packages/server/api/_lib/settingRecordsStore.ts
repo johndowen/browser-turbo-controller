@@ -44,8 +44,13 @@ export const settingRecordsStore = (query: QueryFn): SettingRecordsDb => {
     async putAll(userId, rows) {
       if (rows.length === 0) return;
       await setup();
+      const newestByKey = new Map<string, (typeof rows)[number]>();
+      for (const row of rows) {
+        const seen = newestByKey.get(row.key);
+        if (!seen || row.at >= seen.at) newestByKey.set(row.key, row);
+      }
       const params: unknown[] = [userId];
-      const values = rows.map((row) => {
+      const values = [...newestByKey.values()].map((row) => {
         params.push(row.key, row.value, row.at);
         const n = params.length;
         return `($1, $${n - 2}, $${n - 1}, $${n})`;
