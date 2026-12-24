@@ -1,4 +1,4 @@
-import type { OutboxDelete } from "@turbo/core";
+import { type OutboxDelete, type SaveAnswer, saveWithTries } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import {
   plainError,
@@ -15,6 +15,7 @@ export interface RunnerOptions {
   enabled?: () => boolean;
   signInWaitMs?: (attempt: number) => number;
   timeoutMs?: number;
+  wait?: (ms: number) => Promise<void>;
 }
 const SIGN_IN_CHECKS = 3;
 const defaultSignInWait = (attempt: number) =>
@@ -47,7 +48,6 @@ export function runner<S>(
     kind: SyncKind;
     sync: {
       sync(userId: string, server: S): Promise<boolean>;
-      readonly retryInMs: number;
     };
     server: (token: string, fetcher: typeof fetch) => S;
     snapshot?: () => Promise<string>;
@@ -62,7 +62,6 @@ export function runner<S>(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
   let lastFailure: unknown = null;
-  let busyFailures = 0;
   let current: AuthClient | null = null;
   let runUser: string | null = null;
   let lastSyncedAt: number | null = null;
@@ -130,34 +129,21 @@ export function runner<S>(
   const retry = (ms: number) => {
     timer = setTimeout(attempt, ms);
   };
-  const retryAfterFailure = (normalMs: number) => {
-    const text = lastFailure instanceof Error ? lastFailure.message : "";
-    if (/\b(503|429)\b/.test(text)) {
-      retry(Math.min(30_000 * 2 ** busyFailures, 1_800_000));
-      busyFailures++;
-    } else {
-      busyFailures = 0;
-      retry(normalMs);
-    }
-  };
-  const run = async () => {
+  const wait =
+    options.wait ??
+    ((ms: number) =>
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms);
+      }));
+  const once = async (
+    client: AuthClient,
+    userId: string,
+  ): Promise<SaveAnswer<true>> => {
     try {
-      const client = await auth;
-      const userId = client?.user()?.id;
-      const token = userId ? await client?.token() : null;
-      if (!userId || !token) {
-        if (!client) auth = null;
-        if (waits < SIGN_IN_CHECKS - 1) retry(signInWait(waits++));
-        else
-          setSyncStatus(parts.kind, {
-            phase: "never",
-            error: "You are not signed in on this device.",
-          });
-        return;
-      }
-      waits = 0;
+      const token = await client.token();
+      if (!token) return { kind: "failed" };
       lastFailure = null;
-      current = client ?? null;
+      current = client;
       runUser = userId;
       setSyncStatus(parts.kind, { phase: "syncing" });
       const before = parts.snapshot ? await parts.snapshot() : null;
@@ -165,7 +151,6 @@ export function runner<S>(
       if (parts.snapshot && (await parts.snapshot()) !== before)
         options.onApplied();
       if (ok) {
-        busyFailures = 0;
         const syncedAt = now();
         lastSyncedAt = syncedAt;
         setSyncStatus(parts.kind, {
@@ -173,15 +158,15 @@ export function runner<S>(
           lastSyncedAt: syncedAt,
           error: null,
         });
-      } else {
-        setSyncStatus(parts.kind, {
-          phase: "failed",
-          error: lastFailure
-            ? plainError(lastFailure)
-            : "Some changes could not be sent yet. Trying again.",
-        });
-        retryAfterFailure(parts.sync.retryInMs);
+        return { kind: "saved", value: true };
       }
+      setSyncStatus(parts.kind, {
+        phase: "failed",
+        error: lastFailure
+          ? plainError(lastFailure)
+          : "Some changes could not be sent yet. Trying again.",
+      });
+      return { kind: "failed" };
     } catch (e) {
       setSyncStatus(parts.kind, {
         phase: "failed",
@@ -192,11 +177,37 @@ export function runner<S>(
             : e,
         ),
       });
-      retryAfterFailure(parts.sync.retryInMs);
+      return { kind: "failed" };
     }
   };
+  const run = async () => {
+    let client: AuthClient | null | undefined;
+    let userId: string | undefined;
+    try {
+      client = await auth;
+      userId = client?.user()?.id;
+      const token = userId ? await client?.token() : null;
+      if (!client || !userId || !token) {
+        if (!client) auth = null;
+        if (waits < SIGN_IN_CHECKS - 1) retry(signInWait(waits++));
+        else
+          setSyncStatus(parts.kind, {
+            phase: "never",
+            error: "You are not signed in on this device.",
+          });
+        return;
+      }
+    } catch (e) {
+      setSyncStatus(parts.kind, { phase: "failed", error: plainError(e) });
+      return;
+    }
+    waits = 0;
+    const signedIn = client;
+    const id = userId;
+    await saveWithTries(() => once(signedIn, id), { wait });
+  };
   const regain = () => {
-    if (document.visibilityState === "visible" && busyFailures === 0) trigger();
+    if (document.visibilityState === "visible") trigger();
   };
   const regainFocus = () => {
     if (lastSyncedAt !== null && now() - lastSyncedAt < FOCUS_SYNC_MIN_GAP_MS)

@@ -139,7 +139,6 @@ export function startConnectionSync(
   const now = options.now ?? Date.now;
   const raw = options.store;
   let fetcher: typeof fetch | null = null;
-  let failures = 0;
   const put = async (key: string, value: unknown): Promise<void> => {
     if (!fetcher) return;
     await fetcher(ENDPOINT, {
@@ -155,15 +154,10 @@ export function startConnectionSync(
         fetcher = server;
         try {
           if (await pullConnections(server, raw)) await options.onApplied();
-          failures = 0;
           return true;
         } catch {
-          failures++;
           return false;
         }
-      },
-      get retryInMs() {
-        return Math.min(2 ** failures * 1000, 60_000);
       },
     },
     server: (token, f) => (input, init) =>

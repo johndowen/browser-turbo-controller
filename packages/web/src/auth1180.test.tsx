@@ -252,7 +252,7 @@ describe("1180 one shared sign-in client", () => {
       { onApplied: () => {}, enabled: () => true },
       {
         kind: "settings",
-        sync: { sync: async () => true, retryInMs: 1 },
+        sync: { sync: async () => true },
         server: () => ({}),
       },
     );
