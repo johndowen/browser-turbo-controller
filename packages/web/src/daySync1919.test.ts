@@ -186,6 +186,7 @@ describe("1919", () => {
       },
     };
     const options = { services: [service], devices };
+    expect(daySync).toBeDefined();
     const first = daySync?.syncDay("2026-12-23", context, options);
     await askedP;
     expect(count).toBe(1);
