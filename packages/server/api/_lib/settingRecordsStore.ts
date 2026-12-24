@@ -41,5 +41,23 @@ export const settingRecordsStore = (query: QueryFn): SettingRecordsDb => {
         [userId, row.key, row.value, row.at],
       );
     },
+    async putAll(userId, rows) {
+      if (rows.length === 0) return;
+      await setup();
+      const params: unknown[] = [userId];
+      const values = rows.map((row) => {
+        params.push(row.key, row.value, row.at);
+        const n = params.length;
+        return `($1, $${n - 2}, $${n - 1}, $${n})`;
+      });
+      await query(
+        `insert into rider_setting_records (user_id, key, body, at)
+        values ${values.join(", ")}
+        on conflict (user_id, key) do update
+          set body = excluded.body, at = excluded.at
+          where excluded.at >= rider_setting_records.at`,
+        params,
+      );
+    },
   };
 };
