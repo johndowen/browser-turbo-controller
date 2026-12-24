@@ -54,7 +54,8 @@ const setup = (
     },
     db: mod?.memoryRideDebriefDb() ?? {
       get: async () => null,
-      put: async () => {},
+      claim: async () => true,
+      finish: async () => {},
     },
     write:
       mode === "none"

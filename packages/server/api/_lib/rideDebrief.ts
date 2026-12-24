@@ -28,17 +28,48 @@ export interface StoredDebrief {
 }
 export interface RideDebriefDb {
   get(userId: string, rideId: string): Promise<StoredDebrief | null>;
-  put(userId: string, rideId: string, row: StoredDebrief): Promise<void>;
+  claim(
+    userId: string,
+    rideId: string,
+    attempts: number,
+    now: number,
+  ): Promise<boolean>;
+  finish(
+    userId: string,
+    rideId: string,
+    claimedAt: number,
+    debrief: Debrief | null,
+  ): Promise<void>;
 }
+
+export const DEBRIEF_LEASE_MS = 30_000;
 
 export const memoryRideDebriefDb = (): RideDebriefDb => {
   const rows = new Map<string, StoredDebrief>();
+  const leases = new Map<string, number>();
   return {
     async get(userId, rideId) {
       return rows.get(`${userId}\n${rideId}`) ?? null;
     },
-    async put(userId, rideId, row) {
-      rows.set(`${userId}\n${rideId}`, row);
+    async claim(userId, rideId, attempts, now) {
+      const key = `${userId}\n${rideId}`;
+      const row = rows.get(key);
+      const lease = leases.get(key);
+      if (row?.debrief) return false;
+      if (lease !== undefined && now - lease < DEBRIEF_LEASE_MS) return false;
+      rows.set(key, {
+        debrief: null,
+        attempts: (row?.attempts ?? attempts) + 1,
+      });
+      leases.set(key, now);
+      return true;
+    },
+    async finish(userId, rideId, claimedAt, debrief) {
+      const key = `${userId}\n${rideId}`;
+      if (leases.get(key) !== claimedAt) return;
+      const row = rows.get(key);
+      if (row) rows.set(key, { debrief, attempts: row.attempts });
+      leases.delete(key);
     },
   };
 };
@@ -150,7 +181,12 @@ interface Reply {
 }
 
 export async function handleRideDebrief(
-  req: { method: string; authorization: string | undefined; body: unknown },
+  req: {
+    method: string;
+    authorization: string | undefined;
+    body: unknown;
+    now?: number;
+  },
   deps: {
     auth: Auth;
     rides: Pick<RideRecordsDb, "getRecord">;
@@ -196,6 +232,12 @@ export async function handleRideDebrief(
     if (!triesLeft(attempts)) return { status: 200, body: { debrief: null } };
     if (!deps.write)
       return { status: 503, body: { error: "The debrief is unavailable." } };
+    const now = req.now ?? Date.now();
+    if (!(await deps.db.claim(userId, rideId, attempts, now)))
+      return {
+        status: 409,
+        body: { error: "The debrief is being written." },
+      };
     let debrief: Debrief | null = null;
     try {
       const known = new Set(
@@ -205,7 +247,7 @@ export async function handleRideDebrief(
     } catch {
       debrief = null;
     }
-    await deps.db.put(userId, rideId, { debrief, attempts: attempts + 1 });
+    await deps.db.finish(userId, rideId, now, debrief);
     return { status: 200, body: { debrief } };
   } catch {
     return { status: 503, body: { error: "The database is unavailable." } };

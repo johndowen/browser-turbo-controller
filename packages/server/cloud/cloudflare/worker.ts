@@ -18,6 +18,10 @@ import {
   neonWorkoutRecordsDb,
 } from "../../api/_lib/db.js";
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
+import {
+  type DebriefAi,
+  workersAiDebriefWriter,
+} from "../../api/_lib/debriefModel.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
 import { handleRideDebrief } from "../../api/_lib/rideDebrief.js";
@@ -34,6 +38,7 @@ type Env = {
   CLERK_SECRET_KEY?: string;
   RIDE_FILE_STORE?: string;
   TOKEN_KEYS?: string;
+  AI?: DebriefAi;
   ASSETS: { fetch(request: Request): Promise<Response> };
 };
 
@@ -235,7 +240,7 @@ const routes: Record<
       );
       return json(status, body);
     }),
-  "/api/coach-debrief": (request, _env, secretKey, databaseUrl) =>
+  "/api/coach-debrief": (request, env, secretKey, databaseUrl) =>
     withReadBytes(request, async () => {
       const { status, body } = await handleRideDebrief(
         {
@@ -249,6 +254,7 @@ const routes: Record<
           settings: neonRideSettingsDb(databaseUrl),
           db: neonRideDebriefDb(databaseUrl),
           workouts: neonWorkoutRecordsDb(databaseUrl),
+          ...(env.AI && { write: workersAiDebriefWriter(env.AI) }),
         },
       );
       return json(status, body);

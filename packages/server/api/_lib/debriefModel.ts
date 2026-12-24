@@ -1,0 +1,74 @@
+import type { RideFacts } from "@turbo/core";
+
+export const DEBRIEF_MODEL = "@cf/zai-org/glm-4.7-flash";
+const TIMEOUT_MS = 25_000;
+const INPUT_NEURONS_PER_MILLION = 5500;
+const OUTPUT_NEURONS_PER_MILLION = 36_400;
+
+export interface DebriefAi {
+  run(
+    model: string,
+    inputs: unknown,
+    options?: { signal?: AbortSignal },
+  ): Promise<unknown>;
+}
+
+const SYSTEM = [
+  "You are a cycling coach writing a short debrief of one indoor Ride.",
+  "Use only the numbers in the user's JSON. Do not invent any.",
+  'Answer as JSON: "summary" (at most 600 characters), "takeaway" (at most 300 characters) and "suggestedWorkoutIds" (an array, empty when none fits).',
+].join(" ");
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    summary: { type: "string" },
+    takeaway: { type: "string" },
+    suggestedWorkoutIds: { type: "array", items: { type: "string" } },
+  },
+  required: ["summary", "takeaway", "suggestedWorkoutIds"],
+};
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+const count = (v: unknown) => (typeof v === "number" ? v : 0);
+
+export const workersAiDebriefWriter =
+  (ai: DebriefAi) =>
+  async (facts: RideFacts): Promise<unknown> => {
+    const reply = await ai.run(
+      DEBRIEF_MODEL,
+      {
+        messages: [
+          { role: "system", content: SYSTEM },
+          { role: "user", content: JSON.stringify(facts) },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: { name: "debrief", schema: SCHEMA },
+        },
+      },
+      { signal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
+    if (!isRecord(reply) || !Array.isArray(reply.choices))
+      throw new Error("No answer.");
+    const choice: unknown = reply.choices[0];
+    if (!isRecord(choice) || choice.finish_reason !== "stop")
+      throw new Error("The answer was cut off.");
+    const message = choice.message;
+    if (!isRecord(message) || typeof message.content !== "string")
+      throw new Error("No content.");
+    const parsed: unknown = JSON.parse(message.content);
+    const usage = isRecord(reply.usage) ? reply.usage : {};
+    const input = count(usage.prompt_tokens);
+    const output = count(usage.completion_tokens);
+    const neurons =
+      Math.round(
+        ((input * INPUT_NEURONS_PER_MILLION +
+          output * OUTPUT_NEURONS_PER_MILLION) /
+          1_000_000) *
+          100,
+      ) / 100;
+    console.log(JSON.stringify({ debriefTokens: { input, output, neurons } }));
+    return parsed;
+  };
