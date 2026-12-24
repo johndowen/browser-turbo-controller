@@ -1,9 +1,10 @@
-import { execFileSync, execSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { BLUETOOTH_ARGS, simulateHeartRateStrap } from "./shots/bluetooth.mjs";
+import { chromiumPath } from "./shots/chromium.mjs";
 import { installFakeBluetooth } from "./shots/fakeBluetooth.mjs";
 import { pickShard } from "./shots/shard.mjs";
 import { startState } from "./shots/startState.mjs";
@@ -52,16 +53,8 @@ function serve() {
 
 async function launch(extraArgs = []) {
   const args = ["--no-sandbox", ...extraArgs];
-  try {
-    return await chromium.launch({ args });
-  } catch (error) {
-    if (!/Executable doesn't exist/.test(String(error))) throw error;
-    console.log("Chromium is missing: installing it (once).");
-    execFileSync("pnpm", ["exec", "playwright-core", "install", "chromium"], {
-      stdio: "inherit",
-    });
-    return chromium.launch({ args });
-  }
+  const executablePath = chromiumPath(chromium.executablePath());
+  return chromium.launch({ args, executablePath });
 }
 
 function target(page, click) {
