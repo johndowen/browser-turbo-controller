@@ -295,6 +295,7 @@ export {
   targetPower,
 } from "./ride.js";
 export * from "./rideDeletion.js";
+export * from "./rideFacts.js";
 export {
   findInterruptedRide,
   type InterruptedRide,
