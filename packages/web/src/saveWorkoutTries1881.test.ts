@@ -6,7 +6,6 @@ import { deleteAccountWorkout, saveWorkoutOptions } from "./accountWorkouts.js";
 
 const run = async (answers: Response[]) => {
   const puts: string[] = [];
-  const waits: number[] = [];
   const fetcher: typeof fetch = async (_u, init) => {
     puts.push(init?.method ?? "GET");
     return answers[Math.min(puts.length, answers.length) - 1] ?? r(500);
@@ -23,7 +22,7 @@ const run = async (answers: Response[]) => {
       () => "ok",
       (e: Error) => e.message,
     );
-  return { result, puts: puts.length, waits };
+  return { result, puts: puts.length };
 };
 const r = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status });
@@ -33,7 +32,6 @@ it("1881-S1 a 200 saves with one PUT", async () => {
   expect(await run([r(200)])).toEqual({
     result: "ok",
     puts: 1,
-    waits: [],
   });
 });
 
@@ -41,12 +39,10 @@ it("1881-S2 a 503 rejects once with the plain message; a 400 stops at once", asy
   expect(await run([r(503)])).toEqual({
     result: "Could not save the Workout.",
     puts: 1,
-    waits: [],
   });
   expect(await run([r(400, { error: "Bad Workout." })])).toEqual({
     result: "Bad Workout.",
     puts: 1,
-    waits: [],
   });
 });
 
@@ -68,7 +64,6 @@ it("1881-S4 core has no workoutSync", () => {
 
 const runDelete = async (answers: Response[]) => {
   const calls: { method: string; url: string; auth: string }[] = [];
-  const waits: number[] = [];
   const fetcher: typeof fetch = async (u, init) => {
     calls.push({
       method: init?.method ?? "GET",
@@ -86,7 +81,7 @@ const runDelete = async (answers: Response[]) => {
     () => "ok",
     (e: Error) => e.message,
   );
-  return { result, calls, waits };
+  return { result, calls };
 };
 const one = {
   method: "DELETE",
@@ -98,7 +93,6 @@ it("1899-S1 a 200 deletes with one DELETE", async () => {
   expect(await runDelete([r(200)])).toEqual({
     result: "ok",
     calls: [one],
-    waits: [],
   });
 });
 
@@ -106,12 +100,10 @@ it("1899-S2 a 503 rejects once with the plain message; a 400 stops at once", asy
   expect(await runDelete([r(503)])).toEqual({
     result: "Could not delete the Workout.",
     calls: [one],
-    waits: [],
   });
   expect(await runDelete([r(400, { error: "Not yours." })])).toEqual({
     result: "Not yours.",
     calls: [one],
-    waits: [],
   });
 });
 
