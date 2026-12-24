@@ -315,10 +315,11 @@ function tryingSave(answers: (() => Response)[]) {
   const puts: string[] = [];
   const waits: number[] = [];
   let i = 0;
-  const fetcher = (async (_url: string, init?: RequestInit) => {
+  const fetcher: typeof fetch = async (_url, init) => {
     puts.push(init?.method ?? "GET");
-    return answers[Math.min(i++, answers.length - 1)]?.() as Response;
-  }) as unknown as typeof fetch;
+    const answer = answers[Math.min(i++, answers.length - 1)];
+    return answer ? answer() : new Response(null, { status: 500 });
+  };
   const options = saveSettingOptions(
     new QueryClient(),
     fetcher,
@@ -363,7 +364,7 @@ it("1896-S2 a setting that keeps failing says so after 3 tries; refusals stop at
 
 it("1896-S3 a failed save shows an alert and Try again", async () => {
   const library = await Library.open(memoryLibraryStore(), () => "id");
-  const html = (saveFailure: unknown) =>
+  const html = (saveFailure: { message: string; retry: () => void } | null) =>
     render(
       <SettingsScreen
         library={library}
@@ -376,7 +377,7 @@ it("1896-S3 a failed save shows an alert and Try again", async () => {
         account={{
           values: {},
           saveNote: null,
-          saveFailure: saveFailure as never,
+          saveFailure,
           onSave: () => undefined,
           onSaveAsync: async () => undefined,
         }}

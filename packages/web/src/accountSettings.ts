@@ -131,8 +131,8 @@ export function saveSettingOptions(
     networkMode: "always" as const,
     mutationFn: async (change: SettingSave): Promise<void> => {
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
-      if (!wait) {
-        const response = await fetcher(ENDPOINT, {
+      const put = () =>
+        fetcher(ENDPOINT, {
           method: "PUT",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -140,19 +140,14 @@ export function saveSettingOptions(
           },
           body: JSON.stringify({ ...change, at: now() }),
         });
+      if (!wait) {
+        const response = await put();
         if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
         return;
       }
       const result = await saveWithTries<void>(
         async (): Promise<SaveAnswer<void>> => {
-          const response = await fetcher(ENDPOINT, {
-            method: "PUT",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ ...change, at: now() }),
-          });
+          const response = await put();
           if (response.ok) return { kind: "saved", value: undefined };
           if (response.status < 500 && response.status !== 429) {
             const body: unknown = await response.json().catch(() => null);
