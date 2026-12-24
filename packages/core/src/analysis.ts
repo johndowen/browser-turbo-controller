@@ -8,12 +8,10 @@ import {
 import {
   analyseOutdoorRide,
   isOutdoorRideId,
-  isSameRide,
   type LoadSource,
   loadSourceOf,
   outdoorName,
   readOutdoorRide,
-  startsSameRide,
 } from "./outdoorStore.js";
 import {
   foldRideFile,
@@ -22,6 +20,7 @@ import {
   type RideState,
 } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
+import { isSameRide, startsSameRide } from "./rideMatch.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow extends HeartRateLapStats {
