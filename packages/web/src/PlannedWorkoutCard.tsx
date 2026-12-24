@@ -1,4 +1,5 @@
 import type { Library, PlannedWorkout } from "@turbo/core";
+import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { askConfirm } from "./confirm.js";
@@ -26,7 +27,7 @@ export function PlannedWorkoutCard({
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
   onMoved?: ((message: string) => void) | undefined;
   onRemoved?: ((message: string) => void) | undefined;
-  onFailed?: ((message: string) => void) | undefined;
+  onFailed?: ((message: string, retry?: () => void) => void) | undefined;
   onChange: () => void;
 }) {
   const rider = useRiderSettings(library);
@@ -42,13 +43,22 @@ export function PlannedWorkoutCard({
     if (outcome.ok) {
       onMoved?.(`Moved to ${dayLabel(to)}`);
       onChange();
-    } else if (!outcome.cancelled) onFailed?.(outcome.message);
+    } else if (!outcome.cancelled)
+      onFailed?.(
+        outcome.message,
+        outcome.message === PLAN_NOT_SAVED ? () => void move(to) : undefined,
+      );
   };
   const remove = async () => {
     try {
       await library.removePlan(date);
     } catch (e) {
-      onFailed?.(e instanceof Error ? e.message : "Could not remove the Plan");
+      const message =
+        e instanceof Error ? e.message : "Could not remove the Plan";
+      onFailed?.(
+        message,
+        message === PLAN_NOT_SAVED ? () => void remove() : undefined,
+      );
       return;
     }
     onRemoved?.(`Removed the Planned Workout for ${dayLabel(date)}`);

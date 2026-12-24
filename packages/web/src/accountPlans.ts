@@ -195,15 +195,10 @@ export function savePlanOptions(
     mutationFn: async (change: PlanChange): Promise<void> => {
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
       const auth = { Authorization: `Bearer ${token}` };
-      if (change.kind === "put") {
-        const { plan } = change;
+      const send = async (request: () => Promise<Response>): Promise<void> => {
         const result = await saveWithTries<void>(
           async (): Promise<SaveAnswer<void>> => {
-            const response = await fetcher(ENDPOINT, {
-              method: "PUT",
-              headers: { ...auth, "Content-Type": "application/json" },
-              body: JSON.stringify({ ...plan, at: now() }),
-            });
+            const response = await request();
             if (response.ok) return { kind: "saved", value: undefined };
             if (response.status < 500 && response.status !== 429) {
               const body: unknown = await response.json().catch(() => null);
@@ -222,13 +217,23 @@ export function savePlanOptions(
         );
         if (!result.ok)
           throw new Error(result.refused ? result.reason : PLAN_NOT_SAVED);
-        return;
+      };
+      if (change.kind === "put") {
+        const { plan } = change;
+        return send(() =>
+          fetcher(ENDPOINT, {
+            method: "PUT",
+            headers: { ...auth, "Content-Type": "application/json" },
+            body: JSON.stringify({ ...plan, at: now() }),
+          }),
+        );
       }
-      const response = await fetcher(`${ENDPOINT}?id=${change.date}`, {
-        method: "DELETE",
-        headers: auth,
-      });
-      if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
+      return send(() =>
+        fetcher(`${ENDPOINT}?id=${change.date}`, {
+          method: "DELETE",
+          headers: auth,
+        }),
+      );
     },
     onSuccess: invalidate,
   };
