@@ -8,7 +8,12 @@ import {
   newSecret,
   type PairingStorage,
 } from "./remotePairing.js";
-import { getSyncStatuses, syncNow } from "./syncStatus.js";
+import {
+  getSyncStatuses,
+  setSyncStatus,
+  subscribeSyncStatus,
+  syncNow,
+} from "./syncStatus.js";
 
 const mod = await import("./syncRunner.js").catch(() => undefined);
 const runner = mod?.runner;
@@ -377,4 +382,127 @@ it("1807-S2 coming back online restarts the 3 checks", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+const deferred = () => {
+  let resolve: (v: boolean) => void = () => {};
+  const promise = new Promise<boolean>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+const gate = (later: boolean) => {
+  const first = deferred();
+  const waits: number[] = [];
+  let calls = 0;
+  let running = 0;
+  let maxRunning = 0;
+  const syncFn = async () => {
+    calls++;
+    running++;
+    maxRunning = Math.max(maxRunning, running);
+    try {
+      return calls === 1 ? await first.promise : later;
+    } finally {
+      running--;
+    }
+  };
+  const trigger = runner?.(
+    {
+      load: async () => client(async () => "t"),
+      enabled: () => true,
+      onApplied: () => {},
+      wait: async (ms: number) => {
+        waits.push(ms);
+      },
+    },
+    {
+      kind: "plans",
+      sync: { sync: syncFn },
+      server: () => undefined,
+    },
+  );
+  return { first, waits, trigger, calls: () => calls, max: () => maxRunning };
+};
+
+it("1895-S1 triggers during a go give one follow-up go and never overlap", async () => {
+  const g = gate(true);
+  await flush();
+  g.trigger?.();
+  g.trigger?.();
+  await flush();
+  expect(g.calls()).toBe(1);
+  g.first.resolve(true);
+  await until(() => g.calls() >= 2);
+  await flush();
+  expect(g.calls()).toBe(2);
+  expect(g.max()).toBe(1);
+});
+
+it("1895-S2 a trigger during a failing go gives one more go of 3 tries", async () => {
+  const g = gate(false);
+  await flush();
+  g.trigger?.();
+  g.first.resolve(false);
+  await until(() => g.calls() >= 6);
+  await flush();
+  expect(g.calls()).toBe(6);
+  expect(g.waits).toEqual([5000, 10000, 5000, 10000]);
+  expect(g.max()).toBe(1);
+});
+
+const failing = (fetcher?: typeof fetch) => {
+  setSyncStatus("plans", { phase: "never", error: null });
+  const errors: (string | null)[] = [];
+  const unsub = subscribeSyncStatus(() =>
+    errors.push(getSyncStatuses().plans.error),
+  );
+  runner?.(
+    {
+      load: async () => client(async () => "t"),
+      enabled: () => true,
+      onApplied: () => {},
+      wait: async () => {},
+      ...(fetcher ? { fetcher } : {}),
+    },
+    {
+      kind: "plans",
+      sync: {
+        async sync(_u: string, s: () => Promise<Response> | undefined) {
+          const r = await s();
+          return r ? r.ok : false;
+        },
+      },
+      server: (_t: string, f: typeof fetch) =>
+        fetcher ? () => f("/api/x", { headers: {} }) : () => undefined,
+    },
+  );
+  return { errors, unsub };
+};
+
+it("1895-S3 after the last try the message says the change is waiting", async () => {
+  const w = failing();
+  await until(
+    () =>
+      getSyncStatuses().plans.error ===
+      "Some changes are waiting to be sent. Use Sync now to try again.",
+  );
+  w.unsub();
+  expect(w.errors).toContain(
+    "Some changes could not be sent yet. Trying again.",
+  );
+  expect(w.errors.at(-1)).toBe(
+    "Some changes are waiting to be sent. Use Sync now to try again.",
+  );
+  expect(getSyncStatuses().plans.phase).toBe("failed");
+});
+
+it("1895-S4 a server error is named before the waiting message", async () => {
+  const w = failing(async () => new Response("{}", { status: 500 }));
+  await until(() => !!getSyncStatuses().plans.error?.includes("waiting"));
+  w.unsub();
+  expect(getSyncStatuses().plans.error).toBe(
+    "The server had a problem (error 500). Some changes are waiting to be sent. Use Sync now to try again.",
+  );
 });
