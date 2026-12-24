@@ -114,13 +114,12 @@ export function RiderForm({
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
-    const before = baseline;
     setBaseline(fresh);
     if (!together) setEntry(fresh);
     else {
       const merge = (current: Required<RiderEntry>) => {
         const pick = (f: RiderField) =>
-          current[f] === before[f] ? fresh[f] : current[f];
+          current[f] === baseline[f] ? fresh[f] : current[f];
         return {
           ftp: pick("ftp"),
           wPrime: pick("wPrime"),
