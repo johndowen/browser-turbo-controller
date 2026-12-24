@@ -187,3 +187,47 @@ it("1797-S2 no Fitness to keep reads none and the old one-page form is gone", ()
   ).not.toContain("SeasonPlanCard");
   expect(existsSync(new URL("SeasonPlanCard.tsx", dir))).toBe(false);
 });
+
+it("1833-S1 a declined offer shows the Offer them again line", () => {
+  const plan = {
+    holdFitness: 70,
+    goals: [
+      {
+        kind: "peak" as const,
+        name: "Summer peak",
+        date: "2030-07-01",
+        targetFitness: 90,
+      },
+    ],
+  };
+  const html = (declined: boolean) =>
+    SeasonPlanSettings
+      ? render(
+          <SeasonPlanSettings
+            plan={plan}
+            today="2030-04-08"
+            onSave={async () => undefined}
+            offerDeclined={declined}
+            onOfferAgain={async () => {}}
+          />,
+        )
+      : "";
+  expect(html(true)).toContain(
+    '<p class="season-offer">The Calendar no longer offers the rides for Summer peak. <button type="button" class="btn btn--compact">Offer them again</button></p>',
+  );
+  expect(html(false)).not.toContain("season-offer");
+});
+
+it("1833-S2 peakOfferAgain saves peakOfferDeclined false", async () => {
+  const calls: unknown[][] = [];
+  const fn = mod?.peakOfferAgain({
+    values: {},
+    saveNote: null,
+    onSave: () => undefined,
+    onSaveAsync: async (...a: unknown[]) => {
+      calls.push(a);
+    },
+  });
+  await fn?.();
+  expect(calls).toEqual([["peakOfferDeclined", false]]);
+});
