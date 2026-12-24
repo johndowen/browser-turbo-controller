@@ -115,6 +115,13 @@ export async function completeSetup(
   ftp: string | null = "200",
   options: { fresh?: boolean } = {},
 ) {
+  await page
+    .context()
+    .route("**/api/records-workouts**", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { workouts: [] } })
+        : route.fulfill({ json: { ok: true } }),
+    );
   await page.goto("/");
   if (!options.fresh && ftp === "200") {
     const setUp = await mainMenu(page)
