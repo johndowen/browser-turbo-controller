@@ -16,6 +16,7 @@ import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import {
   mergeWorkouts,
   NEEDS_CONNECTION_TO_DELETE,
+  WORKOUT_NOT_SAVED,
 } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
@@ -67,7 +68,7 @@ export function WorkoutLibrary({
   offline?: boolean;
   accountWorkouts?: readonly StoredWorkout[];
   saveNote?: string | null;
-  onSaved?: (workout: StoredWorkout) => void;
+  onSaved?: (workout: StoredWorkout) => Promise<void> | void;
   library: Library;
   ftp: number | null;
   onChange: () => void;
@@ -142,11 +143,26 @@ export function WorkoutLibrary({
   const leave = async () =>
     !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
 
+  const [retry, setRetry] = useState<(() => void) | null>(null);
+  const send = async (workout: StoredWorkout, done: string | null) => {
+    setRetry(null);
+    setNotice("Saving…");
+    try {
+      await onSaved?.(workout);
+      setNotice(done);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : WORKOUT_NOT_SAVED;
+      setNotice(message);
+      if (message === WORKOUT_NOT_SAVED)
+        setRetry(() => () => void send(workout, done));
+    }
+  };
+
   const applied = (result: SaveResult, message: string) => {
     onChange();
     if (result.ok) {
-      onSaved?.(result.workout);
       show(draftOf(result.workout), message);
+      if (onSaved) void send(result.workout, message);
     } else setErrors(result.errors);
   };
 
@@ -176,8 +192,9 @@ export function WorkoutLibrary({
           .create(`${saved.name} (copy)`, saved.text)
           .then((r) => (r.ok ? r.workout : null));
     onChange();
-    if (copy && !onDevice) onSaved?.(copy);
-    if (copy) show(draftOf(copy), `Duplicated as "${copy.name}"`);
+    const done = `Duplicated as "${copy?.name}"`;
+    if (copy) show(draftOf(copy), done);
+    if (copy && !onDevice) void send(copy, done);
   };
 
   const remove = async () => {
@@ -354,6 +371,9 @@ export function WorkoutLibrary({
                 : "Unsaved changes"
               : notice}
           </small>
+          {retry && notice === WORKOUT_NOT_SAVED ? (
+            <Button onClick={retry}>Try again</Button>
+          ) : null}
         </Card>
         {errors.length > 0 ? (
           <ul role="alert" className="wk-errors">

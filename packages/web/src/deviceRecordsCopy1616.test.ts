@@ -201,7 +201,7 @@ it("1616-S3 a refused send leaves the key unset and the next start sends what is
       () => undefined,
       (e: unknown) => e,
     );
-  expect(failed).toEqual(new Error("/api/records-workouts 503"));
+  expect(failed).toEqual(new Error("Could not save the Workout."));
   expect(store.getItem(KEY)).toBeNull();
   failing = false;
   const ok = bad;

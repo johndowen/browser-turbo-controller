@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { saveWorkout } from "./helpers";
+import { acceptWorkoutSaves, saveWorkout } from "./helpers";
 
 test("1505-S2 Back to Workout returns from Devices to the Pre-Ride screen", async ({
   page,
 }) => {
+  await acceptWorkoutSaves(page);
   await page.goto("/");
   await saveWorkout(page, "Devices detour", "-10m 60%");
   await page.getByRole("button", { name: "Start ride", exact: true }).click();

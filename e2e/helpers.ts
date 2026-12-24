@@ -110,11 +110,22 @@ export const FRESH_STATE = {
   ],
 };
 
+export async function acceptWorkoutSaves(page: Page) {
+  await page
+    .context()
+    .route("**/api/records-workouts**", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { workouts: [] } })
+        : route.fulfill({ json: { ok: true } }),
+    );
+}
+
 export async function completeSetup(
   page: Page,
   ftp: string | null = "200",
   options: { fresh?: boolean } = {},
 ) {
+  await acceptWorkoutSaves(page);
   await page.goto("/");
   if (!options.fresh && ftp === "200") {
     const setUp = await mainMenu(page)
