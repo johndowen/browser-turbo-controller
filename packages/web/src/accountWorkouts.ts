@@ -5,8 +5,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { StoredWorkout } from "@turbo/core";
-import { type SaveAnswer, saveWithTries } from "@turbo/core";
+import {
+  type SaveAnswer,
+  type StoredWorkout,
+  saveWithTries,
+} from "@turbo/core";
 import { readAnswer } from "./accountCache.js";
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
