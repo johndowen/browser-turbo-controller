@@ -22,6 +22,7 @@ import {
   type DebriefAi,
   workersAiDebriefWriter,
 } from "../../api/_lib/debriefModel.js";
+import { handleMcp } from "../../api/_lib/mcp.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
 import { handleRideDebrief } from "../../api/_lib/rideDebrief.js";
@@ -38,6 +39,7 @@ type Env = {
   CLERK_SECRET_KEY?: string;
   RIDE_FILE_STORE?: string;
   TOKEN_KEYS?: string;
+  CLERK_FRONTEND_API?: string;
   AI?: DebriefAi;
   ASSETS: { fetch(request: Request): Promise<Response> };
 };
@@ -339,7 +341,23 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+    if (
+      pathname === "/.well-known/oauth-protected-resource" ||
+      pathname === "/.well-known/oauth-protected-resource/api/mcp"
+    )
+      return json(200, {
+        resource: `${url.origin}/api/mcp`,
+        authorization_servers: [env.CLERK_FRONTEND_API],
+        bearer_methods_supported: ["header"],
+      });
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (pathname === "/api/mcp") {
+      if (!env.CLERK_SECRET_KEY)
+        return json(503, { error: "Accounts are not set up." });
+      return handleMcp(request, {
+        verify: clerkAuth(env.CLERK_SECRET_KEY).verify,
+      });
+    }
     if (pathname === "/api/handshake") {
       if (!env.DATABASE_URL)
         return json(503, { error: "Accounts are not set up." });

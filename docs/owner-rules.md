@@ -14,5 +14,6 @@ The local memory folder for this project held no rules when this report was writ
 | Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired                                                                                           | CLAUDE.md, Owner rules | prose entry                                             |
 | Never deploy a dev tool with the app: the deploy job holds only built files and wrangler, and `dependencies` hold no dev tool                                                          | CLAUDE.md, Owner rules | checks `deploy-install` and `dev-tools-in-dependencies` |
 | Only allow-listed ride numbers from Riders who opted in go to a model on Cloudflare                                                                                                    | CLAUDE.md, Owner rules | check `unit-tests` (`debriefModel1872.test.ts`)         |
+| A Rider's AI tool reaches btc only through the read-only MCP endpoint                                                                                                                  | CLAUDE.md, Owner rules | check `unit-tests` (`mcp1910.test.ts`)                  |
 
 `pnpm check:repo` also fails when a prose entry's name is missing from CLAUDE.md.

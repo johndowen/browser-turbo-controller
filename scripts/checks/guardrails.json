@@ -223,5 +223,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#1872 (parent #1176)"
+  },
+  {
+    "name": "A Rider's AI tool reaches btc only through the read-only MCP endpoint",
+    "kind": "mechanical",
+    "check": "unit-tests",
+    "incident": "#1910 (parent #1273), mcp1910.test.ts"
   }
 ]

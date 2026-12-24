@@ -25,6 +25,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **Error reports carry nothing about the Rider.** Reports are built by allow-listing fields, so adding a field needs the owner's approval in the ticket.
 - **Never deploy a dev tool with the app.** The deploy job holds only the built files and wrangler, never the factory or its token; every package's `dependencies` hold no dev tool. Checks `deploy-install` and `dev-tools-in-dependencies`.
 - **Only allow-listed ride numbers from Riders who opted in go to a model on Cloudflare.** Only the allow-listed ride numbers of a Rider who turned the debrief on go to GLM-4.7-Flash on Workers AI, one request per Ride at a time; no name, id, text or credential goes. Tested in `debriefModel1872.test.ts`.
+- **A Rider's AI tool reaches btc only through the read-only MCP endpoint.** The Rider signs in with Clerk OAuth; the endpoint answers only for a verified token and changes nothing. Tested in `mcp1910.test.ts`.
 - **Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired.**
 
 ## UX standard

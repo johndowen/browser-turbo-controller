@@ -7,13 +7,14 @@ compatibility_flags = ["nodejs_compat"]
 directory = "../../../web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/.well-known/*"]
 
 [ai]
 binding = "AI"
 
 [vars]
 RIDE_FILE_STORE = "neon"
+CLERK_FRONTEND_API = "https://awake-tapir-9381.clerk.accounts.dev"
 
 [triggers]
 crons = []
