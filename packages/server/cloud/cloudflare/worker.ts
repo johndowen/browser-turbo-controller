@@ -248,6 +248,7 @@ const routes: Record<
           rides: neonRideRecordsDb(databaseUrl),
           settings: neonRideSettingsDb(databaseUrl),
           db: neonRideDebriefDb(databaseUrl),
+          workouts: neonWorkoutRecordsDb(databaseUrl),
         },
       );
       return json(status, body);
