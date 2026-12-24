@@ -1,0 +1,138 @@
+import {
+  type DateRange,
+  intervalsIcuActivitySource,
+  type Library,
+  type SyncResult,
+  type Thresholds,
+} from "@turbo/core";
+import { syncFailureMessage } from "./SyncIntervals.js";
+import { getFromIntervals } from "./storage.js";
+import { getSyncStatuses, syncRidesNow } from "./syncStatus.js";
+import type { RideCommands } from "./waitingRides.js";
+
+export interface DayContext {
+  readonly commands: RideCommands;
+  readonly library: Library;
+  readonly thresholds: Thresholds;
+}
+
+export interface DayService {
+  readonly name: string;
+  connected(library: Library): boolean;
+  bring(range: DateRange, context: DayContext): Promise<SyncResult>;
+}
+
+const source = intervalsIcuActivitySource(getFromIntervals);
+
+export const DAY_SERVICES: readonly DayService[] = [
+  {
+    name: "intervals.icu",
+    connected: (library) => library.intervalsCredentials !== null,
+    bring: (range, context) =>
+      context.commands.syncIntervals(
+        range,
+        context.library.intervalsCredentials,
+        source,
+        context.thresholds,
+      ),
+  },
+];
+
+export interface DaySyncLine {
+  readonly source: string;
+  readonly text: string;
+  readonly failed: boolean;
+}
+
+export type DaySyncResult =
+  | {
+      readonly kind: "done";
+      readonly lines: readonly DaySyncLine[];
+      readonly connected: number;
+    }
+  | { readonly kind: "busy" };
+
+export type DevicesAnswer =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+
+const ownDevices = async (): Promise<DevicesAnswer> =>
+  (await syncRidesNow())
+    ? { ok: true }
+    : {
+        ok: false,
+        reason:
+          getSyncStatuses().rides.error ??
+          "Something went wrong while syncing.",
+      };
+
+const serviceLine = (name: string, r: SyncResult): DaySyncLine => {
+  if (!r.ok) return { source: name, text: r.message, failed: true };
+  if (r.stopped) return { source: name, text: r.stopped.message, failed: true };
+  const n = r.activities.filter((a) => a.status === "imported").length;
+  const text =
+    n === 0 ? "Nothing new." : n === 1 ? "1 new Ride." : `${n} new Rides.`;
+  return { source: name, text, failed: false };
+};
+
+let running = false;
+
+export async function syncDay(
+  day: string,
+  context: DayContext,
+  options: {
+    readonly services?: readonly DayService[];
+    readonly devices?: () => Promise<DevicesAnswer>;
+  } = {},
+): Promise<DaySyncResult> {
+  if (running) return { kind: "busy" };
+  running = true;
+  try {
+    const services = options.services ?? DAY_SERVICES;
+    const devices = options.devices ?? ownDevices;
+    const lines: DaySyncLine[] = [];
+    try {
+      const a = await devices();
+      lines.push(
+        a.ok
+          ? { source: "Your devices", text: "Synced.", failed: false }
+          : { source: "Your devices", text: a.reason, failed: true },
+      );
+    } catch (e) {
+      lines.push({
+        source: "Your devices",
+        text: syncFailureMessage(e),
+        failed: true,
+      });
+    }
+    let connected = 0;
+    for (const s of services) {
+      if (!s.connected(context.library)) continue;
+      connected += 1;
+      try {
+        lines.push(
+          serviceLine(s.name, await s.bring({ from: day, to: day }, context)),
+        );
+      } catch (e) {
+        lines.push({
+          source: s.name,
+          text: syncFailureMessage(e),
+          failed: true,
+        });
+      }
+    }
+    return { kind: "done", lines, connected };
+  } finally {
+    running = false;
+  }
+}
+
+export function askFtpFirst(
+  context: DayContext,
+  services: readonly DayService[] = DAY_SERVICES,
+): boolean {
+  const { ftp } = context.thresholds;
+  return (
+    services.some((s) => s.connected(context.library)) && !(ftp && ftp > 0)
+  );
+}
