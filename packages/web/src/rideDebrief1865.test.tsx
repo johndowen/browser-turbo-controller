@@ -55,7 +55,7 @@ describe("1865-S1 askDebrief", () => {
     expect(r.result).toBeNull();
     expect(r.calls).toHaveLength(1);
   });
-  it("1865-S1 a 403 is tried once with no wait", async () => {
+  it("1865-S1 a 403 is sent once", async () => {
     const r = await run(async () => new Response("{}", { status: 403 }));
     expect(r.result).toBeNull();
     expect(r.calls).toHaveLength(1);
