@@ -183,7 +183,9 @@ test.describe("first-run setup", () => {
     await expect(
       popup.getByRole("button", { name: "Close", exact: true }),
     ).toBeFocused();
-    await expect(popup).toContainText("the values you have entered are saved");
+    await expect(popup).not.toContainText(
+      "the values you have entered are saved",
+    );
     await popup.getByRole("spinbutton", { name: "FTP" }).fill("333");
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);

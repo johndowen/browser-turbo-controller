@@ -595,3 +595,108 @@ it("2015-S2 the Profile form has one save path, onSaveAll", async () => {
     expect(form.includes(word)).toBe(false);
   expect(read("./AccountSettings.tsx").includes("onSave:")).toBe(false);
 });
+
+const MISSED = "The values you have entered could not be saved.";
+
+const openClosing = async (
+  loadAccount: () => Promise<AuthClient>,
+  putStatus: { current: number },
+) => {
+  installDom();
+  const puts: { key: string; value: unknown }[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
+    return putStatus.current === 200
+      ? new Response(JSON.stringify({ settings: [] }))
+      : new Response("no", { status: putStatus.current });
+  };
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  let closed = 0;
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingDialog
+          library={library}
+          step="setup"
+          onSetUp={() => {}}
+          onSignIn={() => {}}
+          onBackToWelcome={() => {}}
+          onSignedIn={() => {}}
+          onClose={() => void closed++}
+          onDone={() => {}}
+          loadAccount={loadAccount}
+        />
+      </QueryClientProvider>,
+    );
+  });
+  const ftp = all(host).find((n) => n.nodeName === "input");
+  if (!ftp) throw new Error("no FTP input");
+  await act(async () => {
+    propsOf(ftp).onChange?.({ target: { value: "250" } });
+  });
+  const click = async (text: string) => {
+    const b = all(host).find(
+      (n) => n.nodeName === "button" && n.textContent === text,
+    );
+    if (!b) return false;
+    await act(async () => {
+      propsOf(b).onClick?.({});
+    });
+    return true;
+  };
+  const alerts = () =>
+    all(host)
+      .filter((n) => n.nodeName === "p" && n.attrs.role === "alert")
+      .map((n) => n.textContent);
+  const buttons = () =>
+    all(host)
+      .filter((n) => n.nodeName === "button")
+      .map((n) => n.textContent);
+  const ftpValue = () => propsOf(ftp).value;
+  return { puts, click, alerts, buttons, ftpValue, closed: () => closed };
+};
+
+const ftp250 = [{ key: "ftp", value: 250 }];
+const keyValue = (p: { key: string; value: unknown }[]) =>
+  p.map(({ key, value }) => ({ key, value }));
+
+it("2032-S1 Close with values that fail to save keeps set-up open and offers Try again", async () => {
+  const s = await openClosing(async () => auth, { current: 500 });
+  await s.click("Close");
+  expect(s.closed()).toBe(0);
+  expect(keyValue(s.puts)).toEqual(ftp250);
+  expect(s.alerts()).toEqual([MISSED]);
+  expect(s.buttons()).toContain("Try again");
+  expect(s.buttons()).toContain("Close without saving");
+  expect(s.ftpValue()).toBe("250");
+});
+
+it("2032-S2 Try again after the account answers closes set-up", async () => {
+  const status = { current: 500 };
+  const s = await openClosing(async () => auth, status);
+  await s.click("Close");
+  expect(s.closed()).toBe(0);
+  status.current = 200;
+  await s.click("Try again");
+  expect(s.closed()).toBe(1);
+  expect(keyValue(s.puts)).toEqual([...ftp250, ...ftp250]);
+});
+
+it("2032-S3 when the sign-in service is unreachable Close keeps set-up open until Close without saving", async () => {
+  const s = await openClosing(
+    async () => {
+      throw new Error("unreachable");
+    },
+    { current: 200 },
+  );
+  await s.click("Close");
+  expect(s.closed()).toBe(0);
+  expect(s.puts).toEqual([]);
+  expect(s.alerts()).toEqual([MISSED]);
+  await s.click("Close without saving");
+  expect(s.closed()).toBe(1);
+  expect(s.puts).toEqual([]);
+});

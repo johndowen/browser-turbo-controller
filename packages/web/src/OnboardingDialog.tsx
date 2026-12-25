@@ -19,6 +19,7 @@ export function OnboardingDialog({
   onClose,
   onDone,
   load = loadAuth,
+  loadAccount,
 }: {
   library: Library;
   step: OnboardingStep;
@@ -29,19 +30,21 @@ export function OnboardingDialog({
   onClose: () => void;
   onDone: () => void;
   load?: () => Promise<AuthClient>;
+  loadAccount?: Parameters<typeof useSetupAccountSaveIfProvided>[0];
 }) {
+  const [unsaved, setUnsaved] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef(
     typeof document === "undefined" ? null : document.activeElement,
   );
   const draft = useRef<Required<RiderEntry> | null>(null);
-  const sendToAccount = useSetupAccountSaveIfProvided();
+  const sendToAccount = useSetupAccountSaveIfProvided(loadAccount);
   const leave = () => {
     const entry = draft.current;
     if (step !== "setup" || !entry) return onClose();
     void sendToAccount(
       setupChanges(entry, setupBaseline(library), todayText()),
-    ).then(onClose);
+    ).then((sent) => (sent ? onClose() : setUnsaved(true)));
   };
   useBack(leave);
   useEffect(() => {
@@ -83,6 +86,13 @@ export function OnboardingDialog({
       <div className="onboarding__bar">
         <Button onClick={leave}>Close</Button>
       </div>
+      {unsaved ? (
+        <div className="form-actions">
+          <p role="alert">The values you have entered could not be saved.</p>
+          <Button onClick={leave}>Try again</Button>
+          <Button onClick={onClose}>Close without saving</Button>
+        </div>
+      ) : null}
       {step === "welcome" ? (
         <WelcomeScreen
           onSetUp={onSetUp}
