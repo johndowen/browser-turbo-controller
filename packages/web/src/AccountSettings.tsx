@@ -27,8 +27,6 @@ import {
 } from "./settingsSync.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 
-const pauseFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
 export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
     null,
@@ -97,7 +95,7 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
     for (const c of view.unsaved) laid[c.key] = c.value;
     return laid;
   }, [accountValues, view.unsaved]);
-  const save = useSaveSetting(token, pauseFor);
+  const save = useSaveSetting(token);
   const [saveFailure, setSaveFailure] = useState<{
     message: string;
     retry: () => void;
