@@ -3,6 +3,7 @@ import {
   memoryDeviceStore,
   memoryRideFileStore,
   Ride,
+  type RideFileStore,
   type RideUpload,
   simulatedTurbo,
 } from "@turbo/core";
@@ -94,7 +95,7 @@ it("1487-S3 a finished Ride is the first request, sent before the deletions feed
   expect(bodies[0]?.id).toBe("new");
 });
 
-it("1870-S3 a Ride the account keeps refusing is tried 3 times with backoff, then waits unchanged", async () => {
+it("1870-S3 a Ride the account keeps refusing is sent once in a sync go, with backoff between the go's tries, then waits unchanged", async () => {
   const puts: string[] = [];
   const fetcher: typeof fetch = async (_url, init) => {
     if ((init?.method ?? "GET") === "PUT") {
@@ -146,7 +147,7 @@ it("1870-S3 a Ride the account keeps refusing is tried 3 times with backoff, the
     },
   });
   await settle();
-  expect(puts).toEqual(["good", "bad", "bad", "bad"]);
+  expect(puts).toEqual(["good", "bad"]);
   expect(waits).toEqual([5000, 10000]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([entry("bad")]);
 });
@@ -189,4 +190,129 @@ it("1877-S2 a deletion the account refuses is tried once per call and 3 times pe
   expect(await device.outbox.load("rides.outbox")).toEqual([
     { id: "bad", failures: 0, lastTriedAt: 0 },
   ]);
+});
+
+const entry1949 = (id: string) => ({ id, failures: 0, lastTriedAt: 0 });
+
+const recorder1949 = (putStatus: number) => {
+  const puts: string[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if ((init?.method ?? "GET") === "PUT") {
+      puts.push(JSON.parse(String(init?.body)).id);
+      return putStatus === 200
+        ? new Response(JSON.stringify({ ok: true, version: 1 }))
+        : new Response("{}", { status: putStatus });
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  return { puts, fetcher };
+};
+
+const finish1949 = (file: ReturnType<RideFileStore["file"]>, name: string) => {
+  let now = Date.parse("2026-12-05T08:00:00Z");
+  const turbo = simulatedTurbo();
+  const r = Ride.start({
+    name,
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file,
+  });
+  if (!r.ok) throw new Error(r.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    r.ride.tick();
+  }
+  r.ride.finish();
+};
+
+const handlers1949 = () => {
+  const handlers = new Map<string, Array<() => void>>();
+  const on = (n: string, h: () => void) =>
+    handlers.set(n, [...(handlers.get(n) ?? []), h]);
+  vi.stubGlobal("document", {
+    visibilityState: "visible",
+    addEventListener: on,
+  });
+  vi.stubGlobal("window", { addEventListener: on });
+  return (names: string[]) => {
+    for (const n of names) for (const h of handlers.get(n) ?? []) h();
+  };
+};
+
+const options1949 = (
+  store: RideFileStore,
+  device: ReturnType<typeof memoryDeviceStore<RideUpload>>,
+  fetcher: typeof fetch,
+) => ({
+  store,
+  device,
+  load: async () => auth,
+  fetcher,
+  onApplied: () => {},
+  enabled: () => true,
+  signInWaitMs: () => 0,
+  timeoutMs: 10_000,
+  wait: async () => {},
+});
+
+it("1949-S1 a Ride whose upload failed is not sent again by the hook, the go or a trigger", async () => {
+  const { puts, fetcher } = recorder1949(503);
+  const device = memoryDeviceStore<RideUpload>();
+  const sync = startRidesSync(
+    options1949(memoryRideFileStore(), device, fetcher),
+  );
+  await settle();
+  puts.length = 0;
+  finish1949(sync.rides.file("new"), "new");
+  await settle();
+  sync.trigger(true);
+  await settle();
+  expect(puts).toEqual(["new"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([
+    entry1949("new"),
+  ]);
+});
+
+it("1949-S2 a Ride left waiting is sent once per open, not by focus, visibility or online", async () => {
+  const { puts, fetcher } = recorder1949(503);
+  const store = memoryRideFileStore();
+  finish1949(store.file("waiting"), "waiting");
+  const before = await store.read("waiting");
+  const device = memoryDeviceStore<RideUpload>();
+  await device.outbox.save("rides.sendQueue", [entry1949("waiting")]);
+  const fire = handlers1949();
+  startRidesSync(options1949(store, device, fetcher));
+  await settle();
+  fire(["focus", "visibilitychange", "online"]);
+  await settle();
+  expect(puts).toEqual(["waiting"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([
+    entry1949("waiting"),
+  ]);
+  expect(await store.read("waiting")).toEqual(before);
+});
+
+it("1949-S3 a Ride finished offline is not tried and is sent once when the connection returns", async () => {
+  const { puts, fetcher } = recorder1949(200);
+  const device = memoryDeviceStore<RideUpload>();
+  const fire = handlers1949();
+  vi.stubGlobal("navigator", { onLine: false });
+  const sync = startRidesSync(
+    options1949(memoryRideFileStore(), device, fetcher),
+  );
+  await settle();
+  finish1949(sync.rides.file("off"), "off");
+  await settle();
+  expect(puts).toEqual([]);
+  const queued = await device.outbox.load("rides.sendQueue");
+  expect(queued.map((q) => q.id)).toEqual(["off"]);
+  vi.stubGlobal("navigator", { onLine: true });
+  fire(["online"]);
+  await settle();
+  expect(puts).toEqual(["off"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
 });

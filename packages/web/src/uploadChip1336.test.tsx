@@ -444,7 +444,16 @@ it("1336-S2 a failed upload keeps the chip and a successful retry clears it", as
   expect(w.view.text()).toContain(WAITING);
   w.failPuts(false);
   globalThis.fetch = answering({ rides: [accountRide("r1", "Evening")] });
-  await w.run();
+  startRidesSync({
+    store,
+    device: w.dev,
+    load: async () => ({ ...auth, token: async () => "tok" }),
+    fetcher: w.api.fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
   await w.run();
   await settle();
   expect(w.api.puts).toContain("r1");

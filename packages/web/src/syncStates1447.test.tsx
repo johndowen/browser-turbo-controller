@@ -272,7 +272,7 @@ const mount = async (client: AuthClient) => {
   return { host, text: () => host.textContent };
 };
 
-it("1447-S1 a Ride waiting on a 503 shows Waiting to upload and then saved to your account after the retry", async () => {
+it("1447-S1 a Ride waiting on a 503 shows Waiting to upload and then saved to your account after the app opens again", async () => {
   await hold("Evening");
   await queue("r1");
   upload = { status: 503, body: {} };
@@ -280,14 +280,15 @@ it("1447-S1 a Ride waiting on a 503 shows Waiting to upload and then saved to yo
   const app = await mount(signedIn);
   expect(app.text()).toContain("Waiting to upload");
   upload = { status: 200, body: { ok: true, version: 1 } };
+  const again = await mount(signedIn);
   for (let i = 0; i < 40; i++) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
   }
   await settle();
-  expect(app.text()).toContain("saved to your account");
-  expect(app.text()).not.toContain("Waiting to upload");
+  expect(again.text()).toContain("saved to your account");
+  expect(again.text()).not.toContain("Waiting to upload");
 });
 
 const refuse = () => {
