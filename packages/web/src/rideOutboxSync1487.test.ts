@@ -134,7 +134,6 @@ it("1870-S3 a Ride the account keeps refusing is sent once in a sync go, with ba
   const device = memoryDeviceStore<RideUpload>();
   const entry = (id: string) => ({ id, failures: 0, lastTriedAt: 0 });
   await device.outbox.save("rides.sendQueue", [entry("bad"), entry("good")]);
-  const waits: number[] = [];
   startRidesSync({
     store: files,
     device,
@@ -147,7 +146,6 @@ it("1870-S3 a Ride the account keeps refusing is sent once in a sync go, with ba
   });
   await settle();
   expect(puts).toEqual(["good", "bad"]);
-  expect(waits).toEqual([]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([entry("bad")]);
 });
 

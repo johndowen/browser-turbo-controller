@@ -384,7 +384,6 @@ const deferred = () => {
 
 const gate = (later: boolean) => {
   const first = deferred();
-  const waits: number[] = [];
   let calls = 0;
   let running = 0;
   let maxRunning = 0;
@@ -410,7 +409,7 @@ const gate = (later: boolean) => {
       server: () => undefined,
     },
   );
-  return { first, waits, trigger, calls: () => calls, max: () => maxRunning };
+  return { first, trigger, calls: () => calls, max: () => maxRunning };
 };
 
 it("1895-S1 triggers during a go give one follow-up go and never overlap", async () => {
