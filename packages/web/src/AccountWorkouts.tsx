@@ -22,6 +22,8 @@ import { useWeaknessForWorkouts } from "./WeakestArea.js";
 import { WorkoutsScreen } from "./WorkoutsScreen.js";
 import type { WaitingRides } from "./waitingRides.js";
 
+const SIGN_IN_TO_SAVE = "Sign in to save Workouts.";
+
 export function AccountWorkouts(
   props: ComponentProps<typeof WorkoutsScreen> & {
     waiting?: WaitingRides | undefined;
@@ -79,7 +81,11 @@ export function AccountWorkouts(
       saveNote={token ? saveLabel(online) : null}
       onDeleteAccount={token ? deleteAccount : undefined}
       offline={token !== null && !online}
-      onSaved={token ? (w) => save.mutateAsync(w) : () => Promise.resolve()}
+      onSaved={
+        token
+          ? (w) => save.mutateAsync(w)
+          : () => Promise.reject(new Error(SIGN_IN_TO_SAVE))
+      }
     />
   );
 }
