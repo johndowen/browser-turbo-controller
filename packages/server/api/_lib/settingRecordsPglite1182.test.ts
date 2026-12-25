@@ -233,3 +233,62 @@ test("1926-S4 putAll sends one insert and no update or delete", async () => {
     0,
   );
 });
+
+test("2013-S1 a batch with a key given twice is refused and saves nothing", async () => {
+  const { call } = await world();
+  await call("PUT", { key: "ftp", value: 250, at: 1000 });
+  const r = await call("PUT", {
+    settings: [
+      { key: "ftp", value: 260, at: 2000 },
+      { key: "riderWeight", value: 70, at: 2000 },
+      { key: "ftp", value: 270, at: 3000 },
+    ],
+  });
+  assert.equal(r.status, 400);
+  assert.deepEqual(r.body, { error: "Bad Setting." });
+  assert.deepEqual((await call("GET", null)).body, {
+    settings: [{ key: "ftp", value: 250, at: 1000 }],
+  });
+});
+
+test("2013-S2 a one-setting put racing a newer one never wins", async () => {
+  const want = { settings: [{ key: "ftp", value: 260, at: 2000 }] };
+  const a = await world();
+  await Promise.all([
+    a.call("PUT", { key: "ftp", value: 260, at: 2000 }),
+    a.call("PUT", { key: "ftp", value: 250, at: 1000 }),
+  ]);
+  assert.deepEqual((await a.call("GET", null)).body, want);
+  const b = await world();
+  await Promise.all([
+    b.call("PUT", { key: "ftp", value: 250, at: 1000 }),
+    b.call("PUT", { settings: [{ key: "ftp", value: 260, at: 2000 }] }),
+  ]);
+  assert.deepEqual((await b.call("GET", null)).body, want);
+});
+
+test("2013-S3 a one-setting put uses putAll once and reads nothing", async () => {
+  const calls: unknown[] = [];
+  const db = {
+    list: async (...a: unknown[]) => {
+      calls.push(["list", ...a]);
+      return [];
+    },
+    put: async (...a: unknown[]) => void calls.push(["put", ...a]),
+    putAll: async (...a: unknown[]) => void calls.push(["putAll", ...a]),
+  };
+  const r = await handleSettingRecords(
+    {
+      method: "PUT",
+      authorization: "Bearer t",
+      body: { key: "ftp", value: 250, at: 1000 },
+      now: NOW,
+    },
+    { auth, db },
+  );
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { ok: true });
+  assert.deepEqual(calls, [
+    ["putAll", "u1", [{ key: "ftp", value: "250", at: 1000 }]],
+  ]);
+});
