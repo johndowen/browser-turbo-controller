@@ -154,6 +154,20 @@ export function CalendarView({
       `${waitingDeleted} deletions are waiting to reach your account. ${WAITING_SENT_WORDS}`,
     );
   const waitingNote = notes.length > 0 ? notes.join(" ") : null;
+  const [retrying, setRetrying] = useState(false);
+  const [retryFailure, setRetryFailure] = useState<string | null>(null);
+  const retryingRef = useRef(false);
+  const tryAgain = () => {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    setRetryFailure(null);
+    void retryWaitingRides().then((outcome) => {
+      retryingRef.current = false;
+      setRetrying(false);
+      setRetryFailure(outcome.ok ? null : outcome.reason);
+    });
+  };
   const wire = (id: string) =>
     isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>
@@ -389,9 +403,16 @@ export function CalendarView({
           {waitingNote ? (
             <p role="status">
               {waitingNote}{" "}
-              <Button compact onClick={() => void retryWaitingRides()}>
+              <Button
+                compact
+                onClick={tryAgain}
+                disabled={retrying}
+                aria-busy={retrying}
+              >
                 Try again
               </Button>
+              {retrying ? " Sending the waiting Rides…" : null}
+              {!retrying && retryFailure ? ` ${retryFailure}` : null}
             </p>
           ) : null}
           <CalendarSync

@@ -10,6 +10,7 @@ import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import { registerSyncRun, type SyncOutcome } from "./syncStatus.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 vi.mock("uplot", () => ({
@@ -281,6 +282,17 @@ const mount = async (element: ReactElement) => {
       .find((n) => n) ?? null;
   return {
     text: () => host.textContent,
+    attr: (label: string, name: string) =>
+      button(label)?.getAttribute(name) ?? null,
+    press: (label: string) => {
+      const node = button(label);
+      if (!node) throw new Error("no button");
+      const fn = propsOf(node).onClick;
+      if (typeof fn !== "function") throw new Error("no onClick");
+      return act(async () => {
+        fn();
+      });
+    },
     click: (label: string) => call(button(label), "onClick"),
     clickCard: (name: string) =>
       call(
@@ -361,7 +373,10 @@ const outdoorStore = async () => {
   );
   return store;
 };
-const setup = async (rideStore: RideFileStore) => {
+const setup = async (
+  rideStore: RideFileStore,
+  waitingIds?: ReadonlySet<string>,
+) => {
   installDom();
   const lib = await Library.open(memoryLibraryStore(), () => "id");
   await lib.setFtp(250);
@@ -397,6 +412,7 @@ const setup = async (rideStore: RideFileStore) => {
     <CalendarView
       waiting={waitingRidesFrom(rideStore)}
       commands={commands}
+      waitingIds={waitingIds}
       library={lib}
       refreshKey={0}
       startingForm={null}
@@ -478,4 +494,64 @@ describe("1468-S1 the Calendar takes no Ride File store", () => {
       expect(s).toMatch(/\n\s+commands: RideCommands;/);
     }
   });
+});
+
+const SENDING = "Sending the waiting Rides…";
+const NO_CONN = "No connection to the server.";
+const gatedRun = () => {
+  let calls = 0;
+  const pending: Array<(o: SyncOutcome) => void> = [];
+  registerSyncRun("rides", () => {
+    calls++;
+    return new Promise<SyncOutcome>((r) => pending.push(r));
+  });
+  return {
+    calls: () => calls,
+    answer: async (o: SyncOutcome) => {
+      await act(async () => {
+        pending.shift()?.(o);
+      });
+      await settle();
+    },
+  };
+};
+const waitingMount = () => setup(memoryRideFileStore(), new Set(["w"]));
+
+it("2004-S1 Try again shows sending, disables the button and runs once", async () => {
+  const run = gatedRun();
+  const { m } = await waitingMount();
+  await m.click("Try again");
+  expect(m.text()).toContain(SENDING);
+  expect(m.attr("Try again", "disabled")).toBe("");
+  expect(m.attr("Try again", "aria-busy")).toBe("true");
+  await m.press("Try again");
+  expect(run.calls()).toBe(1);
+});
+
+it("2004-S2 a failed Try again shows why and frees the button", async () => {
+  const run = gatedRun();
+  const { m } = await waitingMount();
+  await m.click("Try again");
+  await run.answer({ ok: false, reason: NO_CONN });
+  await settle();
+  expect(m.text()).toContain(NO_CONN);
+  expect(m.text()).not.toContain(SENDING);
+  expect(m.attr("Try again", "disabled")).toBeNull();
+  expect(m.attr("Try again", "aria-busy")).toBe("false");
+  expect(run.calls()).toBe(1);
+});
+
+it("2004-S3 a second press clears the reason and a success clears all", async () => {
+  const run = gatedRun();
+  const { m } = await waitingMount();
+  await m.click("Try again");
+  await run.answer({ ok: false, reason: NO_CONN });
+  await m.click("Try again");
+  expect(m.text()).toContain(SENDING);
+  expect(m.text()).not.toContain(NO_CONN);
+  await run.answer({ ok: true });
+  expect(m.text()).not.toContain(SENDING);
+  expect(m.text()).not.toContain(NO_CONN);
+  expect(m.attr("Try again", "disabled")).toBeNull();
+  expect(run.calls()).toBe(2);
 });
