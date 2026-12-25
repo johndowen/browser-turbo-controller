@@ -41,6 +41,7 @@ import {
   useCachedSettings,
   useSaveSetting,
 } from "./accountSettings.js";
+import { useSaveWorkout } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -183,6 +184,7 @@ export function App() {
   const accountPlans = useAccountPlans(planToken);
   const savePlan = useSavePlan(planToken);
   const saveAccountPlan = savePlan.mutateAsync;
+  const _saveAccountWorkout = useSaveWorkout(planToken).mutateAsync;
   const library = useMemo(
     () =>
       storedLibrary
