@@ -9,7 +9,9 @@ import { Library, memoryLibraryStore } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
+import { libraryWithAccount } from "./accountSettings.js";
 import type { AuthClient } from "./auth.js";
+import { OnboardingDialog } from "./OnboardingDialog.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
 import { SetupFlow } from "./SetupFlow.js";
 
@@ -78,6 +80,9 @@ class FakeNode {
     return this.attrs[k] ?? null;
   }
   focus() {}
+  querySelector() {
+    return null;
+  }
   addEventListener() {}
   removeEventListener() {}
   contains(n: FakeNode | null): boolean {
@@ -168,15 +173,20 @@ const auth: AuthClient = {
   token: async () => "tok",
 };
 
-const open = async (setUp: boolean) => {
+const open = async (
+  setUp: boolean,
+  held?: Parameters<typeof libraryWithAccount>[1],
+) => {
   installDom();
   const puts: { key: string; value: unknown }[] = [];
   globalThis.fetch = async (_url, init) => {
     if (init?.method === "PUT") puts.push(JSON.parse(String(init.body)));
     return new Response(JSON.stringify({ settings: [] }));
   };
-  const library = await Library.open(memoryLibraryStore(), () => "id");
-  if (!setUp) await library.completeSetup({ ftp: "200" }, "2026-12-15");
+  const store = memoryLibraryStore();
+  const device = await Library.open(store, () => "id");
+  if (!setUp) await device.completeSetup({ ftp: "200" }, "2026-12-15");
+  const library = held ? libraryWithAccount(device, held) : device;
   let done = 0;
   const host = new FakeNode("div");
   if (!isElement(host)) throw new Error("host is not an element");
@@ -203,7 +213,7 @@ const open = async (setUp: boolean) => {
       propsOf(form).onSubmit?.({ preventDefault() {} });
     });
   };
-  return { library, puts, host, answer, done: () => done };
+  return { library, store, puts, host, answer, done: () => done };
 };
 
 it("1365-S1 Finish on first-run set-up sends each answer to the account", async () => {
@@ -222,11 +232,11 @@ it("1365-S1 Finish on first-run set-up sends each answer to the account", async 
       value: { fitness: 40, fatigue: 35, asOf: "2026-12-01" },
     },
   ]);
-  expect(s.library.ftp).toBe(250);
+  expect(s.library.ftp).toBe(null);
   expect(s.done()).toBe(1);
 });
 
-it("1365-S1 offline the device saves but set-up does not close and says it needs a connection", async () => {
+it("1365-S1 offline nothing is saved, set-up does not close and says it needs a connection", async () => {
   const s = await open(true);
   onlineManager.setOnline(false);
   await s.answer(["250"]);
@@ -234,7 +244,7 @@ it("1365-S1 offline the device saves but set-up does not close and says it needs
   await s.answer([""]);
   await s.answer(["", "", "2026-12-01"]);
   expect(s.puts).toEqual([]);
-  expect(s.library.ftp).toBe(250);
+  expect(s.library.ftp).toBe(null);
   expect(s.done()).toBe(0);
   const text = all(s.host)
     .map((n) => (n.nodeType === 3 ? n.data : ""))
@@ -253,15 +263,16 @@ it("1365-S2 running set-up again and finishing sends the changed FTP to the acco
   ]);
 });
 
-it("1365-S4 the device profile is written whatever the account does", async () => {
+it("1365-S4 the device profile is not written whatever the account does", async () => {
   const s = await open(true);
   globalThis.fetch = async () => new Response("no", { status: 500 });
   await s.answer(["250"]);
   await s.answer([""]);
   await s.answer([""]);
   await s.answer(["", "", "2026-12-01"]);
-  expect(s.library.needsSetup).toBe(false);
-  expect(s.library.ftp).toBe(250);
+  expect(s.library.needsSetup).toBe(true);
+  expect(s.library.ftp).toBe(null);
+  expect(s.done()).toBe(0);
 });
 
 it("1365-S3 a Settings FTP change is still one PUT with key ftp, and offline says it needs a connection", async () => {
@@ -296,9 +307,13 @@ const propValue = (n: FakeNode): unknown => {
   return Reflect.get(props, "value");
 };
 
-const openRiderForm = async () => {
+const openRiderForm = async (
+  held?: Parameters<typeof libraryWithAccount>[1],
+) => {
   installDom();
-  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const store = memoryLibraryStore();
+  const device = await Library.open(store, () => "id");
+  const library = held ? libraryWithAccount(device, held) : device;
   const host = new FakeNode("div");
   if (!isElement(host)) throw new Error("host is not an element");
   const root = createRoot(host);
@@ -331,7 +346,7 @@ const openRiderForm = async () => {
       propsOf(n)[name]?.(e);
     });
   };
-  return { calls, account, render, input, fire, host };
+  return { calls, account, render, input, fire, host, store };
 };
 
 it("1933-S1 FTP typed in two steps is saved once, when the box is left", async () => {
@@ -429,4 +444,101 @@ it("1970-S2 a failed save says so, not Saved, until Try again works", async () =
     f.account({ values: { ftp: 260 }, saveFailure: null, unsaved: [] }),
   );
   expect(savedMarks(f)).toHaveLength(1);
+});
+
+it("1985-S1 a Settings save goes to the account only, with the picked compare-with", async () => {
+  const f = await openRiderForm({ ftp: 250, compareWith: "men" });
+  const held = { ftp: 250, compareWith: "men" };
+  await f.render(f.account({ values: held }));
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.fire(f.input("FTP"), "onBlur", {});
+  const women = all(f.host).find(
+    (n) => n.nodeName === "input" && propValue(n) === "women",
+  );
+  if (!women) throw new Error("no women radio");
+  await f.fire(women, "onChange", { target: { value: "women" } });
+  expect(f.calls).toEqual([
+    { kind: "onSaveAll", changes: [{ key: "ftp", value: 260 }] },
+    { kind: "onSaveAll", changes: [{ key: "compareWith", value: "women" }] },
+  ]);
+  expect(await f.store.getProfile()).toBeNull();
+});
+
+it("1985-S2 finishing set-up sends to the account, marks welcomed and does not come back", async () => {
+  const { initialOnboarding } = await import("./welcomeFlow.js");
+  const s = await open(true, {});
+  await s.answer(["250"]);
+  await s.answer(["72.5"]);
+  await s.answer(["165"]);
+  await s.answer(["40", "35", "2026-12-01"]);
+  expect(s.puts.map(({ key, value }) => ({ key, value }))).toEqual([
+    { key: "ftp", value: 250 },
+    { key: "riderWeight", value: 72.5 },
+    { key: "thresholdHeartRate", value: 165 },
+    {
+      key: "startingForm",
+      value: { fitness: 40, fatigue: 35, asOf: "2026-12-01" },
+    },
+  ]);
+  expect(s.done()).toBe(1);
+  expect(await s.store.getProfile()).toEqual({ ftp: null, welcomed: true });
+  expect(initialOnboarding(await Library.open(s.store, () => "id"))).toBeNull();
+});
+
+it("1985-S3 running set-up again shows the account's weight and sends only the change", async () => {
+  const s = await open(true, { ftp: 250, riderWeight: 68 });
+  await s.answer(["250"]);
+  const box = all(s.host).find((n) => n.nodeName === "input");
+  expect(box ? propValue(box) : undefined).toBe("68");
+  await s.answer(["70"]);
+  await s.answer([""]);
+  await s.answer(["", "", ""]);
+  expect(s.puts.map(({ key, value }) => ({ key, value }))).toEqual([
+    { key: "riderWeight", value: 70 },
+  ]);
+  expect(s.done()).toBe(1);
+});
+
+it("1985-S4 closing the Getting started popup sends to the account, not the device", async () => {
+  installDom();
+  globalThis.fetch = async () => new Response(JSON.stringify({ settings: [] }));
+  const store = memoryLibraryStore();
+  const library = await Library.open(store, () => "id");
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  let closed: () => void = () => {};
+  const onClose = new Promise<void>((resolve) => {
+    closed = resolve;
+  });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingDialog
+          library={library}
+          step="setup"
+          onSetUp={() => {}}
+          onSignIn={() => {}}
+          onBackToWelcome={() => {}}
+          onSignedIn={() => {}}
+          onClose={closed}
+          onDone={() => {}}
+        />
+      </QueryClientProvider>,
+    );
+  });
+  const ftp = all(host).find((n) => n.nodeName === "input");
+  if (!ftp) throw new Error("no FTP input");
+  await act(async () => {
+    propsOf(ftp).onChange?.({ target: { value: "250" } });
+  });
+  const close = all(host).find(
+    (n) => n.nodeName === "button" && n.textContent.includes("Close"),
+  );
+  if (!close) throw new Error("no Close button");
+  await act(async () => {
+    propsOf(close).onClick?.({});
+    await onClose;
+  });
+  expect(await store.getProfile()).toBeNull();
 });

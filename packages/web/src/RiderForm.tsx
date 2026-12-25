@@ -1,4 +1,5 @@
 import {
+  DEFAULT_W_PRIME,
   type Library,
   MAX_FTP,
   MAX_RIDER_WEIGHT,
@@ -17,7 +18,7 @@ import {
   SYNCED_SETTINGS,
   validateRider,
 } from "@turbo/core";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { riderSettings, type SettingSave } from "./accountSettings.js";
 import { Button } from "./components.js";
 
@@ -38,11 +39,6 @@ export interface AccountRider {
 
 const isSettingKey = (k: string): k is SettingKey =>
   SYNCED_SETTINGS.some((s) => s === k);
-
-const typed = (value: string): number | null => {
-  const n = Number(value);
-  return value.trim() !== "" && Number.isFinite(n) ? n : null;
-};
 
 function todayText(): string {
   const d = new Date();
@@ -138,10 +134,8 @@ export function RiderForm({
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
-  const latest = useRef(0);
 
   const apply = async (next: Required<RiderEntry>) => {
-    const turn = ++latest.current;
     if (account?.saveNote) return;
     const checked = validateRider(next, todayText());
     const bad = new Set<RiderField>(
@@ -179,21 +173,19 @@ export function RiderForm({
       startingFatigue: pick("startingFatigue"),
       startingAsOf: pick("startingAsOf"),
     };
-    const result = await library.setRider(send, todayText());
-    if (turn !== latest.current) return;
+    const result = validateRider(send, todayText());
     if (result.ok) {
       onChange();
       if (account && !account.saveNote) {
-        const rider = riderSettings(library);
+        const values = result.values;
         const sent: Record<string, unknown> = {
-          ftp: typed(send.ftp) ?? rider.ftp,
-          wPrime: typed(send.wPrime) ?? rider.wPrime,
-          thresholdHeartRate:
-            typed(send.thresholdHeartRate) ?? rider.thresholdHeartRate,
-          birthYear: typed(send.birthYear) ?? rider.birthYear,
-          compareWith: rider.compareWith,
+          ftp: values.ftp ?? null,
+          wPrime: values.wPrime ?? DEFAULT_W_PRIME,
+          thresholdHeartRate: values.thresholdHeartRate ?? null,
+          birthYear: values.birthYear ?? null,
+          compareWith: values.compareWith ?? null,
         };
-        const weight = typed(send.weight) ?? rider.weightKg;
+        const weight = values.weight ?? null;
         if (weight !== null) sent.riderWeight = weight;
         const held = account.values ?? {};
         const fitness = Number(send.startingFitness);
@@ -224,7 +216,7 @@ export function RiderForm({
           if (differs(["birthYear"], "birthYear"))
             changes.push({ key: "birthYear", value: sent.birthYear });
           if (differs(["compareWith"], "compareWith"))
-            changes.push({ key: "compareWith", value: rider.compareWith });
+            changes.push({ key: "compareWith", value: sent.compareWith });
           if (
             form &&
             differs(

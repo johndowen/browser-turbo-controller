@@ -19,6 +19,7 @@ import { Button, Card } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
 import { setupChanges, useSetupAccountSaveIfProvided } from "./setupAccount.js";
+import { closeOnboarding } from "./welcomeFlow.js";
 
 export function todayText(): string {
   const d = new Date();
@@ -110,19 +111,12 @@ const STEPS: readonly SetupStep[] = [
 
 export function setupBaseline(library: Library): Required<RiderEntry> {
   const rider = riderSettings(library);
-  const saved = !library.needsSetup;
   return {
     birthYear: rider.birthYear === null ? "" : String(rider.birthYear),
     compareWith: rider.compareWith ?? "",
     ftp: rider.ftp === null ? "" : String(rider.ftp),
-    wPrime:
-      library.profileData.wPrime === undefined
-        ? ""
-        : String(library.profileData.wPrime),
-    weight:
-      saved && library.profileData.riderWeight !== undefined
-        ? String(rider.riderWeight)
-        : "",
+    wPrime: String(rider.wPrime),
+    weight: rider.weightKg === null ? "" : String(rider.weightKg),
     thresholdHeartRate:
       rider.thresholdHeartRate === null ? "" : String(rider.thresholdHeartRate),
     startingFitness: rider.startingForm
@@ -159,13 +153,15 @@ export function SetupFlow({
 
   const finish = async (final: Required<RiderEntry>) => {
     const before = baseline();
-    const result = await library.completeSetup(final, todayText());
+    const result = validateRider(final, todayText());
     if (result.ok) {
       const sent = await sendToAccount(
         setupChanges(final, before, todayText()),
       );
-      if (sent) onDone();
-      else setErrors([NEEDS_CONNECTION]);
+      if (sent) {
+        await closeOnboarding(library);
+        onDone();
+      } else setErrors([NEEDS_CONNECTION]);
     } else setErrors(result.errors.map((e) => e.message));
   };
 
@@ -195,9 +191,9 @@ export function SetupFlow({
   useBack(
     () =>
       index === 0
-        ? void sendToAccount(setupChanges(entry, baseline(), todayText()))
-            .then(() => library.keepPartialSetup(entry, todayText()))
-            .then(onDone)
+        ? void sendToAccount(setupChanges(entry, baseline(), todayText())).then(
+            onDone,
+          )
         : setIndex(index - 1),
     !embedded,
   );
