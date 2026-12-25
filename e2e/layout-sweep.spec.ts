@@ -1378,7 +1378,15 @@ test("The charts' position and size do not change when a day is hovered, when th
       const r = e.getBoundingClientRect();
       return [r.x, r.y + scrollY, r.width, r.height];
     });
-  const base = await rect();
+  let base = await rect();
+  await expect
+    .poll(async () => {
+      const now = await rect();
+      const same = JSON.stringify(now) === JSON.stringify(base);
+      base = now;
+      return same;
+    })
+    .toBe(true);
   const box = await plot.boundingBox();
   if (!box) throw new Error("no plot");
   for (const k of [3, 20, 38, 5]) {
