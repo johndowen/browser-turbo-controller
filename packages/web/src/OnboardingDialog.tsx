@@ -39,9 +39,9 @@ export function OnboardingDialog({
   const leave = () => {
     const entry = draft.current;
     if (step !== "setup" || !entry) return onClose();
-    void sendToAccount(setupChanges(entry, setupBaseline(library), todayText()))
-      .then(() => library.keepPartialSetup(entry, todayText()))
-      .then(onClose);
+    void sendToAccount(
+      setupChanges(entry, setupBaseline(library), todayText()),
+    ).then(onClose);
   };
   useBack(leave);
   useEffect(() => {
