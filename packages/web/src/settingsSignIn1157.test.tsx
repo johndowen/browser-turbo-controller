@@ -304,7 +304,7 @@ it("1932-S4 two quick FTP changes send one PUT while the first is open", async (
   ]);
 });
 
-it("2014-S2 a failed FTP keeps its edit time when Weight is sent after it", async () => {
+it("2014-S2 a failed FTP keeps its edit time and Weight is sent alone after it", async () => {
   installDom();
   const auth: AuthClient = {
     user: () => ({ id: "u", name: null, email: "a@b.c" }),
@@ -388,12 +388,7 @@ it("2014-S2 a failed FTP keeps its edit time when Weight is sent after it", asyn
   now.mockRestore();
   expect(puts).toEqual([
     { settings: [{ key: "ftp", value: 290, at: 1000 }] },
-    {
-      settings: [
-        { key: "ftp", value: 290, at: 1000 },
-        { key: "riderWeight", value: 71, at: 2000 },
-      ],
-    },
+    { settings: [{ key: "riderWeight", value: 71, at: 2000 }] },
   ]);
 });
 
