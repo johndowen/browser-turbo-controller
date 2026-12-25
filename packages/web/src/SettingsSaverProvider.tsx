@@ -8,7 +8,11 @@ import {
   useState,
 } from "react";
 import { refreshAnswers } from "./accountAnswers.js";
-import { SETTINGS_KEY, saveSettingsTogether } from "./accountSettings.js";
+import {
+  rememberSaved,
+  SETTINGS_KEY,
+  saveSettingsTogether,
+} from "./accountSettings.js";
 import { Button } from "./components.js";
 import { type SettingsSaverView, settingsSaver } from "./settingsSaver.js";
 
@@ -37,7 +41,9 @@ export function useSettingsSaverState(
       async (changes) => {
         const t = await tokenRef.current();
         if (!t) throw new Error("Sign in required.");
-        return saveSettingsTogether(fetch, t, changes);
+        const saved = await saveSettingsTogether(fetch, t, changes);
+        rememberSaved(client, changes, saved);
+        return saved;
       },
       (next, saved: SettingValues | null) => {
         setView(next);
