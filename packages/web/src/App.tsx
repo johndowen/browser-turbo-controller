@@ -41,6 +41,7 @@ import {
   libraryWithAccount,
   riderSettings,
   rideSettings,
+  SETTINGS_KEY,
   useAccountSettings,
   useCachedSettings,
   useSaveSetting,
@@ -569,8 +570,12 @@ export function App() {
 
   const seasonAskBusy =
     !library || riding !== null || onboarding !== null || setupOffer;
+  const sessionStart = useRef(Date.now()).current;
+  const accountAnsweredNow =
+    (queryClient.getQueryState(SETTINGS_KEY)?.dataUpdatedAt ?? 0) >=
+    sessionStart;
   const seasonAskDue = seasonPlanAskOpen({
-    account: accountValues,
+    account: accountAnsweredNow ? accountValues : undefined,
     signedIn: who !== null && who !== OFFLINE_LABEL,
     busy: seasonAskBusy,
     answered: seasonAsk !== "no",
