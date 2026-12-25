@@ -17,6 +17,7 @@ import {
 } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
+const SETTINGS_QUERY_HASH = JSON.stringify(["settings"]);
 
 export type AnswerToken = () => Promise<string | null>;
 
@@ -30,8 +31,7 @@ export function createAnswerClient(
       dehydrate: {
         shouldDehydrateQuery: (q) =>
           q.state.status === "success" ||
-          (q.queryHash === JSON.stringify(["settings"]) &&
-            q.state.data !== undefined),
+          (q.queryHash === SETTINGS_QUERY_HASH && q.state.data !== undefined),
       },
     },
   });
