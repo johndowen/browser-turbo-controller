@@ -494,7 +494,9 @@ export function RiderForm({
           {messages("startingAsOf")}
         </div>
       </fieldset>
-      {saved ? (
+      {saved &&
+      !account?.saveFailure &&
+      (account?.unsaved ?? []).length === 0 ? (
         <p role="status" className="msg--ok">
           Saved
         </p>

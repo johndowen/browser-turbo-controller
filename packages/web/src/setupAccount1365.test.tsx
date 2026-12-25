@@ -392,3 +392,41 @@ it("1933-S3 an unsaved FTP survives a refresh, says Not saved and is sent again 
     { kind: "onSaveAll", changes: [{ key: "ftp", value: 260 }] },
   ]);
 });
+
+const savedMarks = (f: Awaited<ReturnType<typeof openRiderForm>>) =>
+  all(f.host).filter((n) => n.nodeName === "p" && n.textContent === "Saved");
+
+it("1970-S1 Saved shows only once the account has the change", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.fire(f.input("FTP"), "onBlur", {});
+  await f.render(f.account({ unsaved: ["ftp"] }));
+  expect(savedMarks(f)).toHaveLength(0);
+  await f.render(f.account({ values: { ftp: 260 }, unsaved: [] }));
+  expect(savedMarks(f)).toHaveLength(1);
+});
+
+it("1970-S2 a failed save says so, not Saved, until Try again works", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.fire(f.input("FTP"), "onBlur", {});
+  await f.render(
+    f.account({
+      saveFailure: { message: "Could not save the setting.", retry: () => {} },
+      unsaved: ["ftp"],
+    }),
+  );
+  expect(savedMarks(f)).toHaveLength(0);
+  expect(
+    all(f.host).filter(
+      (n) =>
+        n.nodeName === "p" && n.textContent === "Could not save the setting.",
+    ),
+  ).toHaveLength(1);
+  await f.render(
+    f.account({ values: { ftp: 260 }, saveFailure: null, unsaved: [] }),
+  );
+  expect(savedMarks(f)).toHaveLength(1);
+});
