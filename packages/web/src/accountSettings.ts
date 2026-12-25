@@ -7,14 +7,12 @@ import {
 } from "@tanstack/react-query";
 import {
   type Library,
-  type SaveAnswer,
   type SeasonGoal,
   type SeasonPlan,
   type SettingKey,
   type SettingValues,
   type StartingForm,
   SYNCED_SETTINGS,
-  saveWithTries,
 } from "@turbo/core";
 import { refreshAnswers } from "./accountAnswers.js";
 import { readAnswer } from "./accountCache.js";
@@ -172,7 +170,6 @@ export function saveSettingOptions(
   fetcher: typeof fetch,
   token: string,
   now: () => number = Date.now,
-  wait?: (ms: number) => Promise<void>,
 ) {
   return {
     networkMode: "always" as const,
@@ -187,32 +184,25 @@ export function saveSettingOptions(
           },
           body: JSON.stringify({ ...change, at: now() }),
         });
-      if (!wait) {
-        const response = await put();
-        if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
-        return;
+      let response: Response;
+      try {
+        response = await put();
+      } catch {
+        throw new Error(SETTING_NOT_SAVED);
       }
-      const result = await saveWithTries<void>(
-        async (): Promise<SaveAnswer<void>> => {
-          const response = await put();
-          if (response.ok) return { kind: "saved", value: undefined };
-          if (response.status < 500 && response.status !== 429) {
-            const body: unknown = await response.json().catch(() => null);
-            const reason =
-              typeof body === "object" &&
-              body !== null &&
-              "error" in body &&
-              typeof body.error === "string"
-                ? body.error
-                : SETTING_REFUSED;
-            return { kind: "refused", reason };
-          }
-          return { kind: "failed" };
-        },
-        { wait },
-      );
-      if (!result.ok)
-        throw new Error(result.refused ? result.reason : SETTING_NOT_SAVED);
+      if (response.ok) return;
+      if (response.status < 500 && response.status !== 429) {
+        const body: unknown = await response.json().catch(() => null);
+        throw new Error(
+          typeof body === "object" &&
+            body !== null &&
+            "error" in body &&
+            typeof body.error === "string"
+            ? body.error
+            : SETTING_REFUSED,
+        );
+      }
+      throw new Error(SETTING_NOT_SAVED);
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
       if (change.key === "startingForm") refreshStartingForm(client);
@@ -247,19 +237,14 @@ export function useAccountSettings(
   }).data;
 }
 
-export function useSaveSetting(
-  token: (() => Promise<string | null>) | null,
-  wait?: (ms: number) => Promise<void>,
-) {
+export function useSaveSetting(token: (() => Promise<string | null>) | null) {
   const client = useQueryClient();
   return useMutation({
     networkMode: "always",
     mutationFn: async (change: SettingSave): Promise<void> => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      await saveSettingOptions(client, fetch, t, Date.now, wait).mutationFn(
-        change,
-      );
+      await saveSettingOptions(client, fetch, t, Date.now).mutationFn(change);
     },
     onSuccess: (_data: unknown, change: SettingSave) => {
       if (change.key === "startingForm") refreshStartingForm(client);

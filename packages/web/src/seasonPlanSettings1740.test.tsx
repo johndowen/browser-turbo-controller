@@ -313,53 +313,54 @@ it("1855-S4 rideDebriefSave saves through onSaveAsync", async () => {
 
 function tryingSave(answers: (() => Response)[]) {
   const puts: string[] = [];
-  const waits: number[] = [];
   let i = 0;
   const fetcher: typeof fetch = async (_url, init) => {
     puts.push(init?.method ?? "GET");
     const answer = answers[Math.min(i++, answers.length - 1)];
     return answer ? answer() : new Response(null, { status: 500 });
   };
-  const options = saveSettingOptions(
-    new QueryClient(),
-    fetcher,
-    "tok",
-    () => 7,
-    async (ms) => {
-      waits.push(ms);
-    },
-  );
+  const rejecting: typeof fetch = async (_url, init) => {
+    puts.push(init?.method ?? "GET");
+    throw new TypeError("Failed to fetch");
+  };
+  const options = (f: typeof fetch) =>
+    saveSettingOptions(new QueryClient(), f, "tok", () => 7);
   return {
     puts,
-    waits,
-    run: () => options.mutationFn({ key: "ftp", value: 250 }),
+    run: () => options(fetcher).mutationFn({ key: "ftp", value: 250 }),
+    runThrowing: () =>
+      options(rejecting).mutationFn({ key: "ftp", value: 250 }),
   };
 }
 const status = (s: number, body?: unknown) => () =>
   new Response(body === undefined ? null : JSON.stringify(body), { status: s });
 
-it("1896-S1 a setting is tried 3 times and waits 5000 then 10000", async () => {
-  const t = tryingSave([status(503), status(500), status(200)]);
-  await expect(t.run()).resolves.toBeUndefined();
-  expect(t.puts).toHaveLength(3);
-  expect(t.waits).toEqual([5000, 10000]);
-});
-
-it("1896-S2 a setting that keeps failing says so after 3 tries; refusals stop at 1", async () => {
+it("1973-S1 a failing setting save is sent once and fails at once", async () => {
   const a = tryingSave([status(503)]);
   await expect(a.run()).rejects.toThrow("Could not save the setting.");
-  expect(a.puts).toHaveLength(3);
-  expect(a.waits).toEqual([5000, 10000]);
+  expect(a.puts).toHaveLength(1);
+  const b = tryingSave([]);
+  await expect(b.runThrowing()).rejects.toThrow("Could not save the setting.");
+  expect(b.puts).toHaveLength(1);
+});
+
+it("1973-S2 a refused setting says why after one call", async () => {
   const b = tryingSave([status(400, { error: "Bad setting." })]);
   await expect(b.run()).rejects.toThrow("Bad setting.");
   expect(b.puts).toHaveLength(1);
-  expect(b.waits).toEqual([]);
   const c = tryingSave([status(422, {})]);
   await expect(c.run()).rejects.toThrow(
     "The server would not accept this setting.",
   );
   expect(c.puts).toHaveLength(1);
-  expect(c.waits).toEqual([]);
+});
+
+it("1973-S3 the settings files hold no retry or timer code", () => {
+  for (const f of ["./accountSettings.ts", "./AccountSettings.tsx"]) {
+    const src = readFileSync(new URL(f, import.meta.url), "utf8");
+    for (const w of ["saveWithTries", "pauseFor", "setTimeout"])
+      expect(src).not.toContain(w);
+  }
 });
 
 it("1896-S3 a failed save shows an alert and Try again", async () => {

@@ -161,7 +161,7 @@ it("1737-S3 a refused send leaves the key unset and the next start sends what is
     () => undefined,
     (e: Error) => e,
   );
-  expect(failed?.message).toBe("/api/records-settings 503");
+  expect(failed?.message).toBe("Could not save the setting.");
   expect(await fetchAccountSettings(api.fetcher, "tok")).toEqual({ ftp: 250 });
   expect(store.getItem(KEY)).toBeNull();
   failing = false;
