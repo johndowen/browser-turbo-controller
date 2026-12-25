@@ -285,14 +285,14 @@ describe("1328 the FTP target card offers a ridden test", () => {
     expect(setFtpCalls).toEqual([]);
   });
 
-  it("1328-S2 accepting sets the FTP once and the offer never returns", async () => {
+  it("1328-S2 signed out, accepting saves no FTP and the offer never returns", async () => {
     setGoal();
     const files = await filesWith(testRide());
     const m = await mount(fitness(files));
     await m.click("Use 285 W");
-    expect(setFtpCalls).toEqual([285]);
+    expect(setFtpCalls).toEqual([]);
     expect(m.text()).not.toContain("Your test suggests");
-    expect(m.text()).toContain("285 W of 290 W");
+    expect(m.text()).toContain("276 W of 290 W");
     await m.unmount();
     const again = await mount(fitness(files));
     expect(again.text()).not.toContain("Your test suggests");

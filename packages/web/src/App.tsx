@@ -199,9 +199,10 @@ export function App() {
       profileCopyStarted.current = false;
       return;
     }
-    if (!planToken || profileCopyStarted.current) return;
+    const store = sync.current?.store;
+    if (!planToken || !store || profileCopyStarted.current) return;
     profileCopyStarted.current = true;
-    copyProfile.mutate(storedLibrary.profileData);
+    copyProfile.mutate(store);
   }, [storedLibrary, planToken, copyProfile.mutate]);
   const [rideFiles, setRideFiles] = useState<RideFileStore | null>(null);
   const [screenRides, setScreenRides] = useState<RideFileStore | null>(null);

@@ -119,6 +119,7 @@ export class Library {
     private profileSaved: boolean,
     private plansList: PlannedWorkout[],
     private readonly today: () => string,
+    private readonly kept: Partial<Profile>,
   ) {}
 
   static async open(
@@ -127,14 +128,33 @@ export class Library {
     today: () => string = () => localDay(Date.now()),
   ): Promise<Library> {
     const profile = await store.getProfile();
+    const {
+      ftp: _ftp,
+      riderWeight: _riderWeight,
+      birthYear: _birthYear,
+      compareWith: _compareWith,
+      wPrime: _wPrime,
+      thresholdHeartRate: _thresholdHeartRate,
+      startingForm: _startingForm,
+      ...device
+    } = profile ?? { ftp: null };
+    const {
+      theme: _theme,
+      builderMode: _builderMode,
+      welcomed: _welcomed,
+      intervals: _intervals,
+      uploadedRides: _uploadedRides,
+      ...kept
+    } = profile ?? { ftp: null };
     return new Library(
       store,
       newId,
       [],
-      profile ?? { ftp: null },
+      { ...device, ftp: null },
       profile !== null && !isWelcomeOnly(profile),
       [],
       today,
+      kept,
     );
   }
 
@@ -198,6 +218,20 @@ export class Library {
     this.plansList = this.plansList.filter((p) => p.date !== date);
   }
 
+  private stored(profile: Profile): Profile {
+    const {
+      ftp: _ftp,
+      riderWeight: _riderWeight,
+      birthYear: _birthYear,
+      compareWith: _compareWith,
+      wPrime: _wPrime,
+      thresholdHeartRate: _thresholdHeartRate,
+      startingForm: _startingForm,
+      ...rest
+    } = profile;
+    return { ...rest, ftp: null, ...this.kept };
+  }
+
   private async putPlan(plan: PlannedWorkout): Promise<void> {
     this.plansList = [
       ...this.plansList.filter((p) => p.date !== plan.date),
@@ -228,7 +262,7 @@ export class Library {
 
   async markWelcomed(): Promise<void> {
     const profile = { ...this.profile, welcomed: true };
-    await this.store.putProfile(profile);
+    await this.store.putProfile(this.stored(profile));
     this.profile = profile;
   }
 
@@ -285,7 +319,7 @@ export class Library {
       ...this.profile,
       uploadedRides: [...(this.profile.uploadedRides ?? []), rideId],
     };
-    await this.store.putProfile(profile);
+    await this.store.putProfile(this.stored(profile));
     this.profile = profile;
     this.profileSaved = true;
   }
@@ -298,7 +332,7 @@ export class Library {
     const key = apiKey.trim();
     const { intervals: _old, ...rest } = this.profile;
     if (id === "" && key === "") {
-      await this.store.putProfile(rest);
+      await this.store.putProfile(this.stored(rest));
       this.profile = rest;
       this.profileSaved = true;
       return { ok: true };
@@ -309,7 +343,7 @@ export class Library {
         message: "Enter both the athlete ID and the API key",
       };
     const profile = { ...rest, intervals: { athleteId: id, apiKey: key } };
-    await this.store.putProfile(profile);
+    await this.store.putProfile(this.stored(profile));
     this.profile = profile;
     this.profileSaved = true;
     return { ok: true };
@@ -430,7 +464,7 @@ export class Library {
   private async replaceProfile(
     profile: Profile,
   ): Promise<{ readonly ok: true }> {
-    await this.store.putProfile(profile);
+    await this.store.putProfile(this.stored(profile));
     this.profile = profile;
     this.profileSaved = true;
     await this.reestimatePlans();

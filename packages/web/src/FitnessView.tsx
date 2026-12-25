@@ -215,7 +215,6 @@ export function FitnessView({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<OpenedRide | null>(null);
   const [offer, setOffer] = useState<TestOffer | null>(null);
-  const [, setVersion] = useState(0);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
   const readLines = (id: string): Promise<string[] | null> => {
@@ -395,7 +394,6 @@ export function FitnessView({
           }
           answerTest(offer.date);
           setOffer(null);
-          void library.setFtp(ftp).then(() => setVersion((v) => v + 1));
         }}
         onKeep={() => {
           if (!offer) return;

@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { Profile } from "@turbo/core";
+import type { LibraryStore, Profile } from "@turbo/core";
 import { refreshAnswers } from "./accountAnswers.js";
 import {
   fetchAccountSettings,
@@ -71,14 +71,14 @@ export function useCopyDeviceProfile(
   const client = useQueryClient();
   return useMutation({
     networkMode: "always",
-    mutationFn: async (profile: Profile) => {
+    mutationFn: async (store: Pick<LibraryStore, "getProfile">) => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
       return copyDeviceProfileOnce({
         client,
         fetcher: fetch,
         token: t,
-        profile,
+        profile: (await store.getProfile()) ?? { ftp: null },
         storage: localStorage,
         key: riderKey(PROFILE_COPIED_KEY),
       });

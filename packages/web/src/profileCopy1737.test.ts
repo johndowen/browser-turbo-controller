@@ -1,17 +1,27 @@
 import { readFileSync } from "node:fs";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import type { Profile } from "@turbo/core";
+import { memoryLibraryStore } from "@turbo/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import {
   handleSettingRecords,
   type SettingRecordRow,
 } from "server/api/_lib/settingRecords.js";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchAccountSettings, SETTINGS_KEY } from "./accountSettings.js";
 
 const mod = await import("./profileCopy.js").catch(() => undefined);
 
 beforeEach(() => onlineManager.setOnline(true));
-afterEach(() => onlineManager.setOnline(true));
+afterEach(() => {
+  onlineManager.setOnline(true);
+  vi.unstubAllGlobals();
+});
 
 const NOW = 1_800_000_000_000;
 const KEY = mod?.PROFILE_COPIED_KEY ?? "missing";
@@ -185,7 +195,7 @@ it("1737-S4 App.tsx and docs/storage.md name the copy", () => {
     "utf8",
   );
   expect(app).toContain("useCopyDeviceProfile(planToken)");
-  expect(app).toContain("copyProfile.mutate(storedLibrary.profileData)");
+  expect(app).toContain("copyProfile.mutate(store)");
   expect(docs).toContain("`turbo.profileCopied`");
 });
 
@@ -204,4 +214,34 @@ it("1737-S5 a device without a value sends nothing and is marked done", async ()
   expect(n).toBe(0);
   expect(api.calls.filter((c) => c.startsWith("PUT"))).toEqual([]);
   expect(store.getItem(KEY)).toBe("1");
+});
+
+let run:
+  | ((s: ReturnType<typeof memoryLibraryStore>) => Promise<number>)
+  | undefined;
+const Probe = () => {
+  run = mod?.useCopyDeviceProfile(async () => "tok").mutateAsync;
+  return null;
+};
+
+it("2009-S3 the copy reads the store, sends the stored values and leaves them in place", async () => {
+  const api = account([]);
+  vi.stubGlobal("fetch", api.fetcher);
+  vi.stubGlobal("localStorage", storage());
+  const store = memoryLibraryStore();
+  const stored: Profile = { ftp: 250, riderWeight: 72, welcomed: true };
+  await store.putProfile(stored);
+  renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(Probe),
+    ),
+  );
+  expect(await run?.(store)).toBe(2);
+  expect(await fetchAccountSettings(api.fetcher, "tok")).toEqual({
+    ftp: 250,
+    riderWeight: 72,
+  });
+  expect(await store.getProfile()).toEqual(stored);
 });

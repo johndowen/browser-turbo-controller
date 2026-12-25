@@ -42,11 +42,14 @@ describe("Rider weight in the profile", () => {
   const open = () => Library.open(memoryLibraryStore(), () => "id");
   it("has a default", async () =>
     expect((await open()).riderWeight).toBe(DEFAULT_RIDER_WEIGHT));
-  it("is stored and survives reopening", async () => {
+  it("is kept in this Library only; a reload has the default", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "id");
     expect((await library.setRiderWeight(82.5)).ok).toBe(true);
-    expect((await Library.open(store, () => "id")).riderWeight).toBe(82.5);
+    expect(library.riderWeight).toBe(82.5);
+    expect((await Library.open(store, () => "id")).riderWeight).toBe(
+      DEFAULT_RIDER_WEIGHT,
+    );
   });
   it.each([0, -3, 10, 500, Number.NaN])(
     "refuses a weight of %s",

@@ -189,12 +189,12 @@ describe("Rider profile", () => {
     expect((await open()).ftp).toBeNull();
   });
 
-  it("stores the FTP once and keeps it across reloads", async () => {
+  it("keeps the FTP in this Library only; a reload has none", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     expect(await library.setFtp(250)).toEqual({ ok: true });
     expect(library.ftp).toBe(250);
-    expect((await Library.open(store, counter())).ftp).toBe(250);
+    expect((await Library.open(store, counter())).ftp).toBeNull();
   });
 
   it("the FTP stays editable", async () => {
@@ -227,31 +227,28 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
     startingAsOf: "2026-11-01",
   };
 
-  it("saves the new fields and reloads them", async () => {
+  it("keeps the new fields in this Library only; a reload has none", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     expect(await library.setRider(full, TODAY)).toEqual({ ok: true });
+    expect(library.thresholdHeartRate).toBe(172);
     const reloaded = await Library.open(store, counter());
-    expect(reloaded.ftp).toBe(250);
-    expect(reloaded.riderWeight).toBe(70);
-    expect(reloaded.thresholdHeartRate).toBe(172);
-    expect(reloaded.startingForm).toEqual({
-      fitness: 48,
-      fatigue: 55,
-      asOf: "2026-11-01",
-    });
+    expect(reloaded.ftp).toBeNull();
+    expect(reloaded.riderWeight).toBe(75);
+    expect(reloaded.thresholdHeartRate).toBeNull();
+    expect(reloaded.startingForm).toBeNull();
   });
 
-  it("opens a Profile saved before these fields existed", async () => {
+  it("opens a Profile saved before these fields existed and ignores its FTP", async () => {
     const store = memoryLibraryStore();
     await store.putProfile({ ftp: 230, riderWeight: 68 });
     const library = await Library.open(store, counter());
-    expect(library.ftp).toBe(230);
+    expect(library.ftp).toBeNull();
     expect(library.thresholdHeartRate).toBeNull();
     expect(library.startingForm).toBeNull();
   });
 
-  it("stores nothing when any value is out of range", async () => {
+  it("changes nothing when any value is out of range", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.setRider(full, TODAY);
@@ -260,9 +257,8 @@ describe("Rider section: Threshold Heart Rate and starting Fitness and Fatigue",
       TODAY,
     );
     expect(result.ok).toBe(false);
-    const reloaded = await Library.open(store, counter());
-    expect(reloaded.ftp).toBe(250);
-    expect(reloaded.thresholdHeartRate).toBe(172);
+    expect(library.ftp).toBe(250);
+    expect(library.thresholdHeartRate).toBe(172);
   });
 
   it("clears blank optional fields and keeps other Profile data", async () => {
@@ -335,7 +331,7 @@ describe("Appearance", () => {
     expect(library.theme).toBe("system");
   });
 
-  it("remembers the choice and keeps the rest of the Profile", async () => {
+  it("remembers the choice; a reload has no FTP", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.setRider({ ftp: "250" }, "2026-11-07");
@@ -343,7 +339,7 @@ describe("Appearance", () => {
     await library.setRider({ ftp: "260" }, "2026-11-07");
     const reloaded = await Library.open(store, counter());
     expect(reloaded.theme).toBe("light");
-    expect(reloaded.ftp).toBe(260);
+    expect(reloaded.ftp).toBeNull();
   });
 });
 
@@ -355,7 +351,7 @@ describe("Builder mode", () => {
     expect(library.builderMode).toBe("text");
   });
 
-  it("remembers the last-used mode and keeps the rest of the Profile", async () => {
+  it("remembers the last-used mode; a reload has no FTP", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.setRider({ ftp: "250" }, "2026-11-07");
@@ -363,7 +359,7 @@ describe("Builder mode", () => {
     await library.setRider({ ftp: "260" }, "2026-11-07");
     const reloaded = await Library.open(store, counter());
     expect(reloaded.builderMode).toBe("visual");
-    expect(reloaded.ftp).toBe(260);
+    expect(reloaded.ftp).toBeNull();
   });
 });
 
@@ -397,7 +393,7 @@ describe("Help removal", () => {
 
 describe("Leaving the setup wizard early", () => {
   const today = "2026-11-07";
-  it("keeps power, heart-rate and weight entered before leaving, and they survive a reload", async () => {
+  it("keeps power, heart-rate and weight entered before leaving in this Library only", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "id");
     const { kept } = await library.keepPartialSetup(
@@ -405,10 +401,13 @@ describe("Leaving the setup wizard early", () => {
       today,
     );
     expect(kept).toEqual(["ftp", "weight", "thresholdHeartRate"]);
+    expect(library.ftp).toBe(250);
+    expect(library.riderWeight).toBe(70.5);
+    expect(library.thresholdHeartRate).toBe(170);
     const reopened = await Library.open(store, () => "id");
-    expect(reopened.ftp).toBe(250);
-    expect(reopened.riderWeight).toBe(70.5);
-    expect(reopened.thresholdHeartRate).toBe(170);
+    expect(reopened.ftp).toBeNull();
+    expect(reopened.riderWeight).toBe(75);
+    expect(reopened.thresholdHeartRate).toBeNull();
   });
 
   it("drops blank and invalid entries without refusing the valid ones", async () => {
@@ -477,5 +476,73 @@ describe("1986 the Library leaves the device stores alone", () => {
     expect(pl.ok).toBe(true);
     expect(await store.listWorkouts()).toEqual([]);
     expect(await store.listPlans()).toEqual([]);
+  });
+});
+
+describe("2009 the device keeps no profile values of its own", () => {
+  const old = {
+    ftp: 250,
+    riderWeight: 70,
+    wPrime: 22,
+    thresholdHeartRate: 160,
+    birthYear: 1980,
+    compareWith: "men",
+    startingForm: { fitness: 40, fatigue: 30, asOf: "2030-01-01" },
+    theme: "dark",
+    builderMode: "visual",
+    welcomed: true,
+    uploadedRides: ["r1"],
+  } as const;
+
+  it("2009-S1 opening ignores the stored profile values and keeps the device choices", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ...old });
+    const lib = await Library.open(store, () => "id");
+    expect([
+      lib.ftp,
+      lib.wPrime,
+      lib.riderWeight,
+      lib.riderWeightSet,
+      lib.thresholdHeartRate,
+      lib.birthYear,
+      lib.compareWith,
+      lib.startingForm,
+    ]).toEqual([null, 20, 75, false, null, null, null, null]);
+    expect(lib.theme).toBe("dark");
+    expect(lib.builderMode).toBe("visual");
+    expect(lib.needsWelcome).toBe(false);
+    expect(lib.isUploaded("r1")).toBe(true);
+    expect(lib.profileData).toEqual({
+      ftp: null,
+      theme: "dark",
+      builderMode: "visual",
+      welcomed: true,
+      uploadedRides: ["r1"],
+    });
+  });
+
+  it("2009-S2 saving changes only the device choices and leaves old values stored", async () => {
+    const store = memoryLibraryStore();
+    await store.putProfile({ ...old });
+    const lib = await Library.open(store, () => "id");
+    await lib.setTheme("light");
+    await lib.setFtp(300);
+    await lib.setRider({ ftp: "310", weight: "65" }, "2030-01-02");
+    await lib.keepPartialSetup({ thresholdHeartRate: "170" }, "2030-01-02");
+    await lib.markUploaded("r2");
+    expect(await store.getProfile()).toEqual({
+      ...old,
+      theme: "light",
+      uploadedRides: ["r1", "r2"],
+    });
+    const fresh = memoryLibraryStore();
+    const empty = await Library.open(fresh, () => "id");
+    await empty.setFtp(200);
+    await empty.setRiderWeight(70);
+    await empty.completeSetup(
+      { ftp: "250", thresholdHeartRate: "165" },
+      "2030-01-02",
+    );
+    expect(await fresh.getProfile()).toEqual({ ftp: null });
   });
 });
