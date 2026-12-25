@@ -26,6 +26,7 @@ export class ServerRefusedError extends Error {
   }
 }
 export class ServerNotFoundError extends Error {}
+export class ServerNotTriedError extends Error {}
 export type SyncStatus =
   | { readonly state: "idle" | "syncing" | "signedOut" }
   | { readonly state: "failed"; readonly reason: string };
@@ -121,8 +122,7 @@ export const createDataEngine = <T>(
       } catch (e) {
         if (e instanceof ServerNotFoundError) continue;
         rest.push(entry);
-        const neverReachedAccount = e instanceof TypeError;
-        if (!neverReachedAccount) failedDeletes.add(entry.id);
+        if (!(e instanceof ServerNotTriedError)) failedDeletes.add(entry.id);
         failure = { error: e };
       }
     }
