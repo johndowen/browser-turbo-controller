@@ -8,6 +8,7 @@ export const RIDER = { email: "rider@example.com" };
 
 export function startState(scenario) {
   const signedOut = scenario.signedOut === true;
+  const seed = scenario.seed !== false;
   const localStorage = { ...(scenario.localStorage ?? {}) };
   if (signedOut) localStorage["fake-auth"] = null;
   else if (!("fake-auth" in localStorage)) localStorage["fake-auth"] = RIDER;
@@ -22,11 +23,15 @@ export function startState(scenario) {
             settings: {
               settings: [
                 { key: "seasonPlanAsked", value: true, at: 1 },
-                { key: "ftp", value: 200, at: 1 },
-                { key: "thresholdHeartRate", value: 170, at: 1 },
+                ...(seed
+                  ? [
+                      { key: "ftp", value: 200, at: 1 },
+                      { key: "thresholdHeartRate", value: 170, at: 1 },
+                    ]
+                  : []),
               ],
             },
-            workouts: { workouts: fixtureWorkouts },
+            workouts: { workouts: seed ? fixtureWorkouts : [] },
             plans: { plans: [] },
             rides: {
               rides: [],
