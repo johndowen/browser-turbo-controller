@@ -312,9 +312,9 @@ export function WorkoutsScreen({
       <WorkoutLibrary
         library={library}
         ftp={ftp}
-        onChange={onChange}
         onRide={onRide}
         onOpenSettings={onOpenSettings}
+        newId={newId}
         initialId={view.id}
         startNew={view.isNew}
         onBack={list}
