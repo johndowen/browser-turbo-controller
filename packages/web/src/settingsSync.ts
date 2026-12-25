@@ -1,9 +1,4 @@
-import {
-  isSettingKey,
-  type LibraryStore,
-  type SaveAnswer,
-  saveWithTries,
-} from "@turbo/core";
+import { isSettingKey, type LibraryStore } from "@turbo/core";
 import {
   SOURCES_KEY as APPLE_SOURCES_KEY,
   USER_KEY as APPLE_USER_KEY,
@@ -151,7 +146,6 @@ export const subscribeConnectionSaveFailure = (l: () => void): (() => void) => {
   failureListeners.add(l);
   return () => void failureListeners.delete(l);
 };
-const pauseFor = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const refusalReason = (body: unknown): string => {
   if (typeof body === "object" && body !== null && "error" in body) {
     if (typeof body.error === "string") return body.error;
@@ -174,32 +168,26 @@ export function startConnectionSync(
     if (!fetcher) return;
     const send = fetcher;
     setConnectionFailure(null);
-    const result = await saveWithTries<void>(
-      async (): Promise<SaveAnswer<void>> => {
-        let response: Response;
-        try {
-          response = await send(ENDPOINT, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key, value, at: now() }),
-          });
-        } catch {
-          return { kind: "failed" };
-        }
-        if (response.ok) return { kind: "saved", value: undefined };
-        if (response.status < 500 && response.status !== 429) {
-          const body: unknown = await response.json().catch(() => null);
-          return { kind: "refused", reason: refusalReason(body) };
-        }
-        return { kind: "failed" };
-      },
-      { wait: options.wait ?? pauseFor },
-    );
-    if (!result.ok)
-      setConnectionFailure({
-        message: result.refused ? result.reason : CONNECTION_NOT_SAVED,
-        retry: () => void put(key, value),
+    const fail = (message: string) =>
+      setConnectionFailure({ message, retry: () => void put(key, value) });
+    let response: Response;
+    try {
+      response = await send(ENDPOINT, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, value, at: now() }),
       });
+    } catch {
+      fail(CONNECTION_NOT_SAVED);
+      return;
+    }
+    if (response.ok) return;
+    if (response.status < 500 && response.status !== 429) {
+      const body: unknown = await response.json().catch(() => null);
+      fail(refusalReason(body));
+      return;
+    }
+    fail(CONNECTION_NOT_SAVED);
   };
   const trigger = runner<typeof fetch>(options, {
     kind: "settings",
