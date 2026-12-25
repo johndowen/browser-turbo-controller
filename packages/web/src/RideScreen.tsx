@@ -40,6 +40,7 @@ import {
   type RideOptions,
   type RideState,
   remoteStatus,
+  type SettingValues,
   type SpotifyAccount,
   STEP_COUNTDOWN_SECONDS,
   shouldOfferMissingPlaylists,
@@ -70,12 +71,7 @@ import {
   createClipCache,
 } from "./coachClips.js";
 import { clearCoachLog, coachLogger } from "./coachLog.js";
-import {
-  type CoachSettings,
-  coachKey,
-  readCoach,
-  saveCoach,
-} from "./coachSettings.js";
+import { type CoachSettings, coachKey, readCoach } from "./coachSettings.js";
 import {
   browserVoice,
   type CoachVoice,
@@ -117,10 +113,15 @@ import type { RemoteHost } from "./remoteHost.js";
 import { pairingLink } from "./remotePairing.js";
 import "./remote.css";
 import { RemotePairingWait } from "./RemotePairingWait.js";
+import {
+  keepAccountChoices,
+  type RideChoice,
+  saveRideChoice,
+} from "./rideChoices.js";
 import { rideStrap } from "./rideStrap.js";
 import { useScreenWakeLock, useTabInFront } from "./rideTiming.js";
 import { useScrollToTop } from "./scrollToTop.js";
-import { loadGenre, saveGenre, storedGenre } from "./spotifyLink.js";
+import { loadGenre, storedGenre } from "./spotifyLink.js";
 import { browserSpotifyPlayer, spotifyAudio } from "./spotifyPlayer.js";
 import {
   readStepCountdown,
@@ -195,6 +196,8 @@ function status(state: RideState): string {
 }
 
 export interface RideScreenProps {
+  readonly account?: SettingValues;
+  readonly onChoice?: (choice: RideChoice) => void;
   readonly source:
     | {
         readonly kind: "new";
@@ -227,6 +230,8 @@ export interface RideScreenProps {
 }
 
 export function RideScreen({
+  account,
+  onChoice,
   source,
   ftp,
   thresholdHeartRate = null,
@@ -287,7 +292,11 @@ export function RideScreen({
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => devices.subscribe(refresh), [devices]);
 
-  const [coach, setCoach] = useState<CoachSettings>(() => readCoach());
+  const sendChoice = (c: RideChoice) => onChoice?.(c);
+  const [coach, setCoach] = useState<CoachSettings>(() => {
+    keepAccountChoices(account ?? {});
+    return readCoach();
+  });
   const [clips] = useState(() =>
     createClipCache(
       (url) => fetch(url),
@@ -314,7 +323,7 @@ export function RideScreen({
   const [coachBlocked, setCoachBlocked] = useState(voice === null);
   const changeCoach = (next: CoachSettings) => {
     setCoach(next);
-    saveCoach(next);
+    saveRideChoice({ key: "coach", value: next }, sendChoice);
     if (next.on && !coach.on && voice) voice.speak("", 0, () => undefined);
   };
   const [coachLine, setCoachLine] = useState<string | null>(null);
@@ -676,7 +685,7 @@ export function RideScreen({
   const chooseMusic = async (g: Genre | "off") => {
     if (!ride) return;
     setGenre(g);
-    saveGenre(g);
+    saveRideChoice({ key: "genre", value: g }, sendChoice);
     if (g === "off") {
       ride.turnMusicOff();
       refresh();
@@ -784,7 +793,7 @@ export function RideScreen({
                 genre,
                 onGenre: (g) => {
                   setGenre(g);
-                  saveGenre(g);
+                  saveRideChoice({ key: "genre", value: g }, sendChoice);
                   setSetup((m) => ({ ...m, problem: null }));
                 },
                 service:

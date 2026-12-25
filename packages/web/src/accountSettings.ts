@@ -37,6 +37,8 @@ export const ACCOUNT_SETTINGS = [
   "seasonPlanAsked",
   "peakOfferDeclined",
   "rideDebrief",
+  "genre",
+  "coach",
 ] as const satisfies readonly SettingKey[];
 
 const isKey = (k: unknown): k is SettingKey =>

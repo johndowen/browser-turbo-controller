@@ -8,6 +8,7 @@ export const SYNCED_SETTINGS = [
   "startingForm",
   "builderMode",
   "genre",
+  "coach",
   "intervals",
   "spotifyTokens",
   "appleMusicToken",

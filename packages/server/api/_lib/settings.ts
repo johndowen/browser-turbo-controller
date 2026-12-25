@@ -11,6 +11,7 @@ export const SETTING_KEYS = [
   "startingForm",
   "builderMode",
   "genre",
+  "coach",
   "intervals",
   "spotifyTokens",
   "appleMusicToken",
