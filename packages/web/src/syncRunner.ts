@@ -43,6 +43,9 @@ const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
 
 const FOCUS_SYNC_MIN_GAP_MS = 300_000;
 
+export const WAITING_SENT_WORDS =
+  "They are sent when you open or refresh the app, or press Try again.";
+
 export function runner<S>(
   options: RunnerOptions,
   parts: {
@@ -241,7 +244,7 @@ export function runner<S>(
     const id = userId;
     const result = await once(signedIn, id);
     if (result.kind === "saved") return { ok: true };
-    const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. Use Sync now to try again.`;
+    const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. ${parts.kind === "rides" ? WAITING_SENT_WORDS : "Use Sync now to try again."}`;
     setSyncStatus(parts.kind, { phase: "failed", error: reason });
     return { ok: false, reason: lastReason ?? reason };
   };

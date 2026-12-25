@@ -505,6 +505,17 @@ const ridesRunner = (c: AuthClient, sync: (u: string) => Promise<boolean>) => {
   );
 };
 
+it("2003-S1 a failing Rides sync says when waiting Rides are sent next", async () => {
+  ridesRunner(
+    client(async () => "t"),
+    async () => false,
+  );
+  const text =
+    "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.";
+  expect(await syncRidesNow()).toEqual({ ok: false, reason: text });
+  expect(getSyncStatuses().rides.error).toBe(text);
+});
+
 it("1928-S2 a runner with no signed-in user answers that the Rider is not signed in", async () => {
   ridesRunner(
     {
