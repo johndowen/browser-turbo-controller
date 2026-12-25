@@ -469,6 +469,55 @@ it("1956-S3 Save to Workout Library and Duplicate save to the account only", asy
   expect(editorLib.workouts).toHaveLength(0);
 });
 
+const SIGN_IN = "Sign in to save Workouts.";
+
+it("2010-S1 Save to Workout Library says to sign in while sign-in never answers", async () => {
+  authModule.resetAuthForTests?.(
+    () => new Promise<AuthClient>(() => undefined),
+  );
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Recovery Spin");
+  await m.click("Save to Workout Library");
+  expect(m.text()).toContain(SIGN_IN);
+  expect(m.text()).not.toContain('Saved "Recovery Spin" to Workout Library');
+  expect(m.text()).not.toContain("This Workout is no longer available.");
+  expect(m.text()).toContain("Save to Workout Library");
+  expect(puts).toHaveLength(0);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("2010-S2 Duplicate says to sign in when the Rider is signed out", async () => {
+  account = [HILL];
+  authModule.resetAuthForTests?.(async () => ({ ...auth, user: () => null }));
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Hill Repeats");
+  await m.click("Duplicate");
+  expect(m.text()).toContain(SIGN_IN);
+  expect(m.text()).not.toContain('Duplicated as "Hill Repeats (copy)"');
+  expect(m.text()).not.toContain("This Workout is no longer available.");
+  expect(m.text()).toContain("Duplicate");
+  expect(puts).toHaveLength(0);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("2010-S3 with accounts off both say to sign in and send nothing", async () => {
+  account = [HILL];
+  vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "");
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Recovery Spin");
+  await m.click("Save to Workout Library");
+  expect(m.text()).toContain(SIGN_IN);
+  expect(m.text()).not.toContain('Saved "Recovery Spin" to Workout Library');
+  const f = await mount(() => allScreen(editorLib));
+  await f.pick("Hill Repeats");
+  await f.click("Duplicate");
+  expect(f.text()).toContain(SIGN_IN);
+  expect(f.text()).not.toContain('Duplicated as "Hill Repeats (copy)"');
+  expect(f.text()).not.toContain("This Workout is no longer available.");
+  expect(urls.filter((u) => u.startsWith("PUT"))).toHaveLength(0);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
 it("1956-S4 Delete from the detail takes the Workout out of the account", async () => {
   account = [HILL];
   confirmWith(true);
