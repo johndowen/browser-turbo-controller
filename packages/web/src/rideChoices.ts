@@ -1,14 +1,15 @@
 import type { SettingValues } from "@turbo/core";
-import { GENRES } from "@turbo/core";
-import { coachSettingsFrom, saveCoach } from "./coachSettings.js";
+import { GENRES, type Genre } from "@turbo/core";
+import {
+  type CoachSettings,
+  coachSettingsFrom,
+  saveCoach,
+} from "./coachSettings.js";
 import { saveGenre } from "./spotifyLink.js";
 
 export type RideChoice =
-  | {
-      readonly key: "coach";
-      readonly value: ReturnType<typeof coachSettingsFrom>;
-    }
-  | { readonly key: "genre"; readonly value: (typeof GENRES)[number] | "off" };
+  | { readonly key: "coach"; readonly value: CoachSettings }
+  | { readonly key: "genre"; readonly value: Genre | "off" };
 
 export function keepAccountChoices(account: SettingValues): void {
   if (account.coach !== undefined) saveCoach(coachSettingsFrom(account.coach));
