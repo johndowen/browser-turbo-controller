@@ -1,7 +1,7 @@
 const SHOWN_KEY = "turbo.storageWarningShown";
 
 export const STORAGE_WARNING_MESSAGE =
-  "Rides waiting to upload are kept only on this browser until they upload. They upload by themselves when the connection returns.";
+  "Rides waiting to upload are kept only on this browser until they upload. They are sent when you open or refresh the app, or press Try again.";
 
 export interface StorageWarningEnv {
   storage?: {

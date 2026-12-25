@@ -45,7 +45,12 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
+import {
+  type AccountRideAnswer,
+  retryRideThroughRides,
+  retryWaitingRides,
+  WAITING_SENT_WORDS,
+} from "./ridesSync.js";
 import { SyncDot } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
@@ -125,6 +130,14 @@ export function CalendarView({
     initialRides ?? null,
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const waitingCount = waitingIds?.size ?? 0;
+  let waitingNote: string | null = null;
+  if (waitingCount === 1) {
+    waitingNote =
+      "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.";
+  } else if (waitingCount > 1) {
+    waitingNote = `${waitingCount} Rides are waiting to upload. ${WAITING_SENT_WORDS}`;
+  }
   const wire = (id: string) =>
     isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>
@@ -356,6 +369,14 @@ export function CalendarView({
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
+          {waitingNote ? (
+            <p role="status">
+              {waitingNote}{" "}
+              <Button compact onClick={() => void retryWaitingRides()}>
+                Try again
+              </Button>
+            </p>
+          ) : null}
           <CalendarSync
             signedIn={account.who !== null}
             state={syncState}

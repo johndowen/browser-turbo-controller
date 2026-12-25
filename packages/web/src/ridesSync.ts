@@ -31,6 +31,7 @@ import type { AccountBestsAnswer } from "./accountBests.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
+import { type SyncOutcome, syncRidesNow } from "./syncStatus.js";
 
 const ENDPOINT = "/api/records-rides";
 
@@ -148,6 +149,7 @@ let intervals:
   | null = null;
 let retrier: ((id: string) => Promise<void>) | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
+let forgetFailed: (() => void) | null = null;
 let stateReader: (() => Promise<Map<string, RideSyncState>>) | null = null;
 
 export const rideSyncStatesThroughRides = async (): Promise<
@@ -158,6 +160,19 @@ let deletedCheck: ((id: string) => Promise<boolean>) | null = null;
 
 export const retryRideThroughRides = async (id: string): Promise<void> => {
   if (retrier) await retrier(id);
+};
+
+export const WAITING_SENT_WORDS =
+  "They are sent when you open or refresh the app, or press Try again.";
+
+export const retryWaitingRides = async (): Promise<SyncOutcome> => {
+  forgetFailed?.();
+  const answer = await syncRidesNow();
+  if (answer.ok) return answer;
+  return {
+    ok: false,
+    reason: `Some changes are waiting to be sent. ${WAITING_SENT_WORDS}`,
+  };
 };
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
@@ -408,6 +423,7 @@ export function startRidesSync(
     await notifyHeld();
   };
   deleter = remove;
+  forgetFailed = () => failedUploads.clear();
   retrier = async (id) => {
     await outbox.retry(wireId(id));
     for (const l of queueListeners) l();
