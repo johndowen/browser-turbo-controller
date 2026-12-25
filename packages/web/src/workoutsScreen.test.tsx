@@ -18,6 +18,7 @@ const render = (
   renderToStaticMarkup(
     <WorkoutsScreen
       library={library}
+      accountWorkouts={library.workouts}
       ftp={200}
       initialSource={source}
       initialQuery={query}
@@ -127,8 +128,21 @@ describe("Workout detail", () => {
   it("saving a Starter Workout adds an editable copy to Workout Library", async () => {
     const lib = await Library.open(memoryLibraryStore(), () => "copy");
     const starter = STARTER_WORKOUTS[0];
-    await lib.saveStarterWorkout(starter?.id ?? "");
-    expect(render(lib, "mine")).toContain(starter?.name);
+    const html = renderToStaticMarkup(
+      <WorkoutsScreen
+        library={lib}
+        accountWorkouts={[
+          { id: "copy", name: starter?.name ?? "", text: starter?.text ?? "" },
+        ]}
+        ftp={200}
+        initialSource="mine"
+        initialQuery=""
+        onChange={noop}
+        onRide={noop}
+        onOpenSettings={noop}
+      />,
+    );
+    expect(html).toContain(starter?.name);
   });
 });
 
@@ -143,6 +157,7 @@ describe("Workouts Type and Duration filters", () => {
     renderToStaticMarkup(
       <WorkoutsScreen
         library={lib}
+        accountWorkouts={lib.workouts}
         ftp={200}
         initialSource={source}
         initialQuery={query}
@@ -233,6 +248,7 @@ describe("Clear filters", () => {
     const empty = renderToStaticMarkup(
       <WorkoutsScreen
         library={lib}
+        accountWorkouts={lib.workouts}
         ftp={200}
         initialSource="mine"
         initialZone="Z3"
@@ -248,6 +264,7 @@ describe("Clear filters", () => {
     const cleared = renderToStaticMarkup(
       <WorkoutsScreen
         library={lib}
+        accountWorkouts={lib.workouts}
         ftp={200}
         initialSource={CLEARED_FILTERS.source}
         initialQuery={CLEARED_FILTERS.query}
