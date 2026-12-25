@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { Library, PlannedWorkout, StoredWorkout } from "@turbo/core";
+import type { LibraryStore, PlannedWorkout, StoredWorkout } from "@turbo/core";
 import {
   type AccountPlan,
   fetchAccountPlans,
@@ -69,15 +69,17 @@ export function useCopyDeviceRecords(
   const client = useQueryClient();
   return useMutation({
     networkMode: "always",
-    mutationFn: async (library: Pick<Library, "workouts" | "plans">) => {
+    mutationFn: async (
+      store: Pick<LibraryStore, "listWorkouts" | "listPlans">,
+    ) => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
       return copyDeviceRecordsOnce({
         client,
         fetcher: fetch,
         token: t,
-        workouts: library.workouts,
-        plans: library.plans,
+        workouts: await store.listWorkouts(),
+        plans: await store.listPlans(),
         storage: localStorage,
         key: riderKey(DEVICE_RECORDS_COPIED_KEY),
       });

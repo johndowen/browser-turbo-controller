@@ -152,9 +152,10 @@ async function planning(
   accountDays: FitnessDay[] | undefined,
   signedIn = true,
 ) {
-  const store = memoryLibraryStore();
-  for (const p of plans) await store.putPlan({ ...p, text: "x" });
-  const planned = await Library.open(store, () => "id");
+  const opened = await Library.open(memoryLibraryStore(), () => "id");
+  const planned: Library = Object.create(opened, {
+    plans: { value: plans.map((p) => ({ ...p, text: "x" })) },
+  });
   return text(
     renderToStaticMarkup(
       <PlanningCalendar

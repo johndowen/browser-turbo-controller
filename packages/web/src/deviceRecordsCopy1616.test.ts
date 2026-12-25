@@ -223,6 +223,6 @@ it("1616-S4 App.tsx starts the copy and docs/storage.md lists its key", () => {
     "utf8",
   );
   expect(app).toContain("useCopyDeviceRecords(planToken)");
-  expect(app).toContain("copyDevice.mutate(storedLibrary)");
+  expect(app).toContain("copyDevice.mutate(store)");
   expect(docs).toContain("`turbo.deviceRecordsCopied`");
 });

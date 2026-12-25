@@ -266,9 +266,10 @@ export function App() {
       copyStarted.current = false;
       return;
     }
-    if (!planToken || copyStarted.current) return;
+    const store = sync.current?.store;
+    if (!planToken || !store || copyStarted.current) return;
     copyStarted.current = true;
-    copyDevice.mutate(storedLibrary);
+    copyDevice.mutate(store);
   }, [storedLibrary, planToken, copyDevice.mutate]);
   const showWorkouts = () => setScreen("workouts");
   const [openedWorkout, setOpenedWorkout] = useState<View | null>(null);

@@ -42,12 +42,12 @@ describe("Workout Library", () => {
     ]);
   });
 
-  it("survives a reload: a new Library on the same store sees the same Workouts", async () => {
+  it("a reload does not bring back Workouts: the device store is no longer read", async () => {
     const store = memoryLibraryStore();
     const first = await open(store);
-    const saved = await created(first, "Threshold", "-10m 95%");
+    await created(first, "Threshold", "-10m 95%");
     const reloaded = await Library.open(store, counter());
-    expect(reloaded.workouts).toEqual([saved]);
+    expect(reloaded.workouts).toEqual([]);
   });
 
   it("refuses to save an invalid Workout, with line-numbered errors", async () => {
@@ -90,7 +90,7 @@ describe("Workout Library", () => {
       { id: saved.id, name: "Over-unders", text: "-2m 95%\n-1m 105%" },
     ];
     expect(library.workouts).toEqual(expected);
-    expect((await Library.open(store, counter())).workouts).toEqual(expected);
+    expect(await store.listWorkouts()).toEqual([]);
   });
 
   it("refuses an invalid edit and keeps the saved Workout", async () => {
@@ -120,14 +120,13 @@ describe("Workout Library", () => {
     expect(library.workouts).toHaveLength(2);
   });
 
-  it("deletes a Workout, and the deletion survives a reload", async () => {
+  it("deletes a Workout from the Library", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     const keep = await created(library, "Keep", "-10m 95%");
     const drop = await created(library, "Drop", "-10m 95%");
     await library.delete(drop.id);
     expect(library.workouts).toEqual([keep]);
-    expect((await Library.open(store, counter())).workouts).toEqual([keep]);
   });
 });
 
@@ -427,5 +426,56 @@ describe("Leaving the setup wizard early", () => {
     const library = await Library.open(memoryLibraryStore(), () => "id");
     await library.keepPartialSetup({ ftp: "" }, today);
     expect(library.needsSetup).toBe(true);
+  });
+});
+
+describe("1986 the Library leaves the device stores alone", () => {
+  it("1986-S1 old Workouts and plans are not read and stay untouched", async () => {
+    const store = memoryLibraryStore();
+    const w = { id: "w1", name: "Old Tempo", text: "-20m 85%" };
+    const p = {
+      date: "2027-01-04",
+      name: "Old Tempo",
+      text: "-20m 85%",
+      load: 30,
+    };
+    await store.putWorkout(w);
+    await store.putPlan(p);
+    const lib = await Library.open(
+      store,
+      () => "n1",
+      () => "2027-01-01",
+    );
+    expect(lib.workouts).toEqual([]);
+    expect(lib.plans).toEqual([]);
+    expect(lib.find("w1")).toBeUndefined();
+    await lib.planWorkout("2027-01-04", "New", "-10m 90%");
+    await lib.removePlan("2027-01-04");
+    await lib.delete("w1");
+    await lib.replaceAll({ ftp: 200 }, [], []);
+    expect(await store.listWorkouts()).toEqual([w]);
+    expect(await store.listPlans()).toEqual([p]);
+  });
+
+  it("1986-S2 creating and planning write nothing to the stores", async () => {
+    const store = memoryLibraryStore();
+    const lib = await Library.open(
+      store,
+      () => "n1",
+      () => "2027-01-01",
+    );
+    await lib.setFtp(200);
+    const c = await lib.create("Tempo", "-20m 85%");
+    const pl = await lib.planWorkout("2027-01-04", "Tempo", "-20m 85%");
+    await lib.setFtp(250);
+    await lib.replaceAll(
+      { ftp: 250 },
+      [{ id: "r1", name: "Restored", text: "-10m 95%" }],
+      [{ date: "2027-01-05", name: "Restored", text: "-10m 95%", load: 20 }],
+    );
+    expect(c.ok).toBe(true);
+    expect(pl.ok).toBe(true);
+    expect(await store.listWorkouts()).toEqual([]);
+    expect(await store.listPlans()).toEqual([]);
   });
 });
