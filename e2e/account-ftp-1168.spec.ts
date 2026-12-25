@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  acceptWorkoutSaves,
   mainMenu,
   openSimulatedRide,
   reopenWorkout,
@@ -29,10 +30,12 @@ test("1168-S8 signed in, Workouts, the editor and the Ride use the account's FTP
     }),
   );
   await page.route("**/api/records-**", (route) =>
-    route.request().url().includes("records-settings")
+    route.request().url().includes("records-settings") ||
+    route.request().url().includes("records-workouts")
       ? route.fallback()
       : route.fulfill({ json: { plans: [], settings: [], rides: [] } }),
   );
+  await acceptWorkoutSaves(page);
   await page.goto("/");
   await expect(mainMenu(page)).toBeVisible();
   await saveWorkout(page, "Threshold", "-10m 100%");

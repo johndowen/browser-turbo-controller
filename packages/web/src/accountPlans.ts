@@ -13,9 +13,8 @@ import {
   OCCUPIED_PLAN_DATE,
   type PlanResult,
   planRefused,
-  type SaveAnswer,
-  saveWithTries,
 } from "@turbo/core";
+import { useMemo } from "react";
 import { readAnswer } from "./accountCache.js";
 import { riderSettings } from "./accountSettings.js";
 import { NEEDS_CONNECTION } from "./accountWorkouts.js";
@@ -23,7 +22,6 @@ import { dayLabel } from "./format.js";
 
 const ENDPOINT = "/api/records-plans";
 export const PLAN_NOT_SAVED = "Could not save the Planned Workout.";
-const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const PLANS_KEY = ["plans"] as const;
 
 export interface AccountPlan {
@@ -184,7 +182,6 @@ export function savePlanOptions(
   fetcher: typeof fetch,
   token: string,
   now: () => number = Date.now,
-  wait: (ms: number) => Promise<void> = pause,
 ) {
   const invalidate = () => {
     void client.invalidateQueries({ queryKey: PLANS_KEY });
@@ -196,27 +193,25 @@ export function savePlanOptions(
       if (!onlineManager.isOnline()) throw new Error(NEEDS_CONNECTION);
       const auth = { Authorization: `Bearer ${token}` };
       const send = async (request: () => Promise<Response>): Promise<void> => {
-        const result = await saveWithTries<void>(
-          async (): Promise<SaveAnswer<void>> => {
-            const response = await request();
-            if (response.ok) return { kind: "saved", value: undefined };
-            if (response.status < 500 && response.status !== 429) {
-              const body: unknown = await response.json().catch(() => null);
-              const reason =
-                typeof body === "object" &&
-                body !== null &&
-                "error" in body &&
-                typeof body.error === "string"
-                  ? body.error
-                  : PLAN_NOT_SAVED;
-              return { kind: "refused", reason };
-            }
-            return { kind: "failed" };
-          },
-          { wait },
-        );
-        if (!result.ok)
-          throw new Error(result.refused ? result.reason : PLAN_NOT_SAVED);
+        let response: Response;
+        try {
+          response = await request();
+        } catch {
+          throw new Error(PLAN_NOT_SAVED);
+        }
+        if (response.ok) return;
+        if (response.status < 500 && response.status !== 429) {
+          const body: unknown = await response.json().catch(() => null);
+          throw new Error(
+            typeof body === "object" &&
+              body !== null &&
+              "error" in body &&
+              typeof body.error === "string"
+              ? body.error
+              : PLAN_NOT_SAVED,
+          );
+        }
+        throw new Error(PLAN_NOT_SAVED);
       };
       if (change.kind === "put") {
         const { plan } = change;
@@ -276,4 +271,33 @@ export function useSavePlan(token: (() => Promise<string | null>) | null) {
       ]);
     },
   });
+}
+
+const PLANS_LOADING = "Loading your Planned Workouts…";
+const PLANS_OFFLINE = "Your Planned Workouts show once you are online.";
+const PLANS_NOT_LOADED =
+  "Your Planned Workouts have not loaded yet, so nothing was planned.";
+
+export function useAccountPlanLibrary(
+  library: Library,
+  token: (() => Promise<string | null>) | null,
+  online: boolean,
+): { library: Library; note: string | null } {
+  const accountPlans = useAccountPlans(token);
+  const savePlan = useSavePlan(token);
+  const save = savePlan.mutateAsync;
+  return useMemo(() => {
+    if (!token) return { library, note: null };
+    if (accountPlans)
+      return {
+        library: accountPlanLibrary(library, accountPlans, (c) => save(c)),
+        note: null,
+      };
+    return {
+      library: accountPlanLibrary(library, [], () =>
+        Promise.reject(new Error(PLANS_NOT_LOADED)),
+      ),
+      note: online ? PLANS_LOADING : PLANS_OFFLINE,
+    };
+  }, [token, accountPlans, library, save, online]);
 }

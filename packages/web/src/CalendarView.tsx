@@ -21,6 +21,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -44,7 +45,12 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
+import {
+  type AccountRideAnswer,
+  retryRideThroughRides,
+  retryWaitingRides,
+  WAITING_SENT_WORDS,
+} from "./ridesSync.js";
 import { SyncDot } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
@@ -78,12 +84,14 @@ export function CalendarView({
   initialRides,
   accountRange,
   waitingIds,
+  waitingDeletions,
   syncStates,
   canRetry,
   downloadRide,
   loadRide,
   loadRideBests,
   offlineNote,
+  plansNote,
   accountWorkouts,
   accountFitness,
   seasonPlan,
@@ -113,17 +121,39 @@ export function CalendarView({
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
+  waitingDeletions?: number | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
   canRetry?: boolean | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const waitingCount = waitingIds?.size ?? 0;
+  const waitingDeleted = waitingDeletions ?? 0;
+  const notes: string[] = [];
+  if (waitingCount === 1)
+    notes.push(
+      "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.",
+    );
+  else if (waitingCount > 1)
+    notes.push(
+      `${waitingCount} Rides are waiting to upload. ${WAITING_SENT_WORDS}`,
+    );
+  if (waitingDeleted === 1)
+    notes.push(
+      "1 deletion is waiting to reach your account. It is sent when you open or refresh the app, or press Try again.",
+    );
+  else if (waitingDeleted > 1)
+    notes.push(
+      `${waitingDeleted} deletions are waiting to reach your account. ${WAITING_SENT_WORDS}`,
+    );
+  const waitingNote = notes.length > 0 ? notes.join(" ") : null;
   const wire = (id: string) =>
     isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>
@@ -167,6 +197,13 @@ export function CalendarView({
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryPlan, setRetryPlan] = useState<(() => void) | null>(null);
+  const failedPlanDate = useRef<string | null>(null);
+  const clearPlanFailure = (date: string) => {
+    if (failedPlanDate.current !== date) return;
+    failedPlanDate.current = null;
+    setError((e) => (e === PLAN_NOT_SAVED ? null : e));
+    setRetryPlan(null);
+  };
   const [version, setVersion] = useState(0);
   const [placing, setPlacing] = useState(false);
   const ftp = riderSettings(library, {}).ftp;
@@ -348,6 +385,15 @@ export function CalendarView({
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
+          {plansNote ? <p role="status">{plansNote}</p> : null}
+          {waitingNote ? (
+            <p role="status">
+              {waitingNote}{" "}
+              <Button compact onClick={() => void retryWaitingRides()}>
+                Try again
+              </Button>
+            </p>
+          ) : null}
           <CalendarSync
             signedIn={account.who !== null}
             state={syncState}
@@ -422,6 +468,7 @@ export function CalendarView({
               }
               seasonPlan={seasonPlan}
               weakZone={weakZone}
+              accountWorkouts={accountWorkouts}
               onRide={onRidePlan}
             />
           ) : null}
@@ -554,7 +601,10 @@ export function CalendarView({
                               date={d.date}
                               today={today}
                               onRide={onRidePlan}
+                              onMoved={() => clearPlanFailure(d.date)}
+                              onRemoved={() => clearPlanFailure(d.date)}
                               onFailed={(m, again) => {
+                                failedPlanDate.current = d.date;
                                 setError(m);
                                 setRetryPlan(again ? () => again : null);
                               }}

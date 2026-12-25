@@ -15,10 +15,14 @@ import {
   WORKOUT_TYPES,
   workoutType,
 } from "@turbo/core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { riderSettings, useRiderSettings } from "./accountSettings.js";
-import { mergeWorkouts } from "./accountWorkouts.js";
+import {
+  NEEDS_CONNECTION_TO_DELETE,
+  WORKOUT_NOT_DELETED,
+  WORKOUT_NOT_SAVED,
+} from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
@@ -183,7 +187,7 @@ export function WorkoutPicker({
         }))),
     ...(source === "starter"
       ? []
-      : mergeWorkouts(library.workouts, accountWorkouts).map((w) => ({
+      : accountWorkouts.map((w) => ({
           key: `saved:${w.id}`,
           name: w.name,
           text: w.text,
@@ -262,6 +266,7 @@ export function WorkoutsScreen({
   planLibrary,
   saveNote = null,
   onSaved,
+  newId = () => crypto.randomUUID(),
   onDeleteAccount,
   offline = false,
   weakest = null,
@@ -270,7 +275,8 @@ export function WorkoutsScreen({
   accountWorkouts?: readonly StoredWorkout[];
   planLibrary?: Library;
   saveNote?: string | null;
-  onSaved?: (workout: StoredWorkout) => void;
+  onSaved?: (workout: StoredWorkout) => Promise<void> | void;
+  newId?: () => string;
   onDeleteAccount?: ((id: string) => Promise<void>) | undefined;
   offline?: boolean;
   initialPlanning?: boolean;
@@ -306,9 +312,9 @@ export function WorkoutsScreen({
       <WorkoutLibrary
         library={library}
         ftp={ftp}
-        onChange={onChange}
         onRide={onRide}
         onOpenSettings={onOpenSettings}
+        newId={newId}
         initialId={view.id}
         startNew={view.isNew}
         onBack={list}
@@ -326,8 +332,7 @@ export function WorkoutsScreen({
       view.source === "starter" ? findStarterWorkout(view.id) : undefined;
     const saved: StoredWorkout | undefined =
       view.source === "saved"
-        ? (library.find(view.id) ??
-          accountWorkouts.find((w) => w.id === view.id))
+        ? accountWorkouts.find((w) => w.id === view.id)
         : undefined;
     const item = starter ?? saved;
     if (!item) {
@@ -339,24 +344,26 @@ export function WorkoutsScreen({
       );
     }
     const s = summarise(item.text, ftp, thresholdHeartRate);
-    const saveCopy = async () => {
-      const copy = await library.saveStarterWorkout(item.id);
-      onChange();
-      if (copy) {
-        setSource("mine");
-        setNotice(`Saved "${copy.name}" to Workout Library`);
-        setView({ kind: "detail", source: "saved", id: copy.id });
+    const saveNew = async (
+      name: string,
+      text: string,
+      done: (saved: string) => string,
+    ) => {
+      const copy = { id: newId(), name, text };
+      try {
+        await onSaved?.(copy);
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : WORKOUT_NOT_SAVED);
+        return;
       }
+      setSource("mine");
+      setNotice(done(copy.name));
+      setView({ kind: "detail", source: "saved", id: copy.id });
     };
-    const duplicate = async () => {
-      if (!saved) return;
-      const copy = await library.duplicate(saved.id);
-      onChange();
-      if (copy) {
-        setNotice(`Duplicated as "${copy.name}"`);
-        setView({ kind: "detail", source: "saved", id: copy.id });
-      }
-    };
+    const saveCopy = () =>
+      saveNew(item.name, item.text, (n) => `Saved "${n}" to Workout Library`);
+    const duplicate = () =>
+      saveNew(`${item.name} (copy)`, item.text, (n) => `Duplicated as "${n}"`);
     const plan = async () => {
       const source: PlanSource = starter
         ? { kind: "starter", id: starter.id }
@@ -382,11 +389,21 @@ export function WorkoutsScreen({
         !(await askConfirm(`Delete "${saved.name}"? This cannot be undone.`))
       )
         return;
-      await library.delete(saved.id);
-      onChange();
+      try {
+        await onDeleteAccount?.(saved.id);
+      } catch (e) {
+        setNotice(e instanceof Error ? e.message : WORKOUT_NOT_DELETED);
+        return;
+      }
       setNotice(`Deleted "${saved.name}"`);
       list();
     };
+    let deleteButton: ReactNode = null;
+    if (onDeleteAccount && offline) {
+      deleteButton = <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>;
+    } else if (onDeleteAccount) {
+      deleteButton = <Button onClick={() => void remove()}>Delete</Button>;
+    }
     return (
       <Card as="section" className="wk-detail" aria-label="Workout detail">
         <p className="wk-row">
@@ -439,7 +456,7 @@ export function WorkoutsScreen({
                 Edit
               </Button>
               <Button onClick={() => void duplicate()}>Duplicate</Button>
-              <Button onClick={() => void remove()}>Delete</Button>
+              {deleteButton}
             </>
           )}
         </div>
@@ -468,7 +485,7 @@ export function WorkoutsScreen({
   const needle = query.trim().toLowerCase();
   const zonesInUse = new Set([
     ...STARTER_WORKOUTS.map((w) => w.type),
-    ...mergeWorkouts(library.workouts, accountWorkouts).map(
+    ...accountWorkouts.map(
       (w) => mainZone(w.text, ftp, thresholdHeartRate)?.id,
     ),
   ]);
@@ -485,7 +502,7 @@ export function WorkoutsScreen({
         }))),
     ...(source === "starter"
       ? []
-      : mergeWorkouts(library.workouts, accountWorkouts).map((w) => ({
+      : accountWorkouts.map((w) => ({
           key: `saved:${w.id}`,
           view: { kind: "detail", source: "saved", id: w.id } as const,
           name: w.name,

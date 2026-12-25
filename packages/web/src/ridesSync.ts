@@ -31,6 +31,7 @@ import type { AccountBestsAnswer } from "./accountBests.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner } from "./syncRunner.js";
+import { type SyncOutcome, syncRidesNow } from "./syncStatus.js";
 
 const ENDPOINT = "/api/records-rides";
 
@@ -148,6 +149,7 @@ let intervals:
   | null = null;
 let retrier: ((id: string) => Promise<void>) | null = null;
 let deleter: ((id: string) => Promise<void>) | null = null;
+let forgetFailed: (() => void) | null = null;
 let stateReader: (() => Promise<Map<string, RideSyncState>>) | null = null;
 
 export const rideSyncStatesThroughRides = async (): Promise<
@@ -158,6 +160,19 @@ let deletedCheck: ((id: string) => Promise<boolean>) | null = null;
 
 export const retryRideThroughRides = async (id: string): Promise<void> => {
   if (retrier) await retrier(id);
+};
+
+export const WAITING_SENT_WORDS =
+  "They are sent when you open or refresh the app, or press Try again.";
+
+export const retryWaitingRides = async (): Promise<SyncOutcome> => {
+  forgetFailed?.();
+  const answer = await syncRidesNow();
+  if (answer.ok) return answer;
+  return {
+    ok: false,
+    reason: `Some changes are waiting to be sent. ${WAITING_SENT_WORDS}`,
+  };
 };
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
@@ -205,6 +220,7 @@ export function startRidesSync(
     if (!current) throw new Error("Rides sync has no records client");
     return current;
   };
+  const failedUploads = new Set<string>();
   let accountChanged = false;
   let changedWhole = false;
   let changedFrom: string | null = null;
@@ -227,7 +243,16 @@ export function startRidesSync(
         return got;
       });
     },
-    upload: (ride) => active().upload(ride),
+    upload: async (ride) => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false)
+        throw new Error("The browser is offline");
+      if (failedUploads.has(ride.id))
+        throw new Error("This Ride's upload already failed in this open");
+      failedUploads.add(ride.id);
+      const answer = await active().upload(ride);
+      if (answer !== null) failedUploads.delete(ride.id);
+      return answer;
+    },
     remove: (id) => active().remove(id),
   };
   const outbox = createRideOutbox({
@@ -328,10 +353,12 @@ export function startRidesSync(
   const notifyHeld = async () => {
     const list = await rides.list();
     const queued = await device.outbox.load(RIDE_SEND_QUEUE_KEY);
+    const deletions = await device.outbox.load("rides.outbox");
     notify(
       JSON.stringify([
         list.map((r) => r.id).sort(),
         queued.map((q) => q.id).sort(),
+        deletions.map((q) => q.id).sort(),
       ]),
     );
   };
@@ -398,6 +425,10 @@ export function startRidesSync(
     await notifyHeld();
   };
   deleter = remove;
+  forgetFailed = () => {
+    failedUploads.clear();
+    rides.forgetFailedDeletions();
+  };
   retrier = async (id) => {
     await outbox.retry(wireId(id));
     for (const l of queueListeners) l();

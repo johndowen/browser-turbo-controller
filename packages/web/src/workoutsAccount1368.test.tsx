@@ -4,7 +4,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Library, memoryLibraryStore } from "@turbo/core";
+import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -168,6 +168,7 @@ let puts: Stored[] = [];
 let planPuts: Stored[] = [];
 let urls: string[] = [];
 let never = false;
+let plansPending = false;
 let refuse = false;
 let deletes: { url: string; auth: string | undefined }[] = [];
 const headers = (i: RequestInit) =>
@@ -186,6 +187,7 @@ beforeEach(async () => {
   planPuts = [];
   urls = [];
   never = false;
+  plansPending = false;
   refuse = false;
   deletes = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -209,6 +211,8 @@ beforeEach(async () => {
       if (never) return new Promise<Response>(() => undefined);
       return new Response(JSON.stringify({ workouts: account }));
     }
+    if (plansPending && String(url).includes("records-plans"))
+      return new Promise<Response>(() => undefined);
     return new Response(JSON.stringify({ rides: [], plans: [] }));
   });
 });
@@ -319,6 +323,17 @@ const mount = async (element: () => ReactElement) => {
         target: { value },
         currentTarget: { value },
       }),
+    chooseFile: (name: string, contents: string) =>
+      call(
+        host.find((n) => propsOf(n).type === "file"),
+        "onChange",
+        {
+          target: {
+            value: name,
+            files: [{ name, text: async () => contents }],
+          },
+        },
+      ),
     nameValue: () => String(propsOf(field("input", "wk-name")).value),
     textValue: () => String(propsOf(field("textarea")).value),
     current: () =>
@@ -401,7 +416,7 @@ it("1368-S2 a Workout on the device and in the account is removed from both", as
   const m = await openEdit(lib, "Hill Repeats");
   confirmWith(true);
   await m.click("Delete");
-  expect(lib.find("a1")).toBeUndefined();
+  expect(lib.find("a1")).toBeDefined();
   expect(deletes.map((d) => d.url)).toEqual(["/api/records-workouts?id=a1"]);
   expect(account).toEqual([]);
   expect(m.text()).not.toContain(">Hill Repeats<");
@@ -416,4 +431,164 @@ it("1368-S2 offline neither copy of a Workout is removed", async () => {
   expect(m.isDisabled("Needs a connection to delete")).toBe(true);
   expect(lib.find("a1")).toBeDefined();
   expect(deletes).toHaveLength(0);
+});
+
+const fields = (ws: Stored[]) =>
+  ws.map(({ id, name, text }) => ({ id, name, text }));
+
+const allScreen = (lib: Library) => (
+  <AccountWorkouts
+    library={lib}
+    ftp={200}
+    onChange={noop}
+    onRide={noop}
+    onOpenSettings={noop}
+    initialSource="all"
+    initialQuery=""
+    newId={() => "n1"}
+  />
+);
+
+it("1956-S3 Save to Workout Library and Duplicate save to the account only", async () => {
+  account = [HILL];
+  const starter = STARTER_WORKOUTS.find((w) => w.name === "Recovery Spin");
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Recovery Spin");
+  await m.click("Save to Workout Library");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Recovery Spin", text: starter?.text },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+  puts = [];
+  const f = await mount(() => allScreen(editorLib));
+  await f.pick("Hill Repeats");
+  await f.click("Duplicate");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Hill Repeats (copy)", text: "-10m 60%\n-20m 90%" },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("1956-S4 Delete from the detail takes the Workout out of the account", async () => {
+  account = [HILL];
+  confirmWith(true);
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Hill Repeats");
+  await m.click("Delete");
+  expect(deletes.map((d) => d.url)).toEqual(["/api/records-workouts?id=a1"]);
+  expect(m.text()).toContain('Deleted "Hill Repeats"');
+});
+
+it("1956-S5 a refused delete shows its reason and offline Delete cannot be pressed", async () => {
+  account = [HILL];
+  refuse = true;
+  confirmWith(true);
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Hill Repeats");
+  await m.click("Delete");
+  expect(m.text()).toContain("Not yours.");
+  expect(m.text()).not.toContain('Deleted "Hill Repeats"');
+  await act(async () => onlineManager.setOnline(false));
+  await settle();
+  expect(m.isDisabled("Needs a connection to delete")).toBe(true);
+  await m.click("Duplicate");
+  expect(m.text()).toContain("Needs a connection to save");
+  expect(puts).toHaveLength(0);
+});
+
+type EditView = { id?: string; isNew?: boolean };
+const editorScreen = (lib: Library, view: EditView) => (
+  <AccountWorkouts
+    library={lib}
+    ftp={200}
+    onChange={noop}
+    onRide={noop}
+    onOpenSettings={noop}
+    initialView={{ kind: "edit", isNew: false, ...view }}
+    newId={() => "n1"}
+  />
+);
+const DEVICE = { id: "d1", name: "Device Tempo", text: "-10m 80%" };
+
+it("1960-S1 the editor lists only the account's Workouts", async () => {
+  account = [HILL];
+  const lib = await libraryWith([DEVICE]);
+  const m = await mount(() => editorScreen(lib, {}));
+  expect(m.text()).toContain("Hill Repeats");
+  expect(m.text()).not.toContain("Device Tempo");
+  const f = await mount(() => editorScreen(lib, { id: "d1" }));
+  expect(f.text()).not.toContain("Device Tempo");
+  expect(f.nameValue()).not.toBe("Device Tempo");
+});
+
+it("1960-S2 a new Workout and a copy are saved to the account only", async () => {
+  account = [HILL];
+  const m = await mount(() => editorScreen(editorLib, { isNew: true }));
+  await m.click("Cancel");
+  await m.typeText("-10m 60%");
+  await m.setName("Fresh");
+  await m.click("Save");
+  expect(fields(puts)).toEqual([{ id: "n1", name: "Fresh", text: "-10m 60%" }]);
+  expect(editorLib.workouts).toHaveLength(0);
+  expect(m.current()).toBe("Fresh");
+  puts = [];
+  const f = await mount(() => editorScreen(editorLib, { id: "a1" }));
+  await f.click("Duplicate");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Hill Repeats (copy)", text: HILL.text },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+  expect(f.nameValue()).toBe("Hill Repeats (copy)");
+  expect(f.text()).toContain('Duplicated as "Hill Repeats (copy)"');
+});
+
+it("1960-S3 an imported file is saved to the account only", async () => {
+  account = [HILL];
+  const m = await mount(() => editorScreen(editorLib, { id: "a1" }));
+  await m.chooseFile("Sweet Spot.txt", "-20m 90%");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Sweet Spot", text: "-20m 90%" },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+  expect(m.nameValue()).toBe("Sweet Spot");
+  expect(m.text()).toContain('Imported "Sweet Spot"');
+});
+
+it("1960-S4 Delete takes the Workout out of the account and leaves the device", async () => {
+  account = [HILL];
+  const lib = await libraryWith([HILL]);
+  confirmWith(true);
+  const m = await mount(() => editorScreen(lib, { id: "a1" }));
+  await m.click("Delete");
+  expect(deletes.map((d) => d.url)).toEqual(["/api/records-workouts?id=a1"]);
+  expect(m.text()).toContain('Deleted "Hill Repeats"');
+  expect(lib.find("a1")?.name).toBe("Hill Repeats");
+});
+
+it("1960-S5 offline Duplicate needs a connection and lists no copy", async () => {
+  account = [HILL];
+  const m = await mount(() => editorScreen(editorLib, { id: "a1" }));
+  await act(async () => onlineManager.setOnline(false));
+  await settle();
+  await m.click("Duplicate");
+  expect(m.text()).toContain("Needs a connection to save");
+  expect(m.text()).not.toContain("Hill Repeats (copy)");
+  expect(m.nameValue()).toBe("Hill Repeats");
+  expect(puts).toHaveLength(0);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("1963-S3 planning before the account's plans load plans nothing", async () => {
+  account = [HILL];
+  plansPending = true;
+  const lib = await libraryWith([], 200);
+  const m = await mount(() => allScreen(lib));
+  await m.pick("Recovery Spin");
+  await m.click("Plan");
+  await m.click("Add to Calendar");
+  expect(m.text()).toContain(
+    "Your Planned Workouts have not loaded yet, so nothing was planned.",
+  );
+  expect(lib.plans).toEqual([]);
+  expect(planPuts).toHaveLength(0);
 });

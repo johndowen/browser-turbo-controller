@@ -163,6 +163,7 @@ const auth: AuthClient = {
 };
 
 const noop = () => undefined;
+let plansPending = false;
 let settings: { key: string; value: number }[] = [];
 let plans: { date: string; name: string; text: string; load: number | null }[] =
   [];
@@ -175,9 +176,12 @@ beforeEach(() => {
   onlineManager.setOnline(true);
   settings = [];
   plans = [];
+  plansPending = false;
   vi.stubGlobal("fetch", async (url: string) => {
     if (String(url).includes("records-settings"))
       return new Response(JSON.stringify({ settings }));
+    if (plansPending && String(url).includes("records-plans"))
+      return new Promise<Response>(() => undefined);
     if (String(url).includes("records-plans"))
       return new Response(JSON.stringify({ plans }));
     return new Response(JSON.stringify({ rides: [] }));
@@ -313,3 +317,33 @@ const fetchSettings = (client: QueryClient) =>
     queryKey: ["settings"],
     queryFn: () => fetchAccountSettings(fetch, "tok"),
   });
+
+const deviceTempo = async () => {
+  const lib = await stored();
+  await lib.planWorkout("2026-12-22", "Device Tempo", "-60m 100%");
+  return libraryWithAccount(lib, { ftp: 276 });
+};
+
+it("1963-S1 while the account's plans load Plan ahead shows no device plan", async () => {
+  plansPending = true;
+  const m = await mount(await deviceTempo(), false);
+  await m.openPlanAhead();
+  expect(m.text()).toContain("Loading your Planned Workouts…");
+  expect(m.text()).not.toContain("Device Tempo");
+});
+
+it("1963-S2 offline with no kept answer no plan shows, then the kept answer does", async () => {
+  onlineManager.setOnline(false);
+  const m = await mount(await deviceTempo(), false);
+  await m.openPlanAhead();
+  expect(m.text()).toContain("Your Planned Workouts show once you are online.");
+  expect(m.text()).not.toContain("Device Tempo");
+  m.client.setQueryData(["plans"], [{ ...STEADY, name: "Account Ramp" }]);
+  await m.render(await deviceTempo());
+  expect(m.text()).toContain("Account Ramp");
+  expect(m.text()).not.toContain("Device Tempo");
+  expect(m.text()).not.toContain(
+    "Your Planned Workouts show once you are online.",
+  );
+  onlineManager.setOnline(true);
+});

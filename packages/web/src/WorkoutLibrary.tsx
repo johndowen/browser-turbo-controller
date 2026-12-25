@@ -7,14 +7,12 @@ import {
   type PatternSession,
   parseWorkout,
   planWorkout,
-  type SaveResult,
   type StoredWorkout,
   startPattern,
   type WorkoutError,
 } from "@turbo/core";
 import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import {
-  mergeWorkouts,
   NEEDS_CONNECTION_TO_DELETE,
   WORKOUT_NOT_DELETED,
   WORKOUT_NOT_SAVED,
@@ -53,7 +51,6 @@ const draftOf = (w: StoredWorkout): Draft => ({
 export function WorkoutLibrary({
   library,
   ftp,
-  onChange,
   onRide,
   onOpenSettings,
   initialId,
@@ -64,6 +61,7 @@ export function WorkoutLibrary({
   accountWorkouts = [],
   onDeleteAccount,
   offline = false,
+  newId = () => crypto.randomUUID(),
 }: {
   onDeleteAccount?: (id: string) => Promise<void>;
   offline?: boolean;
@@ -72,7 +70,7 @@ export function WorkoutLibrary({
   onSaved?: (workout: StoredWorkout) => Promise<void> | void;
   library: Library;
   ftp: number | null;
-  onChange: () => void;
+  newId?: () => string;
   onRide: (workout: StoredWorkout) => void;
   onOpenSettings: () => void;
   initialId?: string | undefined;
@@ -84,7 +82,11 @@ export function WorkoutLibrary({
     ReadonlyMap<string, StoredWorkout>
   >(new Map());
   const [removedIds, setRemovedIds] = useState<ReadonlySet<string>>(new Set());
-  const listed = mergeWorkouts(library.workouts, accountWorkouts)
+  const accountIds = new Set(accountWorkouts.map((w) => w.id));
+  const listed = [
+    ...accountWorkouts,
+    ...[...accountEdits.values()].filter((w) => !accountIds.has(w.id)),
+  ]
     .filter((w) => !removedIds.has(w.id))
     .map((w) => accountEdits.get(w.id) ?? w);
   const findListed = (id: string) => listed.find((w) => w.id === id);
@@ -104,7 +106,6 @@ export function WorkoutLibrary({
   const fileInput = useRef<HTMLInputElement>(null);
 
   const saved = draft.id === null ? undefined : findListed(draft.id);
-  const onDevice = draft.id !== null && library.find(draft.id) !== undefined;
   const dirty =
     !saved || saved.name !== draft.name || saved.text !== draft.text;
   const changeDraft = (next: Draft) => {
@@ -159,43 +160,53 @@ export function WorkoutLibrary({
     }
   };
 
-  const applied = (result: SaveResult, message: string) => {
-    onChange();
-    if (result.ok) {
-      show(draftOf(result.workout), message);
-      if (onSaved) void send(result.workout, message);
-    } else setErrors(result.errors);
+  const checked = (workout: StoredWorkout): StoredWorkout | null => {
+    const name = workout.name.trim();
+    const errs: WorkoutError[] =
+      name === "" ? [{ line: 0, message: "A Workout needs a name" }] : [];
+    const parsed = parseWorkout(workout.text, thresholdHeartRate);
+    if (!parsed.ok) errs.push(...parsed.errors);
+    if (errs.length > 0) {
+      setErrors(errs);
+      return null;
+    }
+    return { ...workout, name };
   };
 
+  const keep = (workout: StoredWorkout) =>
+    setAccountEdits((m) => new Map(m).set(workout.id, workout));
+
   const save = async () => {
-    if (draft.id !== null && saved && !onDevice) {
-      const workout = { id: draft.id, name: draft.name, text: draft.text };
-      if (!parseWorkout(workout.text, thresholdHeartRate).ok) {
-        applied({ ok: false, errors: [] }, "Saved");
-        return;
-      }
-      setAccountEdits((m) => new Map(m).set(workout.id, workout));
-      applied({ ok: true, workout }, "Saved");
+    const workout = checked({
+      id: saved ? saved.id : newId(),
+      name: draft.name,
+      text: draft.text,
+    });
+    if (!workout) return;
+    keep(workout);
+    show(draftOf(workout), "Saved");
+    void send(workout, "Saved");
+  };
+
+  const addSaved = async (workout: StoredWorkout, done: string) => {
+    try {
+      await onSaved?.(workout);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : WORKOUT_NOT_SAVED);
       return;
     }
-    const result =
-      draft.id === null || !saved
-        ? await library.create(draft.name, draft.text)
-        : await library.update(draft.id, draft.name, draft.text);
-    applied(result, "Saved");
+    keep(workout);
+    show(draftOf(workout), done);
   };
 
   const duplicate = async () => {
     if (!saved || !(await leave())) return;
-    const copy = onDevice
-      ? await library.duplicate(saved.id)
-      : await library
-          .create(`${saved.name} (copy)`, saved.text)
-          .then((r) => (r.ok ? r.workout : null));
-    onChange();
-    const done = `Duplicated as "${copy?.name}"`;
-    if (copy) show(draftOf(copy), done);
-    if (copy && !onDevice) void send(copy, done);
+    const copy = checked({
+      id: newId(),
+      name: `${saved.name} (copy)`,
+      text: saved.text,
+    });
+    if (copy) await addSaved(copy, `Duplicated as "${copy.name}"`);
   };
 
   const [deleteRetry, setDeleteRetry] = useState<(() => void) | null>(null);
@@ -227,8 +238,6 @@ export function WorkoutLibrary({
       }
       setRemovedIds((s) => new Set(s).add(saved.id));
     }
-    await library.delete(saved.id);
-    onChange();
     const next = listed.find((w) => w.id !== saved.id);
     show(next ? draftOf(next) : newDraft(), `Deleted "${saved.name}"`);
   };
@@ -237,16 +246,20 @@ export function WorkoutLibrary({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !(await leave())) return;
-    const result = await library.importWorkout(file.name, await file.text());
-    if (!result.ok) {
+    const workout = checked({
+      id: newId(),
+      name: file.name.replace(/\.txt$/i, ""),
+      text: await file.text(),
+    });
+    if (!workout) {
       setNotice(null);
-      setErrors([
+      setErrors((errs) => [
         { line: 0, message: `Could not import ${file.name}` },
-        ...result.errors,
+        ...errs,
       ]);
       return;
     }
-    applied(result, `Imported "${result.workout.name}"`);
+    await addSaved(workout, `Imported "${workout.name}"`);
   };
 
   return (
@@ -354,8 +367,8 @@ export function WorkoutLibrary({
                 >
                   Export
                 </Button>
-                {onDevice || onDeleteAccount ? (
-                  offline && onDeleteAccount ? (
+                {onDeleteAccount ? (
+                  offline ? (
                     <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>
                   ) : (
                     <Button onClick={remove}>Delete</Button>

@@ -17,18 +17,28 @@ import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFill } from "./accountFill.js";
 import { fitnessRidesQuery, useAccountFitness } from "./accountFitness.js";
-import { useAccountPlans } from "./accountPlans.js";
+import { useAccountPlanLibrary, useAccountPlans } from "./accountPlans.js";
 import {
   SETTINGS_KEY,
   useCachedSettings,
   useSaveSetting,
 } from "./accountSettings.js";
+import { useSavedWorkouts } from "./accountWorkouts.js";
 import { FitnessView } from "./FitnessView.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
   const days = useAccountFitness(token, props.refreshKey);
   const accountPlans = useAccountPlans(token);
+  const accountWorkouts = useSavedWorkouts(token);
+  const online = useSyncExternalStore(onlineManager.subscribe, () =>
+    onlineManager.isOnline(),
+  );
+  const { library: planLibrary, note: plansNote } = useAccountPlanLibrary(
+    props.library,
+    token,
+    online,
+  );
   const client = useQueryClient();
   const save = useSaveSetting(token);
   const saveFtp = async (ftp: number) => {
@@ -38,9 +48,6 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       ftp,
     }));
   };
-  const online = useSyncExternalStore(onlineManager.subscribe, () =>
-    onlineManager.isOnline(),
-  );
   const updatedAt = client.getQueryState(["fitness"])?.dataUpdatedAt ?? 0;
   const ridesQuery = useQuery({
     ...fitnessRidesQuery(client, async () => (await token?.()) ?? null, fetch),
@@ -85,6 +92,8 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   return (
     <FitnessView
       {...props}
+      library={planLibrary}
+      plansNote={plansNote}
       loadDurability={loadDurability}
       loadAccountBands={loadAccountBands}
       loadAccountBests={loadAccountBests}
@@ -92,6 +101,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       fillPending={fill.pending}
       accountRides={accountRides}
       loadRide={loadRide}
+      accountWorkouts={accountWorkouts ?? []}
       accountSettings={useCachedSettings()}
       accountDays={days}
       accountPlans={accountPlans}

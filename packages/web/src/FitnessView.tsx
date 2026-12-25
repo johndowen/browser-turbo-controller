@@ -25,6 +25,7 @@ import {
   type RideSummary,
   type SettingValues,
   type StartingForm,
+  type StoredWorkout,
   stepDay,
   type TrainingBaseline,
   trainingCalendar,
@@ -120,6 +121,7 @@ export function FitnessView({
   accountDays,
   signedIn = false,
   offlineNote,
+  plansNote,
   accountSettings,
   onOpenWorkout = () => undefined,
   accountRides,
@@ -132,6 +134,7 @@ export function FitnessView({
   accountPlans,
   initialRange,
   saveFtp,
+  accountWorkouts,
 }: {
   saveFtp?: ((ftp: number) => Promise<void>) | undefined;
   initialRange?: FitnessRange | undefined;
@@ -148,10 +151,12 @@ export function FitnessView({
     | undefined;
   fillPending?: boolean;
   accountSettings?: SettingValues | undefined;
+  accountWorkouts?: readonly StoredWorkout[] | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
   signedIn?: boolean | undefined;
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
   library: Library;
   waiting: WaitingRides;
   refreshKey: unknown;
@@ -303,7 +308,7 @@ export function FitnessView({
             account: accountSettings,
             bests: signedIn && loadRideBests ? accountRideBests : bests,
             rides,
-            own: library.workouts,
+            own: accountWorkouts ?? library.workouts,
             form: shownSeries[shownSeries.length - 1]?.form ?? null,
           })
         : null,
@@ -311,6 +316,7 @@ export function FitnessView({
       shownSeries,
       library,
       accountSettings,
+      accountWorkouts,
       bests,
       rides,
       accountRideBests,
@@ -344,6 +350,7 @@ export function FitnessView({
         series={signedIn ? (accountDays ?? null) : series}
         forecast={signedIn ? accountForecast : forecast}
         offlineNote={signedIn ? offlineNote : null}
+        plansNote={signedIn ? plansNote : null}
         initialRange={initialRange ?? "6 weeks"}
         error={error}
         onStartRide={onStartRide}
@@ -441,6 +448,7 @@ export function FitnessBody({
   series,
   forecast = [],
   offlineNote = null,
+  plansNote = null,
   initialRange = "6 weeks",
   error,
   onStartRide,
@@ -460,6 +468,7 @@ export function FitnessBody({
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
   initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
@@ -486,6 +495,7 @@ export function FitnessBody({
     <>
       {error ? <p role="alert">{error}</p> : null}
       {offlineNote ? <p role="status">{offlineNote}</p> : null}
+      {plansNote ? <p role="status">{plansNote}</p> : null}
       {!series && !error ? <p role="status">Loading your Rides…</p> : null}
       {series && !today ? (
         <EmptyState

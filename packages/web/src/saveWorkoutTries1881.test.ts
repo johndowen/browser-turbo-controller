@@ -6,7 +6,6 @@ import { deleteAccountWorkout, saveWorkoutOptions } from "./accountWorkouts.js";
 
 const run = async (answers: Response[]) => {
   const puts: string[] = [];
-  const waits: number[] = [];
   const fetcher: typeof fetch = async (_u, init) => {
     puts.push(init?.method ?? "GET");
     return answers[Math.min(puts.length, answers.length) - 1] ?? r(500);
@@ -16,9 +15,6 @@ const run = async (answers: Response[]) => {
     fetcher,
     "tok",
     () => 7,
-    async (ms) => {
-      waits.push(ms);
-    },
   );
   const result = await options
     .mutationFn({ id: "w1", name: "Steady", text: "-60m 100%" })
@@ -26,30 +22,27 @@ const run = async (answers: Response[]) => {
       () => "ok",
       (e: Error) => e.message,
     );
-  return { result, puts: puts.length, waits };
+  return { result, puts: puts.length };
 };
 const r = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status });
 const src = (f: string) => readFileSync(join(__dirname, f), "utf8");
 
-it("1881-S1 503, 503, 200 saves on the third try after waits of 5000 and 10000", async () => {
-  expect(await run([r(503), r(500), r(200)])).toEqual({
+it("1881-S1 a 200 saves with one PUT", async () => {
+  expect(await run([r(200)])).toEqual({
     result: "ok",
-    puts: 3,
-    waits: [5000, 10000],
+    puts: 1,
   });
 });
 
-it("1881-S2 three 503s reject with the plain message; a 400 stops at once", async () => {
+it("1881-S2 a 503 rejects once with the plain message; a 400 stops at once", async () => {
   expect(await run([r(503)])).toEqual({
     result: "Could not save the Workout.",
-    puts: 3,
-    waits: [5000, 10000],
+    puts: 1,
   });
   expect(await run([r(400, { error: "Bad Workout." })])).toEqual({
     result: "Bad Workout.",
     puts: 1,
-    waits: [],
   });
 });
 
@@ -71,7 +64,6 @@ it("1881-S4 core has no workoutSync", () => {
 
 const runDelete = async (answers: Response[]) => {
   const calls: { method: string; url: string; auth: string }[] = [];
-  const waits: number[] = [];
   const fetcher: typeof fetch = async (u, init) => {
     calls.push({
       method: init?.method ?? "GET",
@@ -85,14 +77,11 @@ const runDelete = async (answers: Response[]) => {
     fetcher,
     "tok",
     "a1",
-    async (ms) => {
-      waits.push(ms);
-    },
   ).then(
     () => "ok",
     (e: Error) => e.message,
   );
-  return { result, calls, waits };
+  return { result, calls };
 };
 const one = {
   method: "DELETE",
@@ -100,24 +89,21 @@ const one = {
   auth: "Bearer tok",
 };
 
-it("1899-S1 503, 500, 200 deletes on the third try after waits of 5000 and 10000", async () => {
-  expect(await runDelete([r(503), r(500), r(200)])).toEqual({
+it("1899-S1 a 200 deletes with one DELETE", async () => {
+  expect(await runDelete([r(200)])).toEqual({
     result: "ok",
-    calls: [one, one, one],
-    waits: [5000, 10000],
+    calls: [one],
   });
 });
 
-it("1899-S2 three 503s reject with the plain message; a 400 stops at once", async () => {
+it("1899-S2 a 503 rejects once with the plain message; a 400 stops at once", async () => {
   expect(await runDelete([r(503)])).toEqual({
     result: "Could not delete the Workout.",
-    calls: [one, one, one],
-    waits: [5000, 10000],
+    calls: [one],
   });
   expect(await runDelete([r(400, { error: "Not yours." })])).toEqual({
     result: "Not yours.",
     calls: [one],
-    waits: [],
   });
 });
 
@@ -125,4 +111,57 @@ it("1899-S3 the library names WORKOUT_NOT_DELETED and deleteRetry", () => {
   const lib = src("WorkoutLibrary.tsx");
   expect(lib).toContain("WORKOUT_NOT_DELETED");
   expect(lib).toContain("deleteRetry");
+});
+
+const flush = async () => {
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+};
+
+it("1940-S1 a save fails at once after one PUT, on a 503 and on a thrown fetch", async () => {
+  for (const make of [
+    () => r(503),
+    () => {
+      throw new TypeError("Failed to fetch");
+    },
+  ]) {
+    let puts = 0;
+    const fetcher: typeof fetch = async () => {
+      puts++;
+      return make();
+    };
+    let outcome = "pending";
+    saveWorkoutOptions(new QueryClient(), fetcher, "tok", () => 7)
+      .mutationFn({ id: "w1", name: "Steady", text: "-60m 100%" })
+      .then(
+        () => (outcome = "ok"),
+        (e: Error) => (outcome = e.message),
+      );
+    await flush();
+    expect({ outcome, puts }).toEqual({
+      outcome: "Could not save the Workout.",
+      puts: 1,
+    });
+  }
+});
+
+it("1940-S2 a delete fails at once after one DELETE on a 503", async () => {
+  const calls: { method: string; url: string; auth: string }[] = [];
+  const fetcher: typeof fetch = async (u, init) => {
+    calls.push({
+      method: init?.method ?? "GET",
+      url: String(u),
+      auth: new Headers(init?.headers).get("Authorization") ?? "",
+    });
+    return r(503);
+  };
+  let outcome = "pending";
+  deleteAccountWorkout(new QueryClient(), fetcher, "tok", "a1").then(
+    () => (outcome = "ok"),
+    (e: Error) => (outcome = e.message),
+  );
+  await flush();
+  expect({ outcome, calls }).toEqual({
+    outcome: "Could not delete the Workout.",
+    calls: [one],
+  });
 });
