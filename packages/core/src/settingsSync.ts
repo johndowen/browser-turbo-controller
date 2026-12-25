@@ -1,4 +1,3 @@
-import { backoffMs } from "./saveModule.js";
 export const SYNCED_SETTINGS = [
   "ftp",
   "wPrime",
@@ -32,5 +31,3 @@ export const isSettingKey = (key: string): key is SettingKey =>
   SYNCED_SETTINGS.some((k) => k === key);
 
 export const MAX_FUTURE_MS = 60_000;
-
-export { backoffMs };

@@ -9,7 +9,6 @@ import {
   type RideFacts,
   rideFacts,
   type SaveAnswer,
-  saveWithTries,
 } from "@turbo/core";
 import { useContext, useSyncExternalStore } from "react";
 import { useAccountAuth } from "./accountAuth.js";
@@ -21,9 +20,6 @@ export interface Debrief {
   readonly suggestedWorkoutIds?: readonly string[];
   readonly newWorkoutText?: string;
 }
-
-const realWait = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const soundDebrief = (v: unknown): Debrief | null => {
   if (typeof v !== "object" || v === null) return null;
@@ -48,7 +44,6 @@ export async function askDebrief(
   token: string,
   rideId: string,
   facts: RideFacts,
-  wait: (ms: number) => Promise<void> = realWait,
 ): Promise<Debrief | null> {
   const attempt = async (): Promise<SaveAnswer<Debrief | null>> => {
     try {
@@ -73,12 +68,8 @@ export async function askDebrief(
       return { kind: "failed" };
     }
   };
-  try {
-    const result = await saveWithTries(attempt, { wait });
-    return result.ok ? result.value : null;
-  } catch {
-    return null;
-  }
+  const answer = await attempt();
+  return answer.kind === "saved" ? answer.value : null;
 }
 
 export function shouldAskDebrief({
