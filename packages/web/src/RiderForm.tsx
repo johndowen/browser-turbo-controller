@@ -268,6 +268,8 @@ export function RiderForm({
           },
         }
       : { onChange: set(field) };
+  const accountHasEveryChange =
+    !account?.saveFailure && (account?.unsaved ?? []).length === 0;
   const notSaved = (key: SettingKey) =>
     account?.saveFailure && account.unsaved?.includes(key) ? (
       <p role="alert" className="msg--error field__message">
@@ -494,7 +496,7 @@ export function RiderForm({
           {messages("startingAsOf")}
         </div>
       </fieldset>
-      {saved ? (
+      {saved && accountHasEveryChange ? (
         <p role="status" className="msg--ok">
           Saved
         </p>
