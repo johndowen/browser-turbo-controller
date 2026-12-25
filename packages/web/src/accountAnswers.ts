@@ -17,6 +17,7 @@ import {
 } from "./ridesSync.js";
 
 const ANSWER_STALE_MS = 60_000;
+const SETTINGS_QUERY_HASH = JSON.stringify(["settings"]);
 
 export type AnswerToken = () => Promise<string | null>;
 
@@ -25,7 +26,14 @@ export function createAnswerClient(
   fetcher: typeof fetch = (...args) => fetch(...args),
 ): QueryClient {
   const client = new QueryClient({
-    defaultOptions: { queries: { gcTime: ANSWER_MAX_AGE } },
+    defaultOptions: {
+      queries: { gcTime: ANSWER_MAX_AGE },
+      dehydrate: {
+        shouldDehydrateQuery: (q) =>
+          q.state.status === "success" ||
+          (q.queryHash === SETTINGS_QUERY_HASH && q.state.data !== undefined),
+      },
+    },
   });
   client.setQueryDefaults(["settings"], { gcTime: Infinity });
   client.setQueryDefaults(["calendar"], { staleTime: ANSWER_STALE_MS });

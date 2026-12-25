@@ -116,8 +116,14 @@ for (const theme of ["Dark", "Light"] as const) {
       await fits(page, "Calendar Weeks, Plan ahead collapsed");
       const narrow = (page.viewportSize()?.width ?? 1280) <= 800;
       if (narrow) {
-        await planAhead.click();
-        await expect(planAhead).toHaveAttribute("aria-expanded", "true");
+        await expect(async () => {
+          if ((await planAhead.getAttribute("aria-expanded")) !== "true") {
+            await planAhead.click();
+          }
+          await expect(planAhead).toHaveAttribute("aria-expanded", "true", {
+            timeout: 2000,
+          });
+        }).toPass();
       }
       const days = narrow
         ? ["Mon, Nov 16", "Tue, Nov 17", "Wed, Nov 18"]
