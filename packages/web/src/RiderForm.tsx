@@ -105,17 +105,18 @@ export function RiderForm({
   const [committed, setCommitted] = useState(() =>
     savedEntry(library, account),
   );
-  const [baseline, setBaseline] = useState(() => savedEntry(library, account));
   const together = account?.onSaveAll !== undefined;
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
-    setBaseline(fresh);
     if (!together) setEntry(fresh);
     else {
-      const merge = (current: Required<RiderEntry>) => {
+      const merge = (
+        current: Required<RiderEntry>,
+        untouched: Required<RiderEntry>,
+      ) => {
         const pick = (f: RiderField) =>
-          current[f] === baseline[f] ? fresh[f] : current[f];
+          current[f] === untouched[f] ? fresh[f] : current[f];
         return {
           ftp: pick("ftp"),
           wPrime: pick("wPrime"),
@@ -128,8 +129,8 @@ export function RiderForm({
           startingAsOf: pick("startingAsOf"),
         };
       };
-      setEntry(merge(entry));
-      setCommitted(merge(committed));
+      setEntry(merge(entry, committed));
+      setCommitted(merge(committed, committed));
     }
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
@@ -198,31 +199,27 @@ export function RiderForm({
             ? { fitness, fatigue, asOf: send.startingAsOf }
             : null;
         if (together && account.onSaveAll) {
-          const retry = account.saveFailure ? (account.unsaved ?? []) : [];
-          const differs = (fields: readonly RiderField[], key: SettingKey) =>
-            fields.some((f) => send[f] !== committed[f]) || retry.includes(key);
+          const differs = (fields: readonly RiderField[]) =>
+            fields.some((f) => send[f] !== committed[f]);
           const changes: SettingSave[] = [];
-          if (differs(["ftp"], "ftp") && sent.ftp !== null)
+          if (differs(["ftp"]) && sent.ftp !== null)
             changes.push({ key: "ftp", value: sent.ftp });
-          if (differs(["wPrime"], "wPrime"))
+          if (differs(["wPrime"]))
             changes.push({ key: "wPrime", value: sent.wPrime });
-          if (differs(["weight"], "riderWeight") && weight !== null)
+          if (differs(["weight"]) && weight !== null)
             changes.push({ key: "riderWeight", value: weight });
-          if (differs(["thresholdHeartRate"], "thresholdHeartRate"))
+          if (differs(["thresholdHeartRate"]))
             changes.push({
               key: "thresholdHeartRate",
               value: sent.thresholdHeartRate,
             });
-          if (differs(["birthYear"], "birthYear"))
+          if (differs(["birthYear"]))
             changes.push({ key: "birthYear", value: sent.birthYear });
-          if (differs(["compareWith"], "compareWith"))
+          if (differs(["compareWith"]))
             changes.push({ key: "compareWith", value: sent.compareWith });
           if (
             form &&
-            differs(
-              ["startingFitness", "startingFatigue", "startingAsOf"],
-              "startingForm",
-            )
+            differs(["startingFitness", "startingFatigue", "startingAsOf"])
           )
             changes.push({ key: "startingForm", value: form });
           setCommitted(send);

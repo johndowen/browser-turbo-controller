@@ -542,3 +542,32 @@ it("1985-S4 closing the Getting started popup sends to the account, not the devi
   });
   expect(await store.getProfile()).toBeNull();
 });
+
+it("2014-S1 after a failed FTP save, Weight sends only Weight", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.fire(f.input("FTP"), "onBlur", {});
+  await f.render(
+    f.account({
+      values: { ftp: 260 },
+      saveFailure: { message: "Could not save the setting.", retry: () => {} },
+      unsaved: ["ftp"],
+    }),
+  );
+  await f.fire(f.input("Weight"), "onChange", { target: { value: "71" } });
+  await f.fire(f.input("Weight"), "onKeyDown", { key: "Enter" });
+  expect(f.calls).toEqual([
+    { kind: "onSaveAll", changes: [{ key: "ftp", value: 260 }] },
+    { kind: "onSaveAll", changes: [{ key: "riderWeight", value: 71 }] },
+  ]);
+});
+
+it("2014-S3 a newer account value shows after FTP was saved", async () => {
+  const f = await openRiderForm();
+  await f.render(f.account());
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  await f.fire(f.input("FTP"), "onBlur", {});
+  await f.render(f.account({ values: { ftp: 300 } }));
+  expect(propValue(f.input("FTP"))).toBe("300");
+});

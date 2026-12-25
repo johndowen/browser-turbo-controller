@@ -293,3 +293,96 @@ it("1932-S4 two quick FTP changes send one PUT while the first is open", async (
     { settings: [{ key: "ftp", value: 290, at: expect.any(Number) }] },
   ]);
 });
+
+it("2014-S2 a failed FTP keeps its edit time when Weight is sent after it", async () => {
+  installDom();
+  const auth: AuthClient = {
+    user: () => ({ id: "u", name: null, email: "a@b.c" }),
+    signInWithGoogle: async () => {},
+    sendEmailCode: async () => {},
+    verifyEmailCode: async () => {},
+    signOut: async () => {},
+    token: async () => "tok",
+  };
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const client = new QueryClient();
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
+  const puts: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)));
+      return puts.length === 1
+        ? new Response("{}", { status: 503 })
+        : new Response("{}", { status: 200 });
+    }
+    return new Response(
+      JSON.stringify({
+        settings: [
+          { key: "ftp", value: 287, at: 1 },
+          { key: "riderWeight", value: 70, at: 1 },
+        ],
+      }),
+    );
+  };
+  const now = vi.spyOn(Date, "now");
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <AccountSettings
+          library={library}
+          commands={null}
+          onChange={() => {}}
+          onBack={() => {}}
+          onRunSetup={() => {}}
+          onDataChanged={() => {}}
+          loadAccount={async () => auth}
+        />
+      </QueryClientProvider>,
+    );
+  });
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(inputValues(host)).toContain("287");
+  });
+  const change = async (shown: string, v: string, at: number) => {
+    now.mockReturnValue(at);
+    const box = host.find(
+      (n) =>
+        n.nodeName === "input" &&
+        String(Reflect.get(n, "value") ?? n.attrs.value) === shown,
+    );
+    const onChange = reactProps(box ?? host)?.onChange;
+    if (typeof onChange !== "function") throw new Error("no onChange");
+    await act(async () => {
+      onChange({ target: { value: v } });
+    });
+    const again = host.find(
+      (n) =>
+        n.nodeName === "input" &&
+        String(Reflect.get(n, "value") ?? n.attrs.value) === v,
+    );
+    const onBlur = reactProps(again ?? host)?.onBlur;
+    if (typeof onBlur !== "function") throw new Error("no onBlur");
+    await act(async () => {
+      onBlur({});
+    });
+    await act(async () => {});
+    await act(async () => {});
+    await act(async () => {});
+  };
+  await change("287", "290", 1000);
+  await change("70", "71", 2000);
+  now.mockRestore();
+  expect(puts).toEqual([
+    { settings: [{ key: "ftp", value: 290, at: 1000 }] },
+    {
+      settings: [
+        { key: "ftp", value: 290, at: 1000 },
+        { key: "riderWeight", value: 71, at: 2000 },
+      ],
+    },
+  ]);
+});
