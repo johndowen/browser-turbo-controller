@@ -244,7 +244,7 @@ const settle = async () => {
 };
 
 const intervalsWorld = async (answers: Response[] | (() => Response)) => {
-  const puts: { key: string }[] = [];
+  const puts: { key: string; value?: unknown }[] = [];
   const waits: number[] = [];
   let answer: Response[] | (() => Response) = answers;
   const fetcher: typeof fetch = async (_u, init) => {
@@ -283,6 +283,10 @@ const intervalsWorld = async (answers: Response[] | (() => Response)) => {
   return {
     puts,
     waits,
+    save: async (intervals: { athleteId: string; apiKey: string }) => {
+      await sync.store.putProfile({ ftp: 200, intervals });
+      await settle();
+    },
     setAnswer: (a: () => Response) => {
       answer = a;
     },
@@ -292,29 +296,35 @@ const status = (code: number, body = "{}") =>
   new Response(body, { status: code });
 
 describe("1903 connection saves", () => {
-  it("1903-S1 an intervals save is tried 3 times with waits 5000 and 10000", async () => {
-    const w = await intervalsWorld([status(503), status(500), status(200)]);
-    expect(w.puts.map((p) => p.key)).toEqual([
-      "intervals",
-      "intervals",
-      "intervals",
-    ]);
-    expect(w.waits).toEqual([5000, 10000]);
-    expect(getConnectionSaveFailure()).toBeNull();
-  });
-
-  it("1903-S2 after 3 failures Try again sends one more PUT", async () => {
+  it("1941-S1 a failed intervals save is sent once and shows at once", async () => {
     const w = await intervalsWorld(() => status(503));
-    expect(w.puts).toHaveLength(3);
+    expect(w.puts.map((p) => p.key)).toEqual(["intervals"]);
+    expect(w.waits).toEqual([]);
     expect(getConnectionSaveFailure()?.message).toBe(
       "Could not save the connection.",
     );
+  });
+
+  it("1941-S2 Try again sends one more PUT and clears the failure", async () => {
+    const w = await intervalsWorld(() => status(503));
     w.setAnswer(() => status(200));
     getConnectionSaveFailure()?.retry();
     await settle();
-    expect(w.puts).toHaveLength(4);
-    expect(w.puts[3]?.key).toBe("intervals");
+    expect(w.puts).toHaveLength(2);
+    expect(w.puts[1]?.key).toBe("intervals");
     expect(getConnectionSaveFailure()).toBeNull();
+  });
+
+  it("1941-S3 a newer intervals save is sent once with its own value", async () => {
+    const w = await intervalsWorld(() => status(503));
+    await w.save({ athleteId: "i2", apiKey: "k2" });
+    expect(w.puts).toHaveLength(2);
+    expect(w.puts[1]).toMatchObject({
+      value: { athleteId: "i2", apiKey: "k2" },
+    });
+    expect(getConnectionSaveFailure()?.message).toBe(
+      "Could not save the connection.",
+    );
   });
 
   it("1903-S3 a refused save is sent once with the server's reason", async () => {
