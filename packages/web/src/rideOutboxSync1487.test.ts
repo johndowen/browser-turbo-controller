@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
+import { getSyncStatuses } from "./syncStatus.js";
 
 const { retryWaitingRides } = await import("./ridesSync.js");
 
@@ -326,14 +327,40 @@ it("1950-S2 Try again sends a waiting Ride once more and answers", async () => {
   expect(puts).toEqual(["w"]);
   expect(await retryWaitingRides?.()).toEqual({
     ok: false,
-    reason:
-      "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    reason: "The server had a problem (error 503).",
   });
   expect(puts).toEqual(["w", "w"]);
   status = 200;
   expect(await retryWaitingRides?.()).toEqual({ ok: true });
   expect(puts).toEqual(["w", "w", "w"]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
+});
+
+it("2003-S2 a failing Ride is named with when it is sent next, and Try again says the same", async () => {
+  const puts: string[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if ((init?.method ?? "GET") === "PUT") {
+      puts.push(JSON.parse(String(init?.body)).id);
+      return new Response("{}", { status: 503 });
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const store = memoryRideFileStore();
+  finish1949(store.file("w"), "w");
+  const device = memoryDeviceStore<RideUpload>();
+  await device.outbox.save("rides.sendQueue", [entry1949("w")]);
+  startRidesSync(options1949(store, device, fetcher));
+  await settle();
+  const text =
+    "The server had a problem (error 503). Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.";
+  expect(puts).toEqual(["w"]);
+  expect(getSyncStatuses().rides.error).toBe(text);
+  expect(await retryWaitingRides?.()).toEqual({
+    ok: false,
+    reason: "The server had a problem (error 503).",
+  });
+  expect(puts).toEqual(["w", "w"]);
+  expect(getSyncStatuses().rides.error).toBe(text);
 });
 
 const deleteRig1952 = (badStatus: () => number) => {

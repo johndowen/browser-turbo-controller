@@ -168,11 +168,7 @@ export const WAITING_SENT_WORDS =
 export const retryWaitingRides = async (): Promise<SyncOutcome> => {
   forgetFailed?.();
   const answer = await syncRidesNow();
-  if (answer.ok) return answer;
-  return {
-    ok: false,
-    reason: `Some changes are waiting to be sent. ${WAITING_SENT_WORDS}`,
-  };
+  return answer;
 };
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
