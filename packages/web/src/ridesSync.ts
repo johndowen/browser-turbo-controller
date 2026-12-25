@@ -217,6 +217,8 @@ export function startRidesSync(
   };
   const failedUploads = new Set<string>();
   let accountChanged = false;
+  let feedSeen = 0;
+  let feedFailed = false;
   let changedWhole = false;
   let changedFrom: string | null = null;
   const client: RecordsRideClient = {
@@ -227,16 +229,24 @@ export function startRidesSync(
     changes: (since) => {
       const c = active();
       if (!c.changes) return Promise.reject(new Error("no changes"));
-      return c.changes(since).then((got) => {
-        if (got.rides.length > 0 || got.deleted.length > 0)
-          accountChanged = true;
-        if (got.deleted.length > 0) changedWhole = true;
-        for (const r of got.rides) {
-          const day = localDay(r.startedAt);
-          if (changedFrom === null || day < changedFrom) changedFrom = day;
-        }
-        return got;
-      });
+      return c.changes(since).then(
+        (got) => {
+          if (got.rides.length > 0 || got.deleted.length > 0) {
+            accountChanged = true;
+            feedSeen++;
+          }
+          if (got.deleted.length > 0) changedWhole = true;
+          for (const r of got.rides) {
+            const day = localDay(r.startedAt);
+            if (changedFrom === null || day < changedFrom) changedFrom = day;
+          }
+          return got;
+        },
+        (error: unknown) => {
+          feedFailed = true;
+          throw error;
+        },
+      );
     },
     upload: async (ride) => {
       if (typeof navigator !== "undefined" && navigator.onLine === false)
@@ -354,6 +364,7 @@ export function startRidesSync(
         list.map((r) => r.id).sort(),
         queued.map((q) => q.id).sort(),
         deletions.map((q) => q.id).sort(),
+        feedSeen,
       ]),
     );
   };
@@ -384,10 +395,12 @@ export function startRidesSync(
         if (kept.length !== stored.length) await device.save("rides", kept);
         queuedOnce = true;
       }
+      feedFailed = false;
       const waiting = await outbox.drain();
       await rides.sync();
       await notifyHeld();
-      return waiting === 0;
+      const unsent = await device.outbox.load("rides.outbox");
+      return waiting === 0 && unsent.length === 0 && !feedFailed;
     } catch {
       return false;
     }
