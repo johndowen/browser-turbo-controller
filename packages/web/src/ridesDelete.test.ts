@@ -131,10 +131,12 @@ it("964-S2 a Ride deleted while offline is deleted on the account later and not 
   await vi.advanceTimersByTimeAsync(2000);
   expect([...api.rows.keys()]).toEqual(["ride-b"]);
   api.state.online = false;
+  vi.stubGlobal("navigator", { onLine: false });
   await a.sync.delete("ride-b");
   expect(await a.store.ids()).toEqual([]);
   expect([...api.rows.keys()]).toEqual(["ride-b"]);
   api.state.online = true;
+  vi.stubGlobal("navigator", { onLine: true });
   a.sync.trigger(true);
   await vi.advanceTimersByTimeAsync(2000);
   expect([...api.rows.keys()]).toEqual([]);

@@ -22,6 +22,7 @@ import {
   type RideSyncState,
   type RideUpload,
   readOutdoorRide,
+  ServerNotTriedError,
   type SyncResult,
   syncIntervalsIcu,
   type Thresholds,
@@ -258,7 +259,13 @@ export function startRidesSync(
       if (answer !== null) failedUploads.delete(ride.id);
       return answer;
     },
-    remove: (id) => active().remove(id),
+    remove: (id) => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false)
+        throw new ServerNotTriedError("The browser is offline");
+      if (!current)
+        throw new ServerNotTriedError("Rides sync has no records client");
+      return current.remove(id);
+    },
   };
   const outbox = createRideOutbox({
     files: view,
