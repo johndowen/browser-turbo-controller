@@ -244,7 +244,7 @@ export function runner<S>(
     const id = userId;
     const result = await once(signedIn, id);
     if (result.kind === "saved") return { ok: true };
-    const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. ${WAITING_SENT_WORDS}`;
+    const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. ${parts.kind === "rides" ? WAITING_SENT_WORDS : "Use Sync now to try again."}`;
     setSyncStatus(parts.kind, { phase: "failed", error: reason });
     return { ok: false, reason: lastReason ?? reason };
   };

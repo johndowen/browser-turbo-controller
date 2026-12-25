@@ -69,7 +69,7 @@ it("1975-S1 a sync that always fails is sent once and fails straight away", asyn
   const p = getSyncStatuses().plans;
   expect(p.phase).toBe("failed");
   expect(p.error).toBe(
-    "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    "Some changes are waiting to be sent. Use Sync now to try again.",
   );
 });
 

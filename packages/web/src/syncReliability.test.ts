@@ -270,7 +270,7 @@ describe("a server that fails or hangs on the first request", () => {
     const s = getSyncStatuses();
     expect(s.settings.phase).toBe("failed");
     expect(s.settings.error).toBe(
-      "The server had a problem (error 500). Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+      "The server had a problem (error 500). Some changes are waiting to be sent. Use Sync now to try again.",
     );
     expect(JSON.stringify(s)).not.toMatch(/tok|Remote/);
     expect(

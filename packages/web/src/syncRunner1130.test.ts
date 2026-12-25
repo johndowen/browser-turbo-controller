@@ -128,7 +128,7 @@ it("1130-S3 each request carries the current token and a 401 on a fresh token as
   start(twice.c, twice.fetcher);
   await until(() => getSyncStatuses().plans.phase === "failed");
   expect(getSyncStatuses().plans.error).toBe(
-    "The server did not accept your sign-in. Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    "The server did not accept your sign-in. Some changes are waiting to be sent. Use Sync now to try again.",
   );
 });
 
@@ -167,7 +167,7 @@ it("1130-S4 a failing sync is sent once, storage-unavailable is said plainly, an
   await until(() => getSyncStatuses().plans.phase === "failed");
   await flush();
   expect(getSyncStatuses().plans.error).toBe(
-    "Your account storage is unavailable. New Rides stay on this device and will upload later. Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    "Your account storage is unavailable. New Rides stay on this device and will upload later. Some changes are waiting to be sent. Use Sync now to try again.",
   );
   expect(w.waits).toEqual([]);
   expect(w.requests()).toBe(1);
@@ -470,14 +470,14 @@ it("1895-S3 after the last try the message says the change is waiting", async ()
   await until(
     () =>
       getSyncStatuses().plans.error ===
-      "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+      "Some changes are waiting to be sent. Use Sync now to try again.",
   );
   w.unsub();
   expect(w.errors).toContain(
     "Some changes could not be sent yet. Trying again.",
   );
   expect(w.errors.at(-1)).toBe(
-    "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    "Some changes are waiting to be sent. Use Sync now to try again.",
   );
   expect(getSyncStatuses().plans.phase).toBe("failed");
 });
@@ -487,7 +487,7 @@ it("1895-S4 a server error is named before the waiting message", async () => {
   await until(() => !!getSyncStatuses().plans.error?.includes("waiting"));
   w.unsub();
   expect(getSyncStatuses().plans.error).toBe(
-    "The server had a problem (error 500). Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+    "The server had a problem (error 500). Some changes are waiting to be sent. Use Sync now to try again.",
   );
 });
 
