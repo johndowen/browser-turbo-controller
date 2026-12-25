@@ -58,6 +58,7 @@ export function useSetupAccountSaveIfProvided(
   }>,
 ) {
   const [token, setToken] = useState<Token | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
   useEffect(() => {
     if (!loadAccount && !accountEnabled()) return;
     let live = true;
@@ -65,7 +66,7 @@ export function useSetupAccountSaveIfProvided(
       .then((a) => {
         if (live && a.user() !== null) setToken(() => () => a.token());
       })
-      .catch(() => {});
+      .catch(() => live && setUnreachable(true));
     return () => {
       live = false;
     };
@@ -85,7 +86,8 @@ export function useSetupAccountSaveIfProvided(
     client,
   );
   return async (changes: readonly SettingSave[]): Promise<boolean> => {
-    if (token === null || changes.length === 0) return true;
+    if (changes.length === 0) return true;
+    if (token === null) return !unreachable;
     if (!onlineManager.isOnline()) return false;
     try {
       for (const change of changes) await save.mutateAsync(change);

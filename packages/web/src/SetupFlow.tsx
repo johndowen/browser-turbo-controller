@@ -205,9 +205,6 @@ export function SetupFlow({
       </p>
       <h2 className="setup__title">{step.title}</h2>
       <p className="note">{step.hint}</p>
-      <p className="muted">
-        Leave any time: the values you have entered are saved.
-      </p>
       <form
         className="form-stack"
         onSubmit={(e) => {
