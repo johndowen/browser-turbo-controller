@@ -103,28 +103,26 @@ export function RiderForm({
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
-    {
-      const merge = (
-        current: Required<RiderEntry>,
-        untouched: Required<RiderEntry>,
-      ) => {
-        const pick = (f: RiderField) =>
-          current[f] === untouched[f] ? fresh[f] : current[f];
-        return {
-          ftp: pick("ftp"),
-          wPrime: pick("wPrime"),
-          weight: pick("weight"),
-          birthYear: pick("birthYear"),
-          compareWith: pick("compareWith"),
-          thresholdHeartRate: pick("thresholdHeartRate"),
-          startingFitness: pick("startingFitness"),
-          startingFatigue: pick("startingFatigue"),
-          startingAsOf: pick("startingAsOf"),
-        };
+    const merge = (
+      current: Required<RiderEntry>,
+      untouched: Required<RiderEntry>,
+    ) => {
+      const pick = (f: RiderField) =>
+        current[f] === untouched[f] ? fresh[f] : current[f];
+      return {
+        ftp: pick("ftp"),
+        wPrime: pick("wPrime"),
+        weight: pick("weight"),
+        birthYear: pick("birthYear"),
+        compareWith: pick("compareWith"),
+        thresholdHeartRate: pick("thresholdHeartRate"),
+        startingFitness: pick("startingFitness"),
+        startingFatigue: pick("startingFatigue"),
+        startingAsOf: pick("startingAsOf"),
       };
-      setEntry(merge(entry, committed));
-      setCommitted(merge(committed, committed));
-    }
+    };
+    setEntry(merge(entry, committed));
+    setCommitted(merge(committed, committed));
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
