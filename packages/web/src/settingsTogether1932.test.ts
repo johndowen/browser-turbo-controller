@@ -120,3 +120,78 @@ it("1932-S3 saveSettingsTogether sends one PUT and never tries again", async () 
   const ok = await run(new Response(JSON.stringify({ settings: changes })));
   expect(ok.result).toEqual({ ftp: 250, riderWeight: 70 });
 });
+
+function manual() {
+  const sent: SettingChange[][] = [];
+  const settlers: {
+    ok: (v: SettingValues) => void;
+    no: (e: Error) => void;
+  }[] = [];
+  const saver = makeSaver((changes) => {
+    sent.push([...changes]);
+    return new Promise<SettingValues>((ok, no) => settlers.push({ ok, no }));
+  });
+  return { sent, settlers, saver };
+}
+const FAIL = "Could not save the setting.";
+
+it("2042-S1 a change after a failure sends only itself and the failed one stays unsaved", async () => {
+  const { sent, settlers, saver } = manual();
+  saver?.save([{ key: "ftp", value: 290 }], 1000);
+  settlers[0]?.no(new Error(FAIL));
+  await settle();
+  saver?.save([{ key: "riderWeight", value: 71 }], 2000);
+  settlers[1]?.ok({ riderWeight: 71 });
+  await settle();
+  expect(sent).toEqual([
+    [{ key: "ftp", value: 290, at: 1000 }],
+    [{ key: "riderWeight", value: 71, at: 2000 }],
+  ]);
+  expect(saver?.view()).toEqual({
+    saving: false,
+    failure: FAIL,
+    unsaved: [{ key: "ftp", value: 290, at: 1000 }],
+  });
+});
+
+it("2042-S2 Try again after that sends the failed change", async () => {
+  const { sent, settlers, saver } = manual();
+  saver?.save([{ key: "ftp", value: 290 }], 1000);
+  settlers[0]?.no(new Error(FAIL));
+  await settle();
+  saver?.save([{ key: "riderWeight", value: 71 }], 2000);
+  settlers[1]?.ok({ riderWeight: 71 });
+  await settle();
+  saver?.retry();
+  settlers[2]?.ok({ ftp: 290 });
+  await settle();
+  expect(sent).toEqual([
+    [{ key: "ftp", value: 290, at: 1000 }],
+    [{ key: "riderWeight", value: 71, at: 2000 }],
+    [{ key: "ftp", value: 290, at: 1000 }],
+  ]);
+  expect(saver?.view()).toEqual({ saving: false, failure: null, unsaved: [] });
+});
+
+it("2042-S3 a new edit of a failed box is sent while the other failed box stays unsaved", async () => {
+  const { sent, settlers, saver } = manual();
+  saver?.save([{ key: "ftp", value: 290 }], 1000);
+  settlers[0]?.no(new Error(FAIL));
+  await settle();
+  saver?.save([{ key: "riderWeight", value: 71 }], 2000);
+  settlers[1]?.no(new Error(FAIL));
+  await settle();
+  saver?.save([{ key: "ftp", value: 295 }], 3000);
+  settlers[2]?.ok({ ftp: 295 });
+  await settle();
+  expect(sent).toEqual([
+    [{ key: "ftp", value: 290, at: 1000 }],
+    [{ key: "riderWeight", value: 71, at: 2000 }],
+    [{ key: "ftp", value: 295, at: 3000 }],
+  ]);
+  expect(saver?.view()).toEqual({
+    saving: false,
+    failure: FAIL,
+    unsaved: [{ key: "riderWeight", value: 71, at: 2000 }],
+  });
+});

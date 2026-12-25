@@ -47,36 +47,90 @@ const isKey = (k: unknown): k is SettingKey =>
 const isAccountKey = (k: unknown): boolean =>
   ACCOUNT_SETTINGS.some((s) => s === k);
 
+type SavedStamp = { value: unknown; at: number };
+type SavedStamps = ReadonlyMap<string, SavedStamp>;
+
+const savedStamps = new WeakMap<QueryClient, Map<string, SavedStamp>>();
+
+function settingRows(body: unknown): unknown[] {
+  if (typeof body !== "object" || body === null || !("settings" in body))
+    return [];
+  return Array.isArray(body.settings) ? body.settings : [];
+}
+
+function answeredAt(body: unknown): Map<string, number> {
+  const answered = new Map<string, number>();
+  for (const r of settingRows(body))
+    if (
+      typeof r === "object" &&
+      r !== null &&
+      "key" in r &&
+      typeof r.key === "string" &&
+      "at" in r &&
+      typeof r.at === "number"
+    )
+      answered.set(r.key, r.at);
+  return answered;
+}
+
 export async function fetchAccountSettings(
   fetcher: typeof fetch,
   token: string,
+  newerNow?: () => SavedStamps | undefined,
 ): Promise<SettingValues> {
   const response = await fetcher(ENDPOINT, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
-  return readSettings(await response.json());
+  const body: unknown = await response.json();
+  const values = readSettings(body);
+  const newer = newerNow?.();
+  if (newer === undefined) return values;
+  const answered = answeredAt(body);
+  for (const [key, saved] of newer)
+    if (isKey(key) && saved.at > (answered.get(key) ?? -Infinity))
+      values[key] = saved.value;
+  return values;
+}
+
+export function rememberSaved(
+  client: QueryClient,
+  changes: readonly SettingChange[],
+  saved: SettingValues,
+): void {
+  let map = savedStamps.get(client);
+  if (map === undefined) {
+    map = new Map();
+    savedStamps.set(client, map);
+  }
+  for (const c of changes) {
+    if (!(c.key in saved)) continue;
+    const old = map.get(c.key);
+    if (old === undefined || old.at <= c.at)
+      map.set(c.key, { value: saved[c.key], at: c.at });
+  }
+}
+
+export function savedNewerThanAnswers(
+  client: QueryClient,
+): SavedStamps | undefined {
+  return savedStamps.get(client);
 }
 
 function readSettings(body: unknown): SettingValues {
-  const list =
-    typeof body === "object" && body !== null && "settings" in body
-      ? body.settings
-      : null;
   const values: SettingValues = {};
-  if (Array.isArray(list))
-    for (const r of list)
-      if (
-        typeof r === "object" &&
-        r !== null &&
-        "key" in r &&
-        isKey(r.key) &&
-        isAccountKey(r.key) &&
-        "value" in r
-      ) {
-        const key: SettingKey = r.key;
-        values[key] = r.value;
-      }
+  for (const r of settingRows(body))
+    if (
+      typeof r === "object" &&
+      r !== null &&
+      "key" in r &&
+      isKey(r.key) &&
+      isAccountKey(r.key) &&
+      "value" in r
+    ) {
+      const key: SettingKey = r.key;
+      values[key] = r.value;
+    }
   return values;
 }
 
@@ -230,13 +284,16 @@ export function rideSettings(library: Library, account: SettingValues) {
 export function useAccountSettings(
   token: (() => Promise<string | null>) | null,
 ): SettingValues | undefined {
+  const client = useQueryClient();
   return useQuery({
     queryKey: SETTINGS_KEY,
     enabled: token !== null,
     queryFn: async () => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      return fetchAccountSettings(fetch, t);
+      return fetchAccountSettings(fetch, t, () =>
+        savedNewerThanAnswers(client),
+      );
     },
   }).data;
 }

@@ -700,3 +700,44 @@ it("2032-S3 when the sign-in service is unreachable Close keeps set-up open unti
   expect(s.closed()).toBe(1);
   expect(s.puts).toEqual([]);
 });
+
+const startingBoxes = (f: Awaited<ReturnType<typeof openRiderForm>>) => ({
+  fitness: propValue(f.input("Fitness")),
+  fatigue: propValue(f.input("Fatigue")),
+  asOf: propValue(f.input("As of")),
+  marks: all(f.host).filter(
+    (n) => n.nodeName === "p" && n.textContent === "Not saved",
+  ),
+});
+
+it("2041-S1 unsaved starting values show and are marked Not saved", async () => {
+  const f = await openRiderForm();
+  await f.render(
+    f.account({
+      values: {
+        ftp: 250,
+        startingForm: { fitness: 45, fatigue: 30, asOf: "2026-01-01" },
+      },
+      saveFailure: { message: "Could not save the setting.", retry: () => {} },
+      unsaved: ["startingForm"],
+    }),
+  );
+  const b = startingBoxes(f);
+  expect([b.fitness, b.fatigue, b.asOf]).toEqual(["45", "30", "2026-01-01"]);
+  expect(b.marks).toHaveLength(3);
+});
+
+it("2041-S2 saved starting values show with no Not saved", async () => {
+  const f = await openRiderForm();
+  await f.render(
+    f.account({
+      values: {
+        ftp: 250,
+        startingForm: { fitness: 40, fatigue: 35, asOf: "2026-02-01" },
+      },
+    }),
+  );
+  const b = startingBoxes(f);
+  expect([b.fitness, b.fatigue, b.asOf]).toEqual(["40", "35", "2026-02-01"]);
+  expect(b.marks).toHaveLength(0);
+});

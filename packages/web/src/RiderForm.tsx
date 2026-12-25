@@ -50,8 +50,17 @@ function savedEntry(
 ): Required<RiderEntry> {
   const held = account?.values ?? {};
   const own = ownEntry(library);
+  const form = held.startingForm;
+  const heldForm: Partial<Record<string, unknown>> | null =
+    typeof form === "object" && form !== null
+      ? Object.fromEntries(Object.entries(form))
+      : null;
   return {
     ...own,
+    startingFitness: text(heldForm?.fitness, own.startingFitness),
+    startingFatigue: text(heldForm?.fatigue, own.startingFatigue),
+    startingAsOf:
+      typeof heldForm?.asOf === "string" ? heldForm.asOf : own.startingAsOf,
     ftp: text(held.ftp, own.ftp),
     wPrime:
       typeof held.wPrime === "number" ? held.wPrime.toFixed(1) : own.wPrime,
@@ -429,6 +438,7 @@ export function RiderForm({
               />
             </span>
           </label>
+          {notSaved("startingForm")}
           {messages("startingFitness")}
         </div>
         <div className="field">
@@ -446,6 +456,7 @@ export function RiderForm({
               />
             </span>
           </label>
+          {notSaved("startingForm")}
           {messages("startingFatigue")}
         </div>
         <div className="field">
@@ -460,6 +471,7 @@ export function RiderForm({
               />
             </span>
           </label>
+          {notSaved("startingForm")}
           {messages("startingAsOf")}
         </div>
       </fieldset>
