@@ -15,7 +15,7 @@ import {
   WORKOUT_TYPES,
   workoutType,
 } from "@turbo/core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { riderSettings, useRiderSettings } from "./accountSettings.js";
 import {
@@ -398,6 +398,12 @@ export function WorkoutsScreen({
       setNotice(`Deleted "${saved.name}"`);
       list();
     };
+    let deleteButton: ReactNode = null;
+    if (onDeleteAccount && offline) {
+      deleteButton = <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>;
+    } else if (onDeleteAccount) {
+      deleteButton = <Button onClick={() => void remove()}>Delete</Button>;
+    }
     return (
       <Card as="section" className="wk-detail" aria-label="Workout detail">
         <p className="wk-row">
@@ -450,13 +456,7 @@ export function WorkoutsScreen({
                 Edit
               </Button>
               <Button onClick={() => void duplicate()}>Duplicate</Button>
-              {onDeleteAccount ? (
-                offline ? (
-                  <Button disabled>{NEEDS_CONNECTION_TO_DELETE}</Button>
-                ) : (
-                  <Button onClick={() => void remove()}>Delete</Button>
-                )
-              ) : null}
+              {deleteButton}
             </>
           )}
         </div>
