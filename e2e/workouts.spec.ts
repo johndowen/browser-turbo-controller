@@ -59,7 +59,7 @@ test.describe("without an FTP", () => {
     await fakeAccount(page);
   });
 
-  test("saved Workout without FTP links to Settings and becomes rideable after saving FTP", async ({
+  test("1968-S2 saved Workout without FTP links to Settings and becomes rideable after saving FTP", async ({
     page,
   }) => {
     await completeSetup(page, null);
@@ -72,6 +72,7 @@ test.describe("without an FTP", () => {
       .click();
     const profile = page.getByRole("form", { name: "Rider profile" });
     await profile.getByRole("spinbutton", { name: "FTP" }).fill("200");
+    await profile.getByRole("spinbutton", { name: "FTP" }).press("Enter");
     await expect(profile.getByRole("button")).toHaveCount(0);
     await expect(profile.getByRole("status")).toHaveText("Saved");
     await mainMenu(page).getByRole("button", { name: "Workouts" }).click();

@@ -20,7 +20,7 @@ e2e/ride.spec.ts | following the link does not change the Rider's default Calend
 e2e/ride.spec.ts | simulated Turbo rides 60 minutes at 20m, 50m and completion without real-time waits | 1
 e2e/ride.spec.ts | the control bar docks at the bottom, moves to the top by keyboard, and stays there after a reload | 1
 e2e/service-worker-update.spec.ts | a normal reload shows a newly deployed version, and it still opens offline | 2
-e2e/settings-autosave.spec.ts | Settings save themselves as the Rider types and keep the last good value while a field is not valid yet | 1
+e2e/settings-autosave.spec.ts | 1968-S1 Settings save themselves as the Rider types and keep the last good value while a field is not valid yet | 1
 e2e/settings-autosave.spec.ts | a half-typed Weight does not replace the saved Weight after a reload | 1
 e2e/spotify-connect-service-worker.spec.ts | helper openSettingsWithWorkerActive | 1
 e2e/workout-filters-persist.spec.ts | They stay for the rest of the session and reset when the app is opened again | 1
