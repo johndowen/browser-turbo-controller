@@ -25,6 +25,7 @@ import {
   type RideSummary,
   type SettingValues,
   type StartingForm,
+  type StoredWorkout,
   stepDay,
   type TrainingBaseline,
   trainingCalendar,
@@ -132,6 +133,7 @@ export function FitnessView({
   accountPlans,
   initialRange,
   saveFtp,
+  accountWorkouts,
 }: {
   saveFtp?: ((ftp: number) => Promise<void>) | undefined;
   initialRange?: FitnessRange | undefined;
@@ -148,6 +150,7 @@ export function FitnessView({
     | undefined;
   fillPending?: boolean;
   accountSettings?: SettingValues | undefined;
+  accountWorkouts?: readonly StoredWorkout[] | undefined;
   onOpenWorkout?: OpenWorkout;
   accountDays?: readonly FitnessDay[] | undefined;
   signedIn?: boolean | undefined;
@@ -303,7 +306,7 @@ export function FitnessView({
             account: accountSettings,
             bests: signedIn && loadRideBests ? accountRideBests : bests,
             rides,
-            own: library.workouts,
+            own: accountWorkouts ?? library.workouts,
             form: shownSeries[shownSeries.length - 1]?.form ?? null,
           })
         : null,
@@ -311,6 +314,7 @@ export function FitnessView({
       shownSeries,
       library,
       accountSettings,
+      accountWorkouts,
       bests,
       rides,
       accountRideBests,

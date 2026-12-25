@@ -9,6 +9,7 @@ import {
   type RideSummary,
   type SeasonPlan,
   type StartingForm,
+  type StoredWorkout,
   type SuggestionRide,
   seasonPhase,
   suggestRides,
@@ -53,6 +54,7 @@ export function TodaySuggestions({
   accountForm,
   seasonPlan,
   weakZone,
+  accountWorkouts,
   onRide,
 }: {
   today: string;
@@ -62,6 +64,7 @@ export function TodaySuggestions({
   accountForm?: number | undefined;
   seasonPlan?: SeasonPlan | null | undefined;
   weakZone?: string | undefined;
+  accountWorkouts?: readonly StoredWorkout[] | undefined;
   onRide: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   if (rides.some((r) => localDay(r.startedAt) === today)) return null;
@@ -84,7 +87,7 @@ export function TodaySuggestions({
     form,
     plans: library.plans,
     rides: rides.map(toSuggestionRide),
-    library: library.workouts,
+    library: accountWorkouts ?? library.workouts,
     outline: readGoal()?.outline ?? null,
     ...(seasonPlan ? seasonInput(seasonPlan, today) : {}),
     ...(weakZone ? { weakZone } : {}),

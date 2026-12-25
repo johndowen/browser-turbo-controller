@@ -23,12 +23,14 @@ import {
   useCachedSettings,
   useSaveSetting,
 } from "./accountSettings.js";
+import { useSavedWorkouts } from "./accountWorkouts.js";
 import { FitnessView } from "./FitnessView.js";
 
 export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
   const { token, auth } = useAccountAuth();
   const days = useAccountFitness(token, props.refreshKey);
   const accountPlans = useAccountPlans(token);
+  const accountWorkouts = useSavedWorkouts(token);
   const client = useQueryClient();
   const save = useSaveSetting(token);
   const saveFtp = async (ftp: number) => {
@@ -92,6 +94,7 @@ export function AccountFitness(props: ComponentProps<typeof FitnessView>) {
       fillPending={fill.pending}
       accountRides={accountRides}
       loadRide={loadRide}
+      accountWorkouts={accountWorkouts ?? []}
       accountSettings={useCachedSettings()}
       accountDays={days}
       accountPlans={accountPlans}

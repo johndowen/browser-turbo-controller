@@ -146,3 +146,27 @@ describe("1285 today's ride suggestions", () => {
     expect(await rideFiles.ids()).toEqual([]);
   });
 });
+
+it("1962-S1 Today's suggestions come from the account's Workouts, not the device's", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "d1");
+  await library.setFtp(250);
+  await library.create("Device Steady", "-90m 70%");
+  const html = renderToStaticMarkup(
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={library}
+      refreshKey={0}
+      startingForm={steadyForm}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      onRidePlan={() => undefined}
+      narrow={false}
+      today={today}
+      initialRides={past}
+      accountWorkouts={[{ id: "a1", name: "Account Steady", text: "-90m 70%" }]}
+    />,
+  );
+  expect(html).toContain("<b>Account Steady</b>");
+  expect(html).not.toContain("Device Steady");
+});
