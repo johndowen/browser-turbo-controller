@@ -91,26 +91,9 @@ export async function handleSettingRecords(
     }
     if (new Set(rows.map((r) => r.key)).size !== rows.length)
       return { status: 400, body: { error: "Bad Setting." } };
-    const first = rows[0];
-    if (single && first && deps.db.putAll) {
-      await deps.db.putAll(userId, rows);
-      return { status: 200, body: { ok: true } };
-    }
-    if (single && first) {
-      const have = (await deps.db.list(userId)).find(
-        (r) => r.key === first.key,
-      );
-      if (!have || first.at >= have.at) await deps.db.put(userId, first);
-      return { status: 200, body: { ok: true } };
-    }
-    if (deps.db.putAll) await deps.db.putAll(userId, rows);
-    else {
-      const have = await deps.db.list(userId);
-      for (const row of rows) {
-        const h = have.find((r) => r.key === row.key);
-        if (!h || row.at >= h.at) await deps.db.put(userId, row);
-      }
-    }
+    if (!deps.db.putAll) throw new Error("no putAll");
+    await deps.db.putAll(userId, rows);
+    if (single) return { status: 200, body: { ok: true } };
     const stored = await deps.db.list(userId);
     const settings: { key: string; value: unknown; at: number }[] = [];
     for (const row of rows) {

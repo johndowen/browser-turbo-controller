@@ -39,6 +39,7 @@ const account = (initial: SettingRecordRow[] = []) => {
         db: {
           list: async () => [...rows.values()],
           put: async (_u, r) => void rows.set(r.key, r),
+          putAll: async (_u, api) => void api.map((r) => rows.set(r.key, r)),
         },
       },
     );
