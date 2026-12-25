@@ -45,6 +45,7 @@ export interface RidesModule {
   delete(id: string): Promise<void>;
   isDeleted(id: string): Promise<boolean>;
   sync(): Promise<void>;
+  forgetFailedDeletions(): void;
   reachedAccount(id: string): Promise<boolean>;
 }
 
@@ -126,7 +127,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
           }),
         )
       : options.server && rideServerAdapter(options.server),
-    options.engine,
+    { ...options.engine, deleteOncePerOpen: true },
   );
   const finish = async (id: string): Promise<void> => {
     const lines = await options.files.read(id);
@@ -223,6 +224,7 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
       await saveRefusals(refusals);
       if (failure) throw failure.error;
     },
+    forgetFailedDeletions: () => engine.forgetFailedDeletes(),
     reachedAccount: (id) => engine.isConfirmed(id),
   };
   return module;

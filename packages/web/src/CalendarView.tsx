@@ -84,6 +84,7 @@ export function CalendarView({
   initialRides,
   accountRange,
   waitingIds,
+  waitingDeletions,
   syncStates,
   canRetry,
   downloadRide,
@@ -119,6 +120,7 @@ export function CalendarView({
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
+  waitingDeletions?: number | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
   canRetry?: boolean | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
@@ -131,13 +133,25 @@ export function CalendarView({
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
   const waitingCount = waitingIds?.size ?? 0;
-  let waitingNote: string | null = null;
-  if (waitingCount === 1) {
-    waitingNote =
-      "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.";
-  } else if (waitingCount > 1) {
-    waitingNote = `${waitingCount} Rides are waiting to upload. ${WAITING_SENT_WORDS}`;
-  }
+  const waitingDeleted = waitingDeletions ?? 0;
+  const notes: string[] = [];
+  if (waitingCount === 1)
+    notes.push(
+      "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.",
+    );
+  else if (waitingCount > 1)
+    notes.push(
+      `${waitingCount} Rides are waiting to upload. ${WAITING_SENT_WORDS}`,
+    );
+  if (waitingDeleted === 1)
+    notes.push(
+      "1 deletion is waiting to reach your account. It is sent when you open or refresh the app, or press Try again.",
+    );
+  else if (waitingDeleted > 1)
+    notes.push(
+      `${waitingDeleted} deletions are waiting to reach your account. ${WAITING_SENT_WORDS}`,
+    );
+  const waitingNote = notes.length > 0 ? notes.join(" ") : null;
   const wire = (id: string) =>
     isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>

@@ -154,7 +154,7 @@ it("1870-S3 a Ride the account keeps refusing is sent once in a sync go, with ba
   expect(await device.outbox.load("rides.sendQueue")).toEqual([entry("bad")]);
 });
 
-it("1877-S2 a deletion the account refuses is tried once per call and 3 times per sync go, with backoff", async () => {
+it("1877-S2 a deletion the account refuses is tried once per call and not again by a trigger", async () => {
   const deletes: string[] = [];
   const fetcher: typeof fetch = async (_url, init) => {
     if (init?.method === "DELETE") {
@@ -165,7 +165,6 @@ it("1877-S2 a deletion the account refuses is tried once per call and 3 times pe
     return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
   };
   const device = memoryDeviceStore<RideUpload>();
-  const waits: number[] = [];
   const sync = startRidesSync({
     store: memoryRideFileStore(),
     device,
@@ -173,22 +172,16 @@ it("1877-S2 a deletion the account refuses is tried once per call and 3 times pe
     fetcher,
     onApplied: () => {},
     enabled: () => true,
-    signInWaitMs: () => 1000,
+    signInWaitMs: () => 0,
     timeoutMs: 10_000,
-    wait: async (ms) => {
-      waits.push(ms);
-    },
+    wait: async () => {},
   });
   await settle();
   await sync.delete("bad");
   await sync.delete("ok");
-  expect(deletes).toEqual(["bad", "bad", "ok"]);
-  deletes.length = 0;
-  waits.length = 0;
   sync.trigger();
   await settle();
-  expect(deletes).toEqual(["bad", "bad", "bad"]);
-  expect(waits).toEqual([5000, 10000]);
+  expect(deletes).toEqual(["bad", "ok"]);
   expect(await device.outbox.load("rides.outbox")).toEqual([
     { id: "bad", failures: 0, lastTriedAt: 0 },
   ]);
@@ -348,4 +341,82 @@ it("1950-S2 Try again sends a waiting Ride once more and answers", async () => {
   expect(await retryWaitingRides?.()).toEqual({ ok: true });
   expect(puts).toEqual(["w", "w", "w"]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
+});
+
+const deleteRig1952 = (badStatus: () => number) => {
+  const deletes: string[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if (init?.method === "DELETE") {
+      const id = decodeURIComponent(String(_url).split("id=").pop() ?? "");
+      deletes.push(id);
+      return id === "bad"
+        ? new Response("{}", { status: badStatus() })
+        : new Response("{}");
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const device = memoryDeviceStore<RideUpload>();
+  const start = () =>
+    startRidesSync({
+      store: memoryRideFileStore(),
+      device,
+      load: async () => auth,
+      fetcher,
+      onApplied: () => {},
+      enabled: () => true,
+      signInWaitMs: () => 0,
+      timeoutMs: 10_000,
+      wait: async () => {},
+    });
+  return { deletes, device, start };
+};
+
+it("1952-S1 a failed deletion is sent once and a trigger does not send it again", async () => {
+  const rig = deleteRig1952(() => 500);
+  const sync = rig.start();
+  await settle();
+  await sync.delete("bad");
+  await sync.delete("ok");
+  sync.trigger();
+  await settle();
+  expect(rig.deletes).toEqual(["bad", "ok"]);
+  expect(await rig.device.outbox.load("rides.outbox")).toEqual([
+    { id: "bad", failures: 0, lastTriedAt: 0 },
+  ]);
+});
+
+it("1952-S2 a deletion left waiting is sent once per open, not by focus, visibility or online", async () => {
+  const fire = handlers1949();
+  const rig = deleteRig1952(() => 500);
+  await rig.device.outbox.save("rides.outbox", [
+    { id: "bad", failures: 0, lastTriedAt: 0 },
+  ]);
+  rig.start();
+  await settle();
+  for (const n of ["focus", "visibilitychange", "online"]) {
+    fire([n]);
+    await settle();
+  }
+  expect(rig.deletes).toEqual(["bad"]);
+  expect(await rig.device.outbox.load("rides.outbox")).toEqual([
+    { id: "bad", failures: 0, lastTriedAt: 0 },
+  ]);
+});
+
+it("1952-S4 Try again sends a waiting deletion once more and clears it when it works", async () => {
+  let status = 500;
+  const rig = deleteRig1952(() => status);
+  const sync = rig.start();
+  await settle();
+  await sync.delete("bad");
+  expect(rig.deletes).toEqual(["bad"]);
+  await retryWaitingRides();
+  expect(rig.deletes).toEqual(["bad", "bad"]);
+  expect(await rig.device.outbox.load("rides.outbox")).toEqual([
+    { id: "bad", failures: 0, lastTriedAt: 0 },
+  ]);
+  status = 200;
+  await retryWaitingRides();
+  expect(rig.deletes).toEqual(["bad", "bad", "bad"]);
+  expect(await rig.device.outbox.load("rides.outbox")).toEqual([]);
 });

@@ -353,10 +353,12 @@ export function startRidesSync(
   const notifyHeld = async () => {
     const list = await rides.list();
     const queued = await device.outbox.load(RIDE_SEND_QUEUE_KEY);
+    const deletions = await device.outbox.load("rides.outbox");
     notify(
       JSON.stringify([
         list.map((r) => r.id).sort(),
         queued.map((q) => q.id).sort(),
+        deletions.map((q) => q.id).sort(),
       ]),
     );
   };
@@ -423,7 +425,10 @@ export function startRidesSync(
     await notifyHeld();
   };
   deleter = remove;
-  forgetFailed = () => failedUploads.clear();
+  forgetFailed = () => {
+    failedUploads.clear();
+    rides.forgetFailedDeletions();
+  };
   retrier = async (id) => {
     await outbox.retry(wireId(id));
     for (const l of queueListeners) l();
