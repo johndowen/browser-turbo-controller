@@ -30,7 +30,10 @@ import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
 import type { AccountBestsAnswer } from "./accountBests.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
-import { runner } from "./syncRunner.js";
+import { runner, WAITING_SENT_WORDS } from "./syncRunner.js";
+
+export { WAITING_SENT_WORDS };
+
 import { type SyncOutcome, syncRidesNow } from "./syncStatus.js";
 
 const ENDPOINT = "/api/records-rides";
@@ -162,13 +165,9 @@ export const retryRideThroughRides = async (id: string): Promise<void> => {
   if (retrier) await retrier(id);
 };
 
-export const WAITING_SENT_WORDS =
-  "They are sent when you open or refresh the app, or press Try again.";
-
 export const retryWaitingRides = async (): Promise<SyncOutcome> => {
   forgetFailed?.();
-  const answer = await syncRidesNow();
-  return answer;
+  return syncRidesNow();
 };
 
 export const rideDeletedThroughRides = async (id: string): Promise<boolean> =>
