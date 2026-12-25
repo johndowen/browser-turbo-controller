@@ -50,3 +50,32 @@ it("1393-S4 a Ride waiting offline still shows Waiting to upload with no network
     globalThis.fetch = realFetch;
   }
 });
+
+const renderWith = (ids: Set<string>) =>
+  renderToStaticMarkup(
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      initialRides={[local]}
+      waitingIds={ids}
+    />,
+  );
+
+it("1950-S1 the Calendar says how many Rides wait and offers one Try again", () => {
+  const two = renderWith(new Set(["mine", "other"]));
+  expect(two).toContain(
+    "2 Rides are waiting to upload. They are sent when you open or refresh the app, or press Try again.",
+  );
+  expect(two.split(">Try again</button>").length - 1).toBe(1);
+  expect(renderWith(new Set(["mine"]))).toContain(
+    "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.",
+  );
+  const none = renderWith(new Set());
+  expect(none).not.toContain("waiting to upload.");
+  expect(none).not.toContain("Try again");
+});

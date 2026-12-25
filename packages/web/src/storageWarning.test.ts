@@ -54,7 +54,7 @@ describe("1393-S2 storage message for Rides waiting to upload", () => {
     });
     expect(text).toBe(STORAGE_WARNING_MESSAGE);
     expect(text).toContain("only on this browser");
-    expect(text).toContain("by themselves");
+    expect(text).toContain("press Try again");
     expect(text).not.toMatch(/download/i);
   });
 
@@ -150,4 +150,16 @@ describe("1393-S2 storage message for Rides waiting to upload", () => {
       await storageWarning({ waiting: ["a"], memory: memory() }),
     ).toBeNull();
   });
+});
+
+it("1950-S3 the storage warning says when the waiting Rides are sent", async () => {
+  expect(
+    await storageWarning({
+      storage: { persisted: async () => false, persist: async () => false },
+      waiting: ["a"],
+      memory: memory(),
+    }),
+  ).toBe(
+    "Rides waiting to upload are kept only on this browser until they upload. They are sent when you open or refresh the app, or press Try again.",
+  );
 });

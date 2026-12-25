@@ -11,6 +11,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
 
+const { retryWaitingRides } = await import("./ridesSync.js");
+
 const auth: AuthClient = {
   user: () => ({ id: "u1", name: null, email: null }),
   token: async () => "tok",
@@ -314,5 +316,36 @@ it("1949-S3 a Ride finished offline is not tried and is sent once when the conne
   fire(["online"]);
   await settle();
   expect(puts).toEqual(["off"]);
+  expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
+});
+
+it("1950-S2 Try again sends a waiting Ride once more and answers", async () => {
+  let status = 503;
+  const puts: string[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if ((init?.method ?? "GET") === "PUT") {
+      puts.push(JSON.parse(String(init?.body)).id);
+      return status === 200
+        ? new Response(JSON.stringify({ ok: true, version: 1 }))
+        : new Response("{}", { status });
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const store = memoryRideFileStore();
+  finish1949(store.file("w"), "w");
+  const device = memoryDeviceStore<RideUpload>();
+  await device.outbox.save("rides.sendQueue", [entry1949("w")]);
+  startRidesSync(options1949(store, device, fetcher));
+  await settle();
+  expect(puts).toEqual(["w"]);
+  expect(await retryWaitingRides?.()).toEqual({
+    ok: false,
+    reason:
+      "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.",
+  });
+  expect(puts).toEqual(["w", "w"]);
+  status = 200;
+  expect(await retryWaitingRides?.()).toEqual({ ok: true });
+  expect(puts).toEqual(["w", "w", "w"]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([]);
 });

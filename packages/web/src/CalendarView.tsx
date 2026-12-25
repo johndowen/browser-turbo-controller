@@ -45,7 +45,12 @@ import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
-import { type AccountRideAnswer, retryRideThroughRides } from "./ridesSync.js";
+import {
+  type AccountRideAnswer,
+  retryRideThroughRides,
+  retryWaitingRides,
+  WAITING_SENT_WORDS,
+} from "./ridesSync.js";
 import { SyncDot } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
@@ -356,6 +361,16 @@ export function CalendarView({
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
+          {waitingIds && waitingIds.size > 0 ? (
+            <p role="status">
+              {waitingIds.size === 1
+                ? `1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.`
+                : `${waitingIds.size} Rides are waiting to upload. ${WAITING_SENT_WORDS}`}{" "}
+              <Button compact onClick={() => void retryWaitingRides()}>
+                Try again
+              </Button>
+            </p>
+          ) : null}
           <CalendarSync
             signedIn={account.who !== null}
             state={syncState}
