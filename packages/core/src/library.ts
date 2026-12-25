@@ -61,6 +61,20 @@ const isWelcomeOnly = (p: Profile): boolean =>
       (k === "ftp" && p.ftp === null),
   );
 
+const withoutAccountValues = (profile: Profile) => {
+  const {
+    ftp: _ftp,
+    riderWeight: _riderWeight,
+    birthYear: _birthYear,
+    compareWith: _compareWith,
+    wPrime: _wPrime,
+    thresholdHeartRate: _thresholdHeartRate,
+    startingForm: _startingForm,
+    ...rest
+  } = profile;
+  return rest;
+};
+
 export interface LibraryStore {
   listWorkouts(): Promise<StoredWorkout[]>;
   putWorkout(workout: StoredWorkout): Promise<void>;
@@ -129,16 +143,6 @@ export class Library {
   ): Promise<Library> {
     const profile = await store.getProfile();
     const {
-      ftp: _ftp,
-      riderWeight: _riderWeight,
-      birthYear: _birthYear,
-      compareWith: _compareWith,
-      wPrime: _wPrime,
-      thresholdHeartRate: _thresholdHeartRate,
-      startingForm: _startingForm,
-      ...device
-    } = profile ?? { ftp: null };
-    const {
       theme: _theme,
       builderMode: _builderMode,
       welcomed: _welcomed,
@@ -150,7 +154,7 @@ export class Library {
       store,
       newId,
       [],
-      { ...device, ftp: null },
+      { ...withoutAccountValues(profile ?? { ftp: null }), ftp: null },
       profile !== null && !isWelcomeOnly(profile),
       [],
       today,
@@ -219,17 +223,7 @@ export class Library {
   }
 
   private stored(profile: Profile): Profile {
-    const {
-      ftp: _ftp,
-      riderWeight: _riderWeight,
-      birthYear: _birthYear,
-      compareWith: _compareWith,
-      wPrime: _wPrime,
-      thresholdHeartRate: _thresholdHeartRate,
-      startingForm: _startingForm,
-      ...rest
-    } = profile;
-    return { ...rest, ftp: null, ...this.kept };
+    return { ...withoutAccountValues(profile), ftp: null, ...this.kept };
   }
 
   private async putPlan(plan: PlannedWorkout): Promise<void> {
