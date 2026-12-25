@@ -157,6 +157,9 @@ describe("1367 kept behaviour", () => {
     );
     expect(readGoal()?.generatedWeeks).toEqual([1]);
   });
+});
+
+describe("1971 account Workout save", () => {
   it("1971-S1 each Workout is saved to the account before it is planned", async () => {
     stubStorage();
     writeGoal(goal);
