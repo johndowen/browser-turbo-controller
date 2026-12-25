@@ -417,7 +417,6 @@ export class Library {
     workouts: readonly StoredWorkout[],
     plans: readonly PlannedWorkout[] = [],
   ): Promise<void> {
-    this.list = [];
     this.list = [...workouts].sort(byName);
     this.plansList = [];
     for (const p of plans) await this.putPlan(p);
