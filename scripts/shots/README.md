@@ -1,7 +1,6 @@
 # pnpm shots
 
-`pnpm shots` builds the app (or reuses the build when `SHOTS_REUSE_BUILD` is set), serves it, seeds `fixture.json` through the app's own
-Settings restore, drives headless Chromium through every `scenarios/*.json` and saves
+`pnpm shots` builds the app (or reuses the build when `SHOTS_REUSE_BUILD` is set), serves it, loads `fixture.json` (its Workouts come through the fake account, its Rides go into the browser's Ride Files), drives headless Chromium through every `scenarios/*.json` and saves
 PNGs at 390px and 1280px wide into `shots/` (git-ignored). The clock is fixed at
 2026-06-15 so runs are comparable. The simulated Turbo is used; Bluetooth is only simulated in scenarios that ask for it (below).
 
@@ -14,7 +13,7 @@ A scenario is a JSON file; add a file to add a scenario, no code change:
 { "seed": true, "steps": [{ "click": "Workouts" }, { "shot": "workouts" }] }
 ```
 
-- `seed` (default true): restore the fixture first. `false` starts as a brand-new Rider.
+- `seed` (default true): load the fixture first. `false` starts as a brand-new Rider.
 - `localStorage` (default none): an object of keys to JSON values set before the app loads, e.g. a Spotify sign-in.
 - `refuseStoragePersistence` (default false): the browser refuses to keep storage, so the storage warning shows.
 - `waitingRide` (default false): one finished Ride sits in the upload outbox, so the storage message can show.

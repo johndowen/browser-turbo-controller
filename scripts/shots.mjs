@@ -17,7 +17,6 @@ const STEP_TIMEOUT = 5000;
 const here = path.dirname(new URL(import.meta.url).pathname);
 const dist = path.resolve(here, "../packages/web/dist");
 const outDir = path.resolve(here, "../shots");
-const fixturePath = path.join(here, "shots/fixture.json");
 const scenarioDir = path.join(here, "shots/scenarios");
 
 const types = {
@@ -66,7 +65,7 @@ function target(page, click) {
     : page.locator(click.css).first();
 }
 
-async function seed(page) {
+async function seed(page, rides) {
   const welcome = page.getByRole("dialog", { name: "Getting started" });
   const shown = await welcome
     .waitFor({ timeout: STEP_TIMEOUT })
@@ -76,19 +75,23 @@ async function seed(page) {
     await page.keyboard.press("Escape");
     await welcome.waitFor({ state: "hidden", timeout: STEP_TIMEOUT });
   }
-  await target(page, "Settings").click({ timeout: STEP_TIMEOUT });
-  await page
-    .getByText("Data", { exact: true })
-    .click({ timeout: STEP_TIMEOUT });
-  await page.getByText("Backup and restore").click({ timeout: STEP_TIMEOUT });
-  await page
-    .getByLabel("Backup file")
-    .setInputFiles(fixturePath, { timeout: STEP_TIMEOUT });
-  await page
-    .getByRole("dialog", { name: "Confirm" })
-    .getByRole("button", { name: "OK" })
-    .click({ timeout: STEP_TIMEOUT });
-  await page.getByText(/^Restored\./).waitFor({ timeout: STEP_TIMEOUT });
+  await page.evaluate(
+    (rides) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open("browser-turbo-controller");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("rideLines", "readwrite");
+          const store = tx.objectStore("rideLines");
+          for (const ride of rides)
+            for (const [seq, line] of ride.lines.entries())
+              store.put({ ride: ride.id, seq, line });
+          tx.onerror = () => reject(tx.error);
+          tx.oncomplete = () => resolve();
+        };
+      }),
+    rides,
+  );
   await page.reload();
 }
 
@@ -239,7 +242,7 @@ async function run(name, scenario, width, base, problems) {
     if (scenario.bluetooth === "heart-rate-strap")
       await simulateHeartRateStrap(browser, page);
     await page.goto(base + (scenario.start ?? ""));
-    if (scenario.seed !== false) await seed(page);
+    if (scenario.seed !== false) await seed(page, start.rides);
     if (scenario.waitingRide) {
       await page.evaluate(
         () =>
@@ -255,7 +258,7 @@ async function run(name, scenario, width, base, problems) {
               cursor.onsuccess = () => {
                 const rideId = cursor.result?.key?.[0];
                 if (typeof rideId !== "string")
-                  return reject(new Error("no restored Ride to wait"));
+                  return reject(new Error("no seeded Ride to wait"));
                 const open = indexedDB.open(
                   "browser-turbo-controller-device-store",
                   1,

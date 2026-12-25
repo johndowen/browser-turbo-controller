@@ -7,6 +7,7 @@ import {
   memoryAppleMusicTokenStore,
   memoryLibraryStore,
   memoryMusicSourceStore,
+  memoryRideFileStore,
   memoryTokenStore,
   SpotifyAccount,
 } from "@turbo/core";
@@ -14,6 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SettingsScreen } from "./SettingsScreen.js";
 import { SetupFlow } from "./SetupFlow.js";
+import { rideCommandsFrom } from "./waitingRides.js";
 
 const css = readFileSync(new URL("./forms.css", import.meta.url), "utf8");
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -76,14 +78,6 @@ describe("Settings layout", () => {
   it("explains Connections and keeps Upload and Import as action names", () => {
     expect(settings).toMatch(/Upload sends Rides you\s+finish/);
     expect(settings).toContain("Import brings Outdoor Rides in");
-  });
-
-  it("hides backup and restore behind a disclosure", () => {
-    const d =
-      settings.match(
-        /<details class="settings__disclosure">[\s\S]*?<\/details>/,
-      )?.[0] ?? "";
-    for (const w of ["Back up", "Restore"]) expect(d).toContain(w);
   });
 
   it("puts every label above its field", () => {
@@ -191,5 +185,40 @@ describe("Settings has no Help", () => {
     expect(settings).not.toMatch(/Help/);
     expect(settings).not.toMatch(/Got it/);
     expect(settings).not.toMatch(/>\?</);
+  });
+});
+
+describe("2020 Settings has no backup and restore", () => {
+  it("2020-S1 the Data section offers Import FIT files and no backup or restore", () => {
+    const markup = renderToStaticMarkup(
+      <SettingsScreen
+        library={library}
+        commands={rideCommandsFrom(memoryRideFileStore())}
+        onChange={() => undefined}
+        onBack={() => undefined}
+        onRunSetup={() => undefined}
+        onDataChanged={() => undefined}
+      />,
+    );
+    expect(markup).toContain("<h3>Data</h3>");
+    expect(markup).toContain("Import FIT files");
+    for (const gone of [
+      "Backup and restore",
+      "Back up",
+      'aria-label="Backup file"',
+      "Saves your Profile, Workouts and Ride Files to one file.",
+      "Replaces all existing data with a backup file.",
+    ])
+      expect(markup).not.toContain(gone);
+  });
+
+  it("2020-S2 the music texts no longer mention a backup", () => {
+    const text = settings.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "you to your other devices. It is never included in a Ride File or export.",
+    );
+    expect(text).toContain("devices. Never in a Ride File or export.");
+    expect(text.match(/backup/gi)).toEqual(["backup"]);
+    expect(text).toContain("Host backups age out on their own schedule.");
   });
 });

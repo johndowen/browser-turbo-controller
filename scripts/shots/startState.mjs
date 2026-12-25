@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
-const fixtureWorkouts = JSON.parse(
+const fixture = JSON.parse(
   readFileSync(new URL("./fixture.json", import.meta.url), "utf8"),
-).workouts;
+);
 
 export const RIDER = { email: "rider@example.com" };
 
@@ -13,6 +13,7 @@ export function startState(scenario) {
   if (signedOut) localStorage["fake-auth"] = null;
   else if (!("fake-auth" in localStorage)) localStorage["fake-auth"] = RIDER;
   return {
+    rides: seed && !signedOut ? fixture.rides : [],
     localStorage,
     api: signedOut
       ? null
@@ -31,7 +32,7 @@ export function startState(scenario) {
                   : []),
               ],
             },
-            workouts: { workouts: seed ? fixtureWorkouts : [] },
+            workouts: { workouts: seed ? fixture.workouts : [] },
             plans: { plans: [] },
             rides: {
               rides: [],

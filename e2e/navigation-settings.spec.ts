@@ -123,9 +123,8 @@ test("screen changes reset scroll and Settings controls clear the floating menu"
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await page.locator("summary", { hasText: /^Data$/ }).click();
-  await page.locator("summary", { hasText: "Backup and restore" }).click();
   const last = page.getByRole("button", {
-    name: "Restore",
+    name: "Import FIT files",
     exact: true,
   });
   await last.scrollIntoViewIfNeeded();
