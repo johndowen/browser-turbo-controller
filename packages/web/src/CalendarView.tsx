@@ -130,6 +130,14 @@ export function CalendarView({
     initialRides ?? null,
   );
   const accountIds = new Set(accountRange?.rides.map((r) => r.id));
+  const waitingCount = waitingIds?.size ?? 0;
+  let waitingNote: string | null = null;
+  if (waitingCount === 1) {
+    waitingNote =
+      "1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.";
+  } else if (waitingCount > 1) {
+    waitingNote = `${waitingCount} Rides are waiting to upload. ${WAITING_SENT_WORDS}`;
+  }
   const wire = (id: string) =>
     isOutdoorRideId(id) ? importedServerId(id) : id;
   const isWaiting = (id: string) =>
@@ -361,11 +369,9 @@ export function CalendarView({
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
-          {waitingIds && waitingIds.size > 0 ? (
+          {waitingNote ? (
             <p role="status">
-              {waitingIds.size === 1
-                ? `1 Ride is waiting to upload. It is sent when you open or refresh the app, or press Try again.`
-                : `${waitingIds.size} Rides are waiting to upload. ${WAITING_SENT_WORDS}`}{" "}
+              {waitingNote}{" "}
               <Button compact onClick={() => void retryWaitingRides()}>
                 Try again
               </Button>
