@@ -168,6 +168,7 @@ let puts: Stored[] = [];
 let planPuts: Stored[] = [];
 let urls: string[] = [];
 let never = false;
+let plansPending = false;
 let refuse = false;
 let deletes: { url: string; auth: string | undefined }[] = [];
 const headers = (i: RequestInit) =>
@@ -186,6 +187,7 @@ beforeEach(async () => {
   planPuts = [];
   urls = [];
   never = false;
+  plansPending = false;
   refuse = false;
   deletes = [];
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
@@ -209,6 +211,8 @@ beforeEach(async () => {
       if (never) return new Promise<Response>(() => undefined);
       return new Response(JSON.stringify({ workouts: account }));
     }
+    if (plansPending && String(url).includes("records-plans"))
+      return new Promise<Response>(() => undefined);
     return new Response(JSON.stringify({ rides: [], plans: [] }));
   });
 });
@@ -572,4 +576,19 @@ it("1960-S5 offline Duplicate needs a connection and lists no copy", async () =>
   expect(m.nameValue()).toBe("Hill Repeats");
   expect(puts).toHaveLength(0);
   expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("1963-S3 planning before the account's plans load plans nothing", async () => {
+  account = [HILL];
+  plansPending = true;
+  const lib = await libraryWith([], 200);
+  const m = await mount(() => allScreen(lib));
+  await m.pick("Recovery Spin");
+  await m.click("Plan");
+  await m.click("Add to Calendar");
+  expect(m.text()).toContain(
+    "Your Planned Workouts have not loaded yet, so nothing was planned.",
+  );
+  expect(lib.plans).toEqual([]);
+  expect(planPuts).toHaveLength(0);
 });

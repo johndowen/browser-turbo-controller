@@ -91,6 +91,7 @@ export function CalendarView({
   loadRide,
   loadRideBests,
   offlineNote,
+  plansNote,
   accountWorkouts,
   accountFitness,
   seasonPlan,
@@ -127,6 +128,7 @@ export function CalendarView({
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
 }) {
   const [localRides, setRides] = useState<RideSummary[] | null>(
     initialRides ?? null,
@@ -383,6 +385,7 @@ export function CalendarView({
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
+          {plansNote ? <p role="status">{plansNote}</p> : null}
           {waitingNote ? (
             <p role="status">
               {waitingNote}{" "}

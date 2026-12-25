@@ -15,11 +15,7 @@ import {
 import { useAccountAuth } from "./accountAuth.js";
 import { offlineNote } from "./accountCache.js";
 import { useAccountFitness } from "./accountFitness.js";
-import {
-  accountPlanLibrary,
-  useAccountPlans,
-  useSavePlan,
-} from "./accountPlans.js";
+import { useAccountPlanLibrary } from "./accountPlans.js";
 import {
   accountSeasonPlan,
   riderSettings,
@@ -89,17 +85,11 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
     onlineManager.isOnline(),
   );
-  const accountPlans = useAccountPlans(token);
-  const savePlan = useSavePlan(token);
   const accountWorkouts = useSavedWorkouts(token);
-  const planLibrary = useMemo(
-    () =>
-      token && accountPlans
-        ? accountPlanLibrary(props.library, accountPlans, (c) =>
-            savePlan.mutateAsync(c),
-          )
-        : props.library,
-    [token, accountPlans, props.library, savePlan.mutateAsync],
+  const { library: planLibrary, note: plansNote } = useAccountPlanLibrary(
+    props.library,
+    token,
+    online,
   );
   const client = useQueryClient();
   const bestsLoader = useMemo(
@@ -145,6 +135,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       {...props}
       refreshKey={refreshKey}
       library={planLibrary}
+      plansNote={plansNote}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
       seasonPlan={seasonPlan}

@@ -8,11 +8,7 @@ import {
 } from "react";
 import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountFitness } from "./accountFitness.js";
-import {
-  accountPlanLibrary,
-  useAccountPlans,
-  useSavePlan,
-} from "./accountPlans.js";
+import { useAccountPlanLibrary } from "./accountPlans.js";
 import { riderSettings, useCachedSettings } from "./accountSettings.js";
 import {
   saveLabel,
@@ -47,21 +43,15 @@ export function AccountWorkouts(
   const saved = useSavedWorkouts(token);
   const save = useSaveWorkout(token);
   const deleteAccount = useDeleteWorkout(token);
-  const accountPlans = useAccountPlans(token);
-  const savePlan = useSavePlan(token);
-  const planLibrary = useMemo(
-    () =>
-      token && accountPlans
-        ? accountPlanLibrary(props.library, accountPlans, (c) =>
-            savePlan.mutateAsync(c),
-          )
-        : props.library,
-    [token, accountPlans, props.library, savePlan.mutateAsync],
-  );
   const online = useSyncExternalStore(
     onlineManager.subscribe,
     () => onlineManager.isOnline(),
     () => true,
+  );
+  const { library: planLibrary } = useAccountPlanLibrary(
+    props.library,
+    token,
+    online,
   );
   const account = useCachedSettings();
   const accountDays = useAccountFitness(token);

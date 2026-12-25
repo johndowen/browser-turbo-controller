@@ -14,6 +14,7 @@ import {
   type PlanResult,
   planRefused,
 } from "@turbo/core";
+import { useMemo } from "react";
 import { readAnswer } from "./accountCache.js";
 import { riderSettings } from "./accountSettings.js";
 import { NEEDS_CONNECTION } from "./accountWorkouts.js";
@@ -270,4 +271,33 @@ export function useSavePlan(token: (() => Promise<string | null>) | null) {
       ]);
     },
   });
+}
+
+const PLANS_LOADING = "Loading your Planned Workouts…";
+const PLANS_OFFLINE = "Your Planned Workouts show once you are online.";
+const PLANS_NOT_LOADED =
+  "Your Planned Workouts have not loaded yet, so nothing was planned.";
+
+export function useAccountPlanLibrary(
+  library: Library,
+  token: (() => Promise<string | null>) | null,
+  online: boolean,
+): { library: Library; note: string | null } {
+  const accountPlans = useAccountPlans(token);
+  const savePlan = useSavePlan(token);
+  const save = savePlan.mutateAsync;
+  return useMemo(() => {
+    if (!token) return { library, note: null };
+    if (accountPlans)
+      return {
+        library: accountPlanLibrary(library, accountPlans, (c) => save(c)),
+        note: null,
+      };
+    return {
+      library: accountPlanLibrary(library, [], () =>
+        Promise.reject(new Error(PLANS_NOT_LOADED)),
+      ),
+      note: online ? PLANS_LOADING : PLANS_OFFLINE,
+    };
+  }, [token, accountPlans, library, save, online]);
 }
