@@ -50,12 +50,65 @@ const isAccountKey = (k: unknown): boolean =>
 export async function fetchAccountSettings(
   fetcher: typeof fetch,
   token: string,
+  newerNow?: () =>
+    | ReadonlyMap<string, { value: unknown; at: number }>
+    | undefined,
 ): Promise<SettingValues> {
   const response = await fetcher(ENDPOINT, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`${ENDPOINT} ${response.status}`);
-  return readSettings(await response.json());
+  const body: unknown = await response.json();
+  const values = readSettings(body);
+  const newer = newerNow?.();
+  if (newer === undefined) return values;
+  const answered = new Map<string, number>();
+  const list =
+    typeof body === "object" && body !== null && "settings" in body
+      ? body.settings
+      : null;
+  if (Array.isArray(list))
+    for (const r of list)
+      if (
+        typeof r === "object" &&
+        r !== null &&
+        "key" in r &&
+        typeof r.key === "string" &&
+        "at" in r &&
+        typeof r.at === "number"
+      )
+        answered.set(r.key, r.at);
+  for (const [key, saved] of newer)
+    if (isKey(key) && saved.at > (answered.get(key) ?? -Infinity))
+      values[key] = saved.value;
+  return values;
+}
+
+const savedStamps = new WeakMap<
+  QueryClient,
+  Map<string, { value: unknown; at: number }>
+>();
+
+export function rememberSaved(
+  client: QueryClient,
+  changes: readonly SettingChange[],
+  saved: SettingValues,
+): void {
+  let map = savedStamps.get(client);
+  if (map === undefined) {
+    map = new Map();
+    savedStamps.set(client, map);
+  }
+  for (const c of changes) {
+    if (!(c.key in saved)) continue;
+    const old = map.get(c.key);
+    if (old === undefined || old.at <= c.at)
+      map.set(c.key, { value: saved[c.key], at: c.at });
+  }
+}
+
+export function savedNewerThanAnswers(client: QueryClient) {
+  return savedStamps.get(client);
 }
 
 function readSettings(body: unknown): SettingValues {
@@ -230,13 +283,16 @@ export function rideSettings(library: Library, account: SettingValues) {
 export function useAccountSettings(
   token: (() => Promise<string | null>) | null,
 ): SettingValues | undefined {
+  const client = useQueryClient();
   return useQuery({
     queryKey: SETTINGS_KEY,
     enabled: token !== null,
     queryFn: async () => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
-      return fetchAccountSettings(fetch, t);
+      return fetchAccountSettings(fetch, t, () =>
+        savedNewerThanAnswers(client),
+      );
     },
   }).data;
 }
