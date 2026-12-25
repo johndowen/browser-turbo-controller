@@ -724,7 +724,7 @@ export function App() {
         >
           <ConfirmHost />
           {error ? <p role="alert">{error}</p> : null}
-          {screen === "settings" ? null : <SettingsSaveFailure />}
+          {screen === "settings" && !account ? null : <SettingsSaveFailure />}
           {storageNotice ? (
             <section role="status" className="app-interrupted resume-banner">
               <span>{storageNotice}</span>
