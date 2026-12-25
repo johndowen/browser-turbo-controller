@@ -488,10 +488,13 @@ export function SettingsScreen({
         ) : null}
         {settingsFailed ? (
           <>
-            <p role="alert">
-              Your settings could not be loaded
-              {syncStatus.error ? `: ${syncStatus.error}` : "."}
-            </p>
+            <p role="alert">Your settings could not be loaded.</p>
+            {syncStatus.error ? (
+              <details>
+                <summary>What happened</summary>
+                <p className="muted">{syncStatus.error}</p>
+              </details>
+            ) : null}
             <div className="form-actions">
               <Button variant="primary" onClick={syncNow}>
                 Try again
