@@ -739,3 +739,76 @@ it("1691-S1 a starting Fitness set asks for Ride bests once, not after every ren
   });
   expect(calls).toBe(1);
 });
+
+const LONG = "-20m 55%\n-200m 95%\n-20m 50%";
+const longRig = async () => {
+  const device = await Library.open(memoryLibraryStore(), () => "d1");
+  await device.setFtp(250);
+  await device.create("Device Long Threshold", LONG);
+  const waiting = {
+    list: async () => [
+      {
+        ...summary(1),
+        id: "w1",
+        name: "Long",
+        startedAt: Date.now() - 20 * day,
+        durationSeconds: 14400,
+      },
+    ],
+    lines: async () => null,
+  };
+  const load = async () => [bestsOf("A", 20, [900, 400, 300, 250])];
+  const account = { riderWeight: 75, birthYear: new Date().getFullYear() - 45 };
+  const accountWorkouts = [
+    { id: "a1", name: "Account Long Threshold", text: LONG },
+  ];
+  return { device, waiting, load, account, accountWorkouts };
+};
+
+function LongRow(r: Awaited<ReturnType<typeof longRig>>) {
+  const advice = useWeaknessForWorkouts({
+    library: r.device,
+    waiting: r.waiting,
+    account: r.account,
+    accountDays: [],
+    signedIn: true,
+    loadRideBests: r.load,
+    accountWorkouts: r.accountWorkouts,
+    startingForm: null,
+  });
+  return <WeakestAreaRow advice={advice} onOpen={() => undefined} />;
+}
+
+it("1962-S2 the weakest area row names the account's Workout, not the device's", async () => {
+  const r = await longRig();
+  const m = await mount(<LongRow {...r} />);
+  expect(m.text()).toContain("Account Long Threshold");
+  expect(m.text()).not.toContain("Device Long Threshold");
+});
+
+it("1962-S3 Fitness suggests the account's Workout, not the device's", async () => {
+  const r = await longRig();
+  const days: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+    date: `2030-01-${String(i + 1).padStart(2, "0")}`,
+    load: 50,
+    fitness: 10,
+    fatigue: 10,
+    form: 0,
+  }));
+  const m = await mount(
+    <FitnessView
+      library={r.device}
+      waiting={r.waiting}
+      refreshKey={0}
+      startingForm={null}
+      onStartRide={() => undefined}
+      accountDays={days}
+      signedIn
+      accountSettings={r.account}
+      loadRideBests={r.load}
+      accountWorkouts={r.accountWorkouts}
+    />,
+  );
+  expect(m.text()).toContain("Account Long Threshold");
+  expect(m.text()).not.toContain("Device Long Threshold");
+});

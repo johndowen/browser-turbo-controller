@@ -20,7 +20,6 @@ import {
 } from "@turbo/core";
 import { useEffect, useMemo, useState } from "react";
 import { riderSettings } from "./accountSettings.js";
-import { mergeWorkouts } from "./accountWorkouts.js";
 import type { WaitingRides } from "./waitingRides.js";
 import "./weakestArea.css";
 
@@ -224,7 +223,7 @@ export function useWeaknessForWorkouts(input: {
       account: input.account,
       bests: facts.bests,
       rides: facts.rides,
-      own: mergeWorkouts(library.workouts, input.accountWorkouts),
+      own: input.accountWorkouts,
       form,
     });
   }, [
