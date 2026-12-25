@@ -170,3 +170,23 @@ it("1962-S1 Today's suggestions come from the account's Workouts, not the device
   expect(html).toContain("<b>Account Steady</b>");
   expect(html).not.toContain("Device Steady");
 });
+
+it("1986-S3 old device Workouts and plans in the store are not shown", async () => {
+  const store = memoryLibraryStore();
+  await store.putWorkout({ id: "w1", name: "Old Steady", text: "-90m 70%" });
+  await store.putPlan({
+    date: "2030-01-16",
+    name: "Old Plan",
+    text: "-60m 70%",
+    load: 50,
+  });
+  const library = await Library.open(
+    store,
+    () => "n1",
+    () => today,
+  );
+  await library.setFtp(250);
+  const html = calendar(library, past);
+  expect(html).not.toContain("Old Steady");
+  expect(html).not.toContain("Old Plan");
+});

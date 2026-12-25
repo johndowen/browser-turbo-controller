@@ -126,18 +126,14 @@ export class Library {
     newId: () => string,
     today: () => string = () => localDay(Date.now()),
   ): Promise<Library> {
-    const [workouts, profile, plans] = await Promise.all([
-      store.listWorkouts(),
-      store.getProfile(),
-      store.listPlans(),
-    ]);
+    const profile = await store.getProfile();
     return new Library(
       store,
       newId,
-      workouts.sort(byName),
+      [],
       profile ?? { ftp: null },
       profile !== null && !isWelcomeOnly(profile),
-      plans.sort(byPlanDate),
+      [],
       today,
     );
   }
@@ -199,12 +195,10 @@ export class Library {
   }
 
   async removePlan(date: string): Promise<void> {
-    await this.store.deletePlan(date);
     this.plansList = this.plansList.filter((p) => p.date !== date);
   }
 
   private async putPlan(plan: PlannedWorkout): Promise<void> {
-    await this.store.putPlan(plan);
     this.plansList = [
       ...this.plansList.filter((p) => p.date !== plan.date),
       plan,
@@ -356,7 +350,6 @@ export class Library {
   }
 
   async delete(id: string): Promise<void> {
-    await this.store.deleteWorkout(id);
     this.list = this.list.filter((w) => w.id !== id);
   }
 
@@ -424,11 +417,8 @@ export class Library {
     workouts: readonly StoredWorkout[],
     plans: readonly PlannedWorkout[] = [],
   ): Promise<void> {
-    for (const w of this.list) await this.store.deleteWorkout(w.id);
     this.list = [];
-    for (const w of workouts) await this.store.putWorkout(w);
     this.list = [...workouts].sort(byName);
-    for (const p of this.plansList) await this.store.deletePlan(p.date);
     this.plansList = [];
     for (const p of plans) await this.putPlan(p);
     await this.replaceProfile(profile);
@@ -531,7 +521,6 @@ export class Library {
     const errors = validate(draft.name, draft.text, this.thresholdHeartRate);
     if (errors.length > 0) return { ok: false, errors };
     const workout = { ...draft, name: draft.name.trim() };
-    await this.store.putWorkout(workout);
     this.list = [...this.list.filter((w) => w.id !== workout.id), workout].sort(
       byName,
     );

@@ -143,12 +143,6 @@ describe("Planned Workouts", () => {
       library.plans.map((p) => [p.name, p.load]),
     );
     expect(loads).toEqual({ Future: 100, Today: 100, Past: null });
-    const reopened = await Library.open(
-      store,
-      () => "id",
-      () => TODAY,
-    );
-    expect(reopened.plans.map((p) => p.load)).toEqual([null, 100, 100]);
   });
 
   it("re-estimates plans when FTP is saved with the whole Rider section", async () => {
@@ -162,11 +156,11 @@ describe("Planned Workouts", () => {
     ]);
   });
 
-  it("persists plans through the store", async () => {
+  it("does not persist plans to the store", async () => {
     const store = memoryLibraryStore();
     const library = await open(store);
     await library.planWorkout("2026-11-12", "A", TEXT);
-    expect((await open(store)).plans).toHaveLength(1);
+    expect(await store.listPlans()).toEqual([]);
   });
 });
 

@@ -150,7 +150,7 @@ describe("restore", () => {
     expect(await backup({ library, rides })).toBe(text);
   });
 
-  it("restore reaches the store, so a reopened Library sees it", async () => {
+  it("restore keeps the profile in the store; Workouts stay out of the device store", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "n");
     await restoreBackup(parse(await backup(await setup())), {
@@ -158,7 +158,8 @@ describe("restore", () => {
       rides: memoryRideFileStore(),
     });
     const reopened = await Library.open(store, () => "n");
-    expect(reopened.workouts.map((w) => w.name)).toEqual(["Threshold"]);
+    expect(reopened.workouts).toEqual([]);
+    expect(await store.listWorkouts()).toEqual([]);
     expect(reopened.ftp).toBe(250);
   });
 
