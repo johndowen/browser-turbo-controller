@@ -1,3 +1,9 @@
+import { readFileSync } from "node:fs";
+
+const fixtureWorkouts = JSON.parse(
+  readFileSync(new URL("./fixture.json", import.meta.url), "utf8"),
+).workouts;
+
 export const RIDER = { email: "rider@example.com" };
 
 export function startState(scenario) {
@@ -16,7 +22,7 @@ export function startState(scenario) {
             settings: {
               settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
             },
-            workouts: { workouts: [] },
+            workouts: { workouts: fixtureWorkouts },
             plans: { plans: [] },
             rides: {
               rides: [],
