@@ -10,6 +10,7 @@ import {
   localDay,
   type RideFileStore,
   rebuildOutline,
+  type StoredWorkout,
   storedEfforts,
 } from "@turbo/core";
 import {
@@ -18,6 +19,7 @@ import {
   type PlanChange,
 } from "./accountPlans.js";
 import { riderSettings } from "./accountSettings.js";
+import { NEEDS_CONNECTION } from "./accountWorkouts.js";
 import {
   type GeneratedPlan,
   readGoal,
@@ -31,6 +33,7 @@ const LEAD_DAYS = 7;
 export interface PlanAccount {
   readonly plans: readonly AccountPlan[];
   readonly save: (change: PlanChange) => Promise<void>;
+  readonly saveWorkout?: (workout: StoredWorkout) => Promise<void>;
 }
 
 let notice: string | null = null;
@@ -167,6 +170,19 @@ export async function generateDueWeeks(input: {
       if (!account) {
         const saved = await library.create(w.name, w.text);
         if (!saved.ok) continue;
+      }
+      if (account?.saveWorkout) {
+        try {
+          await account.saveWorkout({
+            id: `goal-${w.date}`,
+            name: w.name.trim(),
+            text: w.text,
+          });
+        } catch (e) {
+          weekRefused = true;
+          refused = e instanceof Error ? e.message : NEEDS_CONNECTION;
+          continue;
+        }
       }
       const result = await plansLibrary.planWorkout(w.date, w.name, w.text);
       if (account && !result.ok) {

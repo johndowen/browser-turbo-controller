@@ -158,3 +158,59 @@ describe("1367 kept behaviour", () => {
     expect(readGoal()?.generatedWeeks).toEqual([1]);
   });
 });
+
+describe("1971 account Workout save", () => {
+  it("1971-S1 each Workout is saved to the account before it is planned", async () => {
+    stubStorage();
+    writeGoal(goal);
+    const library = await openLibrary();
+    const log: string[] = [];
+    await generateDueWeeks({
+      library,
+      rideFiles: memoryRideFileStore(),
+      today,
+      account: {
+        plans: [],
+        save: (c) => {
+          if (c.kind === "put")
+            log.push(`plan goal-${c.plan.date} ${c.plan.name}`);
+          return Promise.resolve();
+        },
+        saveWorkout: (w) => {
+          log.push(`workout ${w.id} ${w.name}`);
+          return Promise.resolve();
+        },
+      },
+    });
+    expect(log.length).toBeGreaterThanOrEqual(2);
+    expect(log.length % 2).toBe(0);
+    for (let k = 0; k < log.length / 2; k++) {
+      const w = log[2 * k] ?? "";
+      expect(w.startsWith("workout ")).toBe(true);
+      expect(log[2 * k + 1]).toBe(`plan ${w.slice("workout ".length)}`);
+    }
+    expect(library.workouts).toHaveLength(0);
+    expect(readGoal()?.generatedWeeks).toEqual([1]);
+  });
+
+  it("1971-S2 a Workout the account refuses plans nothing and leaves the week due", async () => {
+    stubStorage();
+    writeGoal(goal);
+    const library = await openLibrary();
+    const changes: PlanChange[] = [];
+    await generateDueWeeks({
+      library,
+      rideFiles: memoryRideFileStore(),
+      today,
+      account: {
+        plans: [],
+        save: (c) => Promise.resolve(void changes.push(c)),
+        saveWorkout: () =>
+          Promise.reject(new Error("Needs a connection to save")),
+      },
+    });
+    expect(changes).toHaveLength(0);
+    expect(readGoal()?.generatedWeeks ?? []).toEqual([]);
+    expect(generationNotice.get()).toBe("Needs a connection to save");
+  });
+});
