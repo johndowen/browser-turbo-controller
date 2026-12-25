@@ -20,7 +20,11 @@ export function startState(scenario) {
           fitness: { days: [] },
           records: {
             settings: {
-              settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
+              settings: [
+                { key: "seasonPlanAsked", value: true, at: 1 },
+                { key: "ftp", value: 200, at: 1 },
+                { key: "thresholdHeartRate", value: 170, at: 1 },
+              ],
             },
             workouts: { workouts: fixtureWorkouts },
             plans: { plans: [] },
