@@ -21,6 +21,8 @@ export function settingsSaver(
   const pending = new Map<SettingChange["key"], SettingChange>();
   let saving = false;
   let failure: string | null = null;
+  const held = new Set<SettingChange>();
+  const anyHeld = (): boolean => [...pending.values()].some((c) => held.has(c));
 
   const view = (): SettingsSaverView => ({
     saving,
@@ -29,8 +31,9 @@ export function settingsSaver(
   });
 
   const flush = (): void => {
-    if (saving || pending.size === 0) return;
-    const sent = [...pending.values()];
+    if (saving) return;
+    const sent = [...pending.values()].filter((c) => !held.has(c));
+    if (sent.length === 0) return;
     saving = true;
     onUpdate(view(), null);
     send(sent).then(
@@ -38,12 +41,13 @@ export function settingsSaver(
         for (const c of sent)
           if (pending.get(c.key) === c) pending.delete(c.key);
         saving = false;
-        failure = null;
+        if (!anyHeld()) failure = null;
         onUpdate(view(), saved);
         flush();
       },
       (e: unknown) => {
         saving = false;
+        for (const c of sent) if (pending.get(c.key) === c) held.add(c);
         failure = e instanceof Error ? e.message : SETTING_NOT_SAVED;
         onUpdate(view(), null);
       },
@@ -56,12 +60,13 @@ export function settingsSaver(
         const next: SettingChange = { key: c.key, value: c.value, at };
         pending.set(c.key, next);
       }
-      failure = null;
+      if (!anyHeld()) failure = null;
       if (saving) onUpdate(view(), null);
       flush();
     },
     retry(): void {
       failure = null;
+      held.clear();
       flush();
     },
     view,
