@@ -4,7 +4,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Library, memoryLibraryStore } from "@turbo/core";
+import { Library, memoryLibraryStore, STARTER_WORKOUTS } from "@turbo/core";
 import { IDBFactory } from "fake-indexeddb";
 import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -416,4 +416,67 @@ it("1368-S2 offline neither copy of a Workout is removed", async () => {
   expect(m.isDisabled("Needs a connection to delete")).toBe(true);
   expect(lib.find("a1")).toBeDefined();
   expect(deletes).toHaveLength(0);
+});
+
+const fields = (ws: Stored[]) =>
+  ws.map(({ id, name, text }) => ({ id, name, text }));
+
+const allScreen = (lib: Library) => (
+  <AccountWorkouts
+    library={lib}
+    ftp={200}
+    onChange={noop}
+    onRide={noop}
+    onOpenSettings={noop}
+    initialSource="all"
+    initialQuery=""
+    newId={() => "n1"}
+  />
+);
+
+it("1956-S3 Save to Workout Library and Duplicate save to the account only", async () => {
+  account = [HILL];
+  const starter = STARTER_WORKOUTS.find((w) => w.name === "Recovery Spin");
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Recovery Spin");
+  await m.click("Save to Workout Library");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Recovery Spin", text: starter?.text },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+  puts = [];
+  const f = await mount(() => allScreen(editorLib));
+  await f.pick("Hill Repeats");
+  await f.click("Duplicate");
+  expect(fields(puts)).toEqual([
+    { id: "n1", name: "Hill Repeats (copy)", text: "-10m 60%\n-20m 90%" },
+  ]);
+  expect(editorLib.workouts).toHaveLength(0);
+});
+
+it("1956-S4 Delete from the detail takes the Workout out of the account", async () => {
+  account = [HILL];
+  confirmWith(true);
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Hill Repeats");
+  await m.click("Delete");
+  expect(deletes.map((d) => d.url)).toEqual(["/api/records-workouts?id=a1"]);
+  expect(m.text()).toContain('Deleted "Hill Repeats"');
+});
+
+it("1956-S5 a refused delete shows its reason and offline Delete cannot be pressed", async () => {
+  account = [HILL];
+  refuse = true;
+  confirmWith(true);
+  const m = await mount(() => allScreen(editorLib));
+  await m.pick("Hill Repeats");
+  await m.click("Delete");
+  expect(m.text()).toContain("Not yours.");
+  expect(m.text()).not.toContain('Deleted "Hill Repeats"');
+  await act(async () => onlineManager.setOnline(false));
+  await settle();
+  expect(m.isDisabled("Needs a connection to delete")).toBe(true);
+  await m.click("Duplicate");
+  expect(m.text()).toContain("Needs a connection to save");
+  expect(puts).toHaveLength(0);
 });

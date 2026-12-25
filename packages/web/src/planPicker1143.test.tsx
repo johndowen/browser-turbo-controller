@@ -18,6 +18,7 @@ const picker = (library: Library, query?: string) =>
   renderToStaticMarkup(
     <PlanningCalendar
       library={library}
+      accountWorkouts={[{ id: "id", name: "My Climb", text: "-10m 90%" }]}
       onChange={noop}
       today="2030-01-06"
       initialPickDate="2030-01-10"

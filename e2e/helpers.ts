@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
 export async function layoutFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -110,14 +110,25 @@ export const FRESH_STATE = {
   ],
 };
 
+function keepWorkouts() {
+  const kept = new Map<string, Record<string, unknown>>();
+  return (route: Route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      const workout = JSON.parse(request.postData() ?? "{}");
+      kept.set(String(workout.id), workout);
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (request.method() === "DELETE") {
+      kept.delete(new URL(request.url()).searchParams.get("id") ?? "");
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: { workouts: [...kept.values()] } });
+  };
+}
+
 export async function acceptWorkoutSaves(page: Page) {
-  await page
-    .context()
-    .route("**/api/records-workouts**", (route) =>
-      route.request().method() === "GET"
-        ? route.fulfill({ json: { workouts: [] } })
-        : route.fulfill({ json: { ok: true } }),
-    );
+  await page.context().route("**/api/records-workouts**", keepWorkouts());
 }
 
 export async function completeSetup(
@@ -297,9 +308,7 @@ export async function fakeAccount(
       },
     });
   });
-  await page.route("**/api/records-workouts", (route) =>
-    route.fulfill({ json: { workouts: [] } }),
-  );
+  await page.route("**/api/records-workouts**", keepWorkouts());
   const plans = new Map<string, Record<string, unknown>>(
     (options.plans ?? []).map((p) => [String(p.date), p]),
   );

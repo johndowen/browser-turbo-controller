@@ -237,7 +237,7 @@ it("1341-S1 the first Rider owns the existing stores and another Rider gets thei
   await signAs("A");
   await flush();
   expect(localStorage.getItem("browser-owner")).toBe("A");
-  expect(app.text()).toContain("Alpha ride");
+  expect(app.text()).toContain("FTP of 250 W");
   expect((await names()).some((n) => String(n).includes("@"))).toBe(false);
 
   await signAs("B");
@@ -248,7 +248,7 @@ it("1341-S1 the first Rider owns the existing stores and another Rider gets thei
       "browser-turbo-controller-device-store@B",
     ]),
   );
-  expect(app.text()).not.toContain("Alpha ride");
+  expect(app.text()).not.toContain("FTP of 250 W");
   const b = await indexedDbRideFileStore(() => {}, "B");
   expect(await b.ids()).toEqual([]);
   expect(await (await indexedDbRideFileStore(() => {})).read("r-a")).toEqual(
@@ -258,7 +258,7 @@ it("1341-S1 the first Rider owns the existing stores and another Rider gets thei
 
   await signAs("A");
   await flush();
-  expect(app.text()).toContain("Alpha ride");
+  expect(app.text()).toContain("FTP of 250 W");
   expect(await (await indexedDbRideFileStore(() => {})).read("r-a")).toEqual(
     before,
   );
@@ -270,13 +270,13 @@ it("1341-S2 offline, A opens the existing stores and B opens their own", async (
   current = "A";
   let app = await mount();
   await flush();
-  expect(app.text()).toContain("Alpha ride");
+  expect(app.text()).toContain("FTP of 250 W");
   await act(async () => app.root.unmount());
 
   current = "B";
   app = await mount();
   await flush();
-  expect(app.text()).not.toContain("Alpha ride");
+  expect(app.text()).not.toContain("FTP of 250 W");
   expect(await names()).toContain("browser-turbo-controller-answers@B");
 });
 

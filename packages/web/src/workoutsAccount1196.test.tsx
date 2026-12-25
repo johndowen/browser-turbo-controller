@@ -444,8 +444,8 @@ it("1196-S5 the zone filter offers Threshold for an account-only Z4 Workout", as
 it("1196-S6 signed out the device Workout is listed once in each place and its edit updates the device library", async () => {
   const lib = await libraryWith([LOCAL]);
   expect(count(editorFor(lib, []), ">Local One<")).toBe(1);
-  expect(count(pickerFor(lib, []), ">Local One<")).toBe(1);
-  expect(count(listFor(lib, []), ">Local One<")).toBe(1);
+  expect(count(pickerFor(lib, []), ">Local One<")).toBe(0);
+  expect(count(listFor(lib, []), ">Local One<")).toBe(0);
   await lib.update("l1", "Local One", NEW_TEXT);
   expect(lib.find("l1")?.text).toBe(NEW_TEXT);
 });
@@ -462,25 +462,21 @@ it("1196-S7 a Workout in both the account and the device is listed once", async 
 
 it("1196-S8 account and device Workouts are all listed once", async () => {
   const lib = await libraryWith([LOCAL]);
-  for (const html of [
-    editorFor(lib, [HILL]),
-    pickerFor(lib, [HILL]),
-    listFor(lib, [HILL]),
-  ]) {
+  const editor = editorFor(lib, [HILL]);
+  for (const html of [editor, pickerFor(lib, [HILL]), listFor(lib, [HILL])]) {
     expect(count(html, ">Hill Repeats<")).toBe(1);
-    expect(count(html, ">Local One<")).toBe(1);
+    expect(count(html, ">Local One<")).toBe(html === editor ? 1 : 0);
   }
 });
 
 it("1196-S9 one entry for a shared id, named as the Workouts list names it", async () => {
   const lib = await libraryWith([{ ...HILL, name: "Hill Repeats (old)" }]);
-  const shown = listFor(lib, [HILL]).includes("Hill Repeats (old)")
-    ? "Hill Repeats (old)"
-    : "Hill Repeats";
-  for (const html of [editorFor(lib, [HILL]), pickerFor(lib, [HILL])]) {
-    expect(count(html, `>${shown}<`)).toBe(1);
-    expect(html).toContain(shown);
-  }
+  expect(count(listFor(lib, [HILL]), ">Hill Repeats<")).toBe(1);
+  expect(count(pickerFor(lib, [HILL]), ">Hill Repeats<")).toBe(1);
+  const html = editorFor(lib, [HILL]);
+  expect(
+    count(html, ">Hill Repeats (old)<") + count(html, ">Hill Repeats<"),
+  ).toBe(1);
 });
 
 it("1196-S10 the picker shows Starter Workouts and the device's at once while the account answer is pending", async () => {
@@ -501,7 +497,7 @@ it("1196-S10 the picker shows Starter Workouts and the device's at once while th
   ));
   await m.openPlanAhead();
   await m.clickFirstPlan();
-  expect(m.text()).toContain("Local One");
+  expect(m.text()).not.toContain("Local One");
   expect(m.text()).toContain("Recovery Spin");
   const workoutUrls = urls.filter((u) => u.includes("workouts"));
   expect(workoutUrls.every((u) => u === "GET /api/records-workouts")).toBe(
@@ -526,10 +522,8 @@ it("1196-S11 a new Workout is created on the device and saved to the account", a
 it("1196-S12 saving a device Workout updates the device and the account", async () => {
   const lib = await libraryWith([LOCAL]);
   const m = await mount(() =>
-    screenFor(lib, { initialSource: "mine", initialQuery: "" }),
+    screenFor(lib, { initialView: { kind: "edit", id: "l1", isNew: false } }),
   );
-  await m.pick("Local One");
-  await m.click("Edit");
   await m.typeText(NEW_TEXT);
   await m.click("Save");
   expect(lib.find("l1")?.text).toBe(NEW_TEXT);
