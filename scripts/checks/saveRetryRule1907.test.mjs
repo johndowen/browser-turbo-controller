@@ -16,54 +16,55 @@ const walk = (dir) =>
   );
 const ctx = { list: (d) => walk(d), read: (f) => readFileSync(f, "utf8") };
 
-describe("1907-S1 a save that counts its tries", () => {
-  it("1907-S1 fails and names the line, saveWithTries and the module", () => {
+const S = {
+  "1980-S1": [
+    [
+      "packages/web/src/sample.ts",
+      'import { saveWithTries } from "@turbo/core";\nconst r = await saveWithTries(() => fetch("/api/x", { method: "PUT" }), { wait });\n',
+    ],
+  ],
+  "1980-S2": [
+    [
+      "packages/core/src/sample.ts",
+      'import { triesLeft as left } from "@turbo/core";\nlet n = 0;\nwhile (left(n)) {\n  await fetcher("/api/y", { method: "POST" });\n  n += 1;\n}\n',
+    ],
+  ],
+  "1980-S3": [
+    [
+      "packages/web/src/ridesQueue.ts",
+      'for (const entry of queue) {\n  const r = await fetch("/api/rides", { method: "PUT" });\n  if (!r.ok) entry.failures += 1;\n}\n',
+    ],
+    [
+      "packages/web/src/spotifyPlayer.ts",
+      'let backoffMs = 1000;\nawait fetch("https://api.spotify.com/v1/me/player/play", { method: "PUT" });\nbackoffMs = Math.min(backoffMs * 2, 30000);\n',
+    ],
+    [
+      "packages/web/src/signIn.ts",
+      "let tries = 0;\nwhile (tries < 3) {\n  tries++;\n  if (await client.token()) break;\n}\n",
+    ],
+  ],
+};
+
+describe("1980 the save retry rule", () => {
+  it("1980-S1 a save through saveWithTries is named on both lines", () => {
+    const out = saveRetryProblems(S["1980-S1"]);
+    expect(out).toHaveLength(2);
     const f = "packages/web/src/sample.ts";
-    const out = saveRetryProblems([
-      [
-        f,
-        'let tries = 0;\nawait fetch("/api/x", { method: "PUT" });\ntries++;\n',
-      ],
-    ]);
-    expect(out).toHaveLength(1);
-    for (const t of [
-      `${f}:3`,
-      "saveWithTries",
-      "packages/core/src/saveModule.ts",
-    ])
-      expect(out[0]).toContain(t);
-  });
-});
-
-describe("1907-S2 a save that keeps its own wait", () => {
-  it("1907-S2 fails and names the line of the wait", () => {
-    const f = "packages/core/src/sample.ts";
-    const out = saveRetryProblems([
-      [
-        f,
-        'const backoffMs = (n: number) => 1000 * 2 ** n;\nawait fetcher("/api/y", { method: "DELETE" });\n',
-      ],
-    ]);
-    expect(out).toHaveLength(1);
     expect(out[0]).toContain(`${f}:1`);
+    expect(out[1]).toContain(`${f}:2`);
+    for (const o of out) {
+      expect(o).toContain("save-retry-rule");
+      expect(o).toContain("sent once");
+    }
   });
-});
-
-describe("1907-S3 what is not refused", () => {
-  it("1907-S3 a module save, Spotify playback and a count with no save pass", () => {
-    expect(
-      saveRetryProblems([
-        [
-          "packages/web/src/ok.ts",
-          'const r = await saveWithTries(() => fetch("/api/x", { method: "PUT" }), { wait });\n',
-        ],
-        [
-          "packages/web/src/spotifyPlayer.ts",
-          'let backoffMs = 1000;\nawait fetch("https://api.spotify.com/v1/me/player/play", { method: "PUT" });\nbackoffMs = backoffMs * 2;\n',
-        ],
-        ["packages/web/src/plain.ts", "let tries = 0;\ntries++;\n"],
-      ]),
-    ).toEqual([]);
+  it("1980-S2 an aliased triesLeft import is named", () => {
+    const out = saveRetryProblems(S["1980-S2"]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toContain("packages/core/src/sample.ts:1");
+    expect(out[0]).toContain("save-retry-rule");
+  });
+  it("1980-S3 queue counts, Spotify playback and sign-in tries pass", () => {
+    expect(saveRetryProblems(S["1980-S3"])).toEqual([]);
   });
 });
 

@@ -18,17 +18,14 @@ const facts = rideFacts({
 
 const run = async (answer: () => Promise<Response>) => {
   const calls: unknown[][] = [];
-  const waits: number[] = [];
   const fetcher: typeof fetch = async (...args) => {
     calls.push(args);
     return answer();
   };
   const result = mod
-    ? await mod.askDebrief(fetcher, "t", "r1", facts, async (ms) => {
-        waits.push(ms);
-      })
+    ? await mod.askDebrief(fetcher, "t", "r1", facts)
     : "missing";
-  return { result, calls, waits };
+  return { result, calls };
 };
 
 describe("1865-S1 askDebrief", () => {
@@ -51,19 +48,17 @@ describe("1865-S1 askDebrief", () => {
       ],
     ]);
   });
-  it("1865-S1 a throwing fetch is tried 3 times with waits 5000, 10000", async () => {
+  it("1865-S1 a throwing fetch is sent once", async () => {
     const r = await run(async () => {
       throw new TypeError("offline");
     });
     expect(r.result).toBeNull();
-    expect(r.calls).toHaveLength(3);
-    expect(r.waits).toEqual([5000, 10000]);
+    expect(r.calls).toHaveLength(1);
   });
   it("1865-S1 a 403 is tried once with no wait", async () => {
     const r = await run(async () => new Response("{}", { status: 403 }));
     expect(r.result).toBeNull();
     expect(r.calls).toHaveLength(1);
-    expect(r.waits).toEqual([]);
   });
 });
 
