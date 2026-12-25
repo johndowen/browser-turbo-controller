@@ -184,7 +184,7 @@ export function App() {
   const accountPlans = useAccountPlans(planToken);
   const savePlan = useSavePlan(planToken);
   const saveAccountPlan = savePlan.mutateAsync;
-  const _saveAccountWorkout = useSaveWorkout(planToken).mutateAsync;
+  const saveAccountWorkout = useSaveWorkout(planToken).mutateAsync;
   const library = useMemo(
     () =>
       storedLibrary
@@ -239,7 +239,11 @@ export function App() {
       rideFiles,
       today: localDay(Date.now()),
       account: accountPlans
-        ? { plans: accountPlans, save: (c) => saveAccountPlan(c) }
+        ? {
+            plans: accountPlans,
+            save: (c) => saveAccountPlan(c),
+            saveWorkout: (w) => saveAccountWorkout(w),
+          }
         : undefined,
     }).then(
       (changed) => {
@@ -247,7 +251,14 @@ export function App() {
       },
       () => undefined,
     );
-  }, [library, rideFiles, planToken, accountPlans, saveAccountPlan]);
+  }, [
+    library,
+    rideFiles,
+    planToken,
+    accountPlans,
+    saveAccountPlan,
+    saveAccountWorkout,
+  ]);
   const copyDevice = useCopyDeviceRecords(planToken);
   const copyStarted = useRef(false);
   useEffect(() => {
