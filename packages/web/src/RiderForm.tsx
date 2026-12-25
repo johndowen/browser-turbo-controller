@@ -15,7 +15,6 @@ import {
   type RiderError,
   type RiderField,
   type SettingKey,
-  SYNCED_SETTINGS,
   validateRider,
 } from "@turbo/core";
 import { useState } from "react";
@@ -29,16 +28,12 @@ export interface AccountRider {
     | { readonly message: string; readonly retry: () => void }
     | null
     | undefined;
-  readonly onSave: (key: SettingKey, value: unknown) => void;
   readonly onSaveAsync?:
     | ((key: SettingKey, value: unknown) => Promise<void>)
     | undefined;
   readonly onSaveAll?: ((changes: readonly SettingSave[]) => void) | undefined;
   readonly unsaved?: readonly SettingKey[] | undefined;
 }
-
-const isSettingKey = (k: string): k is SettingKey =>
-  SYNCED_SETTINGS.some((s) => s === k);
 
 function todayText(): string {
   const d = new Date();
@@ -105,33 +100,29 @@ export function RiderForm({
   const [committed, setCommitted] = useState(() =>
     savedEntry(library, account),
   );
-  const together = account?.onSaveAll !== undefined;
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
-    if (!together) setEntry(fresh);
-    else {
-      const merge = (
-        current: Required<RiderEntry>,
-        untouched: Required<RiderEntry>,
-      ) => {
-        const pick = (f: RiderField) =>
-          current[f] === untouched[f] ? fresh[f] : current[f];
-        return {
-          ftp: pick("ftp"),
-          wPrime: pick("wPrime"),
-          weight: pick("weight"),
-          birthYear: pick("birthYear"),
-          compareWith: pick("compareWith"),
-          thresholdHeartRate: pick("thresholdHeartRate"),
-          startingFitness: pick("startingFitness"),
-          startingFatigue: pick("startingFatigue"),
-          startingAsOf: pick("startingAsOf"),
-        };
+    const merge = (
+      current: Required<RiderEntry>,
+      untouched: Required<RiderEntry>,
+    ) => {
+      const pick = (f: RiderField) =>
+        current[f] === untouched[f] ? fresh[f] : current[f];
+      return {
+        ftp: pick("ftp"),
+        wPrime: pick("wPrime"),
+        weight: pick("weight"),
+        birthYear: pick("birthYear"),
+        compareWith: pick("compareWith"),
+        thresholdHeartRate: pick("thresholdHeartRate"),
+        startingFitness: pick("startingFitness"),
+        startingFatigue: pick("startingFatigue"),
+        startingAsOf: pick("startingAsOf"),
       };
-      setEntry(merge(entry, committed));
-      setCommitted(merge(committed, committed));
-    }
+    };
+    setEntry(merge(entry, committed));
+    setCommitted(merge(committed, committed));
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
   const [saved, setSaved] = useState(false);
@@ -188,7 +179,6 @@ export function RiderForm({
         };
         const weight = values.weight ?? null;
         if (weight !== null) sent.riderWeight = weight;
-        const held = account.values ?? {};
         const fitness = Number(send.startingFitness);
         const fatigue = Number(send.startingFatigue);
         const form =
@@ -198,7 +188,7 @@ export function RiderForm({
           Number.isFinite(fatigue)
             ? { fitness, fatigue, asOf: send.startingAsOf }
             : null;
-        if (together && account.onSaveAll) {
+        if (account.onSaveAll) {
           const differs = (fields: readonly RiderField[]) =>
             fields.some((f) => send[f] !== committed[f]);
           const changes: SettingSave[] = [];
@@ -224,15 +214,6 @@ export function RiderForm({
             changes.push({ key: "startingForm", value: form });
           setCommitted(send);
           if (changes.length > 0) account.onSaveAll(changes);
-        } else {
-          if (
-            form &&
-            JSON.stringify(form) !== JSON.stringify(held.startingForm)
-          )
-            account.onSave("startingForm", form);
-          for (const [key, value] of Object.entries(sent))
-            if ((value ?? null) !== (held[key] ?? null) && isSettingKey(key))
-              account.onSave(key, value);
         }
       }
     }
@@ -244,19 +225,16 @@ export function RiderForm({
     const next = { ...entry, [field]: e.target.value };
     setEntry(next);
     setSaved(false);
-    if (!together || field === "compareWith") void apply(next);
+    if (field === "compareWith") void apply(next);
   };
   const commit = () => void apply(entry);
-  const on = (field: RiderField) =>
-    together
-      ? {
-          onChange: set(field),
-          onBlur: commit,
-          onKeyDown: (e: { key: string }) => {
-            if (e.key === "Enter") commit();
-          },
-        }
-      : { onChange: set(field) };
+  const on = (field: RiderField) => ({
+    onChange: set(field),
+    onBlur: commit,
+    onKeyDown: (e: { key: string }) => {
+      if (e.key === "Enter") commit();
+    },
+  });
   const accountHasEveryChange =
     !account?.saveFailure && (account?.unsaved ?? []).length === 0;
   const notSaved = (key: SettingKey) =>

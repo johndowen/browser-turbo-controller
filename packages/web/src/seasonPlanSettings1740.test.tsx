@@ -72,7 +72,6 @@ it("1740-S3 seasonPlanSave saves through onSaveAsync", async () => {
   const account = {
     values: {},
     saveNote: null,
-    onSave: () => undefined,
     onSaveAsync: async (...args: unknown[]) => {
       calls.push(args);
     },
@@ -81,9 +80,7 @@ it("1740-S3 seasonPlanSave saves through onSaveAsync", async () => {
   await save?.({ holdFitness: 70, goals: [] });
   expect(calls).toEqual([["seasonPlan", { holdFitness: 70, goals: [] }]]);
   expect(seasonPlanSave?.(undefined)).toBeUndefined();
-  expect(
-    seasonPlanSave?.({ values: {}, saveNote: null, onSave: () => undefined }),
-  ).toBeUndefined();
+  expect(seasonPlanSave?.({ values: {}, saveNote: null })).toBeUndefined();
   expect(typeof save).toBe("function");
 });
 
@@ -100,7 +97,6 @@ it("1740-S4 Settings has a Season plan section between Profile and Appearance", 
       account={{
         values: { seasonPlan: { holdFitness: 70, goals: [] } },
         saveNote: null,
-        onSave: () => undefined,
         onSaveAsync: async () => undefined,
       }}
     />,
@@ -231,7 +227,6 @@ it("1833-S2 peakOfferAgain saves peakOfferDeclined false", async () => {
   const fn = mod?.peakOfferAgain({
     values: {},
     saveNote: null,
-    onSave: () => undefined,
     onSaveAsync: async (...a: unknown[]) => {
       calls.push(a);
     },
@@ -262,7 +257,6 @@ it("1855-S3 Privacy holds the After-Ride debrief switch for a signed-in Rider", 
         account={{
           values,
           saveNote: null,
-          onSave: () => undefined,
           onSaveAsync: async () => undefined,
         }}
       />,
@@ -295,7 +289,6 @@ it("1855-S4 rideDebriefSave saves through onSaveAsync", async () => {
   const fn = save?.({
     values: {},
     saveNote: null,
-    onSave: () => undefined,
     onSaveAsync: async (k, v) => {
       calls.push([k, v]);
     },
@@ -306,9 +299,7 @@ it("1855-S4 rideDebriefSave saves through onSaveAsync", async () => {
     ["rideDebrief", true],
     ["rideDebrief", false],
   ]);
-  expect(
-    save?.({ values: {}, saveNote: null, onSave: () => undefined }),
-  ).toBeUndefined();
+  expect(save?.({ values: {}, saveNote: null })).toBeUndefined();
 });
 
 function tryingSave(answers: (() => Response)[]) {
@@ -379,7 +370,6 @@ it("1896-S3 a failed save shows an alert and Try again", async () => {
           values: {},
           saveNote: null,
           saveFailure,
-          onSave: () => undefined,
           onSaveAsync: async () => undefined,
         }}
       />,
