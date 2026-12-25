@@ -13,7 +13,8 @@ import { act, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountFitness } from "./AccountFitness.js";
-import { SETTINGS_KEY } from "./accountSettings.js";
+import { PLANS_KEY } from "./accountPlans.js";
+import { libraryWithAccount, SETTINGS_KEY } from "./accountSettings.js";
 import { setFtpGoal } from "./ftpGoal.js";
 import { waitingRidesFrom } from "./waitingRides.js";
 
@@ -348,5 +349,69 @@ describe("1366 accepting an FTP test changes the signed-in Rider's FTP", () => {
       </QueryClientProvider>,
     );
     expect(again.text()).toContain("Your test suggests an FTP of 285 W.");
+  });
+});
+
+describe("1966 the Fitness forecast uses only the account's Planned Workouts", () => {
+  const LOADING = "Loading your Planned Workouts…";
+  const OFFLINE = "Your Planned Workouts show once you are online.";
+  let client: QueryClient;
+  const fitnessWith = async () => {
+    const account = libraryWithAccount(
+      await Library.open(memoryLibraryStore(), () => "x"),
+      { ftp: 276 },
+    );
+    return (
+      <QueryClientProvider client={client}>
+        <AccountFitness
+          library={account}
+          waiting={waitingRidesFrom(memoryRideFileStore())}
+          refreshKey={0}
+          startingForm={null}
+          onStartRide={() => undefined}
+        />
+      </QueryClientProvider>
+    );
+  };
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("1966-S1 says the Planned Workouts are loading while the account has not answered", async () => {
+    client = new QueryClient();
+    vi.stubGlobal("fetch", (url: string) =>
+      url.includes("/api/records-plans")
+        ? new Promise<Response>(() => undefined)
+        : Promise.resolve(new Response("{}", { status: 404 })),
+    );
+    const m = await mount(await fitnessWith());
+    expect(m.text()).toContain(LOADING);
+    await m.unmount();
+  });
+
+  it("1966-S2 offline says plans show once online, and a kept answer replaces it", async () => {
+    client = new QueryClient();
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(new Response("{}", { status: 404 })),
+    );
+    onlineManager.setOnline(false);
+    const element = await fitnessWith();
+    const m = await mount(element);
+    expect(m.text()).toContain(OFFLINE);
+    client.setQueryData(PLANS_KEY, [
+      {
+        date: "2026-12-22",
+        name: "Account Ramp",
+        text: "-60m 100%",
+        load: null,
+      },
+    ]);
+    await mount(element);
+    const again = await mount(element);
+    expect(again.text()).not.toContain(OFFLINE);
+    expect(again.text()).not.toContain(LOADING);
+    await m.unmount();
+    await again.unmount();
   });
 });

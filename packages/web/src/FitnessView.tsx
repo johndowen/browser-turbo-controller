@@ -121,6 +121,7 @@ export function FitnessView({
   accountDays,
   signedIn = false,
   offlineNote,
+  plansNote,
   accountSettings,
   onOpenWorkout = () => undefined,
   accountRides,
@@ -155,6 +156,7 @@ export function FitnessView({
   accountDays?: readonly FitnessDay[] | undefined;
   signedIn?: boolean | undefined;
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
   library: Library;
   waiting: WaitingRides;
   refreshKey: unknown;
@@ -348,6 +350,7 @@ export function FitnessView({
         series={signedIn ? (accountDays ?? null) : series}
         forecast={signedIn ? accountForecast : forecast}
         offlineNote={signedIn ? offlineNote : null}
+        plansNote={signedIn ? plansNote : null}
         initialRange={initialRange ?? "6 weeks"}
         error={error}
         onStartRide={onStartRide}
@@ -445,6 +448,7 @@ export function FitnessBody({
   series,
   forecast = [],
   offlineNote = null,
+  plansNote = null,
   initialRange = "6 weeks",
   error,
   onStartRide,
@@ -464,6 +468,7 @@ export function FitnessBody({
   series: readonly FitnessDay[] | null;
   forecast?: readonly FitnessDay[];
   offlineNote?: string | null | undefined;
+  plansNote?: string | null | undefined;
   initialRange?: FitnessRange;
   error: string | null;
   onStartRide: () => void;
@@ -490,6 +495,7 @@ export function FitnessBody({
     <>
       {error ? <p role="alert">{error}</p> : null}
       {offlineNote ? <p role="status">{offlineNote}</p> : null}
+      {plansNote ? <p role="status">{plansNote}</p> : null}
       {!series && !error ? <p role="status">Loading your Rides…</p> : null}
       {series && !today ? (
         <EmptyState
