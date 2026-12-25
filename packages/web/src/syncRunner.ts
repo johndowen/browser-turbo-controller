@@ -1,4 +1,4 @@
-import { type OutboxDelete, type SaveAnswer, saveWithTries } from "@turbo/core";
+import type { OutboxDelete, SaveAnswer } from "@turbo/core";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import {
   plainError,
@@ -17,7 +17,6 @@ export interface RunnerOptions {
   enabled?: () => boolean;
   signInWaitMs?: (attempt: number) => number;
   timeoutMs?: number;
-  wait?: (ms: number) => Promise<void>;
 }
 const SIGN_IN_CHECKS = 3;
 const defaultSignInWait = (attempt: number) =>
@@ -140,7 +139,6 @@ export function runner<S>(
     if (running) {
       pending = true;
       for (const w of waiters) w.started = false;
-      endWait?.();
       return;
     }
     clearTimeout(timer);
@@ -154,19 +152,6 @@ export function runner<S>(
   const retry = (ms: number) => {
     timer = setTimeout(attempt, ms);
   };
-  let endWait: (() => void) | null = null;
-  const wait =
-    options.wait ??
-    ((ms: number) =>
-      new Promise<void>((resolve) => {
-        const done = () => {
-          clearTimeout(timer);
-          endWait = null;
-          resolve();
-        };
-        endWait = done;
-        timer = setTimeout(done, ms);
-      }));
   const once = async (
     client: AuthClient,
     userId: string,
@@ -254,11 +239,10 @@ export function runner<S>(
     waits = 0;
     const signedIn = client;
     const id = userId;
-    const result = await saveWithTries(() => once(signedIn, id), { wait });
-    if (result.ok) return { ok: true };
+    const result = await once(signedIn, id);
+    if (result.kind === "saved") return { ok: true };
     const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. Use Sync now to try again.`;
-    if (!result.refused)
-      setSyncStatus(parts.kind, { phase: "failed", error: reason });
+    setSyncStatus(parts.kind, { phase: "failed", error: reason });
     return { ok: false, reason: lastReason ?? reason };
   };
   const regain = () => {

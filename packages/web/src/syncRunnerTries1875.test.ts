@@ -37,54 +37,60 @@ const settle = async () => {
 
 const start = (answers: boolean[]) => {
   if (!runner) throw new Error("syncRunner.ts has no runner");
-  const waits: number[] = [];
   let calls = 0;
   const trigger = runner(
-    {
-      load: async () => signedIn,
-      enabled: () => true,
-      onApplied: () => {},
-      wait: async (ms: number) => {
-        waits.push(ms);
-      },
-    },
+    { load: async () => signedIn, enabled: () => true, onApplied: () => {} },
     {
       kind: "plans",
-      sync: {
-        sync: async () => answers[calls++] ?? false,
-      },
+      sync: { sync: async () => answers[calls++] ?? false },
       server: () => ({}),
     },
   );
-  return { trigger, waits, calls: () => calls };
+  return { trigger, calls: () => calls };
+};
+const spyMs = () => {
+  const ms: number[] = [];
+  const real = globalThis.setTimeout;
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(
+    (f: () => void, m?: number) => {
+      ms.push(m ?? 0);
+      return real(f, m);
+    },
+  );
+  return ms;
 };
 
-it("1875-S1 a sync that always fails is tried 3 times with waits of 5 s and 10 s", async () => {
+it("1975-S1 a sync that always fails is sent once and fails straight away", async () => {
+  const ms = spyMs();
   const w = start([]);
   await settle();
-  expect(w.calls()).toBe(3);
-  expect(w.waits).toEqual([5000, 10000]);
-  expect(getSyncStatuses().plans.phase).toBe("failed");
+  expect(w.calls()).toBe(1);
+  expect(ms.every((m) => m < 5000)).toBe(true);
+  const p = getSyncStatuses().plans;
+  expect(p.phase).toBe("failed");
+  expect(p.error).toBe(
+    "Some changes are waiting to be sent. Use Sync now to try again.",
+  );
 });
 
-it("1875-S2 a good sync stops the go and online starts a new one", async () => {
-  const w = start([false, true, false, false, false]);
+it("1975-S2 online starts a new go that can succeed", async () => {
+  const ms = spyMs();
+  const w = start([false, true]);
   await settle();
-  expect(w.calls()).toBe(2);
-  expect(w.waits).toEqual([5000]);
-  expect(getSyncStatuses().plans.phase).toBe("synced");
   for (const h of listeners.get("online") ?? []) h();
   await settle();
-  expect(w.calls()).toBe(5);
-  expect(w.waits).toEqual([5000, 5000, 10000]);
+  expect(w.calls()).toBe(2);
+  expect(ms.every((m) => m < 5000)).toBe(true);
+  expect(getSyncStatuses().plans.phase).toBe("synced");
 });
 
-it("1875-S3 the runner uses saveWithTries and the syncs keep no failure count or wait", () => {
+it("1975-S3 the syncs keep no tries, failure count or wait", () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
   const runnerSrc = read("./syncRunner.ts");
-  expect(runnerSrc).toContain("saveWithTries");
-  expect(runnerSrc).not.toContain("busyFailures");
+  expect(runnerSrc).not.toContain("saveWithTries");
+  expect(runnerSrc).not.toContain("wait?:");
   for (const f of ["./syncRunner.ts", "./ridesSync.ts", "./settingsSync.ts"]) {
+    expect(read(f)).not.toContain("busyFailures");
     expect(read(f)).not.toContain("retryInMs");
     expect(read(f)).not.toContain("let failures");
   }

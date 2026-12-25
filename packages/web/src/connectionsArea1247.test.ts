@@ -272,7 +272,6 @@ const intervalsWorld = async (answers: Response[] | (() => Response)) => {
     load: async () => auth,
     fetcher,
     enabled: () => true,
-    wait: async (ms) => void waits.push(ms),
   });
   await settle();
   await sync.store.putProfile({

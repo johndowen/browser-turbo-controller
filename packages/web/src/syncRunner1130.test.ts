@@ -128,7 +128,7 @@ it("1130-S3 each request carries the current token and a 401 on a fresh token as
   start(twice.c, twice.fetcher);
   await until(() => getSyncStatuses().plans.phase === "failed");
   expect(getSyncStatuses().plans.error).toBe(
-    "The server did not accept your sign-in.",
+    "The server did not accept your sign-in. Some changes are waiting to be sent. Use Sync now to try again.",
   );
 });
 
@@ -162,30 +162,19 @@ const busy = () =>
     status: 503,
   });
 
-it("1130-S4 a failing sync is tried 3 times in one go, 5 s then 10 s apart, storage-unavailable is said plainly, and Sync starts a new go at once", async () => {
-  const w = backoffWorld([
-    busy(),
-    busy(),
-    busy(),
-    new Response("{}", { status: 429 }),
-  ]);
-  await until(() => w.waits.length >= 1);
-  expect(getSyncStatuses().plans.error).toBe(
-    "Your account storage is unavailable. New Rides stay on this device and will upload later.",
-  );
-  w.waits[0]?.run();
-  await until(() => w.waits.length >= 2);
-  w.waits[1]?.run();
+it("1130-S4 a failing sync is sent once, storage-unavailable is said plainly, and Sync starts a new go at once", async () => {
+  const w = backoffWorld([busy(), new Response("{}", { status: 429 })]);
   await until(() => getSyncStatuses().plans.phase === "failed");
   await flush();
-  expect(w.waits.map((x) => x.ms)).toEqual([5_000, 10_000]);
-  expect(w.requests()).toBe(3);
-  expect(getSyncStatuses().plans.phase).toBe("failed");
+  expect(getSyncStatuses().plans.error).toBe(
+    "Your account storage is unavailable. New Rides stay on this device and will upload later. Some changes are waiting to be sent. Use Sync now to try again.",
+  );
+  expect(w.waits).toEqual([]);
+  expect(w.requests()).toBe(1);
 
   syncNow();
-  await until(() => w.waits.length >= 3);
-  expect(w.requests()).toBe(4);
-  expect(w.waits[2]?.ms).toBe(5_000);
+  await until(() => w.requests() >= 2);
+  expect(w.requests()).toBe(2);
 });
 
 it("1130-S5 focus and visibility within 5 minutes are skipped, and load, a change, Sync and online sync at once", async () => {
@@ -414,9 +403,6 @@ const gate = (later: boolean) => {
       load: async () => client(async () => "t"),
       enabled: () => true,
       onApplied: () => {},
-      wait: async (ms: number) => {
-        waits.push(ms);
-      },
     },
     {
       kind: "plans",
@@ -441,15 +427,14 @@ it("1895-S1 triggers during a go give one follow-up go and never overlap", async
   expect(g.max()).toBe(1);
 });
 
-it("1895-S2 a trigger during a failing go gives one more go of 3 tries", async () => {
+it("1895-S2 a trigger during a failing go gives one more go of one send", async () => {
   const g = gate(false);
   await flush();
   g.trigger?.();
   g.first.resolve(false);
-  await until(() => g.calls() >= 6);
+  await until(() => g.calls() >= 2);
   await flush();
-  expect(g.calls()).toBe(6);
-  expect(g.waits).toEqual([5000, 10000, 5000, 10000]);
+  expect(g.calls()).toBe(2);
   expect(g.max()).toBe(1);
 });
 
@@ -464,7 +449,6 @@ const failing = (fetcher?: typeof fetch) => {
       load: async () => client(async () => "t"),
       enabled: () => true,
       onApplied: () => {},
-      wait: async () => {},
       ...(fetcher ? { fetcher } : {}),
     },
     {
@@ -517,7 +501,6 @@ const ridesRunner = (c: AuthClient, sync: (u: string) => Promise<boolean>) => {
       enabled: () => true,
       onApplied: () => {},
       signInWaitMs: () => 0,
-      wait: async () => {},
     },
     { kind: "rides", sync: { sync }, server: () => undefined },
   );

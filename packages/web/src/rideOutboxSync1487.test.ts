@@ -144,13 +144,10 @@ it("1870-S3 a Ride the account keeps refusing is sent once in a sync go, with ba
     enabled: () => true,
     signInWaitMs: () => 1000,
     timeoutMs: 10_000,
-    wait: async (ms) => {
-      waits.push(ms);
-    },
   });
   await settle();
   expect(puts).toEqual(["good", "bad"]);
-  expect(waits).toEqual([5000, 10000]);
+  expect(waits).toEqual([]);
   expect(await device.outbox.load("rides.sendQueue")).toEqual([entry("bad")]);
 });
 
@@ -174,7 +171,6 @@ it("1877-S2 a deletion the account refuses is tried once per call and not again 
     enabled: () => true,
     signInWaitMs: () => 0,
     timeoutMs: 10_000,
-    wait: async () => {},
   });
   await settle();
   await sync.delete("bad");
@@ -251,7 +247,6 @@ const options1949 = (
   enabled: () => true,
   signInWaitMs: () => 0,
   timeoutMs: 10_000,
-  wait: async () => {},
 });
 
 it("1949-S1 a Ride whose upload failed is not sent again by the hook, the go or a trigger", async () => {
@@ -366,7 +361,6 @@ const deleteRig1952 = (badStatus: () => number) => {
       enabled: () => true,
       signInWaitMs: () => 0,
       timeoutMs: 10_000,
-      wait: async () => {},
     });
   return { deletes, device, start };
 };

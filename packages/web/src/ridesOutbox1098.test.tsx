@@ -334,7 +334,6 @@ it("1928-S5 a Ride finished just before syncRidesNow is sent by the run it waits
     onApplied: () => {},
     enabled: () => true,
     signInWaitMs: () => 0,
-    wait: async () => {},
   });
   await settle();
   expect(puts).toEqual([]);
