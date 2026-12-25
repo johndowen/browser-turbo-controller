@@ -153,11 +153,3 @@ export function useDeleteWorkout(token: (() => Promise<string | null>) | null) {
     await deleteAccountWorkout(client, fetch, t, id);
   };
 }
-
-export function mergeWorkouts(
-  device: readonly StoredWorkout[],
-  account: readonly StoredWorkout[],
-): readonly StoredWorkout[] {
-  const ids = new Set(device.map((w) => w.id));
-  return [...device, ...account.filter((a) => !ids.has(a.id))];
-}

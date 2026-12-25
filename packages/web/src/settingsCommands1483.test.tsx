@@ -5,12 +5,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import {
-  Library,
-  memoryLibraryStore,
-  memoryRideFileStore,
-  serialiseBackup,
-} from "@turbo/core";
+import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
@@ -283,11 +278,6 @@ describe("1483 Settings imports and syncs through commands", () => {
 describe("1484 Settings takes no Ride File store", () => {
   const read = (f: string) =>
     readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
-  const propsOf = (n: FakeNode | null): Record<string, unknown> => {
-    const k = Object.keys(n ?? {}).find((x) => x.startsWith("__reactProps"));
-    return Reflect.get(n ?? {}, k ?? "") ?? {};
-  };
-
   it("1484-S1 no Settings file names a Ride File store and App passes commands", () => {
     for (const f of [
       "SettingsScreen.tsx",
@@ -315,78 +305,6 @@ describe("1484 Settings takes no Ride File store", () => {
     expect(props).not.toContain("deviceCommands");
     expect(props).not.toContain("waiting");
     expect(text).not.toContain("deviceCommands");
-  });
-
-  async function mount(signedIn: boolean, commands: RideCommands | null) {
-    const auth: AuthClient = {
-      user: () =>
-        signedIn ? { id: "u", name: null, email: "r@example.com" } : null,
-      signInWithGoogle: async () => {},
-      sendEmailCode: async () => {},
-      verifyEmailCode: async () => {},
-      signOut: async () => {},
-      token: async () => (signedIn ? "t" : null),
-    };
-    installDom();
-    onlineManager.setOnline(true);
-    const library = await Library.open(memoryLibraryStore(), () => "id");
-    const host = new FakeNode("div");
-    if (!isElement(host)) throw new Error("host is not an element");
-    const root = createRoot(host);
-    setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
-    await act(async () => {
-      root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <SettingsScreen
-            library={library}
-            commands={commands}
-            loadAccount={async () => auth}
-            onChange={() => undefined}
-            onBack={() => undefined}
-            onRunSetup={() => undefined}
-            onDataChanged={() => undefined}
-          />
-        </QueryClientProvider>,
-      );
-    });
-    await act(async () => {});
-    const restore = host.find(
-      (n) => n.nodeName === "button" && n.textContent === "Restore",
-    );
-    return { host, library, restore };
-  }
-
-  it("1484-S3 Restore needs a signed-in Rider and commands", async () => {
-    const restoreRides = vi.fn(async () => 0);
-    const commands: RideCommands = {
-      ...rideCommandsFrom(memoryRideFileStore()),
-      restoreRides,
-    };
-    const out = await mount(false, commands);
-    expect(propsOf(out.restore).disabled).toBe(true);
-    const before = JSON.stringify(out.library.profileData);
-    const text = await serialiseBackup({
-      profile: out.library.profileData,
-      workouts: [],
-      plans: [],
-      rideIds: [],
-      readRide: async () => [],
-    });
-    const input = out.host.find((n) => n.attrs["aria-label"] === "Backup file");
-    const onChange = propsOf(input).onChange;
-    if (typeof onChange !== "function") throw new Error("no file input");
-    await act(async () => {
-      onChange({ target: { files: [{ text: async () => text }], value: "" } });
-    });
-    await act(async () => {});
-    expect(JSON.stringify(out.library.profileData)).toBe(before);
-    expect(restoreRides).toHaveBeenCalledTimes(0);
-    const rider = await mount(true, commands);
-    expect(propsOf(rider.restore).disabled).toBe(false);
-    for (const signedIn of [true, false]) {
-      const none = await mount(signedIn, null);
-      expect(propsOf(none.restore).disabled).toBe(true);
-    }
   });
 });
 

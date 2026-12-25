@@ -134,8 +134,8 @@ export function SpotifyConnection({
       </p>
       <p className="note">
         Plays music while you ride. Needs Spotify Premium. Signed in, it follows
-        you to your other devices. It is never included in any backup, Ride File
-        or export.
+        you to your other devices. It is never included in a Ride File or
+        export.
       </p>
       <div className="form-actions">
         {connected ? (

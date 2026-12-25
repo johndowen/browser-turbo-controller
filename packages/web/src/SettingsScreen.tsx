@@ -1,36 +1,14 @@
 import {
-  onlineManager,
-  QueryClient,
-  QueryClientContext,
-} from "@tanstack/react-query";
-import {
   AppleMusicAccount,
-  backupChunks,
   type Library,
   type MusicSourceStore,
-  parseBackup,
   SpotifyAccount,
-  type StoredWorkout,
   THEME_CHOICES,
   type ThemeChoice,
 } from "@turbo/core";
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
-import { storedIndexLoader, storedRideLoader } from "./accountAnswers.js";
-import { readAccountData, restoreAccountPlans } from "./accountBackup.js";
-import {
-  type AccountBackupRides,
-  accountBackupRides,
-} from "./accountBackupRides.js";
-import type { AccountPlan } from "./accountPlans.js";
 import { accountSeasonPlan } from "./accountSettings.js";
-import { mergeWorkouts } from "./accountWorkouts.js";
 import {
   browserAppleMusicLink,
   localStorageAppleMusicSourceStore,
@@ -38,7 +16,7 @@ import {
 } from "./appleMusicLink.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
-import { askConfirm, useBack } from "./confirm.js";
+import { useBack } from "./confirm.js";
 import { DebriefSwitch, rideDebriefSave } from "./DebriefSwitch.js";
 import {
   crashReportsEnabled,
@@ -67,7 +45,6 @@ import {
   readStepCountdown,
   saveStepCountdown,
 } from "./stepCountdownSetting.js";
-import { downloadFile } from "./storage.js";
 import {
   getSyncStatuses,
   type SyncStatus,
@@ -82,16 +59,11 @@ import {
 } from "./textSize.js";
 import type { RideCommands } from "./waitingRides.js";
 
-const unprovidedClient = new QueryClient();
-
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
   dark: "Dark",
   light: "Light",
 };
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : String(e);
 
 export type WhoState =
   | { state: "loading" }
@@ -217,12 +189,6 @@ function StepCountdownChoice() {
   );
 }
 
-function skippedSentence(skipped: number): string {
-  if (skipped === 0) return "";
-  if (skipped === 1) return "1 deleted Ride was skipped. ";
-  return `${skipped} deleted Rides were skipped. `;
-}
-
 export function SettingsScreen({
   library,
   commands,
@@ -299,174 +265,7 @@ export function SettingsScreen({
     account.refresh();
     redrawMusic((n) => n + 1);
   }, [library]);
-  const [backup, setBackup] = useState<{
-    text: string;
-    failed: boolean;
-  } | null>(null);
-  const [backingUp, setBackingUp] = useState(false);
-  const queryClient = useContext(QueryClientContext) ?? unprovidedClient;
-  const signedInRider = who.state === "ready" && who.auth.user() !== null;
-  const accountToken = async (): Promise<string | null> =>
-    who.state === "ready" && signedInRider ? who.auth.token() : null;
-  const backUp = async () => {
-    setBackingUp(true);
-    setBackup({ text: "Backing up…", failed: false });
-    try {
-      const token = await accountToken();
-      let workouts: readonly StoredWorkout[] = library.workouts;
-      let plans: readonly AccountPlan[] = library.plans;
-      if (token) {
-        const account = await readAccountData(queryClient, fetch, token);
-        if (!account) {
-          setBackup({
-            text: "The account's Workouts and Planned Workouts could not be read, so no backup was saved.",
-            failed: true,
-          });
-          return;
-        }
-        workouts = mergeWorkouts(library.workouts, account.workouts);
-        plans = account.plans;
-      }
-      const parts: string[] = [];
-      let rides: AccountBackupRides = {
-        rideIds: [],
-        readRide: async () => [],
-        unnamed: [],
-        preparing: [],
-      };
-      if (token) {
-        const index = await storedIndexLoader(queryClient, async () => token)();
-        if (!index) {
-          setBackup({
-            text: "The account's Rides could not be read, so no backup was saved.",
-            failed: true,
-          });
-          return;
-        }
-        rides = await accountBackupRides({
-          index,
-          read: storedRideLoader(
-            queryClient,
-            async () => token,
-            undefined,
-            false,
-          ),
-        });
-      }
-      const { unnamed, preparing } = rides;
-      for await (const chunk of backupChunks({
-        profile: library.profileData,
-        workouts,
-        plans,
-        rideIds: rides.rideIds,
-        readRide: rides.readRide,
-      })) {
-        parts.push(chunk);
-        await new Promise<void>((resolve) => setTimeout(resolve));
-      }
-      const day = new Date().toISOString().slice(0, 10);
-      downloadFile(
-        `turbo-backup-${day}.json`,
-        new Blob(parts),
-        "application/json",
-      );
-      setBackup({
-        text: [
-          "Backup saved.",
-          ...(unnamed.length > 0
-            ? [
-                `The account holds no data for ${unnamed.join(", ")}, so ${unnamed.length === 1 ? "it was" : "they were"} left out.`,
-              ]
-            : []),
-          ...(preparing.length > 0
-            ? [
-                `The data for ${preparing.join(", ")} is still being prepared, so ${preparing.length === 1 ? "it was" : "they were"} left out for now.`,
-              ]
-            : []),
-        ].join(" "),
-        failed: false,
-      });
-    } catch (e) {
-      setBackup({ text: `Backup failed: ${errorMessage(e)}`, failed: true });
-    } finally {
-      setBackingUp(false);
-    }
-  };
-  const fileInput = useRef<HTMLInputElement>(null);
-  const restore = async (file: File) => {
-    if (!commands?.restoreRides || !signedInRider) return;
-    const parsed = parseBackup(await file.text());
-    if (!parsed.ok) {
-      setBackup({ text: parsed.message, failed: true });
-      return;
-    }
-    const token = await accountToken();
-    if (
-      !(await askConfirm(
-        token
-          ? "Restoring replaces this device's Profile, Workouts and Ride Files with the contents of this backup. The backup's Planned Workouts are added to your account, replacing any on the same day; nothing else in your account is removed. This cannot be undone. Continue?"
-          : "Restoring replaces ALL existing data (Profile, Workouts and Ride Files) with the contents of this backup. This cannot be undone. Replace everything?",
-      ))
-    ) {
-      setBackup({
-        text: "Restore cancelled. Nothing was changed.",
-        failed: false,
-      });
-      return;
-    }
-    if (token && !onlineManager.isOnline()) {
-      setBackup({
-        text: "A connection is needed to restore.",
-        failed: true,
-      });
-      return;
-    }
-    try {
-      let accountIds: readonly string[] = [];
-      if (token) {
-        const index = await storedIndexLoader(queryClient, async () => token)();
-        if (!index) {
-          setBackup({
-            text: "The account's Rides could not be read, so nothing was restored.",
-            failed: true,
-          });
-          return;
-        }
-        accountIds = index.ids;
-      }
-      if (token) {
-        const allSaved = await restoreAccountPlans(
-          queryClient,
-          fetch,
-          token,
-          parsed.backup.plans,
-        );
-        if (!allSaved) {
-          setBackup({
-            text: "The Planned Workouts were not all restored.",
-            failed: true,
-          });
-          return;
-        }
-      }
-      await library.replaceAll(
-        parsed.backup.profile,
-        parsed.backup.workouts,
-        parsed.backup.plans,
-      );
-      const skipped = await commands.restoreRides(
-        parsed.backup.rides,
-        new Set(accountIds),
-      );
-      onDataChanged();
-      setBackup({
-        text: `Restored. ${skippedSentence(skipped)}Backups never include your intervals.icu key: enter it again under Connections.`,
-        failed: false,
-      });
-    } catch (e) {
-      setBackup({ text: `Restore failed: ${errorMessage(e)}`, failed: true });
-    }
-  };
+  const [importError, setImportError] = useState<string | null>(null);
   return (
     <section aria-label="Settings" className="settings">
       <ScreenHeader
@@ -591,50 +390,12 @@ export function SettingsScreen({
               commands={commands}
               library={library}
               onImported={onDataChanged}
-              onError={(m) => setBackup({ text: m, failed: true })}
+              onError={setImportError}
             />
           ) : null}
-          <details className="settings__disclosure">
-            <summary>Backup and restore</summary>
-            <p>
-              <Button onClick={backUp} disabled={backingUp || !signedInRider}>
-                Back up
-              </Button>{" "}
-              <span className="muted">
-                Saves your Profile, Workouts and Ride Files to one file. The
-                intervals.icu key is never included.
-              </span>
-            </p>
-            <p>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                aria-label="Backup file"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (file) void restore(file);
-                }}
-              />
-              <Button
-                onClick={() => fileInput.current?.click()}
-                disabled={!commands?.restoreRides || !signedInRider}
-              >
-                Restore
-              </Button>{" "}
-              <span className="muted">
-                Replaces all existing data with a backup file.
-              </span>
-            </p>
-          </details>
-          {backup ? (
-            <p
-              role={backup.failed ? "alert" : "status"}
-              className={backup.failed ? "msg--error" : "msg--ok"}
-            >
-              {backup.text}
+          {importError ? (
+            <p role="alert" className="msg--error">
+              {importError}
             </p>
           ) : null}
         </Section>
