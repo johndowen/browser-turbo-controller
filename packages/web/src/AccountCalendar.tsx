@@ -43,6 +43,7 @@ const WHOLE_HISTORY_DAYS = 36_500;
 export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const { token, auth } = useAccountAuth();
   const [waiting, setWaiting] = useState<ReadonlySet<string>>(new Set());
+  const [waitingDeletions, setWaitingDeletions] = useState(0);
   const [queueTick, setQueueTick] = useState(0);
   const refreshKey = `${String(props.refreshKey)}:${queueTick}`;
   const [heldStates, setHeldStates] = useState<
@@ -58,6 +59,9 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
           const uploads = await d.outbox.load(RIDE_SEND_QUEUE_KEY);
           if (!live) return;
           setWaiting(new Set(uploads.map((e) => e.id)));
+          const deletions = await d.outbox.load("rides.outbox");
+          if (!live) return;
+          setWaitingDeletions(deletions.length);
           const states = await rideSyncStatesThroughRides();
           if (live) setHeldStates(states);
         },
@@ -155,6 +159,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       accountFitness={auth === "out" ? undefined : { days: fitnessDays }}
       offlineNote={range ? offlineNote(updatedAt, online) : null}
       waitingIds={waiting}
+      waitingDeletions={waitingDeletions}
       syncStates={syncStates}
       canRetry={auth === "in"}
       downloadRide={token ? storedRideLoader(client, token) : undefined}

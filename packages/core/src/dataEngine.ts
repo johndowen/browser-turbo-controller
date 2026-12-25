@@ -31,6 +31,7 @@ export type SyncStatus =
   | { readonly state: "failed"; readonly reason: string };
 export interface EngineOptions {
   readonly clock?: () => number;
+  readonly deleteOncePerOpen?: boolean;
 }
 export interface OutboxDelete {
   readonly id: string;
@@ -63,6 +64,7 @@ export interface DataEngine<T> {
   list(): Promise<readonly T[]>;
   open(id: string): Promise<T | undefined>;
   sync(): Promise<void>;
+  forgetFailedDeletes(): void;
   delete(id: string): Promise<void>;
   isConfirmed(id: string): Promise<boolean>;
 }
@@ -103,17 +105,24 @@ export const createDataEngine = <T>(
   const outboxKey = `${kind.name}.outbox`;
   const outbox = () => store.outbox.load(outboxKey);
   const now = () => options.clock?.() ?? 0;
+  const failedDeletes = new Set<string>();
   const flush = async (): Promise<void> => {
     if (!server?.delete) return;
     const waiting = [...(await outbox())];
     let failure: { readonly error: unknown } | undefined;
     const rest: OutboxDelete[] = [];
     for (const entry of waiting) {
+      if (options.deleteOncePerOpen && failedDeletes.has(entry.id)) {
+        rest.push(entry);
+        continue;
+      }
       try {
         await server.delete(kind.name, entry.id);
       } catch (e) {
         if (e instanceof ServerNotFoundError) continue;
         rest.push(entry);
+        const neverReachedAccount = e instanceof TypeError;
+        if (!neverReachedAccount) failedDeletes.add(entry.id);
         failure = { error: e };
       }
     }
@@ -253,6 +262,7 @@ export const createDataEngine = <T>(
       await flush().catch(() => undefined);
     },
     sync: run,
+    forgetFailedDeletes: () => failedDeletes.clear(),
     async isConfirmed(id) {
       await restore();
       const r = (await list()).find((x) => kind.keyOf(x) === id);
