@@ -89,7 +89,13 @@ export async function handleSettingRecords(
       }
       rows.push({ key, value: JSON.stringify(stored), at });
     }
+    if (new Set(rows.map((r) => r.key)).size !== rows.length)
+      return { status: 400, body: { error: "Bad Setting." } };
     const first = rows[0];
+    if (single && first && deps.db.putAll) {
+      await deps.db.putAll(userId, rows);
+      return { status: 200, body: { ok: true } };
+    }
     if (single && first) {
       const have = (await deps.db.list(userId)).find(
         (r) => r.key === first.key,
