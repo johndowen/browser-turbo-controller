@@ -49,6 +49,7 @@ const account = (
         db: {
           list: async () => [...store.values()],
           put: async (_u, r) => void store.set(r.key, r),
+          putAll: async (_u, api) => void api.map((r) => store.set(r.key, r)),
         },
         crypto: {
           currentVersion: 1,

@@ -5,7 +5,10 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { WORLD_TEST_TIMEOUT_MS } from "../../../../scripts/checks/worldTestTimeout.mjs";
 import type { Auth } from "./auth.js";
-import { handleSettingRecords } from "./settingRecords.js";
+import {
+  handleSettingRecords,
+  type SettingRecordsDb,
+} from "./settingRecords.js";
 
 const storeMod: Record<string, unknown> = await import(
   "./settingRecordsStore.js"
@@ -126,6 +129,12 @@ test("1563-S1 a seasonPlan put is stored and returned", async () => {
     list: async () => rows,
     put: async (_u: string, r: { key: string; value: string; at: number }) => {
       rows.push(r);
+    },
+    putAll: async (
+      _u: string,
+      rs: { key: string; value: string; at: number }[],
+    ) => {
+      rows.push(...rs);
     },
   };
   const a: Auth = {
@@ -292,3 +301,47 @@ test("2013-S3 a one-setting put uses putAll once and reads nothing", async () =>
     ["putAll", "u1", [{ key: "ftp", value: "250", at: 1000 }]],
   ]);
 });
+
+const noPutAllDb = () => {
+  const calls: string[] = [];
+  const db: SettingRecordsDb = {
+    list: async () => {
+      calls.push("list");
+      return [];
+    },
+    put: async () => void calls.push("put"),
+    putAll: async () => void calls.push("putAll"),
+  };
+  Reflect.deleteProperty(db, "putAll");
+  return {
+    calls,
+    db,
+  };
+};
+
+for (const [id, body] of [
+  [
+    "2022-S1 a one-setting put without putAll is unavailable and writes nothing",
+    { key: "ftp", value: 250, at: 1000 },
+  ],
+  [
+    "2022-S2 a batch put without putAll is unavailable and writes nothing",
+    {
+      settings: [
+        { key: "ftp", value: 250, at: 1000 },
+        { key: "riderWeight", value: 70, at: 1000 },
+      ],
+    },
+  ],
+] as const) {
+  test(id, async () => {
+    const { calls, db } = noPutAllDb();
+    const r = await handleSettingRecords(
+      { method: "PUT", authorization: "Bearer t", body, now: NOW },
+      { auth, db },
+    );
+    assert.equal(r.status, 503);
+    assert.deepEqual(r.body, { error: "The store is unavailable." });
+    assert.deepEqual(calls, []);
+  });
+}
