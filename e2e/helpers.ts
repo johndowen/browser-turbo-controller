@@ -269,6 +269,8 @@ export interface FakeAccountOptions {
   }[];
 }
 
+export const SETUP_PROFILE = { ftp: 200 };
+
 export async function fakeAccount(
   page: Page,
   options: FakeAccountOptions = {},
@@ -285,9 +287,13 @@ export async function fakeAccount(
   await page.route("**/api/fitness", (route) =>
     route.fulfill({ json: { days: options.days ?? [] } }),
   );
+  const fromSavedState = (await page.context().storageState()).origins.some(
+    (o) => o.localStorage.some((e) => e.name === "browser-owner"),
+  );
   const saved = new Map(
     Object.entries({
       ...(options.seasonAsked === false ? {} : { seasonPlanAsked: true }),
+      ...(fromSavedState ? SETUP_PROFILE : {}),
       ...options.settings,
     }),
   );

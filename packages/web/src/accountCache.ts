@@ -1,5 +1,6 @@
 import {
   dehydrate,
+  hydrate,
   type QueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
@@ -133,11 +134,12 @@ export async function openAnswerDb(
   client: QueryClient,
   dbName: string,
 ): Promise<void> {
+  const saved = await answerPersister(dbName).restoreClient();
   switchAnswerDb(dbName);
   for (const q of client.getQueryCache().getAll())
     Object.assign(q.state, { data: undefined });
   client.clear();
-  await restoreAnswers(client, dbName);
+  if (saved) hydrate(client, saved.clientState);
 }
 
 const freeze = <T>(value: T): T => {

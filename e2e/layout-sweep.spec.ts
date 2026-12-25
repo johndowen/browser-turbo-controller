@@ -737,12 +737,14 @@ test("whole path with a fake account: sign in, land on Settings, see the email, 
 }) => {
   await withFakeAuth(page, false);
   const releases: (() => void)[] = [];
+  let released = false;
   await page.route(
     /\/api\/records-(settings|workouts|plans|rides)/,
     async (route) => {
-      await new Promise<void>((resolve) => {
-        releases.push(resolve);
-      });
+      if (!released)
+        await new Promise<void>((resolve) => {
+          releases.push(resolve);
+        });
       return route.fulfill({
         json: {
           settings: [
@@ -763,6 +765,7 @@ test("whole path with a fake account: sign in, land on Settings, see the email, 
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(mainMenu(page)).toBeVisible();
   await expect.poll(() => releases.length).toBeGreaterThan(0);
+  released = true;
   for (const release of releases) release();
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("region", { name: "Settings" });

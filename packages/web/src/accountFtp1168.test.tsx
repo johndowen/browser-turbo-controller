@@ -12,6 +12,19 @@ const open = async (ftp: number | null, riderWeight?: number) => {
   if (riderWeight !== undefined) await lib.setRiderWeight(riderWeight);
   return lib;
 };
+const fullDevice = async () => {
+  const store = memoryLibraryStore();
+  await store.putProfile({
+    ftp: 250,
+    riderWeight: 70,
+    wPrime: 22,
+    thresholdHeartRate: 160,
+    birthYear: 1980,
+    compareWith: "men",
+    startingForm: { fitness: 40, fatigue: 30, asOf: "2030-01-01" },
+  });
+  return Library.open(store, () => "w1");
+};
 const view = (lib: Library, account: Record<string, unknown>) =>
   accountSettings.libraryWithAccount(lib, account);
 
@@ -54,11 +67,50 @@ it("1168-S8 Workouts, the Calendar, the editor and the Ride all read 276 W from 
   expect(rideSettings(v, {}).ftp).toBe(276);
 });
 
-it("1168-S6 the account's FTP wins and weight falls back to the device", async () => {
-  const lib = await open(250, 70);
-  const v = rideSettings(lib, { ftp: 300 });
-  expect(v.ftp).toBe(300);
-  expect(v.riderWeight).toBe(70);
+it("1981-S1 a screen and the Ride use only the account's profile values", async () => {
+  const lib = await fullDevice();
+  const v = view(lib, {});
+  expect([
+    v.ftp,
+    v.wPrime,
+    v.riderWeight,
+    v.riderWeightSet,
+    v.thresholdHeartRate,
+    v.birthYear,
+    v.compareWith,
+    v.startingForm,
+  ]).toEqual([null, 20, 75, false, null, null, null, null]);
+  const ride = rideSettings(view(lib, { ftp: 300 }), { ftp: 300 });
+  expect(ride.ftp).toBe(300);
+  expect(ride.riderWeight).toBe(75);
+});
+
+it("1981-S2 riderSettings on the account's library holds the account's values", async () => {
+  const lib = await fullDevice();
+  const account = {
+    ftp: 300,
+    wPrime: 18,
+    riderWeight: 68,
+    thresholdHeartRate: 170,
+    birthYear: 1990,
+    compareWith: "women",
+    startingForm: { fitness: 55, fatigue: 45, asOf: "2030-02-01" },
+  };
+  expect(
+    accountSettings.riderSettings(
+      accountSettings.libraryWithAccount(lib, account),
+      {},
+    ),
+  ).toEqual({
+    ftp: 300,
+    wPrime: 18,
+    riderWeight: 68,
+    thresholdHeartRate: 170,
+    weightKg: 68,
+    birthYear: 1990,
+    compareWith: "women",
+    startingForm: { fitness: 55, fatigue: 45, asOf: "2030-02-01" },
+  });
 });
 
 it("1168-S7 using account settings leaves the device profile as it was", async () => {

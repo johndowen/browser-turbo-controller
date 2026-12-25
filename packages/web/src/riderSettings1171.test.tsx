@@ -144,9 +144,9 @@ describe("1171 Rider settings through one module", () => {
     expect(ftp !== null && ftp > 0).toBe(true);
   });
 
-  it("1171-S7 signed out, FTP 250 in the device profile is used", async () => {
-    const lib = await open(250);
-    expect(accountSettings.rideSettings(lib, {}).ftp).toBe(250);
-    if (riderSettings) expect(riderSettings(lib, {}).ftp).toBe(250);
+  it("1171-S7 with no FTP in the account, the device's 250 W is not used", async () => {
+    const lib = accountSettings.libraryWithAccount(await open(250), {});
+    expect(accountSettings.rideSettings(lib, {}).ftp).toBeNull();
+    if (riderSettings) expect(riderSettings(lib, {}).ftp).toBeNull();
   });
 });
