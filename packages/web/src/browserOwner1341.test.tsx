@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App.js";
+import { answerPersister, persistedAnswers } from "./accountCache.js";
 import { accountAnnouncer } from "./accountIdentity.js";
 import type { AuthClient } from "./auth.js";
 import * as authModule from "./auth.js";
@@ -220,7 +221,10 @@ const flush = () =>
 const seed = async () => {
   const lib = await indexedDbLibraryStore();
   await lib.putWorkout({ id: "wa", name: "Alpha ride", text: "-5m 50%" });
-  await lib.putProfile({ ftp: 250 });
+  await lib.putProfile({ ftp: 180 });
+  const answers = new QueryClient();
+  answers.setQueryData(["settings"], { ftp: 250, seasonPlanAsked: true });
+  await answerPersister().persistClient(persistedAnswers(answers));
   const files = await indexedDbRideFileStore(() => {});
   const f = files.file("r-a");
   for (const l of ["a1", "a2", "a3"]) f.append(l);

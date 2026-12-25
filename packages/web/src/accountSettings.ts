@@ -6,6 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  DEFAULT_RIDER_WEIGHT,
+  DEFAULT_W_PRIME,
   type Library,
   type SeasonGoal,
   type SeasonPlan,
@@ -330,15 +332,22 @@ export function libraryWithAccount(
   library: Library,
   account: SettingValues,
 ): Library {
-  const merged = rideSettings(library, account);
+  const num = (v: unknown): number | null =>
+    typeof v === "number" && Number.isFinite(v) ? v : null;
+  const weight = num(account.riderWeight);
   return new Proxy(library, {
     get(target, key) {
-      if (key === "ftp") return merged.ftp;
-      if (key === "wPrime") return merged.wPrime;
-      if (key === "riderWeight") return merged.riderWeight;
-      if (key === "thresholdHeartRate") return merged.thresholdHeartRate;
-      if (key === "startingForm")
-        return accountStartingForm(account) ?? target.startingForm;
+      if (key === "ftp") return num(account.ftp);
+      if (key === "wPrime") return num(account.wPrime) ?? DEFAULT_W_PRIME;
+      if (key === "riderWeight") return weight ?? DEFAULT_RIDER_WEIGHT;
+      if (key === "riderWeightSet") return weight !== null;
+      if (key === "thresholdHeartRate") return num(account.thresholdHeartRate);
+      if (key === "birthYear") return num(account.birthYear);
+      if (key === "compareWith")
+        return account.compareWith === "men" || account.compareWith === "women"
+          ? account.compareWith
+          : null;
+      if (key === "startingForm") return accountStartingForm(account);
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
     },

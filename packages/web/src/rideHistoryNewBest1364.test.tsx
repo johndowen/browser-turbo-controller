@@ -7,6 +7,7 @@ import {
   memoryLibraryStore,
   memoryRideFileStore,
   type PowerAdvice,
+  powerBests,
   type RideBests,
   type RideSummary,
 } from "@turbo/core";
@@ -811,4 +812,34 @@ it("1962-S3 Fitness suggests the account's Workout, not the device's", async () 
   );
   expect(m.text()).toContain("Account Long Threshold");
   expect(m.text()).not.toContain("Device Long Threshold");
+});
+
+it("1981-S3 the Best power card's W/kg uses the account's weight, not the device's", async () => {
+  const device = await Library.open(memoryLibraryStore(), () => "id");
+  await device.setRiderWeight(70);
+  const days: FitnessDay[] = Array.from({ length: 20 }, (_, i) => ({
+    date: `2030-01-${String(i + 1).padStart(2, "0")}`,
+    load: 50,
+    fitness: 10,
+    fatigue: 10,
+    form: 0,
+  }));
+  const m = await mount(
+    <FitnessView
+      library={device}
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      refreshKey={0}
+      startingForm={null}
+      onStartRide={() => undefined}
+      accountDays={days}
+      signedIn
+      accountSettings={{ riderWeight: 62 }}
+      loadAccountBests={async () => ({
+        bests: powerBests([bestsOf("A", 20, [310, null, null, null])], null),
+        uncounted: 0,
+      })}
+    />,
+  );
+  expect(m.text()).toContain("5.00 W/kg");
+  expect(m.text()).not.toContain("4.43 W/kg");
 });

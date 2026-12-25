@@ -360,7 +360,9 @@ export function FitnessView({
         fillPending={fillPending}
         baseline={baseline}
         rides={rides}
-        weightKg={library.profileData.riderWeight}
+        weightKg={
+          riderSettings(library, accountSettings ?? {}).weightKg ?? undefined
+        }
         onOpenRide={openRide}
         advice={advice}
         onOpenWorkout={onOpenWorkout}

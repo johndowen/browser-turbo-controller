@@ -1,13 +1,17 @@
 import "fake-indexeddb/auto";
 import { QueryClient } from "@tanstack/react-query";
+import { persistQueryClientSubscribe } from "@tanstack/react-query-persist-client";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { expect, it, vi } from "vitest";
 import {
   ANSWER_MAX_AGE,
   answerPersister,
+  followingAnswerPersister,
   forgetAccountSettings,
+  openAnswerDb,
   persistedAnswers,
   restoreAnswers,
+  switchAnswerDb,
 } from "./accountCache.js";
 import * as settings from "./accountSettings.js";
 
@@ -60,7 +64,7 @@ it("1181-S2 a cached Calendar answer persisted 8 days ago is dropped", async () 
   vi.useRealTimers();
 });
 
-it("1181-S3 signing out removes the kept account copy so the device profile ftp is used", async () => {
+it("1181-S3 signing out removes the kept account copy and the device's FTP is not used", async () => {
   const name = db();
   const client = new QueryClient();
   client.setQueryData(["settings"], { ftp: 300 });
@@ -70,10 +74,35 @@ it("1181-S3 signing out removes the kept account copy so the device profile ftp 
   await restoreAnswers(fresh, name);
   const lib = await Library.open(memoryLibraryStore(), () => "id");
   await lib.setFtp(250);
+  const account = fresh.getQueryData(["settings"]) ?? {};
   expect(
-    settings.rideSettings(lib, fresh.getQueryData(["settings"]) ?? {}).ftp,
-  ).toBe(250);
+    settings.rideSettings(settings.libraryWithAccount(lib, account), account)
+      .ftp,
+  ).toBeNull();
   expect(await settings.cachedSettings(name)).toEqual({});
+});
+
+it("1981-S4 opening the answer database already in use keeps its saved settings", async () => {
+  const name = db();
+  const saved = new QueryClient();
+  saved.setQueryData(["settings"], { ftp: 276 });
+  await answerPersister(name).persistClient(persistedAnswers(saved));
+  const fetchSpy = vi.fn();
+  vi.stubGlobal("fetch", fetchSpy);
+  const client = new QueryClient();
+  client.setQueryData(["calendar"], { days: [] });
+  switchAnswerDb(name);
+  const stop = persistQueryClientSubscribe({
+    queryClient: client,
+    persister: followingAnswerPersister(),
+    buster: "",
+  });
+  await openAnswerDb(client, name);
+  stop();
+  vi.unstubAllGlobals();
+  expect(client.getQueryData(["settings"])).toEqual({ ftp: 276 });
+  expect(await settings.cachedSettings(name)).toEqual({ ftp: 276 });
+  expect(fetchSpy).not.toHaveBeenCalled();
 });
 
 it("1181-S4 after A signs out, B's sign-in never shows A's 300", async () => {
