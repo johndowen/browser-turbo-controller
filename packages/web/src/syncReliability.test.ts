@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
 import { startConnectionSync } from "./settingsSync.js";
-import { getSyncStatuses, plainError } from "./syncStatus.js";
+import { getSyncStatuses, plainError, syncNow } from "./syncStatus.js";
 
 const browser = () => {
   const data = new Map<string, string>();
@@ -245,7 +245,7 @@ describe("a second device whose sign-in is late", () => {
 
 describe("a server that fails or hangs on the first request", () => {
   it.each(["error", "hang"] as const)(
-    "retries later and the data arrives (%s)",
+    "Sync now brings the data after a failure (%s)",
     async (mode) => {
       const d = devices({
         load: async () => signedIn(),
@@ -254,7 +254,10 @@ describe("a server that fails or hangs on the first request", () => {
       await vi.advanceTimersByTimeAsync(1000);
       expect((await arrived(d)).rides).toEqual([]);
       expect(getSyncStatuses().settings.phase).not.toBe("synced");
-      await vi.advanceTimersByTimeAsync(60_000);
+      for (let i = 0; i < 3; i++) {
+        syncNow();
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
       expect(await arrived(d)).toEqual(everything);
       expect(getSyncStatuses().settings.phase).toBe("synced");
       expect(getSyncStatuses().rides.lastSyncedAt).not.toBeNull();
@@ -266,7 +269,9 @@ describe("a server that fails or hangs on the first request", () => {
     await vi.advanceTimersByTimeAsync(0);
     const s = getSyncStatuses();
     expect(s.settings.phase).toBe("failed");
-    expect(s.settings.error).toBe("The server had a problem (error 500).");
+    expect(s.settings.error).toBe(
+      "The server had a problem (error 500). Some changes are waiting to be sent. Use Sync now to try again.",
+    );
     expect(JSON.stringify(s)).not.toMatch(/tok|Remote/);
     expect(
       plainError(new TypeError("Failed to fetch https://x?t=secret")),

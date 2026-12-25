@@ -245,7 +245,6 @@ const settle = async () => {
 
 const intervalsWorld = async (answers: Response[] | (() => Response)) => {
   const puts: { key: string; value?: unknown }[] = [];
-  const waits: number[] = [];
   let answer: Response[] | (() => Response) = answers;
   const fetcher: typeof fetch = async (_u, init) => {
     if (init?.method === "PUT") {
@@ -272,7 +271,6 @@ const intervalsWorld = async (answers: Response[] | (() => Response)) => {
     load: async () => auth,
     fetcher,
     enabled: () => true,
-    wait: async (ms) => void waits.push(ms),
   });
   await settle();
   await sync.store.putProfile({
@@ -282,7 +280,6 @@ const intervalsWorld = async (answers: Response[] | (() => Response)) => {
   await settle();
   return {
     puts,
-    waits,
     save: async (intervals: { athleteId: string; apiKey: string }) => {
       await sync.store.putProfile({ ftp: 200, intervals });
       await settle();
@@ -299,7 +296,6 @@ describe("1903 connection saves", () => {
   it("1941-S1 a failed intervals save is sent once and shows at once", async () => {
     const w = await intervalsWorld(() => status(503));
     expect(w.puts.map((p) => p.key)).toEqual(["intervals"]);
-    expect(w.waits).toEqual([]);
     expect(getConnectionSaveFailure()?.message).toBe(
       "Could not save the connection.",
     );
@@ -332,7 +328,6 @@ describe("1903 connection saves", () => {
       status(400, JSON.stringify({ error: "Bad Setting." })),
     );
     expect(w.puts).toHaveLength(1);
-    expect(w.waits).toEqual([]);
     expect(getConnectionSaveFailure()?.message).toBe("Bad Setting.");
   });
 
