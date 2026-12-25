@@ -150,7 +150,7 @@ describe("restore", () => {
     expect(await backup({ library, rides })).toBe(text);
   });
 
-  it("restore keeps the profile in the store; Workouts stay out of the device store", async () => {
+  it("restore keeps neither the profile's values nor Workouts in the device store", async () => {
     const store = memoryLibraryStore();
     const library = await Library.open(store, () => "n");
     await restoreBackup(parse(await backup(await setup())), {
@@ -160,7 +160,7 @@ describe("restore", () => {
     const reopened = await Library.open(store, () => "n");
     expect(reopened.workouts).toEqual([]);
     expect(await store.listWorkouts()).toEqual([]);
-    expect(reopened.ftp).toBe(250);
+    expect(reopened.ftp).toBeNull();
   });
 
   const good = async () => await backup(await setup());
