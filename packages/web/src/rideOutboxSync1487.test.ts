@@ -8,9 +8,10 @@ import {
   simulatedTurbo,
 } from "@turbo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createAnswerClient } from "./accountAnswers.js";
 import type { AuthClient } from "./auth.js";
 import { startRidesSync } from "./ridesSync.js";
-import { getSyncStatuses } from "./syncStatus.js";
+import { getSyncStatuses, syncRidesNow } from "./syncStatus.js";
 
 const { retryWaitingRides } = await import("./ridesSync.js");
 
@@ -438,4 +439,92 @@ it("1952-S4 Try again sends a waiting deletion once more and clears it when it w
   await retryWaitingRides();
   expect(rig.deletes).toEqual(["bad", "bad", "bad"]);
   expect(await rig.device.outbox.load("rides.outbox")).toEqual([]);
+});
+
+const CAL2053 = ["calendar", "2026-12-01", "2026-12-31"];
+const WAIT2053 =
+  "Some changes are waiting to be sent. They are sent when you open or refresh the app, or press Try again.";
+const world2053 = async (opts: {
+  sinceStatus?: number;
+  deleteStatus?: number;
+}) => {
+  const empty: { rides: unknown[]; deleted: string[]; cursor: number } = {
+    rides: [],
+    deleted: [],
+    cursor: 1,
+  };
+  const answer = { since: empty };
+  const fetcher: typeof fetch = async (url, init) => {
+    const u = String(url);
+    if (init?.method === "DELETE")
+      return new Response("{}", { status: opts.deleteStatus ?? 200 });
+    if (u.includes("since="))
+      return opts.sinceStatus
+        ? new Response("{}", { status: opts.sinceStatus })
+        : new Response(JSON.stringify(answer.since));
+    if (u.includes("/api/fitness")) return new Response('{"days":[]}');
+    return new Response('{"rides":[]}');
+  };
+  const answers = createAnswerClient(async () => "tok", fetcher);
+  const sync = startRidesSync({
+    ...options1949(
+      memoryRideFileStore(),
+      memoryDeviceStore<RideUpload>(),
+      fetcher,
+    ),
+    answers,
+  });
+  return { answers, sync, answer, fetcher };
+};
+const setCal2053 = (answers: ReturnType<typeof createAnswerClient>) =>
+  answers.setQueryData(CAL2053, { rides: [], plans: [] });
+const other2053 = {
+  id: "other1",
+  startedAt: 1797750000000,
+  durationSeconds: 3600,
+  load: 50,
+  source: "recorded",
+  name: "Other device",
+  version: 1,
+};
+
+it("2053-S1 a sync that finds a new Ride on the account invalidates the Calendar and tells listeners once", async () => {
+  const { answers, sync, answer } = await world2053({});
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  setCal2053(answers);
+  let calls = 0;
+  sync.subscribe(() => calls++);
+  answer.since = { rides: [other2053], deleted: [], cursor: 2 };
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  expect(answers.getQueryState(CAL2053)?.isInvalidated).toBe(true);
+  expect(calls).toBe(1);
+});
+
+it("2053-S2 a sync that finds a deletion on the account invalidates the Calendar", async () => {
+  const { answers, answer } = await world2053({});
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  setCal2053(answers);
+  answer.since = { rides: [], deleted: ["other1"], cursor: 2 };
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  expect(answers.getQueryState(CAL2053)?.isInvalidated).toBe(true);
+});
+
+it("2053-S3 a failing changes feed answers failed with the reason and the waiting words", async () => {
+  await world2053({ sinceStatus: 500 });
+  expect(await syncRidesNow()).toEqual({
+    ok: false,
+    reason: "The server had a problem (error 500).",
+  });
+  expect(getSyncStatuses().rides.phase).toBe("failed");
+  expect(getSyncStatuses().rides.error).toBe(
+    `The server had a problem (error 500). ${WAIT2053}`,
+  );
+});
+
+it("2053-S4 a deletion the account refuses keeps the sync from saying Synced", async () => {
+  const { sync } = await world2053({ deleteStatus: 500 });
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  await sync.delete("r1");
+  expect(await syncRidesNow()).toEqual({ ok: false, reason: WAIT2053 });
+  expect(getSyncStatuses().rides.phase).toBe("failed");
 });
