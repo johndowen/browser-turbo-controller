@@ -8,24 +8,30 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { refreshAnswers } from "./accountAnswers.js";
 import { useAccountFitness } from "./accountFitness.js";
 import {
   NEEDS_CONNECTION,
   SETTING_NOT_SAVED,
   SETTINGS_KEY,
-  saveSettingsTogether,
   useAccountSettings,
   useSaveSetting,
 } from "./accountSettings.js";
 import { accountEnabled, loadAuth } from "./auth.js";
+import {
+  useSettingsSaverState,
+  useSharedSettingsSaver,
+} from "./SettingsSaverProvider.js";
 import { SettingsScreen } from "./SettingsScreen.js";
-import { type SettingsSaverView, settingsSaver } from "./settingsSaver.js";
 import {
   getConnectionSaveFailure,
   subscribeConnectionSaveFailure,
 } from "./settingsSync.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
+
+export {
+  SettingsSaveFailure,
+  SettingsSaverProvider,
+} from "./SettingsSaverProvider.js";
 
 export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   const [token, setToken] = useState<(() => Promise<string | null>) | null>(
@@ -65,30 +71,11 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
   }, [syncedAt, client]);
   const tokenRef = useRef(token);
   tokenRef.current = token;
-  const [view, setView] = useState<SettingsSaverView>({
-    saving: false,
-    failure: null,
-    unsaved: [],
-  });
-  const saverRef = useRef<ReturnType<typeof settingsSaver> | null>(null);
-  if (saverRef.current === null)
-    saverRef.current = settingsSaver(
-      async (changes) => {
-        const t = await tokenRef.current?.();
-        if (!t) throw new Error("Sign in required.");
-        return saveSettingsTogether(fetch, t, changes);
-      },
-      (next, saved) => {
-        setView(next);
-        if (saved === null) return;
-        client.setQueryData<SettingValues>(SETTINGS_KEY, (old) => ({
-          ...old,
-          ...saved,
-        }));
-        if ("startingForm" in saved) refreshAnswers(client);
-      },
-    );
-  const saver = saverRef.current;
+  const shared = useSharedSettingsSaver();
+  const own = useSettingsSaverState(
+    () => tokenRef.current?.() ?? Promise.resolve(null),
+  );
+  const { view, saver } = shared ?? own;
   const values = useMemo(() => {
     if (accountValues === undefined) return undefined;
     const laid: SettingValues = { ...accountValues };

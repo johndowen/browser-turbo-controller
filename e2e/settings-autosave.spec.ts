@@ -66,3 +66,36 @@ test("a half-typed Weight does not replace the saved Weight after a reload", asy
     "77",
   );
 });
+
+test("2036-S3 a Settings change that fails after leaving Settings shows on Calendar and comes back marked Not saved", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  const held: (() => void)[] = [];
+  await page.route("**/api/records-settings", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await new Promise<void>((resolve) => held.push(resolve));
+    return route.fulfill({ status: 503, body: "{}" });
+  });
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  const ftp = page.getByRole("spinbutton", { name: "FTP" });
+  await ftp.fill("290");
+  await ftp.press("Enter");
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  for (const release of held) release();
+  await expect(
+    page.getByText(
+      "A Settings change was not saved: Could not save the setting.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(1);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("spinbutton", { name: "FTP" })).toHaveValue(
+    "290",
+  );
+  await expect(
+    page.getByRole("form", { name: "Rider profile" }).getByText("Not saved"),
+  ).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(1);
+});

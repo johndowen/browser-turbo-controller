@@ -4,7 +4,11 @@ import { Library, memoryLibraryStore } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { AccountSettings } from "./AccountSettings.js";
+import {
+  AccountSettings,
+  SettingsSaveFailure,
+  SettingsSaverProvider,
+} from "./AccountSettings.js";
 import type { AuthClient } from "./auth.js";
 import { setSyncStatus } from "./syncStatus.js";
 
@@ -84,6 +88,12 @@ class FakeNode {
       if (f) return f;
     }
     return null;
+  }
+  findAll(pred: (n: FakeNode) => boolean): FakeNode[] {
+    return [
+      ...(pred(this) ? [this] : []),
+      ...this.childNodes.flatMap((c) => c.findAll(pred)),
+    ];
   }
 }
 
@@ -385,4 +395,145 @@ it("2014-S2 a failed FTP keeps its edit time when Weight is sent after it", asyn
       ],
     },
   ]);
+});
+
+const signedIn: AuthClient = {
+  user: () => ({ id: "u", name: null, email: "a@b.c" }),
+  signInWithGoogle: async () => {},
+  sendEmailCode: async () => {},
+  verifyEmailCode: async () => {},
+  signOut: async () => {},
+  token: async () => "tok",
+};
+
+const failedWhileAway = async (firstPutFails: boolean) => {
+  installDom();
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const client = new QueryClient();
+  const host = new FakeNode("div");
+  if (!isElement(host)) throw new Error("host is not an element");
+  const root = createRoot(host);
+  setSyncStatus("settings", { phase: "synced", lastSyncedAt: 1 });
+  const puts: unknown[] = [];
+  let release: (r: Response) => void = () => {};
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === "PUT") {
+      puts.push(JSON.parse(String(init.body)));
+      if (puts.length === 1 && !firstPutFails)
+        return new Promise<Response>((r) => {
+          release = r;
+        });
+      return puts.length === 1
+        ? new Response("{}", { status: 503 })
+        : new Response(
+            JSON.stringify({
+              settings: [{ key: "ftp", value: 290, at: 1000 }],
+            }),
+            { status: 200 },
+          );
+    }
+    return new Response(
+      JSON.stringify({ settings: [{ key: "ftp", value: 287, at: 1 }] }),
+    );
+  };
+  const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+  const screen = (
+    <AccountSettings
+      library={library}
+      commands={null}
+      onChange={() => {}}
+      onBack={() => {}}
+      onRunSetup={() => {}}
+      onDataChanged={() => {}}
+      loadAccount={async () => signedIn}
+    />
+  );
+  const show = async (child: React.ReactNode) =>
+    act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <SettingsSaverProvider token={async () => "tok"}>
+            {child}
+          </SettingsSaverProvider>
+        </QueryClientProvider>,
+      );
+    });
+  await show(screen);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(inputValues(host)).toContain("287");
+  });
+  const box = host.find(
+    (n) =>
+      n.nodeName === "input" &&
+      String(Reflect.get(n, "value") ?? n.attrs.value) === "287",
+  );
+  await act(async () => {
+    const onChange = reactProps(box ?? host)?.onChange;
+    if (typeof onChange === "function") onChange({ target: { value: "290" } });
+  });
+  const again = host.find(
+    (n) =>
+      n.nodeName === "input" &&
+      String(Reflect.get(n, "value") ?? n.attrs.value) === "290",
+  );
+  await act(async () => {
+    const onBlur = reactProps(again ?? host)?.onBlur;
+    if (typeof onBlur === "function") onBlur({});
+  });
+  await act(async () => {});
+  return {
+    host,
+    puts,
+    show,
+    screen,
+    now,
+    release: (r: Response) => release(r),
+  };
+};
+
+it("2036-S1 a failure after leaving Settings shows on the screen with one Try again", async () => {
+  const t = await failedWhileAway(false);
+  await t.show(<SettingsSaveFailure />);
+  await act(async () => {
+    t.release(new Response("{}", { status: 503 }));
+  });
+  await act(async () => {});
+  const alerts = t.host.findAll(
+    (n) => n.nodeName === "p" && n.attrs.role === "alert",
+  );
+  expect(alerts.map((n) => n.textContent)).toEqual([
+    "A Settings change was not saved: Could not save the setting.",
+  ]);
+  const buttons = t.host.findAll(
+    (n) => n.nodeName === "button" && n.textContent === "Try again",
+  );
+  expect(buttons).toHaveLength(1);
+  await act(async () => {
+    const onClick = reactProps(buttons[0] ?? t.host)?.onClick;
+    if (typeof onClick === "function") onClick({});
+  });
+  await act(async () => {});
+  t.now.mockRestore();
+  expect(t.puts).toEqual([
+    { settings: [{ key: "ftp", value: 290, at: 1000 }] },
+    { settings: [{ key: "ftp", value: 290, at: 1000 }] },
+  ]);
+  expect(
+    t.host.findAll((n) => n.nodeName === "p" && n.attrs.role === "alert"),
+  ).toHaveLength(0);
+});
+
+it("2036-S2 coming back to Settings shows the typed value marked Not saved", async () => {
+  const t = await failedWhileAway(true);
+  await act(async () => {});
+  await t.show(<SettingsSaveFailure />);
+  await t.show(t.screen);
+  await act(async () => {});
+  t.now.mockRestore();
+  expect(inputValues(t.host)).toContain("290");
+  expect(inputValues(t.host)).not.toContain("287");
+  expect(
+    t.host.findAll((n) => n.nodeName === "p" && n.textContent === "Not saved"),
+  ).toHaveLength(1);
 });
