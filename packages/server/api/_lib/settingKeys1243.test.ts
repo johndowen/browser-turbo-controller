@@ -26,3 +26,10 @@ test("1855-S2 the server accepts rideDebrief and does not treat it as secret", (
   assert.ok(SETTING_KEYS.some((s) => s === "rideDebrief"));
   assert.ok(!SECRET_KEYS.some((s) => s === "rideDebrief"));
 });
+
+test("2027-S1 the server accepts coach and genre and neither is secret", () => {
+  for (const k of ["coach", "genre"]) {
+    assert.ok(SETTING_KEYS.some((s) => s === k));
+    assert.ok(!SECRET_KEYS.includes(k));
+  }
+});

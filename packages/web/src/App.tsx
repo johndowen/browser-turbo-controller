@@ -161,6 +161,14 @@ export function App() {
   const [storedLibrary, setLibrary] = useState<Library | null>(null);
   const [who, setWho] = useState<string | null>(null);
   const cachedAccountSettings = useCachedSettings();
+  const saveChoice = useSaveSetting(
+    who === null
+      ? null
+      : async () => {
+          const auth = await loadAuth();
+          return auth.token();
+        },
+  );
   const accountValues = useAccountSettings(
     who === null
       ? null
@@ -725,6 +733,8 @@ export function App() {
           <RideScreen
             source={riding}
             {...rideSettings(library, cachedAccountSettings)}
+            account={cachedAccountSettings}
+            onChoice={(c) => saveChoice.mutate(c)}
             rideFiles={screenRides ?? rideFiles}
             devices={devices}
             onOpenDevices={() => setDetour(openDevices)}

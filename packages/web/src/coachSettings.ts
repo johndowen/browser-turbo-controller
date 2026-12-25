@@ -85,3 +85,8 @@ export function coachKey(
       return null;
   }
 }
+
+export function coachSettingsFrom(value: unknown): CoachSettings {
+  const raw = JSON.stringify(value ?? null);
+  return readCoach({ getItem: () => raw, setItem: () => undefined });
+}
