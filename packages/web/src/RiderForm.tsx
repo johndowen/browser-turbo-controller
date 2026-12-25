@@ -105,17 +105,18 @@ export function RiderForm({
   const [committed, setCommitted] = useState(() =>
     savedEntry(library, account),
   );
-  const [baseline, setBaseline] = useState(() => savedEntry(library, account));
   const together = account?.onSaveAll !== undefined;
   if (seen !== heldValues) {
     setSeen(heldValues);
     const fresh = savedEntry(library, account);
-    setBaseline(fresh);
     if (!together) setEntry(fresh);
     else {
-      const merge = (current: Required<RiderEntry>) => {
+      const merge = (
+        current: Required<RiderEntry>,
+        untouched: Required<RiderEntry>,
+      ) => {
         const pick = (f: RiderField) =>
-          current[f] === baseline[f] ? fresh[f] : current[f];
+          current[f] === untouched[f] ? fresh[f] : current[f];
         return {
           ftp: pick("ftp"),
           wPrime: pick("wPrime"),
@@ -128,8 +129,8 @@ export function RiderForm({
           startingAsOf: pick("startingAsOf"),
         };
       };
-      setEntry(merge(entry));
-      setCommitted(merge(committed));
+      setEntry(merge(entry, committed));
+      setCommitted(merge(committed, committed));
     }
   }
   const [errors, setErrors] = useState<readonly RiderError[]>([]);
@@ -198,9 +199,8 @@ export function RiderForm({
             ? { fitness, fatigue, asOf: send.startingAsOf }
             : null;
         if (together && account.onSaveAll) {
-          const retry = account.saveFailure ? (account.unsaved ?? []) : [];
-          const differs = (fields: readonly RiderField[], key: SettingKey) =>
-            fields.some((f) => send[f] !== committed[f]) || retry.includes(key);
+          const differs = (fields: readonly RiderField[], _key: SettingKey) =>
+            fields.some((f) => send[f] !== committed[f]);
           const changes: SettingSave[] = [];
           if (differs(["ftp"], "ftp") && sent.ftp !== null)
             changes.push({ key: "ftp", value: sent.ftp });
