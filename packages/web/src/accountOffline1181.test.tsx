@@ -1,8 +1,12 @@
 import "fake-indexeddb/auto";
 import { QueryClient } from "@tanstack/react-query";
-import { persistQueryClientSubscribe } from "@tanstack/react-query-persist-client";
+import {
+  persistQueryClientSave,
+  persistQueryClientSubscribe,
+} from "@tanstack/react-query-persist-client";
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { expect, it, vi } from "vitest";
+import { createAnswerClient } from "./accountAnswers.js";
 import {
   ANSWER_MAX_AGE,
   answerPersister,
@@ -117,4 +121,57 @@ it("1181-S4 after A signs out, B's sign-in never shows A's 300", async () => {
   expect(next.getQueryData(["settings"])).toBeUndefined();
   next.setQueryData(["settings"], { ftp: 220 });
   expect(next.getQueryData(["settings"])).toEqual({ ftp: 220 });
+});
+
+const failedStart = async (name: string) => {
+  const client = createAnswerClient(async () => "tok");
+  await openAnswerDb(client, name);
+  await client
+    .fetchQuery({
+      queryKey: ["settings"],
+      staleTime: 0,
+      retry: false,
+      queryFn: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    })
+    .catch(() => undefined);
+  await persistQueryClientSave({
+    queryClient: client,
+    persister: followingAnswerPersister(),
+    buster: "",
+  });
+  return client;
+};
+
+const seeded = async () => {
+  const name = db();
+  const saved = new QueryClient();
+  saved.setQueryData(["settings"], { ftp: 276, riderWeight: 68 });
+  await answerPersister(name).persistClient(persistedAnswers(saved));
+  return name;
+};
+
+it("2034-S1 a failed settings refresh keeps the saved profile values", async () => {
+  const name = await seeded();
+  await failedStart(name);
+  expect(await settings.cachedSettings(name)).toEqual({
+    ftp: 276,
+    riderWeight: 68,
+  });
+});
+
+it("2034-S2 three failed starts in a row still start a Ride with the saved values", async () => {
+  const name = await seeded();
+  for (let i = 0; i < 3; i++) await failedStart(name);
+  const client = createAnswerClient(async () => "tok");
+  await openAnswerDb(client, name);
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  const account = client.getQueryData(["settings"]) ?? {};
+  const ride = settings.rideSettings(
+    settings.libraryWithAccount(lib, account),
+    account,
+  );
+  expect(ride.ftp).toBe(276);
+  expect(ride.riderWeight).toBe(68);
 });
