@@ -321,8 +321,6 @@ const openRiderForm = async (
   const account = (extra: Partial<AccountRider> = {}): AccountRider => ({
     values: { ftp: 250 },
     saveNote: null,
-    onSave: (key, value) =>
-      void calls.push({ kind: "onSave", changes: [{ key, value }] }),
     onSaveAll: (changes) => void calls.push({ kind: "onSaveAll", changes }),
     ...extra,
   });
@@ -346,7 +344,7 @@ const openRiderForm = async (
       propsOf(n)[name]?.(e);
     });
   };
-  return { calls, account, render, input, fire, host, store };
+  return { calls, account, render, input, fire, host, store, root, library };
 };
 
 it("1933-S1 FTP typed in two steps is saved once, when the box is left", async () => {
@@ -570,4 +568,30 @@ it("2014-S3 a newer account value shows after FTP was saved", async () => {
   await f.fire(f.input("FTP"), "onBlur", {});
   await f.render(f.account({ values: { ftp: 300 } }));
   expect(propValue(f.input("FTP"))).toBe("300");
+});
+
+it("2015-S1 with no account FTP is applied once, when Enter is pressed", async () => {
+  const f = await openRiderForm();
+  let changes = 0;
+  await act(async () => {
+    f.root.render(
+      <RiderForm library={f.library} onChange={() => (changes += 1)} />,
+    );
+  });
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "26" } });
+  await f.fire(f.input("FTP"), "onChange", { target: { value: "260" } });
+  expect(changes).toBe(0);
+  expect(savedMarks(f)).toHaveLength(0);
+  await f.fire(f.input("FTP"), "onKeyDown", { key: "Enter" });
+  expect(changes).toBe(1);
+  expect(savedMarks(f)).toHaveLength(1);
+});
+
+it("2015-S2 the Profile form has one save path, onSaveAll", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (n: string) => readFileSync(new URL(n, import.meta.url), "utf8");
+  const form = read("./RiderForm.tsx");
+  for (const word of ["together", "onSave(", "onSave:"])
+    expect(form.includes(word)).toBe(false);
+  expect(read("./AccountSettings.tsx").includes("onSave:")).toBe(false);
 });

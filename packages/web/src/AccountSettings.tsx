@@ -132,7 +132,6 @@ export function AccountSettings(props: ComponentProps<typeof SettingsScreen>) {
           view.failure === null
             ? (saveFailure ?? connectionFailure)
             : { message: view.failure, retry: saver.retry },
-        onSave: (key, value) => saver.save([{ key, value }], Date.now()),
         onSaveAll: (changes) => saver.save(changes, Date.now()),
         onSaveAsync: async (key, value) => {
           try {
