@@ -61,8 +61,9 @@ it("1488-S3 a failing delete does not stop a waiting Ride reaching the account",
     return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
   };
   const device = memoryDeviceStore<RideUpload>();
+  const store = memoryRideFileStore();
   const sync = startRidesSync({
-    store: memoryRideFileStore(),
+    store,
     device,
     load: async () => auth,
     fetcher,
@@ -96,7 +97,16 @@ it("1488-S3 a failing delete does not stop a waiting Ride reaching the account",
   expect((await device.outbox.load("rides.sendQueue")).length).toBe(1);
   const before = puts.length;
   putStatus = 200;
-  sync.trigger(true);
+  startRidesSync({
+    store,
+    device,
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
   await settle();
   expect(puts.slice(before)).toContain("new");
   expect(await device.outbox.load("rides.sendQueue")).toEqual([]);

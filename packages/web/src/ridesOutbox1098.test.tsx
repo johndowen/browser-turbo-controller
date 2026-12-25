@@ -204,6 +204,7 @@ it("1787-S1 a Ride finished online is saved once and the Rides store keeps no co
 it("1787-S2 a Ride finished offline waits in the queue and is saved once later", async () => {
   const api = recordsApi();
   api.setOffline(true);
+  vi.stubGlobal("navigator", { onLine: false });
   const { device, sync } = instance(api, memoryRideFileStore());
   await settle();
   finish(sync.rides, "live", 1_700_000_000_000);
@@ -211,6 +212,7 @@ it("1787-S2 a Ride finished offline waits in the queue and is saved once later",
   expect(
     (await device.outbox.load("rides.sendQueue")).map((e) => e.id),
   ).toEqual(["live"]);
+  vi.stubGlobal("navigator", { onLine: true });
   api.setOffline(false);
   sync.trigger(true);
   await settle();

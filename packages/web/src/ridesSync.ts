@@ -205,6 +205,7 @@ export function startRidesSync(
     if (!current) throw new Error("Rides sync has no records client");
     return current;
   };
+  const failedUploads = new Set<string>();
   let accountChanged = false;
   let changedWhole = false;
   let changedFrom: string | null = null;
@@ -227,7 +228,16 @@ export function startRidesSync(
         return got;
       });
     },
-    upload: (ride) => active().upload(ride),
+    upload: async (ride) => {
+      if (typeof navigator !== "undefined" && navigator.onLine === false)
+        throw new Error("The browser is offline");
+      if (failedUploads.has(ride.id))
+        throw new Error("This Ride's upload already failed in this open");
+      failedUploads.add(ride.id);
+      const answer = await active().upload(ride);
+      if (answer !== null) failedUploads.delete(ride.id);
+      return answer;
+    },
     remove: (id) => active().remove(id),
   };
   const outbox = createRideOutbox({
