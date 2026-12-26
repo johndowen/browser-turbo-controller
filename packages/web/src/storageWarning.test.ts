@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   STORAGE_WARNING_MESSAGE,
@@ -162,4 +164,110 @@ it("1950-S3 the storage warning says when the waiting Rides are sent", async () 
   ).toBe(
     "Rides waiting to upload are kept only on this browser until they upload. They are sent when you open or refresh the app, or press Try again.",
   );
+});
+
+const notice = await import("./StorageNotice.js").catch(() => undefined);
+const makeChecker: NonNullable<typeof notice>["storageNoticeChecker"] = (w) =>
+  notice
+    ? notice.storageNoticeChecker(w)
+    : { check: async () => {}, stop: () => {} };
+const NoticeView = (p: { text: string; onDismiss: () => void }) =>
+  notice ? notice.StorageNotice(p) : createElement("span");
+
+const holdBack = () => {
+  let answer: (v: boolean) => void = () => undefined;
+  const held = new Promise<boolean>((resolve) => {
+    answer = resolve;
+  });
+  return {
+    answer,
+    storage: {
+      persisted: () => held,
+      persist: async () => false,
+      estimate: async () => ({ quota: 1e12 }),
+    },
+  };
+};
+
+const checkerOf = (
+  waiting: { now: string[] },
+  storage: NonNullable<StorageWarningEnv["storage"]>,
+  mem: StorageWarningEnv["memory"],
+) => {
+  const calls: (string | null)[] = [];
+  const checker = makeChecker({
+    readWaiting: async () => waiting.now,
+    storage,
+    memory: mem,
+    show: (t) => void calls.push(t),
+  });
+  return { calls, checker };
+};
+
+describe("2082-S2 a newer check ends an older one", () => {
+  it("2082-S2 a late storage answer after the Rides are gone shows nothing but the clear", async () => {
+    expect(notice?.storageNoticeChecker).toBeTypeOf("function");
+    const waiting = { now: ["r1"] };
+    const held = holdBack();
+    const { calls, checker } = checkerOf(waiting, held.storage, memory());
+    const first = checker.check();
+    waiting.now = [];
+    await checker.check();
+    held.answer(false);
+    await first;
+    expect(calls).toEqual([null]);
+  });
+});
+
+describe("2082-S3 the message shows once", () => {
+  it("2082-S3 two checks with a refusing browser show the message once and remember the Ride", async () => {
+    expect(notice?.storageNoticeChecker).toBeTypeOf("function");
+    const mem = memory();
+    const { calls, checker } = checkerOf({ now: ["r1"] }, refused, mem);
+    await checker.check();
+    await checker.check();
+    expect(calls).toEqual([STORAGE_WARNING_MESSAGE]);
+    expect(mem.getItem("turbo.storageWarningShown")).toBe('["r1"]');
+  });
+});
+
+describe("2082-S4 the Rides are read again after the storage answer", () => {
+  it("2082-S4 Rides gone during the answer clear the message and a stopped checker shows nothing", async () => {
+    expect(notice?.storageNoticeChecker).toBeTypeOf("function");
+    const waiting = { now: ["r1"] };
+    const held = holdBack();
+    const one = checkerOf(waiting, held.storage, memory());
+    const run = one.checker.check();
+    waiting.now = [];
+    held.answer(false);
+    await run;
+    expect(one.calls).toEqual([null]);
+    const heldTwo = holdBack();
+    const two = checkerOf({ now: ["r2"] }, heldTwo.storage, memory());
+    const runTwo = two.checker.check();
+    two.checker.stop();
+    heldTwo.answer(false);
+    await runTwo;
+    expect(two.calls).toEqual([]);
+  });
+});
+
+describe("2082-S5 the storage notice floats", () => {
+  it("2082-S5 renders one status section with Dismiss and floats without catching the pointer", () => {
+    expect(notice?.StorageNotice).toBeTypeOf("function");
+    const html = renderToStaticMarkup(
+      createElement(NoticeView, {
+        text: STORAGE_WARNING_MESSAGE,
+        onDismiss: () => undefined,
+      }),
+    );
+    expect(html).toBe(
+      `<section role="status" class="storage-notice"><span>${STORAGE_WARNING_MESSAGE}</span><button type="button" class="btn btn--compact">Dismiss</button></section>`,
+    );
+    const css = readFileSync(join(__dirname, "tokens.css"), "utf8");
+    const rule = css.slice(css.indexOf(".storage-notice {"));
+    const body = rule.slice(0, rule.indexOf("}"));
+    expect(body).toContain("position: fixed;");
+    expect(body).toContain("pointer-events: none;");
+  });
 });
