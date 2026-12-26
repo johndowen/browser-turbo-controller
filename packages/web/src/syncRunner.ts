@@ -56,6 +56,8 @@ export function runner<S>(
     server: (token: string, fetcher: typeof fetch) => S;
     snapshot?: () => Promise<string>;
     busy?: () => Promise<void>;
+    reason?: () => string | null;
+    waiting?: () => boolean;
   },
 ) {
   const load = options.load ?? loadAuth;
@@ -181,7 +183,8 @@ export function runner<S>(
         });
         return { kind: "saved", value: true };
       }
-      lastReason = lastFailure ? plainError(lastFailure) : null;
+      lastReason =
+        parts.reason?.() ?? (lastFailure ? plainError(lastFailure) : null);
       setSyncStatus(parts.kind, {
         phase: "failed",
         error:
@@ -244,7 +247,11 @@ export function runner<S>(
     const id = userId;
     const result = await once(signedIn, id);
     if (result.kind === "saved") return { ok: true };
-    const reason = `${lastReason ? `${lastReason} ` : ""}Some changes are waiting to be sent. ${parts.kind === "rides" ? WAITING_SENT_WORDS : "Use Sync now to try again."}`;
+    const waitingWords = `Some changes are waiting to be sent. ${parts.kind === "rides" ? WAITING_SENT_WORDS : "Use Sync now to try again."}`;
+    const reason =
+      lastReason !== null && parts.waiting?.() === false
+        ? lastReason
+        : `${lastReason ? `${lastReason} ` : ""}${waitingWords}`;
     setSyncStatus(parts.kind, { phase: "failed", error: reason });
     return { ok: false, reason: lastReason ?? reason };
   };

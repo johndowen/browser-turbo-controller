@@ -35,7 +35,7 @@ import { runner, WAITING_SENT_WORDS } from "./syncRunner.js";
 
 export { WAITING_SENT_WORDS };
 
-import { type SyncOutcome, syncRidesNow } from "./syncStatus.js";
+import { plainError, type SyncOutcome, syncRidesNow } from "./syncStatus.js";
 
 const ENDPOINT = "/api/records-rides";
 
@@ -220,6 +220,8 @@ export function startRidesSync(
   let accountChanged = false;
   let feedSeen = 0;
   let feedFailed = false;
+  let feedError: unknown = null;
+  let anyWaiting = false;
   let changedWhole = false;
   let changedFrom: string | null = null;
   const client: RecordsRideClient = {
@@ -245,6 +247,7 @@ export function startRidesSync(
         },
         (error: unknown) => {
           feedFailed = true;
+          feedError = error;
           throw error;
         },
       );
@@ -403,11 +406,13 @@ export function startRidesSync(
         queuedOnce = true;
       }
       feedFailed = false;
+      feedError = null;
       const waiting = await outbox.drain();
       await rides.sync();
       await notifyHeld();
       const unsent = await device.outbox.load("rides.outbox");
-      return waiting === 0 && unsent.length === 0 && !feedFailed;
+      anyWaiting = waiting > 0 || unsent.length > 0;
+      return !anyWaiting && !feedFailed;
     } catch {
       return false;
     }
@@ -415,6 +420,11 @@ export function startRidesSync(
   const trigger = runner<RecordsRideClient>(options, {
     busy: () => Promise.all([...inflight]).then(() => undefined),
     kind: "rides",
+    reason: () =>
+      feedFailed
+        ? `Rides from your other devices could not be read: ${plainError(feedError)}`
+        : null,
+    waiting: () => anyWaiting,
     sync: {
       sync: async (userId, server) => {
         const owner = options.account?.() ?? null;
