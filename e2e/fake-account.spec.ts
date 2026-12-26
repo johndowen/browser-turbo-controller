@@ -325,3 +325,93 @@ test("2100-S4 the fake account answers a stored Ride's lines and analysis", asyn
   const all = send(store, "GET", "/api/records-rides?since=0");
   expect(JSON.stringify(all)).not.toContain('"lines"');
 });
+
+const NOT_SAVED =
+  "Your ride isn't saved to your account yet. It's safe on this device.";
+
+const finishSimulated = async (page: import("@playwright/test").Page) => {
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Workouts" }).first().click();
+  await saveWorkout(page, "Held ride", "-10m 60%");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await page.clock.runFor(30_000);
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
+};
+
+for (const how of ["500", "abort"] as const) {
+  test(`2104-S3 a save that fails (${how}) says it isn't saved, and Try again leaves one Ride`, async ({
+    page,
+  }) => {
+    const store = await fakeAccount(page);
+    let first = true;
+    await page.route("**/api/records-rides", async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      if (!first) return route.fallback();
+      first = false;
+      if (how === "500") return route.fulfill({ status: 500, body: "{}" });
+      send(
+        store,
+        "PUT",
+        new URL(route.request().url()).pathname,
+        JSON.parse(route.request().postData() ?? "{}"),
+      );
+      return route.abort();
+    });
+    await finishSimulated(page);
+    await expect(page.getByText(NOT_SAVED)).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page).toHaveURL(/\/calendar$/);
+    await expect(page.getByText("Just finished")).toBeVisible();
+    const rides = send(store, "GET", "/api/records-rides");
+    expect(rides).toMatchObject({ json: { rides: [{}] } });
+  });
+}
+
+test("2104-S4 no answer in 15 seconds says it isn't saved and Go to Calendar opens the Calendar", async ({
+  page,
+}) => {
+  await fakeAccount(page);
+  await page.route("**/api/records-rides", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await new Promise(() => undefined);
+  });
+  await finishSimulated(page);
+  await expect(page.getByText("Saving your ride…")).toBeVisible();
+  await page.clock.fastForward("00:16");
+  await expect(page.getByText(NOT_SAVED)).toBeVisible();
+  await page.getByRole("button", { name: "Go to Calendar" }).click();
+  await expect(page.getByText("Just finished")).toBeVisible();
+});
+
+test("2104-S4 a Calendar that can't load says Ride saved, and Try again opens it", async ({
+  page,
+}) => {
+  await fakeAccount(page);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  let down = true;
+  await page.route("**/api/calendar**", async (route) => {
+    if (!down) return route.fallback();
+    await held;
+    return route.fulfill({ status: 503, body: "{}" });
+  });
+  await finishSimulated(page);
+  await page.clock.fastForward("00:01");
+  release();
+  await expect(
+    page.getByText("Ride saved. The Calendar can't load right now."),
+  ).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Just finished")).toBeVisible();
+});

@@ -60,6 +60,7 @@
     {
       "click": "Finish and save"
     },
+    { "click": "Go to Calendar" },
     {
       "click": "List"
     },

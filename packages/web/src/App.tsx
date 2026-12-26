@@ -400,6 +400,7 @@ export function App() {
     setDetour({ workout: source, onDevices: false });
   const sync = useRef<SettingsSyncController | null>(null);
   const rideSync = useRef<ReturnType<typeof startRidesSync> | null>(null);
+  const triedSaves = useRef<Set<string>>(new Set());
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
@@ -782,12 +783,15 @@ export function App() {
                 setRiding(null);
                 setScreen("settings");
               }}
-              onSave={(rideId) => {
+              onSave={(rideId, mode = "send") => {
                 const sync = rideSync.current;
                 if (!sync) return Promise.resolve("not-saved");
+                const tried = triedSaves.current;
+                const again = tried.has(rideId);
+                tried.add(rideId);
                 return saveFinishedRide(
                   {
-                    sent: (id) => sync.sent(id),
+                    sent: (id) => (again ? sync.resend(id) : sync.sent(id)),
                     loadList: async () => {
                       const t = await appToken();
                       if (!t) throw new Error("Sign in required.");
@@ -806,6 +810,7 @@ export function App() {
                     ),
                   },
                   rideId,
+                  mode,
                 );
               }}
               onFinished={(rideId) => {

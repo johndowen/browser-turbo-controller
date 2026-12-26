@@ -91,6 +91,16 @@ for (const condition of [
     await page
       .getByRole("button", { name: "Finish and save", exact: true })
       .click();
+    if (condition === "the sign-in service blocked") {
+      await expect(page.getByText("Just finished")).toBeVisible();
+      return;
+    }
+    await expect(
+      page.getByText(
+        "Your ride isn't saved to your account yet. It's safe on this device.",
+      ),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Go to Calendar" }).click();
     await expect(page.getByText("Just finished")).toBeVisible();
   });
 }
