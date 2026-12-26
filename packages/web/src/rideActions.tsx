@@ -19,7 +19,7 @@ export type UploadState = { text: string; failed: boolean } | "busy";
 
 export type RideAction =
   | {
-      key: "open" | "download" | "upload" | "delete" | "retry";
+      key: "open" | "rideToday" | "download" | "upload" | "delete" | "retry";
       kind: "button";
       label: string;
       apart?: boolean;
@@ -44,11 +44,20 @@ export function rideActionsFor(
     startUpload: () => void;
     remove?: () => void;
     retry?: () => void;
+    rideToday?: { run: () => void; busy: boolean; failed: boolean };
   },
 ): { actions: RideAction[]; message: RideActionMessage | null } {
   const actions: RideAction[] = [
     { key: "open", kind: "button", label: "Open", run: state.open },
   ];
+  if (state.rideToday && !isOutdoorRideId(ride.id) && !ride.outdoor)
+    actions.push({
+      key: "rideToday",
+      kind: "button",
+      label: "Ride today",
+      disabled: state.rideToday.busy,
+      run: state.rideToday.run,
+    });
   if (!isOutdoorRideId(ride.id)) {
     actions.push({
       key: "download",
@@ -91,9 +100,18 @@ export function rideActionsFor(
       label: "Delete…",
       run: state.remove,
     });
-  const message = state.upload && state.upload !== "busy" ? state.upload : null;
+  const todayMessage =
+    state.rideToday?.failed === true
+      ? { text: TODAY_FAILED, failed: true }
+      : null;
+  const message =
+    todayMessage ??
+    (state.upload && state.upload !== "busy" ? state.upload : null);
   return { actions, message };
 }
+
+const TODAY_FAILED =
+  "This Ride could not be fetched. Choose Ride today to try again.";
 
 const FETCH_FAILED =
   "This Ride could not be fetched. Try again when you are online.";
@@ -103,7 +121,39 @@ export function useRideActions(
   library: Library,
   onError: (message: string) => void,
   fetchRide?: (id: string) => Promise<string[] | null>,
+  today?: {
+    onRide: (plan: { name: string; text: string }) => void;
+    inAccount: (id: string) => boolean;
+  },
 ) {
+  const [todayState, setTodayState] = useState<
+    Record<string, "busy" | "failed">
+  >({});
+  const rideToday = async (ride: RideSummary) => {
+    if (!today) return;
+    setTodayState((t) => ({ ...t, [ride.id]: "busy" }));
+    try {
+      let lines: string[] | null = null;
+      if (today.inAccount(ride.id))
+        lines = (await fetchRide?.(ride.id)) ?? null;
+      else lines = await waiting.lines(ride.id);
+      if (!lines) throw new Error(TODAY_FAILED);
+      const start: unknown = JSON.parse(lines[0] ?? "");
+      if (
+        typeof start !== "object" ||
+        start === null ||
+        !("name" in start) ||
+        !("text" in start) ||
+        typeof start.name !== "string" ||
+        typeof start.text !== "string"
+      )
+        throw new Error(TODAY_FAILED);
+      setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
+      today.onRide({ name: start.name, text: start.text });
+    } catch {
+      setTodayState((t) => ({ ...t, [ride.id]: "failed" }));
+    }
+  };
   const linesFor = async (id: string): Promise<string[]> => {
     const waitingLines = await waiting.lines(id);
     if (waitingLines) return waitingLines;
@@ -158,6 +208,15 @@ export function useRideActions(
       open,
       download: () => void download(ride),
       startUpload: () => void upload(ride),
+      ...(today
+        ? {
+            rideToday: {
+              run: () => void rideToday(ride),
+              busy: todayState[ride.id] === "busy",
+              failed: todayState[ride.id] === "failed",
+            },
+          }
+        : {}),
       ...(remove ? { remove } : {}),
       ...(retry ? { retry } : {}),
     });

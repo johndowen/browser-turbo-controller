@@ -13,6 +13,7 @@ import "./rideMenu.css";
 
 const ICONS: Record<RideAction["key"], IconName> = {
   open: "open",
+  rideToday: "play",
   download: "download",
   upload: "upload",
   retry: "upload",

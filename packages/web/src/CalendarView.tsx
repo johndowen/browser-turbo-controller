@@ -250,7 +250,19 @@ export function CalendarView({
   }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
-  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
+  const actionsFor = useRideActions(
+    waiting,
+    library,
+    setError,
+    downloadRide,
+    onRidePlan
+      ? {
+          onRide: onRidePlan,
+          inAccount: (id) =>
+            accountRange?.rides.some((r) => r.id === id) ?? false,
+        }
+      : undefined,
+  );
   const show = async (id: string) => {
     try {
       setOpen({
@@ -443,6 +455,7 @@ export function CalendarView({
           heldRides={(rides ?? []).filter((r) => !accountIds.has(r.id))}
           syncStates={syncStates}
           downloadRide={downloadRide}
+          onRidePlan={onRidePlan}
           loadRide={loadRide}
           loadRideBests={loadRideBests}
           onChanged={() => setVersion((v) => v + 1)}
