@@ -509,15 +509,66 @@ it("2053-S2 a sync that finds a deletion on the account invalidates the Calendar
   expect(answers.getQueryState(CAL2053)?.isInvalidated).toBe(true);
 });
 
-it("2053-S3 a failing changes feed answers failed with the reason and the waiting words", async () => {
-  await world2053({ sinceStatus: 500 });
+const READ2058 = "Rides from your other devices could not be read: ";
+const world2058 = async (since: () => Response, deleteStatus = 200) => {
+  const fetcher: typeof fetch = async (url, init) => {
+    if (init?.method === "DELETE")
+      return new Response("{}", { status: deleteStatus });
+    if (String(url).includes("since=")) return since();
+    return new Response('{"rides":[]}');
+  };
+  const sync = startRidesSync(
+    options1949(
+      memoryRideFileStore(),
+      memoryDeviceStore<RideUpload>(),
+      fetcher,
+    ),
+  );
+  return { sync };
+};
+const feedCase2058 = async (since: () => Response, text: string) => {
+  await world2058(since);
+  expect(await syncRidesNow()).toEqual({ ok: false, reason: READ2058 + text });
+  expect(getSyncStatuses().rides.phase).toBe("failed");
+  expect(getSyncStatuses().rides.error).toBe(READ2058 + text);
+};
+
+it("2058-S1 a 500 on the changes feed says the Rides from other devices could not be read", () =>
+  feedCase2058(
+    () => new Response("{}", { status: 500 }),
+    "The server had a problem (error 500).",
+  ));
+
+it("2058-S2 a 422 on the changes feed says the same with its code", () =>
+  feedCase2058(
+    () => new Response("{}", { status: 422 }),
+    "The server had a problem (error 422).",
+  ));
+
+it("2058-S3 an unreadable changes answer says something went wrong", () =>
+  feedCase2058(
+    () => new Response("not json", { status: 200 }),
+    "Something went wrong while syncing.",
+  ));
+
+it("2058-S4 a failing feed with a deletion waiting adds the waiting words", async () => {
+  let fail = false;
+  const { sync } = await world2058(
+    () =>
+      fail
+        ? new Response("{}", { status: 500 })
+        : new Response('{"rides":[],"deleted":[],"cursor":1}'),
+    500,
+  );
+  expect(await syncRidesNow()).toEqual({ ok: true });
+  await sync.delete("r1");
+  fail = true;
   expect(await syncRidesNow()).toEqual({
     ok: false,
-    reason: "The server had a problem (error 500).",
+    reason: `${READ2058}The server had a problem (error 500).`,
   });
-  expect(getSyncStatuses().rides.phase).toBe("failed");
   expect(getSyncStatuses().rides.error).toBe(
-    `The server had a problem (error 500). ${WAIT2053}`,
+    `${READ2058}The server had a problem (error 500). ${WAIT2053}`,
   );
 });
 
