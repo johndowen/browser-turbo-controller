@@ -203,9 +203,14 @@ export function useCalendarRange(
   }, [client, token, refreshKey, attempt, queryKey]);
   const query = useQuery<CalendarRange>({
     queryKey,
-    enabled: false,
+    enabled: token !== null && loaded,
+    staleTime: Number.POSITIVE_INFINITY,
     retry: false,
-    queryFn: () => Promise.reject(new Error("loaded by the Calendar")),
+    queryFn: async () => {
+      const t = await token?.();
+      if (!t) throw new Error("Sign in required.");
+      return fetchCalendarRange(fetch, t, from, to);
+    },
   });
   const wire =
     justFinishedId !== undefined && isOutdoorRideId(justFinishedId)
