@@ -37,6 +37,7 @@ export const ACCOUNT_SETTINGS = [
   "seasonPlanAsked",
   "peakOfferDeclined",
   "rideDebrief",
+  "whatsNewSeen",
   "genre",
   "coach",
 ] as const satisfies readonly SettingKey[];
@@ -145,6 +146,7 @@ export async function accountHoldsSettings(
         (k) =>
           k !== "seasonPlan" &&
           k !== "seasonPlanAsked" &&
+          k !== "whatsNewSeen" &&
           values[k] !== undefined,
       );
     const cached = client.getQueryData<SettingValues>(SETTINGS_KEY);

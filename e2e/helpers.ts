@@ -1,4 +1,5 @@
 import { expect, type Page, type Route } from "@playwright/test";
+import { WHATS_NEW } from "../packages/web/src/whatsNew";
 
 export async function layoutFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -258,6 +259,7 @@ export async function openMusicPanel(page: Page) {
 
 export interface FakeAccountOptions {
   seasonAsked?: boolean;
+  whatsNewSeen?: boolean;
   settings?: Record<string, unknown>;
   plans?: Record<string, unknown>[];
   days?: {
@@ -293,6 +295,9 @@ export async function fakeAccount(
   const saved = new Map(
     Object.entries({
       ...(options.seasonAsked === false ? {} : { seasonPlanAsked: true }),
+      ...(options.whatsNewSeen === false
+        ? {}
+        : { whatsNewSeen: WHATS_NEW[0]?.id }),
       ...(fromSavedState ? SETUP_PROFILE : {}),
       ...options.settings,
     }),
