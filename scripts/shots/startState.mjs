@@ -6,12 +6,33 @@ const fixture = JSON.parse(
 
 export const RIDER = { email: "rider@example.com" };
 
+function savedRows() {
+  const { id, summary } = fixture.savedRide;
+  const row = {
+    id,
+    startedAt: summary.startedAt,
+    durationSeconds: summary.durationSeconds,
+    load: summary.load,
+    name: summary.name,
+    summary,
+  };
+  return {
+    calendar: row,
+    stored: {
+      ...row,
+      source: "recorded",
+      version: 1,
+    },
+  };
+}
+
 export function startState(scenario) {
   const signedOut = scenario.signedOut === true;
   const seed = scenario.seed !== false;
   const localStorage = { ...(scenario.localStorage ?? {}) };
   if (signedOut) localStorage["fake-auth"] = null;
   else if (!("fake-auth" in localStorage)) localStorage["fake-auth"] = RIDER;
+  const saved = seed ? savedRows() : null;
   return {
     rides: seed && !signedOut ? fixture.rides : [],
     localStorage,
@@ -20,6 +41,10 @@ export function startState(scenario) {
       : {
           me: { userId: "fake-user" },
           fitness: { days: [] },
+          calendar: {
+            rides: saved ? [saved.calendar] : [],
+            plans: scenario.plans ?? [],
+          },
           records: {
             settings: {
               settings: [
@@ -33,9 +58,9 @@ export function startState(scenario) {
               ],
             },
             workouts: { workouts: seed ? fixture.workouts : [] },
-            plans: { plans: [] },
+            plans: { plans: scenario.plans ?? [] },
             rides: {
-              rides: [],
+              rides: saved ? [saved.stored] : [],
               deleted: [],
               cursor: null,
               ids: [],
