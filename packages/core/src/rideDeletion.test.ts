@@ -6,7 +6,7 @@ describe("what the Rider is told", () => {
     const signedIn = deleteConfirmation("Sweet", "Mon", true);
     expect(signedIn).toContain("this device");
     expect(signedIn).toContain("your account on the server");
-    expect(signedIn).toContain("coach log");
+    expect(signedIn).not.toContain("coach log");
     expect(signedIn).toContain("stays there");
     expect(deleteConfirmation("Sweet", "Mon", false)).toContain(
       "next time you sign in",

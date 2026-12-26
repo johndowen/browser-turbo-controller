@@ -6,10 +6,11 @@ import {
   simulatedTurbo,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AnalysisView } from "./RideHistory.js";
 import { waitingRidesFrom } from "./waitingRides.js";
 
+const store = new Map<string, string>();
 const recordInto = (store: ReturnType<typeof memoryRideFileStore>) => {
   let now = 1_700_000_000_000;
   const turbo = simulatedTurbo();
@@ -136,5 +137,119 @@ describe("1403 Ride detail loads from the account", () => {
     expect(analysis.name).toBe("Device only");
     expect(analysis.chart.time.length).toBeGreaterThan(0);
     expect([...(await files.read("mine"))]).toEqual(before);
+  });
+});
+
+const group = (
+  label: string,
+  sampleCount: number,
+  p: number,
+  hr: number,
+  target: number,
+  accuracy: number,
+) => ({
+  label,
+  sampleCount,
+  averagePower: p,
+  averageHeartRate: hr,
+  averageTarget: target,
+  targetAccuracy: accuracy,
+  heartRateTarget: null,
+  secondsOnTarget: null,
+});
+const lap = (
+  g: ReturnType<typeof group>,
+  label: string,
+  stepIndex: number,
+  startSecond: number,
+  sampleCount = g.sampleCount,
+) => ({
+  ...g,
+  label,
+  sampleCount,
+  kind: "step" as const,
+  stepIndex,
+  skipped: false,
+  startSecond,
+});
+const warm = group("Warmup", 90, 150, 120, 150, 100);
+const rep = group("2 x 30s", 60, 200, 140, 210, 95);
+const twoGroups = (): Analysis["groups"] => [
+  { ...warm, laps: [lap(warm, "Warmup", 0, 0)] },
+  {
+    ...rep,
+    laps: [lap(rep, "Hard", 1, 90, 30), lap(rep, "Hard", 2, 120, 30)],
+  },
+];
+const cells = (html: string, tag: string) =>
+  [...html.matchAll(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "g"))].map(
+    (m) => (m[1] ?? "").replace(/<[^>]*>/g, "").trim(),
+  );
+
+describe("2065 Laps below the chart", () => {
+  it("2065-S1 the Laps follow the chart and no Coach log shows", () => {
+    store.set(
+      "turbo-coach-log",
+      '[{"id":"r1","entries":[{"seconds":30,"text":"Early line","tone":"encouraging","kind":"praise","voice":"clip","clip":"played"}]}]',
+    );
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+    });
+    const html = renderToStaticMarkup(
+      <AnalysisView
+        analysis={{ ...analysis("Laps"), groups: twoGroups().slice(0, 1) }}
+        rideId="r1"
+        onBack={() => undefined}
+      />,
+    );
+    expect(html).not.toContain("What the Coach said");
+    expect(html).not.toContain("Early line");
+    expect(html).toMatch(
+      /<div class="history-chart"><\/div><section[^>]*aria-label="Laps"/,
+    );
+  });
+  it("2065-S2 the Laps table shows lengths in minutes and seconds", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisView
+        analysis={{ ...analysis("Laps"), groups: twoGroups() }}
+        onBack={() => undefined}
+      />,
+    );
+    expect(cells(html, "th")).toEqual([
+      "Lap",
+      "Start",
+      "Length",
+      "Avg power",
+      "Avg HR",
+      "Target hit",
+    ]);
+    const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
+      .slice(1)
+      .map((m) => m[1] ?? "");
+    expect(cells(rows[0] ?? "", "td")).toEqual([
+      "Warmup",
+      "0:00",
+      "1:30",
+      "150",
+      "120",
+      "100%",
+    ]);
+    expect(cells(rows[1] ?? "", "td")).toEqual([
+      "2 x 30s",
+      "1:30",
+      "1:00",
+      "200",
+      "140",
+      "95%",
+    ]);
+    expect(rows[1]).toContain('aria-expanded="false"');
+    expect(cells(html, "td")).not.toContain("90");
+  });
+  it("2065-S3 an outdoor Ride shows no Laps table", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisView analysis={analysis("Outdoor")} onBack={() => undefined} />,
+    );
+    for (const t of ["<h3>Laps</h3>", 'aria-label="Laps"', "<table"])
+      expect(html).not.toContain(t);
   });
 });

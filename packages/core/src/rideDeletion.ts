@@ -4,8 +4,8 @@ export const deleteConfirmation = (
   signedIn: boolean,
 ): string => {
   const copies = signedIn
-    ? "this device, your account on the server and your coach log"
-    : "this device and your coach log, and from your account on the server the next time you sign in";
+    ? "this device and your account on the server"
+    : "this device, and from your account on the server the next time you sign in";
   return `Delete the Ride "${rideName}" from ${when}? It is removed from ${copies}. It cannot be recovered. A copy on intervals.icu stays there.`;
 };
 

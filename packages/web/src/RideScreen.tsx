@@ -70,7 +70,6 @@ import {
   clipVoice,
   createClipCache,
 } from "./coachClips.js";
-import { clearCoachLog, coachLogger } from "./coachLog.js";
 import { type CoachSettings, coachKey, readCoach } from "./coachSettings.js";
 import {
   browserVoice,
@@ -354,12 +353,7 @@ export function RideScreen({
   const speaker = useMemo(
     () =>
       ride && voice
-        ? createCoachSpeaker(
-            voice,
-            ride,
-            () => setCoachBlocked(true),
-            rideIdRef.current ? coachLogger(rideIdRef.current) : null,
-          )
+        ? createCoachSpeaker(voice, ride, () => setCoachBlocked(true))
         : null,
     [ride, voice],
   );
@@ -726,7 +720,6 @@ export function RideScreen({
     )
       return;
     ride.discard();
-    if (rideIdRef.current) clearCoachLog(rideIdRef.current);
     setDiscarded(true);
     setMessage({ text: "Ride discarded.", bad: false });
   };
@@ -742,7 +735,6 @@ export function RideScreen({
       )
         return;
       ride.discard();
-      if (rideIdRef.current) clearCoachLog(rideIdRef.current);
     }
     onClose();
   };

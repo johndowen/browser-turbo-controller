@@ -1436,6 +1436,8 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
   let without = 0;
   for (let k = 0; k < days; k += 1) {
     await page.mouse.move(box.x + ((k + 0.5) / days) * box.width, box.y + 20);
+    await expect(page.locator(".fitness-tooltip")).toBeVisible();
+    await expect(page.locator(".fitness-cursor line")).toBeAttached();
     const shot = await page.evaluate(() => {
       const tip = document.querySelector(".fitness-tooltip");
       const out: string[] = [];
@@ -1650,7 +1652,7 @@ test("the Workout Library with a Heart rate tag and filter fits the width and fi
   );
 });
 
-test("the Coach log in a Ride's analysis fits the width, with every control inside it", async ({
+test("a Ride's analysis shows no Coach log and fits the width, with every control inside it", async ({
   page,
 }) => {
   await openFitnessWithRides(page);
@@ -1672,10 +1674,8 @@ test("the Coach log in a Ride's analysis fits the width, with every control insi
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: "Open" }).first().click();
-  await expect(page.getByText("What the Coach said")).toBeVisible();
-  expect(await layoutFaults(page), "Coach log").toEqual([]);
-  await page.getByLabel("Only built-in voice").check();
-  expect(await layoutFaults(page), "Coach log, built-in only").toEqual([]);
+  await expect(page.getByText("What the Coach said")).toHaveCount(0);
+  expect(await layoutFaults(page), "Ride analysis").toEqual([]);
 });
 
 test("the Ride screen fits the width with the heart-rate line and its legend", async ({
