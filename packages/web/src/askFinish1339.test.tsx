@@ -325,28 +325,26 @@ describe("1339 ask to finish after the Workout", () => {
   });
 
   it("2098-S3 Finish Ride says Saving your ride… and hands off only once the save answered", async () => {
-    for (const answer of ["listed"] as const) {
-      const calls: { id: string; text: string }[] = [];
-      let release: (v: FinishSaved) => void = () => undefined;
-      const held = new Promise<FinishSaved>((r) => {
-        release = r;
-      });
-      let m: Awaited<ReturnType<typeof cooldown>> | undefined;
-      m = await cooldown(
-        (id) => calls.push({ id, text: m ? text(m) : "" }),
-        () => held,
-      );
-      await stop(m);
-      await m.click(m.button(/^Finish Ride$/));
-      expect(text(m)).toContain("Saving your ride…");
-      expect(calls).toEqual([]);
-      await act(async () => {
-        release(answer);
-        await held;
-      });
-      expect(calls.map((c) => c.id)).toEqual([m.ride.id]);
-      if (answer === "listed") expect(calls[0]?.text).toContain("Ride saved");
-    }
+    const calls: { id: string; text: string }[] = [];
+    let release: (v: FinishSaved) => void = () => undefined;
+    const held = new Promise<FinishSaved>((r) => {
+      release = r;
+    });
+    let m: Awaited<ReturnType<typeof cooldown>> | undefined;
+    m = await cooldown(
+      (id) => calls.push({ id, text: m ? text(m) : "" }),
+      () => held,
+    );
+    await stop(m);
+    await m.click(m.button(/^Finish Ride$/));
+    expect(text(m)).toContain("Saving your ride…");
+    expect(calls).toEqual([]);
+    await act(async () => {
+      release("listed");
+      await held;
+    });
+    expect(calls.map((c) => c.id)).toEqual([m.ride.id]);
+    expect(calls[0]?.text).toContain("Ride saved");
   });
 
   const NOT_SAVED =
