@@ -76,6 +76,7 @@ export function RideHistory({
   heldRides,
   syncStates,
   downloadRide,
+  onRidePlan,
   loadRide,
   loadRideBests,
 }: {
@@ -90,6 +91,7 @@ export function RideHistory({
   onChanged?: () => void;
   accountRange?: CalendarRange | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
+  onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
@@ -145,7 +147,15 @@ export function RideHistory({
     );
   }, [ridesKey, waiting, accountRange]);
 
-  const actionsFor = useRideActions(waiting, library, setError, downloadRide);
+  const actionsFor = useRideActions(
+    waiting,
+    library,
+    setError,
+    downloadRide,
+    onRidePlan
+      ? { onRide: onRidePlan, inAccount: (id) => accountIds.has(id) }
+      : undefined,
+  );
 
   const show = async (id: string) => {
     try {
