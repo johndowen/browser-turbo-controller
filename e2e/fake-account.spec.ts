@@ -142,3 +142,61 @@ test("2087-S5 completing set-up alone gives the account its settings", async ({
     '{"key":"seasonPlanAsked","value":true,"at":1}',
   );
 });
+
+test("2098-S5 Finish stays on the Ride until the save and the Calendar list are in, then opens the Calendar", async ({
+  page,
+}) => {
+  await fakeAccount(page);
+  let putBody: Record<string, unknown> | null = null;
+  let releasePut: () => void = () => undefined;
+  const putHeld = new Promise<void>((r) => {
+    releasePut = r;
+  });
+  let putReleased = false;
+  let releaseList: () => void = () => undefined;
+  const listHeld = new Promise<void>((r) => {
+    releaseList = r;
+  });
+  let listTaken = false;
+  const answer = () => ({
+    rides: putBody ? [{ ...putBody, lines: undefined }] : [],
+    plans: [],
+    weeks: [],
+  });
+  await page.route("**/api/records-rides", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    putBody = JSON.parse(route.request().postData() ?? "{}");
+    await putHeld;
+    putReleased = true;
+    return route.fallback();
+  });
+  await page.route("**/api/calendar**", async (route) => {
+    if (putReleased && !listTaken) {
+      listTaken = true;
+      await listHeld;
+    }
+    return route.fulfill({ json: answer() });
+  });
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Workouts" }).first().click();
+  await saveWorkout(page, "Held ride", "-10m 60%");
+  await openSimulatedRide(page);
+  await simulator(page).locator("summary").click();
+  await simulator(page)
+    .getByRole("button", { name: "Start pedalling", exact: true })
+    .click();
+  await page.clock.runFor(30_000);
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Finish and save", exact: true })
+    .click();
+  await expect(page.getByText("Saving your ride…")).toBeVisible();
+  expect(page.url()).not.toMatch(/\/calendar$/);
+  releasePut();
+  await expect.poll(() => listTaken).toBe(true);
+  expect(page.url()).not.toMatch(/\/calendar$/);
+  releaseList();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.getByText("Just finished")).toBeVisible();
+});

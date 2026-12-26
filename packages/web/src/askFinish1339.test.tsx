@@ -153,7 +153,10 @@ const props = (sim: ReturnType<typeof createSimulation>, ride: Ride) => ({
   onClose: () => undefined,
 });
 
-const mount = async (onFinished?: (id: string) => void) => {
+const mount = async (
+  onFinished?: (id: string) => void,
+  onSave?: (id: string) => Promise<unknown>,
+) => {
   const intervals: (() => void)[] = [];
   const doc = new Doc();
   Object.assign(globalThis, {
@@ -188,6 +191,7 @@ const mount = async (onFinished?: (id: string) => void) => {
       <RideScreen
         {...props(sim, ride)}
         {...(onFinished ? { onFinished } : {})}
+        {...(onSave ? { onSave } : {})}
       />,
     );
   });
@@ -256,8 +260,11 @@ afterEach(() => {
 
 const QUESTION = "Workout complete. Finish the Ride?";
 
-const cooldown = async (finished?: (id: string) => void) => {
-  const m = await mount(finished);
+const cooldown = async (
+  finished?: (id: string) => void,
+  save?: (id: string) => Promise<unknown>,
+) => {
+  const m = await mount(finished, save);
   m.sim.turbo.setPedalling(true);
   m.sim.turbo.setPower(150);
   await m.advance(1000);
@@ -314,6 +321,31 @@ describe("1339 ask to finish after the Workout", () => {
     await stop(m);
     await m.click(m.button(/^Finish Ride$/));
     expect(calls).toEqual([m.ride.id]);
+  });
+
+  it("2098-S3 Finish Ride says Saving your ride… and hands off only once the save answered", async () => {
+    for (const answer of ["listed", "not-saved"] as const) {
+      const calls: { id: string; text: string }[] = [];
+      let release: (v: string) => void = () => undefined;
+      const held = new Promise<string>((r) => {
+        release = r;
+      });
+      let m: Awaited<ReturnType<typeof cooldown>> | undefined;
+      m = await cooldown(
+        (id) => calls.push({ id, text: m ? text(m) : "" }),
+        () => held,
+      );
+      await stop(m);
+      await m.click(m.button(/^Finish Ride$/));
+      expect(text(m)).toContain("Saving your ride…");
+      expect(calls).toEqual([]);
+      await act(async () => {
+        release(answer);
+        await held;
+      });
+      expect(calls.map((c) => c.id)).toEqual([m.ride.id]);
+      if (answer === "listed") expect(calls[0]?.text).toContain("Ride saved");
+    }
   });
 
   it("1339-S3 Not yet closes the question, stays paused, and it returns after the next auto-pause", async () => {

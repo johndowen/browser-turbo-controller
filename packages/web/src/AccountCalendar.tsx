@@ -1,5 +1,5 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { localDay, RIDE_SEND_QUEUE_KEY, type RideSyncState } from "@turbo/core";
+import { RIDE_SEND_QUEUE_KEY, type RideSyncState } from "@turbo/core";
 import {
   type ComponentProps,
   useEffect,
@@ -25,16 +25,13 @@ import {
 import { useSavedWorkouts } from "./accountWorkouts.js";
 import { accountEnabled } from "./auth.js";
 import { CalendarView } from "./CalendarView.js";
-import { useCalendarRange } from "./calendarRange.js";
+import { calendarListRange, useCalendarRange } from "./calendarRange.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import {
   rideSyncStatesThroughRides,
   subscribeUploadQueue,
 } from "./ridesSync.js";
 import { useWeaknessForWorkouts } from "./WeakestArea.js";
-
-const DAY = 86_400_000;
-const WHOLE_HISTORY_DAYS = 36_500;
 
 export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
   const { token, auth } = useAccountAuth();
@@ -74,11 +71,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     };
   }, [props.refreshKey]);
   const [from, to] = useMemo(() => {
-    const now = Date.now();
-    return [
-      localDay(now - WHOLE_HISTORY_DAYS * DAY),
-      localDay(now + 35 * DAY),
-    ] as const;
+    return calendarListRange();
   }, []);
   const range = useCalendarRange(token, from, to, refreshKey);
   const fitnessDays = useAccountFitness(token, refreshKey);

@@ -8,7 +8,7 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "ca6dc6af0e3b60aa049fc0a7e42bd7eaa3c876adaf4ee4bb93f7510a40e61f37";
+  "3bd0e13bc2cf6b4607024c25602ea07b4df98e410a4b853eb962e3c78fdcfe4c";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
@@ -16,6 +16,12 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     date: "2026-12-26",
     kind: "feature",
     text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
+  },
+  {
+    id: "finish-saves-before-calendar",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "Finishing a Ride now saves it to your account first, so it is already in the Calendar when the Calendar opens.",
   },
   {
     id: "ride-drift-over-time",

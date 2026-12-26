@@ -57,12 +57,14 @@ import { setRidingForRecovery } from "./authRecovery.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { areaFor, browserOwner, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
+import { calendarListRange, fetchCalendarRange } from "./calendarRange.js";
 import { clearKeptCoachLog } from "./coachLog.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { useCopyDeviceRecords } from "./deviceRecordsCopy.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
+import { saveFinishedRide } from "./finishSave.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -779,6 +781,30 @@ export function App() {
               onOpenSettings={() => {
                 setRiding(null);
                 setScreen("settings");
+              }}
+              onSave={(rideId) => {
+                const sync = rideSync.current;
+                if (!sync) return Promise.resolve("not-saved");
+                return saveFinishedRide(
+                  {
+                    sent: (id) => sync.sent(id),
+                    loadList: async () => {
+                      const t = await appToken();
+                      if (!t) throw new Error("Sign in required.");
+                      await queryClient.cancelQueries({
+                        queryKey: ["calendar"],
+                      });
+                      const [from, to] = calendarListRange();
+                      await queryClient.fetchQuery({
+                        queryKey: ["calendar", from, to],
+                        staleTime: 0,
+                        queryFn: () => fetchCalendarRange(fetch, t, from, to),
+                      });
+                    },
+                    giveUp: new Promise((resolve) => setTimeout(resolve, 8000)),
+                  },
+                  rideId,
+                );
               }}
               onFinished={(rideId) => {
                 setRiding(null);
