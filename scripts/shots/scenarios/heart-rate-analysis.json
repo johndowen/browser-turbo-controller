@@ -24,6 +24,7 @@
     { "shot": "heart-rate-analysis-laps" },
     { "click": "Finish" },
     { "click": "Finish and save" },
+    { "click": "Go to Calendar" },
     { "shot": "heart-rate-analysis-saved" }
   ]
 }

@@ -13,6 +13,7 @@
     { "click": "+1 min" },
     { "click": "Finish" },
     { "click": "Finish and save" },
+    { "click": "Go to Calendar" },
     { "click": "Fitness" },
     { "shot": "fitness" }
   ]

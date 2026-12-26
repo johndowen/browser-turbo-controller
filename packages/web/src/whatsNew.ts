@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "1e4b4dc89569020db001ffcd142237b860a7c60da05ce8b03377aa0be40c3d03";
+  "9c7e9582f79fd5cc30d72b8be9ee76613922a802bcaead3f43d16133f0db9e19";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "finish-not-saved-yet",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "After a Ride, the app tells you if it isn't saved to your account yet, and lets you try again or go to the Calendar.",
+  },
   {
     id: "whats-new-in-settings",
     date: "2026-12-26",

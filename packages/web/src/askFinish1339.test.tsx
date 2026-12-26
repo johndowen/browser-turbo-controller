@@ -2,6 +2,7 @@ import { memoryRideFileStore, Ride } from "@turbo/core";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
+import type { FinishSaved } from "./finishSave.js";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
 
@@ -155,7 +156,7 @@ const props = (sim: ReturnType<typeof createSimulation>, ride: Ride) => ({
 
 const mount = async (
   onFinished?: (id: string) => void,
-  onSave?: (id: string) => Promise<unknown>,
+  onSave?: (id: string, mode: "send" | "list") => Promise<FinishSaved>,
 ) => {
   const intervals: (() => void)[] = [];
   const doc = new Doc();
@@ -262,7 +263,7 @@ const QUESTION = "Workout complete. Finish the Ride?";
 
 const cooldown = async (
   finished?: (id: string) => void,
-  save?: (id: string) => Promise<unknown>,
+  save?: (id: string, mode: "send" | "list") => Promise<FinishSaved>,
 ) => {
   const m = await mount(finished, save);
   m.sim.turbo.setPedalling(true);
@@ -324,10 +325,10 @@ describe("1339 ask to finish after the Workout", () => {
   });
 
   it("2098-S3 Finish Ride says Saving your ride… and hands off only once the save answered", async () => {
-    for (const answer of ["listed", "not-saved"] as const) {
+    for (const answer of ["listed"] as const) {
       const calls: { id: string; text: string }[] = [];
-      let release: (v: string) => void = () => undefined;
-      const held = new Promise<string>((r) => {
+      let release: (v: FinishSaved) => void = () => undefined;
+      const held = new Promise<FinishSaved>((r) => {
         release = r;
       });
       let m: Awaited<ReturnType<typeof cooldown>> | undefined;
@@ -346,6 +347,69 @@ describe("1339 ask to finish after the Workout", () => {
       expect(calls.map((c) => c.id)).toEqual([m.ride.id]);
       if (answer === "listed") expect(calls[0]?.text).toContain("Ride saved");
     }
+  });
+
+  const NOT_SAVED =
+    "Your ride isn't saved to your account yet. It's safe on this device.";
+
+  it("2104-S1 not-saved or a rejection shows the notice with Try again and Go to Calendar", async () => {
+    for (const first of ["not-saved", "reject"] as const) {
+      const calls: [string, string][] = [];
+      const finished: string[] = [];
+      const answers: (FinishSaved | "reject")[] = [first, "not-saved"];
+      const m = await cooldown(
+        (id) => finished.push(id),
+        async (id, mode) => {
+          calls.push([id, mode]);
+          const a = answers.shift() ?? "listed";
+          if (a === "reject") throw new Error("down");
+          return a;
+        },
+      );
+      await stop(m);
+      await m.click(m.button(/^Finish Ride$/));
+      expect(text(m)).toContain(NOT_SAVED);
+      expect(text(m)).not.toContain("Ride saved");
+      expect(finished).toEqual([]);
+      await m.click(m.button(/^Try again$/));
+      expect(calls).toEqual([
+        [m.ride.id, "send"],
+        [m.ride.id, "send"],
+      ]);
+      expect(text(m)).not.toContain("Ride saved");
+      await m.click(m.button(/^Go to Calendar$/));
+      expect(finished).toEqual([m.ride.id]);
+    }
+  });
+
+  it("2104-S2 list-failed shows Ride saved with Try again only, and listed hands off", async () => {
+    const calls: [string, string][] = [];
+    const seen: string[] = [];
+    const finished: string[] = [];
+    const answers: FinishSaved[] = ["list-failed", "listed"];
+    let m: Awaited<ReturnType<typeof cooldown>> | undefined;
+    m = await cooldown(
+      (id) => {
+        finished.push(id);
+        seen.push(m ? text(m) : "");
+      },
+      async (id, mode) => {
+        calls.push([id, mode]);
+        return answers.shift() ?? "listed";
+      },
+    );
+    await stop(m);
+    await m.click(m.button(/^Finish Ride$/));
+    expect(text(m)).toContain("Ride saved. The Calendar can't load right now.");
+    expect(finished).toEqual([]);
+    expect(() => m.button(/^Go to Calendar$/)).toThrow();
+    await m.click(m.button(/^Try again$/));
+    expect(calls).toEqual([
+      [m.ride.id, "send"],
+      [m.ride.id, "list"],
+    ]);
+    expect(finished).toEqual([m.ride.id]);
+    expect(seen[0]).toContain("Ride saved");
   });
 
   it("1339-S3 Not yet closes the question, stays paused, and it returns after the next auto-pause", async () => {

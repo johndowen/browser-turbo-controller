@@ -54,6 +54,7 @@
     },
     {
       "shot": "ride-saved"
-    }
+    },
+    { "click": "Go to Calendar" }
   ]
 }

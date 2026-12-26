@@ -81,6 +81,7 @@ import { type Dock, readDock, saveDock } from "./controlBarDock.js";
 import { readDistanceView, saveDistanceView } from "./distanceSetting.js";
 import { readEnergyUnit, saveEnergyUnit } from "./energySetting.js";
 import { finishAfterAsking } from "./finishConfirm.js";
+import type { FinishSaved } from "./finishSave.js";
 import { formatClock } from "./format.js";
 import { STOPPED_PEDALLING_GAP_LABEL } from "./pauseLabels.js";
 import "./ride.css";
@@ -227,7 +228,10 @@ export interface RideScreenProps {
   readonly onOpenSettings?: () => void;
   readonly onOpenCalendar?: () => void;
   readonly onFinished?: (rideId: string) => void;
-  readonly onSave?: (rideId: string) => Promise<unknown>;
+  readonly onSave?: (
+    rideId: string,
+    mode: "send" | "list",
+  ) => Promise<FinishSaved>;
   readonly onClose: () => void;
 }
 
@@ -294,6 +298,10 @@ export function RideScreen({
   }, [message]);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [handOff, setHandOff] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<{
+    id: string;
+    kind: "not-saved" | "list-failed";
+  } | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: hands off once per Ride, after "Ride saved" is on the screen
   useEffect(() => {
     if (handOff !== null) onFinished?.(handOff);
@@ -821,16 +829,30 @@ export function RideScreen({
     );
   }
 
+  const trySave = (
+    id: string,
+    mode: "send" | "list",
+    result?: ActionResult,
+  ) => {
+    if (!onSave) return;
+    setSaveNotice(null);
+    setMessage({ text: SAVING_TEXT, bad: false });
+    refresh();
+    void onSave(id, mode)
+      .catch((): FinishSaved => "not-saved")
+      .then((answer) => {
+        if (answer === "listed") {
+          act("Ride saved", result ?? { ok: true });
+          setHandOff(id);
+          return;
+        }
+        setMessage(null);
+        setSaveNotice({ id, kind: answer });
+      });
+  };
   const reportFinished = (finishing: Ride, result: ActionResult) => {
     if (result.ok && onSave && onFinished) {
-      setMessage({ text: SAVING_TEXT, bad: false });
-      refresh();
-      void onSave(finishing.id)
-        .catch(() => undefined)
-        .then(() => {
-          act("Ride saved", result);
-          setHandOff(finishing.id);
-        });
+      trySave(finishing.id, "send", result);
       return;
     }
     act("Ride saved", result);
@@ -1041,6 +1063,33 @@ export function RideScreen({
           </Notice>
         ) : null}
         {wakeLockProblem ? <Notice>{wakeLockProblem}</Notice> : null}
+        {saveNotice ? (
+          <Notice
+            action={
+              <>
+                <Button
+                  onClick={() =>
+                    trySave(
+                      saveNotice.id,
+                      saveNotice.kind === "list-failed" ? "list" : "send",
+                    )
+                  }
+                >
+                  Try again
+                </Button>
+                {saveNotice.kind === "not-saved" ? (
+                  <Button onClick={() => setHandOff(saveNotice.id)}>
+                    Go to Calendar
+                  </Button>
+                ) : null}
+              </>
+            }
+          >
+            {saveNotice.kind === "not-saved"
+              ? "Your ride isn't saved to your account yet. It's safe on this device."
+              : "Ride saved. The Calendar can't load right now."}
+          </Notice>
+        ) : null}
         {askFinish && ride && state ? (
           <Notice
             action={
