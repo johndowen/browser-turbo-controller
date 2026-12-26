@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type Analysis,
   analyseRide,
@@ -252,4 +253,74 @@ describe("2065 Laps below the chart", () => {
     for (const t of ["<h3>Laps</h3>", 'aria-label="Laps"', "<table"])
       expect(html).not.toContain(t);
   });
+});
+
+const { RideDriftPanel } = await import("./RideDrift.js").catch(() => ({
+  RideDriftPanel: undefined,
+}));
+const driftAnswer = [
+  { id: "r1", startedAt: 0, decoupling: 3.2, threshold: null },
+  { id: "r2", startedAt: 0, decoupling: 7.46, threshold: null },
+  {
+    id: "r4",
+    startedAt: 0,
+    decoupling: null,
+    threshold: { reps: 2, minutes: 4, watts: 250, rise: 6 },
+  },
+];
+const driftClient = (held: boolean) => {
+  const client = new QueryClient();
+  if (held) client.setQueryData(["rideDrift"], driftAnswer);
+  return client;
+};
+const drift = (id: string, held = true) =>
+  RideDriftPanel
+    ? renderToStaticMarkup(
+        <QueryClientProvider client={driftClient(held)}>
+          <RideDriftPanel rideId={id} />
+        </QueryClientProvider>,
+      )
+    : "";
+it("2068-S1 a Ride under 5% drift shows it with the steady sentence", () => {
+  const html = drift("r1");
+  for (const t of [
+    'aria-label="Heart-rate drift"',
+    "<h3>Heart-rate drift</h3>",
+    "3.2%",
+    "Under 5%: heart rate held steady against power, a sign of good endurance.",
+  ])
+    expect(html).toContain(t);
+  expect(html).not.toContain("5% or more");
+});
+it("2068-S2 a Ride at 5% or more drift shows it with the edge sentence", () => {
+  const html = drift("r2");
+  expect(html).toContain("7.5%");
+  expect(html).toContain(
+    "5% or more: heart rate rose against power, so this effort was near the edge of your endurance.",
+  );
+  expect(html).not.toContain("Under 5%");
+});
+it("2068-S3 a Ride with no drift figure shows nothing", () => {
+  expect(RideDriftPanel).toBeTypeOf("function");
+  expect(drift("r3")).toBe("");
+  expect(drift("r4")).toBe("");
+  expect(drift("r1", false)).toBe("");
+});
+it("2068-S4 the Ride page shows drift for rideId and figuresId", () => {
+  const page = (props: { rideId?: string; figuresId?: string }) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={driftClient(true)}>
+        <AnalysisView
+          analysis={analysis("Drift")}
+          {...props}
+          onBack={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+  const first = page({ figuresId: "r1" });
+  const second = page({ rideId: "r2" });
+  expect(first).toContain('aria-label="Heart-rate drift"');
+  expect(first).toContain("3.2%");
+  expect(second).toContain('aria-label="Heart-rate drift"');
+  expect(second).toContain("7.5%");
 });

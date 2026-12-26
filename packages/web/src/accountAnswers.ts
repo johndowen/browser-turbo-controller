@@ -121,6 +121,7 @@ const RIDE_ANSWER_KEYS = [
   "accountBests",
   "accountBands",
   "durability",
+  "rideDrift",
 ];
 
 export function staleRideAnswers(client: QueryClient): void {
