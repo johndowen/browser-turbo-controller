@@ -30,3 +30,4 @@ packages/web/src/SeasonPlanSettings.tsx | plan | No season plan yet.
 packages/web/src/SeasonPlanSettings.tsx | plan | Change plan
 packages/web/src/SettingsScreen.tsx | plan | Season plan
 packages/web/src/AccountWorkouts.tsx | save | Sign in to save Workouts.
+packages/web/src/RideDrift.tsx | effort | 5% or more: heart rate rose against power, so this effort was near the edge of your endurance.

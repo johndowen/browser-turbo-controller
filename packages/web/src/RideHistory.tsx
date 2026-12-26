@@ -32,6 +32,7 @@ import { Icon } from "./icons.js";
 import { loadAllBests } from "./keptBests.js";
 import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideDebriefPanel } from "./RideDebrief.js";
+import { RideDriftPanel } from "./RideDrift.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
@@ -287,6 +288,7 @@ export function RideHistory({
 export function AnalysisView({
   analysis: a,
   rideId,
+  figuresId,
   onBack,
   outdoorPanel,
   noPower,
@@ -296,6 +298,7 @@ export function AnalysisView({
   analysis: Analysis;
   noPower?: boolean;
   rideId?: string;
+  figuresId?: string | undefined;
   onBack: () => void;
   outdoorPanel?: ReactNode;
 }) {
@@ -358,6 +361,9 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {summary()}
+      {(rideId ?? figuresId) ? (
+        <RideDriftPanel rideId={rideId ?? figuresId ?? ""} />
+      ) : null}
       {rideId ? <RideDebriefPanel rideId={rideId} analysis={a} /> : null}
       {a.gaps.length > 0 ? (
         <p>

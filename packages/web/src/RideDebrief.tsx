@@ -103,8 +103,10 @@ function DebriefQuery({
 }) {
   const { token } = useAccountAuth();
   const values = useAccountSettings(token);
-  const online = useSyncExternalStore(onlineManager.subscribe, () =>
-    onlineManager.isOnline(),
+  const online = useSyncExternalStore(
+    onlineManager.subscribe,
+    () => onlineManager.isOnline(),
+    () => onlineManager.isOnline(),
   );
   const ask = shouldAskDebrief({ rideId, switchOn: values?.rideDebrief });
   const query = useQuery({

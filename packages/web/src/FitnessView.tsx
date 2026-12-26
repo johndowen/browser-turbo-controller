@@ -213,7 +213,9 @@ export function FitnessView({
       loadAccountBands().then(setBandResults, () => undefined);
   }, [accountZones, loadAccountBands, refreshKey]);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<OpenedRide | null>(null);
+  const [open, setOpen] = useState<
+    (OpenedRide & { readonly id: string }) | null
+  >(null);
   const [offer, setOffer] = useState<TestOffer | null>(null);
   const [ftpError, setFtpError] = useState<string | null>(null);
 
@@ -226,14 +228,15 @@ export function FitnessView({
 
   const openRide = async (id: string) => {
     try {
-      setOpen(
-        await openAnyRide(
+      setOpen({
+        ...(await openAnyRide(
           waiting,
           id,
           loadRide,
           (accountRides ?? []).some((r) => r.id === id),
-        ),
-      );
+        )),
+        id,
+      });
     } catch (e) {
       setError(shownError(e));
     }
@@ -339,6 +342,7 @@ export function FitnessView({
       <AnalysisView
         analysis={open.analysis}
         noPower={open.noPower}
+        figuresId={open.id}
         onBack={() => setOpen(null)}
       />
     );
