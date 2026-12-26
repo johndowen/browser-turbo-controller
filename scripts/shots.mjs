@@ -163,8 +163,14 @@ async function run(name, scenario, width, base, problems) {
       localStorage.setItem(k, JSON.stringify(v));
   }, start.localStorage);
   if (start.api) {
-    if (scenario.fitnessDays)
+    if (scenario.fitnessDays) {
       start.api.fitness = { days: scenario.fitnessDays };
+      start.api.records.settings.settings.push({
+        key: "whatsNewSeen",
+        value: "shots-seen",
+        at: 1,
+      });
+    }
     if (scenario.plans) start.api.records.plans = { plans: scenario.plans };
     await context.route("**/api/me", (r) => r.fulfill({ json: start.api.me }));
     await context.route("**/api/fitness", (r) =>

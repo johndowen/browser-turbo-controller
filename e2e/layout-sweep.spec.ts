@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { WHATS_NEW } from "../packages/web/src/whatsNew";
 import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
 import {
   completeSetup,
@@ -1789,4 +1790,19 @@ test("1805-S3 the season dialog fits and follows the UX standard on every step, 
   await dialog.getByRole("button", { name: "Next", exact: true }).click();
   expect(await layoutFaults(page), "summary").toEqual([]);
   expect(await uxFaults(page, "[role='dialog']"), "summary").toEqual([]);
+});
+
+test("2074-S6 the What's new dialog fits and follows the UX standard", async ({
+  page,
+}) => {
+  const first = WHATS_NEW[0];
+  if (!first) throw new Error("WHATS_NEW is empty");
+  await fakeAccount(page, {
+    whatsNewSeen: false,
+    days: [{ date: first.date, load: 40, fitness: 10, fatigue: 10, form: 0 }],
+  });
+  await page.goto("/");
+  await expect(page.getByRole("dialog", { name: "What's new" })).toBeVisible();
+  expect(await layoutFaults(page), "What's new").toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']"), "What's new").toEqual([]);
 });

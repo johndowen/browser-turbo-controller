@@ -118,6 +118,13 @@ import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
 import { applyTheme } from "./theme.js";
+import {
+  lastRideDay,
+  useRideDays,
+  WhatsNewDialog,
+  whatsNewItems,
+  whatsNewOpen,
+} from "./WhatsNew.js";
 import type { View } from "./WorkoutsScreen.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 import { webBluetoothPort } from "./webBluetooth.js";
@@ -128,6 +135,7 @@ import {
   initialOnboarding,
   type OnboardingStep,
 } from "./welcomeFlow.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -589,6 +597,22 @@ export function App() {
     if (seasonAskDue) setSeasonAsk("open");
   }, [seasonAskDue]);
 
+  const fitnessDays = useRideDays(planToken);
+  const [whatsNewDone, setWhatsNewDone] = useState(false);
+  const seenValue = accountValues?.whatsNewSeen;
+  const whatsNewShown = whatsNewItems({
+    items: WHATS_NEW,
+    seen: typeof seenValue === "string" ? seenValue : undefined,
+    lastRideDay: lastRideDay(fitnessDays),
+  });
+  const whatsNewVisible = whatsNewOpen({
+    account: accountAnsweredNow ? accountValues : undefined,
+    signedIn: who !== null && who !== OFFLINE_LABEL,
+    busy: seasonAskBusy || seasonAsk === "open",
+    answered: whatsNewDone || fitnessDays === undefined,
+    items: whatsNewShown,
+  });
+
   const startSignIn = async (lib: Library) => {
     await chooseWelcome(lib, "sign-in");
     setOnboarding("signin");
@@ -918,6 +942,19 @@ export function App() {
                   .catch(() => undefined);
               }}
               onDone={() => setSeasonAsk("done")}
+            />
+          ) : null}
+          {library && whatsNewVisible && riding === null ? (
+            <WhatsNewDialog
+              items={whatsNewShown}
+              onGotIt={() => {
+                setWhatsNewDone(true);
+                const newest = whatsNewShown.at(-1);
+                if (newest)
+                  saveSetting
+                    .mutateAsync({ key: "whatsNewSeen", value: newest.id })
+                    .catch(() => undefined);
+              }}
             />
           ) : null}
           <Sidebar

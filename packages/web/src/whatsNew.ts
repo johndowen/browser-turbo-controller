@@ -5,8 +5,10 @@ export interface WhatsNewItem {
   readonly text: string;
 }
 
+export const ACKNOWLEDGE = "Got it";
+
 export const RIDER_SOURCE =
-  "f3f90912bdb2e237d3502cabd1f6b75e6cbb9f598e5643893cdcfb2bd117412e";
+  "9979eb972e015c2001dc1bed17ed83675ac969f86bd9ab09d07d50d040695a65";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
