@@ -180,6 +180,51 @@ async function run(name, scenario, width, base, problems) {
       await context.route(`**/api/records-${key}**`, (r) =>
         r.fulfill({ json }),
       );
+    await context.route("**/api/calendar**", (r) =>
+      r.fulfill({ json: start.api.calendar }),
+    );
+    const fixture = JSON.parse(
+      fs.readFileSync(path.join(here, "shots/fixture.json"), "utf8"),
+    );
+    const rideId = fixture.savedRide.id;
+    await context.route("**/api/records-rides**", async (r) => {
+      const req = r.request();
+      const url = new URL(req.url());
+      if (req.method() === "GET" && url.searchParams.get("ride") === rideId)
+        return r.fulfill({
+          json: { analysis: fixture.savedRide.analysis, hasPower: true },
+        });
+      if (req.method() === "GET" && url.searchParams.get("stored") === rideId)
+        return r.fulfill({ json: { lines: fixture.rides[0].lines } });
+      if (req.method() === "DELETE") {
+        const id = url.searchParams.get("id");
+        const keep = (x) => x.id !== id;
+        start.api.calendar.rides = start.api.calendar.rides.filter(keep);
+        start.api.records.rides.rides =
+          start.api.records.rides.rides.filter(keep);
+      }
+      return r.fulfill({ json: start.api.records.rides });
+    });
+    await context.route("**/api/records-plans**", async (r) => {
+      const req = r.request();
+      const url = new URL(req.url());
+      if (req.method() === "PUT") {
+        const plan = req.postDataJSON();
+        const swap = (list) => [
+          ...list.filter((x) => x.date !== plan.date),
+          plan,
+        ];
+        start.api.records.plans.plans = swap(start.api.records.plans.plans);
+        start.api.calendar.plans = swap(start.api.calendar.plans);
+      } else if (req.method() === "DELETE") {
+        const date = url.searchParams.get("id");
+        const keep = (x) => x.date !== date;
+        start.api.records.plans.plans =
+          start.api.records.plans.plans.filter(keep);
+        start.api.calendar.plans = start.api.calendar.plans.filter(keep);
+      }
+      return r.fulfill({ json: start.api.records.plans });
+    });
   }
   if (scenario.refuseStoragePersistence) {
     await page.addInitScript(() => {
