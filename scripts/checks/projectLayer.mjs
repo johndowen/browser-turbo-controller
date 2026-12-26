@@ -43,6 +43,11 @@ import { riderSettingsProblems } from "./riderSettingsRule.mjs";
 import { saveRetryProblems } from "./saveRetryRule.mjs";
 import { storageDocProblems } from "./storageRules.mjs";
 import { ellipsisProblems, motionProblems } from "./uiRules.mjs";
+import {
+  riderFiles,
+  riderSourceHash,
+  whatsNewProblems,
+} from "./whatsNewRule.mjs";
 
 const webSrc = "packages/web/src";
 const BASELINE = "scripts/checks/glossary-baseline.txt";
@@ -257,6 +262,14 @@ export const projectChecks = [
       platformProblems(
         ctx.read(LEDGER),
         configProjects(ctx.read("playwright.config.ts")),
+      ),
+  },
+  {
+    name: "whats-new",
+    run: (ctx) =>
+      whatsNewProblems(
+        ctx.read("packages/web/src/whatsNew.ts"),
+        riderSourceHash(riderFiles(ctx)),
       ),
   },
 ];
