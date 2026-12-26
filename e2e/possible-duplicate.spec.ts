@@ -69,6 +69,11 @@ test("two identical Rides on one day are both listed with a possible-duplicate n
       tx.oncomplete = res;
     });
   }, stored);
+  await page.route("**/api/records-rides*", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ status: 503, json: { error: "held" } })
+      : route.fallback(),
+  );
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await page.getByRole("button", { name: "List", exact: true }).click();

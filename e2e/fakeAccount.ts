@@ -118,6 +118,9 @@ export function accountStore(start: AccountStart = {}) {
         json: { analysis, hasPower: analysis.ridden !== null },
       };
     }
+    if (request.method === "GET" && url.searchParams.has("incomplete")) {
+      return { status: 200, json: { incomplete: 0 } };
+    }
     const ids = [...rides.keys()];
     const keys = [...url.searchParams.keys()];
     if (request.method === "GET" && url.searchParams.get("stored") === "") {
