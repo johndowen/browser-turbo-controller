@@ -111,7 +111,7 @@ describe("2077 What's new lists everything", () => {
       kind: "feature",
       text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
     });
-    expect(WHATS_NEW.length).toBe(90);
+    expect(WHATS_NEW.length).toBe(89);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [

@@ -18,12 +18,6 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
   },
   {
-    id: "finish-saves-before-calendar",
-    date: "2026-12-26",
-    kind: "feature",
-    text: "Finishing a Ride now saves it to your account first, so it is already in the Calendar when the Calendar opens.",
-  },
-  {
     id: "ride-drift-over-time",
     date: "2026-12-26",
     kind: "feature",
