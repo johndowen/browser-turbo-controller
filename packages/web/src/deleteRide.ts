@@ -3,7 +3,6 @@ import {
   type RideSummary,
   remainingCopiesNote,
 } from "@turbo/core";
-import { clearCoachLog } from "./coachLog.js";
 import { askConfirm } from "./confirm.js";
 import { isSignedIn } from "./signedIn.js";
 import { syncNow } from "./syncStatus.js";
@@ -19,7 +18,6 @@ export async function deleteRideWithApproval(
   )
     return null;
   await deleteRide(ride.id);
-  clearCoachLog(ride.id);
   syncNow();
   return remainingCopiesNote(intervalsConnected);
 }

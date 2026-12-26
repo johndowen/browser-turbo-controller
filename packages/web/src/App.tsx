@@ -57,7 +57,7 @@ import { setRidingForRecovery } from "./authRecovery.js";
 import { BottomMenu } from "./BottomMenu.js";
 import { areaFor, browserOwner, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
-import { clearCoachLog } from "./coachLog.js";
+import { clearKeptCoachLog } from "./coachLog.js";
 import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
@@ -403,6 +403,11 @@ export function App() {
 
   const [area, setArea] = useState<string | undefined | null>(null);
   useEffect(() => {
+    try {
+      clearKeptCoachLog(localStorage, rememberedArea() ?? null);
+    } catch {
+      setArea(undefined);
+    }
     if (!accountEnabled()) return setArea(undefined);
     let live = true;
     loadAuth().then(
@@ -639,7 +644,6 @@ export function App() {
     )
       return;
     rideFiles.file(interrupted.id).clear();
-    clearCoachLog(interrupted.id);
     setInterrupted(null);
   };
 

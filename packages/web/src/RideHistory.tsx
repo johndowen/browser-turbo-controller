@@ -19,11 +19,6 @@ import {
   type RideSyncState,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
-import {
-  builtInMoments,
-  type CoachDelivery,
-  readCoachLog,
-} from "./coachLog.js";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { useBack } from "./confirm.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
@@ -289,60 +284,6 @@ export function RideHistory({
   );
 }
 
-const VOICE_LABEL: Record<CoachDelivery["voice"], string> = {
-  clip: "Recorded clip",
-  "built-in": "Built-in voice",
-  none: "Not spoken",
-};
-
-const CLIP_NOTE: Record<CoachDelivery["clip"], string> = {
-  played: "",
-  missing: " · clip missing",
-  failed: " · clip failed",
-};
-
-export function CoachLog({ rideId }: { rideId: string }) {
-  const [onlyBuiltIn, setOnlyBuiltIn] = useState(false);
-  const all = readCoachLog(rideId);
-  if (all.length === 0) return null;
-  const builtIn = builtInMoments(all);
-  const shown = onlyBuiltIn ? builtIn : all;
-  return (
-    <section className="coach-log" aria-label="What the Coach said">
-      <h3>What the Coach said</h3>
-      <p>
-        {all.length} cues, {builtIn.length} in the built-in voice.
-      </p>
-      <label>
-        <input
-          type="checkbox"
-          checked={onlyBuiltIn}
-          onChange={(e) => setOnlyBuiltIn(e.target.checked)}
-        />{" "}
-        Only built-in voice
-      </label>
-      <ul>
-        {shown.map((e, i) => (
-          <li
-            key={i}
-            className={
-              e.voice === "built-in" ? "coach-log-built-in" : undefined
-            }
-          >
-            <strong>{formatClock(e.seconds)}</strong> {e.text}{" "}
-            <small>
-              {e.tone ?? "Coach"}
-              {" · "}
-              {VOICE_LABEL[e.voice]}
-              {CLIP_NOTE[e.clip]}
-            </small>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export function AnalysisView({
   analysis: a,
   rideId,
@@ -436,36 +377,39 @@ export function AnalysisView({
         </p>
       ) : null}
       <AnalysisChart analysis={a} />
-      {rideId ? <CoachLog rideId={rideId} /> : null}
-      <h3>Laps</h3>
-      <table>
-        <thead>
-          <tr>
-            <th align="left">Lap</th>
-            <th>Start</th>
-            <th>Seconds</th>
-            <th>Avg power</th>
-            <th>Avg HR</th>
-            <th>Target hit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {a.groups.map((g, i) =>
-            g.laps.length > 1 ? (
-              <GroupRows key={i} group={g} />
-            ) : (
-              <tr key={i}>
-                <td>
-                  {g.label}
-                  {g.laps[0]!.skipped ? " (skipped)" : ""}
-                </td>
-                <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
-                <Cells g={g} />
+      {a.groups.length > 0 ? (
+        <section aria-label="Laps">
+          <h3>Laps</h3>
+          <table>
+            <thead>
+              <tr>
+                <th align="left">Lap</th>
+                <th>Start</th>
+                <th>Length</th>
+                <th>Avg power</th>
+                <th>Avg HR</th>
+                <th>Target hit</th>
               </tr>
-            ),
-          )}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {a.groups.map((g, i) =>
+                g.laps.length > 1 ? (
+                  <GroupRows key={i} group={g} />
+                ) : (
+                  <tr key={i}>
+                    <td>
+                      {g.label}
+                      {g.laps[0]!.skipped ? " (skipped)" : ""}
+                    </td>
+                    <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
+                    <Cells g={g} />
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
     </section>
   );
 }
@@ -489,7 +433,7 @@ function Cells({
       : `${heartRateTargetText(g.heartRateTarget)}, ${onTarget}`;
   return (
     <>
-      <td align="right">{g.sampleCount}</td>
+      <td align="right">{formatClock(g.sampleCount)}</td>
       <td align="right">{num(g.averagePower)}</td>
       <td align="right">{num(g.averageHeartRate)}</td>
       <td align="right">{targetHit}</td>

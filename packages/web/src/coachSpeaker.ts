@@ -6,7 +6,11 @@ import {
   newCoachHistory,
   type RideState,
 } from "@turbo/core";
-import type { CoachDelivery, CoachLogEntry } from "./coachLog.js";
+
+interface CoachDelivery {
+  readonly voice: "clip" | "built-in" | "none";
+  readonly clip: "played" | "missing" | "failed";
+}
 
 export interface CoachVoice {
   speak(
@@ -31,15 +35,10 @@ export interface CoachInput {
   readonly coachStyle?: CoachStyle;
 }
 
-export interface CoachLogSink {
-  record(entry: CoachLogEntry, replace: boolean): void;
-}
-
 export function createCoachSpeaker(
   voice: CoachVoice,
   music: CoachMusic,
   onBlocked: () => void = () => undefined,
-  log: CoachLogSink | null = null,
 ) {
   let history = newCoachHistory();
   let speaking = false;
@@ -70,22 +69,7 @@ export function createCoachSpeaker(
       history = afterCue(history, cue, state.workoutSeconds);
       speaking = true;
       music.duckMusic(true);
-      let recorded = false;
-      const report = (delivery: CoachDelivery) => {
-        log?.record(
-          {
-            ...delivery,
-            seconds: state.workoutSeconds,
-            text: cue.text,
-            tone: input.coachStyle ?? null,
-            kind: cue.kind,
-          },
-          recorded,
-        );
-        recorded = true;
-      };
-      voice.speak(cue.text, input.volume, finish, report);
-      if (!recorded) report({ voice: "built-in", clip: "missing" });
+      voice.speak(cue.text, input.volume, finish);
       return cue;
     },
     stop() {
