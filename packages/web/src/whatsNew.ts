@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "e520da8ca5acc171f162184cc9b351b417847e0fe8cdec447c85b7c977ec0d4f";
+  "d47c852aff264ee8e192abd26c16f3fc61cadf4a11f9d47da50f95a735ca21ff";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-drift-over-time",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "The Calendar's List now shows your heart-rate drift Ride by Ride, says whether it is going up or down, and opens a Ride when you choose its point.",
+  },
   {
     id: "storage-message-steady",
     date: "2026-12-26",
