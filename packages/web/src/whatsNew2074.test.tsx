@@ -94,24 +94,67 @@ describe("2077 What's new lists everything", () => {
     const html = renderToStaticMarkup(
       <WhatsNewDialog items={WHATS_NEW} onGotIt={() => undefined} />,
     );
-    expect(html).toContain('class="dialog onboarding"');
+    expect(html).toContain('class="dialog whats-new"');
     expect(html.match(/<li>/g)?.length).toBe(WHATS_NEW.length);
     expect(html.indexOf("<h3>New</h3>")).toBeLessThan(
       html.indexOf("<h3>Fixed</h3>"),
     );
-    const css = readFileSync(new URL("./forms.css", import.meta.url), "utf8");
-    const rule = /\.onboarding \{[^}]*\}/.exec(css)?.[0] ?? "";
+    const css = readFileSync(
+      new URL("./components.css", import.meta.url),
+      "utf8",
+    );
+    const rule = /\.whats-new__list \{[^}]*\}/.exec(css)?.[0] ?? "";
     expect(rule).toContain("overflow-y: auto;");
     expect(rule).toContain("overscroll-behavior: contain;");
   });
-  it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[0]).toEqual({
+  it("2077-S4 the list still holds the What's new in Settings item", () => {
+    expect(WHATS_NEW[1]).toEqual({
       id: "whats-new-in-settings",
       date: "2026-12-26",
       kind: "feature",
       text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
     });
-    expect(WHATS_NEW.length).toBe(89);
+  });
+  it("2094-S3 the dialog is a wide flex column whose list scrolls", () => {
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog items={[I[1], I[0]]} onGotIt={() => undefined} />,
+    );
+    expect(html).toContain('class="dialog whats-new"');
+    expect(html).toContain(
+      '<h2>What&#x27;s new</h2><div class="whats-new__list"><h3>New</h3>',
+    );
+    expect(html).toContain(
+      '</ul></div><div class="whats-new__actions"><button type="button" class="btn btn--primary">Got it</button></div>',
+    );
+    expect(html).not.toContain("onboarding");
+    const read = (f: string) =>
+      readFileSync(new URL(f, import.meta.url), "utf8");
+    const rule = (css: string, sel: string) =>
+      new RegExp(`${sel} \\{[^}]*\\}`).exec(css)?.[0] ?? "";
+    const box = rule(read("./components.css"), "\\.whats-new");
+    for (const d of [
+      "display: flex;",
+      "flex-direction: column;",
+      "width: min(100% - var(--space-4) * 2, 960px);",
+      "max-width: none;",
+      "max-height: calc(100dvh - var(--space-4) * 2);",
+    ])
+      expect(box).toContain(d);
+    expect(rule(read("./components.css"), "\\.whats-new__list")).toContain(
+      "min-height: 0;",
+    );
+    expect(rule(read("./forms.css"), "\\.onboarding")).toContain(
+      "width: min(100% - var(--space-4) * 2, 480px);",
+    );
+  });
+  it("2094-S4 the newest item says What's new fits the window", () => {
+    expect(WHATS_NEW[0]).toEqual({
+      id: "whats-new-fits-the-window",
+      date: "2026-12-26",
+      kind: "fix",
+      text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
+    });
+    expect(WHATS_NEW.length).toBe(90);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [

@@ -101,6 +101,30 @@
   box-sizing: border-box;
   max-width: min(480px, 100%);
 }
+.whats-new {
+  display: flex;
+  flex-direction: column;
+  width: min(100% - var(--space-4) * 2, 960px);
+  max-width: none;
+  max-height: calc(100dvh - var(--space-4) * 2);
+  overflow: hidden;
+}
+.whats-new h2 {
+  margin-top: 0;
+}
+.whats-new__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.whats-new__list ul {
+  margin: 0;
+}
+.whats-new__actions {
+  flex: none;
+  padding-top: var(--space-3);
+}
 .dialog__message {
   margin-top: 0;
 }
