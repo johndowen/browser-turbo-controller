@@ -133,10 +133,9 @@ export function useRideActions(
     if (!today) return;
     setTodayState((t) => ({ ...t, [ride.id]: "busy" }));
     try {
-      let lines: string[] | null = null;
-      if (today.inAccount(ride.id))
-        lines = (await fetchRide?.(ride.id)) ?? null;
-      else lines = await waiting.lines(ride.id);
+      const lines = today.inAccount(ride.id)
+        ? ((await fetchRide?.(ride.id)) ?? null)
+        : await waiting.lines(ride.id);
       if (!lines) throw new Error(TODAY_FAILED);
       const start: unknown = JSON.parse(lines[0] ?? "");
       if (
