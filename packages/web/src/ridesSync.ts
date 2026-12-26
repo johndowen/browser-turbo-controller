@@ -29,6 +29,7 @@ import {
 } from "@turbo/core";
 import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
 import type { AccountBestsAnswer } from "./accountBests.js";
+import type { FinishSent } from "./finishSave.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
 import { runner, WAITING_SENT_WORDS } from "./syncRunner.js";
@@ -193,8 +194,10 @@ export function startRidesSync(
   rides: RideFileStore;
   isDeleted(id: string): Promise<boolean>;
   subscribe(listener: () => void): () => void;
+  sent(id: string): Promise<FinishSent>;
 } {
   const files = options.store;
+  const sentResults = new Map<string, Promise<FinishSent>>();
   const sentByHook = new Set<string>();
   let queuedOnce = false;
   const toLocal = new Map<string, string>();
@@ -354,8 +357,9 @@ export function startRidesSync(
             .read(id)
             .then((lines) => noteEarliestDay(id, lines))
             .catch(() => {});
-          const sending = dayKnown
-            .then(() => outbox.send(wireId(id)))
+          const result = dayKnown.then(() => outbox.send(wireId(id)));
+          sentResults.set(wireId(id), result);
+          const sending = result
             .then(() => notifyHeld())
             .then(() => trigger())
             .catch(() => {});
@@ -480,6 +484,7 @@ export function startRidesSync(
     delete: remove,
     rides: screens,
     isDeleted: (id) => rides.isDeleted(id),
+    sent: (id) => sentResults.get(wireId(id)) ?? Promise.resolve("empty"),
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

@@ -76,12 +76,15 @@ const world = (
   store: ReturnType<typeof memoryRideFileStore>,
   device: ReturnType<typeof memoryDeviceStore<RideUpload>>,
   a: AuthClient,
+  putStatus = 200,
 ) => {
   const puts: { id: string; lines: string[] }[] = [];
   const fetcher: typeof fetch = async (_url, init) => {
     if ((init?.method ?? "GET") === "PUT") {
       puts.push(JSON.parse(String(init?.body)));
-      return new Response(JSON.stringify({ ok: true, version: 1 }));
+      return putStatus === 200
+        ? new Response(JSON.stringify({ ok: true, version: 1 }))
+        : new Response("{}", { status: putStatus });
     }
     return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
   };
@@ -164,4 +167,42 @@ it("1489-S4 a held Ride is sent once and no Ride File is written", async () => {
   expect(puts[0]?.id).toBe("new");
   expect(puts[0]?.lines).toEqual([...fresh.lines]);
   expect(await store.ids()).toEqual([]);
+});
+
+const finishThroughSync = async (putStatus: number) => {
+  const store = memoryRideFileStore();
+  const device = memoryDeviceStore<RideUpload>({});
+  const { sync, puts } = world(store, device, auth, putStatus);
+  await settle();
+  sync.trigger(true);
+  await settle();
+  let now = Date.parse("2026-12-05T08:00:00Z");
+  const turbo = simulatedTurbo();
+  const r = Ride.start({
+    name: "fin",
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file: sync.rides.file("fin"),
+  });
+  if (!r.ok) throw new Error(r.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    r.ride.tick();
+  }
+  r.ride.finish();
+  const answer = sync.sent("fin");
+  await settle();
+  return { answer: await answer, puts };
+};
+
+it("2098-S4 a Ride finished through sync.rides answers saved after its one PUT, queued on a 500", async () => {
+  const ok = await finishThroughSync(200);
+  expect(ok.answer).toBe("saved");
+  expect(ok.puts.filter((p) => p.id === "fin").length).toBe(1);
+  const bad = await finishThroughSync(500);
+  expect(bad.answer).toBe("queued");
 });

@@ -138,6 +138,8 @@ const TOAST_MS = 4000;
 
 export type Simulation = ReturnType<typeof createSimulation>;
 
+const SAVING_TEXT = "Saving your ride…";
+
 export function createSimulation(start = Date.now()) {
   let base = Math.max(start, Date.now());
   let realBase = Date.now();
@@ -225,6 +227,7 @@ export interface RideScreenProps {
   readonly onOpenSettings?: () => void;
   readonly onOpenCalendar?: () => void;
   readonly onFinished?: (rideId: string) => void;
+  readonly onSave?: (rideId: string) => Promise<unknown>;
   readonly onClose: () => void;
 }
 
@@ -248,6 +251,7 @@ export function RideScreen({
   onOpenSettings,
   onOpenCalendar,
   onFinished,
+  onSave,
   onClose,
 }: RideScreenProps) {
   const sim = useRef(
@@ -284,11 +288,16 @@ export function RideScreen({
     null,
   );
   useEffect(() => {
-    if (!message || message.bad) return;
+    if (!message || message.bad || message.text === SAVING_TEXT) return;
     const id = window.setTimeout(() => setMessage(null), TOAST_MS);
     return () => window.clearTimeout(id);
   }, [message]);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const [handOff, setHandOff] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hands off once per Ride, after "Ride saved" is on the screen
+  useEffect(() => {
+    if (handOff !== null) onFinished?.(handOff);
+  }, [handOff]);
   useEffect(() => devices.subscribe(refresh), [devices]);
 
   const sendChoice = (c: RideChoice) => onChoice?.(c);
@@ -813,6 +822,17 @@ export function RideScreen({
   }
 
   const reportFinished = (finishing: Ride, result: ActionResult) => {
+    if (result.ok && onSave && onFinished) {
+      setMessage({ text: SAVING_TEXT, bad: false });
+      refresh();
+      void onSave(finishing.id)
+        .catch(() => undefined)
+        .then(() => {
+          act("Ride saved", result);
+          setHandOff(finishing.id);
+        });
+      return;
+    }
     act("Ride saved", result);
     if (result.ok) onFinished?.(finishing.id);
   };
@@ -1081,7 +1101,7 @@ export function RideScreen({
         role="status"
         aria-live="polite"
       >
-        {message && !message.bad && !saved ? (
+        {message && !message.bad && (!saved || onSave) ? (
           <span className="ride-toast__text">
             <Icon name="check" />
             {message.text}

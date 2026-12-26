@@ -5,6 +5,7 @@ import type {
   PowerSlice,
   RideSummary,
 } from "@turbo/core";
+import { localDay } from "@turbo/core";
 import { useEffect } from "react";
 
 export interface AccountWeek {
@@ -148,4 +149,15 @@ export function useCalendarRange(
     },
   });
   return query.data;
+}
+
+const DAY_MS = 86_400_000;
+const WHOLE_HISTORY_DAYS = 36_500;
+
+export function calendarListRange(): readonly [string, string] {
+  const now = Date.now();
+  return [
+    localDay(now - WHOLE_HISTORY_DAYS * DAY_MS),
+    localDay(now + 35 * DAY_MS),
+  ] as const;
 }
