@@ -303,6 +303,7 @@ export function AnalysisView({
   outdoorPanel?: ReactNode;
 }) {
   useBack(onBack);
+  const driftRideId = rideId ?? figuresId;
   const r = a.ridden;
   const p = a.planned;
   const summary = (): ReactNode => {
@@ -361,9 +362,7 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {summary()}
-      {(rideId ?? figuresId) ? (
-        <RideDriftPanel rideId={rideId ?? figuresId ?? ""} />
-      ) : null}
+      {driftRideId ? <RideDriftPanel rideId={driftRideId} /> : null}
       {rideId ? <RideDebriefPanel rideId={rideId} analysis={a} /> : null}
       {a.gaps.length > 0 ? (
         <p>
