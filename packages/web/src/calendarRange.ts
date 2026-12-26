@@ -152,7 +152,7 @@ export function useCalendarRange(
 }
 
 const DAY_MS = 86_400_000;
-export const WHOLE_HISTORY_DAYS = 36_500;
+const WHOLE_HISTORY_DAYS = 36_500;
 
 export function calendarListRange(): readonly [string, string] {
   const now = Date.now();

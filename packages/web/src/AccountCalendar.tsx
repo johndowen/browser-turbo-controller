@@ -70,9 +70,7 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       off();
     };
   }, [props.refreshKey]);
-  const [from, to] = useMemo(() => {
-    return calendarListRange();
-  }, []);
+  const [from, to] = useMemo(calendarListRange, []);
   const range = useCalendarRange(token, from, to, refreshKey);
   const fitnessDays = useAccountFitness(token, refreshKey);
   const online = useSyncExternalStore(onlineManager.subscribe, () =>
