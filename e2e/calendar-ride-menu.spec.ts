@@ -77,6 +77,7 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
   const items = menu.getByRole("menuitem");
   await expect(items).toHaveText([
     "Open",
+    "Ride today",
     "Download .fit",
     "Upload to intervals.icu",
     "Strava upload page",
