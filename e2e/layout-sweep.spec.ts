@@ -1436,6 +1436,8 @@ test("a Ride day shows its Ride card and a day with none shows no card, inside t
   let without = 0;
   for (let k = 0; k < days; k += 1) {
     await page.mouse.move(box.x + ((k + 0.5) / days) * box.width, box.y + 20);
+    await expect(page.locator(".fitness-tooltip")).toBeVisible();
+    await expect(page.locator(".fitness-cursor line")).toBeAttached();
     const shot = await page.evaluate(() => {
       const tip = document.querySelector(".fitness-tooltip");
       const out: string[] = [];
