@@ -64,7 +64,7 @@ import { DevicesScreen } from "./DevicesScreen.js";
 import { useCopyDeviceRecords } from "./deviceRecordsCopy.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
-import { saveFinishedRide } from "./finishSave.js";
+import { GIVE_UP_MS, saveFinishedRide } from "./finishSave.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -801,7 +801,9 @@ export function App() {
                         queryFn: () => fetchCalendarRange(fetch, t, from, to),
                       });
                     },
-                    giveUp: new Promise((resolve) => setTimeout(resolve, 8000)),
+                    giveUp: new Promise((resolve) =>
+                      setTimeout(resolve, GIVE_UP_MS),
+                    ),
                   },
                   rideId,
                 );
