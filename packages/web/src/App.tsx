@@ -406,7 +406,7 @@ export function App() {
     try {
       clearKeptCoachLog(localStorage, rememberedArea() ?? null);
     } catch {
-      setArea(undefined);
+      void 0;
     }
     if (!accountEnabled()) return setArea(undefined);
     let live = true;
