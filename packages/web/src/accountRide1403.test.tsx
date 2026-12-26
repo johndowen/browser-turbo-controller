@@ -303,7 +303,6 @@ it("2068-S2 a Ride at 5% or more drift shows it with the edge sentence", () => {
 it("2068-S3 a Ride with no drift figure shows nothing", () => {
   expect(RideDriftPanel).toBeTypeOf("function");
   expect(drift("r3")).toBe("");
-  expect(drift("r4")).toBe("");
   expect(drift("r1", false)).toBe("");
 });
 it("2068-S4 the Ride page shows drift for rideId and figuresId", () => {
@@ -323,4 +322,106 @@ it("2068-S4 the Ride page shows drift for rideId and figuresId", () => {
   expect(first).toContain("3.2%");
   expect(second).toContain('aria-label="Heart-rate drift"');
   expect(second).toContain("7.5%");
+});
+
+const hardAnswer = [
+  ...driftAnswer,
+  {
+    id: "r5",
+    startedAt: 0,
+    decoupling: 4.1,
+    threshold: { reps: 3, minutes: 5, watts: 240, rise: -2 },
+  },
+];
+const hardClient = (held = true) => {
+  const client = new QueryClient();
+  if (held) client.setQueryData(["rideDrift"], hardAnswer);
+  return client;
+};
+const panel = (
+  id: string,
+  props: {
+    onAccount?: boolean;
+    hasPower?: boolean;
+    hasHeartRate?: boolean;
+  } = {},
+  held = true,
+) =>
+  RideDriftPanel
+    ? renderToStaticMarkup(
+        <QueryClientProvider client={hardClient(held)}>
+          <RideDriftPanel rideId={id} {...props} />
+        </QueryClientProvider>,
+      )
+    : "";
+it("2081-S1 a Ride with only hard reps shows how far heart rate rose", () => {
+  const html = panel("r4");
+  for (const t of [
+    'aria-label="Heart-rate drift"',
+    "<h3>Heart-rate drift</h3>",
+    "Hard reps: 2 × 4\u00a0min at 250\u00a0W, heart rate rose 6\u00a0bpm from the first to the last.",
+  ])
+    expect(html).toContain(t);
+  for (const t of ["Under 5%", "5% or more", "Nothing to measure"])
+    expect(html).not.toContain(t);
+});
+it("2081-S2 a Ride with drift and falling hard reps shows both in one section", () => {
+  const html = panel("r5");
+  for (const t of [
+    "4.1%",
+    "Under 5%: heart rate held steady against power, a sign of good endurance.",
+    "Hard reps: 3 × 5\u00a0min at 240\u00a0W, heart rate fell 2\u00a0bpm from the first to the last.",
+  ])
+    expect(html).toContain(t);
+  expect(html.split('aria-label="Heart-rate drift"').length - 1).toBe(1);
+});
+it("2081-S3 an account Ride with no figure says why there is nothing to measure", () => {
+  const first = panel("r3", { onAccount: true });
+  const second = panel("r3", { onAccount: true, hasHeartRate: false });
+  const third = panel("r3", {
+    onAccount: true,
+    hasPower: false,
+    hasHeartRate: false,
+  });
+  const said = [
+    "Nothing to measure: this Ride had no steady riding of 20\u00a0minutes or more, and no two hard reps of 3\u00a0minutes or more at the same power.",
+    "Nothing to measure: this Ride has no heart rate.",
+    "Nothing to measure: this Ride has no power, so heart rate cannot be compared with it.",
+  ];
+  [first, second, third].forEach((html, i) => {
+    expect(html).toContain('aria-label="Heart-rate drift"');
+    expect(html).not.toContain("%");
+    expect(html).toContain(said[i] ?? "");
+  });
+  expect(panel("r3")).toBe("");
+  expect(panel("r3", { onAccount: true }, false)).toBe("");
+});
+it("2081-S4 the Ride page tells an account Ride why there is nothing to measure", () => {
+  const page = (
+    a: ReturnType<typeof analysis>,
+    props: { rideId?: string; figuresId?: string; onAccount?: boolean },
+    noPower?: boolean,
+  ) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={hardClient()}>
+        <AnalysisView
+          analysis={a}
+          {...props}
+          {...(noPower ? { noPower } : {})}
+          onBack={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+  const first = page(analysis("Drift"), { rideId: "r3", onAccount: true });
+  const second = page(
+    { ...analysis("Drift"), averageHeartRate: 140 },
+    { figuresId: "r3", onAccount: true },
+    true,
+  );
+  const third = page(analysis("Drift"), { rideId: "r3" });
+  expect(first).toContain("Nothing to measure: this Ride has no heart rate.");
+  expect(second).toContain(
+    "Nothing to measure: this Ride has no power, so heart rate cannot be compared with it.",
+  );
+  expect(third).not.toContain("Nothing to measure");
 });

@@ -312,6 +312,7 @@ export function CalendarView({
         rideId={open.id}
         noPower={open.noPower}
         syncState={syncStates?.get(open.id)}
+        onAccount={accountIds.has(open.id)}
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
       />
