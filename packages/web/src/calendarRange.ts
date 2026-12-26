@@ -166,6 +166,11 @@ export function useCalendarRange(
   const [attempt, setAttempt] = useState(0);
   const started = useRef(false);
   const queryKey = useMemo(() => ["calendar", from, to], [from, to]);
+  const loadRange = async (): Promise<CalendarRange> => {
+    const t = await token?.();
+    if (!t) throw new Error("Sign in required.");
+    return fetchCalendarRange(fetch, t, from, to);
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
   useEffect(() => {
     if (token === null) return;
@@ -176,11 +181,7 @@ export function useCalendarRange(
           queryKey,
           staleTime: 0,
           retry: false,
-          queryFn: async () => {
-            const t = await token();
-            if (!t) throw new Error("Sign in required.");
-            return fetchCalendarRange(fetch, t, from, to);
-          },
+          queryFn: loadRange,
         })
         .then(
           () => undefined,
@@ -206,11 +207,7 @@ export function useCalendarRange(
     enabled: token !== null && loaded,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
-    queryFn: async () => {
-      const t = await token?.();
-      if (!t) throw new Error("Sign in required.");
-      return fetchCalendarRange(fetch, t, from, to);
-    },
+    queryFn: loadRange,
   });
   const wire =
     justFinishedId !== undefined && isOutdoorRideId(justFinishedId)
