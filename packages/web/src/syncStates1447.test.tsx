@@ -374,3 +374,27 @@ it("1775-S2 a Ride only in the old Rides module's list shows no storage warning"
   const app = await mount({ ...signedIn, token: async () => null });
   expect(occurrences(app.text(), STORAGE_WARNING_MESSAGE)).toBe(0);
 });
+
+it("2082-S1 a storage answer that arrives after the uploads finished never brings the message back", async () => {
+  await hold("Evening");
+  await queue("r1");
+  upload = { status: 200, body: { ok: true, version: 1 } };
+  let answer: (v: boolean) => void = () => undefined;
+  const held = new Promise<boolean>((resolve) => {
+    answer = resolve;
+  });
+  vi.stubGlobal("navigator", {
+    storage: { persisted: () => held, persist: async () => false },
+  });
+  const app = await mount(signedIn);
+  await settle();
+  expect(app.text()).toContain("saved to your account");
+  expect(
+    await (await indexedDbDeviceStore<unknown>()).outbox.load(
+      "rides.sendQueue",
+    ),
+  ).toEqual([]);
+  answer(false);
+  await settle();
+  expect(occurrences(app.text(), STORAGE_WARNING_MESSAGE)).toBe(0);
+});

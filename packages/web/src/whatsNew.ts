@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "3abfcad226e99554ae4f13a6861bc231070da2efc001f77f3343a732a0d507b4";
+  "e520da8ca5acc171f162184cc9b351b417847e0fe8cdec447c85b7c977ec0d4f";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "storage-message-steady",
+    date: "2026-12-26",
+    kind: "fix",
+    text: "The message about Rides waiting to upload now shows only while one is waiting, and it no longer moves the page when it appears or goes.",
+  },
   {
     id: "ride-hard-reps",
     date: "2026-12-26",

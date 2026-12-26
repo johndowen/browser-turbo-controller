@@ -58,7 +58,6 @@ import { BottomMenu } from "./BottomMenu.js";
 import { areaFor, browserOwner, rememberedArea } from "./browserOwner.js";
 import { btLog, logAdapter } from "./btLog.js";
 import { clearKeptCoachLog } from "./coachLog.js";
-import { Button } from "./components.js";
 import { askConfirm, ConfirmHost } from "./confirm.js";
 import { DevicesScreen } from "./DevicesScreen.js";
 import { useCopyDeviceRecords } from "./deviceRecordsCopy.js";
@@ -94,6 +93,7 @@ import { startRidesSync, subscribeUploadQueue } from "./ridesSync.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 import { SeasonPlanAskHost, seasonPlanAskOpen } from "./SeasonPlanAsk.js";
 import { Sidebar } from "./Sidebar.js";
+import { StorageNotice, storageNoticeChecker } from "./StorageNotice.js";
 import { useScrollToTop } from "./scrollToTop.js";
 import { setRideActive } from "./sessionGate.js";
 import {
@@ -113,7 +113,6 @@ import {
   requestPersistentStorage,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from "./storage.js";
-import { storageWarning } from "./storageWarning.js";
 import { clearPlanSyncState, clearWorkoutSyncState } from "./syncRunner.js";
 import { getSyncStatuses, subscribeSyncStatus } from "./syncStatus.js";
 import { applyTextSize, readTextSize } from "./textSize.js";
@@ -436,29 +435,20 @@ export function App() {
 
   useEffect(() => {
     if (area === null) return;
-    let live = true;
-    const check = () =>
-      void indexedDbDeviceStore<unknown>(undefined, area)
-        .then((d) => d.outbox.load(RIDE_SEND_QUEUE_KEY))
-        .then(async (queued) => {
-          const waiting = queued.map((q) => q.id);
-          if (!live) return;
-          if (waiting.length === 0) {
-            setStorageNotice(null);
-            return;
-          }
-          const text = await storageWarning({
-            storage: navigator.storage,
-            waiting,
-            memory: localStorage,
-          });
-          if (live && text) setStorageNotice(text);
-        })
-        .catch(() => undefined);
+    const notice = storageNoticeChecker({
+      readWaiting: () =>
+        indexedDbDeviceStore<unknown>(undefined, area)
+          .then((d) => d.outbox.load(RIDE_SEND_QUEUE_KEY))
+          .then((queued) => queued.map((q) => q.id)),
+      storage: navigator.storage,
+      memory: localStorage,
+      show: setStorageNotice,
+    });
+    const check = () => void notice.check();
     check();
     const stopQueue = subscribeUploadQueue(check);
     return () => {
-      live = false;
+      notice.stop();
       stopQueue();
     };
   }, [area]);
@@ -753,13 +743,11 @@ export function App() {
           <ConfirmHost />
           {error ? <p role="alert">{error}</p> : null}
           {screen === "settings" && !account ? null : <SettingsSaveFailure />}
-          {storageNotice ? (
-            <section role="status" className="app-interrupted resume-banner">
-              <span>{storageNotice}</span>
-              <Button compact onClick={() => setStorageNotice(null)}>
-                Dismiss
-              </Button>
-            </section>
+          {storageNotice && riding === null ? (
+            <StorageNotice
+              text={storageNotice}
+              onDismiss={() => setStorageNotice(null)}
+            />
           ) : null}
           {writeError ? (
             <p role="alert">
