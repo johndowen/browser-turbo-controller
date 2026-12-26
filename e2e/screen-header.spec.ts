@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { answerAccount } from "./fakeAccount";
+import { completeSetup, fakeAccount, mainMenu } from "./helpers";
 
 const SCREENS = ["Calendar", "Workouts", "Fitness", "Devices", "Settings"];
 
@@ -26,9 +27,7 @@ test.describe("1005-S2 signed out", () => {
     page,
   }) => {
     await page.addInitScript(() => localStorage.setItem("fake-auth", "null"));
-    await page.route("**/api/me", (route) =>
-      route.fulfill({ json: { userId: "fake-user" } }),
-    );
+    await answerAccount(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.locator("header.screen-header")).toHaveCount(0);
@@ -41,15 +40,7 @@ test.describe("1005-S2 signed out", () => {
 test("1005-S2 a signed-in Rider sees Signed in as their name on every screen", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "fake-auth",
-      JSON.stringify({ email: "rider@example.com" }),
-    );
-  });
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { userId: "fake-user" } }),
-  );
+  await fakeAccount(page);
   await completeSetup(page);
   for (const name of SCREENS) {
     await open(page, name);

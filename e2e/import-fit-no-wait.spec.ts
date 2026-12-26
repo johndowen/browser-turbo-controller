@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, fakeAccount, mainMenu } from "./helpers";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const START = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
@@ -62,18 +62,6 @@ const fitFile = (serial: number, seconds: number): Buffer => {
   return Buffer.from([...all, ...le(crc16(all), 2)]);
 };
 
-const signedIn = async (page: Page) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "fake-auth",
-      JSON.stringify({ email: "rider@example.com" }),
-    );
-  });
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { userId: "fake-user" } }),
-  );
-};
-
 const importFit = async (page: Page) => {
   await completeSetup(page);
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
@@ -88,7 +76,7 @@ const importFit = async (page: Page) => {
 test("1002-S1 a signed-in Rider whose account does not answer imports a FIT file at once with no message about synced Rides", async ({
   page,
 }) => {
-  await signedIn(page);
+  await fakeAccount(page);
   await page.route("**/api/records-*", () => new Promise<void>(() => {}));
   await importFit(page);
   const results = page.getByRole("list", { name: "Import results" });
@@ -99,7 +87,7 @@ test("1002-S1 a signed-in Rider whose account does not answer imports a FIT file
 test("1002-S2 importing a FIT file starts no sync of Rides first and the sync after sends the Ride to the account", async ({
   page,
 }) => {
-  await signedIn(page);
+  await fakeAccount(page);
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -114,19 +102,6 @@ test("1002-S2 importing a FIT file starts no sync of Rides first and the sync af
     await gate;
     return route.fulfill({ json: { rides: [] } });
   });
-  await page.route(
-    (url) =>
-      url.pathname.startsWith("/api/records-") &&
-      url.pathname !== "/api/records-rides",
-    (route) =>
-      route.fulfill({
-        json: {
-          records: [],
-          rides: [],
-          settings: [{ key: "seasonPlanAsked", value: true, at: 1 }],
-        },
-      }),
-  );
   await importFit(page);
   await expect(
     page.getByRole("list", { name: "Import results" }),

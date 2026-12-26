@@ -14,28 +14,26 @@ const firstGoto = () => {
 };
 const save = () => setup.indexOf("context.storageState(");
 
-describe("1252-S1 global setup writes fake-auth with an email", () => {
-  it("1252-S1 fake-auth is written before set-up and the saved state", () => {
-    const m = setup.match(/["']fake-auth["']/);
-    assert.ok(m, "no fake-auth write");
-    assert.ok(setup.includes("email"), "no email in the value");
-    assert.match(setup, /JSON\.stringify\(\s*\{\s*email:\s*"[^"]+"/);
-    assert.ok(m.index < firstGoto(), "fake-auth after first load");
-    assert.ok(m.index < save(), "fake-auth after saved state");
+describe("1252-S1 global setup signs in through the fake account", () => {
+  it("1252-S1 fakeAccount is called before the first load and the saved state", () => {
+    const at = setup.indexOf("fakeAccount(page");
+    assert.ok(at >= 0, "no fakeAccount call");
+    assert.ok(at < firstGoto(), "fakeAccount after first load");
+    assert.ok(at < save(), "fakeAccount after saved state");
+    const helpers = read("e2e/helpers.ts");
+    assert.ok(helpers.includes('"fake-auth"'));
+    assert.match(helpers, /JSON\.stringify\(\s*\{\s*email:\s*"[^"]+"/);
   });
 });
 
-describe("1252-S2 global setup stubs the API routes", () => {
-  it("1252-S2 stubs /api/me and /api/records- before the first load", () => {
-    const me = setup.search(/route\(\s*["']\*\*\/api\/me["']/);
-    const rec = setup.search(/route\(\s*["']\*\*\/api\/records-/);
-    assert.ok(me >= 0, "no /api/me stub");
-    assert.ok(rec >= 0, "no records stub");
-    assert.ok(setup.includes('userId: "fake-user"'));
-    assert.match(setup, /plans:\s*\[\]/);
-    assert.match(setup, /settings:\s*\[\]/);
-    assert.match(setup, /rides:\s*\[\]/);
-    assert.ok(me < firstGoto() && rec < firstGoto());
+describe("1252-S2 the fake account answers the API", () => {
+  it("1252-S2 the module holds the answers and global set-up has no route", () => {
+    const fake = read("e2e/fakeAccount.ts");
+    assert.ok(fake.includes('userId: "fake-user"'));
+    assert.ok(fake.includes('"/api/me"'));
+    assert.ok(fake.includes('"/api/records-'));
+    assert.ok(!setup.includes(".route("));
+    assert.ok(setup.indexOf("fakeAccount(page") < firstGoto());
   });
 });
 

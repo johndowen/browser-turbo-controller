@@ -23,20 +23,6 @@ async function saveSetup(
     viewport: { width: 1280, height: 720 },
   });
   const page = await context.newPage();
-  await page.addInitScript(
-    (value) => {
-      localStorage.setItem("fake-auth", value);
-    },
-    JSON.stringify({ email: "rider@example.com" }),
-  );
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { userId: "fake-user" } }),
-  );
-  await page.route("**/api/records-*", (route) =>
-    route.fulfill({
-      json: { plans: [], settings: [], rides: [], ids: [], missing: [] },
-    }),
-  );
   await fakeAccount(page);
   await completeSetup(page, "200", { fresh: true });
   mkdirSync(dirname(statePath), { recursive: true });

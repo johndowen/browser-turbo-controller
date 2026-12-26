@@ -44,7 +44,7 @@ describe("1254-S3 signed-in set-up keeps the 1231 and 1252 rules", () => {
     const g = read("e2e/global-setup.ts");
     const setup = g.indexOf("await completeSetup(");
     const state = g.indexOf("storageState");
-    for (const needle of ["fake-auth", "/api/me", "/api/records-*"]) {
+    for (const needle of ["fakeAccount(page"]) {
       const at = g.indexOf(needle);
       assert.ok(at >= 0, `global-setup lacks ${needle}`);
       assert.ok(at < setup, `${needle} not before completeSetup`);
