@@ -2,7 +2,7 @@ import { FITNESS_DAYS } from "@turbo/core";
 import { Card } from "./components.js";
 import type { AccountDurabilityRide } from "./ridesSync.js";
 
-const median = (values: readonly number[]): number => {
+export const median = (values: readonly number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   const upper = sorted[mid] ?? 0;

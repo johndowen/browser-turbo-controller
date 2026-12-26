@@ -21,6 +21,7 @@ import {
 import type { CalendarRange } from "./calendarRange.js";
 import { Button, EmptyState, StatPill } from "./components.js";
 import { useBack } from "./confirm.js";
+import { RideDriftTrend } from "./DriftTrend.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import {
   formatClock,
@@ -157,14 +158,12 @@ export function RideHistory({
       : undefined,
   );
 
-  const show = async (id: string) => {
+  const show = async (
+    id: string,
+    inAccount: boolean = accountRange?.rides.some((r) => r.id === id) ?? false,
+  ) => {
     try {
-      const opened = await openRide(
-        waiting,
-        id,
-        loadRide,
-        accountRange?.rides.some((r) => r.id === id) ?? false,
-      );
+      const opened = await openRide(waiting, id, loadRide, inAccount);
       setOpen({ id, ...opened });
     } catch (e) {
       setError(shownError(e));
@@ -200,6 +199,9 @@ export function RideHistory({
     <section className="history">
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
+      {accountRange && loadRide && rides && rides.length > 0 ? (
+        <RideDriftTrend onOpen={(id) => void show(id, true)} />
+      ) : null}
       {rides && rides.length === 0 ? (
         <EmptyState
           icon={<Icon name="history" />}
