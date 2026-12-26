@@ -229,5 +229,11 @@
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#1910 (parent #1273), mcp1910.test.ts"
+  },
+  {
+    "name": "A change to what a Rider sees brings a What's new sentence or says there is nothing to tell",
+    "kind": "mechanical",
+    "check": "whats-new",
+    "incident": "#2002 (the owner's What's new spec)"
   }
 ]
