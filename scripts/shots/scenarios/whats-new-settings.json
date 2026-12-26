@@ -1,0 +1,12 @@
+{
+  "steps": [
+    { "click": "Settings" },
+    {
+      "click": {
+        "css": "summary.section__title:has(h3:text-is(\"What's new\"))"
+      }
+    },
+    { "click": "Show what's new" },
+    { "shot": "whats-new-settings" }
+  ]
+}
