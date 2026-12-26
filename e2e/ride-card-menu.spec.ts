@@ -124,9 +124,16 @@ for (const size of SIZES) {
       };
     });
     for (const sel of ["svg:not(.icon)", ".card__facts"]) {
-      const b = await box(sel);
-      expect(Math.abs(b.left - outer.left), `${sel} left`).toBeLessThan(2);
-      expect(Math.abs(b.right - outer.right), `${sel} right`).toBeLessThan(2);
+      await expect
+        .poll(async () => Math.abs((await box(sel)).left - outer.left), {
+          message: `${sel} left`,
+        })
+        .toBeLessThan(2);
+      await expect
+        .poll(async () => Math.abs((await box(sel)).right - outer.right), {
+          message: `${sel} right`,
+        })
+        .toBeLessThan(2);
     }
     const title = await box("b");
     expect((await box("svg:not(.icon)")).top).toBeGreaterThan(title.top);
