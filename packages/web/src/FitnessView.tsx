@@ -343,6 +343,7 @@ export function FitnessView({
         analysis={open.analysis}
         noPower={open.noPower}
         figuresId={open.id}
+        onAccount={(accountRides ?? []).some((r) => r.id === open.id)}
         onBack={() => setOpen(null)}
       />
     );

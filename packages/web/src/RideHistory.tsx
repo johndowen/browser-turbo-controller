@@ -192,6 +192,7 @@ export function RideHistory({
         rideId={open.id}
         noPower={open.noPower}
         syncState={syncStates?.get(open.id)}
+        onAccount={accountIds.has(open.id)}
         onBack={() => setOpen(null)}
       />
     );
@@ -303,7 +304,9 @@ export function AnalysisView({
   outdoorPanel,
   noPower,
   syncState,
+  onAccount,
 }: {
+  onAccount?: boolean | undefined;
   syncState?: RideSyncState | undefined;
   analysis: Analysis;
   noPower?: boolean;
@@ -372,7 +375,14 @@ export function AnalysisView({
       </h2>
       {outdoorPanel}
       {summary()}
-      {driftRideId ? <RideDriftPanel rideId={driftRideId} /> : null}
+      {driftRideId ? (
+        <RideDriftPanel
+          rideId={driftRideId}
+          onAccount={onAccount ?? false}
+          hasPower={!noPower}
+          hasHeartRate={a.averageHeartRate !== null}
+        />
+      ) : null}
       {rideId ? <RideDebriefPanel rideId={rideId} analysis={a} /> : null}
       {a.gaps.length > 0 ? (
         <p>

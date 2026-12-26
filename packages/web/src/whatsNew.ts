@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9979eb972e015c2001dc1bed17ed83675ac969f86bd9ab09d07d50d040695a65";
+  "3abfcad226e99554ae4f13a6861bc231070da2efc001f77f3343a732a0d507b4";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-hard-reps",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "A finished Ride's page now shows how much your heart rate rose over hard reps, and says why when there is nothing to measure.",
+  },
   {
     id: "ride-today-again",
     date: "2026-12-26",

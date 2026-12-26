@@ -517,10 +517,12 @@ const EXPECTED = [
 
 describe("2072-S5 the December What's new list", () => {
   it("2072-S5 holds the 85 sentences in order with distinct ids", () => {
-    expect(mod?.WHATS_NEW?.map((i) => [i.id, i.date, i.kind, i.text])).toEqual(
-      EXPECTED,
+    expect(
+      mod?.WHATS_NEW?.slice(-85).map((i) => [i.id, i.date, i.kind, i.text]),
+    ).toEqual(EXPECTED);
+    expect(new Set(mod?.WHATS_NEW?.map((i) => i.id)).size).toBe(
+      mod?.WHATS_NEW?.length,
     );
-    expect(new Set(mod?.WHATS_NEW?.map((i) => i.id)).size).toBe(85);
     expect(mod?.RIDER_SOURCE ?? "").toMatch(/^[0-9a-f]{64}$/);
   });
 });
