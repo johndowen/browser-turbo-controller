@@ -1786,3 +1786,103 @@ test("2077-S5 the What's new dialog opened from Settings fits and breaks no UX r
   expect(await layoutFaults(page)).toEqual([]);
   expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
 });
+
+const WHATS_NEW_SIZES = [
+  { width: 1366, height: 768, box: 960 },
+  { width: 1920, height: 1080, box: 960 },
+  { width: 390, height: 844, box: 358 },
+  { width: 844, height: 390, box: 812 },
+];
+
+async function whatsNewFaults(page: Page, size: (typeof WHATS_NEW_SIZES)[0]) {
+  return page.evaluate(({ width, height, box }) => {
+    const dialog = document.querySelector<HTMLElement>(
+      "[role='dialog'][aria-label=\"What's new\"]",
+    );
+    if (!dialog) return ["no dialog"];
+    const faults: string[] = [];
+    const inside = (name: string, el: Element) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.left < 0 || r.bottom > height || r.right > width)
+        faults.push(`${name} outside window`);
+    };
+    inside("dialog", dialog);
+    const h2 = dialog.querySelector("h2");
+    const got = [...dialog.querySelectorAll("button")].find(
+      (b) => b.textContent === "Got it",
+    );
+    if (!h2 || !got) return ["no h2 or Got it"];
+    inside("h2", h2);
+    inside("Got it", got);
+    if (dialog.scrollHeight > dialog.clientHeight)
+      faults.push("dialog scrolls");
+    if (Math.round(dialog.getBoundingClientRect().width) !== box)
+      faults.push(`dialog width ${dialog.getBoundingClientRect().width}`);
+    const li = dialog.querySelector("li");
+    let sc: HTMLElement | null = li?.parentElement ?? null;
+    while (sc && !["auto", "scroll"].includes(getComputedStyle(sc).overflowY))
+      sc = sc.parentElement;
+    if (!sc || sc === dialog || sc.contains(h2) || sc.contains(got)) {
+      faults.push("no list scroller apart from title and Got it");
+      return faults;
+    }
+    for (const ul of dialog.querySelectorAll("ul")) {
+      if (ul.getBoundingClientRect().width !== sc.clientWidth)
+        faults.push("ul width differs from scroller");
+      const cs = getComputedStyle(ul);
+      const inner =
+        ul.clientWidth -
+        Number.parseFloat(cs.paddingLeft) -
+        Number.parseFloat(cs.paddingRight);
+      const lefts = new Set<number>();
+      for (const l of ul.querySelectorAll("li")) {
+        lefts.add(l.getBoundingClientRect().left);
+        if (Math.abs(l.getBoundingClientRect().width - inner) > 0.5)
+          faults.push("li width differs from ul content");
+      }
+      if (lefts.size > 1) faults.push("li left edges differ");
+    }
+    return faults;
+  }, size);
+}
+
+for (const size of WHATS_NEW_SIZES) {
+  test(`2094-S1 What's new fits and scrolls its list at ${size.width} x ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    const first = WHATS_NEW[0];
+    if (!first) throw new Error("WHATS_NEW is empty");
+    await fakeAccount(page, {
+      whatsNewSeen: false,
+      days: [{ date: first.date, load: 40, fitness: 10, fatigue: 10, form: 0 }],
+    });
+    await page.goto("/");
+    await expect(
+      page.getByRole("dialog", { name: "What's new" }),
+    ).toBeVisible();
+    await expect.poll(() => whatsNewFaults(page, size)).toEqual([]);
+  });
+
+  test(`2094-S2 What's new from Settings lists every item at ${size.width} x ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await fakeAccount(page);
+    await completeSetup(page);
+    await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+    await page.getByText("What's new", { exact: true }).click();
+    await page.getByRole("button", { name: "Show what's new" }).click();
+    const dialog = page.getByRole("dialog", { name: "What's new" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("listitem")).toHaveCount(WHATS_NEW.length);
+    await expect.poll(() => whatsNewFaults(page, size)).toEqual([]);
+    const overflows = await page.evaluate(() => {
+      let el: HTMLElement | null = document.querySelector("[role='dialog'] li");
+      while (el && !["auto", "scroll"].includes(getComputedStyle(el).overflowY))
+        el = el.parentElement;
+      return !!el && el.scrollHeight > el.clientHeight;
+    });
+    expect(overflows).toBe(true);
+  });
+}
