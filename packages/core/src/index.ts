@@ -239,6 +239,7 @@ export {
   type RiderValues,
   validateRider,
 } from "./profile.js";
+export * from "./rebuildWorkout.js";
 export * from "./recordsRideAdapter.js";
 export * from "./remote.js";
 export * from "./remoteLink.js";
