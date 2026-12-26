@@ -208,15 +208,13 @@ export function useCalendarRange(
     queryFn: () => Promise.reject(new Error("loaded by the Calendar")),
   });
   const wire =
-    justFinishedId === undefined
-      ? undefined
-      : isOutdoorRideId(justFinishedId)
-        ? importedServerId(justFinishedId)
-        : justFinishedId;
+    justFinishedId !== undefined && isOutdoorRideId(justFinishedId)
+      ? importedServerId(justFinishedId)
+      : justFinishedId;
   const shown = calendarListShown({
     online,
     auth,
-    status: query.status === "pending" ? "pending" : query.status,
+    status: query.status,
     loadedThisOpening: loaded,
     holdsJustFinished:
       wire !== undefined &&
