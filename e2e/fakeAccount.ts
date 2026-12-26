@@ -1,0 +1,201 @@
+import type { Page, Route } from "@playwright/test";
+
+export interface AccountStart {
+  settings?: Record<string, unknown>;
+  settingsAt?: number;
+  workouts?: Record<string, unknown>[];
+  plans?: Record<string, unknown>[];
+  rides?: Record<string, unknown>[];
+  days?: {
+    date: string;
+    load: number;
+    fitness: number;
+    fatigue: number;
+    form: number;
+  }[];
+}
+
+interface AccountRequest {
+  method: string;
+  url: string;
+  body: string | null;
+}
+
+type AccountAnswer = { status: number; json: unknown };
+
+const notWorkedOut = {
+  status: 503,
+  json: { error: "the fake account does not work this out" },
+};
+
+function parse(body: string | null): Record<string, unknown> {
+  try {
+    const value = JSON.parse(body ?? "{}");
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+export function accountStore(start: AccountStart = {}) {
+  const at = start.settingsAt ?? 1;
+  const settings = new Map<string, { value: unknown; at: number }>(
+    Object.entries(start.settings ?? {}).map(([key, value]) => [
+      key,
+      { value, at },
+    ]),
+  );
+  const workouts = new Map<string, Record<string, unknown>>(
+    (start.workouts ?? []).map((w) => [String(w.id), w]),
+  );
+  const plans = new Map<string, Record<string, unknown>>(
+    (start.plans ?? []).map((p) => [String(p.date), p]),
+  );
+  const rides = new Map<string, Record<string, unknown>>(
+    (start.rides ?? []).map((r) => [String(r.id), r]),
+  );
+  const deleted: string[] = [];
+  const unknown: string[] = [];
+  let version = 0;
+
+  const keepSetting = (change: Record<string, unknown>) =>
+    settings.set(String(change.key), {
+      value: change.value,
+      at: typeof change.at === "number" ? change.at : at,
+    });
+
+  const keyed = (
+    map: Map<string, Record<string, unknown>>,
+    name: string,
+    request: AccountRequest,
+    url: URL,
+    keyField: string,
+  ): AccountAnswer => {
+    if (request.method === "PUT") {
+      const item = parse(request.body);
+      map.set(String(item[keyField]), item);
+      return { status: 200, json: { ok: true } };
+    }
+    if (request.method === "DELETE") {
+      map.delete(url.searchParams.get("id") ?? "");
+      return { status: 200, json: { ok: true } };
+    }
+    return { status: 200, json: { [name]: [...map.values()] } };
+  };
+
+  const ridesAnswer = (request: AccountRequest, url: URL): AccountAnswer => {
+    if (request.method === "PUT") {
+      const { lines: _lines, ...ride } = parse(request.body);
+      version += 1;
+      rides.set(String(ride.id), { ...ride, version });
+      return { status: 200, json: { ok: true, version } };
+    }
+    if (request.method === "DELETE") {
+      const id = url.searchParams.get("id") ?? "";
+      rides.delete(id);
+      deleted.push(id);
+      return { status: 200, json: { ok: true } };
+    }
+    const ids = [...rides.keys()];
+    const keys = [...url.searchParams.keys()];
+    if (request.method === "GET" && url.searchParams.get("stored") === "") {
+      return { status: 200, json: { ids, missing: [] } };
+    }
+    if (request.method === "GET" && keys.every((key) => key === "since")) {
+      return {
+        status: 200,
+        json: {
+          rides: [...rides.values()],
+          deleted,
+          cursor: null,
+          ids,
+          missing: [],
+        },
+      };
+    }
+    return notWorkedOut;
+  };
+
+  return {
+    answer(request: AccountRequest): AccountAnswer | "server" {
+      const url = new URL(request.url);
+      const path = url.pathname;
+      if (path === "/api/handshake") return "server";
+      if (path === "/api/me") {
+        return { status: 200, json: { userId: "fake-user" } };
+      }
+      if (path === "/api/fitness") {
+        return { status: 200, json: { days: start.days ?? [] } };
+      }
+      if (path === "/api/records-settings") {
+        if (request.method === "PUT") {
+          const change = parse(request.body);
+          if (Array.isArray(change.settings)) {
+            for (const c of change.settings) keepSetting(c);
+            return { status: 200, json: { settings: change.settings } };
+          }
+          keepSetting(change);
+          return { status: 200, json: {} };
+        }
+        return {
+          status: 200,
+          json: {
+            settings: [...settings].map(([key, kept]) => ({
+              key,
+              value: kept.value,
+              at: kept.at,
+            })),
+          },
+        };
+      }
+      if (path === "/api/records-workouts") {
+        return keyed(workouts, "workouts", request, url, "id");
+      }
+      if (path === "/api/records-plans") {
+        return keyed(plans, "plans", request, url, "date");
+      }
+      if (path === "/api/records-rides") return ridesAnswer(request, url);
+      if (path === "/api/calendar" || path === "/api/coach-debrief") {
+        return notWorkedOut;
+      }
+      if (path === "/api/account" && request.method === "DELETE") {
+        settings.clear();
+        workouts.clear();
+        plans.clear();
+        rides.clear();
+        return { status: 200, json: { ok: true } };
+      }
+      const label = `${request.method} ${path}${url.search}`;
+      unknown.push(label);
+      return {
+        status: 501,
+        json: { error: `the fake account does not answer ${label}` },
+      };
+    },
+    get unknown() {
+      return unknown;
+    },
+  };
+}
+
+export const accountAddress = (url: URL) =>
+  url.hostname === "127.0.0.1" && url.pathname.startsWith("/api/");
+
+export function answerFrom(store: ReturnType<typeof accountStore>) {
+  return (route: Route) => {
+    const request = route.request();
+    const answer = store.answer({
+      method: request.method(),
+      url: request.url(),
+      body: request.postData(),
+    });
+    if (answer === "server") return route.fallback();
+    return route.fulfill({ status: answer.status, json: answer.json });
+  };
+}
+
+export async function answerAccount(page: Page, start: AccountStart = {}) {
+  const store = accountStore(start);
+  await page.route(accountAddress, answerFrom(store));
+  return store;
+}

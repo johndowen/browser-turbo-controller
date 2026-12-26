@@ -216,22 +216,7 @@ test("Step, Ramp and Repeat actions are named and usable in Visual mode", async 
 test("delete confirmation can be cancelled with Escape before removing a saved Workout", async ({
   page,
 }) => {
-  const accountWorkouts = new Map<string, Record<string, unknown>>();
-  await page.route("**/api/records-workouts**", (route) => {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      const workout = JSON.parse(request.postData() ?? "{}");
-      accountWorkouts.set(workout.id, workout);
-      return route.fulfill({ json: { ok: true } });
-    }
-    if (request.method() === "DELETE") {
-      accountWorkouts.delete(
-        new URL(request.url()).searchParams.get("id") ?? "",
-      );
-      return route.fulfill({ json: { ok: true } });
-    }
-    return route.fulfill({ json: { workouts: [...accountWorkouts.values()] } });
-  });
+  await fakeAccount(page);
   await completeSetup(page);
   await saveWorkout(page, "Keep until confirmed", "-5m 60%");
   const remove = page

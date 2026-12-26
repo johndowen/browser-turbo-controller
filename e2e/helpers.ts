@@ -1,5 +1,12 @@
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { WHATS_NEW } from "../packages/web/src/whatsNew";
+import {
+  type AccountStart,
+  accountAddress,
+  accountStore,
+  answerAccount,
+  answerFrom,
+} from "./fakeAccount";
 
 export async function layoutFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -111,25 +118,10 @@ export const FRESH_STATE = {
   ],
 };
 
-function keepWorkouts() {
-  const kept = new Map<string, Record<string, unknown>>();
-  return (route: Route) => {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      const workout = JSON.parse(request.postData() ?? "{}");
-      kept.set(String(workout.id), workout);
-      return route.fulfill({ json: { ok: true } });
-    }
-    if (request.method() === "DELETE") {
-      kept.delete(new URL(request.url()).searchParams.get("id") ?? "");
-      return route.fulfill({ json: { ok: true } });
-    }
-    return route.fulfill({ json: { workouts: [...kept.values()] } });
-  };
-}
-
 export async function acceptWorkoutSaves(page: Page) {
-  await page.context().route("**/api/records-workouts**", keepWorkouts());
+  await page
+    .context()
+    .route(accountAddress, answerFrom(accountStore(await startOf(page, {}))));
 }
 
 export async function completeSetup(
@@ -257,21 +249,31 @@ export async function openMusicPanel(page: Page) {
   return panel;
 }
 
-export interface FakeAccountOptions {
+export interface FakeAccountOptions extends AccountStart {
   seasonAsked?: boolean;
   whatsNewSeen?: boolean;
-  settings?: Record<string, unknown>;
-  plans?: Record<string, unknown>[];
-  days?: {
-    date: string;
-    load: number;
-    fitness: number;
-    fatigue: number;
-    form: number;
-  }[];
 }
 
 export const SETUP_PROFILE = { ftp: 200 };
+
+async function startOf(
+  page: Page,
+  options: FakeAccountOptions,
+): Promise<AccountStart> {
+  const { seasonAsked, whatsNewSeen, settings, ...rest } = options;
+  const fromSavedState = (await page.context().storageState()).origins.some(
+    (o) => o.localStorage.some((e) => e.name === "browser-owner"),
+  );
+  return {
+    ...rest,
+    settings: {
+      ...(seasonAsked === false ? {} : { seasonPlanAsked: true }),
+      ...(whatsNewSeen === false ? {} : { whatsNewSeen: WHATS_NEW[0]?.id }),
+      ...(fromSavedState ? SETUP_PROFILE : {}),
+      ...settings,
+    },
+  };
+}
 
 export async function fakeAccount(
   page: Page,
@@ -283,62 +285,5 @@ export async function fakeAccount(
     },
     JSON.stringify({ email: "rider@example.com" }),
   );
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { userId: "fake-user" } }),
-  );
-  await page.route("**/api/fitness", (route) =>
-    route.fulfill({ json: { days: options.days ?? [] } }),
-  );
-  const fromSavedState = (await page.context().storageState()).origins.some(
-    (o) => o.localStorage.some((e) => e.name === "browser-owner"),
-  );
-  const saved = new Map(
-    Object.entries({
-      ...(options.seasonAsked === false ? {} : { seasonPlanAsked: true }),
-      ...(options.whatsNewSeen === false
-        ? {}
-        : { whatsNewSeen: WHATS_NEW[0]?.id }),
-      ...(fromSavedState ? SETUP_PROFILE : {}),
-      ...options.settings,
-    }),
-  );
-  await page.route("**/api/records-settings", (route) => {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      const change = JSON.parse(request.postData() ?? "{}");
-      if (Array.isArray(change.settings)) {
-        for (const c of change.settings) saved.set(c.key, c.value);
-        return route.fulfill({ json: { settings: change.settings } });
-      }
-      saved.set(change.key, change.value);
-      return route.fulfill({ json: {} });
-    }
-    return route.fulfill({
-      json: {
-        settings: [...saved].map(([key, value]) => ({ key, value, at: 1 })),
-      },
-    });
-  });
-  await page.route("**/api/records-workouts**", keepWorkouts());
-  const plans = new Map<string, Record<string, unknown>>(
-    (options.plans ?? []).map((p) => [String(p.date), p]),
-  );
-  await page.route("**/api/records-plans**", (route) => {
-    const request = route.request();
-    if (request.method() === "PUT") {
-      const plan = JSON.parse(request.postData() ?? "{}");
-      plans.set(plan.date, plan);
-      return route.fulfill({ json: {} });
-    }
-    if (request.method() === "DELETE") {
-      plans.delete(new URL(request.url()).searchParams.get("id") ?? "");
-      return route.fulfill({ json: {} });
-    }
-    return route.fulfill({ json: { plans: [...plans.values()] } });
-  });
-  await page.route("**/api/records-rides", (route) =>
-    route.fulfill({
-      json: { rides: [], deleted: [], cursor: null, ids: [], missing: [] },
-    }),
-  );
+  return answerAccount(page, await startOf(page, options));
 }

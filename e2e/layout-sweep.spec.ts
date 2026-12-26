@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WHATS_NEW } from "../packages/web/src/whatsNew";
 import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
+import { answerAccount } from "./fakeAccount";
 import {
   completeSetup,
   FRESH_STATE,
@@ -548,15 +549,17 @@ const uxFaults = async (page: Page, scope: string) =>
     { scope, primary: PRIMARY, factor: LINE_FACTOR },
   );
 
+const ACCOUNT_FTP_287 = {
+  settings: { ftp: 287, seasonPlanAsked: true },
+  settingsAt: 4_000_000_000_000,
+};
+
 const withFakeAuth = async (page: Page, signedIn: boolean) => {
   await page.addInitScript(
     (value) => {
       localStorage.setItem("fake-auth", value);
     },
     signedIn ? JSON.stringify({ email: "rider@example.com" }) : "null",
-  );
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { userId: "fake-user" } }),
   );
 };
 
@@ -931,23 +934,6 @@ test("the Remote page fits the width with a Heart-rate Step running", async ({
 
 test.describe("the sign-in screen signs a returning Rider in", () => {
   test.use({ storageState: FRESH_STATE });
-  const route = (
-    page: Page,
-    settings: Record<string, { value: unknown; at: number }>,
-  ) =>
-    page.route(/\/api\/records-(settings|workouts|plans|rides)/, (r) =>
-      r.fulfill({
-        json: {
-          settings: Object.entries(settings).map(([key, v]) => ({
-            key,
-            ...v,
-          })),
-          workouts: [],
-          plans: [],
-          rides: [],
-        },
-      }),
-    );
   const signInByEmail = async (page: Page) => {
     await page.getByLabel("Email address").fill("you@example.com");
     await page.getByRole("button", { name: "Email me a code" }).click();
@@ -991,10 +977,7 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, false);
-    await route(page, {
-      ftp: { value: 287, at: 4_000_000_000_000 },
-      seasonPlanAsked: { value: true, at: 1 },
-    });
+    await answerAccount(page, ACCOUNT_FTP_287);
     await page.goto("/");
     await signInByEmail(page);
     await expect(mainMenu(page)).toBeVisible();
@@ -1007,7 +990,7 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, false);
-    await route(page, {});
+    await answerAccount(page);
     await page.goto("/");
     await signInByEmail(page);
     await expect(
@@ -1020,10 +1003,7 @@ test.describe("the sign-in screen signs a returning Rider in", () => {
     page,
   }) => {
     await withFakeAuth(page, true);
-    await route(page, {
-      ftp: { value: 287, at: 4_000_000_000_000 },
-      seasonPlanAsked: { value: true, at: 1 },
-    });
+    await answerAccount(page, ACCOUNT_FTP_287);
     await page.goto("/");
     await expect(mainMenu(page)).toBeVisible();
     await mainMenu(page).getByRole("button", { name: "Settings" }).click();
@@ -1038,19 +1018,7 @@ test("1835-S3 the return from Google sign-in lands signed in on Settings and fit
   tag: "@webkit",
 }, async ({ page }) => {
   await withFakeAuth(page, false);
-  await page.route(/\/api\/records-(settings|workouts|plans|rides)/, (route) =>
-    route.fulfill({
-      json: {
-        settings: [
-          { key: "ftp", value: 287, at: 4_000_000_000_000 },
-          { key: "seasonPlanAsked", value: true, at: 1 },
-        ],
-        workouts: [],
-        plans: [],
-        rides: [],
-      },
-    }),
-  );
+  await answerAccount(page, ACCOUNT_FTP_287);
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in with Google" }).click();
   await expect(page).toHaveURL(/\/settings$/);
