@@ -101,6 +101,16 @@ for (const condition of [
       ),
     ).toBeVisible();
     await page.getByRole("button", { name: "Go to Calendar" }).click();
+    if (condition.startsWith("expired")) {
+      const alert = page.getByRole("alert").filter({
+        hasText: "The Calendar can't load right now.",
+      });
+      await expect(alert).toBeVisible();
+      await expect(
+        alert.getByRole("button", { name: "Try again" }),
+      ).toBeVisible();
+      return;
+    }
     await expect(page.getByText("Just finished")).toBeVisible();
   });
 }

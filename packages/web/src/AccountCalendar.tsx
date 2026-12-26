@@ -71,11 +71,24 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
     };
   }, [props.refreshKey]);
   const [from, to] = useMemo(calendarListRange, []);
-  const range = useCalendarRange(token, from, to, refreshKey);
-  const fitnessDays = useAccountFitness(token, refreshKey);
-  const online = useSyncExternalStore(onlineManager.subscribe, () =>
-    onlineManager.isOnline(),
+  const online = useSyncExternalStore(
+    onlineManager.subscribe,
+    () => onlineManager.isOnline() && navigator.onLine !== false,
   );
+  const {
+    range,
+    shown,
+    retry: retryList,
+  } = useCalendarRange(
+    token,
+    from,
+    to,
+    refreshKey,
+    props.justFinishedId,
+    auth,
+    online,
+  );
+  const fitnessDays = useAccountFitness(token, refreshKey);
   const accountWorkouts = useSavedWorkouts(token);
   const { library: planLibrary, note: plansNote } = useAccountPlanLibrary(
     props.library,
@@ -129,6 +142,8 @@ export function AccountCalendar(props: ComponentProps<typeof CalendarView>) {
       plansNote={plansNote}
       accountWorkouts={accountWorkouts ?? []}
       accountRange={range}
+      accountList={shown}
+      onRetryList={retryList}
       seasonPlan={seasonPlan}
       peakOfferDeclined={account.peakOfferDeclined === true}
       onPeakOfferDecline={async () => {

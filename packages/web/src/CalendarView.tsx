@@ -28,7 +28,7 @@ import {
 import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
-import type { CalendarRange } from "./calendarRange.js";
+import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
@@ -83,6 +83,8 @@ export function CalendarView({
   today: todayProp,
   initialRides,
   accountRange,
+  accountList,
+  onRetryList,
   waitingIds,
   waitingDeletions,
   syncStates,
@@ -120,6 +122,8 @@ export function CalendarView({
   today?: string | undefined;
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
+  accountList?: CalendarListShown | undefined;
+  onRetryList?: (() => void) | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
   waitingDeletions?: number | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
@@ -189,6 +193,17 @@ export function CalendarView({
     if (isWaiting(id)) return true;
     return syncStates?.get(id)?.kind === "refused";
   };
+  const listState =
+    accountList === "failed" ? (
+      <div role="alert">
+        <p>The Calendar can't load right now.</p>
+        <Button onClick={onRetryList}>Try again</Button>
+      </div>
+    ) : (
+      <p role="status" className="calendar-loading">
+        Loading your Rides…
+      </p>
+    );
   const rides: RideSummary[] | null = accountRange
     ? [
         ...accountRange.rides,
@@ -445,22 +460,26 @@ export function CalendarView({
         </>
       )}
       {mode === "list" ? (
-        <RideHistory
-          waiting={waiting}
-          commands={commands}
-          library={library}
-          refreshKey={`${String(refreshKey)}:${version}`}
-          onStartRide={onStartRide}
-          onOpenChange={setListOpen}
-          accountRange={accountRange}
-          heldRides={(rides ?? []).filter((r) => !accountIds.has(r.id))}
-          syncStates={syncStates}
-          downloadRide={downloadRide}
-          onRidePlan={onRidePlan}
-          loadRide={loadRide}
-          loadRideBests={loadRideBests}
-          onChanged={() => setVersion((v) => v + 1)}
-        />
+        accountList === "loading" || accountList === "failed" ? (
+          listState
+        ) : (
+          <RideHistory
+            waiting={waiting}
+            commands={commands}
+            library={library}
+            refreshKey={`${String(refreshKey)}:${version}`}
+            onStartRide={onStartRide}
+            onOpenChange={setListOpen}
+            accountRange={accountRange}
+            heldRides={(rides ?? []).filter((r) => !accountIds.has(r.id))}
+            syncStates={syncStates}
+            downloadRide={downloadRide}
+            onRidePlan={onRidePlan}
+            loadRide={loadRide}
+            loadRideBests={loadRideBests}
+            onChanged={() => setVersion((v) => v + 1)}
+          />
+        )
       ) : (
         <>
           {error ? <p role="alert">{error}</p> : null}
@@ -508,7 +527,9 @@ export function CalendarView({
             />
           ) : null}
           {peakLine}
-          {rides === null && !error ? (
+          {accountList === "loading" || accountList === "failed" ? (
+            listState
+          ) : rides === null && !error ? (
             <p role="status" className="calendar-loading">
               Loading your Rides…
             </p>
