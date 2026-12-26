@@ -145,6 +145,7 @@ input[type="checkbox"] {
   width: min(100% - var(--space-4) * 2, 480px);
   max-height: calc(100dvh - var(--space-4) * 2);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .onboarding__bar {
   display: flex;

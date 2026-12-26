@@ -222,3 +222,21 @@ describe("2020 Settings has no backup and restore", () => {
     expect(text).toContain("Host backups age out on their own schedule.");
   });
 });
+
+describe("2077 What's new in Settings", () => {
+  it("2077-S1 Settings has a closed What's new section after What is stored about you", () => {
+    expect(settings).toContain(
+      `<summary class="section__title"><h3>What&#x27;s new</h3></summary>`,
+    );
+    expect(settings).toContain(
+      "Every change to the app, including ones you have already seen.",
+    );
+    expect(settings).toContain(
+      `<button type="button" class="btn">Show what&#x27;s new</button>`,
+    );
+    expect(settings.indexOf("<h3>What&#x27;s new</h3>")).toBeGreaterThan(
+      settings.indexOf("<h3>What is stored about you</h3>"),
+    );
+    expect(settings).not.toContain('role="dialog"');
+  });
+});

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -6,6 +7,7 @@ import {
   whatsNewItems,
   whatsNewOpen,
 } from "./WhatsNew.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 const I = [
   { id: "c", date: "2026-12-20", kind: "fix", text: "C." },
@@ -84,5 +86,49 @@ describe("2074 What's new", () => {
     expect(fixOnly).toContain("<h3>Fixed</h3>");
     expect(fixOnly).toContain("<li>C.</li>");
     expect(fixOnly).not.toContain("<h3>New</h3>");
+  });
+});
+
+describe("2077 What's new lists everything", () => {
+  it("2077-S2 the dialog lists every item, New before Fixed, and scrolls", () => {
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog items={WHATS_NEW} onGotIt={() => undefined} />,
+    );
+    expect(html).toContain('class="dialog onboarding"');
+    expect(html.match(/<li>/g)?.length).toBe(WHATS_NEW.length);
+    expect(html.indexOf("<h3>New</h3>")).toBeLessThan(
+      html.indexOf("<h3>Fixed</h3>"),
+    );
+    const css = readFileSync(new URL("./forms.css", import.meta.url), "utf8");
+    const rule = /\.onboarding \{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(rule).toContain("overflow-y: auto;");
+    expect(rule).toContain("overscroll-behavior: contain;");
+  });
+  it("2077-S4 the list starts with the What's new in Settings item", () => {
+    expect(WHATS_NEW[0]).toEqual({
+      id: "whats-new-in-settings",
+      date: "2026-12-26",
+      kind: "feature",
+      text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
+    });
+    expect(WHATS_NEW.length).toBe(89);
+  });
+  it("2077-S6 each group is newest first and Got it saves the newest item", () => {
+    const J = [
+      { id: "c", date: "2026-12-20", kind: "fix", text: "C." },
+      { id: "d", date: "2026-12-19", kind: "feature", text: "D." },
+      { id: "b", date: "2026-12-18", kind: "feature", text: "B." },
+      { id: "a", date: "2026-12-10", kind: "feature", text: "A." },
+    ] as const;
+    const ids = (seen: string | undefined) =>
+      whatsNewItems({ items: J, seen, lastRideDay: "2026-12-01" }).map(
+        (i) => i.id,
+      );
+    expect([ids(undefined), ids("a")]).toEqual([
+      ["d", "b", "a", "c"],
+      ["d", "b", "c"],
+    ]);
+    const app = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    expect(app).toContain("const newest = WHATS_NEW[0];");
   });
 });

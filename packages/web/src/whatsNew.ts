@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "d47c852aff264ee8e192abd26c16f3fc61cadf4a11f9d47da50f95a735ca21ff";
+  "ca6dc6af0e3b60aa049fc0a7e42bd7eaa3c876adaf4ee4bb93f7510a40e61f37";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "whats-new-in-settings",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "When you open the app, What's new shows what has changed since your last Ride, and Settings lists every change.",
+  },
   {
     id: "ride-drift-over-time",
     date: "2026-12-26",

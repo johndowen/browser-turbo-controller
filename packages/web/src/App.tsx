@@ -937,7 +937,7 @@ export function App() {
               items={whatsNewShown}
               onGotIt={() => {
                 setWhatsNewDone(true);
-                const newest = whatsNewShown.at(-1);
+                const newest = WHATS_NEW[0];
                 if (newest)
                   saveSetting
                     .mutateAsync({ key: "whatsNewSeen", value: newest.id })
