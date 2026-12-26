@@ -1,0 +1,123 @@
+import { expect, it } from "vitest";
+import { parseWorkout, planWorkout } from "./workout.js";
+
+const rebuild = await import("./rebuildWorkout.js").catch(() => undefined);
+
+function at<T>(items: readonly T[], index: number): T {
+  const value = items[index];
+  if (value === undefined) throw new Error("index out of range");
+  return value;
+}
+
+const WOBBLE = [0, 6, -4, 8, -8, 3, -6, 5, -3, -1];
+const START = Date.UTC(2026, 10, 13, 18, 0, 0);
+
+type Part =
+  | { seconds: number; watts: number }
+  | { seconds: number; from: number; to: number };
+
+function record(parts: Part[]) {
+  const samples: { ts: number; power: number | null }[] = [];
+  for (const part of parts) {
+    for (let i = 0; i < part.seconds; i++) {
+      const base =
+        "watts" in part
+          ? part.watts
+          : part.from + ((part.to - part.from) * i) / part.seconds;
+      const k = samples.length;
+      samples.push({ ts: START + k * 1000, power: base + at(WOBBLE, k % 10) });
+    }
+  }
+  return samples;
+}
+
+function roundTrip(text: string, seconds: number) {
+  const parsed = parseWorkout(text);
+  expect(parsed.ok).toBe(true);
+  if (parsed.ok) {
+    expect(
+      Math.abs(planWorkout(parsed.workout, null).durationSeconds - seconds),
+    ).toBeLessThanOrEqual(60);
+  }
+}
+
+it("2092-S1 steady steps and a repeat are rebuilt as percentages of FTP", () => {
+  const parts: Part[] = [{ seconds: 600, watts: 150 }];
+  for (let i = 0; i < 5; i++)
+    parts.push({ seconds: 180, watts: 280 }, { seconds: 120, watts: 120 });
+  parts.push({ seconds: 300, watts: 100 });
+  const result = rebuild?.rebuildWorkout(record(parts), 250);
+  expect(result).toEqual({
+    ok: true,
+    text: "-10m 60%\n\n5x\n-3m 112%\n-2m 48%\n\n-5m 40%",
+  });
+  roundTrip(result?.ok ? result.text : "", 2400);
+});
+
+it("2092-S2 targets follow today's FTP", () => {
+  const result = rebuild?.rebuildWorkout(
+    record([
+      { seconds: 300, watts: 125 },
+      { seconds: 240, watts: 200 },
+      { seconds: 240, watts: 250 },
+      { seconds: 240, watts: 200 },
+      { seconds: 180, watts: 300 },
+      { seconds: 300, watts: 125 },
+    ]),
+    220,
+  );
+  expect(result).toEqual({
+    ok: true,
+    text: "-5m 57%\n-4m 91%\n-4m 114%\n-4m 91%\n-3m 136%\n-5m 57%",
+  });
+  roundTrip(result?.ok ? result.text : "", 1500);
+});
+
+it("2092-S3 steady climbs and falls are rebuilt as ramps", () => {
+  const result = rebuild?.rebuildWorkout(
+    record([
+      { seconds: 300, watts: 125 },
+      { seconds: 480, from: 150, to: 250 },
+      { seconds: 180, watts: 250 },
+      { seconds: 360, from: 225, to: 125 },
+    ]),
+    250,
+  );
+  expect(result).toEqual({
+    ok: true,
+    text: "-5m 50%\n-8m ramp 60-100%\n-3m 100%\n-6m ramp 90-50%",
+  });
+  roundTrip(result?.ok ? result.text : "", 1320);
+});
+
+it("2092-S4 recordings with too little power or no FTP give a reason", () => {
+  const ts = record([{ seconds: 2400, watts: 0 }]).map((s) => s.ts);
+  const make = (f: (k: number) => number | null) =>
+    ts.map((t, k) => ({ ts: t, power: f(k) }));
+  expect(
+    rebuild?.rebuildWorkout(
+      make(() => null),
+      250,
+    ),
+  ).toEqual({ ok: false, reason: "no-power" });
+  expect(
+    rebuild?.rebuildWorkout(
+      make((k) => (k < 59 ? 200 : k < 120 ? 0 : null)),
+      250,
+    ),
+  ).toEqual({ ok: false, reason: "no-power" });
+  expect(
+    rebuild?.rebuildWorkout(
+      make((k) => (k < 60 ? 200 : null)),
+      250,
+    ),
+  ).toEqual({
+    ok: true,
+    text: "-1m 80%\n-39m 0%",
+  });
+  const full: Part[] = [{ seconds: 600, watts: 150 }];
+  expect(rebuild?.rebuildWorkout(record(full), 0)).toEqual({
+    ok: false,
+    reason: "no-ftp",
+  });
+});
