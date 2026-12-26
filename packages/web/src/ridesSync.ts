@@ -195,6 +195,7 @@ export function startRidesSync(
   isDeleted(id: string): Promise<boolean>;
   subscribe(listener: () => void): () => void;
   sent(id: string): Promise<FinishSent>;
+  resend(id: string): Promise<FinishSent>;
 } {
   const files = options.store;
   const sentResults = new Map<string, Promise<FinishSent>>();
@@ -485,6 +486,10 @@ export function startRidesSync(
     rides: screens,
     isDeleted: (id) => rides.isDeleted(id),
     sent: (id) => sentResults.get(wireId(id)) ?? Promise.resolve("empty"),
+    resend: async (id) => {
+      failedUploads.delete(wireId(id));
+      return outbox.send(wireId(id));
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);

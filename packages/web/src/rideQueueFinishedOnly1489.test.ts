@@ -206,3 +206,80 @@ it("2098-S4 a Ride finished through sync.rides answers saved after its one PUT, 
   const bad = await finishThroughSync(500);
   expect(bad.answer).toBe("queued");
 });
+
+const finishRide = (sync: ReturnType<typeof startRidesSync>) => {
+  let now = Date.parse("2026-12-05T08:00:00Z");
+  const turbo = simulatedTurbo();
+  const r = Ride.start({
+    name: "fin",
+    text: "Warmup\n-2m 50%",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    clock: { now: () => now },
+    file: sync.rides.file("fin"),
+  });
+  if (!r.ok) throw new Error(r.message);
+  turbo.setPedalling(true);
+  for (let i = 0; i < 30; i++) {
+    now += 1000;
+    r.ride.tick();
+  }
+  r.ride.finish();
+};
+
+const worldWith = (
+  answer: (n: number) => Promise<Response> | Response | null,
+) => {
+  const puts: { id: string }[] = [];
+  const fetcher: typeof fetch = async (_url, init) => {
+    if ((init?.method ?? "GET") === "PUT") {
+      puts.push(JSON.parse(String(init?.body)));
+      const r = answer(puts.length);
+      if (r) return r;
+      return new Response(JSON.stringify({ ok: true, version: 1 }));
+    }
+    return new Response(JSON.stringify({ rides: [], deleted: [], cursor: 1 }));
+  };
+  const sync = startRidesSync({
+    store: memoryRideFileStore(),
+    device: memoryDeviceStore<RideUpload>({}),
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  return { sync, puts };
+};
+
+it("2101-S2 resend sends a queued Ride again and answers saved with two PUTs", async () => {
+  const { sync, puts } = worldWith((n) =>
+    n === 1 ? new Response("{}", { status: 500 }) : null,
+  );
+  await settle();
+  sync.trigger(true);
+  await settle();
+  finishRide(sync);
+  expect(await sync.sent("fin")).toBe("queued");
+  const again = await sync.resend("fin");
+  await settle();
+  expect(again).toBe("saved");
+  expect(puts.map((p) => p.id)).toEqual(["fin", "fin"]);
+});
+
+it("2101-S3 resend while a PUT is held answers queued and sends no second PUT", async () => {
+  const { sync, puts } = worldWith((n) =>
+    n === 1 ? new Promise<Response>(() => {}) : null,
+  );
+  await settle();
+  sync.trigger(true);
+  await settle();
+  finishRide(sync);
+  await settle();
+  const again = await sync.resend("fin");
+  await settle();
+  expect(again).toBe("queued");
+  expect(puts.length).toBe(1);
+});

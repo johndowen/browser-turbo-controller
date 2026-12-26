@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FinishSent, saveFinishedRide } from "./finishSave.js";
+import { type FinishSent, GIVE_UP_MS, saveFinishedRide } from "./finishSave.js";
 
 const never = new Promise<never>(() => {});
 const steps = (
@@ -64,5 +64,27 @@ describe("2098 finish saves the Ride and loads the list", () => {
       Promise.resolve(),
     );
     expect(await saveFinishedRide(slow.steps, "r1")).toBe("list-failed");
+  });
+});
+
+describe("2101 finish can list without sending", () => {
+  it("2101-S1 list mode never sends, answers listed or list-failed; the wait is 15 seconds", async () => {
+    const ok = steps(
+      async () => "saved",
+      async () => 1,
+      never,
+    );
+    expect(await saveFinishedRide(ok.steps, "r1", "list")).toBe("listed");
+    expect(ok.calls).toEqual(["list"]);
+    const bad = steps(
+      async () => "saved",
+      async () => {
+        throw new Error("x");
+      },
+      never,
+    );
+    expect(await saveFinishedRide(bad.steps, "r1", "list")).toBe("list-failed");
+    expect(bad.calls).toEqual(["list"]);
+    expect(GIVE_UP_MS).toBe(15_000);
   });
 });
