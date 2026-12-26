@@ -40,12 +40,15 @@ export interface DriftSample {
   readonly power: number | null;
   readonly heartRate: number | null;
 }
+export const DURABILITY_RULE = 2;
+
 export interface RideDrift {
   readonly ftp: number | null;
   readonly samples: readonly DriftSample[];
   readonly efforts?: readonly Effort[];
   readonly effortsFtp?: number;
   readonly durability?: Durability;
+  readonly durabilityRule?: number;
 }
 export interface RideResultStatus {
   readonly ftp?: number | null;
@@ -111,6 +114,7 @@ export const noPowerResult = (
     samples: [],
     efforts: [],
     durability: { ftp: null, decoupling: null, threshold: null },
+    durabilityRule: DURABILITY_RULE,
   },
 });
 
@@ -171,6 +175,7 @@ export function resultsOfLines(
       samples: driftSamples,
       efforts: effortsAtFtp(driftSamples, folded?.ftp),
       durability: durabilityOf(driftSamples, folded?.ftp),
+      durabilityRule: DURABILITY_RULE,
     },
   };
 }
@@ -260,6 +265,7 @@ export const withAccountFtp = (
       efforts: findEfforts(drift.samples, accountFtp),
       effortsFtp: accountFtp,
       durability: durabilityOf(drift.samples, accountFtp),
+      durabilityRule: DURABILITY_RULE,
     },
   };
 };
@@ -268,12 +274,15 @@ export const withEfforts = (drift: RideDrift, accountFtp = 0): RideDrift => ({
   ...drift,
   efforts: drift.efforts ?? effortsAtFtp(drift.samples, drift.ftp),
   durability:
-    drift.durability && "ftp" in drift.durability
+    drift.durability &&
+    "ftp" in drift.durability &&
+    drift.durabilityRule === DURABILITY_RULE
       ? drift.durability
       : durabilityOf(
           drift.samples,
           drift.ftp != null && drift.ftp > 0 ? drift.ftp : accountFtp,
         ),
+  durabilityRule: DURABILITY_RULE,
 });
 
 const driftEfforts = (

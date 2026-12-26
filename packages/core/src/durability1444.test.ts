@@ -201,3 +201,56 @@ describe("1460-S3 breaks, joined means and the ftp key", () => {
     expect(Object.keys(t).sort()).toEqual(["minutes", "reps", "rise", "watts"]);
   });
 });
+
+describe("2075-S1 a warm-up ramp does not cancel a steady effort", () => {
+  it("2075-S1 stores 5.8% and no threshold", () => {
+    const steps = [124, 128, 132, 136, 140, 144, 148, 152, 156, 160];
+    const got = durabilityOf(
+      ride([
+        ...steps.map((w): Seg => [1, w, 120]),
+        [22.5, 178, 130],
+        [12.5, 178, 138],
+      ]),
+      FTP,
+    );
+    expect(got.decoupling).toBe(5.8);
+    expect(got.threshold).toBeNull();
+  });
+});
+
+describe("2075-S2 a cool-down ramp does not cancel a steady effort", () => {
+  it("2075-S2 stores 5.1%", () => {
+    expect(
+      durabilityOf(
+        ride([
+          [20, 178, 130],
+          [10, 178, 137],
+          [1, 160, 137],
+          [1, 158, 137],
+          [1, 156, 137],
+        ]),
+        FTP,
+      ).decoupling,
+    ).toBe(5.1);
+  });
+});
+
+describe("2075-S3 an effort needs 20 steady minutes after the ramp", () => {
+  const R: Seg[] = [
+    [1, 156, 120],
+    [1, 158, 120],
+    [1, 160, 120],
+  ];
+  it("2075-S3 stores 0, none and none", () => {
+    expect(durabilityOf(ride([...R, [20, 178, 130]]), FTP).decoupling).toBe(0);
+    expect(
+      durabilityOf(ride([...R, [19, 178, 130]]), FTP).decoupling,
+    ).toBeNull();
+    expect(
+      durabilityOf(
+        ride([...R, [15, 178, 130], [1, 156, 130], [15, 178, 138]]),
+        FTP,
+      ).decoupling,
+    ).toBeNull();
+  });
+});

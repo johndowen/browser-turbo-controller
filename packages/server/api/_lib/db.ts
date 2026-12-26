@@ -498,6 +498,7 @@ export const neonRideResultsDb = (
             'efforts', drift->'efforts',
             'effortsFtp', drift->'effortsFtp',
             'durability', drift->'durability',
+            'durabilityRule', drift->'durabilityRule',
             ${samplesKey}::text, case
               when coalesce((drift->>'ftp')::double precision, 0) > 0
                 or drift->'effortsFtp' is not null
@@ -535,7 +536,8 @@ export const neonRideResultsDb = (
         from (
           select ride_id,
             (drift->'efforts' is not null
-              and (coalesce(jsonb_exists(drift->'durability', 'ftp'), false)
+              and ((coalesce(jsonb_exists(drift->'durability', 'ftp'), false)
+                and coalesce((drift->>'durabilityRule')::int, 0) = 2)
                 or coalesce(jsonb_array_length(drift->'samples'), 0) = 0)
               and lines is not null) as complete,
             coalesce(lines = '[]'::jsonb, false) as no_recording,

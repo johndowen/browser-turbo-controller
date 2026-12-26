@@ -81,7 +81,7 @@ const runsInZones = (
   return out.filter((r) => zones.includes(zoneOf((mean(r.power) / ftp) * 100)));
 };
 
-const steadyDecoupling = (run: Run): number | null => {
+const steadyPart = (run: Run): number | null => {
   if (run.power.length < MIN_STEADY_SECONDS) return null;
   const overall = mean(run.power);
   for (let m = 0; (m + 1) * 60 <= run.power.length; m++)
@@ -99,6 +99,25 @@ const steadyDecoupling = (run: Run): number | null => {
   const second = ratio(half, power.length);
   const value = Math.round(((first - second) / first) * 1000) / 10;
   return value === 0 ? 0 : value;
+};
+
+const steadyDecoupling = (run: Run): number | null => {
+  const minutes: number[] = [];
+  for (let m = 0; (m + 1) * 60 <= run.power.length; m++)
+    minutes.push(mean(run.power.slice(m * 60, (m + 1) * 60)));
+  if (minutes.length === 0) return null;
+  const body = [...minutes].sort((a, b) => a - b)[minutes.length >> 1] ?? 0;
+  const off = (m: number) =>
+    Math.abs((minutes[m] ?? 0) - body) > body * STEADY_SPREAD;
+  let head = 0;
+  while (head < minutes.length && off(head)) head++;
+  let tail = minutes.length;
+  while (tail > head && off(tail - 1)) tail--;
+  const end = tail === minutes.length ? run.power.length : tail * 60;
+  return steadyPart({
+    power: run.power.slice(head * 60, end),
+    heartRate: run.heartRate.slice(head * 60, end),
+  });
 };
 
 const thresholdFigure = (

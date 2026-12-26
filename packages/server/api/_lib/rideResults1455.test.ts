@@ -396,3 +396,52 @@ test("1460-S4 a stored durability without its FTP is filled again", async () => 
   assert.deepEqual(await stored("r2"), expected);
   assert.deepEqual(await incomplete(w), { incomplete: 0 });
 });
+
+test("2075-S4 a past Ride is worked out again from its stored samples", async () => {
+  accountFtp = 276;
+  const w = world();
+  const seg = (m: number, power: number, heartRate: number) =>
+    Array.from({ length: m * 60 }, () => ({ power, heartRate }));
+  const parts = [
+    ...[124, 128, 132, 136, 140, 144, 148, 152, 156, 160].flatMap((p) =>
+      seg(1, p, 120),
+    ),
+    ...seg(22.5, 178, 130),
+    ...seg(12.5, 178, 138),
+  ];
+  const samples = parts.map((s, i) => ({ ts: i * 1000, ...s }));
+  await w.db.putRecord("u1", {
+    seq: 1,
+    id: "old",
+    startedAt: NOW - 1000,
+    durationSeconds: 3600,
+    load: 10,
+    source: "recorded",
+    name: "old",
+    summary: null,
+    version: 1,
+    deleted: false,
+    pointer: "u1/old",
+  });
+  await w.results.putResult("u1", {
+    ...noPowerResult("old", NOW - 1000, false, ["x"]),
+    hasPower: true,
+    drift: {
+      ftp: 276,
+      samples,
+      efforts: [],
+      durability: { ftp: 276, decoupling: null, threshold: null },
+    },
+  });
+  assert.deepEqual(await incomplete(w), { incomplete: 1 });
+  assert.equal(filledOf((await call(w, "POST", { fill: "1" })).body), 1);
+  const row = (
+    await w.sql`select drift->'durability' as d, drift->'durabilityRule' as r
+      from rider_ride_results where user_id = 'u1' and ride_id = 'old'`
+  )[0];
+  assert.deepEqual(row?.d, { ftp: 276, decoupling: 5.8, threshold: null });
+  assert.equal(row?.r, 2);
+  assert.deepEqual(await w.results.getLines?.("u1", "old"), ["x"]);
+  assert.deepEqual(await incomplete(w), { incomplete: 0 });
+  assert.equal(filledOf((await call(w, "POST", { fill: "1" })).body), 0);
+});

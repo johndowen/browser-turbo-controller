@@ -8,6 +8,7 @@ import {
   accountDrift,
   accountDurability,
   accountRideBests,
+  DURABILITY_RULE,
   noPowerResult,
   type RideResult,
   type RideResultStatus,
@@ -198,7 +199,8 @@ const statusOf = async (
         complete:
           r.drift?.efforts !== undefined &&
           (r.drift.durability !== undefined
-            ? "ftp" in r.drift.durability
+            ? "ftp" in r.drift.durability &&
+              r.drift.durabilityRule === DURABILITY_RULE
             : r.drift.samples.length === 0) &&
           r.complete === true,
         ftp: r.drift?.ftp ?? null,
@@ -549,6 +551,22 @@ export async function handleRideRecords(
                   held.drift ?? { ftp: null, samples: [] },
                   accountFtp,
                 ),
+              };
+          }
+          if (read === null && !file) {
+            const held = await heldResult(deps.results, userId, row.id);
+            const lines = await deps.results.getLines?.(userId, row.id);
+            if (
+              held?.drift &&
+              held.drift.durabilityRule !== DURABILITY_RULE &&
+              held.drift.samples.length > 0 &&
+              lines
+            )
+              result = {
+                ...held,
+                lines,
+                complete: true,
+                drift: withEfforts(held.drift, accountFtp),
               };
           }
           await deps.results.putResult(userId, result);
