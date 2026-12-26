@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import { analyseRide } from "../packages/core/src/index";
 
 export interface AccountStart {
   settings?: Record<string, unknown>;
@@ -54,6 +55,7 @@ export function accountStore(start: AccountStart = {}) {
   const rides = new Map<string, Record<string, unknown>>(
     (start.rides ?? []).map((r) => [String(r.id), r]),
   );
+  const rideLines = new Map<string, string[]>();
   const deleted: string[] = [];
   const unknown: string[] = [];
   let version = 0;
@@ -85,7 +87,8 @@ export function accountStore(start: AccountStart = {}) {
 
   const ridesAnswer = (request: AccountRequest, url: URL): AccountAnswer => {
     if (request.method === "PUT") {
-      const { lines: _lines, ...ride } = parse(request.body);
+      const { lines, ...ride } = parse(request.body);
+      if (Array.isArray(lines)) rideLines.set(String(ride.id), lines);
       version += 1;
       rides.set(String(ride.id), { ...ride, version });
       return { status: 200, json: { ok: true, version } };
@@ -93,8 +96,30 @@ export function accountStore(start: AccountStart = {}) {
     if (request.method === "DELETE") {
       const id = url.searchParams.get("id") ?? "";
       rides.delete(id);
+      rideLines.delete(id);
       deleted.push(id);
       return { status: 200, json: { ok: true } };
+    }
+    const stored = url.searchParams.get("stored");
+    const wanted = url.searchParams.get("ride");
+    const noRide = { status: 404, json: { error: "No such Ride." } };
+    if (request.method === "GET" && stored) {
+      const lines = rideLines.get(stored);
+      return rides.has(stored) && lines
+        ? { status: 200, json: { lines } }
+        : noRide;
+    }
+    if (request.method === "GET" && wanted !== null) {
+      const lines = rideLines.get(wanted);
+      if (!rides.has(wanted) || !lines) return noRide;
+      const analysis = analyseRide(lines);
+      return {
+        status: 200,
+        json: { analysis, hasPower: analysis.ridden !== null },
+      };
+    }
+    if (request.method === "GET" && url.searchParams.has("incomplete")) {
+      return { status: 200, json: { incomplete: 0 } };
     }
     const ids = [...rides.keys()];
     const keys = [...url.searchParams.keys()];
@@ -114,6 +139,36 @@ export function accountStore(start: AccountStart = {}) {
       };
     }
     return notWorkedOut;
+  };
+
+  const dayOf = (ms: number, tz: number) =>
+    new Date(ms - tz * 60_000).toISOString().slice(0, 10);
+
+  const calendarAnswer = (url: URL): AccountAnswer => {
+    const from = url.searchParams.get("from") ?? "";
+    const to = url.searchParams.get("to") ?? "";
+    const tz = Number(url.searchParams.get("tz") ?? 0);
+    const date = /^\d{4}-\d{2}-\d{2}$/;
+    if (!date.test(from) || !date.test(to) || !Number.isFinite(tz)) {
+      return { status: 400, json: { error: "Bad date range." } };
+    }
+    const inRange = (day: string) => day >= from && day <= to;
+    return {
+      status: 200,
+      json: {
+        rides: [...rides.values()]
+          .filter((r) => inRange(dayOf(Number(r.startedAt), tz)))
+          .map((r) => ({
+            id: r.id,
+            startedAt: r.startedAt,
+            durationSeconds: r.durationSeconds,
+            load: r.load,
+            name: r.name,
+            summary: r.summary,
+          })),
+        plans: [...plans.values()].filter((p) => inRange(String(p.date))),
+      },
+    };
   };
 
   return {
@@ -155,9 +210,8 @@ export function accountStore(start: AccountStart = {}) {
         return keyed(plans, "plans", request, url, "date");
       }
       if (path === "/api/records-rides") return ridesAnswer(request, url);
-      if (path === "/api/calendar" || path === "/api/coach-debrief") {
-        return notWorkedOut;
-      }
+      if (path === "/api/calendar") return calendarAnswer(url);
+      if (path === "/api/coach-debrief") return notWorkedOut;
       if (path === "/api/account" && request.method === "DELETE") {
         settings.clear();
         workouts.clear();
