@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 const FILE = "packages/web/src/whatsNew.ts";
 
 export function riderSourceHash(files) {
-  const sorted = [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const sorted = [...files].sort(([a], [b]) => {
+    if (a < b) return -1;
+    if (a > b) return 1;
+    return 0;
+  });
   const h = createHash("sha256");
   for (const [path, text] of sorted) h.update(`${path}\n${text}\n`);
   return h.digest("hex");
