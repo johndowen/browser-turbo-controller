@@ -57,7 +57,9 @@ import {
   TEXT_SIZES,
   useTextSize,
 } from "./textSize.js";
+import { WhatsNewSection } from "./WhatsNew.js";
 import type { RideCommands } from "./waitingRides.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 const THEME_LABELS: Record<ThemeChoice, string> = {
   system: "System",
@@ -426,6 +428,7 @@ export function SettingsScreen({
         <Section title="What is stored about you">
           <PrivacyStatement />
         </Section>
+        <WhatsNewSection items={WHATS_NEW} />
       </div>
     </section>
   );

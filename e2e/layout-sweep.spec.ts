@@ -1774,3 +1774,15 @@ test("2074-S6 the What's new dialog fits and follows the UX standard", async ({
   expect(await layoutFaults(page), "What's new").toEqual([]);
   expect(await uxFaults(page, "[role='dialog']"), "What's new").toEqual([]);
 });
+
+test("2077-S5 the What's new dialog opened from Settings fits and breaks no UX rule", async ({
+  page,
+}) => {
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("What's new", { exact: true }).click();
+  await page.getByRole("button", { name: "Show what's new" }).click();
+  await expect(page.getByRole("dialog", { name: "What's new" })).toBeVisible();
+  expect(await layoutFaults(page)).toEqual([]);
+  expect(await uxFaults(page, "[role='dialog']")).toEqual([]);
+});

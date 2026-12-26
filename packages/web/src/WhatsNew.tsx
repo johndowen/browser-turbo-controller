@@ -1,7 +1,8 @@
 import type { FitnessDay, SettingValues } from "@turbo/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAccountFitness } from "./accountFitness.js";
-import { Button, Dialog } from "./components.js";
+import { Button, Dialog, Section } from "./components.js";
+import { useBack } from "./confirm.js";
 import { FOCUSABLE, trapTab } from "./welcomeFlow.js";
 import { ACKNOWLEDGE, type WhatsNewItem } from "./whatsNew.js";
 
@@ -30,13 +31,19 @@ export function whatsNewItems(s: {
       return b.index - a.index;
     })
     .map((e) => e.item);
+  let shown: WhatsNewItem[];
   if (s.seen !== undefined) {
     const at = oldestFirst.findIndex((i) => i.id === s.seen);
-    return at < 0 ? [] : oldestFirst.slice(at + 1);
+    shown = at < 0 ? [] : oldestFirst.slice(at + 1);
+  } else {
+    const since = s.lastRideDay;
+    shown = since === null ? [] : oldestFirst.filter((i) => i.date >= since);
   }
-  const since = s.lastRideDay;
-  if (since === null) return [];
-  return oldestFirst.filter((i) => i.date >= since);
+  const newest = shown.reverse();
+  return [
+    ...newest.filter((i) => i.kind === "feature"),
+    ...newest.filter((i) => i.kind === "fix"),
+  ];
 }
 
 export function whatsNewOpen(s: {
@@ -58,10 +65,13 @@ export function whatsNewOpen(s: {
 export function WhatsNewDialog({
   items,
   onGotIt,
+  onClose,
 }: {
   items: readonly WhatsNewItem[];
   onGotIt: () => void;
+  onClose?: () => void;
 }) {
+  useBack(() => onClose?.(), onClose !== undefined);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
@@ -83,7 +93,12 @@ export function WhatsNewDialog({
   const features = items.filter((i) => i.kind === "feature");
   const fixes = items.filter((i) => i.kind === "fix");
   return (
-    <Dialog label="What's new" boxRef={box} onKeyDown={onKeyDown}>
+    <Dialog
+      label="What's new"
+      className="onboarding"
+      boxRef={box}
+      onKeyDown={onKeyDown}
+    >
       <h2>What's new</h2>
       {features.length > 0 ? (
         <>
@@ -109,5 +124,27 @@ export function WhatsNewDialog({
         {ACKNOWLEDGE}
       </Button>
     </Dialog>
+  );
+}
+
+export function WhatsNewSection({ items }: { items: readonly WhatsNewItem[] }) {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    queueMicrotask(() => opener.current?.focus());
+  };
+  return (
+    <Section title="What's new">
+      <p className="muted">
+        Every change to the app, including ones you have already seen.
+      </p>
+      <Button ref={opener} onClick={() => setOpen(true)}>
+        Show what's new
+      </Button>
+      {open ? (
+        <WhatsNewDialog items={items} onGotIt={close} onClose={close} />
+      ) : null}
+    </Section>
   );
 }

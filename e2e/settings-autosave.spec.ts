@@ -99,3 +99,36 @@ test("2036-S3 a Settings change that fails after leaving Settings shows on Calen
   ).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(1);
 });
+
+test("2077-S3 Settings opens What's new with every item and Got it saves nothing", async ({
+  page,
+}) => {
+  const { WHATS_NEW } = await import("../packages/web/src/whatsNew");
+  const puts: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PUT" && r.url().includes("/api/records-settings"))
+      puts.push(r.postData() ?? "");
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Settings" }).click();
+  await page.getByText("What's new", { exact: true }).click();
+  const show = page.getByRole("button", { name: "Show what's new" });
+  await show.click();
+  const dialog = page.getByRole("dialog", { name: "What's new" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("listitem")).toHaveCount(WHATS_NEW.length);
+  await expect(dialog).toContainText(WHATS_NEW[0]?.text ?? "");
+  await expect(dialog).toContainText(WHATS_NEW.at(-1)?.text ?? "");
+  const box = await dialog.boundingBox();
+  expect(box?.height ?? 0).toBeLessThanOrEqual(
+    page.viewportSize()?.height ?? 0,
+  );
+  await dialog.getByRole("button", { name: "Got it" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(show).toBeFocused();
+  expect(puts.filter((b) => b.includes("whatsNewSeen"))).toEqual([]);
+  await show.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Settings" })).toBeVisible();
+});
