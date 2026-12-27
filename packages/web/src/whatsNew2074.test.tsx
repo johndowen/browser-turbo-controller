@@ -106,12 +106,12 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "ride-power-zones",
+      id: "ride-heart-rate-zones",
       date: "2026-12-27",
       kind: "feature",
-      text: "Each Ride's page now shows your time in each power zone, with its share of the Ride.",
+      text: "Each Ride's page now shows how long you spent in each heart-rate zone.",
     });
-    expect(WHATS_NEW.length).toBe(95);
+    expect(WHATS_NEW.length).toBe(96);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [

@@ -56,6 +56,23 @@ export function heartRateZoneOfBpm(
   return heartRateZoneOfPercent((bpm / thr) * 100);
 }
 
+export function heartRateZoneSeconds(
+  heartRate: readonly (number | null)[],
+  thresholdHeartRate: number | null,
+): readonly number[] | null {
+  if (thresholdHeartRate === null || thresholdHeartRate <= 0) return null;
+  const seconds = [0, 0, 0, 0, 0];
+  let counted = 0;
+  for (const bpm of heartRate) {
+    if (bpm === null) continue;
+    const zone = heartRateZoneOfBpm(bpm, thresholdHeartRate);
+    if (zone === null) continue;
+    seconds[zone - 1] = (seconds[zone - 1] ?? 0) + 1;
+    counted += 1;
+  }
+  return counted === 0 ? null : seconds;
+}
+
 function startPercentFor(heartRatePercent: number): number {
   const first = START_ANCHORS[0];
   const last = START_ANCHORS[START_ANCHORS.length - 1];

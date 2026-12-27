@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   heartRateZoneOfBpm,
+  heartRateZoneSeconds,
   memoryRideFile,
   Ride,
   remoteStatus,
@@ -52,5 +53,15 @@ describe("Remote readout Zone", () => {
   it("is the power Zone of the planned power during a power Step", () => {
     const r = ride("Base\n-20m 65%", 153);
     expect(remoteStatus(r).ride?.readings.zone).toBe("Z2");
+  });
+});
+
+describe("2124 heart-rate zone seconds", () => {
+  it("2124-S1 counts each non-null point in its zone and gives null without a threshold or heart rate", () => {
+    const hr = [120, 150, 160, 170, 180, 190, null, 140];
+    expect(heartRateZoneSeconds(hr, 180)).toEqual([2, 2, 0, 1, 2]);
+    expect(heartRateZoneSeconds(hr, null)).toBeNull();
+    expect(heartRateZoneSeconds(hr, 0)).toBeNull();
+    expect(heartRateZoneSeconds([null, null], 180)).toBeNull();
   });
 });
