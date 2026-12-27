@@ -412,3 +412,106 @@ test("2150-S3 the writer asks for four parts and refuses a wrong answer", async 
     });
   }
 });
+
+const FOUR = {
+  summary: "New.",
+  bests: "No new bests.",
+  built: "Easy miles.",
+  takeaway: "Rest.",
+};
+const postRide = (
+  db: ReturnType<typeof mod.memoryRideDebriefDb>,
+  write: () => Promise<unknown>,
+) =>
+  mod.handleRideDebrief(
+    {
+      method: "POST",
+      authorization: "Bearer t",
+      body: { rideId: "r1", facts },
+      now: 0,
+    },
+    {
+      auth,
+      rides: {
+        getRecord: async () => ({
+          id: "r1",
+          startedAt: 0,
+          durationSeconds: 60,
+          load: null,
+          source: "app",
+          name: "x",
+          version: 1,
+          deleted: false,
+          pointer: "p",
+        }),
+      },
+      settings: {
+        allSettings: async () => ({ rideDebrief: { value: true, at: 1 } }),
+      },
+      db,
+      write,
+    },
+  );
+const oldRow = async () => {
+  const db = mod.memoryRideDebriefDb();
+  for (let i = 0; i < 3; i++) await db.claim("user_1", "r1", i, i * 1_000_000);
+  await db.finish("user_1", "r1", 2_000_000, {
+    summary: "Old.",
+    takeaway: "Old.",
+  });
+  return db;
+};
+
+test("2152-S2 a debrief written before the four parts is written again once", async () => {
+  let calls = 0;
+  const db = await oldRow();
+  const write = async () => {
+    calls++;
+    return FOUR;
+  };
+  assert.deepEqual(await postRide(db, write), {
+    status: 200,
+    body: { debrief: FOUR },
+  });
+  assert.deepEqual(await db.get("user_1", "r1"), {
+    debrief: FOUR,
+    attempts: 1,
+  });
+  assert.deepEqual(await postRide(db, write), {
+    status: 200,
+    body: { debrief: FOUR },
+  });
+  assert.equal(calls, 1);
+});
+
+test("2152-S2 a failing writer never brings the old debrief back", async () => {
+  let calls = 0;
+  const db = await oldRow();
+  const write = async () => {
+    calls++;
+    throw new Error("down");
+  };
+  for (let i = 0; i < 4; i++)
+    assert.deepEqual(await postRide(db, write), {
+      status: 200,
+      body: { debrief: null },
+    });
+  assert.equal(calls, 3);
+});
+
+test("2152-S3 the Neon store claims an old debrief once and keeps a four-part one", async () => {
+  const pg = new PGlite();
+  const sql: Sql = async (strings, ...values) => {
+    let text = strings[0] ?? "";
+    for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
+    return (await pg.query<Record<string, unknown>>(text, values)).rows;
+  };
+  const db = neonRideDebriefDb("unused", sql);
+  await db.get("u", "r");
+  await sql`insert into rider_ride_debriefs (user_id, ride_id, debrief, attempts)
+    values ('u', 'r', ${JSON.stringify({ summary: "Old.", takeaway: "Old." })}::jsonb, 2)`;
+  assert.equal(await db.claim("u", "r", 0, 100_000), true);
+  assert.deepEqual(await db.get("u", "r"), { debrief: null, attempts: 1 });
+  await db.finish("u", "r", 100_000, FOUR);
+  assert.equal(await db.claim("u", "r", 0, 200_000), false);
+});

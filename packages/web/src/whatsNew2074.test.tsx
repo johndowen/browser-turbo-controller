@@ -111,7 +111,7 @@ describe("2077 What's new lists everything", () => {
       kind: "feature",
       text: "Each Ride's page now shows the bests set on that Ride.",
     });
-    expect(WHATS_NEW.length).toBe(98);
+    expect(WHATS_NEW.length).toBe(99);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [

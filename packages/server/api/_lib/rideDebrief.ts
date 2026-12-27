@@ -26,6 +26,8 @@ export const isDebrief = (v: unknown): v is Debrief =>
   typeof v.summary === "string" &&
   "takeaway" in v &&
   typeof v.takeaway === "string";
+export const isFourPart = (d: Debrief): boolean =>
+  d.bests !== undefined && d.built !== undefined;
 export interface StoredDebrief {
   debrief: Debrief | null;
   attempts: number;
@@ -48,8 +50,10 @@ export interface RideDebriefDb {
 
 export const DEBRIEF_LEASE_MS = 30_000;
 
-export const memoryRideDebriefDb = (): RideDebriefDb => {
-  const rows = new Map<string, StoredDebrief>();
+export const memoryRideDebriefDb = (
+  seed: Readonly<Record<string, StoredDebrief>> = {},
+): RideDebriefDb => {
+  const rows = new Map<string, StoredDebrief>(Object.entries(seed));
   const leases = new Map<string, number>();
   return {
     async get(userId, rideId) {
@@ -59,11 +63,11 @@ export const memoryRideDebriefDb = (): RideDebriefDb => {
       const key = `${userId}\n${rideId}`;
       const row = rows.get(key);
       const lease = leases.get(key);
-      if (row?.debrief) return false;
+      if (row?.debrief && isFourPart(row.debrief)) return false;
       if (lease !== undefined && now - lease < DEBRIEF_LEASE_MS) return false;
       rows.set(key, {
         debrief: null,
-        attempts: (row?.attempts ?? attempts) + 1,
+        attempts: (row?.debrief ? attempts : (row?.attempts ?? attempts)) + 1,
       });
       leases.set(key, now);
       return true;
@@ -302,9 +306,9 @@ export async function handleRideDebrief(
     if (!record || record.deleted)
       return { status: 404, body: { error: "No such Ride." } };
     const stored = await deps.db.get(userId, rideId);
-    if (stored?.debrief)
+    if (stored?.debrief && isFourPart(stored.debrief))
       return { status: 200, body: { debrief: stored.debrief } };
-    const attempts = stored?.attempts ?? 0;
+    const attempts = stored?.debrief ? 0 : (stored?.attempts ?? 0);
     if (!triesLeft(attempts)) return { status: 200, body: { debrief: null } };
     if (!deps.write)
       return { status: 503, body: { error: "The debrief is unavailable." } };

@@ -68,7 +68,12 @@ const setup = (
         : async (f: unknown) => {
             calls.push(f);
             if (mode === "throw") throw new Error("down");
-            return { summary: "Steady.", takeaway: "Rest tomorrow." };
+            return {
+              summary: "Steady.",
+              bests: "No new bests.",
+              built: "Easy miles.",
+              takeaway: "Rest tomorrow.",
+            };
           },
   };
   const post = async (
@@ -90,7 +95,12 @@ test("1858-S1 a debrief is written once and then kept", async () => {
     const r = await post();
     assert.equal(r.status, 200);
     assert.deepEqual(r.body, {
-      debrief: { summary: "Steady.", takeaway: "Rest tomorrow." },
+      debrief: {
+        summary: "Steady.",
+        bests: "No new bests.",
+        built: "Easy miles.",
+        takeaway: "Rest tomorrow.",
+      },
     });
   }
   assert.deepEqual(calls, [facts]);
@@ -299,7 +309,12 @@ test("2119-S1 outdoor and older Rides get their debrief, once per Ride", async (
     db: mod.memoryRideDebriefDb(),
     write: async (f: unknown) => {
       written.push(f);
-      return { summary: "Steady.", takeaway: "Rest tomorrow." };
+      return {
+        summary: "Steady.",
+        bests: "No new bests.",
+        built: "Easy miles.",
+        takeaway: "Rest tomorrow.",
+      };
     },
   };
   const answers: unknown[] = [];
@@ -318,7 +333,14 @@ test("2119-S1 outdoor and older Rides get their debrief, once per Ride", async (
     );
   const ok = {
     status: 200,
-    body: { debrief: { summary: "Steady.", takeaway: "Rest tomorrow." } },
+    body: {
+      debrief: {
+        summary: "Steady.",
+        bests: "No new bests.",
+        built: "Easy miles.",
+        takeaway: "Rest tomorrow.",
+      },
+    },
   };
   assert.deepEqual(answers, [ok, ok, ok, ok]);
   assert.deepEqual(written, [facts, facts]);
@@ -357,6 +379,11 @@ test("2131-S5 the Ride's page is sent the kept debrief, Steady. and Rest tomorro
   const r = await post();
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, {
-    debrief: { summary: "Steady.", takeaway: "Rest tomorrow." },
+    debrief: {
+      summary: "Steady.",
+      bests: "No new bests.",
+      built: "Easy miles.",
+      takeaway: "Rest tomorrow.",
+    },
   });
 });
