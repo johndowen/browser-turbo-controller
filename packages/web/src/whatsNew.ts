@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9b905f6e171be3ab5c90672b40f231eff09e4203d99ad3c20221a8d48a0c3e64";
+  "31b4be7ebbf39f0a789e4a4547bec232852783c76d99b54f5f9cd951516dee59";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "debrief-status",
+    date: "2026-12-27",
+    kind: "feature",
+    text: "A Ride's page now says when its debrief is being written or could not be written, with a button to try again.",
+  },
   {
     id: "ride-bests",
     date: "2026-12-27",

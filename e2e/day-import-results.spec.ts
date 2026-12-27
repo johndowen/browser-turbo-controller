@@ -387,3 +387,45 @@ for (const width of [390, 1280]) {
     ).toBe(false);
   });
 }
+
+test("2154-S3 the Ride's page says writing, failed and then shows the debrief after Try again", async ({
+  page,
+}) => {
+  let answer: "fail" | "ok" = "fail";
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const s = await setUp(page, true);
+  await page.route("**/api/coach-debrief", async (route) => {
+    await gate;
+    if (answer === "fail")
+      return route.fulfill({ status: 500, json: { error: "x" } });
+    return route.fulfill({
+      json: {
+        debrief: {
+          summary: "Steady.",
+          bests: "No new bests.",
+          built: "Easy miles.",
+          takeaway: "Rest tomorrow.",
+        },
+      },
+    });
+  });
+  await importFiles(s, [file(A, fitFile(4501, 1300))]);
+  await s.day
+    .locator(".ride-card-title")
+    .filter({ hasNotText: "Seed ride" })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await expect(page.getByText("Writing your debrief…")).toBeVisible();
+  release();
+  await expect(
+    page.getByText("Your debrief could not be written."),
+  ).toBeVisible();
+  answer = "ok";
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Steady.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Take away" })).toBeVisible();
+});

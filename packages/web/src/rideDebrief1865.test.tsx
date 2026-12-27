@@ -372,3 +372,84 @@ describe("2147 loadRideDebrief", () => {
     expect(q).not.toContain("askDebrief(");
   });
 });
+
+const sectionOpen =
+  '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3>';
+
+describe("2154 DebriefStatus and the panel", () => {
+  it("2154-S1 writing and offline lines are status paragraphs", () => {
+    const Status = mod?.DebriefStatus;
+    expect(typeof Status).toBe("function");
+    if (typeof Status !== "function") return;
+    expect(renderToStaticMarkup(<Status state="writing" />)).toBe(
+      `${sectionOpen}<p role="status">Writing your debrief…</p></section>`,
+    );
+    expect(renderToStaticMarkup(<Status state="offline" />)).toBe(
+      `${sectionOpen}<p role="status">Your debrief will be written when you are back online.</p></section>`,
+    );
+  });
+  it("2154-S2 failed shows an alert and one Try again button", () => {
+    const Status = mod?.DebriefStatus;
+    expect(typeof Status).toBe("function");
+    if (typeof Status !== "function") return;
+    let calls = 0;
+    const onRetry = () => {
+      calls += 1;
+    };
+    const element = <Status state="failed" onRetry={onRetry} />;
+    const html = renderToStaticMarkup(element);
+    expect(html.startsWith(sectionOpen)).toBe(true);
+    expect(html).toContain(
+      '<p role="alert">Your debrief could not be written.</p>',
+    );
+    expect(html.match(/<button/g)?.length).toBe(1);
+    expect(html).toContain(">Try again</button>");
+    const tree = Status({ state: "failed", onRetry });
+    const children = tree.props.children;
+    const button = children[1].props.children[1];
+    button.props.onClick();
+    expect(calls).toBe(1);
+  });
+  it("2154-S4 the panel says writing, offline, failed, and nothing when off", async () => {
+    const panel = mod?.RideDebriefPanel;
+    expect(typeof panel).toBe("function");
+    if (typeof panel !== "function") return;
+    const { QueryClient, QueryClientProvider, onlineManager } = await import(
+      "@tanstack/react-query"
+    );
+    const { SETTINGS_KEY } = await import("./accountSettings.js");
+    const Panel = panel;
+    const make = (on: boolean) => {
+      const client = new QueryClient();
+      client.setQueryData(SETTINGS_KEY, { rideDebrief: on });
+      return client;
+    };
+    const html = (client: InstanceType<typeof QueryClient>) =>
+      renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <Panel rideId="r1" analysis={bare} />
+        </QueryClientProvider>,
+      );
+    try {
+      onlineManager.setOnline(true);
+      expect(html(make(true))).toContain("Writing your debrief…");
+      onlineManager.setOnline(false);
+      expect(html(make(true))).toContain(
+        "Your debrief will be written when you are back online.",
+      );
+      onlineManager.setOnline(true);
+      const failed = make(true);
+      await failed.prefetchQuery({
+        queryKey: ["rideDebrief", "r1", 2],
+        retry: false,
+        queryFn: () => Promise.reject(new Error("No debrief.")),
+      });
+      const out = html(failed);
+      expect(out).toContain("Your debrief could not be written.");
+      expect(out).toContain("Try again");
+      expect(html(make(false))).not.toContain("ride-debrief");
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+});
