@@ -137,6 +137,9 @@ const FACT_KEYS = [
   "zone2Watts",
   "steps",
   "weakness",
+  "lastFourWeeks",
+  "fourWeeksBefore",
+  "enduranceBase",
 ];
 const RIDE_TYPES: readonly string[] = [
   "easy riding with repeated hard efforts",
@@ -148,6 +151,13 @@ const RIDE_TYPES: readonly string[] = [
   "mixed",
 ];
 
+const isTotals = (v: unknown): boolean =>
+  isRecord(v) &&
+  onlyKeys(v, ["rides", "hours", "enduranceHours"]) &&
+  num(v.rides) &&
+  num(v.hours) &&
+  (v.enduranceHours === undefined || num(v.enduranceHours));
+
 export const isRideFacts = (value: unknown): value is RideFacts => {
   if (!isRecord(value)) return false;
   if (!onlyKeys(value, FACT_KEYS)) return false;
@@ -156,7 +166,14 @@ export const isRideFacts = (value: unknown): value is RideFacts => {
   const { powerZones, heartRateZones, bests, rideType, built, zone2Watts } =
     value;
   const { steps, weakness } = value;
+  const { lastFourWeeks, fourWeeksBefore, enduranceBase } = value;
   return (
+    (lastFourWeeks === undefined || isTotals(lastFourWeeks)) &&
+    (fourWeeksBefore === undefined || isTotals(fourWeeksBefore)) &&
+    (enduranceBase === undefined ||
+      enduranceBase === "growing" ||
+      enduranceBase === "falling" ||
+      enduranceBase === "steady") &&
     NUMBER_FACTS.every((k) => value[k] === undefined || num(value[k])) &&
     (powerZones === undefined || isZoneList(powerZones, 7)) &&
     (heartRateZones === undefined || isZoneList(heartRateZones, 5)) &&

@@ -296,3 +296,98 @@ it("2141-S2 cadence is averaged and given with each best", () => {
     expect(none?.bests?.some((b) => "cadenceRpm" in b)).toBe(false);
   }
 });
+
+const four = await import("./fourWeeks.js").catch(() => undefined);
+const DAY = 86_400_000;
+const T = Date.parse("2026-12-20T08:00:00Z");
+const fourRides = (
+  cBands: Record<string, number> = { "140": 3600 },
+  withD = true,
+) => [
+  {
+    id: "a",
+    startedAt: T - 1 * DAY,
+    durationSeconds: 3600,
+    powerBands: { "140": 1800, "200": 1800 },
+  },
+  {
+    id: "b",
+    startedAt: T - 10 * DAY,
+    durationSeconds: 1800,
+    powerBands: { "120": 1800 },
+  },
+  {
+    id: "c",
+    startedAt: T - 30 * DAY,
+    durationSeconds: 7200,
+    powerBands: cBands,
+  },
+  ...(withD
+    ? [
+        {
+          id: "d",
+          startedAt: T - 60 * DAY,
+          durationSeconds: 3600,
+          powerBands: {},
+        },
+      ]
+    : []),
+  { id: "r", startedAt: T, durationSeconds: 5400, powerBands: { "140": 5400 } },
+];
+const me = { id: "r", startedAt: T };
+const s1Result = {
+  last: { rides: 2, hours: 1.5, enduranceHours: 1 },
+  before: { rides: 1, hours: 2, enduranceHours: 1 },
+  enduranceBase: "steady",
+};
+
+it("2144-S1 the last four weeks against the four before, and the endurance base", () => {
+  expect(four?.fourWeeksCompared?.(fourRides(), me, 200)).toEqual(s1Result);
+});
+
+it("2144-S2 growing, falling, no history and no FTP", () => {
+  expect(
+    four?.fourWeeksCompared?.(fourRides({ "140": 3000 }), me, 200)
+      ?.enduranceBase,
+  ).toBe("growing");
+  expect(
+    four?.fourWeeksCompared?.(fourRides({ "140": 4500 }), me, 200)
+      ?.enduranceBase,
+  ).toBe("falling");
+  expect(
+    four?.fourWeeksCompared?.(fourRides(undefined, false), me, 200),
+  ).toBeNull();
+  const none = four?.fourWeeksCompared?.(fourRides(), me, 0);
+  expect(none).not.toBeNull();
+  expect(none && "enduranceBase" in none).toBe(false);
+  expect(none && "enduranceHours" in none.last).toBe(false);
+  expect(none && "enduranceHours" in none.before).toBe(false);
+});
+
+it("2144-S3 the facts hold the three keys only with a comparison", () => {
+  const power = Array(100).fill(120);
+  const ride = withChart(
+    power,
+    power.map(() => 150),
+  );
+  const base = {
+    analysis: ride,
+    durability: null,
+    newBests: [],
+    day: null,
+    weakness: null,
+  };
+  const got = facts?.rideFacts?.({
+    ...base,
+    fourWeeks: four?.fourWeeksCompared?.(fourRides(), me, 200),
+  });
+  expect(got?.lastFourWeeks).toEqual(s1Result.last);
+  expect(got?.fourWeeksBefore).toEqual(s1Result.before);
+  expect(got?.enduranceBase).toBe("steady");
+  for (const fw of [null, undefined]) {
+    const k = Object.keys(facts?.rideFacts?.({ ...base, fourWeeks: fw }) ?? {});
+    expect(k).not.toContain("lastFourWeeks");
+    expect(k).not.toContain("fourWeeksBefore");
+    expect(k).not.toContain("enduranceBase");
+  }
+});
