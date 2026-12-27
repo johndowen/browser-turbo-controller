@@ -14,13 +14,26 @@ const file = (name: string, buffer: Buffer) => ({
   buffer,
 });
 
+const ZONE_KEYS = ["powerZoneSeconds", "heartRateZoneSeconds", "rideBests"];
+
+const routeDebrief = (page: Page) =>
+  page.route("**/api/coach-debrief", async (route) => {
+    const body = route.request().postDataJSON();
+    const facts = body?.facts;
+    if (!facts || !ZONE_KEYS.every((k) => k in facts))
+      return route.fulfill({ status: 400, json: { error: "facts" } });
+    return route.fulfill({
+      json: { debrief: { summary: "Steady.", takeaway: "Rest tomorrow." } },
+    });
+  });
+
 const setUp = async (page: Page, freshAnswers = false) => {
   if (freshAnswers)
     await page.addInitScript(() => {
       indexedDB.deleteDatabase("browser-turbo-controller-answers");
     });
   await fakeAccount(page, {
-    settings: { thresholdHeartRate: 170 },
+    settings: { thresholdHeartRate: 170, rideDebrief: true },
     rides: [
       {
         id: "seed",
@@ -33,6 +46,7 @@ const setUp = async (page: Page, freshAnswers = false) => {
       },
     ],
   });
+  await routeDebrief(page);
   await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
   await page.setViewportSize({ width: 390, height: 800 });
   await completeSetup(page);
@@ -215,3 +229,127 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+const START_MS = Date.parse("2026-11-01T06:00:00Z");
+const calendarRideLines = (start: number, heartRate: number | null) =>
+  [
+    {
+      type: "ride-start",
+      ts: start,
+      name: "Sweet",
+      text: "Warmup\n-2m 50%",
+      ftp: 200,
+      steps: [
+        {
+          line: 2,
+          label: "Warmup",
+          durationSeconds: 120,
+          target: { kind: "steady", value: 100, unit: "w" },
+          repetition: null,
+        },
+      ],
+      heartRateStrap: false,
+      powerMeter: false,
+      speedModel: {
+        riderWeight: 75,
+        bikeMass: 9,
+        cda: 0.32,
+        crr: 0.004,
+        airDensity: 1.2,
+        drivetrainEfficiency: 0.975,
+      },
+    },
+    { type: "pedal", ts: start + 1000 },
+    ...Array.from({ length: 30 }, (_, i) => ({
+      type: "sample",
+      ts: start + (i + 2) * 1000,
+      power: 150,
+      heartRate,
+      cadence: 90,
+      target: 100,
+      adjustment: 0,
+      speed: 7.263,
+      distance: 7.26 * (i + 1),
+    })),
+    { type: "finish", ts: start + 32_000 },
+  ].map((line) => JSON.stringify(line));
+
+for (const width of [390, 1280]) {
+  test(`2131-S4 an indoor Ride's page shows zones, bests and the Debrief at ${width}`, async ({
+    page,
+  }) => {
+    const store = await fakeAccount(page, {
+      settings: { thresholdHeartRate: 170, rideDebrief: true },
+    });
+    await routeDebrief(page);
+    await page.addInitScript(() => {
+      indexedDB.deleteDatabase("browser-turbo-controller-answers");
+    });
+    await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
+    await page.setViewportSize({ width, height: 800 });
+    const rides = [
+      { id: "hr", name: "HR ride", heartRate: 140, at: START_MS },
+      {
+        id: "nohr",
+        name: "No HR ride",
+        heartRate: null,
+        at: START_MS + 3_600_000,
+      },
+    ];
+    for (const r of rides)
+      store?.answer({
+        method: "PUT",
+        url: "http://127.0.0.1/api/records-rides",
+        body: JSON.stringify({
+          id: r.id,
+          startedAt: r.at,
+          durationSeconds: 30,
+          load: 1,
+          source: "recorded",
+          name: r.name,
+          lines: calendarRideLines(r.at, r.heartRate),
+        }),
+      });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    for (const r of rides) {
+      await page
+        .locator(".ride-card-title")
+        .filter({ hasText: new RegExp(`^\\s*${r.name}`) })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+      await expect(
+        page.getByRole("table", { name: "Time in power zones" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("table", { name: "Bests on this Ride" }),
+      ).toBeVisible();
+      await expect(page.getByText("Steady.")).toBeVisible();
+      const hrTable = page.getByRole("table", {
+        name: "Time in heart-rate zones",
+      });
+      if (r.heartRate !== null) await expect(hrTable).toBeVisible();
+      else
+        await expect(
+          page.getByText("No heart rate on this Ride, so no heart-rate zones."),
+        ).toBeVisible();
+      expect(await layoutFaults(page)).toEqual([]);
+      await page.getByRole("button", { name: "Back" }).click();
+    }
+  });
+}
+
+test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
+  page,
+}) => {
+  const s = await setUp(page, true);
+  await importFiles(s, [file(A, fitFile(4501, 1300))]);
+  await s.day
+    .locator(".ride-card-title")
+    .filter({ hasNotText: "Seed ride" })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await expect(page.getByText("Steady.")).toBeVisible();
+});

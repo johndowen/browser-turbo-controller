@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 const mod = await import("./RideDebrief.js").catch(() => undefined);
 
-const bare: unknown = { laps: [], ridden: null, planned: null };
+const bare: unknown = {
+  laps: [],
+  ridden: null,
+  planned: null,
+  chart: { time: [], power: [], heartRate: [], target: [] },
+};
 const isAnalysis = (v: unknown): v is Analysis =>
   typeof v === "object" && v !== null && "laps" in v;
 if (!isAnalysis(bare)) throw new Error("fixture");

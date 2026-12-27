@@ -1,8 +1,9 @@
 import type { Analysis, LapRow } from "./analysis.js";
 import type { Durability } from "./durability.js";
 import type { FitnessDay } from "./fitness.js";
-import type { NewBest } from "./powerBests.js";
+import { BEST_DURATIONS, type NewBest, rideBests } from "./powerBests.js";
 import type { Weakness } from "./powerProfile.js";
+import { heartRateZoneSeconds } from "./workout.js";
 
 export interface RideFactsInput {
   readonly analysis: Analysis;
@@ -10,6 +11,7 @@ export interface RideFactsInput {
   readonly newBests: readonly NewBest[];
   readonly day: FitnessDay | null;
   readonly weakness: Weakness | null;
+  readonly thresholdHeartRate?: number | null;
 }
 
 export interface RideFactsStep {
@@ -35,6 +37,9 @@ export interface RideFacts {
   readonly fatigue: number | null;
   readonly form: number | null;
   readonly weakness: { seconds: number; zone: string } | null;
+  readonly powerZoneSeconds: readonly number[] | null;
+  readonly heartRateZoneSeconds: readonly number[] | null;
+  readonly rideBests: readonly { label: string; watts: number }[];
 }
 
 const rounded = (value: number | null | undefined) =>
@@ -81,6 +86,18 @@ function stepFacts(stepIndex: number, laps: readonly LapRow[]): RideFactsStep {
 
 export function rideFacts(input: RideFactsInput): RideFacts {
   const { analysis, durability, newBests, day, weakness } = input;
+  const thresholdHeartRate = input.thresholdHeartRate ?? null;
+  const { chart } = analysis;
+  const samples = chart.power.flatMap((power, i) =>
+    power === null ? [] : [{ ts: (chart.time[i] ?? 0) * 1000, power }],
+  );
+  const watts = rideBests(samples);
+  const bests = BEST_DURATIONS.flatMap(({ label }, i) => {
+    const w = watts[i];
+    return w === null || w === undefined
+      ? []
+      : [{ label, watts: Math.round(w) }];
+  });
   const byStep = new Map<number, LapRow[]>();
   for (const lap of analysis.laps) {
     if (lap.kind === "cooldown" || lap.stepIndex === null) continue;
@@ -105,5 +122,11 @@ export function rideFacts(input: RideFactsInput): RideFacts {
     weakness: weakness
       ? { seconds: weakness.seconds, zone: weakness.zoneId }
       : null,
+    powerZoneSeconds: analysis.ridden?.zoneSeconds ?? null,
+    heartRateZoneSeconds: heartRateZoneSeconds(
+      chart.heartRate,
+      thresholdHeartRate,
+    ),
+    rideBests: bests,
   };
 }

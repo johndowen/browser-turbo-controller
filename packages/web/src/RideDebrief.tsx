@@ -125,6 +125,10 @@ function DebriefQuery({
           newBests: [],
           day: null,
           weakness: null,
+          thresholdHeartRate:
+            typeof values?.thresholdHeartRate === "number"
+              ? values.thresholdHeartRate
+              : null,
         }),
       );
       if (found === null) throw new Error("No debrief.");

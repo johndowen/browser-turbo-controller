@@ -8,7 +8,12 @@ const mod = await import("./rideDebrief.js").catch(() => undefined);
 const auth: Auth = {
   verify: async (t) => (t === "t" ? { userId: "user_1" } : null),
 };
-const bare: unknown = { laps: [], ridden: null, planned: null };
+const bare: unknown = {
+  laps: [],
+  ridden: null,
+  planned: null,
+  chart: { time: [], power: [], heartRate: [], target: [] },
+};
 const isAnalysis = (v: unknown): v is Analysis =>
   typeof v === "object" && v !== null && "laps" in v;
 if (!isAnalysis(bare)) throw new Error("fixture");
@@ -124,6 +129,30 @@ test("1858-S3 refusals ask the model nothing", async () => {
   assert.equal((await gone.post()).status, 404);
   for (const s of [off, other, extra, anon, gone])
     assert.equal(s.calls.length, 0);
+});
+
+test("2131-S2 the zone seconds and bests are accepted, only in shape", async () => {
+  const extra = {
+    powerZoneSeconds: [60, 120, 30, 0, 0, 0, 0],
+    heartRateZoneSeconds: [10, 55, 0, 5, 0],
+    rideBests: [{ label: "5 seconds", watts: 300 }],
+  };
+  const good = setup();
+  const sent = { ...facts, ...extra };
+  assert.equal((await good.post({ rideId: "r1", facts: sent })).status, 200);
+  assert.deepEqual(good.calls, [sent]);
+  for (const bad of [
+    { powerZoneSeconds: [1, 2, 3, 4, 5, 6] },
+    { heartRateZoneSeconds: "10" },
+    { rideBests: [{ label: "5 seconds", watts: 300, rideId: "r1" }] },
+  ]) {
+    const s = setup();
+    assert.equal(
+      (await s.post({ rideId: "r1", facts: { ...sent, ...bad } })).status,
+      400,
+    );
+    assert.equal(s.calls.length, 0);
+  }
 });
 
 const keep = (answer: unknown) =>

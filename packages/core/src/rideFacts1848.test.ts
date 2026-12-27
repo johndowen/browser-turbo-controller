@@ -163,6 +163,9 @@ it("1848-S1 builds the facts from allow-listed numbers", () => {
     fatigue: 55,
     form: -13,
     weakness: { seconds: 300, zone: "Z5" },
+    powerZoneSeconds: null,
+    heartRateZoneSeconds: null,
+    rideBests: [],
   });
 });
 
@@ -179,6 +182,9 @@ it("1848-S2 holds only the listed keys and no name, label, place or time", () =>
     "fatigue",
     "form",
     "weakness",
+    "powerZoneSeconds",
+    "heartRateZoneSeconds",
+    "rideBests",
   ]);
   expect(Object.keys(result?.steps[0] ?? {})).toEqual([
     "step",
@@ -222,5 +228,58 @@ it("1848-S3 gives null for what is missing", () => {
     fatigue: null,
     form: null,
     weakness: null,
+    powerZoneSeconds: null,
+    heartRateZoneSeconds: null,
+    rideBests: [],
   });
+});
+
+it("2131-S1 carries zone seconds and the bests the Ride set", () => {
+  const hr = [
+    ...Array(10).fill(120),
+    ...Array(5).fill(170),
+    ...Array(55).fill(150),
+  ];
+  const power = [
+    ...Array(10).fill(100),
+    ...Array(5).fill(300),
+    ...Array(55).fill(200),
+  ];
+  const ridden = {
+    durationSeconds: 70,
+    averagePower: 200,
+    normalizedPower: 200,
+    variability: 1,
+    intensityFactor: 1,
+    load: 1,
+    workKj: 14,
+    workAboveFtpKj: 0,
+    zoneSeconds: [60, 120, 30, 0, 0, 0, 0],
+  };
+  const ride: Analysis = {
+    ...analysis,
+    ridden,
+    chart: {
+      ...analysis.chart,
+      time: power.map((_, i) => i),
+      power,
+      heartRate: hr,
+      target: power.map(() => null),
+    },
+  };
+  const base = {
+    analysis: ride,
+    durability: null,
+    newBests: [],
+    day: null,
+    weakness: null,
+  };
+  const got = facts?.rideFacts?.({ ...base, thresholdHeartRate: 180 });
+  expect(got?.powerZoneSeconds).toEqual([60, 120, 30, 0, 0, 0, 0]);
+  expect(got?.heartRateZoneSeconds).toEqual([10, 55, 0, 5, 0]);
+  expect(got?.rideBests).toEqual([
+    { label: "5 seconds", watts: 300 },
+    { label: "1 minute", watts: 208 },
+  ]);
+  expect(facts?.rideFacts?.(base)?.heartRateZoneSeconds).toBeNull();
 });
