@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { type Analysis, rideFacts } from "@turbo/core";
+import { type Analysis, type RideFacts, rideFacts } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import { neonRideDebriefDb } from "./db.js";
 import type { Sql } from "./neonRideFiles.js";
@@ -46,7 +46,7 @@ const answer = (content: string, finish = "stop") => ({
   usage: { prompt_tokens: 2000, completion_tokens: 800, total_tokens: 2800 },
 });
 const GOOD =
-  '{"summary":"Steady.","takeaway":"Rest tomorrow.","suggestedWorkoutIds":[]}';
+  '{"summary":"Steady.","bests":"No new bests.","built":"Easy miles.","takeaway":"Rest tomorrow.","suggestedWorkoutIds":[]}';
 
 const fakeAi = (reply: () => unknown) => {
   type Inputs = {
@@ -83,6 +83,8 @@ test("1872-S1 the writer asks GLM-4.7-Flash once and logs the token counts", asy
   const result = await model?.workersAiDebriefWriter(ai)(facts);
   assert.deepEqual(result, {
     summary: "Steady.",
+    bests: "No new bests.",
+    built: "Easy miles.",
     takeaway: "Rest tomorrow.",
     suggestedWorkoutIds: [],
   });
@@ -92,6 +94,8 @@ test("1872-S1 the writer asks GLM-4.7-Flash once and logs the token counts", asy
   assert.equal(c?.inputs.response_format.type, "json_schema");
   assert.deepEqual(c?.inputs.response_format.json_schema.schema.required, [
     "summary",
+    "bests",
+    "built",
     "takeaway",
     "suggestedWorkoutIds",
   ]);
@@ -306,4 +310,105 @@ test("2139-S4 the system message tells the model to say nothing the JSON does no
   assert.ok(
     content.includes("Say nothing about anything the JSON does not give."),
   );
+});
+
+const NAMES = [
+  "Active recovery",
+  "Endurance",
+  "Tempo",
+  "Threshold",
+  "VO2max",
+  "Anaerobic",
+  "Neuromuscular",
+];
+const zoneList = (n: number, seconds: Record<number, number>) =>
+  ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7"].slice(0, n).map((zone, i) => ({
+    zone,
+    name: NAMES[i] ?? "",
+    seconds: seconds[i] ?? 0,
+    percent: seconds[i] ?? 0,
+  }));
+const F: RideFacts = {
+  rideTimeSeconds: 100,
+  averagePowerWatts: 135,
+  averageHeartRateBpm: 150,
+  load: 2,
+  powerZones: zoneList(7, { 1: 70, 2: 30 }),
+  heartRateZones: zoneList(5, { 1: 100 }),
+  bests: [
+    { duration: "5 seconds", watts: 170, newBest: false },
+    { duration: "1 minute", watts: 145, newBest: true },
+  ],
+  rideType: "tempo",
+  built: ["aerobic endurance", "muscular endurance"],
+  zone2Watts: { from: 112, to: 150 },
+};
+const A = {
+  summary: "A tempo Ride of 1 minute 40 seconds: 30 seconds in Tempo.",
+  bests: "Your best minute was 145 W.",
+  built: "It built aerobic endurance and muscular endurance.",
+  takeaway: "Rest tomorrow.",
+};
+
+test("2150-S3 the writer asks for four parts and refuses a wrong answer", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const good = { ...A, suggestedWorkoutIds: [] };
+  const ok = fakeAi(() => answer(JSON.stringify(good)));
+  assert.deepEqual(await model?.workersAiDebriefWriter(ok.ai)(F), good);
+  const c = ok.calls[0];
+  assert.deepEqual(c?.inputs.response_format.json_schema.schema.required, [
+    "summary",
+    "bests",
+    "built",
+    "takeaway",
+    "suggestedWorkoutIds",
+  ]);
+  const system = c?.inputs.messages[0]?.content ?? "";
+  assert.ok(
+    system.startsWith(
+      "You are a cycling coach writing a short debrief of one Ride.",
+    ),
+  );
+  assert.ok(
+    system.includes("Say nothing about anything the JSON does not give."),
+  );
+  assert.ok(
+    system.includes(
+      "Write times as seconds under a minute, whole minutes (rounded down) under an hour, then hours and minutes.",
+    ),
+  );
+  const { bests: _bests, ...noBests } = good;
+  for (const bad of [
+    noBests,
+    { ...good, bests: "Your best minute was 151 W." },
+  ]) {
+    const w = fakeAi(() => answer(JSON.stringify(bad)));
+    if (!model) assert.fail("debriefModel is missing");
+    const writer = model.workersAiDebriefWriter(w.ai);
+    await assert.rejects(async () => writer(F));
+    assert.equal(w.calls.length, 1);
+    const db = mod.memoryRideDebriefDb();
+    const reply = await mod.handleRideDebrief(
+      {
+        method: "POST",
+        authorization: "Bearer t",
+        body: { rideId: "r1", facts: F },
+        now: 0,
+      },
+      {
+        auth,
+        rides: { getRecord: async () => record },
+        settings: {
+          allSettings: async () => ({ rideDebrief: { value: true, at: 1 } }),
+        },
+        db,
+        write: writer,
+      },
+    );
+    assert.deepEqual(reply, { status: 200, body: { debrief: null } });
+    assert.deepEqual(await db.get("user_1", "r1"), {
+      debrief: null,
+      attempts: 1,
+    });
+  }
 });

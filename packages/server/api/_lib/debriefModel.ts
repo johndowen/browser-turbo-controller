@@ -1,4 +1,5 @@
 import type { RideFacts } from "@turbo/core";
+import { checkDebrief } from "./debriefCheck.js";
 
 export const DEBRIEF_MODEL = "@cf/zai-org/glm-4.7-flash";
 const TIMEOUT_MS = 25_000;
@@ -17,17 +18,21 @@ const SYSTEM = [
   "You are a cycling coach writing a short debrief of one Ride.",
   "Use only the numbers in the user's JSON. Do not invent any.",
   "Say nothing about anything the JSON does not give.",
-  'Answer as JSON: "summary" (at most 600 characters), "takeaway" (at most 300 characters) and "suggestedWorkoutIds" (an array, empty when none fits).',
+  "Write times as seconds under a minute, whole minutes (rounded down) under an hour, then hours and minutes.",
+  "Quote cadence in rpm whenever you mention cadence or leg speed.",
+  'Answer as JSON in four parts: "summary" (at most 600 characters: the type of Ride and where its time went), "bests" (at most 300 characters: the bests), "built" (at most 300 characters: what it built, linking endurance to its benefits and to enduranceBase when given), "takeaway" (at most 300 characters), and "suggestedWorkoutIds" (an array, empty when none fits).',
 ].join(" ");
 
 const SCHEMA = {
   type: "object",
   properties: {
     summary: { type: "string" },
+    bests: { type: "string" },
+    built: { type: "string" },
     takeaway: { type: "string" },
     suggestedWorkoutIds: { type: "array", items: { type: "string" } },
   },
-  required: ["summary", "takeaway", "suggestedWorkoutIds"],
+  required: ["summary", "bests", "built", "takeaway", "suggestedWorkoutIds"],
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -71,5 +76,20 @@ export const workersAiDebriefWriter =
           100,
       ) / 100;
     console.log(JSON.stringify({ debriefTokens: { input, output, neurons } }));
+    if (
+      !isRecord(parsed) ||
+      typeof parsed.summary !== "string" ||
+      typeof parsed.takeaway !== "string" ||
+      !checkDebrief(
+        {
+          summary: parsed.summary,
+          takeaway: parsed.takeaway,
+          bests: typeof parsed.bests === "string" ? parsed.bests : undefined,
+          built: typeof parsed.built === "string" ? parsed.built : undefined,
+        },
+        facts,
+      )
+    )
+      throw new Error("The answer did not match the facts.");
     return parsed;
   };

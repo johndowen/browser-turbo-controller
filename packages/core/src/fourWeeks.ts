@@ -1,3 +1,5 @@
+import { zoneOf } from "./zones.js";
+
 const DAY = 86_400_000;
 const FOUR_WEEKS = 28 * DAY;
 
@@ -25,8 +27,8 @@ export interface FourWeeksCompared {
 const hoursOf = (seconds: number) => Math.round((seconds / 3600) * 100) / 100;
 
 const trendOf = (last: number, before: number): EnduranceBase => {
-  if (last > before * 1.1) return "growing";
-  if (last < before * 0.9) return "falling";
+  if (last > before * 1.15) return "growing";
+  if (last < before * 0.85) return "falling";
   return "steady";
 };
 
@@ -49,7 +51,7 @@ export function fourWeeksCompared(
       seconds += r.durationSeconds;
       if (hasFtp && r.powerBands)
         for (const [watts, s] of Object.entries(r.powerBands))
-          if (Number(watts) < ftp * 0.75) enduranceSeconds += s;
+          if (zoneOf((Number(watts) / ftp) * 100) === 1) enduranceSeconds += s;
     }
     const totals: FourWeekTotals = {
       rides: rideCount,

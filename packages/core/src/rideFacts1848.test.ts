@@ -391,3 +391,22 @@ it("2144-S3 the facts hold the three keys only with a comparison", () => {
     expect(k).not.toContain("enduranceBase");
   }
 });
+
+it("2150-S4 a change of 12.5% and 12.2% is steady", () => {
+  for (const c of [3200, 4100])
+    expect(
+      four?.fourWeeksCompared?.(fourRides({ "140": c }), me, 200)
+        ?.enduranceBase,
+    ).toBe("steady");
+});
+
+it("2150-S5 only zone 2 counts as endurance", () => {
+  const rides = fourRides().map((r) =>
+    r.id === "a"
+      ? { ...r, powerBands: { "140": 1800, "200": 1800, "100": 600, "0": 600 } }
+      : r,
+  );
+  expect(four?.fourWeeksCompared?.(rides, me, 200)?.last.enduranceHours).toBe(
+    1,
+  );
+});
