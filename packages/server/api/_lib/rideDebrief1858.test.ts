@@ -131,24 +131,54 @@ test("1858-S3 refusals ask the model nothing", async () => {
     assert.equal(s.calls.length, 0);
 });
 
-test("2131-S2 the zone seconds and bests are accepted, only in shape", async () => {
-  const extra = {
-    powerZoneSeconds: [60, 120, 30, 0, 0, 0, 0],
-    heartRateZoneSeconds: [10, 55, 0, 5, 0],
-    rideBests: [{ label: "5 seconds", watts: 300 }],
-  };
-  const good = setup();
-  const sent = { ...facts, ...extra };
-  assert.equal((await good.post({ rideId: "r1", facts: sent })).status, 200);
-  assert.deepEqual(good.calls, [sent]);
+const zoneList = (n: number, seconds: Record<number, number>) =>
+  ["Z1", "Z2", "Z3", "Z4", "Z5", "Z6", "Z7"].slice(0, n).map((zone, i) => ({
+    zone,
+    name: [
+      "Active recovery",
+      "Endurance",
+      "Tempo",
+      "Threshold",
+      "VO2max",
+      "Anaerobic",
+      "Neuromuscular",
+    ][i],
+    seconds: seconds[i] ?? 0,
+    percent: seconds[i] ?? 0,
+  }));
+const s1Facts = {
+  rideTimeSeconds: 100,
+  averagePowerWatts: 135,
+  averageHeartRateBpm: 150,
+  load: 2,
+  powerZones: zoneList(7, { 1: 70, 2: 30 }),
+  heartRateZones: zoneList(5, { 1: 100 }),
+  bests: [
+    { duration: "5 seconds", watts: 170, newBest: false },
+    { duration: "1 minute", watts: 145, newBest: true },
+  ],
+  rideType: "tempo",
+  built: ["aerobic endurance", "muscular endurance"],
+  zone2Watts: { from: 112, to: 150 },
+};
+
+test("2139-S3 the named facts are accepted and a changed shape is refused", async () => {
+  for (const sent of [s1Facts, {}]) {
+    const good = setup();
+    assert.equal((await good.post({ rideId: "r1", facts: sent })).status, 200);
+    assert.deepEqual(good.calls, [sent]);
+  }
   for (const bad of [
-    { powerZoneSeconds: [1, 2, 3, 4, 5, 6] },
-    { heartRateZoneSeconds: "10" },
-    { rideBests: [{ label: "5 seconds", watts: 300, rideId: "r1" }] },
+    { name: "Morning ride" },
+    { load: null },
+    { rideType: "sprint" },
+    { powerZones: [{ ...s1Facts.powerZones[0], name: "Sam" }] },
+    { bests: [{ ...s1Facts.bests[0], rideId: "r1" }] },
+    { built: ["Sam"] },
   ]) {
     const s = setup();
     assert.equal(
-      (await s.post({ rideId: "r1", facts: { ...sent, ...bad } })).status,
+      (await s.post({ rideId: "r1", facts: { ...s1Facts, ...bad } })).status,
       400,
     );
     assert.equal(s.calls.length, 0);

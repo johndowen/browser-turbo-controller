@@ -4,6 +4,7 @@ import type { FitnessDay } from "./fitness.js";
 import { BEST_DURATIONS, type NewBest, rideBests } from "./powerBests.js";
 import type { Weakness } from "./powerProfile.js";
 import { heartRateZoneSeconds } from "./workout.js";
+import { ZONES, zoneOf } from "./zones.js";
 
 export interface RideFactsInput {
   readonly analysis: Analysis;
@@ -17,33 +18,136 @@ export interface RideFactsInput {
 export interface RideFactsStep {
   readonly step: number;
   readonly skipped: boolean;
-  readonly seconds: number;
-  readonly targetWatts: number | null;
-  readonly averageWatts: number | null;
-  readonly heldPercent: number | null;
-  readonly targetHeartRate: number | null;
-  readonly averageHeartRate: number | null;
-  readonly secondsOnHeartRateTarget: number | null;
+  readonly seconds?: number | undefined;
+  readonly targetWatts?: number | undefined;
+  readonly averageWatts?: number | undefined;
+  readonly heldPercent?: number | undefined;
+  readonly targetHeartRate?: number | undefined;
+  readonly averageHeartRate?: number | undefined;
+  readonly secondsOnHeartRateTarget?: number | undefined;
 }
+
+export interface RideFactsZone {
+  readonly zone: string;
+  readonly name: string;
+  readonly seconds: number;
+  readonly percent: number;
+}
+
+export type RideType =
+  | "easy riding with repeated hard efforts"
+  | "hard efforts"
+  | "threshold"
+  | "tempo"
+  | "endurance"
+  | "recovery"
+  | "mixed";
+
+export const FITNESS_AREAS = [
+  "recovery",
+  "aerobic endurance",
+  "muscular endurance",
+  "threshold power",
+  "VO2max",
+  "anaerobic capacity",
+  "sprint power",
+] as const;
 
 export interface RideFacts {
-  readonly durationSeconds: number | null;
-  readonly load: number | null;
-  readonly plannedLoad: number | null;
-  readonly steps: readonly RideFactsStep[];
-  readonly heartRateDriftPercent: number | null;
-  readonly newBests: readonly { label: string; watts: number }[];
-  readonly fitness: number | null;
-  readonly fatigue: number | null;
-  readonly form: number | null;
-  readonly weakness: { seconds: number; zone: string } | null;
-  readonly powerZoneSeconds: readonly number[] | null;
-  readonly heartRateZoneSeconds: readonly number[] | null;
-  readonly rideBests: readonly { label: string; watts: number }[];
+  readonly rideTimeSeconds?: number | undefined;
+  readonly averagePowerWatts?: number | undefined;
+  readonly averageHeartRateBpm?: number | undefined;
+  readonly heartRateDriftPercent?: number | undefined;
+  readonly load?: number | undefined;
+  readonly plannedLoad?: number | undefined;
+  readonly powerZones?: readonly RideFactsZone[] | undefined;
+  readonly heartRateZones?: readonly RideFactsZone[] | undefined;
+  readonly bests?:
+    | readonly {
+        duration: string;
+        watts: number;
+        newBest: boolean;
+      }[]
+    | undefined;
+  readonly rideType?: RideType | undefined;
+  readonly built?: readonly string[] | undefined;
+  readonly zone2Watts?: { from: number; to: number } | undefined;
+  readonly steps?: readonly RideFactsStep[] | undefined;
+  readonly fitness?: number | undefined;
+  readonly fatigue?: number | undefined;
+  readonly form?: number | undefined;
+  readonly weakness?: { seconds: number; zone: string } | undefined;
 }
 
+const finite = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
 const rounded = (value: number | null | undefined) =>
-  value === null || value === undefined ? null : Math.round(value);
+  finite(value) ? Math.round(value) : undefined;
+
+function present<T extends object>(o: T): T {
+  const copy = { ...o };
+  for (const k in copy) {
+    if (copy[k] === undefined || copy[k] === null) delete copy[k];
+  }
+  return copy;
+}
+
+function zoneFacts(
+  seconds: readonly number[],
+  zoneCount: number,
+): readonly RideFactsZone[] | undefined {
+  const total = seconds.reduce((a, b) => a + b, 0);
+  if (total <= 0) return undefined;
+  return ZONES.slice(0, zoneCount).map((zone, i) => ({
+    zone: zone.id,
+    name: zone.name,
+    seconds: seconds[i] ?? 0,
+    percent: Math.round(((seconds[i] ?? 0) / total) * 100),
+  }));
+}
+
+function typeOf(share: readonly number[]): RideType {
+  const sum = (from: number, to: number) =>
+    share.slice(from, to).reduce((a, b) => a + b, 0);
+  const hard = sum(4, 7);
+  if (hard >= 0.1 && sum(0, 2) >= 0.5)
+    return "easy riding with repeated hard efforts";
+  if (hard >= 0.1) return "hard efforts";
+  if ((share[3] ?? 0) >= 0.2) return "threshold";
+  if ((share[2] ?? 0) >= 0.25) return "tempo";
+  if ((share[1] ?? 0) >= 0.5) return "endurance";
+  if ((share[0] ?? 0) >= 0.6) return "recovery";
+  return "mixed";
+}
+
+function typeAndBuilt(
+  analysis: Analysis,
+  heartRateSeconds: readonly number[] | null,
+): { rideType: RideType; built: string[] } | null {
+  const ftp = analysis.ftp;
+  let share: number[] | null = null;
+  if (finite(ftp) && ftp > 0) {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    let pedalling = 0;
+    for (const power of analysis.chart.power) {
+      if (power === null || !(power > 0)) continue;
+      const i = zoneOf((power / ftp) * 100);
+      counts[i] = (counts[i] ?? 0) + 1;
+      pedalling += 1;
+    }
+    if (pedalling > 0) share = counts.map((c) => c / pedalling);
+  }
+  if (share === null && heartRateSeconds) {
+    const total = heartRateSeconds.reduce((a, b) => a + b, 0);
+    if (total > 0) share = [...heartRateSeconds.map((s) => s / total), 0, 0];
+  }
+  if (share === null) return null;
+  return {
+    rideType: typeOf(share),
+    built: FITNESS_AREAS.filter((_, i) => (share[i] ?? 0) >= 0.1),
+  };
+}
 
 function weightedMean(
   laps: readonly LapRow[],
@@ -67,7 +171,7 @@ function stepFacts(stepIndex: number, laps: readonly LapRow[]): RideFactsStep {
   const onTarget = laps.flatMap((lap) =>
     lap.secondsOnTarget === null ? [] : [lap.secondsOnTarget],
   );
-  return {
+  return present({
     step: stepIndex + 1,
     skipped: laps.some((lap) => lap.kind === "step" && lap.skipped),
     seconds: laps.reduce((sum, lap) => sum + lap.sampleCount, 0),
@@ -75,13 +179,13 @@ function stepFacts(stepIndex: number, laps: readonly LapRow[]): RideFactsStep {
     averageWatts: rounded(average),
     heldPercent:
       average === null || target === null || target === 0
-        ? null
+        ? undefined
         : Math.round((average / target) * 100),
-    targetHeartRate: laps[0]?.heartRateTarget?.plannedBpm ?? null,
+    targetHeartRate: laps[0]?.heartRateTarget?.plannedBpm,
     averageHeartRate: rounded(heartRate),
     secondsOnHeartRateTarget:
-      onTarget.length === 0 ? null : onTarget.reduce((a, b) => a + b, 0),
-  };
+      onTarget.length === 0 ? undefined : onTarget.reduce((a, b) => a + b, 0),
+  });
 }
 
 export function rideFacts(input: RideFactsInput): RideFacts {
@@ -106,27 +210,45 @@ export function rideFacts(input: RideFactsInput): RideFacts {
   const steps = [...byStep.keys()]
     .sort((a, b) => a - b)
     .map((index) => stepFacts(index, byStep.get(index) ?? []));
-  return {
-    durationSeconds: rounded(analysis.ridden?.durationSeconds),
-    load: rounded(analysis.ridden?.load),
+  const ridden = analysis.ridden;
+  const hrSeconds = heartRateZoneSeconds(chart.heartRate, thresholdHeartRate);
+  const typed = typeAndBuilt(analysis, hrSeconds);
+  const ftp = analysis.ftp;
+  const bestFacts = bests.map((b) => ({
+    duration: b.label,
+    watts: b.watts,
+    newBest: newBests.some((n) => n.label === b.label),
+  }));
+  return present({
+    rideTimeSeconds: rounded(
+      ridden?.durationSeconds ?? analysis.elapsedSeconds,
+    ),
+    averagePowerWatts: rounded(ridden?.averagePower),
+    averageHeartRateBpm: rounded(analysis.averageHeartRate),
+    heartRateDriftPercent: finite(durability?.decoupling)
+      ? durability.decoupling
+      : undefined,
+    load: rounded(ridden?.load),
     plannedLoad: rounded(analysis.planned?.load),
-    steps,
-    heartRateDriftPercent: durability?.decoupling ?? null,
-    newBests: newBests.map((best) => ({
-      label: best.label,
-      watts: Math.round(best.watts),
-    })),
+    powerZones:
+      Array.isArray(ridden?.zoneSeconds) &&
+      chart.power.some((power) => power !== null)
+        ? zoneFacts(ridden.zoneSeconds, 7)
+        : undefined,
+    heartRateZones: hrSeconds ? zoneFacts(hrSeconds, 5) : undefined,
+    bests: bestFacts.length > 0 ? bestFacts : undefined,
+    rideType: typed?.rideType,
+    built: typed && typed.built.length > 0 ? typed.built : undefined,
+    zone2Watts:
+      finite(ftp) && ftp > 0
+        ? { from: Math.round(ftp * 0.56), to: Math.round(ftp * 0.75) }
+        : undefined,
+    steps: steps.length > 0 ? steps : undefined,
     fitness: rounded(day?.fitness),
     fatigue: rounded(day?.fatigue),
     form: rounded(day?.form),
     weakness: weakness
       ? { seconds: weakness.seconds, zone: weakness.zoneId }
-      : null,
-    powerZoneSeconds: analysis.ridden?.zoneSeconds ?? null,
-    heartRateZoneSeconds: heartRateZoneSeconds(
-      chart.heartRate,
-      thresholdHeartRate,
-    ),
-    rideBests: bests,
-  };
+      : undefined,
+  });
 }
