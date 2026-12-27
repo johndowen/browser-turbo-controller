@@ -153,7 +153,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  min-width: max-content;
+  width: max-content;
+  overflow-wrap: anywhere;
   max-width: calc(100vw - 2 * var(--space-3));
   padding: var(--space-2);
   background: var(--color-surface, Canvas);
@@ -240,4 +241,12 @@
   margin: var(--space-2) 0;
   font-size: var(--text-sm);
   text-wrap: pretty;
+}
+
+.day-import-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

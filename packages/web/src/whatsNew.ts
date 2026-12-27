@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "1e39779737ce9ef610447a32c84eb135afdfe5f9b37792d392cf05cff9886a18";
+  "0d1d8963247f25f07de774965bc55e6b722644f1613ebac6f8995e18089ae598";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "day-import-results",
+    date: "2026-12-27",
+    kind: "fix",
+    text: "Importing FIT files from a Calendar day's menu now closes the menu and lists the results in the day, with long file names wrapped on a phone.",
+  },
   {
     id: "calendar-online-list",
     date: "2026-12-26",

@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons.js";
 import type { RideAction, RideActionMessage } from "./rideActions.js";
+import { useDismiss } from "./useDismiss.js";
 import "./rideMenu.css";
 
 const ICONS: Record<RideAction["key"], IconName> = {
@@ -116,19 +117,7 @@ export function RideMenu({
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      if (
-        e.target instanceof Node &&
-        !root.current?.contains(e.target) &&
-        !menu.current?.contains(e.target)
-      )
-        close.current(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [open]);
+  useDismiss(open, [root, menu], () => close.current(false));
 
   const openFrom = (el: HTMLElement | null) => {
     trigger.current = el;

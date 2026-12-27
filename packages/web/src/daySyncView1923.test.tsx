@@ -78,3 +78,15 @@ it("1927-S4 busy says another sync is running, not another day", () => {
   );
   expect(busy).not.toContain("Another day is syncing");
 });
+
+it("2113-S4 the day menu panel wraps long text and both menus share useDismiss", () => {
+  const css = src("calendar.css");
+  const panel = css.slice(css.indexOf(".day-menu__panel {"));
+  const rule = panel.slice(0, panel.indexOf("}"));
+  expect(rule).not.toContain("min-width: max-content");
+  expect(rule).toContain("overflow-wrap: anywhere");
+  expect(src("useDismiss.ts")).toContain("export function useDismiss");
+  expect(src("DayMenu.tsx")).toContain("useDismiss(");
+  expect(src("RideMenu.tsx")).toContain("useDismiss(");
+  expect(src("RideMenu.tsx")).not.toContain('addEventListener("pointerdown"');
+});
