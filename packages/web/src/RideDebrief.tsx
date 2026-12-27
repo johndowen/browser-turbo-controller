@@ -1,13 +1,16 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   onlineManager,
   QueryClientContext,
   useQuery,
 } from "@tanstack/react-query";
-import type { Analysis, RideBests, RideFacts, SaveAnswer } from "@turbo/core";
+import type { Analysis, RideFacts, SaveAnswer } from "@turbo/core";
+import { localDay } from "@turbo/core";
 import { useContext, useSyncExternalStore } from "react";
-import { rideBestsLoader } from "./accountAnswers.js";
+import { accountBandsLoader, rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { useAccountSettings } from "./accountSettings.js";
+import { fetchCalendarRange } from "./calendarRange.js";
 import { debriefFacts } from "./debriefFacts.js";
 
 export interface Debrief {
@@ -68,6 +71,52 @@ export async function askDebrief(
   return answer.kind === "saved" ? answer.value : null;
 }
 
+export async function loadRideDebrief({
+  client,
+  token,
+  fetcher,
+  rideId,
+  analysis,
+  thresholdHeartRate,
+}: {
+  client: QueryClient;
+  token: () => Promise<string | null>;
+  fetcher: typeof fetch;
+  rideId: string;
+  analysis: Analysis;
+  thresholdHeartRate: number | null;
+}): Promise<Debrief | null> {
+  const t = await token();
+  if (!t) return null;
+  const quietly = async <T,>(f: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await f();
+    } catch {
+      return null;
+    }
+  };
+  const to = localDay(analysis.startedAt);
+  const from = localDay(analysis.startedAt - 3650 * 86_400_000);
+  const [accountRides, bands, calendar] = await Promise.all([
+    quietly(() => rideBestsLoader(client, token, fetcher)()),
+    quietly(() => accountBandsLoader(client, token, fetcher)()),
+    quietly(async () => (await fetchCalendarRange(fetcher, t, from, to)).rides),
+  ]);
+  return askDebrief(
+    fetcher,
+    t,
+    rideId,
+    debriefFacts({
+      analysis,
+      rideId,
+      accountRides,
+      thresholdHeartRate,
+      fitnessRides: calendar,
+      bands,
+    }),
+  );
+}
+
 export function shouldAskDebrief({
   switchOn,
 }: {
@@ -111,27 +160,18 @@ function DebriefQuery({
     retry: false,
     enabled: token !== null && online && ask,
     queryFn: async () => {
-      const t = await token?.();
-      if (!t) throw new Error("Sign in required.");
-      let accountRides: readonly RideBests[] | null = null;
-      try {
-        if (client && token)
-          accountRides = await rideBestsLoader(client, token)();
-      } catch {}
-      const found = await askDebrief(
-        fetch,
-        t,
+      if (!client || !token) throw new Error("Sign in required.");
+      const found = await loadRideDebrief({
+        client,
+        token,
+        fetcher: fetch,
         rideId,
-        debriefFacts({
-          analysis,
-          rideId,
-          accountRides,
-          thresholdHeartRate:
-            typeof values?.thresholdHeartRate === "number"
-              ? values.thresholdHeartRate
-              : null,
-        }),
-      );
+        analysis,
+        thresholdHeartRate:
+          typeof values?.thresholdHeartRate === "number"
+            ? values.thresholdHeartRate
+            : null,
+      });
       if (found === null) throw new Error("No debrief.");
       return found;
     },

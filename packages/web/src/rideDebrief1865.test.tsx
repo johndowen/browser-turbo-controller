@@ -202,3 +202,140 @@ describe("2141-S4 the page's facts", () => {
     expect(drift?.heartRateDriftPercent).toBe(expected);
   });
 });
+
+describe("2147 loadRideDebrief", () => {
+  const DAY = 86_400_000;
+  const T = Date.parse("2026-12-20T08:00:00Z");
+  const analysis = (): Analysis => {
+    const n = 2400;
+    return {
+      ...bare,
+      ftp: 200,
+      startedAt: T,
+      chart: {
+        time: Array.from({ length: n }, (_, i) => i),
+        power: Array.from({ length: n }, () => 140),
+        heartRate: Array.from(
+          { length: n },
+          (_, i) => 130 + Math.floor(i / 120),
+        ),
+        target: Array.from({ length: n }, () => null),
+        cadence: Array.from({ length: n }, () => 90),
+      },
+    };
+  };
+  const run = async (opts: { fail: boolean; noToken?: boolean }) => {
+    const { QueryClient } = await import("@tanstack/react-query");
+    const posted: unknown[] = [];
+    const ids = ["a", "b", "c", "d"];
+    const ok = (body: unknown) => Response.json(body);
+    const fetcher: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.startsWith("/api/coach-debrief")) {
+        posted.push(JSON.parse(String(init?.body)));
+        return ok({
+          debrief: { summary: "Steady.", takeaway: "Rest tomorrow." },
+        });
+      }
+      if (url === "/api/records-rides?rideBests=1")
+        return ok({
+          rides: [
+            {
+              id: "old",
+              startedAt: T - DAY,
+              bests: [100, 90, 80, 70],
+              outdoor: false,
+            },
+          ],
+        });
+      if (opts.fail) return new Response("no", { status: 500 });
+      if (url === "/api/records-rides?bands=1") {
+        const bands = [
+          { a: { "140": 1800, "200": 1800 } },
+          { b: { "120": 1800 } },
+          { c: { "140": 3600 } },
+          { d: {} },
+        ];
+        return ok({
+          rides: ids.map((id, i) => ({
+            id,
+            hasPower: true,
+            powerBands: Object.values(bands[i] ?? {})[0],
+          })),
+        });
+      }
+      if (url.startsWith("/api/calendar?")) {
+        const at = [1, 10, 30, 60];
+        const dur = [3600, 1800, 7200, 3600];
+        return ok({
+          rides: ids.map((id, i) => ({
+            id,
+            startedAt: T - (at[i] ?? 0) * DAY,
+            durationSeconds: dur[i],
+          })),
+        });
+      }
+      return new Response("no", { status: 404 });
+    };
+    const result = mod?.loadRideDebrief
+      ? await mod.loadRideDebrief({
+          client: new QueryClient(),
+          token: async () => (opts.noToken ? null : "tok"),
+          fetcher,
+          rideId: "r",
+          analysis: analysis(),
+          thresholdHeartRate: 170,
+        })
+      : "missing";
+    return { result, posted };
+  };
+  const factsOf = (p: unknown[]): Record<string, unknown> => {
+    const body: unknown = p[0];
+    if (typeof body !== "object" || body === null || !("facts" in body))
+      return {};
+    const f = body.facts;
+    return typeof f === "object" && f !== null
+      ? Object.fromEntries(Object.entries(f))
+      : {};
+  };
+  it("2147-S1 the posted facts hold cadence, new bests, drift and four weeks", async () => {
+    const r = await run({ fail: false });
+    expect(r.result).toEqual({
+      summary: "Steady.",
+      takeaway: "Rest tomorrow.",
+    });
+    const f = factsOf(r.posted);
+    expect(f.averageCadenceRpm).toBe(90);
+    expect(JSON.stringify(f.bests)).toContain('"newBest":true');
+    expect(JSON.stringify(f.bests)).toContain('"cadenceRpm":90');
+    expect(typeof f.heartRateDriftPercent).toBe("number");
+    expect(f.lastFourWeeks).toEqual({
+      rides: 2,
+      hours: 1.5,
+      enduranceHours: 1,
+    });
+  });
+  it("2147-S2 failed bands and calendar still post without four weeks; no token posts nothing", async () => {
+    const r = await run({ fail: true });
+    const f = factsOf(r.posted);
+    expect(r.posted.length).toBe(1);
+    expect(f.averageCadenceRpm).toBe(90);
+    for (const k of ["lastFourWeeks", "fourWeeksBefore", "enduranceBase"])
+      expect(Object.keys(f)).not.toContain(k);
+    const n = await run({ fail: false, noToken: true });
+    expect(n.result).toBeNull();
+    expect(n.posted).toEqual([]);
+  });
+  it("2147-S3 DebriefQuery calls loadRideDebrief only", async () => {
+    const src = await import("node:fs").then((fs) =>
+      fs.readFileSync(new URL("./RideDebrief.tsx", import.meta.url), "utf8"),
+    );
+    const q = src.slice(
+      src.indexOf("function DebriefQuery"),
+      src.indexOf("export function RideDebriefPanel"),
+    );
+    expect(q).toContain("loadRideDebrief(");
+    expect(q).not.toContain("rideBestsLoader");
+    expect(q).not.toContain("askDebrief(");
+  });
+});
