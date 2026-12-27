@@ -110,6 +110,56 @@ describe("2141-S4 the page's facts", () => {
       target: power.map(() => null),
     },
   });
+  it("2144-S5 the facts hold the four-week comparison only with rides and bands", () => {
+    const DAY = 86_400_000;
+    const T = Date.parse("2026-12-20T08:00:00Z");
+    const a = { ...withPower([120, 120], [150, 150]), ftp: 200, startedAt: T };
+    const fitnessRides = [
+      { id: "a", startedAt: T - 1 * DAY, durationSeconds: 3600 },
+      { id: "b", startedAt: T - 10 * DAY, durationSeconds: 1800 },
+      { id: "c", startedAt: T - 30 * DAY, durationSeconds: 7200 },
+      { id: "d", startedAt: T - 60 * DAY, durationSeconds: 3600 },
+      { id: "r", startedAt: T, durationSeconds: 5400 },
+    ];
+    const band = (id: string, powerBands: Record<string, number>) => ({
+      id,
+      hasPower: true,
+      powerBands,
+    });
+    const bands = [
+      band("a", { "140": 1800, "200": 1800 }),
+      band("b", { "120": 1800 }),
+      band("c", { "140": 3600 }),
+      band("d", {}),
+      band("r", { "140": 5400 }),
+    ];
+    const input = {
+      analysis: a,
+      rideId: "r",
+      thresholdHeartRate: 170,
+      accountRides: null,
+    };
+    const got = facter?.debriefFacts?.({ ...input, fitnessRides, bands });
+    expect(got?.lastFourWeeks).toEqual({
+      rides: 2,
+      hours: 1.5,
+      enduranceHours: 1,
+    });
+    expect(got?.fourWeeksBefore).toEqual({
+      rides: 1,
+      hours: 2,
+      enduranceHours: 1,
+    });
+    expect(got?.enduranceBase).toBe("steady");
+    for (const o of [
+      { fitnessRides: null, bands },
+      { fitnessRides, bands: null },
+    ]) {
+      const k = Object.keys(facter?.debriefFacts?.({ ...input, ...o }) ?? {});
+      expect(k).not.toContain("lastFourWeeks");
+      expect(k).not.toContain("enduranceBase");
+    }
+  });
   it("2141-S4 new bests follow the account list and drift is worked out", () => {
     const power = [...Array(30).fill(170), ...Array(70).fill(120)];
     const a = withPower(

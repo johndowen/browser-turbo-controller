@@ -1,6 +1,11 @@
 import type { Analysis, LapRow } from "./analysis.js";
 import type { Durability } from "./durability.js";
 import type { FitnessDay } from "./fitness.js";
+import type {
+  EnduranceBase,
+  FourWeeksCompared,
+  FourWeekTotals,
+} from "./fourWeeks.js";
 import { BEST_DURATIONS, type NewBest, rideBests } from "./powerBests.js";
 import type { Weakness } from "./powerProfile.js";
 import { heartRateZoneSeconds } from "./workout.js";
@@ -13,6 +18,7 @@ export interface RideFactsInput {
   readonly day: FitnessDay | null;
   readonly weakness: Weakness | null;
   readonly thresholdHeartRate?: number | null;
+  readonly fourWeeks?: FourWeeksCompared | null | undefined;
 }
 
 export interface RideFactsStep {
@@ -79,6 +85,9 @@ export interface RideFacts {
   readonly fatigue?: number | undefined;
   readonly form?: number | undefined;
   readonly weakness?: { seconds: number; zone: string } | undefined;
+  readonly lastFourWeeks?: FourWeekTotals | undefined;
+  readonly fourWeeksBefore?: FourWeekTotals | undefined;
+  readonly enduranceBase?: EnduranceBase | undefined;
 }
 
 const finite = (value: number | null | undefined): value is number =>
@@ -304,5 +313,8 @@ export function rideFacts(input: RideFactsInput): RideFacts {
     weakness: weakness
       ? { seconds: weakness.seconds, zone: weakness.zoneId }
       : undefined,
+    lastFourWeeks: input.fourWeeks?.last,
+    fourWeeksBefore: input.fourWeeks?.before,
+    enduranceBase: input.fourWeeks?.enduranceBase,
   });
 }

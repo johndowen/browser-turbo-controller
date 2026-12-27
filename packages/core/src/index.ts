@@ -106,6 +106,7 @@ export {
   MIN_FITNESS_DAYS,
   stepDay,
 } from "./fitness.js";
+export * from "./fourWeeks.js";
 export {
   CONTROL_POINT,
   connectFtmsTurbo,
