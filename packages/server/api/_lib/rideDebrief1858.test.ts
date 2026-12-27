@@ -218,37 +218,49 @@ test("1860-S3 the handler stores only the sound debrief", async () => {
   });
 });
 
-for (const [name, at, id] of [
-  ["finished before the switch was turned on", 120_000, "r1"],
-  ["outdoor Ride", 1, "outdoor:x"],
-] as const) {
-  test(`1865-S4 ${name} gets 403 and write is never called`, async () => {
-    const written: unknown[] = [];
-    const reply = mod
-      ? await mod.handleRideDebrief(
-          {
-            method: "POST",
-            authorization: "Bearer t",
-            body: { rideId: id, facts },
-          },
-          {
-            auth,
-            rides: { getRecord: async () => ({ ...record(false), id }) },
-            settings: {
-              allSettings: async () => ({ rideDebrief: { value: true, at } }),
+test("2119-S1 outdoor and older Rides get their debrief, once per Ride", async () => {
+  const written: unknown[] = [];
+  const starts: Record<string, number> = {
+    "outdoor:abc": 1_000_000_100_000,
+    old1: 0,
+  };
+  const deps = mod && {
+    auth,
+    rides: {
+      getRecord: async (_u: string, id: string) =>
+        id in starts
+          ? { ...record(false), id, startedAt: starts[id] ?? 0 }
+          : null,
+    },
+    settings: {
+      allSettings: async () => ({
+        rideDebrief: { value: true, at: 1_000_000_000_000 },
+      }),
+    },
+    db: mod.memoryRideDebriefDb(),
+    write: async (f: unknown) => {
+      written.push(f);
+      return { summary: "Steady.", takeaway: "Rest tomorrow." };
+    },
+  };
+  const answers: unknown[] = [];
+  for (const rideId of ["outdoor:abc", "outdoor:abc", "old1", "old1"])
+    answers.push(
+      mod && deps
+        ? await mod.handleRideDebrief(
+            {
+              method: "POST",
+              authorization: "Bearer t",
+              body: { rideId, facts },
             },
-            db: mod.memoryRideDebriefDb(),
-            write: async (f: unknown) => {
-              written.push(f);
-              return { summary: "S.", takeaway: "T." };
-            },
-          },
-        )
-      : { status: 0, body: undefined };
-    assert.equal(reply.status, 403);
-    assert.deepEqual(reply.body, {
-      error: "Only new indoor Rides get a debrief.",
-    });
-    assert.equal(written.length, 0);
-  });
-}
+            deps,
+          )
+        : { status: 0 },
+    );
+  const ok = {
+    status: 200,
+    body: { debrief: { summary: "Steady.", takeaway: "Rest tomorrow." } },
+  };
+  assert.deepEqual(answers, [ok, ok, ok, ok]);
+  assert.deepEqual(written, [facts, facts]);
+});

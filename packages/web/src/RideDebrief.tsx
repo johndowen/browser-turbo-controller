@@ -5,7 +5,6 @@ import {
 } from "@tanstack/react-query";
 import {
   type Analysis,
-  isOutdoorRideId,
   type RideFacts,
   rideFacts,
   type SaveAnswer,
@@ -73,13 +72,12 @@ export async function askDebrief(
 }
 
 export function shouldAskDebrief({
-  rideId,
   switchOn,
 }: {
   rideId: string;
   switchOn: unknown;
 }): boolean {
-  return switchOn === true && !isOutdoorRideId(rideId);
+  return switchOn === true;
 }
 
 export function DebriefSection({ debrief }: { debrief: Debrief }) {

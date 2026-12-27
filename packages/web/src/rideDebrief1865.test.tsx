@@ -63,13 +63,14 @@ describe("1865-S1 askDebrief", () => {
 });
 
 describe("1865-S2 shouldAskDebrief", () => {
-  it("1865-S2 only an indoor Ride with the switch on asks", () => {
+  it("2119-S2 every Ride with the switch on asks", () => {
     const ask = (rideId: string, switchOn: unknown) =>
       mod ? mod.shouldAskDebrief({ rideId, switchOn }) : "missing";
     expect(ask("r1", true)).toBe(true);
     expect(ask("r1", false)).toBe(false);
     expect(ask("r1", undefined)).toBe(false);
-    expect(ask("outdoor:x", true)).toBe(false);
+    expect(ask("outdoor:x", true)).toBe(true);
+    expect(ask("outdoor:x", false)).toBe(false);
   });
 });
 

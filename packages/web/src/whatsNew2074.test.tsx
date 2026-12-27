@@ -106,12 +106,12 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "day-sync-menu-fits",
+      id: "debrief-every-ride",
       date: "2026-12-27",
-      kind: "fix",
-      text: "On a phone, a Calendar day's Sync this day results now fit inside the week, and the menu stays open after the FTP question.",
+      kind: "feature",
+      text: "With the debrief on, every Ride now gets its debrief, outdoor, imported and older Rides included.",
     });
-    expect(WHATS_NEW.length).toBe(93);
+    expect(WHATS_NEW.length).toBe(94);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
