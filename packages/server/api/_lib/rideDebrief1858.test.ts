@@ -351,3 +351,12 @@ test("2141-S3 cadence facts are accepted and a wrong shape is refused", async ()
     assert.equal(s.calls.length, 0);
   }
 });
+
+test("2131-S5 the Ride's page is sent the kept debrief, Steady. and Rest tomorrow.", async () => {
+  const { post } = setup();
+  const r = await post();
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, {
+    debrief: { summary: "Steady.", takeaway: "Rest tomorrow." },
+  });
+});
